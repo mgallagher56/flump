@@ -4,6 +4,8 @@
 >
 > This document was written on 25 November 2026 by Claude Fable (an AI model) from the plan [`E34-shared-finances-research.md`](../audit/plans/E34-shared-finances-research.md), [`data-map.md`](./data-map.md), [`ropa.md`](./ropa.md) and the legislation listed in section 13. No solicitor or specialist charity has reviewed any of it. The owner has not reviewed sections 0 to 11, and has approved addenda 12A and 12B only (section 12). A separate AI reviewer read it; its verdict is in section 12 and is not a legal opinion. **v0.1 was written from the plan, not from code. v0.2 (23 December 2026) corrects sections 0 to 11 to what is built, and records the owner's answers to six of the seven decisions in section 11.** On 25 November 2026 the owner chose "Build it gated now": the feature is built behind a switch that is off by default, and only the owner turns it on (section 10). Nobody has used it.
 
+Wording edit, 23 December 2026: law references moved out at the owner's request, and nothing decided here changed, addenda 12A and 12B included. The laws behind it are listed in [`solicitor-questions.md`](./solicitor-questions.md), "The law behind the privacy assessments".
+
 Decisions: H1 to H4, H6 and H7 answered by the owner on 22 December 2026 (section 11). H5 and the signature on this document are open.
 
 ## 0. Status and how to read this
@@ -31,16 +33,16 @@ The words "settled for this draft" mean the position this draft takes so that th
 
 ## 1. Screening: is a DPIA needed?
 
-UK GDPR Article 35(1) requires an assessment before processing that "is likely to result in a high risk to the rights and freedoms of natural persons". The ICO's page "When do we need to do a DPIA?" (read 25 November 2026; the ICO says the page is under review) lists triggers and says a combination of two criteria indicates the need.
+An assessment is needed before any use of data that is likely to put people at high risk. The ICO's page "When do we need to do a DPIA?" (read 25 November 2026; the ICO says the page is under review) lists triggers and says a combination of two criteria indicates the need.
 
-| Criterion                                               | Applies? | Why                                                                                                           |
-| ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
-| Financial data, or data people consider highly personal | Yes      | Balances, debts, income-related budget lines, mortgage and savings, now shown to a second person              |
-| Data concerning vulnerable data subjects                | Yes      | Some users will be subject to economic abuse (Domestic Abuse Act 2021, section 1(4)). Flump cannot tell which |
-| Risk of physical harm (ICO list, item 10)               | Yes      | A wrong disclosure to a partner, or a message that tells a partner someone left, could put a person at risk   |
-| Matching or combining datasets                          | Yes      | Two people's records are combined into one household view                                                     |
-| New technology or novel application                     | Partly   | Sharing is common in finance apps; per-item sharing with unannounced leaving is less so                       |
-| Large scale                                             | No       | A closed beta of invited people                                                                               |
+| Criterion                                               | Applies? | Why                                                                                                         |
+| ------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| Financial data, or data people consider highly personal | Yes      | Balances, debts, income-related budget lines, mortgage and savings, now shown to a second person            |
+| Data concerning vulnerable data subjects                | Yes      | Some users will be subject to economic abuse. Flump cannot tell which                                       |
+| Risk of physical harm (ICO list, item 10)               | Yes      | A wrong disclosure to a partner, or a message that tells a partner someone left, could put a person at risk |
+| Matching or combining datasets                          | Yes      | Two people's records are combined into one household view                                                   |
+| New technology or novel application                     | Partly   | Sharing is common in finance apps; per-item sharing with unannounced leaving is less so                     |
+| Large scale                                             | No       | A closed beta of invited people                                                                             |
 
 **Record:** a DPIA is needed. Four criteria apply. Whether it is strictly mandatory is a question for the solicitor, and does not change what this draft does.
 
@@ -108,8 +110,8 @@ Not stored, by design: a log of who signed in when, an edit history by person, w
 **Settled for this draft:**
 
 - **Flump is the controller for both members**, separately, for all processing in the app. It decides the purposes and the means.
-- **The two members are not joint controllers with Flump or with each other.** Article 26(1) applies where controllers "jointly determine the purposes and means of processing". A member decides what to share, but not how Flump processes it.
-- **A member is not a controller of the other's shared items.** A person looking at their partner's balance in a household view acts "in the course of a purely personal or household activity" (Article 2(2)(a)), so the UK GDPR does not apply to that person. The exemption is the member's, not Flump's: Flump stays fully responsible for showing the data.
+- **The two members are not joint controllers with Flump or with each other.** That applies only to those who decide together why and how data is used. A member decides what to share, but not how Flump processes it.
+- **A member is not a controller of the other's shared items.** A person looking at their partner's balance in a household view does so purely for personal or household reasons, so data protection law does not apply to that person. The exemption is the member's, not Flump's: Flump stays fully responsible for showing the data.
 - **No processor relationship arises between members.** This differs from invoicing client details, where the user is the controller and Flump the processor (`legal-pages-review.md`).
 
 For the solicitor: whether the household exemption holds for every use a member might make, for example a self-employed member's business items.
@@ -118,45 +120,45 @@ For the solicitor: whether the household exemption holds for every use a member 
 
 For the solicitor to confirm. This draft's working position:
 
-| Processing                                                   | Working basis                                                                      | Note                                                                                                                                      |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Storing the household, membership and sharing choices        | Article 6(1)(b), contract with each member                                         | Each member asked for the feature                                                                                                         |
-| Showing A's shared item to B                                 | Article 6(1)(b), contract with A                                                   | A asked Flump to show it. B needs no basis of their own (section 3)                                                                       |
-| Holding a joint item entered by A that is also B's data      | Article 6(1)(b) with A; legitimate interests (6(1)(f)) as regards B before B joins | The position today for any partner detail a single user enters. A legitimate interests assessment is owed (already on the solicitor list) |
-| Sending a member's shared items to the other's AI connection | Open, as in `dpia-mcp.md` section 4                                                | Whatever basis the solicitor chooses there applies, with the item owner's opt-in on top                                                   |
+| Processing                                                   | Working basis                                              | Note                                                                                                                                      |
+| ------------------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Storing the household, membership and sharing choices        | Contract with each member                                  | Each member asked for the feature                                                                                                         |
+| Showing A's shared item to B                                 | Contract with A                                            | A asked Flump to show it. B needs no basis of their own (section 3)                                                                       |
+| Holding a joint item entered by A that is also B's data      | Contract with A; legitimate interests for B before B joins | The position today for any partner detail a single user enters. A legitimate interests assessment is owed (already on the solicitor list) |
+| Sending a member's shared items to the other's AI connection | Open, as in `dpia-mcp.md` section 4                        | Whatever basis the solicitor chooses there applies, with the item owner's opt-in on top                                                   |
 
 **Consent is not relied on, and is not treated as a safety control.** A person under pressure can be made to tap "share". A consent that may not be freely given protects nobody, so the controls in section 9 are built to work even when sharing was demanded: the default is off, leaving is instant and silent, and nothing shows what is held back.
 
-**Special category data.** Flump asks for none. A household link shows that two people have a relationship, and could, with names, suggest a person's sexual orientation. Flump stores no gender and makes no such inference. Free text (item names, notes) can carry anything a person types. For the solicitor: whether the link itself needs an Article 9 condition.
+**Special category data.** Flump asks for none. A household link shows that two people have a relationship, and could, with names, suggest a person's sexual orientation. Flump stores no gender and makes no such inference. Free text (item names, notes) can carry anything a person types. For the solicitor: whether the link itself needs one of the extra conditions for sensitive data.
 
-## 5. The UK GDPR points the plan asked this DPIA to settle
+## 5. The data protection points the plan asked this DPIA to settle
 
 ### 5.1 A joint item is the personal data of both people
 
 A joint mortgage balance says something about each borrower. As built:
 
 - **A joint account belongs to the person who entered it**, in a household or not. If both people entered it, there are two records, one each. The household view shows both, and says that an account both have added appears twice.
-- **Each member's access, portability and export** (Articles 15 and 20) cover their own records. An account the other person entered is not in a member's export, even while it is shared (section 5.2). For the solicitor: whether a joint holder has a right of access to the other person's record of their joint account.
+- **Each member's access, portability and export** cover their own records. An account the other person entered is not in a member's export, even while it is shared (section 5.2). For the solicitor: whether a joint holder has a right of access to the other person's record of their joint account.
 - **Erasure by one member cannot remove the other's records.** Nothing is held jointly, so each person's erasure request is met in full against rows that are theirs alone, and no copy has to be made for anyone.
 - **If a later version lets two people edit one item**, a person who deletes or leaves must not take the other's record with them: the other keeps a copy, with its history (owner, section 11, H1). Nothing that needs this is built.
 
 ### 5.2 Access requests and the other person
 
-Article 15(4) says the right to a copy "shall not adversely affect the rights and freedoms of others". The Data Protection Act 2018, Schedule 2, paragraph 16 lets a controller withhold information "relating to another individual who can be identified", unless that person consents or it is reasonable to disclose without consent. Settled for this draft:
+A person's right to a copy of their data must not harm the rights of others. Flump may hold back information about another person who can be identified, unless that person agrees or it is reasonable to give it without their agreement (the "other person" rule). Settled for this draft:
 
-| A member asks for                                                  | Answer                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Their own items, joint ones they entered included                  | Given, in the export                                                                                                                                                                                                                                                                                                                                                                                          |
-| The other member's shared items (which they could see on screen)   | **Not given.** They are the other person's data. Seeing an account while it is shared is not a right to a permanent copy                                                                                                                                                                                                                                                                                      |
-| What the other member has not shared, or how many items            | **Not given, and not confirmed or denied.** The reply must not reveal that unshared items exist (G3)                                                                                                                                                                                                                                                                                                          |
-| When the other member joined, left, signed in or changed something | **Not given.** Flump keeps no feed of activity (G4). One date is shared: a household starts when the invited person accepts, so both membership rows hold that date and each person's own export says when they joined. When the other person left, signed in or changed something is on that person's own audit trail only (section 2.3), and is their data, not the requester's. Paragraph 16 is the ground |
-| Whether the other member turned on AI access                       | **Not given**                                                                                                                                                                                                                                                                                                                                                                                                 |
+| A member asks for                                                  | Answer                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Their own items, joint ones they entered included                  | Given, in the export                                                                                                                                                                                                                                                                                                                                                                                                     |
+| The other member's shared items (which they could see on screen)   | **Not given.** They are the other person's data. Seeing an account while it is shared is not a right to a permanent copy                                                                                                                                                                                                                                                                                                 |
+| What the other member has not shared, or how many items            | **Not given, and not confirmed or denied.** The reply must not reveal that unshared items exist (G3)                                                                                                                                                                                                                                                                                                                     |
+| When the other member joined, left, signed in or changed something | **Not given.** Flump keeps no feed of activity (G4). One date is shared: a household starts when the invited person accepts, so both membership rows hold that date and each person's own export says when they joined. When the other person left, signed in or changed something is on that person's own audit trail only (section 2.3), and is their data, not the requester's. The "other person" rule is the ground |
+| Whether the other member turned on AI access                       | **Not given**                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-These are working positions, not flat rules. Paragraph 16 is a test of what is reasonable in all the circumstances, applied request by request. A member's own joining and leaving dates are their own data and are given to them. A request by one member about the other is the case where a wrong answer can do the most harm, and a request can itself be used to probe a partner. The rule for the owner, who answers requests by hand: when in doubt, send the standard export and nothing else, and ask the solicitor before sending anything about the household.
+These are working positions, not flat rules. The "other person" rule is a test of what is reasonable in all the circumstances, applied request by request. A member's own joining and leaving dates are their own data and are given to them. A request by one member about the other is the case where a wrong answer can do the most harm, and a request can itself be used to probe a partner. The rule for the owner, who answers requests by hand: when in doubt, send the standard export and nothing else, and ask the solicitor before sending anything about the household.
 
 ### 5.3 Partner details a single user already enters
 
-Today one person may record a joint mortgage, and so their partner's liability, without the partner knowing. `data-map.md` and `ropa.md` record this ("Joint items" rows). A household makes the same item visible to the partner, which is better for the partner. Whether a partner who never joins is owed a privacy notice of their own (Article 14) is on the solicitor list. Both documents have rows for the household, the membership link, the invitation and the sharing choices.
+Today one person may record a joint mortgage, and so their partner's liability, without the partner knowing. `data-map.md` and `ropa.md` record this ("Joint items" rows). A household makes the same item visible to the partner, which is better for the partner. Whether a partner who never joins is owed a privacy notice of their own is on the solicitor list. Both documents have rows for the household, the membership link, the invitation and the sharing choices.
 
 ### 5.4 Export and deletion
 
@@ -174,15 +176,15 @@ Flump tells nobody when a member leaves or stops sharing (CD6, G5). This is a de
 
 ### 5.6 Retention (accepted by the owner, section 11, H2)
 
-| Data                           | Retention                                                                                      | Why                                                                                                                                                                                             |
-| ------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An unused invitation           | Deleted when used or cancelled; purged after it expires at 48 hours by the daily retention job | Nothing to keep                                                                                                                                                                                 |
-| A used invitation              | Deleted on acceptance                                                                          | The membership row replaces it                                                                                                                                                                  |
-| Membership                     | While the person is a member. **Deleted, not marked ended, when they leave**                   | A kept "former member" row would record a past relationship for no purpose (Article 5(1)(e)). The audit trail of a person who joined or left holds that event for 13 months, naming nobody else |
-| The household row              | Deleted when either member leaves                                                              | A household of one is not a household                                                                                                                                                           |
-| Sharing choices, both people's | Deleted when either leaves                                                                     | So re-joining any household starts from nothing shared (G2)                                                                                                                                     |
-| Each person's own accounts     | As their other data: until they delete them or their account                                   | G7                                                                                                                                                                                              |
-| Backups                        | As the privacy notice says: a limited period, to be stated once scheduled backups run          | A deleted membership can stay in a backup until it expires                                                                                                                                      |
+| Data                           | Retention                                                                                      | Why                                                                                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An unused invitation           | Deleted when used or cancelled; purged after it expires at 48 hours by the daily retention job | Nothing to keep                                                                                                                                                               |
+| A used invitation              | Deleted on acceptance                                                                          | The membership row replaces it                                                                                                                                                |
+| Membership                     | While the person is a member. **Deleted, not marked ended, when they leave**                   | A kept "former member" row would record a past relationship for no purpose. The audit trail of a person who joined or left holds that event for 13 months, naming nobody else |
+| The household row              | Deleted when either member leaves                                                              | A household of one is not a household                                                                                                                                         |
+| Sharing choices, both people's | Deleted when either leaves                                                                     | So re-joining any household starts from nothing shared (G2)                                                                                                                   |
+| Each person's own accounts     | As their other data: until they delete them or their account                                   | G7                                                                                                                                                                            |
+| Backups                        | As the privacy notice says: a limited period, to be stated once scheduled backups run          | A deleted membership can stay in a backup until it expires                                                                                                                    |
 
 A restore from backup after someone has left could bring a membership, and what was shared, back. The restore runbook closes every household before Flump is opened again after a restore (`docs/runbooks/backup-restore.md`, section 4), and the older deploy runbook's restore steps point to it.
 
@@ -196,7 +198,7 @@ One wrong visibility rule shows one person's finances to another. Controls, as b
 - Error reports and logs carry ids and error classes, never another member's figures or names.
 - Notifications, on web or mobile, never carry the other person's activity or any figure.
 
-A leak between members is a personal data breach. The owner must assess it for an ICO report within 72 hours (Article 33) and for telling the affected person (Article 34). Telling one member about a breach that showed their data to the other needs care, and is a question for the solicitor.
+A leak between members is a personal data breach. The owner must assess it for an ICO report within 72 hours and for telling the affected person. Telling one member about a breach that showed their data to the other needs care, and is a question for the solicitor.
 
 ## 7. What a partner's AI connection can reach
 
@@ -210,13 +212,13 @@ A leak between members is a personal data breach. The owner must assess it for a
 
 ## 8. Rights of each person, in summary
 
-| Right                      | A member's own records, joint accounts they entered included | The other member's shared accounts |
-| -------------------------- | ------------------------------------------------------------ | ---------------------------------- |
-| Access (Article 15)        | Yes                                                          | No (section 5.2)                   |
-| Rectification (Article 16) | Yes, by editing                                              | No; they can ask the owner         |
-| Erasure (Article 17)       | Yes. The other member's records are untouched                | No                                 |
-| Portability (Article 20)   | Yes                                                          | No                                 |
-| Objection, restriction     | By hand, through the contact route, as today                 |                                    |
+| Right                  | A member's own records, joint accounts they entered included | The other member's shared accounts |
+| ---------------------- | ------------------------------------------------------------ | ---------------------------------- |
+| Access                 | Yes                                                          | No (section 5.2)                   |
+| Rectification          | Yes, by editing                                              | No; they can ask the owner         |
+| Erasure                | Yes. The other member's records are untouched                | No                                 |
+| Portability            | Yes                                                          | No                                 |
+| Objection, restriction | By hand, through the contact route, as today                 |                                    |
 
 ## 9. Risks and controls
 
@@ -275,7 +277,7 @@ The owner answered H1 to H4, H6 and H7 in the Flump project on 22 December 2026,
 
 ## 12. Residual risk and sign-off
 
-**Residual risk (AI drafter's view):** medium overall, and high for a person who is being coerced (H17), whose device is in someone else's hands (H14), or who needs a route to help (H10). The controls make the feature much safer than full mutual visibility, and they make refusing, undoing and leaving quiet. They do not make it safe for everyone. If the owner judges that the risk stays high after the charity's advice is applied, prior consultation with the ICO (Article 36) must be considered with the solicitor.
+**Residual risk (AI drafter's view):** medium overall, and high for a person who is being coerced (H17), whose device is in someone else's hands (H14), or who needs a route to help (H10). The controls make the feature much safer than full mutual visibility, and they make refusing, undoing and leaving quiet. They do not make it safe for everyone. If the owner judges that the risk stays high after the charity's advice is applied, asking the ICO before going ahead must be considered with the solicitor.
 
 ### Sign-off
 
@@ -302,7 +304,7 @@ The owner gave both approvals in the Flump project on 22 December 2026, from a p
 | ------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------- |
 | Claude Fable (an AI model), a separate decider that wrote none of this document | 2026-11-25 | Sound as a draft once the listed changes are made. See the note below |
 
-The reviewer required four changes, all made in this version: an existing "joint" marker must not be shared by joining (sections 2.3 and 5.1, risk H18, decision H7); a statement on the audit trail (section 2.3, risk H21, decision H6); a necessity and proportionality section (2.6); and the charity pack made to stand alone. Its advisory points were also applied (5.2 as working positions, who a person is joining, CD9 in section 10, Article 14 for a partner who never joins). On a second look the same day the reviewer found all four closed and nothing new blocking, and gave the verdict "Sound as a draft for the owner to sign"; the first verdict is kept in the table because it is the one given on the text as first written. On that second look it did not re-read sections 5.2 and 5.6. The reviewer did not verify the legislation text, the ICO page or the charity websites; it relied on the drafter's quotations.
+The reviewer required four changes, all made in this version: an existing "joint" marker must not be shared by joining (sections 2.3 and 5.1, risk H18, decision H7); a statement on the audit trail (section 2.3, risk H21, decision H6); a necessity and proportionality section (2.6); and the charity pack made to stand alone. Its advisory points were also applied (5.2 as working positions, who a person is joining, CD9 in section 10, a privacy notice for a partner who never joins). On a second look the same day the reviewer found all four closed and nothing new blocking, and gave the verdict "Sound as a draft for the owner to sign"; the first verdict is kept in the table because it is the one given on the text as first written. On that second look it did not re-read sections 5.2 and 5.6. The reviewer did not verify the legislation text, the ICO page or the charity websites; it relied on the drafter's quotations.
 
 An AI review is not a legal opinion and does not stand in for any row of the sign-off table.
 
@@ -389,6 +391,6 @@ The combined block carries the two incomes added together per case and a flag th
 
 ## 13. Sources read on 25 November 2026
 
-- legislation.gov.uk, latest revised text: UK GDPR Articles 2, 15, 17, 20, 26 and 35; Data Protection Act 2018, Schedule 2, paragraph 16.
+- legislation.gov.uk, latest revised text of the laws marked as read in [`solicitor-questions.md`](./solicitor-questions.md), "The law behind the privacy assessments".
 - ico.org.uk, "When do we need to do a DPIA?" (marked by the ICO as under review).
-- Not re-read today, cited from the plan: Domestic Abuse Act 2021 section 1(4); FCA FG21/1; the UK Finance Financial Abuse Code; Surviving Economic Abuse's good practice guide. UK GDPR Articles 5, 6, 9, 13, 14, 16, 33, 34 and 36 were applied from the drafter's knowledge and not re-read.
+- Not re-read today, cited from the plan: the definition of economic abuse in that list; FCA FG21/1; the UK Finance Financial Abuse Code; Surviving Economic Abuse's good practice guide. The other data protection laws in that list that this document uses were applied from the drafter's knowledge and not re-read.
