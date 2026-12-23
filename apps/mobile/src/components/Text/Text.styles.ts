@@ -27,6 +27,10 @@ export type TextColor = keyof typeof TEXT_COLORS;
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     tabular: { fontVariant: ["tabular-nums"] },
+    // React Native clips a text at its box unless told otherwise, and Android sets the last line's
+    // box to the line height alone: on a line tighter than the font, as the page title's is, that cut
+    // the bottom off "g" and "y". Only text with a line limit has anything to hide.
+    unclipped: { overflow: "visible" },
     primary: { color: theme.colors[TEXT_COLORS.primary] },
     secondary: { color: theme.colors[TEXT_COLORS.secondary] },
     muted: { color: theme.colors[TEXT_COLORS.muted] },

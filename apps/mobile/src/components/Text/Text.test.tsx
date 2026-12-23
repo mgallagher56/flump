@@ -94,6 +94,21 @@ describe("Text", () => {
     expect(screen.getByTestId("free").props.numberOfLines).toBeUndefined();
   });
 
+  it("draws past its line box, so Android keeps the bottom of a g, unless it has a line limit", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Text testID="title" textStyle="pageTitle">
+          Your savings
+        </Text>
+        <Text testID="one" truncate>
+          a
+        </Text>
+      </ThemeProvider>,
+    );
+    expect(styleOf("title").overflow).toBe("visible");
+    expect(styleOf("one").overflow).toBeUndefined();
+  });
+
   it("wholeWords steps smaller when a line breaks inside a word, down to its floor, with no line limit", async () => {
     // Device check (M1 r3, iOS at the largest text size): "Persona / l current account". One line
     // per word still fitted, so nothing shrank; the laid-out lines show the break instead.
