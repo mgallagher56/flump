@@ -137,7 +137,8 @@ export interface TabsProps {
 }
 
 interface PanelRegistry {
-  setMounted: (value: string, mounted: boolean) => void;
+  /** The id of the panel in the DOM for a tab, or null when it has gone. */
+  setPanelId: (value: string, panelId: string | null) => void;
 }
 
 const PanelRegistryContext = createContext<PanelRegistry | null>(null);
@@ -166,17 +167,17 @@ const TabPanel: FC<InternalPanelProps> = ({
   hidden,
 }) => {
   const registry = useContext(PanelRegistryContext);
-  const setMounted = registry?.setMounted;
+  const setPanelId = registry?.setPanelId;
   const [node, setNode] = useState<HTMLDivElement | null>(null);
-  // The ref callback fires on mount and unmount of the Radix panel element, so the registry only
-  // lists panels that are actually in the DOM.
-  const ref = useCallback(
-    (el: HTMLDivElement | null) => {
-      setNode(el);
-      setMounted?.(value, el !== null);
-    },
-    [setMounted, value],
-  );
+  // The registry lists the panels in the DOM, by tab. An effect, not the ref: Radix keeps the ref
+  // stable, so a panel that changes its value or id never calls it again.
+  useEffect(() => {
+    if (!node) {
+      return;
+    }
+    setPanelId?.(value, node.id);
+    return () => setPanelId?.(value, null);
+  }, [id, node, setPanelId, value]);
   // ARIA APG: a tab panel is a tab stop only when it holds nothing focusable. Radix always sets
   // tabIndex=0, so a tall panel full of controls became an extra stop (and the a11y gate found its
   // centre under the fixed mobile bar). The server and first client render keep tabIndex=0, so
@@ -212,7 +213,7 @@ const TabPanel: FC<InternalPanelProps> = ({
   }, [node]);
   return (
     <RadixTabs.Content
-      ref={ref}
+      ref={setNode}
       // `undefined` overrides Radix's tabIndex=0 and leaves no tabindex attribute.
       tabIndex={inTabOrder ? 0 : undefined}
       {...(id ? { id } : {})}
@@ -248,22 +249,22 @@ const TabsRoot: FC<TabsProps> = ({
 }) => {
   // Panels register after mount, so on the server and in the first client render no trigger has
   // `aria-controls`; it is added right after hydration once the panels exist. That is intentional.
-  const [mounted, setMountedState] = useState<ReadonlySet<string>>(() => new Set());
-  const setMounted = useCallback((panelValue: string, isMounted: boolean) => {
-    setMountedState((prev) => {
-      if (prev.has(panelValue) === isMounted) {
+  const [panelIds, setPanelIds] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const setPanelId = useCallback((panelValue: string, panelId: string | null) => {
+    setPanelIds((prev) => {
+      if ((prev.get(panelValue) ?? null) === panelId) {
         return prev;
       }
-      const next = new Set(prev);
-      if (isMounted) {
-        next.add(panelValue);
-      } else {
+      const next = new Map(prev);
+      if (panelId === null) {
         next.delete(panelValue);
+      } else {
+        next.set(panelValue, panelId);
       }
       return next;
     });
   }, []);
-  const registry = useMemo(() => ({ setMounted }), [setMounted]);
+  const registry = useMemo(() => ({ setPanelId }), [setPanelId]);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useSlidingMarker(listRef, { selector: '[role="tab"][data-state="active"]', current: value });
@@ -326,8 +327,9 @@ const TabsRoot: FC<TabsProps> = ({
                 onPointerCancel={endPress}
                 onPointerDown={notePress}
                 onPointerUp={endPress}
-                // Radix always sets aria-controls; strip it when no panel is mounted for this tab.
-                {...(mounted.has(item.value) ? {} : { "aria-controls": undefined })}
+                // Radix always sets aria-controls, from its own panel id. Use the id of the panel in
+                // the DOM, and none when this tab has no panel.
+                aria-controls={panelIds.get(item.value)}
               >
                 {item.label}
               </RadixTabs.Trigger>

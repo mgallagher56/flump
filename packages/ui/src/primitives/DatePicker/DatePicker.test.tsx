@@ -13,6 +13,10 @@ const openPicker = (props: Partial<Parameters<typeof DatePicker>[0]> = {}) => {
   return { onValueChange, grid: screen.getByRole("table") };
 };
 
+const picker = (disabled: boolean) => (
+  <DatePicker aria-label="Date" disabled={disabled} value="2026-11-16" />
+);
+
 const year = (label: string) => screen.getByRole<HTMLButtonElement>("button", { name: label });
 
 const tabStops = () => screen.getByRole("table").querySelectorAll("button[tabindex='0']");
@@ -34,6 +38,18 @@ describe("DatePicker", () => {
     expect(trigger.textContent).toContain("16 Nov 2026");
     // The chosen date stays in the accessible name alongside the label.
     expect(screen.getByRole("button", { name: "End date 16 Nov 2026" })).toBe(trigger);
+  });
+
+  it("closes the calendar when the field is disabled, and does not open it again by itself", () => {
+    const { rerender } = render(picker(false));
+    fireEvent.click(screen.getByRole("button", { name: /^Date/ }));
+    expect(screen.getByRole("table")).toBeDefined();
+    rerender(picker(true));
+    expect(screen.queryByRole("table")).toBeNull();
+    rerender(picker(false));
+    expect(screen.queryByRole("table")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Date/ }));
+    expect(screen.getByRole("table")).toBeDefined();
   });
 
   it("opens the calendar popover and selects a day", () => {

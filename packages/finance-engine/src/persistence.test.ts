@@ -294,6 +294,31 @@ describe("BrowserStorageDriver cookies", () => {
     ]);
   });
 
+  it("never throws where the browser blocks storage, so saving a calculator's answers carries on", () => {
+    Object.defineProperty(globalThis, "window", {
+      value: {
+        get localStorage() {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      },
+      configurable: true,
+    });
+    const before = getStorageDriver();
+    setStorageDriver(new BrowserStorageDriver());
+    try {
+      persistOnboardingSeed({ salary: 65_000 });
+      expect(readOnboardingSeed()).toBeNull();
+      clearOnboardingSeed();
+    } finally {
+      setStorageDriver(before);
+    }
+    // The cookie is still written, then removed.
+    expect(writes).toEqual([
+      expect.stringMatching(/^flump[^=]*=.+; path=\/; max-age=\d+/),
+      expect.stringContaining("max-age=0"),
+    ]);
+  });
+
   it("reads a cookie with broken percent-encoding as no cookie", () => {
     Object.defineProperty((globalThis as unknown as { document: object }).document, "cookie", {
       get: () => "seed=%E0%A4%A",

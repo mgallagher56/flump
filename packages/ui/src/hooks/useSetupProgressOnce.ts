@@ -32,7 +32,7 @@ export function storeStepCount(count: number): void {
 }
 
 export function clearStoredStepCount(): void {
-  if (typeof window !== "undefined" && window.sessionStorage !== undefined) {
+  if (typeof window !== "undefined") {
     try {
       window.sessionStorage.removeItem(STORAGE_KEY);
     } catch {

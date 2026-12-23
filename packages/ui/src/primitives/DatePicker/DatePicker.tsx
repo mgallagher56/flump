@@ -192,6 +192,10 @@ export const DatePicker: FC<DatePickerProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<CalendarView>("days");
+  // A field disabled while its calendar is open closes it, and stays closed when enabled again.
+  if (disabled && open) {
+    setOpen(false);
+  }
 
   const generatedId = useId().replaceAll(":", "");
   const triggerId = id ?? `datepicker-${generatedId}`;
