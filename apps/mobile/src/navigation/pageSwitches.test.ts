@@ -77,7 +77,7 @@ describe("pageSwitches", () => {
       kind: "row",
       key: "taxAndPay",
       label: "Income",
-      icon: "calculator",
+      icon: "banknote",
       webRoute: "/app/take-home",
       pageKey: "takeHome",
     });
@@ -102,7 +102,7 @@ describe("pageSwitches", () => {
           {
             key: "takeHome",
             label: "Income",
-            icon: "calculator",
+            icon: "banknote",
             webRoute: "/app/take-home",
             alwaysOn: true,
           },
