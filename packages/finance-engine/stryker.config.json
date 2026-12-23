@@ -7,12 +7,14 @@
     "related": true
   },
   "inPlace": true,
+  "mutate_comment": "src/imports/fixtures.ts is example data for tests and stories, which no app code imports. Marc approved leaving it out on 23 Dec 2026.",
   "mutate": [
     "src/**/*.ts",
     "!src/**/*.{test,spec}.ts",
     "!src/**/*.d.ts",
     "!src/**/__fixtures__/**",
     "!src/test-vectors/**",
+    "!src/imports/fixtures.ts",
     "!src/**/index.ts"
   ],
   "reporters": ["clear-text", "progress", "html", "json"],

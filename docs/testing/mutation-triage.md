@@ -498,6 +498,154 @@ E34 C2, measured 25 November 2026 on `household.ts` alone after review: 3 faults
 | L174       | ConditionalExpression `true` (balancesAt !== null)                                  | Equivalent        | with balancesAt null the saved-balance ids join idSet but `idx === balancesAt` never holds, so they never get a value and are skipped at `value === undefined` |
 | L212       | EqualityOperator `value > 0`                                                        | Equivalent        | a 0 asset then adds -0 to liabilities instead of 0 to assets; 0 + -0 is 0, so every total is the same                                                          |
 
+## Engine: the whole package (23 December 2026)
+
+A forced run over the whole package on a laptop at low priority: 34,291 faults, 31,927 killed, 107 timed out, 2,018 survived, 239 no coverage (61 runtime errors are not scored). That is 93.42%, or 93.11% with timeouts not counted as killed. The run still included `src/imports/fixtures.ts`; these figures were worked out from its report without that file, which later runs leave out (`docs/testing/mutation-testing.md`).
+
+These faults are counted, not sorted: the sections above and below hold the ones that were, and many of the rest have no row yet. A fault here may be a real gap, so do not read this table as a list of excuses.
+
+| File                                           | Faults | Survived | No coverage | Timeout |
+| ---------------------------------------------- | ------ | -------- | ----------- | ------- |
+| `src/picture/selectors/take-home.ts`           | 520    | 74       | 5           | 0       |
+| `src/ai-context-pack.ts`                       | 724    | 61       | 11          | 0       |
+| `src/mortgage.ts`                              | 737    | 62       | 2           | 8       |
+| `src/retirement.ts`                            | 1111   | 61       | 1           | 10      |
+| `src/tax-calculator.ts`                        | 921    | 48       | 9           | 2       |
+| `src/mortgage-estimates-page.ts`               | 592    | 54       | 1           | 0       |
+| `src/tax-rules.ts`                             | 295    | 51       | 0           | 12      |
+| `src/invoicing/page.ts`                        | 929    | 45       | 2           | 0       |
+| `src/profile.ts`                               | 687    | 37       | 10          | 3       |
+| `src/budget-wizard.ts`                         | 264    | 43       | 3           | 0       |
+| `src/onboarding.ts`                            | 704    | 42       | 4           | 0       |
+| `src/account-form.ts`                          | 874    | 40       | 4           | 0       |
+| `src/debt-payoff.ts`                           | 686    | 41       | 3           | 2       |
+| `src/uk-take-home-core.ts`                     | 409    | 39       | 4           | 0       |
+| `src/check-in.ts`                              | 735    | 25       | 17          | 0       |
+| `src/home-form.ts`                             | 625    | 30       | 12          | 0       |
+| `src/portfolio.ts`                             | 432    | 29       | 10          | 0       |
+| `src/workplace-pension.ts`                     | 399    | 38       | 1           | 0       |
+| `src/picture/selectors/estimated-tax-due.ts`   | 165    | 33       | 5           | 0       |
+| `src/budget-page.ts`                           | 587    | 23       | 14          | 0       |
+| `src/picture/selectors/portfolio-totals.ts`    | 194    | 37       | 0           | 0       |
+| `src/retirement-page.ts`                       | 1170   | 36       | 1           | 0       |
+| `src/picture/selectors/housing-cost.ts`        | 301    | 34       | 1           | 0       |
+| `src/uk-tax-year.ts`                           | 475    | 22       | 10          | 0       |
+| `src/forecast.ts`                              | 350    | 30       | 0           | 6       |
+| `src/uk-tax.ts`                                | 289    | 24       | 5           | 0       |
+| `src/mortgage-page.ts`                         | 706    | 27       | 0           | 1       |
+| `src/savings-goals.ts`                         | 246    | 22       | 4           | 0       |
+| `src/pension-page.ts`                          | 371    | 23       | 1           | 0       |
+| `src/storage-driver.ts`                        | 114    | 20       | 4           | 0       |
+| `src/figure-working.ts`                        | 473    | 19       | 4           | 2       |
+| `src/retirement-input.ts`                      | 405    | 14       | 9           | 0       |
+| `src/sample-households/homeowner.ts`           | 50     | 23       | 0           | 0       |
+| `src/home-strip.ts`                            | 258    | 21       | 1           | 0       |
+| `src/picture/household.ts`                     | 272    | 18       | 4           | 0       |
+| `src/picture/selectors/budget-totals.ts`       | 317    | 22       | 0           | 0       |
+| `src/imports/review.ts`                        | 587    | 19       | 2           | 9       |
+| `src/joint-share.ts`                           | 274    | 21       | 0           | 0       |
+| `src/picture/selectors/debt-summary.ts`        | 63     | 10       | 10          | 0       |
+| `src/self-assessment-page.ts`                  | 505    | 19       | 1           | 0       |
+| `src/snapshots.ts`                             | 254    | 18       | 2           | 1       |
+| `src/uk-tax-year-calendar.ts`                  | 161    | 15       | 5           | 0       |
+| `src/calculated-tax-figures.ts`                | 161    | 17       | 2           | 2       |
+| `src/picture/selectors/isa-allowance-used.ts`  | 179    | 18       | 1           | 0       |
+| `src/sample-households/renter.ts`              | 41     | 19       | 0           | 0       |
+| `src/savings-interest.ts`                      | 278    | 18       | 1           | 3       |
+| `src/savings-page.ts`                          | 393    | 18       | 1           | 0       |
+| `src/uk-parental-leave-rules.ts`               | 41     | 19       | 0           | 0       |
+| `src/uk-tax-thresholds.ts`                     | 178    | 17       | 2           | 5       |
+| `src/uk-what-if.ts`                            | 156    | 19       | 0           | 1       |
+| `src/account-balance.ts`                       | 436    | 17       | 1           | 0       |
+| `src/picture/selectors/account-link-offers.ts` | 336    | 18       | 0           | 1       |
+| `src/sample-households/self-employed.ts`       | 34     | 16       | 2           | 0       |
+| `src/debt-page.ts`                             | 271    | 16       | 1           | 1       |
+| `src/parental-leave-plan.ts`                   | 433    | 15       | 2           | 4       |
+| `src/picture/selectors/linked-budget-rows.ts`  | 290    | 15       | 2           | 0       |
+| `src/mortgage-rate-periods.ts`                 | 109    | 13       | 2           | 0       |
+| `src/mortgage-affordability.ts`                | 203    | 14       | 0           | 0       |
+| `src/picture/selectors/months-of-cover.ts`     | 239    | 14       | 0           | 0       |
+| `src/recorded-month-comparison.ts`             | 118    | 11       | 3           | 0       |
+| `src/split-costs.ts`                           | 513    | 14       | 0           | 6       |
+| `src/mortgage-history.ts`                      | 460    | 10       | 3           | 2       |
+| `src/pay-page.ts`                              | 179    | 9        | 4           | 0       |
+| `src/picture/selectors/safe-to-spend.ts`       | 178    | 12       | 1           | 0       |
+| `src/business-costs.ts`                        | 164    | 12       | 0           | 0       |
+| `src/picture/selectors/psa-band.ts`            | 50     | 12       | 0           | 0       |
+| `src/budget-dates-form.ts`                     | 73     | 8        | 3           | 0       |
+| `src/budget-kept-line.ts`                      | 71     | 10       | 1           | 0       |
+| `src/snapshot-holdings.ts`                     | 292    | 9        | 2           | 0       |
+| `src/debt-payoff-goal.ts`                      | 264    | 9        | 1           | 7       |
+| `src/net-worth-basis.ts`                       | 241    | 4        | 6           | 0       |
+| `src/personal-allowance-allocation.ts`         | 106    | 8        | 2           | 0       |
+| `src/ask/questions.ts`                         | 122    | 8        | 1           | 0       |
+| `src/health-score.ts`                          | 334    | 9        | 0           | 0       |
+| `src/household-retirement.ts`                  | 125    | 8        | 1           | 0       |
+| `src/recorded-return.ts`                       | 141    | 9        | 0           | 0       |
+| `src/budget-dates.ts`                          | 172    | 8        | 0           | 0       |
+| `src/picture/selectors/marginal-rate.ts`       | 86     | 8        | 0           | 0       |
+| `src/account-category.ts`                      | 169    | 4        | 3           | 0       |
+| `src/compliance/advice-lexicon.ts`             | 84     | 7        | 0           | 8       |
+| `src/date-reminders.ts`                        | 113    | 7        | 0           | 0       |
+| `src/persistence.ts`                           | 37     | 7        | 0           | 0       |
+| `src/picture/input.ts`                         | 101    | 7        | 0           | 0       |
+| `src/section24.ts`                             | 54     | 7        | 0           | 0       |
+| `src/tax-estimate-inputs.ts`                   | 158    | 7        | 0           | 0       |
+| `src/anonymise.ts`                             | 223    | 6        | 0           | 0       |
+| `src/breathing-room-wording.ts`                | 115    | 6        | 0           | 0       |
+| `src/calculator-tools.ts`                      | 199    | 6        | 0           | 0       |
+| `src/home-equity.ts`                           | 160    | 6        | 0           | 0       |
+| `src/picture/load.ts`                          | 74     | 3        | 3           | 0       |
+| `src/ask/figure-pack.ts`                       | 129    | 5        | 0           | 0       |
+| `src/calculator-tools-pay-rise.ts`             | 119    | 5        | 0           | 0       |
+| `src/class4-annual-maximum-note.ts`            | 132    | 5        | 0           | 0       |
+| `src/paye-salary-for-tax.ts`                   | 28     | 5        | 0           | 0       |
+| `src/picture/selectors/income-scenario.ts`     | 77     | 5        | 0           | 0       |
+| `src/snapshot-forecast.ts`                     | 312    | 4        | 1           | 0       |
+| `src/countries.ts`                             | 17     | 4        | 0           | 0       |
+| `src/figure-workings-switch.ts`                | 12     | 4        | 0           | 0       |
+| `src/household-currency.ts`                    | 69     | 4        | 0           | 0       |
+| `src/mortgage-rate-assumptions.ts`             | 84     | 4        | 0           | 0       |
+| `src/picture/build.ts`                         | 43     | 4        | 0           | 0       |
+| `src/picture/selectors/loan-to-value.ts`       | 89     | 4        | 0           | 0       |
+| `src/picture/selectors/savings-totals.ts`      | 51     | 4        | 0           | 0       |
+| `src/account-type-change.ts`                   | 23     | 2        | 1           | 0       |
+| `src/buy-to-let.ts`                            | 43     | 3        | 0           | 0       |
+| `src/child-benefit.ts`                         | 44     | 3        | 0           | 0       |
+| `src/pension-for-take-home.ts`                 | 37     | 3        | 0           | 1       |
+| `src/picture/selectors/commitments.ts`         | 90     | 3        | 0           | 0       |
+| `src/snapshot-csv.ts`                          | 122    | 3        | 0           | 0       |
+| `src/uk-pension-access.ts`                     | 29     | 3        | 0           | 0       |
+| `src/uk-rule-sources.ts`                       | 283    | 2        | 1           | 0       |
+| `src/uk-self-assessment.ts`                    | 92     | 3        | 0           | 0       |
+| `src/year-history.ts`                          | 132    | 2        | 1           | 0       |
+| `src/breathing-room-choices.ts`                | 20     | 2        | 0           | 0       |
+| `src/check-in-day.ts`                          | 92     | 2        | 0           | 0       |
+| `src/closed-accounts.ts`                       | 39     | 2        | 0           | 0       |
+| `src/net-worth-trend.ts`                       | 165    | 2        | 0           | 0       |
+| `src/pay-frequency.ts`                         | 185    | 0        | 2           | 0       |
+| `src/round-estimate.ts`                        | 27     | 2        | 0           | 0       |
+| `src/saved-adjusted-net-income.ts`             | 14     | 2        | 0           | 0       |
+| `src/uk-property-transaction-tax.ts`           | 106    | 2        | 0           | 0       |
+| `src/ask/answer.ts`                            | 166    | 1        | 0           | 0       |
+| `src/breathing-room-target.ts`                 | 50     | 1        | 0           | 0       |
+| `src/budget-entry-names.ts`                    | 123    | 1        | 0           | 0       |
+| `src/calculator-tools-student-loan-pension.ts` | 106    | 1        | 0           | 0       |
+| `src/calculator-tools-tax.ts`                  | 151    | 1        | 0           | 0       |
+| `src/chart-panels.ts`                          | 35     | 1        | 0           | 0       |
+| `src/contribution-phrases.ts`                  | 26     | 1        | 0           | 0       |
+| `src/deposit-timeline.ts`                      | 56     | 1        | 0           | 0       |
+| `src/mtd-income-tax.ts`                        | 126    | 1        | 0           | 0       |
+| `src/net-worth-change.ts`                      | 44     | 1        | 0           | 0       |
+| `src/picture/budget-rows.ts`                   | 95     | 1        | 0           | 0       |
+| `src/sample-households/sample-rows.ts`         | 12     | 1        | 0           | 0       |
+| `src/setup-checklist.ts`                       | 120    | 1        | 0           | 0       |
+| `src/tax-pot.ts`                               | 144    | 1        | 0           | 0       |
+| `src/uk-hicbc.ts`                              | 88     | 1        | 0           | 0       |
+| `src/uk-take-home.ts`                          | 19     | 1        | 0           | 1       |
+| `src/budget-changes.ts`                        | 56     | 0        | 0           | 1       |
+| `src/property-price-solver.ts`                 | 91     | 0        | 0           | 8       |
+
 ## Engine outside tax and pay: added after the part B run (19 November 2026)
 
 The forced full run for part B, on a heavily loaded laptop, reported some faults in the part A files that the part A runs had counted as timeouts or killed: endless loops that only a timeout can stop, and faults that a test does catch but that timed out first. They are recorded here so that every fault the honest figure counts as not caught has a row.

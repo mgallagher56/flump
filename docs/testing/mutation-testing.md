@@ -200,6 +200,7 @@ M3 added seven packages: `packages/mcp`, `api-contract`, `banking`, `observabili
 - Barrels that only re-export are left out by name. Files named `index.ts` that hold logic stay in: `banking/src/client/index.ts`, `business-details/src/index.ts` and the `mcp` tool lists.
 - `mcp` also leaves out `src/testing/**` (test helpers) and `src/evals/**` (the AI evaluation harness and its persona data, used only by tests).
 - `format` leaves out `src/fixtures.ts`, the cross-platform formatter snapshot data.
+- `finance-engine` leaves out `src/imports/fixtures.ts` (Marc, 23 December 2026): example data for tests and stories, which no app code imports. On that day's forced run it held 360 of the 2,617 faults that survived or had no coverage; without timeouts the score is 93.11% without the file and 92.16% with it.
 
 Two things were new for these packages:
 
