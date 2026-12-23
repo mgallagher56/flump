@@ -68,8 +68,8 @@ async function pressPageAction(actor: Actor, wide: Locator, name: string): Promi
   await actor.press(wide);
 }
 
-/** Opens a page from the app navigation: the phone's More pages drawer, or on desktop the area and its row of pages. */
-async function openFromNav(actor: Actor, group: string, link: string): Promise<void> {
+/** Opens a page in another area: the phone's More pages drawer, or on desktop the All features grid. */
+async function openFromNav(actor: Actor, link: string): Promise<void> {
   const { page } = actor;
   if (actor.mode === "phone-touch") {
     await actor.press(
@@ -80,16 +80,12 @@ async function openFromNav(actor: Actor, group: string, link: string): Promise<v
     );
     return;
   }
-  const nav = page.getByRole("navigation", { name: "Primary" });
-  await actor.press(nav.getByRole("link", { name: group, exact: true }));
-  // The area opens on its first page; any other is one more press, in the row under the bar.
-  const tab = page
-    .getByRole("navigation", { name: `${group} pages` })
-    .getByRole("link", { name: link, exact: true });
-  await expect(tab).toBeVisible();
-  if ((await tab.getAttribute("aria-current")) !== "page") {
-    await actor.press(tab);
-  }
+  await actor.press(page.getByRole("button", { name: "All features" }));
+  await actor.press(
+    page
+      .getByRole("dialog", { name: "All features" })
+      .getByRole("link", { name: link, exact: true }),
+  );
 }
 
 export const FLOWS: Array<Flow> = [
@@ -328,7 +324,7 @@ export const FLOWS: Array<Flow> = [
       await actor.key("Enter");
       await expect(page.getByRole("slider", { name: "Your contribution" })).toHaveValue("10");
 
-      await openFromNav(actor, "Debt and borrowing", "Mortgage");
+      await openFromNav(actor, "Mortgage");
       await expect(page.getByRole("heading", { level: 1, name: "Your mortgage" })).toBeVisible();
       await actor.press(page.getByRole("button", { name: "Show estimate: overpay or a new rate" }));
       await actor.type(page.getByRole("textbox", { name: "Extra each month input" }), "200");

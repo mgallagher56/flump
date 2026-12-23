@@ -1,6 +1,15 @@
 import { cva } from "../../../styled-system/css";
 import { modalEnterTiming, modalExitTiming, modalOverlayMotion } from "./modalMotion";
 
+/**
+ * Wider than a laptop (1800px): the `screen` size stops filling the window here and is a large
+ * window of its own (owner, 23 December 2026).
+ */
+const VERY_LARGE_SCREEN = "@media screen and (min-width: 112.5rem)";
+
+/** The widest a `screen` dialog's content runs. */
+const SCREEN_CONTENT = "1056px";
+
 export const dialogOverlayRecipe = cva({
   base: {
     position: "fixed",
@@ -21,6 +30,7 @@ export const dialogOverlayRecipe = cva({
     padding: { base: "0", md: "4" },
     _motionSafe: modalOverlayMotion,
   },
+  variants: { size: { screen: { padding: { md: "0" }, [VERY_LARGE_SCREEN]: { padding: "8" } } } },
 });
 
 /**
@@ -108,6 +118,20 @@ export const dialogContentRecipe = cva({
       sm: { maxWidth: { base: "100%", md: "400px" } },
       md: { maxWidth: { base: "100%", md: "480px" } },
       lg: { maxWidth: { base: "100%", md: "640px" } },
+      // The whole screen, for a choice from everything there is.
+      screen: {
+        maxWidth: "100%",
+        height: "100dvh",
+        maxHeight: { base: "100dvh", md: "100dvh" },
+        // Doubled, to win over the app's own dialog corners (app-look.css).
+        "&&": { borderRadius: "0", borderWidth: "0" },
+        [VERY_LARGE_SCREEN]: {
+          maxWidth: "1120px",
+          height: "auto",
+          maxHeight: "85dvh",
+          "&&": { borderRadius: "tray", borderWidth: "1px" },
+        },
+      },
     },
   },
   defaultVariants: { size: "md" },
@@ -136,6 +160,14 @@ export const dialogHeaderRecipe = cva({
     paddingBottom: "1",
     // The on-screen keyboard is open: the fields get the little height there is.
     "html[data-keyboard-open] &": { position: "static" },
+  },
+  variants: {
+    size: {
+      // The title and the close button line up with the content, which is centred on a wide screen.
+      screen: {
+        paddingInline: { md: `calc({spacing.7} + max(0px, (100% - ${SCREEN_CONTENT}) / 2))` },
+      },
+    },
   },
 });
 

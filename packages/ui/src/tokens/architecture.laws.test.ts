@@ -613,10 +613,6 @@ describe("Architecture & Design System Laws", () => {
           reason:
             "Stepper.styles.ts: step connector (::after) and phone progress segments, graphic only, no text",
         },
-        "apps/web/app/components/navigation/NavMenu/NavMenu.styles.ts": {
-          count: 1,
-          reason: "active child dot (graphic)",
-        },
         "apps/marketing/src/components/HomeStopControl/HomeStopControl.styles.ts": {
           count: 1,
           reason:

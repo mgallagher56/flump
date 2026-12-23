@@ -26,7 +26,13 @@ export const RUN_MODES = ["desktop-pointer", "phone-touch", "desktop-keyboard"] 
 export type RunMode = (typeof RUN_MODES)[number];
 
 /** The metrics compared with the baseline, in report order. */
-export const COMPARED_METRICS = ["clicks", "keystrokes", "tabHops", "transitions"] as const;
+export const COMPARED_METRICS = [
+  "clicks",
+  "keystrokes",
+  "tabHops",
+  "routeChanges",
+  "transitions",
+] as const;
 export type ComparedMetric = (typeof COMPARED_METRICS)[number];
 
 export interface FlowResult {
@@ -87,7 +93,8 @@ export interface CostChange {
 
 /**
  * The most a metric may cost before the run fails (ED1 option (b); coordinator sign-off for the
- * owner, 20 November 2026, PR 841): one click more than the baseline, no extra transition, and
+ * owner, 20 November 2026, PR 841): one click more than the baseline, no extra transition or route
+ * change (its own limit since 23 December 2026, so a second page load cannot hide inside the total), and
  * keystrokes or Tab hops up to 10% more, rounded up. Worked in whole numbers (baseline x 11 / 10)
  * so 100 gives 110, not 111 from a floating-point 110.00000000000001.
  */
@@ -95,7 +102,7 @@ export function costLimit(metric: ComparedMetric, baseline: number): number {
   if (metric === "clicks") {
     return baseline + 1;
   }
-  if (metric === "transitions") {
+  if (metric === "transitions" || metric === "routeChanges") {
     return baseline;
   }
   return Math.ceil((baseline * 11) / 10);
@@ -206,8 +213,8 @@ export function comparisonSummary(
     const over = comparison.overBudget.length;
     parts.push(
       over > 0
-        ? `**${comparison.regressions.length} cost increase(s) against the baseline, ${over} over budget: this fails the job.** The budget is one click more, no extra transition, or 10% more keystrokes or Tab hops (ED1 option (b)).`
-        : `**${comparison.regressions.length} cost increase(s) against the baseline**, all within budget (one click more, no extra transition, 10% more keystrokes or Tab hops): a warning only.`,
+        ? `**${comparison.regressions.length} cost increase(s) against the baseline, ${over} over budget: this fails the job.** The budget is one click more, no extra page load or transition, or 10% more keystrokes or Tab hops (ED1 option (b)).`
+        : `**${comparison.regressions.length} cost increase(s) against the baseline**, all within budget (one click more, no extra page load or transition, 10% more keystrokes or Tab hops): a warning only.`,
       "",
       ...comparison.regressions.map(
         (c) =>
@@ -252,7 +259,9 @@ export function baselineMarkdown(baseline: InteractionBaseline): string {
     '  click without being sent (the browser draws that list), shown as "select picks".',
     '- **Keystrokes**: key presses, one per key, so Ctrl+A is two and typing "400" is three.',
     "- **Tab hops**: Tab presses in the keyboard-only run, forward, or backward with Shift held when the control is above the focus.",
-    "- **Transitions**: path changes plus dialog or sheet opens (an open and close cycle counts once).",
+    "  At the start of a page with the main navigation it uses Skip to content (one Tab and Enter).",
+    "- **Transitions**: path changes plus dialog or sheet opens (an open and close cycle counts once),",
+    "  the phone's More drawer and the All features grid included.",
     "",
     "Scrolling is not counted, and neither are menus (such as Self Assessment's Add income).",
     "Self Assessment has no record filter yet, so flow 5 adds and edits records but does not filter.",

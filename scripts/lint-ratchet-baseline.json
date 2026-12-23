@@ -1431,7 +1431,6 @@
     "apps/web/app/components/dialogs/addEditAccountsDialog/EditAccountsDialog.test.tsx": 7,
     "apps/web/app/components/navigation/buildNavManifest.tsx": 1,
     "apps/web/app/components/navigation/mobileNavParity.test.tsx": 3,
-    "apps/web/app/components/navigation/NavMenu/NavMenu.tsx": 1,
     "apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.test.tsx": 5,
     "apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx": 1,
     "apps/web/app/containers/accounts/accountsContainer/AccountsContainer.test.tsx": 14,

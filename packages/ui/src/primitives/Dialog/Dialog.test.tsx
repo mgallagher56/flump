@@ -392,3 +392,43 @@ describe("Dialog headerStart", () => {
     expect(start.parentElement?.parentElement).toBe(close.parentElement);
   });
 });
+
+describe("Dialog size screen", () => {
+  it("fills the window, and is a window of its own from 1800px", () => {
+    const content = dialogContentRecipe.raw({ size: "screen" });
+    expect(content.height).toBe("100dvh");
+    expect(content.maxWidth).toBe("100%");
+    expect(content["@media screen and (min-width: 112.5rem)"]).toMatchObject({
+      maxWidth: "1120px",
+      height: "auto",
+    });
+    // No gap round a dialog that fills the window.
+    expect(dialogOverlayRecipe.raw({ size: "screen" }).padding).toEqual({ base: "0", md: "0" });
+  });
+
+  it("starts the focus where the caller says, scrolled into view", () => {
+    const scrolled = vi.fn();
+    render(
+      <Dialog
+        initialFocus={() => {
+          const last = document.getElementById("last");
+          if (last) {
+            last.getBoundingClientRect = () => new DOMRect(0, 5000, 100, 40);
+            last.scrollIntoView = scrolled;
+          }
+          return last;
+        }}
+        onOpenChange={() => {}}
+        open
+        title="T"
+      >
+        <button type="button">first</button>
+        <button id="last" type="button">
+          last
+        </button>
+      </Dialog>,
+    );
+    expect(document.activeElement?.textContent).toBe("last");
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+  });
+});

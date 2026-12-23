@@ -49,8 +49,8 @@ describe("interaction cost comparison (E38 S0)", () => {
   });
 
   test("a rise in any compared metric is a regression, a fall an improvement", () => {
-    // Clicks 4 -> 6 (+2), keystrokes 10 -> 7 (-3), transitions 3 -> 4 (+1). Route changes and
-    // dialog closes are not compared on their own: they are inside transitions.
+    // Clicks 4 -> 6 (+2), keystrokes 10 -> 7 (-3), transitions 3 -> 4 (+1). Dialog closes are not
+    // compared: an open and close cycle counts once, as its open.
     const result = compareResults(baseline, [
       {
         flow: "1-budget",
@@ -76,6 +76,23 @@ describe("interaction cost comparison (E38 S0)", () => {
     expect(costLimit("keystrokes", 27)).toBe(30);
     expect(costLimit("tabHops", 100)).toBe(110);
     expect(costLimit("tabHops", 0)).toBe(0);
+  });
+
+  test("a second page load fails even where the total allows it", () => {
+    // Baseline: 1 route change + 2 dialogs = 3. Two route changes + 1 dialog is also 3, so the
+    // transitions stand still and the route changes, 1 -> 2, are what is over.
+    const result = compareResults(baseline, [
+      {
+        flow: "1-budget",
+        title: "1. Budget",
+        mode: "desktop-pointer",
+        cost: cost({ routeChanges: 2, dialogOpens: 1 }),
+      },
+    ]);
+    expect(costLimit("routeChanges", 1)).toBe(1);
+    expect(result.overBudget.map((c) => [c.metric, c.baseline, c.actual])).toEqual([
+      ["routeChanges", 1, 2],
+    ]);
   });
 
   test("a rise within budget is a regression only; above it, over budget too", () => {

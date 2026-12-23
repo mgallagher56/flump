@@ -1,0 +1,9 @@
+# A grid of every page, from one button (23 December 2026)
+
+The owner asked for "an option to show a features grid, like a mini app selector grid, so users can quickly navigate". Shown mock-ups, the owner answered "Build all 4" and "I would make the features grid a full screen modal on most screens, and contained on very large screens".
+
+- **Where it opens.** One icon button in the web app's top bar, signed in, from 1024px, where the bar's links are the only menu. Below that the menu button already lists every page. The phone's More page becomes the same grid in a change of its own.
+- **What it holds.** Every page the person has switched on, as a stamp over its name, in named groups: Everyday (Home, Accounts and any area with one page), each area, Tools and guides, and Your account. The current page is marked, and a page not open yet says "Coming soon".
+- **Size.** It fills the screen up to 1799px. From 1800px, wider than laptops, it is a window of its own, 1120px wide.
+- **Weight.** The button is on every page and the grid's code loads as the pointer or the focus reaches it. The old top bar menu's code went at the same time, so the first load is no heavier.
+- **Why it comes with the tabs.** An area's name opens its first page, so a page in another area would otherwise be two page loads away. The grid keeps it at one, as the menus did.

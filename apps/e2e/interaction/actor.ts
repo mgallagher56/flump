@@ -133,6 +133,9 @@ export class Actor {
     if (await hasFocus(target)) {
       return;
     }
+    if (await this.skipToContent(target)) {
+      return;
+    }
     const backward = await target.evaluate((el) => {
       const focused = document.activeElement;
       if (!focused || focused === document.body) {
@@ -156,6 +159,41 @@ export class Actor {
       }
     }
     throw new Error(`Not reachable with Tab within ${MAX_TAB_HOPS} presses: ${target}`);
+  }
+
+  /**
+   * At the very start of a page, with the control somewhere in its content, uses the page's own
+   * "Skip to content" link, its first Tab stop, as a keyboard user does: one Tab and Enter, both
+   * counted. Anywhere else it does nothing. A page whose link is gone, or no longer first, pays for
+   * tabbing through its whole header, which is over budget; a link that does not put the focus in
+   * the content throws. True when the one Tab alone put the focus on `target`.
+   */
+  private async skipToContent(target: Locator): Promise<boolean> {
+    const atStart = await target.evaluate(
+      (el) =>
+        (document.activeElement ?? document.body) === document.body &&
+        Boolean(el.closest("#main-content")) &&
+        // Set-up has no navigation to skip, so its header is quicker to tab through.
+        Boolean(document.querySelector('header nav[aria-label="Primary"]')) &&
+        !document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]'),
+    );
+    if (!atStart) {
+      return false;
+    }
+    await this.page.keyboard.press("Tab");
+    if (await hasFocus(target)) {
+      return true;
+    }
+    const skip = this.page.getByRole("link", { name: "Skip to content", exact: true });
+    if (!(await hasFocus(skip))) {
+      // The body can hold the focus in the middle of a page too (a control that went away); Tab
+      // then goes on from there, and the count with it.
+      return false;
+    }
+    await this.page.keyboard.press("Enter");
+    // The focus itself, not the address, says where the next Tab starts from.
+    await this.page.waitForFunction(() => document.activeElement?.id === "main-content");
+    return false;
   }
 
   /**

@@ -37,7 +37,6 @@ export interface NavRouteItem {
   key: string;
   route?: string;
   icon?: IconComponent;
-  description?: string;
   /** Not a switchable module: always shown (e.g. Take-home pay), while its `feature` is on. */
   alwaysOn?: boolean;
   /**
@@ -141,11 +140,10 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
     key: "budget",
     icon: Wallet,
     children: [
-      { key: "budget", route: "/app/budget", description: "navBudgetDesc", icon: Wallet },
+      { key: "budget", route: "/app/budget", icon: Wallet },
       {
         key: "splitCosts",
         route: "/app/split-costs",
-        description: "navSplitCostsDesc",
         icon: Users,
         onlyOnceOpen: true,
       },
@@ -159,7 +157,6 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
       {
         key: "takeHome",
         route: "/app/take-home",
-        description: "navTakeHomeDesc",
         icon: Calculator,
         alwaysOn: true,
         feature: "pay",
@@ -168,19 +165,16 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         key: "tax",
         label: "selfAssessment",
         route: "/app/self-assessment",
-        description: "navTaxDesc",
         icon: FileText,
       },
       {
         key: "invoicing",
         route: "/app/invoicing",
-        description: "navInvoicingDesc",
         icon: ClipboardList,
       },
       {
         key: "business",
         route: "/app/business",
-        description: "navBusinessDesc",
         icon: Receipt,
         onlyOnceOpen: true,
       },
@@ -193,19 +187,16 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
       {
         key: "savings",
         route: "/app/savings",
-        description: "navSavingsDesc",
         icon: PiggyBank,
       },
       {
         key: "pension",
         route: "/app/pension",
-        description: "navPensionDesc",
         icon: Coins,
       },
       {
         key: "retirement",
         route: "/app/retirement",
-        description: "navRetirementDesc",
         // The same icon as Retirement's dashboard and page tiles.
         icon: Briefcase,
       },
@@ -221,20 +212,17 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
       {
         key: "debt",
         route: "/app/debt",
-        description: "navDebtDesc",
         icon: TrendingDown,
       },
       {
         key: "mortgage",
         route: "/app/mortgage",
-        description: "navMortgageDesc",
         icon: Building2,
       },
       {
         // Not a switchable page: the estimates work from your figures with or without a mortgage.
         key: "mortgageEstimates",
         route: "/app/mortgage-estimates",
-        description: "navMortgageEstimatesDesc",
         icon: HandCoins,
         alwaysOn: true,
         feature: "mortgageEstimates",
