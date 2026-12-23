@@ -326,7 +326,31 @@ describe("useHouseholdMembership", () => {
     await act(async () => result.current.refetch());
     await waitFor(() => expect(result.current.failed).toBe(true));
     expect(result.current.membership).toBeNull();
-    expect(result.current.lastInOne).toBe(true);
+    expect(result.current.mayBeInOne).toBe(true);
+  });
+
+  it.each([
+    { features: ["household"] as const, body: "down", may: true },
+    { features: null, body: "down", may: false },
+    { features: ["household"] as const, body: "none", may: false },
+  ])("a first read ($body, flags $features): may be in one is $may", async (row) => {
+    const api = fakeApi({
+      "GET /household": () =>
+        row.body === "down" ? fail("unavailable", 503) : { household: null, invitation: null },
+    });
+    const queryClient = testQueryClient();
+    const { result } = await renderHook(
+      () => useHouseholdMembership({ enabled: true, features: row.features }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <ApiProvider client={api.client} queryClient={queryClient}>
+            {children}
+          </ApiProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.waiting).toBe(false));
+    expect(result.current.mayBeInOne).toBe(row.may);
   });
 });
 
