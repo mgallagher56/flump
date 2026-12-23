@@ -109,7 +109,7 @@ Settings → Rules → Rulesets → `main`. It replaced the old branch protectio
 | Require a pull request before merging | On | All changes go through CI |
 | Required approving reviews | 0 | A solo owner cannot review their own PR. CI is the gate (D13) |
 | Require status checks to pass before merging | On | The names below, exactly. `📐 Repo rules` was not in the ruleset yet on 24 December 2026 |
-| Require branches to be up to date before merging (`strict`) | **Off** | BE-01 asked for On, so that a PR behind `main` runs CI again on the merged result. Turn it on only if that is worth the extra CI runs |
+| Require branches to be up to date before merging (`strict`) | **Off** | BE-01 asked for On (`.github/required-checks.json` still records that), so that a PR behind `main` runs CI again on the merged result. Turn it on only if that is worth the extra CI runs |
 | Require linear history | On | One line of commits, from squash or rebase merges |
 | Bypass list | Empty | Nobody can skip the gate by accident |
 | Block force pushes | On | |

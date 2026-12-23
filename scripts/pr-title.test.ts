@@ -6,6 +6,12 @@ import { checkPrTitle } from "./lib/pr-title";
 const TYPES = ["feat", "fix", "chore"];
 const passes = (title: string) => checkPrTitle({ title }, TYPES).length === 0;
 
+const run = (title: string) =>
+  spawnSync("bun", [join(import.meta.dir, "check-pr-body.ts"), "-"], {
+    input: JSON.stringify({ title, body: "Tests: x\nGuard changes: None\nReview: x" }),
+    encoding: "utf8",
+  });
+
 describe("checkPrTitle", () => {
   test("commit format passes, with or without a scope or a breaking mark", () => {
     for (const title of [
@@ -54,11 +60,6 @@ describe("checkPrTitle", () => {
 });
 
 test("the command checks the title with the types in release-please-config.json", () => {
-  const run = (title: string) =>
-    spawnSync("bun", [join(import.meta.dir, "check-pr-body.ts"), "-"], {
-      input: JSON.stringify({ title, body: "Tests: x\nGuard changes: None\nReview: x" }),
-      encoding: "utf8",
-    });
   expect(run("perf(web): a").status).toBe(0);
   const bad = run("Make it quicker");
   expect(bad.status).toBe(1);

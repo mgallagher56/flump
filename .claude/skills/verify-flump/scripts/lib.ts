@@ -52,8 +52,9 @@ export async function open(page: Page, path: string): Promise<void> {
  * area's name there and `path` one of its pages. Needs a run started with `up --admin`; an area
  * already on is left as it is.
  */
-export async function openArea({ page, step }: Journey, name: string, path: string): Promise<void> {
-  await step(`switch ${name} on from the Rollout page`, async () => {
+export async function openArea(j: Journey, name: string, path: string): Promise<void> {
+  const { page } = j;
+  await j.step(`switch ${name} on from the Rollout page`, async () => {
     await open(page, "/app/features");
     const state = page.getByRole("group", { name: `State of ${name}`, exact: true });
     const on = state.getByRole("radio", { name: "On", exact: true });
@@ -68,7 +69,7 @@ export async function openArea({ page, step }: Journey, name: string, path: stri
     await hydrated(page);
     await expect(on).toBeChecked();
   });
-  await step(`${name} opens`, async () => {
+  await j.step(`${name} opens`, async () => {
     // The servers reuse their read of the open areas for up to 30 seconds each.
     await expect(async () => {
       await open(page, path);
