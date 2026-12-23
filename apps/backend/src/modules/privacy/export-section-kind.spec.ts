@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { EXPORT_SECTION_KIND } from "./account-export.service";
 import { USER_DATA_REGISTRY } from "./user-data-registry";
 
-// "Download your data" is offered on the not-invited page and the terms screen only when a "data"
+// "Download your data" is offered on the terms screen only when a "data"
 // section has a row. A new registry section must be classified here, or this fails.
 describe("EXPORT_SECTION_KIND", () => {
   it("classifies every registry section and every export section, and nothing else", () => {

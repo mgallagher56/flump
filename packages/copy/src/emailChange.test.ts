@@ -5,7 +5,6 @@ describe("emailChangeProblem", () => {
   it.each([
     ["email_unchanged", "unchanged"],
     ["email_change_code_refused", "codeRefused"],
-    ["email_change_needs_support", "needsSupport"],
     ["recent_login_required", "recentLogin"],
     ["validation_failed", "refused"],
     ["service_unavailable", "failed"],
@@ -21,10 +20,6 @@ describe("emailChangeError", () => {
     expect(emailChangeError("confirm", "failed")).toContain(
       "could not tell whether your email changed",
     );
-  });
-
-  it("says how to reach us where only we can make the change", () => {
-    expect(emailChangeError("start", "needsSupport")).toContain("Send feedback");
   });
 });
 

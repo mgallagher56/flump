@@ -61,35 +61,10 @@ describe("RouteErrorState", () => {
     ).toBeDefined();
   });
 
-  it("renders the not-invited state with Sign out as its only way on", () => {
-    render(
-      <RouteErrorState
-        kind="not-invited"
-        onRetry={() => {}}
-        primaryHref="/"
-        primaryLabel="Go to the home page"
-        status={403}
-      />,
-    );
-    expect(
-      screen.getByRole("heading", { name: "This account has not been invited yet" }),
-    ).toBeDefined();
-    expect(
-      screen.getByText(
-        "Flump is in a private test. If you were expecting an invitation, check you signed in with the address it was sent to. If you were sent an invite link, open it again while signed in.",
-      ),
-    ).toBeDefined();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Go to the home page" })).toBeNull();
-    expect(screen.queryByText("Error 403")).toBeNull();
-  });
-
   it("never renders an exclamation mark", () => {
     const kinds = [
       "unauthorised",
       "forbidden",
-      "not-invited",
       "not-found",
       "client",
       "server",
@@ -106,18 +81,12 @@ describe("RouteErrorState", () => {
     }
   });
 
-  it("offers a 'Report this problem' mailto link on error and invite-only states", () => {
-    const { unmount } = render(
-      <RouteErrorState kind="unavailable" onRetry={() => {}} routeKey="/app/debt" />,
-    );
+  it("offers a 'Report this problem' mailto link on error states", () => {
+    render(<RouteErrorState kind="unavailable" onRetry={() => {}} routeKey="/app/debt" />);
     const link = screen.getByRole("link", { name: "Report this problem by email" });
     const href = link.getAttribute("href") ?? "";
     expect(href.startsWith("mailto:")).toBe(true);
     expect(decodeURIComponent(href)).toContain("[/app/debt]");
-    unmount();
-
-    render(<RouteErrorState kind="not-invited" />);
-    expect(screen.getByRole("link", { name: "Contact us by email" })).toBeDefined();
   });
 
   it("does not offer the report link on the signed-out state", () => {
@@ -164,7 +133,6 @@ describe("RouteErrorState", () => {
     const kinds = [
       "unauthorised",
       "forbidden",
-      "not-invited",
       "not-found",
       "rate-limited",
       "client",

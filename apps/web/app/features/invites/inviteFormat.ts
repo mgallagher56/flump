@@ -1,4 +1,4 @@
-/** One date style for the invites page: 4 Dec 2026 (en-GB, UTC so a server and browser agree). */
+/** One date style for a private link: 4 Dec 2026 (en-GB, UTC so a server and browser agree). */
 const DATE = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",

@@ -116,7 +116,6 @@ describe("FeatureStatesService", () => {
       vi.stubEnv("NODE_ENV", "production");
       vi.stubEnv("HOUSEHOLD_ENABLED", "false");
       vi.stubEnv("BANK_CONNECTIONS_ENABLED", "true");
-      vi.stubEnv("MCP_OPEN_ACCESS", "true");
       const { service } = serviceWith(async () => [
         { key: "savings", state: "testers" },
         { key: "debt", state: "off" },
@@ -132,18 +131,16 @@ describe("FeatureStatesService", () => {
       expect(listed).toContain("imports");
     });
 
-    it("leaves out an area on by flag whose switch is open to an allow-list only", async () => {
+    it("leaves out an area on by flag whose switch is off or open to an allow-list only", async () => {
       vi.stubEnv("NODE_ENV", "production");
       vi.stubEnv("BANK_CONNECTIONS_ENABLED", "");
       vi.stubEnv("BANK_CONNECTIONS_ALLOWED_USER_IDS", ADMIN);
-      vi.stubEnv("MCP_OPEN_ACCESS", "false");
-      vi.stubEnv("MCP_ALLOWED_USER_IDS", ADMIN);
+      vi.stubEnv("MCP_ENABLED", "false");
       vi.stubEnv("HOUSEHOLD_ENABLED", "true");
       const { service } = serviceWith(async () => [{ key: "household", state: "on" }]);
       const listed = await service.onForEveryone();
       expect(listed).not.toContain("bankSync");
       expect(listed).not.toContain("connectAi");
-      expect(listed).not.toContain("imports");
       expect(listed).toContain("household");
     });
   });

@@ -41,8 +41,6 @@ export interface SignInCardProps {
   reply?: { problem: SignInProblem };
   /** Which button's work is going on, if any. */
   busy: SignInIntent | null;
-  /** Anyone may join, so a code also makes an account. */
-  isOpen: boolean;
   returnTo: string;
   siteKey: string;
   /** Origin of the marketing site, where the legal pages live. */
@@ -85,8 +83,7 @@ function useFocusedField(email: string | null, reply: SignInCardProps["reply"]) 
 
 /** Flump's own sign-in: an email address, then the code sent to it. */
 export const SignInCard: FC<SignInCardProps> = (props) => {
-  const { email, sentAt, isSentAgain, reply, busy, isOpen, returnTo, siteKey, marketingOrigin } =
-    props;
+  const { email, sentAt, isSentAgain, reply, busy, returnTo, siteKey, marketingOrigin } = props;
   const { isHeld, isPersonNeeded, onSubmit, onCheckChange, onInteractive } = useHeldSubmit();
   const field = useFocusedField(email, reply);
   // Gone while the next try is under way, so the same words are read out again if it fails too.
@@ -114,9 +111,7 @@ export const SignInCard: FC<SignInCardProps> = (props) => {
 
   const askForCode = (
     <>
-      <Intro heading={SIGN_IN_CODE.heading}>
-        {isOpen ? SIGN_IN_CODE.openBody : SIGN_IN_CODE.body}
-      </Intro>
+      <Intro heading={SIGN_IN_CODE.heading}>{SIGN_IN_CODE.body}</Intro>
       {alert}
       <Form className={signInForm()} key="ask" method="post" noValidate onSubmit={onSubmit}>
         <input name="intent" type="hidden" value="send" />

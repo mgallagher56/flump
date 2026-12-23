@@ -1,5 +1,5 @@
 import { SECURITY } from "@flump/copy/settings";
-import { KeyRound, ListChecks, Mail, UserPlus } from "@flump/icons/web";
+import { KeyRound, ListChecks, Mail } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useState } from "react";
@@ -22,22 +22,15 @@ import { accountIcon, accountIdentity, accountRow, buttonRow } from "./SecurityT
 export interface SecurityTabProps {
   /** The sign-in email shown to the person. */
   email?: string | null;
-  /** True for a beta admin: sections link to the invites (while the beta is invite-only), feedback
-   * and rollout pages. */
+  /** True for a beta admin: sections link to the feedback and rollout pages. */
   isBetaAdmin?: boolean;
-  /** False while anyone may sign up, when there is nothing to invite people to. */
-  isInviteOnly?: boolean;
 }
 
 /**
- * How you sign in (password reset by email) and, for a beta admin, three sections nobody else sees:
- * invites, the feedback inbox and rollout, and the legal change emails.
+ * How you sign in (password reset by email) and, for a beta admin, two sections nobody else sees:
+ * the feedback inbox and rollout, and the legal change emails.
  */
-export const SecurityTab: FC<SecurityTabProps> = ({
-  email,
-  isBetaAdmin = false,
-  isInviteOnly = true,
-}) => {
+export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }) => {
   const { sendPasswordResetEmail } = useUserProfile();
   // A toast as well as the status line; a no-op when rendered without a ToastProvider.
   const toast = useOptionalToast()?.toast;
@@ -127,24 +120,6 @@ export const SecurityTab: FC<SecurityTabProps> = ({
           ) : null}
         </Card>
       </PageSection>
-
-      {isBetaAdmin && isInviteOnly ? (
-        <PageSection
-          description="Create invite links and choose who can use Flump during the private test."
-          icon={UserPlus}
-          id="settings-invites"
-          title="Invites"
-          tone="neutral"
-        >
-          <Card grain="standard" className={sectionCard()}>
-            <div>
-              <Button asChild variant="outline">
-                <Link to="/app/invites">Manage invites</Link>
-              </Button>
-            </div>
-          </Card>
-        </PageSection>
-      ) : null}
 
       {isBetaAdmin ? (
         <PageSection

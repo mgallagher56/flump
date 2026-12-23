@@ -269,9 +269,6 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
         if (table === "rate_limit_buckets") {
           continue;
         } // counters by key, no user_id; emptied
-        if (table === "beta_invites") {
-          continue;
-        } // the admin's links, no user_id; emptied
         if (table === "household_invitations") {
           continue;
         } // inviter_user_id, not user_id; emptied

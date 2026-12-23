@@ -19,8 +19,6 @@ const row = {
   revokedAt: null,
 };
 
-const membership = fakeAuthGate();
-
 function withRepo(
   overrides: Partial<typeof row> | { expiresAt: null } = {},
   deps: {
@@ -31,13 +29,11 @@ function withRepo(
   const repo = { findOne: vi.fn().mockResolvedValue({ ...row, ...overrides }) };
   return new McpTokenService(
     repo as never,
-    membership,
+    fakeAuthGate(),
     deps.features ?? ALL_AREAS_ON,
     deps.planService ?? allowAllPlanService(),
   );
 }
-
-const allowed = async () => (await withRepo().findTokenByHash("h"))?.id === "tok_1";
 
 /** Runs `fn` and answers the warnings the service logged meanwhile. */
 async function warningsDuring(fn: () => Promise<void>): Promise<Array<string>> {
@@ -50,33 +46,14 @@ async function warningsDuring(fn: () => Promise<void>): Promise<Array<string>> {
   }
 }
 
-describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
+describe("McpTokenService.findTokenByHash kill switch and expiry", () => {
   const original = process.env;
 
-  it("returns null for a token whose owner is not allowlisted in production", async () => {
-    process.env = {
-      ...original,
-      NODE_ENV: "production",
-      MCP_ALLOWED_USER_IDS: "owner",
-      MCP_OPEN_ACCESS: "",
-    };
-    try {
-      // Refused by the connectAi ceiling (the allowlist), logged with the token id only.
-      const warnings = await warningsDuring(async () => {
-        expect(await withRepo().findTokenByHash("h")).toBeNull();
-      });
-      expect(warnings).toEqual(["mcp_token_denied tokenId=tok_1 reason=connect_ai_off"]);
-    } finally {
-      process.env = original;
-    }
-  });
-
-  it("returns null for every token while the kill switch is on, even with open access", async () => {
+  it("returns null for every token while the kill switch is on", async () => {
     process.env = {
       ...original,
       NODE_ENV: "production",
       MCP_ENABLED: "false",
-      MCP_OPEN_ACCESS: "true",
     };
     try {
       expect(await withRepo().findTokenByHash("h")).toBeNull();
@@ -86,147 +63,26 @@ describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
   });
 
   it("logs the denial with the token id, never the user id or the hash (S6)", async () => {
-    process.env = {
-      ...original,
-      NODE_ENV: "production",
-      MCP_ALLOWED_USER_IDS: "owner",
-      MCP_OPEN_ACCESS: "",
-    };
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     try {
-      await withRepo().findTokenByHash("secret-hash");
+      await withRepo({}, { features: { isEnabled: async () => false } }).findTokenByHash(
+        "secret-hash",
+      );
       const msgs = warn.mock.calls.map((c) => String(c[0]));
       expect(msgs.some((m) => m.includes("tok_1"))).toBe(true);
       expect(msgs.some((m) => m.includes("friend"))).toBe(false);
       expect(msgs.some((m) => m.includes("secret-hash"))).toBe(false);
     } finally {
       warn.mockRestore();
-      process.env = original;
-    }
-  });
-
-  it("returns the record for an allowlisted owner or when open", async () => {
-    try {
-      process.env = {
-        ...original,
-        NODE_ENV: "production",
-        MCP_ALLOWED_USER_IDS: "friend",
-        MCP_OPEN_ACCESS: "",
-        BETA_OPEN: "true",
-      };
-      expect((await withRepo().findTokenByHash("h"))?.id).toBe("tok_1");
-      process.env = {
-        ...original,
-        NODE_ENV: "production",
-        MCP_OPEN_ACCESS: "true",
-        BETA_OPEN: "true",
-      };
-      expect((await withRepo().findTokenByHash("h"))?.id).toBe("tok_1");
-    } finally {
-      process.env = original;
-    }
-  });
-
-  const openMcp = { NODE_ENV: "production", MCP_OPEN_ACCESS: "true" };
-  /** Production with MCP open and only the given beta variables. */
-  const beta = (vars: Record<string, string>) => {
-    process.env = { ...original, ...openMcp, ...vars };
-    for (const name of [
-      "BETA_ALLOWED_EMAILS",
-      "BETA_ALLOWED_USER_IDS",
-      "BETA_ADMIN_USER_IDS",
-      "BETA_OPEN",
-    ]) {
-      if (!(name in vars)) {
-        delete process.env[name];
-      }
-    }
-  };
-
-  it("refuses a token whose owner was removed from the closed beta (S1)", async () => {
-    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    try {
-      beta({ BETA_ALLOWED_USER_IDS: "someone-else" });
-      expect(await withRepo().findTokenByHash("h")).toBeNull();
-      const msgs = warn.mock.calls.map((c) => String(c[0]));
-      expect(msgs.some((m) => m.includes("reason=beta_allowlist"))).toBe(true);
-      expect(msgs.some((m) => m.includes("friend"))).toBe(false);
-    } finally {
-      warn.mockRestore();
-      process.env = original;
-    }
-  });
-
-  it("with only an email list, refuses an unlisted id: a token has no email (fail closed)", async () => {
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    try {
-      beta({ BETA_ALLOWED_EMAILS: "friend@example.com" });
-      expect(await allowed()).toBe(false);
-      beta({ BETA_ALLOWED_EMAILS: "friend@example.com", BETA_ALLOWED_USER_IDS: "someone-else" });
-      expect(await allowed()).toBe(false);
-    } finally {
-      vi.restoreAllMocks();
-      process.env = original;
-    }
-  });
-
-  it("with an email list and the owner's id listed, accepts the token", async () => {
-    try {
-      beta({ BETA_ALLOWED_EMAILS: "friend@example.com", BETA_ALLOWED_USER_IDS: "friend" });
-      expect(await allowed()).toBe(true);
-    } finally {
-      process.env = original;
-    }
-  });
-
-  it("accepts a token whose owner is on the beta user-id list, or when the beta is open", async () => {
-    try {
-      beta({ BETA_ALLOWED_USER_IDS: "friend" });
-      expect(await allowed()).toBe(true);
-      beta({ BETA_OPEN: "true" });
-      expect(await allowed()).toBe(true);
-    } finally {
-      process.env = original;
-    }
-  });
-
-  it("accepts an admin's token and an active member's, and stops a removed member's at once", async () => {
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    try {
-      beta({ BETA_ADMIN_USER_IDS: "friend" });
-      expect(await allowed()).toBe(true);
-      beta({ BETA_ADMIN_USER_IDS: "owner" });
-      membership.members.add("friend");
-      expect(await allowed()).toBe(true);
-      // Removal is read on the token's very next use: no cache, no revocation needed.
-      membership.members.delete("friend");
-      expect(await allowed()).toBe(false);
-    } finally {
-      membership.members.clear();
-      vi.restoreAllMocks();
-      process.env = original;
-    }
-  });
-
-  it("refuses every token in production with no beta variables (invite-only, nobody listed)", async () => {
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    try {
-      beta({});
-      expect(await allowed()).toBe(false);
-    } finally {
-      vi.restoreAllMocks();
-      process.env = original;
     }
   });
 
   it("refuses a row with no expiry (S2)", async () => {
     vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     try {
-      beta({ BETA_OPEN: "true" });
       expect(await withRepo({ expiresAt: null }).findTokenByHash("h")).toBeNull();
     } finally {
       vi.restoreAllMocks();
-      process.env = original;
     }
   });
 });
@@ -468,9 +324,7 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
     const service = new McpTokenService(repo() as never, gate, ALL_AREAS_ON, allowAllPlanService());
     expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
     // One call to the gate for the owner: never the erasure (the token dies with the account).
-    expect(gate.asked).toEqual([
-      { userId: "friend", ask: { erased: false, member: false, terms: true } },
-    ]);
+    expect(gate.asked).toEqual([{ userId: "friend", ask: { erased: false, terms: true } }]);
   });
 
   it("fails rather than passing when the gate read fails", async () => {

@@ -7,13 +7,6 @@ import { accessLog, formatLine, normalisePath, resolveRequestId } from "./access
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 describe("normalisePath", () => {
-  it("never logs an invite token (web /invite/<token>)", () => {
-    // Built at runtime so no token-shaped literal sits in the source.
-    const token = ["Zq7", "k".repeat(37), "-_4"].join("");
-    expect(normalisePath(`/invite/${token}`)).toBe("/invite/:id");
-    expect(normalisePath(`/invite/${token}`)).not.toContain(token);
-  });
-
   it("never logs a household invitation token (web /household/join/<token>), whatever its length", () => {
     // Built at runtime so no token-shaped literal sits in the source.
     const token = ["Hq7", "m".repeat(37), "_-2"].join("");
@@ -21,7 +14,6 @@ describe("normalisePath", () => {
     // A short or cut-off token is still a secret: collapsed by its place, not its shape.
     expect(normalisePath("/household/join/shortone")).toBe("/household/join/:id");
     expect(normalisePath("/plus/join/shortone")).toBe("/plus/join/:id");
-    expect(normalisePath("/invite/shortone")).toBe("/invite/:id");
     expect(normalisePath("/household/join")).toBe("/household/join");
     expect(normalisePath("/household/shortone")).toBe("/household/shortone");
   });

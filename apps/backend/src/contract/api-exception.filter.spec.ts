@@ -232,9 +232,14 @@ describe("ApiExceptionFilter", () => {
 
   it("keeps a named snake_case code from `code` or `error`", () => {
     expect(
-      run(new ForbiddenException({ statusCode: 403, error: "not_invited", message: "Not invited" }))
-        .body.code,
-    ).toBe("not_invited");
+      run(
+        new ForbiddenException({
+          statusCode: 403,
+          error: "terms_not_accepted",
+          message: "Not agreed",
+        }),
+      ).body.code,
+    ).toBe("terms_not_accepted");
     expect(run(new NotFoundException({ code: "feature_disabled", message: "Off" })).body.code).toBe(
       "feature_disabled",
     );

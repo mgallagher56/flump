@@ -283,5 +283,45 @@
     "kind": "removed-path",
     "where": "/v1/household/sharing",
     "reason": "Owner decision of 22 December 2026 (household privacy assessment, fixes on the same card as H7): the switch that shared every account marked joint at once is removed, with the summary it fed. Households have never been on, so the route answered 404 for everyone, and its only caller, the web settings action, is removed in the same change. GET /household still sends sharesJointSummary, always false, so an older client still reads the answer. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/app/beta",
+    "reason": "Invites ended (owner, 23 December 2026). Only the web app and the phone app called it: the web app deploys with the backend and the phone app has no released build. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/beta/admin/invites",
+    "reason": "Invites ended (owner, 23 December 2026). Only the web app and the phone app called it: the web app deploys with the backend and the phone app has no released build. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/beta/admin/invites/{id}",
+    "reason": "Invites ended (owner, 23 December 2026). Only the web app and the phone app called it: the web app deploys with the backend and the phone app has no released build. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/beta/admin/members",
+    "reason": "Invites ended (owner, 23 December 2026). Only the web app and the phone app called it: the web app deploys with the backend and the phone app has no released build. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/beta/admin/members/{userId}",
+    "reason": "Invites ended (owner, 23 December 2026). Only the web app and the phone app called it: the web app deploys with the backend and the phone app has no released build. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/beta/invites/redeem",
+    "reason": "Invites ended (owner, 23 December 2026). Only the web app and the phone app called it: the web app deploys with the backend and the phone app has no released build. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-response-property",
+    "where": "GET /v1/sign-in 200 response.isOpen",
+    "reason": "Invites ended (owner, 23 December 2026), so anyone may join and isOpen says nothing. The route reached main on 23 December behind OWN_SIGN_IN, which is off, and no release has carried it. Only the phone app read the field: it has no released build, and an older build that gets no isOpen falls back to the browser sign-in. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-request-field",
+    "where": "POST /v1/sign-in/code request body.invite",
+    "reason": "Invites ended (owner, 23 December 2026), so there is no invite token to send. The route reached main on 23 December behind OWN_SIGN_IN, which is off, so it refused every call, and no release has carried it. Only the web server sent the field, and it deploys with the backend; the phone app never did. Signed by the independent Fable decider on 23 December 2026."
   }
 ]

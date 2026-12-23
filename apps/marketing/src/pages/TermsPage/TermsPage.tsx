@@ -47,7 +47,6 @@ export const TermsPage: FC = () => (
 
     <LegalSection id="test-phase" title="Flump is in a test phase">
       <ul>
-        <li>You need an invite to create an account.</li>
         <li>
           You can use Flump without paying. Flump Plus is an optional paid plan, set out in the
           section &quot;Flump Plus&quot;.
@@ -442,6 +441,10 @@ export const TermsPage: FC = () => (
         you can delete your account before it applies.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.8, 23 December 2026, applying from 12 January 2027: removes the line that said
+          you need an invite to create an account.
+        </li>
         <li>
           Version 0.7, 23 December 2026, applying from 12 January 2027: adds Flump Plus for two, one
           plan that covers you and one other person, each with your own account. The two accounts

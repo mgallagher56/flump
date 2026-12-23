@@ -8,7 +8,7 @@ Only on the owner's word. What it is and what protects it: [own-sign-in.md](../s
 2. **Cloudflare.** The Turnstile widget "Flump sign-in" must allow the host in `WEB_ORIGIN` and no other. Check that Cloudflare's data processing terms are in the record of processing.
 3. **WorkOS.** Email codes, Google, Microsoft and Apple must be on in the environment in use, each company with Flump's own credentials in production. The redirect addresses must include the web app's `/callback` and `flump://auth/callback`.
 4. **Preview password.** `SITE_PREVIEW_PASSWORD` on web stops the phone from loading `/sign-in/check`. While it is set, phone codes do not work and people there need the browser way in.
-5. **WorkOS, to be seen working once with test accounts.** Whether asking for a second code stops the first from working. That Microsoft and Apple do not join an existing account through an address the company has not verified. That a phone signed in with a code can renew its session. That Google, Microsoft and Apple open no account for someone who is not invited.
+5. **WorkOS, to be seen working once with test accounts.** Whether asking for a second code stops the first from working. That Microsoft and Apple do not join an existing account through an address the company has not verified. That a phone signed in with a code can renew its session.
 6. **Phone.** The screen needs a build that carries `react-native-webview`. Older builds keep using the browser.
 
 ## Switch on
@@ -29,7 +29,7 @@ Both also need `WEB_CLIENT_IP_HMAC_KEY`, the same on each, which production alre
 
 1. Sign in with an emailed code on web and on the phone, then with each company.
 2. Sign out and in again. Sign out must end the session.
-3. Ask for a code for an address with no account. The page must say the same as for one with an account, and no email arrives.
+3. Ask for a code for an address with no account. The page must say the same as for one with an account. An email arrives, and its code makes the account.
 4. On web, ask for one code. If the page says sign-in is not available and the backend logs `client address failed its check`, `WEB_CLIENT_IP_HMAC_KEY` or the clock differs between the services. Anyone can cause that line by sending the header, so on its own it proves nothing.
 5. `/login?with=workos` still opens WorkOS's page.
 6. Watch Sentry for `SignInAlert` and the logs for `human check unavailable` for the first day.

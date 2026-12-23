@@ -10,7 +10,7 @@ import type { LegalPageKey } from "./index.js";
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
     "0.16":
-      "Adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published.",
+      "Adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published. Removes the part about invites, which Flump no longer uses.",
     "0.15":
       "Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",
     "0.14":
@@ -27,6 +27,7 @@ const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>>
       "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
   },
   terms: {
+    "0.8": "Removes the line that said you need an invite to create an account.",
     "0.7":
       "Adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else.",
     "0.6":

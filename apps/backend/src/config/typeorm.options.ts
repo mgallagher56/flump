@@ -11,8 +11,6 @@ import { AskUsage } from "../entities/ask-usage.entity";
 import { AuditEvent } from "../entities/audit-event.entity";
 import { BankConnection } from "../entities/bank-connection.entity";
 import { BankOAuthState } from "../entities/bank-oauth-state.entity";
-import { BetaInvite } from "../entities/beta-invite.entity";
-import { BetaMember } from "../entities/beta-member.entity";
 import { BillingCustomer } from "../entities/billing-customer.entity";
 import { BillingEvent } from "../entities/billing-event.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
@@ -98,8 +96,6 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   IdempotencyKey,
   AuditEvent,
   Consent,
-  BetaInvite,
-  BetaMember,
   InvoicingSettings,
   WorkLogEntry,
   WorkTimer,

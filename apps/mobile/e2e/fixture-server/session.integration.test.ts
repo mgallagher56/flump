@@ -146,14 +146,6 @@ describe("sign-in against the WorkOS stand-in", () => {
     },
   );
 
-  it("a person not on the beta lands on Not invited", async () => {
-    server.setScenario({ account: "not-invited" });
-    const phone = app();
-    await phone.session.restore();
-    await phone.session.signIn();
-    expect(phone.session.getState()).toEqual({ status: "notInvited" });
-  });
-
   it("an expired access token is refreshed once and the request retried", async () => {
     server.setScenario({ accessTokenSeconds: 0 });
     const phone = app();

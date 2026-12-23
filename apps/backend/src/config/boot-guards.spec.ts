@@ -6,7 +6,6 @@ import {
   BillingConfigIncompleteError,
   ContractModeNotEnforcedError,
   HouseholdGateError,
-  OpenBetaNotConfirmedError,
   OwnSignInConfigError,
   ReceiptStorageNotConfiguredError,
   validateBootEnv,
@@ -35,7 +34,6 @@ const PROD = {
   WORKOS_CLIENT_ID: "client_123",
   BANKING_TOKEN_ENCRYPTION_KEY: "b".repeat(64),
   RECEIPT_ENCRYPTION_KEY: "r".repeat(64),
-  BETA_ALLOWED_USER_IDS: "user_01",
 };
 
 describe("Flump's own sign-in guard", () => {
@@ -70,68 +68,6 @@ describe("Flump's own sign-in guard", () => {
   });
 });
 
-describe("open beta guard (M12, D8)", () => {
-  it("refuses production with neither allow-list, no beta admin and no BETA_OPEN", () => {
-    const env = { ...PROD, BETA_ALLOWED_USER_IDS: undefined };
-    expect(() => assertBootGuards(env)).toThrow(OpenBetaNotConfirmedError);
-    expect(() => assertBootGuards({ ...env, BETA_OPEN: "false" })).toThrow(
-      OpenBetaNotConfirmedError,
-    );
-    // An admin list of only separators names nobody.
-    expect(() => assertBootGuards({ ...env, BETA_ADMIN_USER_IDS: " , " })).toThrow(
-      OpenBetaNotConfirmedError,
-    );
-  });
-
-  it("refuses a Railway process with nothing set, whatever NODE_ENV says", () => {
-    for (const NODE_ENV of ["development", "test", undefined]) {
-      expect(() => assertBootGuards({ NODE_ENV, RAILWAY_ENVIRONMENT: "staging" })).toThrow(
-        OpenBetaNotConfirmedError,
-      );
-    }
-    expect(() =>
-      assertBootGuards({
-        ...BUCKET,
-        NODE_ENV: "development",
-        RAILWAY_ENVIRONMENT: "staging",
-        BETA_OPEN: "true",
-      }),
-    ).not.toThrow();
-  });
-
-  it("allows production with only BETA_ADMIN_USER_IDS (invite links)", () => {
-    expect(() =>
-      assertBootGuards({
-        ...PROD,
-        BETA_ALLOWED_USER_IDS: undefined,
-        BETA_ADMIN_USER_IDS: "user_01",
-      }),
-    ).not.toThrow();
-  });
-
-  it("allows production with either allow-list, or BETA_OPEN=true", () => {
-    expect(() => assertBootGuards(PROD)).not.toThrow();
-    expect(() =>
-      assertBootGuards({ ...PROD, BETA_ALLOWED_USER_IDS: undefined, BETA_ALLOWED_EMAILS: "a@b.c" }),
-    ).not.toThrow();
-    expect(() =>
-      assertBootGuards({ ...PROD, BETA_ALLOWED_USER_IDS: undefined, BETA_OPEN: "TRUE" }),
-    ).not.toThrow();
-  });
-
-  it("does not apply outside production", () => {
-    expect(() => assertBootGuards({ NODE_ENV: "development" })).not.toThrow();
-    expect(() => assertBootGuards({ NODE_ENV: "test" })).not.toThrow();
-  });
-
-  it("names the variables, with a stable error name", () => {
-    const error = new OpenBetaNotConfirmedError();
-    expect(error.name).toBe("OpenBetaNotConfirmedError");
-    expect(error.message).toContain("BETA_OPEN=true");
-    expect(error.message).toContain("BETA_ADMIN_USER_IDS");
-  });
-});
-
 describe("receipt storage guard", () => {
   it("refuses production without each bucket variable, naming the missing ones only", () => {
     for (const name of Object.keys(BUCKET)) {
@@ -143,7 +79,7 @@ describe("receipt storage guard", () => {
   });
 
   it("refuses Railway without the bucket whatever NODE_ENV says", () => {
-    const railway = { BETA_OPEN: "true", NODE_ENV: "development", RAILWAY_ENVIRONMENT: "staging" };
+    const railway = { NODE_ENV: "development", RAILWAY_ENVIRONMENT: "staging" };
     expect(() => assertBootGuards(railway)).toThrow(ReceiptStorageNotConfiguredError);
     expect(() => assertBootGuards({ ...railway, ...BUCKET })).not.toThrow();
   });

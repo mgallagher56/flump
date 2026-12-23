@@ -9,9 +9,7 @@ vi.mock("~/utils/auth.server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/utils/auth.server")>()),
   getAuthSession: vi.fn(),
 }));
-vi.mock("~/services/beta-mode.server", () => ({ isInviteOnly: vi.fn() }));
 
-import { isInviteOnly } from "~/services/beta-mode.server";
 import { forgetRootFeatures } from "~/services/root-features.server";
 import { getAuthSession } from "~/utils/auth.server";
 import {
@@ -103,7 +101,6 @@ const shared = async (path = "/split") => {
 beforeEach(() => {
   forgetRootFeatures();
   signedOut();
-  vi.mocked(isInviteOnly).mockResolvedValue(false);
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -151,11 +148,7 @@ describe("/split", () => {
     expect((await shared(`/split?me=${me}`))?.me).toBe(expected);
   });
 
-  it("does not offer joining while Flump is invite only, the area is closed, or it cannot tell", async () => {
-    vi.mocked(isInviteOnly).mockResolvedValue(true);
-    backend({ ...OPENS, ...AREA_OPEN });
-    expect((await shared())?.joinable).toBe(false);
-    vi.mocked(isInviteOnly).mockResolvedValue(false);
+  it("does not offer joining while the area is closed or it cannot tell", async () => {
     backend({ ...OPENS, "/features/public": { body: { features: [] } } });
     expect((await shared())?.joinable).toBe(false);
     backend(OPENS);

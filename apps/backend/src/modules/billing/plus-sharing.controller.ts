@@ -14,7 +14,7 @@ import { PlusSharingService } from "./plus-sharing.service";
 
 /**
  * Flump Plus for two. Every route is the caller's own side: none takes or returns the other
- * person's id. No AllowUninvited: the invite-only beta still applies to the second person.
+ * person's id.
  */
 @Controller("plus-sharing")
 @UseGuards(AuthGuard)

@@ -37,7 +37,6 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import type { Response } from "express";
-import { AllowUninvited } from "../../auth/allow-uninvited";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { AllowErasedAccount } from "../../auth/erased-account";
@@ -203,7 +202,6 @@ export class UserProfileController {
    */
   @Delete("user-profile")
   @AllowErasedAccount()
-  @AllowUninvited()
   @AllowWithoutTerms(
     "a person who does not agree to the terms must be able to delete their account",
   )
@@ -231,7 +229,6 @@ export class UserProfileController {
    * reverse.
    */
   @Get("user-profile/export")
-  @AllowUninvited()
   @AllowWithoutTerms(
     "a person who does not agree to the terms must be able to get a copy of their data",
   )
@@ -245,13 +242,11 @@ export class UserProfileController {
   }
 
   /**
-   * Whether the caller has anything to export beyond the bare account record: the not-invited page
-   * and the terms screen offer "Download your data" only then (a removed member keeps their data,
-   * a never-invited account has none). Outside the invite and terms gates like the export itself;
-   * a signed-in session is still required. Only the caller's own rows, a bare boolean.
+   * Whether the caller has anything to export beyond the bare account record: the terms screen
+   * offers "Download your data" only then. Outside the terms gate like the export itself; a
+   * signed-in session is still required. Only the caller's own rows, a bare boolean.
    */
   @Get("user-profile/export/summary")
-  @AllowUninvited()
   @AllowWithoutTerms(
     "a person who does not agree to the terms is offered a copy of their data only when there is one",
   )
@@ -267,7 +262,6 @@ export class UserProfileController {
    * Writes the `user.exported` audit row before the first byte.
    */
   @Get("user-profile/export/csv")
-  @AllowUninvited()
   @AllowWithoutTerms(
     "a person who does not agree to the terms must be able to get a copy of their data",
   )

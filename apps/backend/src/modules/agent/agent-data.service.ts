@@ -938,7 +938,7 @@ export class AgentDataService implements McpUserDataProvider {
     const baseline = userProfileToSavedBaseline(profile, userId);
 
     // Read only: no row means no saved plan (null), never a created default (E33). Retirement is
-    // open to everyone the beta lets in (owner, 20 Nov 2026, superseding RD9).
+    // open to everyone (owner, 20 Nov 2026, superseding RD9).
     const planRow = await this.retirementPlanRepository.findOne({
       where: { userId },
     });

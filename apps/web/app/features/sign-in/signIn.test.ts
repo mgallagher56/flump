@@ -6,7 +6,6 @@ describe("returnPathOr", () => {
   it.each([
     "/app",
     "/app/budget?month=2026-12",
-    "/invite",
     "/household/join",
     "/terms-acceptance",
     "/account-deleted?state=pending",
@@ -25,7 +24,7 @@ describe("returnPathOr", () => {
     "/app/%2e%2e/logout",
     "/application",
     "/account-deleted",
-    "/invite/some-token",
+    "/household/join/some-token",
     "javascript:alert(1)",
     `/app/${"x".repeat(600)}`,
   ])("goes to the app instead of %s", (path) => {

@@ -72,22 +72,6 @@ describe("backendFetch", () => {
     expect(err.message).not.toContain("tok");
   });
 
-  it("maps a closed-beta refusal (403 not_invited) to not-invited", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ statusCode: 403, error: "not_invited" }), { status: 403 }),
-    );
-    const err = await rejection(backendFetch("/accounts", { schema: anyJson, accessToken: "tok" }));
-    expect(err.kind).toBe("not-invited");
-    expect(err.status).toBe(403);
-  });
-
-  it("reads not_invited from the BE-09 error envelope's code", async () => {
-    const envelope = { code: "not_invited", message: "Not invited", requestId: "r-1" };
-    fetchMock.mockResolvedValue(new Response(JSON.stringify(envelope), { status: 403 }));
-    const err = await rejection(backendFetch("/accounts", { schema: anyJson, accessToken: "tok" }));
-    expect(err.kind).toBe("not-invited");
-  });
-
   it("maps a network failure to unavailable with no status", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
     const err = await rejection(

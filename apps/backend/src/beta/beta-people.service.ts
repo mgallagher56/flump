@@ -14,7 +14,7 @@ const timeout = (ms: number) =>
   });
 
 /**
- * Names and email addresses for the admin's invite and member lists, read from the sign-in
+ * Names and email addresses for the admin's feedback inbox, read from the sign-in
  * provider by user id at request time. Nothing is stored, so there is nothing new to export or
  * erase; an erased account's provider user is deleted, so it reads as unknown. A failed or slow
  * read leaves that person blank. Logs carry counts only, never an id, an email or a name.

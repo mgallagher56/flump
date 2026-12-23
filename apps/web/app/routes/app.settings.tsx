@@ -34,7 +34,6 @@ import { legalNoticesAction } from "~/features/settings/legalNotices.server";
 import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import { newsEmailsAction, readNewsEmails } from "~/features/settings/newsEmails.server";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
-import { useInviteOnly } from "~/hooks/useInviteOnly";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { readAccountEmail } from "~/services/account-email.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
@@ -234,7 +233,6 @@ const SettingsRoute = (): ReactElement => {
     newsEmails,
     plusSharing,
   } = useLoaderData<typeof loader>();
-  const isInviteOnly = useInviteOnly();
 
   return (
     <SettingsPage
@@ -248,7 +246,6 @@ const SettingsRoute = (): ReactElement => {
       plusSharing={plusSharing}
       adminPlusEnabled={adminPlus}
       isBetaAdmin={isBetaAdmin}
-      isInviteOnly={isInviteOnly}
       netWorthChoices={netWorthChoices}
       checkInReminders={checkInReminders}
       newsEmails={newsEmails}

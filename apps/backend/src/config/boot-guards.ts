@@ -1,4 +1,3 @@
-import { hasBetaAdmins, isBetaOpen, isBetaRestricted } from "../auth/beta-access";
 import { isProductionLike } from "../auth/mcp-access";
 import { isBillingPartiallyConfigured, missingBillingVariables } from "../billing/billing.config";
 import { missingBucketVariables } from "../receipts/receipt-object-store";
@@ -13,19 +12,6 @@ import { BANK_LAUNCH_GATE_PASSED } from "./launch-gate";
 import { isTurnstileTestSecret, missingSignInVariables, signInConfig } from "./sign-in.config";
 
 type Raw = Record<string, string | undefined>;
-
-/**
- * A production-like process (NODE_ENV=production or Railway, `isProductionLike`) with no beta
- * allow-list, no beta admin and no `BETA_OPEN=true` (M12, D8).
- */
-export class OpenBetaNotConfirmedError extends Error {
-  override readonly name = "OpenBetaNotConfirmedError";
-  constructor() {
-    super(
-      "Production and Railway need BETA_ADMIN_USER_IDS (invite links), BETA_ALLOWED_EMAILS or BETA_ALLOWED_USER_IDS, or BETA_OPEN=true to open the beta to every sign-up",
-    );
-  }
-}
 
 /** Production with CONTRACT_MODE set to anything other than enforce (M6). */
 export class ContractModeNotEnforcedError extends Error {
@@ -109,11 +95,6 @@ export function assertBootGuards(env: Raw, options: BootGuardOptions = {}): void
   const householdMet = options.householdConditionsMet ?? HOUSEHOLD_LAUNCH_CONDITIONS_MET;
   if (isProductionLike(env) && isHouseholdEnabled(env) && !householdMet) {
     throw new HouseholdGateError();
-  }
-  // The same production-like test the open-beta rule uses (isBetaInviteOnly), so a deployment
-  // can never boot into the local "open with no variables" branch: NODE_ENV=production or Railway.
-  if (isProductionLike(env) && !isBetaRestricted(env) && !hasBetaAdmins(env) && !isBetaOpen(env)) {
-    throw new OpenBetaNotConfirmedError();
   }
   const missingBucket = missingBucketVariables(env);
   if (isProductionLike(env) && missingBucket.length > 0) {

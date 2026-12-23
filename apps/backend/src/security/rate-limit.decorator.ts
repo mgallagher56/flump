@@ -34,7 +34,7 @@ export const RATE_LIMIT_POLICIES = {
   dataExport: [{ limit: 10, windowMs: HOUR }],
   /**
    * Whether the caller has anything to export (GET /user-profile/export/summary), read on each load
-   * of the not-invited page and the terms screen: its own budget, so page loads never use up the
+   * of the terms screen: its own budget, so page loads never use up the
    * export's ten an hour. Shared like the export, so replicas cannot multiply it.
    */
   dataExportSummary: [{ limit: 120, windowMs: HOUR }],
@@ -48,13 +48,9 @@ export const RATE_LIMIT_POLICIES = {
   /** Account email lookups may reach WorkOS, so they get a tighter per-user read class. */
   accountEmail: [{ limit: 30, windowMs: MINUTE }],
   /**
-   * Redeeming a beta invite link: five tries an hour, counted per user and also per client
-   * address (ADDRESS_KEYED_RATE_LIMIT_CLASSES), so guessing links from many accounts is slow too.
-   */
-  inviteRedeem: [{ limit: 5, windowMs: HOUR }],
-  /**
-   * Previewing and accepting a household invitation link (E34 C3), one budget for both: as strict
-   * as `inviteRedeem`, five tries an hour, per user and per client address.
+   * Previewing and accepting a household invitation link (E34 C3), one budget for both: five tries
+   * an hour, counted per user and also per client address (ADDRESS_KEYED_RATE_LIMIT_CLASSES), so
+   * guessing links from many accounts is slow too.
    */
   householdInviteAccept: [{ limit: 5, windowMs: HOUR }],
   /** Making a household invitation link (each replaces the last): ten an hour per user. */
@@ -69,7 +65,7 @@ export const RATE_LIMIT_POLICIES = {
   splitLinkJoin: [{ limit: 20, windowMs: HOUR }],
   /**
    * Opening and accepting a link to a Flump Plus plan for two, one budget for both: as strict as
-   * `inviteRedeem`, per user and per client address.
+   * `householdInviteAccept`, per user and per client address.
    */
   plusInviteAccept: [{ limit: 5, windowMs: HOUR }],
   /** Making a link to a Flump Plus plan for two (each replaces the last): ten an hour per user. */
@@ -133,7 +129,6 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "bulkWrite",
   "dataExport",
   "dataExportSummary",
-  "inviteRedeem",
   "householdInviteAccept",
   "householdInviteCreate",
   "splitLinkJoin",
@@ -157,7 +152,6 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
   "emailChangeConfirm",
   "tokenMint",
   "destructive",
-  "inviteRedeem",
   "householdInviteAccept",
   "householdInviteCreate",
   "splitLinkJoin",
@@ -170,12 +164,7 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
  * uses), each against the class's own windows. A request is refused when either is spent.
  */
 export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
-  new Set<RateLimitClass>([
-    "inviteRedeem",
-    "householdInviteAccept",
-    "splitLinkJoin",
-    "plusInviteAccept",
-  ]);
+  new Set<RateLimitClass>(["householdInviteAccept", "splitLinkJoin", "plusInviteAccept"]);
 
 /**
  * Classes whose `@RateLimit(cls)` policy replaces the default `IP_RATE_LIMIT` ceiling in

@@ -92,7 +92,7 @@ describe("termsGateMiddleware", () => {
     expect(globalThis.fetch).toHaveBeenCalledOnce();
   });
 
-  it("never checks the acceptance page, sign-out, the export download or invite links", async () => {
+  it("never checks the acceptance page, sign-out, the export download or private links", async () => {
     backendAnswers(403, NOT_ACCEPTED);
     for (const path of [
       "/terms-acceptance",
@@ -103,7 +103,6 @@ describe("termsGateMiddleware", () => {
       "/account-deleted",
       "/email/confirm",
       "/email/news",
-      "/invite/abc",
       "/plus/join/abc",
       "/household/join/abc",
       "/api/user-profile",
@@ -139,8 +138,28 @@ describe("termsGateMiddleware", () => {
     expect(loaderRan).toHaveBeenCalledOnce();
   });
 
+  it("needs both a user and an access token before it reads the profile", async () => {
+    backendAnswers(403, NOT_ACCEPTED);
+    for (const partial of [
+      { user: null, accessToken: "tok", headers: undefined },
+      { user: { id: "user_new" }, accessToken: null, headers: undefined },
+    ]) {
+      vi.mocked(getAuthSession).mockResolvedValue(partial);
+      const { result, loaderRan } = runGate("/app");
+      await result;
+      expect(loaderRan).toHaveBeenCalledOnce();
+    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("reads the session without forcing a sign-in", async () => {
+    backendAnswers(200, { id: "p" });
+    await runGate("/app").result;
+    expect(getAuthSession).toHaveBeenCalledWith(expect.anything(), { ensureSignedIn: false });
+  });
+
   it("leaves any other profile failure to the root loader", async () => {
-    backendAnswers(403, { code: "not_invited", message: "x", requestId: "r" });
+    backendAnswers(500, {});
     const { result, loaderRan } = runGate("/app");
     await result;
     expect(loaderRan).toHaveBeenCalledOnce();
@@ -166,6 +185,62 @@ describe("terms gate helpers", () => {
     expect(isTermsExemptPath("/split")).toBe(true);
     expect(isTermsExemptPath("/split/join")).toBe(false);
     expect(isTermsExemptPath("/terms-acceptance-other")).toBe(false);
+  });
+
+  it.each([
+    "/login/",
+    "/logout",
+    "/callback",
+    "/signup",
+    "/SignUp",
+    "/email/unsubscribe",
+    "/api",
+    "/healthz",
+    "/ping",
+    "/robots.txt",
+    "/csp-report",
+    `/split/${"z".repeat(43)}`,
+  ])("never checks %s", (path) => {
+    expect(isTermsExemptPath(path)).toBe(true);
+  });
+
+  // The open paths match the whole path only: a page whose path merely starts or ends like one of
+  // them is still checked, so the list cannot be used to reach the app without agreeing.
+  it.each([
+    "/app/login",
+    "/login-help",
+    "/app/logout",
+    "/logout-now",
+    "/app/callback",
+    "/callbacks",
+    "/app/signup",
+    "/signup-later",
+    "/invite/abc",
+    "/household/join",
+    "/plus/join/abc/x",
+    "/app/account-deleted",
+    "/account-deleted-x",
+    "/app/account/export",
+    "/account/exports",
+    "/app/api/x",
+    "/apiary",
+    "/app/healthz",
+    "/healthzz",
+    "/app/ping",
+    "/pings",
+    "/app/robots.txt",
+    "/robots.txt.bak",
+    "/split/join/",
+    "/split/Join",
+    "/split/%6aoin",
+    "/split/abc/x",
+    "/splits",
+    "/app/split",
+    "/app/split-costs/abc",
+    "/app/csp-report",
+    "/csp-reports",
+  ])("still checks %s", (path) => {
+    expect(isTermsExemptPath(path)).toBe(false);
   });
 
   it("keeps the way back on this site", () => {

@@ -6,10 +6,7 @@ import type {
 import { HttpException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { WorkOS } from "@workos-inc/node";
 import { z } from "zod";
-import { isBetaEmailAllowedByEnv, isBetaInviteOnly } from "../../auth/beta-access";
 import { isProductionLike } from "../../auth/mcp-access";
-import { BetaInvitesService } from "../../beta/beta-invites.service";
-import { hashInviteToken } from "../../beta/invite-token";
 import { safeErrorSummary } from "../../common/log-safe";
 import { isTurnstileTestSecret, signInConfig } from "../../config/sign-in.config";
 import type { SignInConfig } from "../../config/sign-in.config";
@@ -60,14 +57,9 @@ const LIMITS = {
   sendToKnown: [{ limit: 30, windowMs: DAY }],
   /** Totals over everyone only raise an alert: refusing would let a few people stop them all. */
   sendTotal: [{ limit: 60, windowMs: HOUR }],
-  /** Addresses one invite link may be used with in a day. Two allows one typing slip. */
-  invite: [{ limit: 2, windowMs: DAY }],
   checkFromAddress: [{ limit: 30, windowMs: 15 * MINUTE }],
   checkTotal: [{ limit: 200, windowMs: HOUR }],
 } as const satisfies Record<string, ReadonlyArray<RateLimitWindow>>;
-
-/** Remembers that an invite link was used with an address, which then costs it nothing more. */
-const INVITE_ADDRESS: RateLimitWindow = { limit: 1, windowMs: DAY };
 
 /** At most one alert of a kind an hour, however many servers see it. */
 const ALERT: RateLimitWindow = { limit: 1, windowMs: HOUR };
@@ -190,7 +182,6 @@ export class SignInService {
 
   constructor(
     @Inject(SHARED_RATE_LIMIT_STORE) private readonly limits: SharedRateLimitStore,
-    private readonly invites: BetaInvitesService,
     private readonly codes: SignInCodesStore,
   ) {}
 
@@ -203,7 +194,6 @@ export class SignInService {
     const config = signInConfig(process.env);
     return {
       on: config !== null,
-      isOpen: !isBetaInviteOnly(process.env),
       checkUrl: config && new URL("/sign-in/check", config.webOrigin).toString(),
     };
   }
@@ -212,7 +202,6 @@ export class SignInService {
   async sendCode(input: {
     email: string;
     humanCheck: string;
-    invite?: string;
     device?: string;
     caller: Caller;
   }): Promise<{ ticket: string }> {
@@ -237,12 +226,10 @@ export class SignInService {
     let failure: unknown = null;
     const due = delay(REPLY_MS);
     // Goes on after the reply when it is slow; the code still works, since it is noted when sent.
-    void this.requestCode(config, ticketId, email, input.invite, input.caller).catch(
-      (error: unknown) => {
-        this.logger.warn(`code request failed: ${describeFailure(error)}`);
-        failure = error;
-      },
-    );
+    void this.requestCode(config, ticketId, email, input.caller).catch((error: unknown) => {
+      this.logger.warn(`code request failed: ${describeFailure(error)}`);
+      failure = error;
+    });
     await due;
     if (failure) {
       throw refuse("unavailable");
@@ -327,30 +314,18 @@ export class SignInService {
   }
 
   /**
-   * Asks WorkOS to email a code and notes it under the ticket, or does nothing. While Flump is
-   * invite-only that is anyone with no account and no invite: checked here, not left to WorkOS's
-   * own sign-up setting, because asking for a code can make an account. Throws only for a fault in
-   * the lookup, which is the same for every address: a later one would name who has an account.
+   * Asks WorkOS to email a code and notes it under the ticket. An address with no account gets one,
+   * unless sign-up is off in WorkOS. Throws only for a fault that is the same for every address: a
+   * refusal of this one could tell who has an account, so it is only noted.
    */
   private async requestCode(
     config: SignInConfig,
     ticketId: string,
     email: string,
-    invite: string | undefined,
     caller: Caller,
   ): Promise<void> {
     const { userManagement } = workosClient(config);
-    // Asked for every address, before looking for an account: counting only those without one would
-    // tell whoever holds an invite which addresses have an account.
-    const isInvited = isBetaInviteOnly(process.env) && (await this.isInvited(email, invite));
-    const { data } = await userManagement.listUsers({ email });
     try {
-      if (data.length === 0 && isBetaInviteOnly(process.env)) {
-        if (!isInvited) {
-          return;
-        }
-        await userManagement.createUser({ email });
-      }
       const made = await userManagement.createMagicAuth({
         email,
         ipAddress: caller.ip,
@@ -365,30 +340,13 @@ export class SignInService {
         new Date(Date.now() + TICKET_MS),
       );
     } catch (error) {
+      const { status } = workosFailure(error);
+      // No answer, a fault of WorkOS's or a refused key, or a fault of our own store.
+      if (status === 0 || status === 401 || status >= 500) {
+        throw error;
+      }
       this.logger.warn(`code not sent: ${describeFailure(error)}`);
     }
-  }
-
-  private async isInvited(email: string, invite: string | undefined): Promise<boolean> {
-    // The link is counted first, so what is left of it says nothing of who is on the allow list.
-    const isLinkGood = await this.isInviteGood(email, invite);
-    return isLinkGood || isBetaEmailAllowedByEnv(process.env, email);
-  }
-
-  private async isInviteGood(email: string, invite: string | undefined): Promise<boolean> {
-    if (!invite || !(await this.invites.isUsable(invite))) {
-      return false;
-    }
-    const link = this.key(`invite:${hashInviteToken(invite)}`);
-    const pair = `${link}:${email}`;
-    if (!(await this.limits.peek(pair, INVITE_ADDRESS)).allowed) {
-      return true;
-    }
-    const { allowed } = await this.limits.hit(link, LIMITS.invite);
-    if (allowed) {
-      await this.limits.hit(pair, [INVITE_ADDRESS]);
-    }
-    return allowed;
   }
 
   /** A fault here is only noted: it must not stop someone with the right code. */

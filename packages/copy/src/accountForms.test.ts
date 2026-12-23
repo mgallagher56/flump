@@ -16,7 +16,6 @@ describe("the account forms' words", () => {
     ["bad-response", SERVER_FAILURE],
     ["not-found", "We could not find that. It may have been deleted."],
     ["forbidden", "Your account does not have permission to do that."],
-    ["not-invited", "This account has not been invited to the Flump beta yet."],
     [
       "rate-limited",
       "You have tried this a few times in a short while. Wait a little, then try again.",

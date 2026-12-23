@@ -123,14 +123,6 @@ describe("McpImportsAdapter (E17 re-plan PR D)", () => {
     expect(imports.get).not.toHaveBeenCalled();
   });
 
-  it("applies the imports allowlist as a neutral NOT_FOUND", async () => {
-    vi.stubEnv("MCP_OPEN_ACCESS", "false");
-    vi.stubEnv("MCP_ALLOWED_USER_IDS", "someone_else");
-    const { adapter, imports } = make();
-    expect(await code(adapter.stageImport(STAGER, input()))).toBe("NOT_FOUND");
-    expect(imports.stage).not.toHaveBeenCalled();
-  });
-
   it("stages for the token's user only and returns refs, counts and the review link", async () => {
     vi.stubEnv("WEB_ORIGIN", "https://app.example.com");
     const { adapter, imports } = make();
@@ -334,14 +326,6 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
     expect(await code(adapter.stageChanges(READER, changes([ADD])))).toBe("INSUFFICIENT_SCOPE");
     expect(imports.isReplay).not.toHaveBeenCalled();
     expect(imports.changeTargets).not.toHaveBeenCalled();
-    expect(imports.stageChanges).not.toHaveBeenCalled();
-  });
-
-  it("applies the imports allowlist as a neutral NOT_FOUND", async () => {
-    vi.stubEnv("MCP_OPEN_ACCESS", "false");
-    vi.stubEnv("MCP_ALLOWED_USER_IDS", "someone_else");
-    const { adapter, imports } = make();
-    expect(await code(adapter.stageChanges(STAGER, changes([ADD])))).toBe("NOT_FOUND");
     expect(imports.stageChanges).not.toHaveBeenCalled();
   });
 

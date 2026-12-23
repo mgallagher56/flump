@@ -534,7 +534,7 @@ export const McpInputResponse = z.strictObject({
     anonymizeInstitutions: z.boolean(),
   }),
   /**
-   * Legacy: always true. Retirement is open to everyone the beta lets in (owner, 20 Nov 2026,
+   * Legacy: always true. Retirement is open to everyone (owner, 20 Nov 2026,
    * superseding RD9), and the local server ignores it; a local MCP server released before then
    * hides the retirement tools unless this is true, so the backend still sends it.
    */

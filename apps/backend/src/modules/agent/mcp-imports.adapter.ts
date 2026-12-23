@@ -74,7 +74,7 @@ function resolveNestedIds(
  * The MCP side of the import pipeline (E17 re-plan PR D). MCP tool calls land in this process
  * (McpService runs the MCP handler), so this is where `write:stage` is enforced server-side: the
  * token is checked here again, whatever the tool layer did. It applies the same rules as
- * POST /imports and GET /imports/:id: the imports allowlist, the contract schema, the `importStage`
+ * POST /imports and GET /imports/:id: the imports rollout flag, the contract schema, the `importStage`
  * rate limit (one shared per-user budget with the REST route and both staging tools; a replayed
  * key is not charged), then ImportsService. Change sets (`stage_changes`) get the same checks and
  * the same budget, and their short ids are resolved here over the user's own records only. It has
@@ -274,8 +274,8 @@ export class McpImportsAdapter implements McpImportProvider {
   }
 
   /**
-   * Server-side scope check, plus the `imports` rollout flag the session routes carry (its ceiling
-   * is the MCP allow-list, features/env-ceilings.ts), answered as a missing import.
+   * Server-side scope check, plus the `imports` rollout flag the session routes carry, answered as
+   * a missing import.
    */
   private async authorize(token: VerifiedToken): Promise<void> {
     if (!token.scopes.includes(WRITE_STAGE_SCOPE)) {

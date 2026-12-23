@@ -17,7 +17,6 @@ import { checkCode, providerSignIn, sendCode } from "~/features/sign-in/signIn.s
 import { clearStep, readStep } from "~/features/sign-in/signInCookies.server";
 import { isOwnSignInOn } from "~/features/sign-in/signInSwitch.server";
 import { humanCheckContext } from "~/security/csp.server";
-import { isInviteOnly } from "~/services/beta-mode.server";
 import { useMarketingOrigin } from "~/utils/legalLinks";
 
 export const meta: MetaFunction = () => [{ title: "Sign in | Flump" }];
@@ -42,7 +41,6 @@ export const loader = async ({ request, url, context }: LoaderFunctionArgs) => {
     const to = await providerSignIn(request, provider, returnTo);
     return redirect(to.url, { headers: to.headers });
   }
-  const isOpen = !(await isInviteOnly());
   context.set(humanCheckContext, true);
   return data(
     {
@@ -50,7 +48,6 @@ export const loader = async ({ request, url, context }: LoaderFunctionArgs) => {
       // Only to tell one code from the next.
       sentAt: step?.expires ?? null,
       isSentAgain: step?.isSentAgain ?? false,
-      isOpen,
       returnTo,
       siteKey: process.env.TURNSTILE_SITE_KEY ?? "",
     },

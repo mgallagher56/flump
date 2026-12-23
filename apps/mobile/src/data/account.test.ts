@@ -16,7 +16,6 @@ describe("createAccountCheck", () => {
   });
 
   it.each<[BackendErrorKind, string]>([
-    ["not-invited", "not-invited"],
     ["unauthorised", "unauthorised"],
     ["unavailable", "unavailable"],
     ["server", "unavailable"],

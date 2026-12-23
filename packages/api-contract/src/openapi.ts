@@ -94,7 +94,7 @@ const errorResponsesFor = (route: RouteDefinition) => {
   }
   if (route.auth === "user") {
     out["403"] = errorResponse(
-      "`forbidden` or `not_invited`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first.",
+      "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first.",
     );
   }
   if (route.params || route.group === "imports") {

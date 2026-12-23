@@ -17,7 +17,6 @@ import type { CheckSignInCodeRequest, SignInProvider } from "@flump/api-contract
 import type { SignInProblem } from "@flump/copy/signIn";
 import { getSignInUrl, saveSession } from "@workos-inc/authkit-react-router";
 import { apiConfig } from "~/config.server";
-import { readInviteCookie } from "~/features/invites/invite-cookie.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { sessionPresenceCookie } from "~/security/session-cookies.server";
 import { CLIENT_IP_HEADER, signedClientIpHeaders } from "~/services/client-ip.server";
@@ -87,13 +86,11 @@ export async function sendCode(
   if (!humanCheck.success) {
     return { ok: false, problem: "human_check" };
   }
-  const invite = readInviteCookie(request);
   const device = await readDevice(request);
   const last = await readStep(request);
   const body: SendSignInCodeRequest = {
     email: email.data,
     humanCheck: humanCheck.data,
-    ...(invite && { invite }),
     ...(device && { device }),
   };
   try {

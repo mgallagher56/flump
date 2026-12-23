@@ -120,11 +120,6 @@ export const USER_DATA_TABLES = [
   // BE-04 deletion proofs: cleared too, so a persona id erased during staging testing can be seeded
   // again (a tombstone would otherwise refuse every request for that id).
   "account_deletion_tombstones",
-  // Invite-only beta: members first (beta_members.invite_id references beta_invites, ON DELETE
-  // SET NULL). Cleared so a reseed starts with no members and no open links; the admins
-  // (BETA_ADMIN_USER_IDS) create new links.
-  "beta_members",
-  "beta_invites",
   // E34 C3 households (switched off): members first (household_members.household_id references
   // households, ON DELETE CASCADE). Cleared so a reseed starts with no household and no open link.
   "household_members",

@@ -15,7 +15,6 @@ export const SHOTS = [
   "sign-in",
   "signed-in",
   "sign-in-denied",
-  "not-invited",
   "signed-out",
   "session-ended",
   "check-in-summary",

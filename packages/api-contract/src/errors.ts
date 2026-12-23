@@ -10,7 +10,6 @@ export const ERROR_CODES = [
   "invalid_json",
   "unauthorized",
   "forbidden",
-  "not_invited",
   "not_found",
   "feature_disabled",
   "method_not_allowed",
@@ -52,7 +51,6 @@ export const ERROR_CODES = [
   "email_unchanged",
   "email_change_refused",
   "email_change_code_refused",
-  "email_change_needs_support",
   "link_invalid",
   "ai_data_access_required",
 ] as const;

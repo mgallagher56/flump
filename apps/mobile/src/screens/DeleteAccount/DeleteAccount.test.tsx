@@ -137,7 +137,7 @@ describe("DeleteAccount", () => {
     expect(app.accountData.deleteAccount).not.toHaveBeenCalled();
   });
 
-  it("offers Cancel only where it is shown in place (Not invited, Terms)", async () => {
+  it("offers Cancel only where it is shown in place (Terms)", async () => {
     const onCancel = jest.fn();
     await renderWithSession(<DeleteAccount onCancel={onCancel} />, fakeApp());
     await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));

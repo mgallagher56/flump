@@ -4,7 +4,7 @@ import { isAllowedReturnPath } from "~/features/settings/account";
 export const SIGN_IN_PATH = "/sign-in";
 
 /** Pages outside `/app` that send a signed-out person to sign in and want them back. */
-const RETURN_PAGES: ReadonlySet<string> = new Set(["/invite", "/household/join"]);
+const RETURN_PAGES: ReadonlySet<string> = new Set(["/household/join"]);
 
 /**
  * `value` when it is one of Flump's own pages that a sign-in may come back to, else `/app`. Never

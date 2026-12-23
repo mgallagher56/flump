@@ -1,6 +1,5 @@
 import "reflect-metadata";
 import {
-  CreateBetaInviteResponse,
   CreateFeedbackResponse,
   FeedbackReportDto,
   FeedbackReportListResponse,
@@ -65,12 +64,6 @@ describe.skipIf(dbMode === "skip")("authz: send feedback (real Postgres)", () =>
     platform: "web",
   };
 
-  /** B joins the invite-only beta through a link made by the admin. */
-  const joinB = async () => {
-    const created = await h.call("post", "/beta/admin/invites", h.tokens.a, {});
-    const { token } = parseBody(CreateBetaInviteResponse, created.body);
-    expect((await h.call("post", "/beta/invites/redeem", h.tokens.b, { token })).status).toBe(200);
-  };
   const sendAsB = async (body: Record<string, string> = note) => {
     const res = await h.call("post", "/feedback", h.tokens.b, body);
     expect(res.status).toBe(201);
@@ -114,13 +107,7 @@ describe.skipIf(dbMode === "skip")("authz: send feedback (real Postgres)", () =>
     );
   });
 
-  it("a member sends a note for themselves only; an uninvited caller is refused", async () => {
-    // Not in the beta yet: refused like every other member route.
-    const refused = await h.call("post", "/feedback", h.tokens.b, note);
-    expect(refused.status).toBe(403);
-    expect(await reportCount()).toBe(0);
-
-    await joinB();
+  it("a person sends a note for themselves only", async () => {
     const { id } = await sendAsB();
     const [row] = await h.dataSource.query(
       `SELECT user_id, kind, message, source, app_version, platform, status FROM feedback_reports WHERE id = $1`,
@@ -145,7 +132,6 @@ describe.skipIf(dbMode === "skip")("authz: send feedback (real Postgres)", () =>
   });
 
   it("refuses invalid notes with 400 and stores none of them", async () => {
-    await joinB();
     const bad = [
       { ...note, kind: "praise" },
       { ...note, platform: "windows" },
@@ -172,7 +158,6 @@ describe.skipIf(dbMode === "skip")("authz: send feedback (real Postgres)", () =>
   });
 
   it("allows five notes an hour per person, then 429", async () => {
-    await joinB();
     for (let i = 0; i < 5; i++) {
       await sendAsB({ ...note, message: `note ${i}` });
     }
@@ -184,7 +169,6 @@ describe.skipIf(dbMode === "skip")("authz: send feedback (real Postgres)", () =>
   });
 
   it("the admin lists newest first with the sender's email, filters, triages, links and deletes", async () => {
-    await joinB();
     const first = await sendAsB({ ...note, kind: "idea", message: "first" });
     const second = await sendAsB({ ...note, message: "second" });
 
@@ -259,7 +243,6 @@ describe.skipIf(dbMode === "skip")("authz: send feedback (real Postgres)", () =>
   });
 
   it("the inbox routes answer a member who is not an admin exactly as an unknown route", async () => {
-    await joinB();
     const { id } = await sendAsB();
     const cases: Array<{ method: "get" | "patch" | "delete"; path: string; body?: object }> = [
       { method: "get", path: "/beta/admin/feedback" },

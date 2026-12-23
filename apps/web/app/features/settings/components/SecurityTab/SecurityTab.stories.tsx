@@ -24,12 +24,12 @@ export const Default: Story = {
 
 export const Dark: Story = { globals: { theme: "dark" } };
 
-/** A beta admin also sees the link to the invites page. */
+/** A beta admin also sees the links to the admin pages. */
 export const BetaAdmin: Story = {
   args: { isBetaAdmin: true },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByRole("link", { name: "Manage invites" }),
-    ).toHaveAttribute("href", "/app/invites");
+      within(canvasElement).getByRole("link", { name: "Manage rollout" }),
+    ).toHaveAttribute("href", "/app/features");
   },
 };

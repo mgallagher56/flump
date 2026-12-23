@@ -104,7 +104,6 @@ type H = ReturnType<typeof harness>;
 describe("scheduled reminders", () => {
   it.each([
     ["account-deleted", "deletionPending", 1],
-    ["not-invited", "notInvited", 1],
     // The person accepts the terms and carries on: their reminders stay.
     ["terms-not-accepted", "termsRequired", 0],
   ] as const)(
@@ -378,7 +377,6 @@ describe("reauthenticate", () => {
   });
 
   it.each([
-    ["notInvited", async (): Promise<AccountCheck> => "not-invited"],
     ["termsRequired", async (): Promise<AccountCheck> => "terms-not-accepted"],
     ["deletionPending", async (): Promise<AccountCheck> => "account-deleted"],
   ] as const)("is allowed from %s and stays there", async (status, account) => {

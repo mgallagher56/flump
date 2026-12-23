@@ -1231,7 +1231,6 @@ describe("the signed-in routes", () => {
     it.each<[SessionState, string]>([
       [{ status: "signedOut", notice: null }, "Sign in"],
       [{ status: "sessionEnded" }, "You have been signed out"],
-      [{ status: "notInvited" }, "This account has not been invited yet"],
       [{ status: "termsRequired" }, "Please check our terms and privacy notice on the website"],
     ])("cold, %j: the gate's screen comes first, never the page", async (state, shown) => {
       await openApp("/nope", state);
@@ -1303,7 +1302,6 @@ describe("the signed-in routes", () => {
 
   it.each<[SessionState, string]>([
     [{ status: "sessionEnded" }, "You have been signed out"],
-    [{ status: "notInvited" }, "This account has not been invited yet"],
     [{ status: "termsRequired" }, "Please check our terms and privacy notice on the website"],
   ])("%j replaces the tabs with its own screen", async (state, heading) => {
     const { app } = await openApp("/accounts");

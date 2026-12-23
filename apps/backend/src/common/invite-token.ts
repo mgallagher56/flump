@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-/** 32 random bytes, base64url without padding: 43 characters, matching `BetaInviteToken`. */
+/** 32 random bytes, base64url without padding: 43 characters, the shape of every invite link's token. */
 export function newInviteToken(): string {
   return randomBytes(32).toString("base64url");
 }

@@ -435,20 +435,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await rows()).toEqual([]);
     });
 
-    it("refuses someone not invited without making a connection", async () => {
-      // Invite-only, and only someone else is on the list.
-      vi.stubEnv("BETA_ALLOWED_USER_IDS", "user_someone_else");
-      try {
-        gate = fakeAuthGate();
-        expect((await caught(service().resolve(claims()), AuthorizationError)).code).toBe(
-          "not_invited",
-        );
-        expect(await rows()).toEqual([]);
-      } finally {
-        vi.unstubAllEnvs();
-      }
-    });
-
     it("tells a waiting or disconnected connection so before the terms and plan checks", async () => {
       await connect();
       const noPlus = allowAllPlanService({

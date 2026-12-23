@@ -94,7 +94,7 @@ cmd_up() {
     case "$1" in
       --persona) persona="$2"; shift 2 ;;
       --skip-build) skip_build=1; shift ;;
-      --no-seed) seed=0; shift ;; # journeys that sign in themselves (a not-invited user)
+      --no-seed) seed=0; shift ;; # journeys that sign in themselves
       *) die "unknown option $1" ;;
     esac
   done
@@ -220,7 +220,7 @@ cmd_doctor() {
   check "backend /health/ready is 200" "[ \"\$(curl -s -o /dev/null -w '%{http_code}' $BACKEND_URL/health/ready)\" = 200 ]"
   check "web /healthz is 200" "[ \"\$(curl -s -o /dev/null -w '%{http_code}' $WEB_URL/healthz)\" = 200 ]"
   if [ "$PERSONA" = none ]; then
-    # An unseeded user has no finished setup or is not invited, so the dashboard is not the answer:
+    # An unseeded user has no finished setup, so the dashboard is not the answer:
     # the session only has to be accepted (no redirect to the signed-out marketing site, no 5xx).
     check "signed-in session is accepted (not seeded: no redirect to marketing, no 5xx)" \
       "curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b flump_dev_session=1 $WEB_URL/ | grep -Eqv '^5|$MARKETING_URL'"

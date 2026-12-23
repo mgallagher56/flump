@@ -2,22 +2,14 @@ import { ServiceUnavailableException } from "@nestjs/common";
 import type { ExecutionContext } from "@nestjs/common";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  isMcpUserAllowed,
   McpKillSwitchGuard,
   mcpAllowedOriginsBootWarning,
-  mcpOpenAccessBootWarning,
   readMcpAccessConfig,
 } from "./mcp-access";
 
-const ctx = (user?: { id: string }) =>
-  ({ switchToHttp: () => ({ getRequest: () => ({ user }) }) }) as unknown as ExecutionContext;
+const ctx = {} as ExecutionContext;
 
 describe("readMcpAccessConfig", () => {
-  it("parses the allowlist and trims blanks", () => {
-    const c = readMcpAccessConfig({ MCP_ALLOWED_USER_IDS: " a, b ,,c " });
-    expect(c.allowedUserIds).toEqual(["a", "b", "c"]);
-  });
-
   it("kill switch is on unless MCP_ENABLED is false", () => {
     expect(readMcpAccessConfig({}).enabled).toBe(true);
     expect(readMcpAccessConfig({ MCP_ENABLED: "FALSE" }).enabled).toBe(false);
@@ -37,47 +29,6 @@ describe("readMcpAccessConfig", () => {
       readMcpAccessConfig({ MCP_ALLOWED_ORIGINS: "*, null,NULL,https://a.example" }).allowedOrigins,
     ).toEqual(["https://a.example"]);
   });
-
-  it("open access defaults off in production and on elsewhere", () => {
-    expect(readMcpAccessConfig({ NODE_ENV: "production" }).openAccess).toBe(false);
-    expect(readMcpAccessConfig({ NODE_ENV: "development" }).openAccess).toBe(true);
-    expect(
-      readMcpAccessConfig({ NODE_ENV: "production", MCP_OPEN_ACCESS: "true" }).openAccess,
-    ).toBe(true);
-    expect(readMcpAccessConfig({ NODE_ENV: "test", MCP_OPEN_ACCESS: "false" }).openAccess).toBe(
-      false,
-    );
-  });
-});
-
-describe("fail-closed default and boot warning", () => {
-  it("is closed by default on Railway even without NODE_ENV=production", () => {
-    expect(readMcpAccessConfig({ RAILWAY_ENVIRONMENT: "production" }).openAccess).toBe(false);
-    expect(
-      readMcpAccessConfig({ RAILWAY_ENVIRONMENT: "production", MCP_OPEN_ACCESS: "true" })
-        .openAccess,
-    ).toBe(true);
-  });
-
-  it("warns only when open by default without an explicit flag", () => {
-    expect(mcpOpenAccessBootWarning({ NODE_ENV: "development" })).toMatch(/MCP_OPEN_ACCESS/);
-    expect(
-      mcpOpenAccessBootWarning({ NODE_ENV: "development", MCP_OPEN_ACCESS: "true" }),
-    ).toBeNull();
-    expect(mcpOpenAccessBootWarning({ NODE_ENV: "production" })).toBeNull();
-  });
-});
-
-describe("isMcpUserAllowed", () => {
-  const prod = readMcpAccessConfig({ NODE_ENV: "production", MCP_ALLOWED_USER_IDS: "owner" });
-  it("allows allowlisted users only in production", () => {
-    expect(isMcpUserAllowed(prod, "owner")).toBe(true);
-    expect(isMcpUserAllowed(prod, "friend")).toBe(false);
-    expect(isMcpUserAllowed(prod, undefined)).toBe(false);
-  });
-  it("allows everyone when open", () => {
-    expect(isMcpUserAllowed(readMcpAccessConfig({ MCP_OPEN_ACCESS: "true" }), "friend")).toBe(true);
-  });
 });
 
 describe("guards", () => {
@@ -89,9 +40,7 @@ describe("guards", () => {
   it("kill switch answers 503 when MCP_ENABLED=false", () => {
     set({ MCP_ENABLED: "false" });
     try {
-      expect(() => new McpKillSwitchGuard().canActivate(ctx())).toThrow(
-        ServiceUnavailableException,
-      );
+      expect(() => new McpKillSwitchGuard().canActivate(ctx)).toThrow(ServiceUnavailableException);
     } finally {
       process.env = original;
     }
@@ -100,7 +49,7 @@ describe("guards", () => {
   it("kill switch passes by default", () => {
     set({ MCP_ENABLED: "" });
     try {
-      expect(new McpKillSwitchGuard().canActivate(ctx())).toBe(true);
+      expect(new McpKillSwitchGuard().canActivate(ctx)).toBe(true);
     } finally {
       process.env = original;
     }

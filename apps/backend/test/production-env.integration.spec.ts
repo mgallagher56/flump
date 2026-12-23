@@ -48,10 +48,6 @@ const PRODUCTION_ENV: Record<string, string | undefined> = {
   RECEIPT_ENCRYPTION_KEY: runtimeValue("r"),
   ...RECEIPT_BUCKET_ENV,
   CORS_ALLOWED_ORIGINS: "https://example.invalid",
-  BETA_OPEN: "true",
-  // Production closes AI connections to an allow-list (MCP_OPEN_ACCESS defaults to false there).
-  MCP_ALLOWED_USER_IDS: USER_A,
-  MCP_OPEN_ACCESS: undefined,
   DELETION_TOMBSTONE_KEY: runtimeValue("t"),
   WEB_CLIENT_IP_HMAC_KEY: runtimeValue("h"),
   WORKOS_API_KEY: runtimeValue("w"),
@@ -268,8 +264,6 @@ describe.skipIf(dbMode === "skip")(
       h = await bootAuthzHarness({
         env: {
           RAILWAY_ENVIRONMENT: "staging",
-          // A Railway process must say how the beta is gated (boot guard); open here.
-          BETA_OPEN: "true",
           // A Railway service never uses the development banking key (S3).
           BANKING_TOKEN_ENCRYPTION_KEY: runtimeValue("b"),
           MCP_AUDIT_HMAC_KEY: runtimeValue("m"),

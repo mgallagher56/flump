@@ -12,7 +12,6 @@ const meta: Meta<typeof SignInCard> = {
     sentAt: null,
     isSentAgain: false,
     busy: null,
-    isOpen: false,
     returnTo: "/app",
     siteKey: "",
     marketingOrigin: "https://flump.io",

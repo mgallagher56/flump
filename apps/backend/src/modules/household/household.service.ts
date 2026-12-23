@@ -55,7 +55,7 @@ import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
-import { hashInviteToken, newInviteToken } from "../../beta/invite-token";
+import { hashInviteToken, newInviteToken } from "../../common/invite-token";
 import { parseRows } from "../../common/parse-rows";
 import { isHouseholdEnabled } from "../../config/household-gate";
 import { readName } from "../../security/name-cipher";

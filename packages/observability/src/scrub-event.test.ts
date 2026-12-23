@@ -394,31 +394,6 @@ describe("long values keep the whole parts before the cut", () => {
   });
 });
 
-describe("invite tokens (web /invite/<token>)", () => {
-  // Built at runtime so no token-shaped literal sits in the source.
-  const token = ["Ab3", "x".repeat(37), "_9-"].join("");
-
-  it("never keeps the token in a request URL, transaction name or navigation breadcrumb", () => {
-    const event = scrubEvent({
-      transaction: `GET /invite/${token}`,
-      request: { url: `https://app.example.com/invite/${token}?ref=x` },
-    });
-    const crumb = scrubBreadcrumb({
-      category: "navigation",
-      data: { from: `/invite/${token}`, to: "/invite" },
-    });
-    const text = JSON.stringify({ event, crumb });
-    expect(text).not.toContain(token);
-    expect(event?.transaction).toBe("GET /invite/[redacted]");
-    expect(crumb?.data).toEqual({ from: "/invite/[redacted]", to: "/invite" });
-  });
-
-  it("leaves the bare /invite page and other paths alone", () => {
-    expect(scrubEvent({ transaction: "GET /invite" })?.transaction).toBe("GET /invite");
-    expect(scrubEvent({ transaction: "GET /v1/accounts" })?.transaction).toBe("GET /v1/accounts");
-  });
-});
-
 describe("Split costs share links (web /split/<token>)", () => {
   // Short and letters only, so only the path rule (not the generic token shapes) can catch it.
   const token = ["Sp", "q".repeat(6)].join("");

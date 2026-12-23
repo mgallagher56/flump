@@ -7,10 +7,9 @@ import {
 } from "@nestjs/common";
 import type { ExecutionContext } from "@nestjs/common";
 import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../testing/caught";
 import { fakeAuthGate } from "../testing/fake-auth-gate";
-import { AllowUninvited } from "./allow-uninvited";
 import { AUTH_GATE } from "./auth-gate";
 import type { AuthGate } from "./auth-gate";
 import { AuthGuard as RealAuthGuard } from "./auth.guard";
@@ -30,23 +29,19 @@ type Req = {
 const ctx = (request: Req): ExecutionContext =>
   ({ switchToHttp: () => ({ getRequest: () => request }) }) as unknown as ExecutionContext;
 
-/**
- * The guard with a gate where nobody is erased or a member and everyone has agreed to the terms,
- * unless a test passes its own, so the tests below about tokens are not refused by the gate.
- */
 /** A guard with no gate injected, which resolves it lazily through this stand-in `ModuleRef.get`. */
 const guardResolvingGate = (get: (token: unknown, options?: unknown) => AuthGate) =>
   new RealAuthGuard(new DevBypassVerifier(), { get } as never);
 
+/**
+ * The guard with a gate where nobody is erased and everyone has agreed to the terms,
+ * unless a test passes its own, so the tests below about tokens are not refused by the gate.
+ */
 class AuthGuard extends RealAuthGuard {
   constructor(verifier: TokenVerifier, gate: AuthGate = fakeAuthGate()) {
     super(verifier, undefined, gate);
   }
 }
-
-// Sample ids are built at runtime, never written as literals (AGENTS.md section 15).
-const ADMIN_ID = ["user", "admin"].join("_");
-const OTHER_ID = ["user", "someone", "else"].join("_");
 
 /** The error `promise` rejects with, narrowed to `type`; throws when it is anything else. */
 const rejection = async <E extends Error>(
@@ -59,26 +54,6 @@ const rejection = async <E extends Error>(
   }
   return err;
 };
-
-const refusal = async (promise: Promise<unknown>) => {
-  const err: unknown = await promise.catch((error: unknown) => error);
-  if (!(err instanceof ForbiddenException)) {
-    throw new Error("expected a ForbiddenException");
-  }
-  // The body is exactly what it was before invite links.
-  expect(err.getResponse()).toEqual({
-    statusCode: 403,
-    error: "not_invited",
-    message: "This account has not been invited to the Flump beta.",
-  });
-};
-
-const withHandler = (handler: () => void): ExecutionContext =>
-  new ExecutionContextHost([{ headers: { authorization: "Bearer x" } }], null, handler);
-
-const verifierFor = (user: { id: string; email?: string }): TokenVerifier => ({
-  verify: async () => user,
-});
 
 describe("AuthGuard", () => {
   let guard: AuthGuard;
@@ -208,112 +183,6 @@ describe("AuthGuard", () => {
     const request: Req = { path: "/bank-connections/callback", headers: {} };
     await expect(guard.canActivate(ctx(request))).rejects.toBeInstanceOf(UnauthorizedException);
   });
-
-  describe("closed beta allowlist", () => {
-    const original = { ...process.env };
-    afterEach(() => {
-      process.env = { ...original };
-    });
-    /** A local run with no beta variables; each case sets what it needs. */
-    const local = () => {
-      process.env = { ...original, NODE_ENV: "test" };
-      for (const name of [
-        "BETA_ALLOWED_EMAILS",
-        "BETA_ALLOWED_USER_IDS",
-        "BETA_ADMIN_USER_IDS",
-        "BETA_OPEN",
-        "RAILWAY_ENVIRONMENT",
-      ]) {
-        delete process.env[name];
-      }
-    };
-
-    const gate = fakeAuthGate();
-    const members = gate.members;
-    /** The member question of every gate call so far (true only when a read was needed). */
-    const memberAsked = () => gate.asked.map(({ ask }) => ask.member);
-    const run = (user: { id: string; email?: string }, handler: () => void = () => {}) =>
-      new AuthGuard(verifierFor(user), gate).canActivate(withHandler(handler));
-
-    it("does not restrict anyone on a local run with no allowlist and no admin", async () => {
-      local();
-      gate.asked.length = 0;
-      await expect(run({ id: "anyone" })).resolves.toBe(true);
-      // Open beta: the gate is not asked about the membership (no beta_members clause).
-      expect(memberAsked()).toEqual([false]);
-    });
-
-    it("lets listed emails and ids in and refuses everyone else with not_invited", async () => {
-      local();
-      process.env.BETA_ALLOWED_EMAILS = "Owner@Example.com";
-      process.env.BETA_ALLOWED_USER_IDS = "user_friend";
-      gate.asked.length = 0;
-      await expect(run({ id: "u1", email: "owner@example.com" })).resolves.toBe(true);
-      await expect(run({ id: "user_friend" })).resolves.toBe(true);
-      await refusal(run({ id: "stranger", email: "x@y.com" }));
-      await refusal(run({ id: "no-email" }));
-      // Listed callers need no membership read; the others do.
-      expect(memberAsked()).toEqual([false, false, true, true]);
-    });
-
-    it("an admin list alone makes the beta invite-only: admins and active members pass", async () => {
-      local();
-      process.env.BETA_ADMIN_USER_IDS = ADMIN_ID;
-      members.clear();
-      members.add("user_member");
-      await expect(run({ id: "user_admin" })).resolves.toBe(true);
-      await expect(run({ id: "user_member" })).resolves.toBe(true);
-      await refusal(run({ id: "user_stranger" }));
-      // Removal is read on the very next request (no cache).
-      members.delete("user_member");
-      await refusal(run({ id: "user_member" }));
-    });
-
-    it("a production-like process with no variables is invite-only (fail closed)", async () => {
-      local();
-      process.env.RAILWAY_ENVIRONMENT = "staging";
-      members.clear();
-      await refusal(run({ id: "anyone" }));
-      process.env.BETA_OPEN = "true";
-      await expect(run({ id: "anyone" })).resolves.toBe(true);
-    });
-
-    it("fails closed with 503 when the gate cannot be resolved", async () => {
-      local();
-      process.env.BETA_ADMIN_USER_IDS = ADMIN_ID;
-      const guard = new RealAuthGuard(verifierFor({ id: "user_member" }));
-      expect(status(await caught(guard.canActivate(withHandler(() => {})), HttpException))).toBe(
-        503,
-      );
-    });
-
-    it("lets an uninvited caller through only on a handler marked AllowUninvited", async () => {
-      local();
-      process.env.BETA_ADMIN_USER_IDS = ADMIN_ID;
-      members.clear();
-      class Probe {
-        @AllowUninvited()
-        redeem() {}
-        other() {}
-      }
-      gate.asked.length = 0;
-      await expect(run({ id: "user_new" }, Probe.prototype.redeem)).resolves.toBe(true);
-      await refusal(run({ id: "user_new" }, Probe.prototype.other));
-      // The redeem route does not ask about the membership at all.
-      expect(memberAsked()).toEqual([false, true]);
-    });
-
-    it("refuses an uninvited caller when the context names no handler (no route marked AllowUninvited)", async () => {
-      local();
-      process.env.BETA_ADMIN_USER_IDS = ADMIN_ID;
-      members.clear();
-      // No handler means no AllowUninvited mark could have been read, so the beta check applies.
-      const noHandler = {
-        switchToHttp: () => ({ getRequest: () => ({ headers: { authorization: "Bearer x" } }) }),
-      } as unknown as ExecutionContext;
-      await refusal(new AuthGuard(verifierFor({ id: "user_new" }), gate).canActivate(noHandler));
-    });
-  });
 });
 
 function httpError(error: unknown): HttpException {
@@ -338,31 +207,11 @@ const on = (request: Req, handler: () => void): ExecutionContext =>
 
 const signedIn = (): Req => ({ headers: { authorization: `Bearer ${DEV_BYPASS_TOKEN}` } });
 
-/** Runs `work` with one env variable set, restoring it after (whatever it was before). */
-const withEnv = async (name: string, value: string, work: () => Promise<void>): Promise<void> => {
-  const before = process.env[name];
-  process.env[name] = value;
-  try {
-    await work();
-  } finally {
-    if (before === undefined) {
-      delete process.env[name];
-    } else {
-      process.env[name] = before;
-    }
-  }
-};
-
 class Routes {
   @AllowErasedAccount()
   retryDelete() {}
-  @AllowUninvited()
-  @AllowWithoutTerms("test: invite redemption")
-  redeem() {}
   @AllowWithoutTerms("test: reading the terms status")
   termsStatus() {}
-  @AllowUninvited()
-  uninvitedOnly() {}
 }
 
 describe("AuthGuard erased-account check (BE-04)", () => {
@@ -383,50 +232,26 @@ describe("AuthGuard erased-account check (BE-04)", () => {
     });
   });
 
-  it("lets the erased account through only on a handler marked AllowErasedAccount, whatever the beta and terms say", async () => {
-    // Not a member and not agreed: a retried deletion must still get through.
-    await withEnv("BETA_ALLOWED_USER_IDS", OTHER_ID, async () => {
-      const gate = fakeAuthGate({ erased: [ME], agreed: [] });
-      const guard = new RealAuthGuard(new DevBypassVerifier(), undefined, gate);
-      await expect(guard.canActivate(on(signedIn(), Routes.prototype.retryDelete))).resolves.toBe(
-        true,
-      );
-      // Elsewhere 410 (finish the deletion), not 403 not_invited or terms_not_accepted.
-      expect(await caught(guard.canActivate(on(signedIn(), plain)), HttpException)).toBeInstanceOf(
-        GoneException,
-      );
-    });
-  });
-
-  it("AllowUninvited does not exempt an erased account (it can never redeem an invite)", async () => {
-    const guard = new RealAuthGuard(
-      new DevBypassVerifier(),
-      undefined,
-      fakeAuthGate({ erased: [ME] }),
+  it("lets the erased account through only on a handler marked AllowErasedAccount, whatever the terms say", async () => {
+    // Not agreed: a retried deletion must still get through.
+    const gate = fakeAuthGate({ erased: [ME], agreed: [] });
+    const guard = new RealAuthGuard(new DevBypassVerifier(), undefined, gate);
+    await expect(guard.canActivate(on(signedIn(), Routes.prototype.retryDelete))).resolves.toBe(
+      true,
     );
-    expect(
-      await caught(guard.canActivate(on(signedIn(), Routes.prototype.redeem)), HttpException),
-    ).toBeInstanceOf(GoneException);
+    // Elsewhere 410 (finish the deletion), not 403 terms_not_accepted.
+    expect(await caught(guard.canActivate(on(signedIn(), plain)), HttpException)).toBeInstanceOf(
+      GoneException,
+    );
   });
 
-  it("AllowErasedAccount alone does not exempt a caller who is neither erased nor invited", async () => {
-    await withEnv("BETA_ALLOWED_USER_IDS", OTHER_ID, async () => {
-      const guard = new RealAuthGuard(new DevBypassVerifier(), undefined, fakeAuthGate());
-      const err = await caught(
-        guard.canActivate(on(signedIn(), Routes.prototype.retryDelete)),
-        HttpException,
-      );
-      expect(body(err)).toMatchObject({ statusCode: 403, error: "not_invited" });
-    });
-  });
-
-  it("asks about erasure on every request, even where the beta and the terms are skipped", async () => {
+  it("asks about erasure on every request, even where the terms are skipped", async () => {
     const gate = fakeAuthGate();
     const guard = new RealAuthGuard(new DevBypassVerifier(), undefined, gate);
-    await expect(guard.canActivate(on(signedIn(), Routes.prototype.redeem))).resolves.toBe(true);
-    expect(gate.asked).toEqual([
-      { userId: ME, ask: { erased: true, member: false, terms: false } },
-    ]);
+    await expect(guard.canActivate(on(signedIn(), Routes.prototype.termsStatus))).resolves.toBe(
+      true,
+    );
+    expect(gate.asked).toEqual([{ userId: ME, ask: { erased: true, terms: false } }]);
   });
 
   it("reads the erasure afresh on every request, and resolves the gate lazily from the app", async () => {
@@ -491,9 +316,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       error: "terms_not_accepted",
       message: "Agree to the terms of use in Flump to carry on.",
     });
-    expect(gate.asked).toEqual([
-      { userId: "dev_user_123", ask: { erased: true, member: false, terms: true } },
-    ]);
+    expect(gate.asked).toEqual([{ userId: "dev_user_123", ask: { erased: true, terms: true } }]);
   });
 
   it("lets a caller who has agreed through", async () => {
@@ -508,12 +331,6 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       true,
     );
     expect(gate.asked.map(({ ask }) => ask.terms)).toEqual([false]);
-    // AllowUninvited alone does not exempt the terms.
-    const error = await caught(
-      guard.canActivate(on(signedIn(), Routes.prototype.uninvitedOnly)),
-      HttpException,
-    );
-    expect(body(error)).toMatchObject({ error: "terms_not_accepted" });
   });
 
   it("checks the terms when the context names no handler", async () => {
@@ -528,7 +345,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
 
   it.each([
     ["a route that needs everything", plain],
-    ["the invite redemption (erasure only)", Routes.prototype.redeem],
+    ["the terms status (erasure only)", Routes.prototype.termsStatus],
     ["the deletion retry", Routes.prototype.retryDelete],
   ])("fails closed with 503 when the gate read fails on %s, never a pass", async (_name, route) => {
     const guard = new RealAuthGuard(new DevBypassVerifier(), undefined, {
@@ -557,28 +374,6 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       );
     }
     expect(moduleRef.get).toHaveBeenCalledTimes(2);
-  });
-
-  it("answers not_invited before asking an uninvited caller to agree", async () => {
-    await withEnv("BETA_ALLOWED_USER_IDS", ["user", "listed"].join("_"), async () => {
-      const gate = fakeAuthGate({ agreed: [] });
-      const guard = new RealAuthGuard(new DevBypassVerifier(), undefined, gate);
-      const error = await caught(guard.canActivate(on(signedIn(), plain)), HttpException);
-      expect(body(error)).toMatchObject({ error: "not_invited" });
-      // One call carrying all three questions; the beta answer decides first.
-      expect(gate.asked).toEqual([
-        { userId: "dev_user_123", ask: { erased: true, member: true, terms: true } },
-      ]);
-    });
-  });
-
-  it("lets an invited member who has agreed through on one gate call", async () => {
-    await withEnv("BETA_ALLOWED_USER_IDS", ["user", "listed"].join("_"), async () => {
-      const gate = fakeAuthGate({ members: ["dev_user_123"] });
-      const guard = new RealAuthGuard(new DevBypassVerifier(), undefined, gate);
-      await expect(guard.canActivate(on(signedIn(), plain))).resolves.toBe(true);
-      expect(gate.asked).toHaveLength(1);
-    });
   });
 
   it("answers 410 for an erased account before the terms", async () => {

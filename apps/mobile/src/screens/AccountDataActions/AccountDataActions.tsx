@@ -21,15 +21,15 @@ export interface AccountDataActionsProps {
   onOpenReset?: () => void;
   /**
    * `page` (the default): the Data page's sections, the delete action on its own below a divider
-   * (A9). `quiet`: compact rows under another card, on the Not invited and Terms screens (A6).
+   * (A9). `quiet`: compact rows under another card, on the Terms screen (A6).
    */
   layout?: "page" | "quiet";
 }
 
 /**
- * "Download your data" and "Delete your account" (E12 S9): on the Data page, and on the Not
- * invited and Terms screens, since data rights do not depend on the beta or on agreeing to new
- * terms (the backend allows both routes there).
+ * "Download your data" and "Delete your account" (E12 S9): on the Data page, and on the
+ * Terms screen, since data rights do not depend on agreeing to new terms (the backend allows both
+ * routes there).
  */
 export function AccountDataActions({
   offline = false,

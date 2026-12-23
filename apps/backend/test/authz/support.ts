@@ -138,12 +138,6 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
   delete process.env.RAILWAY_ENVIRONMENT;
   delete process.env.WORKOS_API_KEY;
   process.env.WORKOS_CLIENT_ID = "client_test";
-  // The closed-beta allowlist would 403 both users.
-  delete process.env.BETA_ALLOWED_EMAILS;
-  delete process.env.BETA_ALLOWED_USER_IDS;
-  // An open beta outside production (nothing set), so the matrix reaches every route.
-  // close() restores the caller's environment.
-  delete process.env.BETA_OPEN;
   process.env.DATABASE_URL = databaseUrl;
   process.env.DB_SSL = "false";
   process.env.DB_SYNCHRONIZE = "false";

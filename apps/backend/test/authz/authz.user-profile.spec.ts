@@ -916,21 +916,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     ran("POST /session/sign-out");
   });
 
-  it("POST /session/sign-out: reaches the revoke for a person not invited and one who has not agreed to the terms", async () => {
-    const saved = process.env.BETA_ALLOWED_USER_IDS;
-    process.env.BETA_ALLOWED_USER_IDS = USER_A;
-    try {
-      const uninvited = await h.signIn(USER_B, { sid: sessionOf("uninvited") });
-      // The beta refusal holds elsewhere, so the exemption is this route's own.
-      expect((await h.call("get", "/user-profile", uninvited)).status).toBe(403);
-      expect((await h.call("post", "/session/sign-out", uninvited)).status).toBe(204);
-    } finally {
-      if (saved === undefined) {
-        delete process.env.BETA_ALLOWED_USER_IDS;
-      } else {
-        process.env.BETA_ALLOWED_USER_IDS = saved;
-      }
-    }
+  it("POST /session/sign-out: reaches the revoke for a person who has not agreed to the terms", async () => {
     const pending = await h.signIn(["user", "terms", "pending"].join("_"), {
       sid: sessionOf("pending"),
     });
@@ -938,7 +924,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expect(refused.status).toBe(403);
     expect(JSON.stringify(refused.body)).toContain("terms_not_accepted");
     expect((await h.call("post", "/session/sign-out", pending)).status).toBe(204);
-    expect(revokedSessions).toEqual([sessionOf("uninvited"), sessionOf("pending")]);
+    expect(revokedSessions).toEqual([sessionOf("pending")]);
   });
 
   it("GET /retirement-plan: requires auth and returns only the caller's plan", async () => {
@@ -986,26 +972,5 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     const aAfter = await h.call("get", "/retirement-plan", h.tokens.a);
     expect(aAfter.body.plan.retirementAge).toBe(65);
     ran("PUT /retirement-plan", "idor");
-  });
-
-  it("/retirement-plan: open to every allowed account; an uninvited one gets not_invited (owner, 20 Nov 2026)", async () => {
-    // Open beta (nothing set): both accounts reach it, with no Retirement list to be on.
-    expect((await h.call("get", "/retirement-plan", h.tokens.a)).status).toBe(200);
-    expect((await h.call("get", "/retirement-plan", h.tokens.b)).status).toBe(200);
-    // Invite-only with only A allowed: B gets the beta refusal, not a Retirement-specific 404.
-    const saved = process.env.BETA_ALLOWED_USER_IDS;
-    process.env.BETA_ALLOWED_USER_IDS = USER_A;
-    try {
-      const refused = await h.call("get", "/retirement-plan", h.tokens.b);
-      expect(refused.status).toBe(403);
-      expect(JSON.stringify(refused.body)).toContain("not_invited");
-      expect((await h.call("get", "/retirement-plan", h.tokens.a)).status).toBe(200);
-    } finally {
-      if (saved === undefined) {
-        delete process.env.BETA_ALLOWED_USER_IDS;
-      } else {
-        process.env.BETA_ALLOWED_USER_IDS = saved;
-      }
-    }
   });
 });

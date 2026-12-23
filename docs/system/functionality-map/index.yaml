@@ -43,8 +43,6 @@ excluded_routes:
     reason: Pure redirect route storing the token of a link to a plan for two in an HttpOnly cookie and redirecting to /plus/join (behind the plusForTwo rollout flag).
   - route_file: apps/web/app/routes/household.join.$token.tsx
     reason: Pure redirect route storing a household invitation token in an HttpOnly cookie and redirecting to /household/join (E34 C3, behind the household switch).
-  - route_file: apps/web/app/routes/invite.$token.tsx
-    reason: Pure redirect route storing the invite token in an HttpOnly cookie and redirecting to /invite.
   - route_file: apps/web/app/routes/login._index.tsx
     reason: Pure redirect route sending the browser to WorkOS sign-in, or to Flump's own page at /sign-in while OWN_SIGN_IN is on (or setting the dev session cookie in tests).
   - route_file: apps/web/app/routes/logout._index.tsx
@@ -56,6 +54,6 @@ excluded_routes:
   - route_file: apps/web/app/routes/sign-in.check.tsx
     reason: The human check alone, for the small web view on the phone app's own sign-in screen (OWN_SIGN_IN, off); nobody is sent here.
   - route_file: apps/web/app/routes/signup._index.tsx
-    reason: Pure redirect route sending the browser to WorkOS sign-up (or /login when invite-only).
+    reason: Pure redirect route sending the browser to WorkOS sign-up.
   - route_file: apps/web/app/routes/split.$token.tsx
     reason: Pure redirect route storing an expense share link's secret in an HttpOnly cookie and redirecting to /split.

@@ -1,8 +1,7 @@
 import { thisDevice } from "@flump/copy/device";
 /**
  * Sign-in words (E12 S2a, plan section 9.5). Plain en-GB per docs/copy/COPY-GUIDE.md: each message
- * says what happened and what to do next, and never shows WorkOS's own text. The Not invited
- * heading and body are web's (`RouteErrorState`, kind `not-invited`), so both apps say the same.
+ * says what happened and what to do next, and never shows WorkOS's own text.
  */
 import type { SignInNotice } from "../auth/sessionMachine";
 
@@ -18,10 +17,6 @@ export const SIGN_IN_NOTICES: Record<SignInNotice, string> = {
   failed: "Sign-in did not finish. Try again.",
   unavailable: "We could not reach Flump. Check your connection and try again.",
 };
-
-export const NOT_INVITED_HEADING = "This account has not been invited yet";
-export const NOT_INVITED_BODY =
-  "Flump is in a private test. If you were expecting an invitation, check you signed in with the address it was sent to. If you were sent an invite link, open it again while signed in.";
 
 export const SESSION_ENDED_HEADING = "You have been signed out";
 export const sessionEndedBody = (): string =>

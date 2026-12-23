@@ -24,9 +24,8 @@ import { ImportsService } from "./imports.service";
 
 /**
  * The import primitive under session auth (E17 re-plan PR C). Every route carries the `imports`
- * rollout flag, whose ceiling is the MCP allow-list (features/env-ceilings.ts), so it stays
- * owner-only until that opens. The user id comes from the token only. Bodies are the parsed contract
- * output (BE-09).
+ * rollout flag. The user id comes from the token only. Bodies are the parsed contract output
+ * (BE-09).
  */
 @Controller()
 @UseGuards(AuthGuard)

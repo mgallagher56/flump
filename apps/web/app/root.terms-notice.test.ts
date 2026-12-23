@@ -15,7 +15,6 @@ vi.mock("~/utils/auth.server", async (orig) => ({
 vi.mock("./services/root-profile.server", () => ({
   loadRootProfile: async () => ({ id: "p1", onboardingCompleted: true }),
 }));
-vi.mock("./services/beta-mode.server", () => ({ isInviteOnly: async () => false }));
 const backendFetch = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
   backendFetch: (...a: Array<unknown>) => backendFetch(...a),

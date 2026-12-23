@@ -1,6 +1,6 @@
 # Terms acceptance
 
-A signed-in person agrees to the terms of use and is shown the privacy notice before using Flump: after sign-up and the invite, before setup, and again when a version comes into force. A change to the privacy notice alone asks them only to read it and continue. Until they agree, every app page sends them to the acceptance page, which still lets them download their data, delete their account or sign out.
+A signed-in person agrees to the terms of use and is shown the privacy notice before using Flump: after sign-up, before setup, and again when a version comes into force. A change to the privacy notice alone asks them only to read it and continue. Until they agree, every app page sends them to the acceptance page, which still lets them download their data, delete their account or sign out.
 
 ## Sub-features
 

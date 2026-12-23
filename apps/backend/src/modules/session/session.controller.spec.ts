@@ -142,8 +142,7 @@ describe("SessionController.signOut (direct)", () => {
 
 /**
  * Over HTTP with the real AuthGuard, the real WorkOS verifier on a throwaway key, the real WorkOS
- * adapter (its client call stubbed), the real exception filter, an invite-only beta the caller is
- * not on, and a caller who has not agreed to the terms: the route's own exemptions are what let
+ * adapter (its client call stubbed), the real exception filter, and a caller who has not agreed to the terms: the route's own exemption is what lets
  * the sign-out through. No database.
  */
 describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () => {
@@ -151,18 +150,15 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
   let sign: (claims: object, opts?: { expiresIn?: string }) => Promise<string>;
   let db: ReturnType<typeof fakeDataSource>;
   const revoke = vi.fn<(payload: { sessionId: string }) => Promise<void>>();
-  const NOTHING: AuthGateAnswers = { erased: false, member: false, termsAgreed: false };
+  const NOTHING: AuthGateAnswers = { erased: false, termsAgreed: false };
   const gateAnswer = vi.fn(
     async (_userId: string, _ask: AuthGateQuestions): Promise<AuthGateAnswers> => NOTHING,
   );
-  const savedAllowed = process.env.BETA_ALLOWED_USER_IDS;
 
   const revoked = () => revoke.mock.calls.map(([payload]) => payload.sessionId);
 
   beforeAll(async () => {
     Logger.overrideLogger(false);
-    // Invite-only, and only OTHER is on the list: the caller is not invited.
-    process.env.BETA_ALLOWED_USER_IDS = OTHER;
     const jwt = await createTestJwks();
     sign = (claims, opts) => jwt.sign(claims, opts);
     const identity = new WorkOSIdentityAdapter(
@@ -188,11 +184,6 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
 
   afterAll(async () => {
     await app?.close();
-    if (savedAllowed === undefined) {
-      delete process.env.BETA_ALLOWED_USER_IDS;
-    } else {
-      process.env.BETA_ALLOWED_USER_IDS = savedAllowed;
-    }
   });
 
   beforeEach(() => {
@@ -210,15 +201,15 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
     return token ? req.set("Authorization", `Bearer ${token}`) : req;
   };
 
-  it("an uninvited caller who has not agreed to the terms reaches the revoke and gets an empty 204", async () => {
+  it("a caller who has not agreed to the terms reaches the revoke and gets an empty 204", async () => {
     const token = await sign({ sub: CALLER, sid: sampleSession("mine") });
     const res = await post(token);
     expect(res.status).toBe(204);
     expect(res.text).toBe("");
     expect(revoked()).toEqual([sampleSession("mine")]);
     expect(db.inserts.map((row) => row.action)).toEqual(["session.signed_out"]);
-    // Exempt from the terms check and the beta: the guard asked only about erasure.
-    expect(gateAnswer).toHaveBeenCalledWith(CALLER, { erased: true, member: false, terms: false });
+    // Exempt from the terms check: the guard asked only about erasure.
+    expect(gateAnswer).toHaveBeenCalledWith(CALLER, { erased: true, terms: false });
   });
 
   it("ignores a session or user named in the body, the query or a header: only the token's sid is ended", async () => {

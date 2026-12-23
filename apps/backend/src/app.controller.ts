@@ -1,8 +1,7 @@
-import type { BetaModeResponse, ClientPolicyResponse } from "@flump/api-contract";
+import type { ClientPolicyResponse } from "@flump/api-contract";
 import { Controller, Get, HttpCode, Inject, Res } from "@nestjs/common";
 import type { Response } from "express";
 import { AppService } from "./app.service";
-import { isBetaInviteOnly } from "./auth/beta-access";
 import { BOOT_CONFIG } from "./config/config.module";
 import type { BootConfig } from "./config/config.module";
 
@@ -29,19 +28,5 @@ export class AppController {
   getClientPolicy(@Res({ passthrough: true }) res: Response): ClientPolicyResponse {
     res.setHeader("Cache-Control", "public, max-age=300");
     return this.bootConfig.clientPolicy;
-  }
-
-  /**
-   * Whether the beta is invite-only, so the web app stops offering sign-up and refuses an
-   * uninvited session before any page loads. Public on purpose: it is read before sign-in. It
-   * returns one boolean and never the allowlists, the admins, their size or any email. Read per
-   * request, from the same variables and the same rule (`isBetaInviteOnly`) as `AuthGuard`, so the
-   * two can never disagree.
-   */
-  @Get("app/beta")
-  @HttpCode(200)
-  getBetaMode(@Res({ passthrough: true }) res: Response): BetaModeResponse {
-    res.setHeader("Cache-Control", "no-store");
-    return { inviteOnly: isBetaInviteOnly(process.env) };
   }
 }

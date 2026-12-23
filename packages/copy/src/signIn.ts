@@ -11,10 +11,7 @@ export type SignInProblem = SignInRefusal | "email";
 
 export const SIGN_IN_CODE = {
   heading: "Sign in to Flump",
-  body: "Enter your email and we will send you a code.",
-  /** While anyone may join: the same code makes an account. */
-  openBody:
-    "Enter your email and we will send you a code. If you are new, it creates your account.",
+  body: "Enter your email and we will send you a code. If you are new, it creates your account.",
   emailLabel: "Email address",
   send: "Continue",
   or: "or",

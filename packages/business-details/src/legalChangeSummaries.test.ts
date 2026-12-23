@@ -15,10 +15,13 @@ describe("legalChangeSummary", () => {
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
     expect(legalChangeSummary("privacy", "0.16")).toBe(
-      "Adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published.",
+      "Adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published. Removes the part about invites, which Flump no longer uses.",
     );
     expect(legalChangeSummary("privacy", "0.15")).toBe(
       "Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",
+    );
+    expect(legalChangeSummary("terms", "0.8")).toBe(
+      "Removes the line that said you need an invite to create an account.",
     );
     expect(legalChangeSummary("terms", "0.7")).toBe(
       "Adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else.",
@@ -61,10 +64,10 @@ describe("legalChangeSummary", () => {
     for (const page of ["terms", "privacy"] as const) {
       const versions = legalPage(page).history.map((v) => v.version);
       const summarised = versions.filter((v) => legalChangeSummary(page, v) !== undefined);
-      // terms 0.2 to 0.7; privacy 0.9 to 0.16 (counted by hand from the table).
+      // terms 0.2 to 0.8; privacy 0.9 to 0.16 (counted by hand from the table).
       expect(summarised).toEqual(
         page === "terms"
-          ? ["0.7", "0.6", "0.5", "0.4", "0.3", "0.2"]
+          ? ["0.8", "0.7", "0.6", "0.5", "0.4", "0.3", "0.2"]
           : ["0.16", "0.15", "0.14", "0.13", "0.12", "0.11", "0.10", "0.9"],
       );
     }

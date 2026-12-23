@@ -19,7 +19,7 @@ export interface ExportDataSectionProps {
   disabled?: boolean;
   onDownload: (format: ExportFormat) => void;
   /**
-   * A quiet compact row under another card (the terms and not-invited screens, A6): a smaller
+   * A quiet compact row under another card (the terms screen, A6): a smaller
    * heading, the words closer together and a small button. The words do not change.
    */
   quiet?: boolean;

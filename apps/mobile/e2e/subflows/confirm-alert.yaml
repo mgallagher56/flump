@@ -6,13 +6,13 @@
 # which avoids matching an identically named button behind the dialog.
 #
 # iOS: there are no such ids, and a same-named button often sits behind the alert ("Sign out" on
-# More and on Not invited, "Delete record" on the Self Assessment form). Maestro resolves a
+# More and on Terms, "Delete record" on the Self Assessment form). Maestro resolves a
 # `childOf` selector to one parent, the first match, and every match is sorted by distance when a
 # relation is given. So the parent is the element nearest the alert's title, below its top, that
 # holds LABEL: the alert's own button row, a short way under the title. The app's root and the
 # page's containers start above the title, so they never qualify. (Not `containsDescendants` of
 # TITLE and LABEL alone, used until 10 December 2026: the app's root holds both, it came first,
-# and so every LABEL qualified and the one highest on screen was tapped; Not invited's own Sign out
+# and so every LABEL qualified and the one highest on screen was tapped; the Terms screen's own Sign out
 # sits higher than the alert's. Not `childOf: {text: TITLE}`: Maestro resolves a text match to the
 # deepest element, the title's own label, which has no children.)
 # Maestro has no selector for the alert itself: its iOS tree gives no element type, and `css` is

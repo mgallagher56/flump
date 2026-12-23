@@ -251,14 +251,14 @@ describe("runSignInCheck", () => {
       workos: workosFrom({
         r1: { ok: true, tokens: { accessToken: secretish, refreshToken: "r1" } },
       }),
-      checkAccountWith: async () => "not-invited",
+      checkAccountWith: async () => "terms-not-accepted",
       wait: noWait(),
       endServerSession: signOutOk(),
     });
     expect(report.accessLifetimeSeconds).toBeNull();
     expect(JSON.stringify(report)).not.toContain(secretish);
     expect(JSON.stringify(report)).not.toContain("r1");
-    expect(report.backend).toBe("not-invited");
+    expect(report.backend).toBe("terms-not-accepted");
   });
 
   it("a sign-out the server did not confirm (route not deployed) tries no token after it", async () => {

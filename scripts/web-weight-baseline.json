@@ -103,12 +103,6 @@
         "cssGzip": 41406
       }
     },
-    "routes/app.invites": {
-      "baseline": {
-        "firstLoadJsGzip": 272976,
-        "cssGzip": 41406
-      }
-    },
     "routes/app.invoicing": {
       "baseline": {
         "firstLoadJsGzip": 380666,
@@ -232,18 +226,6 @@
     "routes/household.join.$token": {
       "baseline": {
         "firstLoadJsGzip": 266040,
-        "cssGzip": 41406
-      }
-    },
-    "routes/invite._index": {
-      "baseline": {
-        "firstLoadJsGzip": 267559,
-        "cssGzip": 41406
-      }
-    },
-    "routes/invite.$token": {
-      "baseline": {
-        "firstLoadJsGzip": 265977,
         "cssGzip": 41406
       }
     },

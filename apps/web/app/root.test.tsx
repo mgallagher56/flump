@@ -7,15 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 // The global test setup stubs parts of react-router; the root boundary needs the real router.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("./utils/auth.server", () => ({ getAuthSession: vi.fn() }));
-vi.mock("./services/beta-mode.server", () => ({ isInviteOnly: vi.fn() }));
 
 import { jsonResponse, profileFixture } from "~/test/fixtures/contractResponses";
-import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { resetRememberedRootUser, useRootUser } from "./hooks/useRootUser";
 import { DEFAULT_PROFILE } from "./hooks/useUserProfile";
 import App, { ErrorBoundary, loader } from "./root";
 import * as splatRoute from "./routes/$";
-import { isInviteOnly } from "./services/beta-mode.server";
 import { forgetRootFeatures } from "./services/root-features.server";
 import { getAuthSession } from "./utils/auth.server";
 import { RUNWAY_STORAGE_KEY } from "./utils/runwayStorage";
@@ -53,11 +50,6 @@ function SlowPage() {
 }
 
 const neverResolves = () => new Promise(() => {});
-
-/** A page's own boundary, as the app routes export it. */
-function ChildBoundary() {
-  return <RouteErrorBoundary />;
-}
 
 function RouteContent() {
   return <p>Route content</p>;
@@ -98,54 +90,6 @@ describe("root ErrorBoundary", () => {
     expect(document.querySelectorAll("[style]")).toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/Uh oh/);
     expect(document.documentElement.getAttribute("data-theme")).toBeTruthy();
-  });
-
-  it("shows the one not-invited page with no header, nav or Sign up, and a Sign out", async () => {
-    renderRootBoundary(data({ kind: "not-invited", endpoint: "/user-profile" }, { status: 403 }));
-    expect(
-      await screen.findByRole("heading", { name: "This account has not been invited yet" }),
-    ).toBeDefined();
-    expect(
-      screen.getByText(
-        "Flump is in a private test. If you were expecting an invitation, check you signed in with the address it was sent to. If you were sent an invite link, open it again while signed in.",
-      ),
-    ).toBeDefined();
-    expect(screen.queryByRole("navigation")).toBeNull();
-    expect(screen.queryByRole("banner")).toBeNull();
-    expect(screen.queryByRole("link", { name: /sign ?up/i })).toBeNull();
-    expect(screen.queryByText("Error 403")).toBeNull();
-    const signOut = screen.getByRole("button", { name: "Sign out" });
-    expect(signOut.closest("form")?.getAttribute("action")).toBe("/logout");
-    expect(document.title).toBe("This account has not been invited yet | Flump");
-  });
-
-  it("passes a page's not-invited error up to the root page, without the signed-in chrome", async () => {
-    const Stub = createRoutesStub([
-      {
-        id: "root",
-        loader: rootData(mockUser),
-        Component: ShellOutlet,
-        ErrorBoundary,
-        HydrateFallback: NullFallback,
-        children: [
-          {
-            path: "/",
-            loader: () => {
-              throw data({ kind: "not-invited", endpoint: "/accounts" }, { status: 403 });
-            },
-            Component: RouteContent,
-            ErrorBoundary: ChildBoundary,
-          },
-        ],
-      },
-    ]);
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    render(<Stub initialEntries={["/"]} />, { container: document });
-    expect(
-      await screen.findByRole("heading", { name: "This account has not been invited yet" }),
-    ).toBeDefined();
-    expect(screen.queryByRole("navigation")).toBeNull();
-    expect(screen.queryByText("Route content")).toBeNull();
   });
 
   it("keeps the normal header, signed out, when the root loader itself failed", async () => {
@@ -457,16 +401,7 @@ describe("root loader", () => {
       accessToken: "tok",
       headers: undefined,
     });
-    vi.mocked(isInviteOnly).mockResolvedValue(false);
     vi.spyOn(console, "error").mockImplementation(() => {});
-  });
-
-  it("returns the beta mode for the chrome", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse(profileFixture));
-    expect((await loader(args)).inviteOnly).toBe(false);
-    vi.mocked(isInviteOnly).mockResolvedValue(true);
-    args = { ...args, context: new RouterContextProvider() };
-    expect((await loader(args)).inviteOnly).toBe(true);
   });
 
   it("gives the share image as an absolute URL on the request's own origin", async () => {
@@ -490,50 +425,6 @@ describe("root loader", () => {
     } finally {
       vi.unstubAllEnvs();
     }
-  });
-
-  it.each(["/invite", "/split"])(
-    "on %s, marks the person not invited instead of throwing, with no user",
-    async (path) => {
-      globalThis.fetch = vi
-        .fn()
-        .mockResolvedValue(new Response('{"error":"not_invited"}', { status: 403 }));
-      args = loaderArgs(new Request(`http://localhost${path}`));
-      const result = await loader(args);
-      expect(result.notInvited).toBe(true);
-      expect(result.user).toBeNull();
-    },
-  );
-
-  it("throws the not-invited route error instead of keeping the shell up", async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue(new Response('{"error":"not_invited"}', { status: 403 }));
-    const thrown = await loader(args).catch((error: unknown) => error);
-    expect(thrown).toMatchObject({ init: { status: 403 }, data: { kind: "not-invited" } });
-  });
-
-  it("on a client navigation, the not-invited page offers the download only when there is data", async () => {
-    // The profile read is refused; the export summary says whether there is anything to download.
-    const answer = (hasData: boolean) => {
-      globalThis.fetch = vi.fn(async (url: RequestInfo | URL) =>
-        String(url).endsWith("/user-profile/export/summary")
-          ? new Response(JSON.stringify({ hasData }), {
-              headers: { "Content-Type": "application/json" },
-            })
-          : new Response('{"error":"not_invited"}', { status: 403 }),
-      ) as typeof fetch;
-    };
-    answer(false);
-    const nothing = await loader({ ...args, context: new RouterContextProvider() }).catch(
-      (error: unknown) => error,
-    );
-    expect(nothing).toMatchObject({ data: { kind: "not-invited", offerDataDownload: false } });
-    answer(true);
-    const some = await loader({ ...args, context: new RouterContextProvider() }).catch(
-      (error: unknown) => error,
-    );
-    expect(some).toMatchObject({ data: { kind: "not-invited", offerDataDownload: true } });
   });
 
   it("keeps the shell up with a null profile when the backend is 503", async () => {

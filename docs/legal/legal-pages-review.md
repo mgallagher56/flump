@@ -312,6 +312,18 @@ Flump gets its own sign-in page, off until `OWN_SIGN_IN` is set. WorkOS still se
 
 Signed by an independent Fable decider on 23 December 2026, approved with changes, all applied. Not legal advice; Fable is not a solicitor.
 
+### Round 34: invites end (terms 0.8, with privacy notice 0.16 and cookies page 0.8)
+
+The owner ended invite-only sign-up on 23 December 2026 and chose to delete the saved invite links and the member list (`DropBetaInvitesAndMembers1798540000000`). Nobody but the owner had an account, so there is nobody to tell.
+
+- **Terms 0.8:** the line that said you need an invite to create an account is removed. Nothing else changes. It applies from 12 January 2027 with 0.5 to 0.7, so it must be released by 29 December 2026 or the date moves.
+- **Privacy notice 0.16:** the "Invites" group, its retention line and its mention under your rights are removed, and the opening line now says "Flump is in a test phase." Flump holds less than before. Its history line says the invite records are gone. The history line, the summary and this text must be in one release.
+- **Cookies page 0.8 (unreleased, edited in place):** `flump_invite` is removed, "use an invite" leaves the list of needed uses, and the onboarding seed says "Not used at the moment."
+- `ropa.md` row 8 is marked as ended; `data-map.md` loses both tables and the cookie.
+- **Not checked:** whether anyone joined the WorkOS waitlist, whether any manual database dump holds the two tables, and that the phone app has no released build.
+
+Signed by an independent Fable decider on 23 December 2026, signed with changes, on the condition that the changes are applied verbatim. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
