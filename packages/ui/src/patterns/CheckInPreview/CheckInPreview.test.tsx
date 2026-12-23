@@ -8,6 +8,7 @@ import {
   checkInAccountsFor,
   checkInTypeLabel,
 } from "./CheckInPreview";
+import { checkInRoot } from "./CheckInPreview.styles";
 
 const gbp = (value: number) =>
   new Intl.NumberFormat("en-GB", {
@@ -173,6 +174,15 @@ const confirmUntil = (index: number) => {
     fireEvent.click(screen.getByTestId("t-no-change"));
   }
 };
+
+describe("CheckInPreview root", () => {
+  it("adds a class it is given, and nothing in its place without one", () => {
+    const { rerender } = render(<CheckInPreview id="t" />);
+    expect(screen.getByTestId("t").className).toBe(checkInRoot());
+    rerender(<CheckInPreview className="mine" id="t" />);
+    expect(screen.getByTestId("t").className).toBe(`${checkInRoot()} mine`);
+  });
+});
 
 describe("CheckInPreview steps", () => {
   const renter = checkInAccountsFor("renter");

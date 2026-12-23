@@ -1,6 +1,8 @@
+import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { DebtBorrowingPreview, debtFreeDateText } from "./DebtBorrowingPreview";
+import { debtBorrowingRoot } from "./DebtBorrowingPreview.styles";
 
 const AS_OF = new Date("2026-11-01T12:00:00Z");
 
@@ -111,5 +113,74 @@ describe("DebtBorrowingPreview", () => {
       "Not paid off at minimum payments",
     );
     expect(debtFreeDateText(null)).toBe("Not set");
+  });
+});
+
+const renter = SAMPLE_HOUSEHOLDS.renter;
+type Accounts = typeof renter.fixture.accounts;
+
+/** Shows the renter with other accounts; the sample is put back after each test. */
+const showRenter = (accounts: Accounts, className?: string) => {
+  SAMPLE_HOUSEHOLDS.renter = { ...renter, fixture: { ...renter.fixture, accounts } };
+  return render(
+    <DebtBorrowingPreview asOf={AS_OF} className={className} household="renter" id="db" />,
+  );
+};
+/** A row's name, rate and figure. */
+const row = (section: string, id: string) => {
+  const [words, figure] = screen.getByTestId(`db-${section}-${id}`).children;
+  return [...(words?.children ?? []), figure].map((el) => el?.textContent);
+};
+const current: Accounts[number] = { id: "c", name: "Everyday", type: "Current", balance: 900 };
+
+describe("DebtBorrowingPreview, other households", () => {
+  afterEach(() => {
+    SAMPLE_HOUSEHOLDS.renter = renter;
+  });
+
+  it("shows no section for a household that owes nothing", () => {
+    showRenter([current]);
+    expect(screen.queryAllByRole("heading")).toHaveLength(0);
+  });
+
+  it("names a debt with a bank's name by its own type", () => {
+    showRenter([
+      current,
+      {
+        id: "d",
+        name: "Barclays card",
+        type: "Credit Card",
+        balance: 500,
+        interestRate: 19.996,
+        monthlyContribution: 40,
+      },
+    ]);
+    expect(row("cards-and-loans", "d")).toEqual(["Credit card", "20% APR", "£500"]);
+  });
+
+  it("says a rate that was never saved is not set, never 0%", () => {
+    showRenter([
+      { id: "d", name: "Store card", type: "Credit Card", balance: 500, monthlyContribution: 40 },
+    ]);
+    expect(row("cards-and-loans", "d")).toEqual(["Store card", "APR: Not set", "£500"]);
+  });
+
+  it("gives each of two mortgages its own fixed rate end", () => {
+    const mortgage = { type: "Mortgage", balance: 100_000, interestRate: 4.5 };
+    showRenter([
+      { ...mortgage, id: "m1", name: "Home", fixedRateEndDate: "2027-03-31" },
+      { ...mortgage, id: "m2", name: "Flat", fixedRateEndDate: "2029-06-30" },
+    ]);
+    expect(row("mortgage", "m1")[1]).toBe("4.5% interest, fixed until March 2027");
+    expect(row("mortgage", "m2")[1]).toBe("4.5% interest, fixed until June 2029");
+    expect(screen.queryByTestId("db-cards-and-loans")).toBeNull();
+  });
+
+  it("adds a class it is given, and nothing in its place without one", () => {
+    const { unmount } = showRenter([current]);
+    expect(screen.getByTestId("db").className).toBe(debtBorrowingRoot());
+    unmount();
+    showRenter([current], "mine");
+    expect(screen.getByTestId("db").className).toBe(`${debtBorrowingRoot()} mine`);
   });
 });

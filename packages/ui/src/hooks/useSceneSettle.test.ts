@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
-import { StrictMode } from "react";
+import { createElement, StrictMode } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   clearSceneSettled,
@@ -32,6 +33,8 @@ function mockMatchMedia(initial: boolean) {
     },
   };
 }
+
+const Scene = () => (useSceneSettle("empty-accounts") ? "settling" : "still");
 
 describe("useSceneSettle", () => {
   beforeEach(() => {
@@ -78,6 +81,24 @@ describe("useSceneSettle", () => {
     });
     expect(result.current).toBe(false);
     expect(isSceneSettled("empty-accounts")).toBe(true);
+  });
+
+  it("is still in the server's own HTML", () => {
+    expect(renderToString(createElement(Scene))).toBe("still");
+  });
+
+  it("settles another scene shown in the same place after a server-rendered one", () => {
+    mockMatchMedia(false);
+    const container = document.createElement("div");
+    document.body.append(container);
+    const { result, rerender } = renderHook(({ scene }) => useSceneSettle(scene), {
+      container,
+      hydrate: true,
+      initialProps: { scene: "empty-accounts" },
+    });
+    expect(result.current).toBe(false);
+    rerender({ scene: "empty-goals" });
+    expect(result.current).toBe(true);
   });
 
   it("stays still when hydrating under StrictMode's double effect run", () => {
@@ -193,6 +214,15 @@ describe("scene settled storage", () => {
       expect(isSceneSettled("pension")).toBe(false);
     } finally {
       restore();
+    }
+  });
+
+  it("clears without an error on a server, which has no window", () => {
+    vi.stubGlobal("window", undefined);
+    try {
+      expect(clearSceneSettled).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 

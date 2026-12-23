@@ -6,8 +6,11 @@ import { appLookRule } from "../../testing/appLookRules";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { TopBar } from "./TopBar";
 import {
+  topBarActions,
   topBarBadge,
+  topBarChevron,
   topBarFlyoutDivided,
+  topBarInner,
   topBarLink,
   topBarOptionalAction,
   topBarRoot,
@@ -386,5 +389,68 @@ describe("TopBar surface (app redesign 2.11)", () => {
     expect(appLookRule(`${current},`, "@media (forced-colors: active)")).toEqual({
       "background-image": "none",
     });
+  });
+});
+
+const chevron = () => screen.getByRole("button", { name: "Plan" }).lastElementChild?.className;
+
+const lines = (name: RegExp) =>
+  screen.getByRole("link", { name }).lastElementChild?.childElementCount;
+
+describe("TopBar, only what it was given", () => {
+  it("turns the chevron while its flyout is open", () => {
+    render(<TopBar items={sampleNavItems} />);
+    expect(chevron()).toBe(topBarChevron({ open: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Plan" }));
+    expect(chevron()).toBe(topBarChevron({ open: true }));
+  });
+
+  it("holds the links alone with no logo, action or menu", () => {
+    render(<TopBar items={sampleNavItems} />);
+    const nav = screen.getByRole("navigation");
+    expect(nav.parentElement?.children).toHaveLength(1);
+  });
+
+  it("sets many controls closer than the standard few", () => {
+    render(<TopBar actions={<button type="button">Theme</button>} controls="many" items={[]} />);
+    const actions = screen.getByRole("button", { name: "Theme" }).parentElement;
+    expect(actions?.className).toBe(topBarActions({ controls: "many" }));
+    expect(actions?.parentElement?.className).toBe(topBarInner({ controls: "many" }));
+  });
+
+  it("gives a flyout link a second line only when it has a description", () => {
+    const children = [
+      { key: "a", label: "Forecast", href: "/a", description: "Years ahead" },
+      { key: "b", label: "Goals", href: "/b" },
+    ];
+    render(<TopBar items={[{ key: "plan", label: "Plan", href: "/a", children }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Plan" }));
+    expect(lines(/Forecast/)).toBe(2);
+    expect(lines(/Goals/)).toBe(1);
+  });
+
+  it("stops listening to the page once its flyout is closed", () => {
+    const listening = new Set<string>();
+    const add = vi.spyOn(document, "addEventListener");
+    const remove = vi.spyOn(document, "removeEventListener");
+    try {
+      render(<TopBar items={sampleNavItems} />);
+      add.mockClear();
+      const trigger = screen.getByRole("button", { name: "Plan" });
+      fireEvent.click(trigger);
+      const added = add.mock.calls.map(([type, listener]) => ({ type, listener }));
+      for (const { type } of added) {
+        listening.add(type);
+      }
+      expect([...listening].sort()).toEqual(["click", "pointerdown"]);
+      fireEvent.click(trigger);
+      const removed = remove.mock.calls.map(([type, listener]) => ({ type, listener }));
+      for (const listener of added) {
+        expect(removed).toContainEqual(listener);
+      }
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
   });
 });

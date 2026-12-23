@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useMotionPreference as fromBarrel } from "./usePrefersReducedMotion";
-import { useMotionPreference, usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import {
+  isReducedMotion,
+  useMotionPreference,
+  usePrefersReducedMotion,
+} from "./usePrefersReducedMotion";
 
 /*
  * The motion choice lives in the same module as the reduced-motion hook. Every route already loads
@@ -76,5 +80,42 @@ describe("useMotionPreference", () => {
     act(() => media.set(true));
     expect(result.current.system).toBe(true);
     expect(result.current.chosen).toBe(false);
+  });
+});
+
+describe("reduced motion where a browser part is missing", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("allows motion on a server, which has no window or document", () => {
+    vi.stubGlobal("window", undefined);
+    vi.stubGlobal("document", undefined);
+    expect(isReducedMotion()).toBe(false);
+  });
+
+  it("still reads the page's choice where changes to it cannot be watched", () => {
+    vi.stubGlobal("MutationObserver", undefined);
+    document.documentElement.setAttribute("data-motion", "reduce");
+    const { result, unmount } = renderHook(() => usePrefersReducedMotion());
+    expect(result.current).toBe(true);
+    expect(unmount).not.toThrow();
+  });
+
+  it("stops watching the page's choice when the last reader goes", () => {
+    let watching = 0;
+    vi.stubGlobal(
+      "MutationObserver",
+      class {
+        observe() {
+          watching += 1;
+        }
+        disconnect() {
+          watching -= 1;
+        }
+      },
+    );
+    const { unmount } = renderHook(() => usePrefersReducedMotion());
+    expect(watching).toBe(1);
+    unmount();
+    expect(watching).toBe(0);
   });
 });

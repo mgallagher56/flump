@@ -23,6 +23,9 @@ const actions = (onAdd = vi.fn(), onCheckIn = vi.fn()): Array<PageAction> => [
   { id: "add", label: "Add account", icon: Plus, href: "/app/accounts?add=1", onSelect: onAdd },
 ];
 
+const stamp = (name: string) =>
+  screen.getByRole("button", { name }).querySelector("svg")?.getAttribute("data-stamp");
+
 describe("PageActions", () => {
   it("draws every action in the section spot, in order, from md only", () => {
     const { container } = render(<PageActions actions={actions()} />);
@@ -43,6 +46,19 @@ describe("PageActions", () => {
     expect(add.className).toContain("px_6");
     expect(add.firstElementChild?.tagName.toLowerCase()).toBe("svg");
     expect(add.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("sets the icon in the small stamp on an outline button only", () => {
+    render(
+      <PageActions
+        actions={[
+          { id: "main", label: "Add account", icon: Plus },
+          { id: "beside", label: "Add another", icon: Plus, variant: "outline" },
+        ]}
+      />,
+    );
+    expect(stamp("Add account")).toBeNull();
+    expect(stamp("Add another")).toBe("small");
   });
 
   it("runs onSelect on click and does not follow the link", () => {
@@ -110,6 +126,34 @@ const Stateful: FC<{ first: () => void; second: () => void }> = ({ first, second
 };
 
 const labels = () => screen.queryAllByRole("button").map((b) => b.textContent);
+
+/** Gives `held` the list the provider holds, each time it is drawn. */
+const held = vi.fn();
+const Holder: FC = () => {
+  held(useRegisteredPageActions());
+  return null;
+};
+const onePage = (action: PageAction) => (
+  <PageActionsProvider>
+    <Page list={[action]} />
+    <Holder />
+  </PageActionsProvider>
+);
+const twoHeaders = (second: boolean) => (
+  <PageActionsProvider>
+    <Page list={actions()} />
+    {second ? <Page list={[]} /> : null}
+    <Reader />
+  </PageActionsProvider>
+);
+const pages = (...keys: Array<string>) => (
+  <PageActionsProvider>
+    {keys.map((key) => (
+      <Page key={key} list={[{ id: key, label: key }]} />
+    ))}
+    <Reader />
+  </PageActionsProvider>
+);
 
 describe("the page actions registry", () => {
   it("holds the mounted page's actions and drops them when it unmounts", () => {
@@ -185,5 +229,43 @@ describe("the page actions registry", () => {
     render(<Page list={actions()} />);
     render(<Reader />);
     expect(labels()).toEqual([]);
+  });
+
+  it("runs the action pressed, not another of the page's", () => {
+    const onAdd = vi.fn();
+    const onCheckIn = vi.fn();
+    render(
+      <PageActionsProvider>
+        <Page list={actions(onAdd, onCheckIn)} />
+        <Reader />
+      </PageActionsProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onCheckIn).not.toHaveBeenCalled();
+  });
+
+  it("keeps the page's actions when a second header on it has none", () => {
+    const { rerender } = render(twoHeaders(false));
+    rerender(twoHeaders(true));
+    expect(labels()).toEqual(["Start monthly check-in", "Add account"]);
+  });
+
+  it("holds nothing once two pages have gone, whichever goes first", () => {
+    const { rerender } = render(pages("a", "b"));
+    rerender(pages("a"));
+    rerender(pages());
+    expect(labels()).toEqual([]);
+  });
+
+  it.each([
+    ["link", { href: "/app/accounts?add=2" }],
+    ["quick action", { quickAction: "addAccount" }],
+    ["variant", { variant: "outline" as const }],
+  ])("passes on a changed %s", (_name, change) => {
+    const base: PageAction = { id: "add", label: "Add account" };
+    const { rerender } = render(onePage(base));
+    rerender(onePage({ ...base, ...change }));
+    expect(held).toHaveBeenLastCalledWith([expect.objectContaining(change)]);
   });
 });

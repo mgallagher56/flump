@@ -50,6 +50,11 @@ function TestCard({ enabled = true }: { enabled?: boolean }) {
   return <div data-testid="card" ref={ref} />;
 }
 
+/** A card that sets no options. */
+function Plain() {
+  return <div data-testid="card" ref={usePointerLight<HTMLDivElement>()} />;
+}
+
 /** A DOMRect for a box at (left, top), so tests stub getBoundingClientRect without a cast. */
 function rect(left: number, top: number, width: number, height: number): DOMRect {
   const r = {
@@ -262,6 +267,43 @@ describe("usePointerLight", () => {
     // Unmounting removes the media query change listener.
     unmount();
     expect(updateMedia.listenerCount("(hover: hover) and (pointer: fine)")).toBe(0);
+  });
+
+  it.each([
+    ["no width", rect(100, 200, 0, 100)],
+    ["no height", rect(100, 200, 200, 0)],
+  ])("does not light a card with %s", (_name, flat) => {
+    mockMedia({ fineHover: true, reduced: false });
+    const card = setup();
+    card.getBoundingClientRect = () => flat;
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 150, clientY: 225 });
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
+    expect(card.dataset.pointerLit).toBeUndefined();
+    expect(card.style.getPropertyValue("--light-x")).toBe("");
+  });
+
+  it("is on unless a card turns it off", () => {
+    mockMedia({ fineHover: true, reduced: false });
+    render(<Plain />);
+    const card = screen.getByTestId("card");
+    card.getBoundingClientRect = () => box;
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
+    expect(card.dataset.pointerLit).toBe("true");
+  });
+
+  it("leaves the card plain in a browser without media queries", () => {
+    Object.defineProperty(window, "matchMedia", { configurable: true, value: undefined });
+    const card = setup();
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
+    expect(card.dataset.pointerLit).toBeUndefined();
   });
 
   it("attaches nothing when disabled", () => {

@@ -6,11 +6,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { forgetDrawnCharts, useDrawOnce } from "./useDrawOnce";
 
 let onScreen: (() => void) | undefined;
+let report: ((...seen: Array<boolean>) => void) | undefined;
+let threshold: number | undefined;
 
 /** Reports the chart as on screen when the test calls `onScreen`. */
 class FakeObserver {
-  constructor(private readonly callback: (entries: Array<{ isIntersecting: boolean }>) => void) {}
+  constructor(
+    private readonly callback: (entries: Array<{ isIntersecting: boolean }>) => void,
+    options?: { threshold?: number },
+  ) {
+    threshold = options?.threshold;
+  }
   observe() {
+    report = (...seen) => this.callback(seen.map((isIntersecting) => ({ isIntersecting })));
     onScreen = () => this.callback([{ isIntersecting: true }]);
   }
   disconnect() {
@@ -110,6 +118,82 @@ describe("useDrawOnce", () => {
     const { rerender } = render(<Chart enabled={false} />);
     expect(stage()).toBeNull();
     rerender(<Chart enabled />);
+    expect(stage()).toBe("waiting");
+  });
+});
+
+describe("useDrawOnce, when it is seen", () => {
+  it("waits for a quarter of the chart to be on screen", () => {
+    render(<Chart />);
+    expect(threshold).toBe(0.25);
+    act(() => report?.(false));
+    expect(stage()).toBe("waiting");
+  });
+
+  it("draws when the latest of several reports has it on screen", () => {
+    render(<Chart />);
+    act(() => report?.(false, true));
+    expect(stage()).toBe("drawing");
+  });
+
+  it("stops watching once seen, and once the page is left", () => {
+    const { unmount } = render(<Chart />);
+    scrollTo();
+    expect(onScreen).toBeUndefined();
+    unmount();
+    const unseen = render(<Chart title="Another" />);
+    expect(onScreen).toBeDefined();
+    unseen.unmount();
+    expect(onScreen).toBeUndefined();
+  });
+
+  it("stays drawn when a late report comes after the draw is over", () => {
+    render(<Chart />);
+    const late = report;
+    scrollTo();
+    fireEvent.animationEnd(screen.getByText("line"));
+    act(() => late?.(true));
+    expect(stage()).toBeNull();
+  });
+
+  it("is drawn from the start in a browser that cannot watch the screen", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    render(<Chart />);
+    expect(stage()).toBeNull();
+  });
+
+  it("does not draw when reduced motion is turned off after the chart was shown", async () => {
+    document.documentElement.setAttribute("data-motion", "reduce");
+    render(<Chart />);
+    await act(async () => {
+      document.documentElement.removeAttribute("data-motion");
+      await Promise.resolve();
+    });
+    expect(stage()).toBeNull();
+  });
+
+  it("finishes the draw for a field that keeps its input event to itself", () => {
+    render(
+      <>
+        <Chart />
+        <input aria-label="Years" type="range" />
+      </>,
+    );
+    scrollTo();
+    const years = screen.getByLabelText("Years");
+    years.addEventListener("input", (event) => event.stopPropagation());
+    fireEvent.input(years, { target: { value: "60" } });
+    expect(stage()).toBeNull();
+  });
+
+  it("draws again on return when the page was left part-way, whatever happened since", () => {
+    const { unmount } = render(<Chart />);
+    scrollTo();
+    const old = screen.getByTestId("chart");
+    unmount();
+    fireEvent.input(document.body);
+    fireEvent.animationEnd(old);
+    render(<Chart />);
     expect(stage()).toBe("waiting");
   });
 });

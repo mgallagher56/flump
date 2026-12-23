@@ -1,13 +1,13 @@
 import { materialGradients } from "@flump/tokens";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { appLookRule } from "../../testing/appLookRules";
 
 const DARK =
   ':where([data-look="app"].dark, [data-look="app"] .dark, [data-look="app"][data-theme="dark"], [data-look="app"] [data-theme="dark"])';
 
 import { deltaTone, isKpiCardUnset, KpiCard } from "./KpiCard";
-import { kpiCardContainer, kpiLabel, kpiSubtext } from "./KpiCard.styles";
+import { kpiCardContainer, kpiCorner, kpiHeroValue, kpiLabel, kpiSubtext } from "./KpiCard.styles";
 
 describe("KpiCard Primitive", () => {
   it("renders label, value, and delta badge", () => {
@@ -442,5 +442,84 @@ describe("KpiCard surface (G1; app redesign 2.2, 2.3, 6)", () => {
     expect(
       screen.queryByRole("button", { name: "How money in each month is worked out" }),
     ).toBeNull();
+  });
+});
+
+const valueClass = (container: HTMLElement) =>
+  container.querySelector("[data-kpi-value]")?.className;
+
+const card = (tone: "hero" | "default") =>
+  render(<KpiCard action="Edit" label="Net worth" subtext="Today" tone={tone} value={1200} />)
+    .container;
+
+const part = (root: HTMLElement, name: string) =>
+  root.querySelector(`[data-kpi-${name}]`)?.className;
+
+const money = (root: HTMLElement) =>
+  root.querySelector("[data-kpi-value]")?.firstElementChild?.className;
+
+describe("KpiCard, how each part is drawn", () => {
+  it.each(["£0", "£9", "£45"])("draws %s as a figure, not as words", (value) => {
+    const { container } = render(<KpiCard label="Debt" value={value} />);
+    expect(valueClass(container)).toBe(kpiHeroValue({ tone: "default", word: false }));
+  });
+
+  it("draws a value with no digit as words", () => {
+    const { container } = render(<KpiCard label="Debt" value="None" />);
+    expect(valueClass(container)).toBe(kpiHeroValue({ tone: "default", word: true }));
+  });
+
+  it("draws a figure that cannot be worked out as not set, like one that is missing", () => {
+    const { container, rerender } = render(<KpiCard label="Net worth" value={Number.NaN} />);
+    expect(container.querySelector("[data-unknown]")?.textContent).toBe("Not set");
+    expect(container.querySelector("[data-kpi-value]")).toBeNull();
+    rerender(<KpiCard label="Net worth" value={null} />);
+    expect(container.querySelector("[data-unknown]")?.textContent).toBe("Not set");
+  });
+
+  it("has no corner without an action or an explanation", () => {
+    const { container } = render(<KpiCard label="Savings" value="£4,000" />);
+    expect(container.querySelector("[data-kpi-corner]")).toBeNull();
+  });
+
+  it("draws every part of a hero card on the hero's own ground", () => {
+    const hero = card("hero");
+    expect(part(hero, "label")).toBe(kpiLabel({ tone: "hero" }));
+    expect(part(hero, "corner")).toBe(kpiCorner({ tone: "hero" }));
+    expect(part(hero, "subtext")).toBe(kpiSubtext({ tone: "hero" }));
+    const plain = card("default");
+    expect(money(hero)).toContain("text.heroFigure");
+    expect(money(plain)).not.toContain("text.heroFigure");
+  });
+});
+
+describe("KpiCard on the marketing site, which leaves workings out", () => {
+  const FLAG = "__FLUMP_OMIT_FIGURE_WORKINGS__";
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, FLAG);
+    vi.resetModules();
+  });
+
+  it("shows the explanation in place of a working", async () => {
+    Reflect.set(globalThis, FLAG, true);
+    vi.resetModules();
+    const { KpiCard: MarketingCard } = await import("./KpiCard");
+    render(
+      <MarketingCard
+        explain="What you own less what you owe."
+        label="Net worth"
+        value={1200}
+        working={{
+          kind: "sum",
+          figureLabel: "net worth",
+          parts: [{ labelKey: "savings", label: "Savings", sign: "+", amount: 1200 }],
+          total: 1200,
+          resultLabel: "net worth",
+        }}
+      />,
+    );
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "About Net worth",
+    ]);
   });
 });

@@ -103,3 +103,93 @@ describe("useSlidingMarker", () => {
     expect(animations.played).toHaveLength(0);
   });
 });
+
+/** Boxes set per test, by the element's text; the track is the element with a test id. */
+const placeAt = (boxes: Record<string, { x: number; y: number; width: number }>) =>
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const box = boxes[this.getAttribute("data-testid") ?? this.textContent ?? ""];
+    return new DOMRect(box?.x ?? 0, box?.y ?? 0, box?.width ?? 0, 32);
+  });
+
+/** The bar's boxes with its top left corner at a place on the screen. */
+const barAt = (left: number, top: number) => ({
+  track: { x: left, y: top, width: 300 },
+  Home: { x: left, y: top + 2, width: 50 },
+  Budget: { x: left + 60, y: top + 12, width: 80 },
+  Income: { x: left + 150, y: top + 22, width: 60 },
+});
+
+describe("useSlidingMarker, places on the page", () => {
+  it("follows a set that runs down the page", () => {
+    placeAt({
+      track: { x: 100, y: 20, width: 80 },
+      Home: { x: 104, y: 24, width: 70 },
+      Budget: { x: 104, y: 64, width: 70 },
+    });
+    const { rerender } = render(<Bar current="Home" />);
+    rerender(<Bar current="Budget" />);
+    // Home is 40px above Budget.
+    expect(animations.played[0]?.keyframes[0]?.transform).toBe("translate(0px, -40px)");
+  });
+
+  it("carries on from the right place when the page scrolls part-way", () => {
+    placeAt(barAt(100, 200));
+    const { rerender } = render(<Bar current="Home" />);
+    rerender(<Bar current="Budget" />);
+    for (const slide of animations.played) {
+      slide.progress = 0.5;
+    }
+    placeAt(barAt(90, 50));
+    rerender(<Bar current="Income" />);
+    // Half way is 30 across and 7 down inside the track; Income is at 150 and 22.
+    expect(animations.played.at(-1)?.keyframes[0]?.transform).toBe("translate(-120px, -15px)");
+  });
+
+  it.each(["Home", "Budget"])("does not slide when %s is hidden at this width", (hidden) => {
+    const boxes = {
+      track: { x: 100, y: 0, width: 300 },
+      Home: { x: 100, y: 0, width: 50 },
+      Budget: { x: 160, y: 0, width: 80 },
+    };
+    placeAt({ ...boxes, [hidden]: { x: 0, y: 0, width: 0 } });
+    const { rerender } = render(<Bar current="Home" />);
+    rerender(<Bar current="Budget" />);
+    expect(animations.played).toHaveLength(0);
+  });
+});
+
+/** One link that stays the current item whatever is chosen, with or without its track. */
+const OneItem: FC<{ choice: string; drawn?: boolean }> = ({ choice, drawn = true }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useSlidingMarker(ref, { selector: '[aria-current="page"]', current: choice });
+  return drawn ? (
+    <div data-testid="track" ref={ref}>
+      <a aria-current="page" href="/">
+        Home
+      </a>
+    </div>
+  ) : null;
+};
+
+describe("useSlidingMarker, nothing to slide", () => {
+  it("stays still when another choice has the same item", () => {
+    const { rerender } = render(<OneItem choice="a" />);
+    rerender(<OneItem choice="b" />);
+    expect(animations.played).toHaveLength(0);
+  });
+
+  it("does nothing while its track is not drawn, or once nothing is current", () => {
+    const hidden = render(<OneItem choice="a" drawn={false} />);
+    hidden.rerender(<OneItem choice="b" drawn={false} />);
+    const { rerender } = render(<Bar current="Home" />);
+    rerender(<Bar current={null} />);
+    expect(animations.played).toHaveLength(0);
+  });
+
+  it("moves at once in a browser that cannot animate elements", () => {
+    animations.restore();
+    const { rerender } = render(<Bar current="Home" />);
+    rerender(<Bar current="Budget" />);
+    expect(screen.getByText("Budget").getAttribute("aria-current")).toBe("page");
+  });
+});
