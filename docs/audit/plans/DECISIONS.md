@@ -893,6 +893,8 @@ The owner, on 22 December 2026: "the feature is purely a stats based thing to lo
 
 ## Household privacy assessment: six of its seven questions (22 December 2026)
 
+Superseded in part by [the charity review is dropped](decisions/2026-12-23-household-charity-review.md): H5 and the signature no longer wait for it.
+
 The owner answered these on two cards, from a page that set out each question in [`dpia-household.md`](../../legal/dpia-household.md) section 11 in plain words. On the first card the owner chose "Accept and build the fixes"; on the second, about waiting for the solicitor, "Open without waiting".
 
 - **H1.** Once two people can edit the same item, the other person keeps a copy when one deletes it. Nothing built needs this: each account has one owner and the other person can only look.

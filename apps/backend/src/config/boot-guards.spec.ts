@@ -178,7 +178,7 @@ describe("bank launch gate guard", () => {
 });
 
 describe("household gate guard (E34 C3)", () => {
-  it("is closed until the owner records the three launch conditions", () => {
+  it("is closed until the owner records the launch conditions", () => {
     expect(HOUSEHOLD_LAUNCH_CONDITIONS_MET).toBe(false);
   });
 
@@ -241,10 +241,11 @@ describe("household gate guard (E34 C3)", () => {
     expect(() => assertBootGuards(PROD)).not.toThrow();
   });
 
-  it("names the three conditions and the owner, with a stable error name", () => {
+  it("names the conditions and the owner, with a stable error name", () => {
     const error = new HouseholdGateError();
     expect(error.name).toBe("HouseholdGateError");
-    expect(error.message).toContain("CD7");
+    // The owner dropped the charity review on 23 December 2026.
+    expect(error.message).not.toContain("CD7");
     expect(error.message).toContain("DPIA");
     expect(error.message).toContain("CD10");
     expect(error.message).toContain("Only the owner");
