@@ -54,6 +54,13 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
       "180 days after you last signed in with a code. It stays when you sign out, and is removed if you delete your account in this browser.",
   },
   {
+    name: "flump_sign_in_again",
+    kind: "Cookie, set by the Flump app",
+    purpose:
+      'Remembers which page to bring you back to when you press "Sign in again". It holds the address of one of three pages in the Flump app and nothing else, and scripts on the page cannot read it.',
+    lifetime: "10 minutes, or until you are back at sign-in.",
+  },
+  {
     name: "flump_invite",
     kind: "Cookie, set by the Flump app",
     purpose:
@@ -302,7 +309,8 @@ export const CookiesPage: FC = () => (
       <ul className={versionHistory()}>
         <li>
           Version 0.8, 23 December 2026: adds Flump&apos;s own sign-in page: the two items it keeps
-          and the check from Cloudflare.
+          and the check from Cloudflare. Adds the item that brings you back after &quot;Sign in
+          again&quot;.
         </li>
         <li>
           Version 0.7, 23 December 2026: adds the item that holds the link to somebody&apos;s plan

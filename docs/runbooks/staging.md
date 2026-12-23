@@ -50,7 +50,7 @@ SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = cu
 2. In the staged changes set the region of every service and Postgres to **EU West**, then fix the variables using the matrix in section 4. Generate public domains for the three services.
 3. Deploy Postgres alone. Set the marker from section 1. To load data, follow [`backup-restore.md`](./backup-restore.md) (`scripts/ops/restore-to-staging.sh`, tunnelling through `railway connect Postgres --environment staging --tunnel-only`).
 4. Deploy the backend and watch the migrations complete, then deploy web and marketing.
-5. In the WorkOS dashboard add the staging web `/callback` to the redirect URIs (section 5).
+5. In the WorkOS dashboard add the staging web `/callback` to the redirect URIs (section 5), and to the sign-out redirects both bare addresses, the web app's (as the default) and the marketing site's. WorkOS compares the whole address, and sends people to the default for any other.
 6. Set healthchecks the same as production: backend `/health/ready`, web `/healthz`, marketing `/healthz`. Then run `BACKEND_URL=... WEB_URL=... MARKETING_URL=... bash scripts/ops/smoke.sh staging`.
 
 ## 4. Variable matrix
