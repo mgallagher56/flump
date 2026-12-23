@@ -37,8 +37,8 @@ These rules are the one shared source for Antigravity (it loads this folder) and
 ## 5. Merging
 
 - Merge only if the owner has told you, in this editor, to merge PRs yourself. Otherwise stop at "ready to merge" and tell the owner.
-- When merging: one PR at a time, squash merge, only when reviewed and fully green on the latest commit (owner, 23 December 2026). Until "Allow squash merging" is on in GitHub, rebase merge.
-- The PR title becomes the commit on `main` and the one line in the release notes, so write it as `type(scope): description` and name the change that matters most to a user. The release tool skips a title in any other form. To keep a second line, put it at the bottom of the squash message in the same form. Keep any `Baseline-raise:` line from the branch there too, so the signature reaches `main`.
+- When merging: one PR at a time, squash merge, only when reviewed and fully green on the latest commit (owner, 23 December 2026).
+- The PR title becomes the commit on `main` and the one line in the release notes, so write it as `type(scope): description` and name the change that matters most to a user. The release tool skips a title in any other form. GitHub leaves the squash message blank, so to keep a second line, type it at the bottom of the squash message in the same form. Keep any `Baseline-raise:` line from the branch there too, so the signature reaches `main`.
 - A branch that holds another branch's commits: note the lower branch's last commit before it merges, then run `git rebase --onto origin/main <that commit> <branch>`. A plain rebase replays the commits that were squashed and can conflict.
 - **Never merge a release PR** (`chore(main): release`). Those are the owner's, every time. Merging one deploys to Railway.
 

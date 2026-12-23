@@ -142,7 +142,7 @@ agy --model "<model>" --sandbox \
 6. What does not change, because these are the owner's standing rules for every agent: it never pushes to `main`, never force-pushes any branch but its own, never merges, never touches a release PR, never reads or prints secrets or `.env` files, and adds no scanner suppressions.
 7. The PR says plainly that Antigravity wrote the change and names the model, under "Review".
 8. Review is unchanged: an independent Claude opus reviewer that wrote none of it, plus the security or UI reviewer where the files call for one. The coordinator reads every migration and signs off any guard change.
-9. CI fully green, then the coordinator merges by rebase. Release PRs stay the owner's.
+9. CI fully green, then the coordinator squash merges. Release PRs stay the owner's.
 
 ## 9. Decisions
 

@@ -6,7 +6,7 @@ name: 📝 PR description
 # because a squash merge makes it the commit release-please reads. scripts/check-pr-body.ts holds the
 # rules. Exempt: Renovate by author, release-please by its release-please-- head branch (its PRs
 # are opened with the owner's token, so the author is a person). Its own workflow so that editing a
-# description re-runs this check alone, not the whole CI Pipeline. The body is read from the event
+# description re-runs this check alone, not the whole CI Pipeline. The title and body are read from the event
 # file, never interpolated into a shell. Locally:
 #   gh pr view <n> --json title,body,author,headRefName | bun scripts/check-pr-body.ts -
 on:

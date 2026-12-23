@@ -135,7 +135,9 @@ await journey("group-expenses", async (j) => {
     await confirm.getByRole("button", { name: "Turn off the link" }).click();
     await expect(confirm).toHaveCount(0);
     await guest.goto(link);
-    await expect(guest.getByRole("main")).toBeVisible();
+    await expect(
+      guest.getByRole("heading", { level: 1, name: "This link does not work" }),
+    ).toBeVisible();
     await expect(guest.getByText(GROUP)).toHaveCount(0);
     await guest.screenshot({ path: `${j.dir}/share-link-off.png`, fullPage: true });
   });

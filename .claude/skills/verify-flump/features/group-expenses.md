@@ -27,7 +27,7 @@ Preconditions:
 - **Settle.** Choose `Mark as paid: Tom pays you`. Dialog `Record a payment` already holds 40; choose `Save`. The balance is `£10.00`.
 - **Delete and put back.** In `Costs` choose the cost, then `Delete cost`, and confirm in alertdialog `Delete Tickets?`. The balance is `£20.00`. Choose `Activity`, then `Put it back: Tickets`. The balance is `£10.00` again.
 - **Persistence.** Reload. Then `/app/split-costs` lists the group with `3 people, 2 costs` and the same figure.
-- **Share.** Choose `Share`, then `Make a link` in dialog `Share with the group`; its textbox holds the link. Open it in a new browser context with no session. After `Turn off the link`, confirmed in the alertdialog, the same link no longer shows the group.
+- **Share.** Choose `Share`, then `Make a link` in dialog `Share with the group`; its textbox holds the link. Open it in a new browser context with no session. After `Turn off the link`, confirmed in the alertdialog, the same link shows the h1 `This link does not work`.
 
 ## Gotchas
 

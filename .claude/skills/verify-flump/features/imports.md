@@ -18,16 +18,16 @@ An import holds monthly balances sent from elsewhere, such as an AI app. Nothing
 
 Preconditions:
 
-- `V up --persona everything`: it leaves one import saved and one waiting. Shipped journey: `V drive imports <run-id>`.
+- `V up --persona everything`: it leaves two imports waiting. Shipped journey: `V drive imports <run-id>`.
 
 - **List.** Open `/app/imports`. Each waiting import has a link whose name starts `Review import received`.
 - **Review.** Choose one. The h1 is `Review import`, `getByTestId("import-plan")` says how many balances are new, replaced and unchanged, and `getByTestId("import-commit")` reads `Save 1 monthly balance`.
 - **Save.** Choose that button. The h1 is `Import saved` and `#import-result` repeats the counts.
-- **List again.** On `/app/imports` the row holding `import-open-<id>` says `1 saved`, and there is one fewer to review.
-- **Undo.** Open the import, choose `getByTestId("import-undo")` and confirm `Undo import` in alertdialog `Undo this import?`. The h1 is `Import undone`, `#import-result` says what was restored and removed, and the row on the list says `Undone`.
+- **List again.** On `/app/imports` the row holding `import-open-<id>` says `1 saved`, and there is one fewer to review. The chart on `/app/accounts/history` now says `since` the import's month, which is older than the persona's own.
+- **Undo.** Open the import, choose `getByTestId("import-undo")` and confirm `Undo import` in alertdialog `Undo this import?`. The h1 is `Import undone`, `#import-result` says what was restored and removed, the row on the list says `Undone`, and the chart on `/app/accounts/history` starts at its old month again.
 
 ## Gotchas
 
-- The persona may show two waiting imports, not one: count them before and after rather than expecting a number.
-- Imports are not on the `/api` allow-list. Prove each state on the list page.
+- The persona is meant to leave one import saved and one waiting, but leaves both waiting: `apps/e2e/support/personas.ts` looks for `id` in the reply, which is called `batchId`, so it never saves the first. Count them before and after rather than expecting a number.
+- Imports are not on the `/api` allow-list. Prove each state on the list page and in net worth history.
 - The page only reviews imports; it cannot make one. `V seed everything` starts again.
