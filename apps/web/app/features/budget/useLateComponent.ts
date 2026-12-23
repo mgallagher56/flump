@@ -1,16 +1,21 @@
 import { useDelayedPending } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
-import { fetchBudgetSetupWizard, fetchedBudgetSetupWizard } from "./budgetSetupWizardFile";
 
 const CONTROLS = "a, button, input, select, textarea, summary";
 
 /**
- * The budget set-up wizard, fetched once the page has drawn, so it stays out of Budget's first load
- * (`scripts/check-web-weight.ts`). Not `React.lazy`: that blanks the page for a moment when the
- * wizard opens even once the file is here, and keeps a failed fetch for good.
+ * A part of the page that opens on a press (the set-up wizard, the Add category form), fetched once
+ * the page has drawn, so it stays out of Budget's first load (`scripts/check-web-weight.ts`). Not
+ * `React.lazy`: that blanks the page for a moment when the part opens even once the file is here,
+ * and keeps a failed fetch for good.
  */
-export const useLateBudgetSetupWizard = () => {
-  const [Wizard, setWizard] = useState(fetchedBudgetSetupWizard);
+export const useLateComponent = <Component>(
+  /** The component, if its file has already arrived. */
+  fetched: () => Component | null,
+  /** Asks for the file. A constant, so it is fetched once. */
+  fetchFile: () => Promise<Component>,
+) => {
+  const [Late, setLate] = useState(fetched);
   const [isWaiting, setIsWaiting] = useState(false);
   const isSlow = useDelayedPending(isWaiting);
   // The press being waited for. Any other press on the page moves it on, so a late file never
@@ -18,12 +23,12 @@ export const useLateBudgetSetupWizard = () => {
   const press = useRef(0);
 
   useEffect(() => {
-    // Not shown when it fails: opening the wizard asks again.
-    fetchBudgetSetupWizard().then(
-      (component) => setWizard(() => component),
+    // Not shown when it fails: opening the part asks again.
+    fetchFile().then(
+      (component) => setLate(() => component),
       () => undefined,
     );
-  }, []);
+  }, [fetchFile]);
 
   useEffect(() => {
     if (!isWaiting) {
@@ -41,7 +46,7 @@ export const useLateBudgetSetupWizard = () => {
 
   /** Calls `onReady` at once when the file is here, or when it arrives. */
   const open = (onReady: () => void, onFail: () => void) => {
-    if (Wizard) {
+    if (Late) {
       onReady();
       return;
     }
@@ -54,14 +59,14 @@ export const useLateBudgetSetupWizard = () => {
       }
     };
     setIsWaiting(true);
-    fetchBudgetSetupWizard().then(
+    fetchFile().then(
       (component) => {
-        setWizard(() => component);
+        setLate(() => component);
         settle(onReady);
       },
       () => settle(onFail),
     );
   };
 
-  return { Wizard, open, isSlow: isWaiting && isSlow };
+  return { Late, open, isSlow: isWaiting && isSlow };
 };

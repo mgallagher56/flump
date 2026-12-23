@@ -18,7 +18,6 @@ import {
   getUkTaxYearContext,
   isBudgetEmpty as isBudgetEmptyRows,
   PortfolioSnapshot,
-  savedBreathingRoomTarget,
   selectBudgetChangesAhead,
   STANDARD_BUDGET_CATEGORIES,
   takeHomeLeavesOut,
@@ -48,15 +47,21 @@ import type { FC } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { clearChildcareHandOver, peekChildcareHandOver } from "~/features/budget/childcareHandOver";
 import { AccountLinkNotice } from "~/features/budget/components/AccountLinkNotice/AccountLinkNotice";
-import { AddCategoryModal } from "~/features/budget/components/AddCategoryModal/AddCategoryModal";
+import {
+  fetchAddCategoryModal,
+  fetchedAddCategoryModal,
+} from "~/features/budget/components/AddCategoryModal/addCategoryModalFile";
 import { BreathingRoom } from "~/features/budget/components/BreathingRoom/BreathingRoom";
 import { BreathingRoomChoicesDialog } from "~/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog";
-import { LazyBreathingRoomTarget } from "~/features/budget/components/BreathingRoomTarget/lazyBreathingRoomTarget";
+import type { BreathingRoomTargetPartProps } from "~/features/budget/components/BreathingRoomTargetPart/BreathingRoomTargetPart";
 import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryList/BudgetCategoryList";
 import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEditor";
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
-import { useLateBudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/useLateBudgetSetupWizard";
+import {
+  fetchBudgetSetupWizard,
+  fetchedBudgetSetupWizard,
+} from "~/features/budget/components/BudgetSetupWizard/budgetSetupWizardFile";
 import { fetchChildcareEntryDialog } from "~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile";
 import type { ChildcareEntryDialogComponent } from "~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile";
 import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/DatedBudgetLines";
@@ -65,6 +70,7 @@ import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutSh
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
+import { useLateComponent } from "~/features/budget/useLateComponent";
 import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
 import {
   HousingDetails,
@@ -114,16 +120,21 @@ function writableEntryFields<T extends Partial<BudgetEntry>>(entry: T) {
   return fields;
 }
 
-/* The note sits at the foot of the page behind an area that is off by default, so the page's first
-   load carries none of it (W1 G11). If its file can't be fetched, the page goes without the note. */
-const LivingCostsHelp = lazy(async () => {
-  try {
-    const module = await import("~/features/budget/components/LivingCostsHelp/LivingCostsHelp");
-    return { default: module.LivingCostsHelp };
-  } catch {
-    return { default: () => null };
-  }
-});
+/* Two parts of the page behind areas that are off by default, so the page's first load carries none
+   of them (W1 G11). If a file can't be fetched, the page goes without that part. */
+const nothing = { default: () => null };
+const LivingCostsHelp = lazy<FC>(() =>
+  import("~/features/budget/components/LivingCostsHelp/LivingCostsHelp").then(
+    (module) => ({ default: module.LivingCostsHelp }),
+    () => nothing,
+  ),
+);
+const BreathingRoomTargetPart = lazy<FC<BreathingRoomTargetPartProps>>(() =>
+  import("~/features/budget/components/BreathingRoomTargetPart/BreathingRoomTargetPart").then(
+    (module) => ({ default: module.BreathingRoomTargetPart }),
+    () => nothing,
+  ),
+);
 
 /** A stable empty list, so a missing loader value never reads as new rows on every render. */
 const NO_ENTRIES: Array<BudgetEntry> = [];
@@ -145,7 +156,6 @@ const BudgetContainer: FC = () => {
   const showLivingCostsHelp = ukRules && features?.includes("helpSignposts") === true;
   // The person's own Breathing room target. Unread flags (null) hide it: it is not open yet.
   const showsTarget = features?.includes("breathingRoomTarget") === true;
-  const targetMonths = showsTarget ? savedBreathingRoomTarget(userProfile) : null;
   const [month] = useState(() => getUkMonth(new Date()));
 
   const [view, setView] = useState<BudgetView>("budget");
@@ -171,6 +181,19 @@ const BudgetContainer: FC = () => {
     setEntries(budgetEntries);
   }, [budgetEntries]);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
+  const {
+    Late: CategoryForm,
+    open: openLateCategoryForm,
+    isSlow: isCategoryFormSlow,
+  } = useLateComponent(fetchedAddCategoryModal, fetchAddCategoryModal);
+  const openAddCategory = () => {
+    // Only a form's own failure to open: any other message stays.
+    setActionError((shown) => (shown === WIZARD.openFailed ? null : shown));
+    openLateCategoryForm(
+      () => setIsAddCategoryOpen(true),
+      () => setActionError(WIZARD.openFailed),
+    );
+  };
 
   // Custom categories initialized from profile + any non-standard categories in entries
   const [customCategories, setCustomCategories] = useState<Array<string>>(() => {
@@ -326,7 +349,11 @@ const BudgetContainer: FC = () => {
   // person still gets the setup wizard.
   const isBudgetEmpty = useMemo(() => isBudgetEmptyRows(entries), [entries]);
 
-  const { Wizard, open: openLateWizard, isSlow: isWizardSlow } = useLateBudgetSetupWizard();
+  const {
+    Late: Wizard,
+    open: openLateWizard,
+    isSlow: isWizardSlow,
+  } = useLateComponent(fetchedBudgetSetupWizard, fetchBudgetSetupWizard);
   const openWizard = () => {
     setActionError(null);
     openLateWizard(
@@ -723,6 +750,19 @@ const BudgetContainer: FC = () => {
         ]
       : undefined;
 
+  const savedProfile: unknown = userProfile;
+  const targetPart = (part: BreathingRoomTargetPartProps["part"]) =>
+    showsTarget ? (
+      <Suspense fallback={null}>
+        <BreathingRoomTargetPart
+          figure={picture.monthsOfCover}
+          onSave={updateProfile}
+          part={part}
+          profile={savedProfile}
+        />
+      </Suspense>
+    ) : null;
+
   return (
     <PageBody>
       <PageHeader
@@ -749,7 +789,9 @@ const BudgetContainer: FC = () => {
 
       {actionError && <InlineAlert tone="danger">{actionError}</InlineAlert>}
 
-      {isWizardSlow && <InlineAlert tone="info">{WIZARD.opening}</InlineAlert>}
+      {(isWizardSlow || isCategoryFormSlow) && (
+        <InlineAlert tone="info">{WIZARD.opening}</InlineAlert>
+      )}
 
       {view === "wizard" && Wizard ? (
         <Wizard
@@ -789,7 +831,7 @@ const BudgetContainer: FC = () => {
                 partnerMode={Boolean(userProfile?.partnerMode)}
                 entries={entries}
                 onAdd={addOwnEntry}
-                onAddCategory={() => setIsAddCategoryOpen(true)}
+                onAddCategory={openAddCategory}
                 onDelete={deleteEntry}
                 onDeleteCategory={(category) => void handleDeleteCategory(category)}
                 onUpdate={updateEntry}
@@ -877,24 +919,8 @@ const BudgetContainer: FC = () => {
                 ) : null
               }
               figure={picture.monthsOfCover}
-              target={
-                showsTarget ? (
-                  <Suspense fallback={null}>
-                    <LazyBreathingRoomTarget
-                      basis={
-                        picture.monthsOfCover.status === "known"
-                          ? picture.monthsOfCover.value
-                          : null
-                      }
-                      months={targetMonths}
-                      onSave={(breathingRoomTargetMonths) =>
-                        updateProfile({ breathingRoomTargetMonths })
-                      }
-                    />
-                  </Suspense>
-                ) : null
-              }
-              targetMonths={targetMonths}
+              target={targetPart("section")}
+              targetSummary={targetPart("summary")}
               whatIf={
                 <RunwayCalculator
                   accountDetails={normalizedAccountDetails}
@@ -939,12 +965,14 @@ const BudgetContainer: FC = () => {
         />
       )}
 
-      <AddCategoryModal
-        open={isAddCategoryOpen}
-        onClose={() => setIsAddCategoryOpen(false)}
-        onAddCategory={handleAddCategory}
-        existingCategories={allCategories}
-      />
+      {CategoryForm ? (
+        <CategoryForm
+          open={isAddCategoryOpen}
+          onClose={() => setIsAddCategoryOpen(false)}
+          onAddCategory={handleAddCategory}
+          existingCategories={allCategories}
+        />
+      ) : null}
     </PageBody>
   );
 };

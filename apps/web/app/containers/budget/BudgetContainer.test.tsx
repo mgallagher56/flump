@@ -5,6 +5,10 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  fetchAddCategoryModal,
+  fetchedAddCategoryModal,
+} from "~/features/budget/components/AddCategoryModal/addCategoryModalFile";
+import {
   fetchBudgetSetupWizard,
   fetchedBudgetSetupWizard,
 } from "~/features/budget/components/BudgetSetupWizard/budgetSetupWizardFile";
@@ -234,6 +238,17 @@ vi.mock(
 );
 
 // The real file, spied on so a test can make its fetch fail.
+vi.mock("~/features/budget/components/AddCategoryModal/addCategoryModalFile", async (original) => {
+  const file =
+    await original<
+      typeof import("~/features/budget/components/AddCategoryModal/addCategoryModalFile")
+    >();
+  return {
+    fetchAddCategoryModal: vi.fn(file.fetchAddCategoryModal),
+    fetchedAddCategoryModal: vi.fn(file.fetchedAddCategoryModal),
+  };
+});
+
 vi.mock(
   "~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile",
   async (original) => {
@@ -245,8 +260,9 @@ vi.mock(
   },
 );
 
-// It has arrived, as it has soon after the page draws.
+// They have arrived, as they have soon after the page draws.
 beforeAll(async () => {
+  await fetchAddCategoryModal();
   await fetchBudgetSetupWizard();
 });
 
@@ -775,6 +791,52 @@ describe("BudgetContainer", () => {
     });
   });
 
+  describe("when the Add category form's file has not arrived", () => {
+    const fetches: Array<{ arrive: () => Promise<void>; fail: () => Promise<void> }> = [];
+
+    beforeEach(async () => {
+      const form = await fetchAddCategoryModal();
+      fetches.length = 0;
+      vi.mocked(fetchedAddCategoryModal).mockReturnValue(null);
+      vi.mocked(fetchAddCategoryModal).mockImplementation(
+        async () =>
+          await new Promise((resolve, reject) => {
+            fetches.push({
+              arrive: async () => await act(async () => resolve(form)),
+              fail: async () => await act(async () => reject(new Error("offline"))),
+            });
+          }),
+      );
+      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    });
+    afterEach(() => {
+      vi.mocked(fetchedAddCategoryModal).mockReset();
+      vi.mocked(fetchAddCategoryModal).mockReset();
+    });
+
+    it("a failure is said on the page, and pressing again opens it", async () => {
+      pressAddCategory();
+      await fetches[1]?.fail();
+      expect(screen.getByRole("alert").textContent).toContain(WIZARD.openFailed);
+      pressAddCategory();
+      expect(screen.queryByText(WIZARD.openFailed)).toBeNull();
+      await fetches[2]?.arrive();
+      expect(screen.getByText("Add budget category")).toBeDefined();
+    });
+
+    it("a late one never opens, or fails, over what the person has gone on to", async () => {
+      for (const settle of ["fail", "arrive"] as const) {
+        pressAddCategory();
+        fireEvent.click(document.querySelector("input") ?? document.body);
+        await fetches.at(-1)?.[settle]();
+        expect(screen.queryByText("Add budget category")).toBeNull();
+        expect(screen.queryByRole("alert")).toBeNull();
+      }
+    });
+  });
+
   describe("when the wizard's file has not arrived", () => {
     /** Each fetch waits for the test to settle it; the first is the page's own. */
     const fetches: Array<{ arrive: () => Promise<void>; fail: () => Promise<void> }> = [];
@@ -911,7 +973,7 @@ describe("BudgetContainer", () => {
 
     it("shows nothing of it while the area is off or the flags are not read, saved or not", async () => {
       // The target's own file is already here, so it would draw at once if it were let through.
-      await import("~/features/budget/components/BreathingRoomTarget/BreathingRoomTarget");
+      await import("~/features/budget/components/BreathingRoomTargetPart/BreathingRoomTargetPart");
       for (const features of [["budget"] as const, null]) {
         loadTarget(8);
         const { unmount } = renderWithAreas(features);
@@ -1584,6 +1646,9 @@ const toIncomeStep = async () => {
   fireEvent.click(screen.getByRole("button", { name: /Next/ }));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start blank" })));
 };
+
+const pressAddCategory = () =>
+  fireEvent.click(screen.getByTestId("budget-editor-add-category-btn"));
 
 const addCategory = (name: string) => {
   fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
