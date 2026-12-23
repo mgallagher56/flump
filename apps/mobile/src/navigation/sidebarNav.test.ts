@@ -28,6 +28,7 @@ describe("sidebarPlace", () => {
     ["/learn/reading-your-payslip", "learn", false],
     ["/self-assessment/self-employed", "tax", false],
     ["/split-costs", "splitCosts", true],
+    ["/business", "business", true],
     ["/split-costs/00000000-0000-4000-8000-000000000100", "splitCosts", false],
     ["/imports", "imports", true],
     ["/imports/b0000000-0000-4000-8000-000000000001", "imports", false],

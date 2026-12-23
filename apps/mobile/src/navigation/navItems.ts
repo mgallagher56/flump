@@ -275,6 +275,13 @@ export const MORE_GROUPS = [
         icon: "clipboard-list",
         webRoute: "/app/invoicing",
       },
+      {
+        key: "business",
+        label: "Business",
+        icon: "receipt",
+        webRoute: "/app/business",
+        onlyOnceOpen: true,
+      },
     ],
   },
   {

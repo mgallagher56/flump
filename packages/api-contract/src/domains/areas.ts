@@ -80,6 +80,7 @@ const AREA_SWITCHES: Readonly<Record<SettingsSwitchKey, AreaSwitch>> = {
   landlord: { area: "mortgage", ukOnly: true },
   invoicing: { area: "workLog" },
   splitCosts: { area: "splitCosts", onlyOnceOpen: true },
+  business: { area: "business", onlyOnceOpen: true },
 };
 
 /** Every switch What you use shows: the areas, and Partner mode, which is a profile field. */
@@ -88,7 +89,7 @@ export type FeatureSwitchKey = SettingsSwitchKey | "partner";
 /** The groups What you use lists its switches in, and their order (Marc, 22 Dec 2026, mock-ups). */
 export const FEATURE_SWITCH_GROUPS = [
   { key: "money", switches: ["debt", "mortgage", "pension"] },
-  { key: "work", switches: ["tax", "invoicing", "landlord"] },
+  { key: "work", switches: ["tax", "invoicing", "landlord", "business"] },
   { key: "people", switches: ["splitCosts", "partner"] },
 ] as const satisfies ReadonlyArray<{
   readonly key: string;
@@ -155,8 +156,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   homeWidget: ownSetting,
   mailingList: ownSetting,
   overpayBesidePension: within("mortgage"),
-  // Reached by its address only, for now. Its own switch, off until picked, comes with its menu entry.
-  business: always,
+  business: own("business"),
   allowances: always,
 };
 

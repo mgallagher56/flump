@@ -22,8 +22,9 @@ export type HousingStatus = (typeof HOUSING_STATUSES)[number];
 
 /**
  * Keys onboarding switches on, matching web's `EnabledKey` and mobile's: the pages (`AppPageKey`,
- * `PageKey`) and the section switches that are not pages, `landlord`, `invoicing` and
- * `splitCosts` (Group expenses), which no answer points to but a saved pick keeps on.
+ * `PageKey`) and the section switches that are not pages, `landlord`, `invoicing`,
+ * `splitCosts` (Group expenses) and `business`. No answer points to the last two, but a saved pick
+ * keeps them on.
  */
 export type OnboardingPageKey =
   | "accounts"
@@ -36,7 +37,8 @@ export type OnboardingPageKey =
   | "tax"
   | "landlord"
   | "invoicing"
-  | "splitCosts";
+  | "splitCosts"
+  | "business";
 
 /** Saved profile facts beyond the onboarding answers that switch a section on. */
 export interface InferModulesFacts {
@@ -503,6 +505,7 @@ export const MODULE_LABELS: Partial<Record<OnboardingPageKey, string>> = {
   invoicing: "Work log and invoicing",
   landlord: "Landlord and buy to let",
   splitCosts: "Group expenses",
+  business: "Business",
 };
 
 export type OnboardingStudentLoanPlan = "PLAN_1" | "PLAN_2" | "PLAN_4" | "PLAN_5" | "POSTGRAD";

@@ -138,6 +138,9 @@ function MorePageBody({
   if (key === "splitCosts") {
     return <Redirect href="/split-costs" />;
   }
+  if (key === "business") {
+    return <Redirect href="/business" />;
+  }
   const page = findMorePage(key);
   return (
     <>

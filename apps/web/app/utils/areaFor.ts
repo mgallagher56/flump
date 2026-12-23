@@ -3,7 +3,7 @@ import type { OrbArea } from "@repo/ui";
 /**
  * The area a path belongs to, as the approved prototype names them (W1 spec 4): it picks the page
  * header's orb images and is set as `data-area` on the app shell. Pay covers take-home, Self
- * Assessment, invoicing and tax; pension covers retirement; anything unnamed is `other`.
+ * Assessment, invoicing, Business and tax; pension covers retirement; anything unnamed is `other`.
  */
 export function areaFor(pathname: string): OrbArea {
   if (pathname === "/" || pathname === "/app" || pathname === "/app/") {
@@ -13,13 +13,14 @@ export function areaFor(pathname: string): OrbArea {
   if (under("/app/accounts")) {
     return "accounts";
   }
-  if (under("/app/budget") || under("/app/split-costs") || under("/app/business")) {
+  if (under("/app/budget") || under("/app/split-costs")) {
     return "budget";
   }
   if (
     under("/app/take-home") ||
     under("/app/self-assessment") ||
     under("/app/invoicing") ||
+    under("/app/business") ||
     under("/app/tax")
   ) {
     return "pay";

@@ -23,6 +23,8 @@ describe("orbAreaFor", () => {
     ["split-costs/index", undefined, "budget"],
     ["split-costs/[id]", undefined, "budget"],
     ["page/[key]", "splitCosts", "budget"],
+    ["business", undefined, "pay"],
+    ["page/[key]", "business", "pay"],
     ["page/[key]", "debt", "debt"],
     ["page/[key]", "mortgage", "mortgage"],
     ["page/[key]", "mortgage-estimates", "mortgage"],

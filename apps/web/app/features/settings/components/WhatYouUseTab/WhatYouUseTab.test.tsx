@@ -50,7 +50,7 @@ describe("<WhatYouUseTab />", () => {
   it("lists every switch in its group, Group expenses marked New", () => {
     render(<Tab />);
     expect(idsIn("Your money")).toEqual(["debt", "mortgage", "pension"]);
-    expect(idsIn("Work and property")).toEqual(["tax", "invoicing", "landlord"]);
+    expect(idsIn("Work and property")).toEqual(["tax", "invoicing", "landlord", "business"]);
     expect(idsIn("With other people")).toEqual(["splitCosts", "partner"]);
     expect(screen.getAllByText("New")).toHaveLength(1);
     expect(screen.getByRole("switch", { name: "Group expenses New" })).toBeDefined();
@@ -67,7 +67,7 @@ describe("<WhatYouUseTab />", () => {
   it("offers no UK-only switch outside the UK", () => {
     render(<Tab profile={{ ...NOTHING_ON, country: "IE" }} />);
     expect(idsIn("Your money")).toEqual(["debt", "mortgage"]);
-    expect(idsIn("Work and property")).toEqual(["invoicing"]);
+    expect(idsIn("Work and property")).toEqual(["invoicing", "business"]);
   });
 
   it.each([
