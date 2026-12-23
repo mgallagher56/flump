@@ -77,6 +77,11 @@ export const HouseholdMembershipDto = z.strictObject({
    * not known, which is never the same as none.
    */
   sharedAccountIds: z.array(Uuid).nullable().default(null),
+  /**
+   * Those of `sharedAccountIds` whose balances from before the sharing began are shared too. Off for
+   * every account until its owner chooses it. Empty from a backend that does not send it.
+   */
+  pastBalancesAccountIds: z.array(Uuid).default([]),
 });
 export type HouseholdMembershipDto = z.infer<typeof HouseholdMembershipDto>;
 
@@ -173,6 +178,9 @@ export type HouseholdConversion = z.infer<typeof HouseholdConversion>;
  * not the caller's own, and any id that does not exist, is the same 404 `not_found`, so the answer
  * says nothing about another person's accounts. 404 `household_not_found` when the caller is in no
  * household. Off by default for every account; pensions can be shared like any other account.
+ * Starting to share needs a recent sign-in (403 `recent_login_required`); stopping never does. Only
+ * balances from the month the sharing begins are shared, unless the owner adds the earlier ones
+ * (`UpdateHouseholdSharedAccountPastRequest`).
  */
 export const UpdateHouseholdSharedAccountRequest = z.strictObject({
   accountId: Uuid,
@@ -188,6 +196,29 @@ export const UpdateHouseholdSharedAccountResponse = z.strictObject({
 });
 export type UpdateHouseholdSharedAccountResponse = z.infer<
   typeof UpdateHouseholdSharedAccountResponse
+>;
+
+/**
+ * POST /household/shared-accounts/past-balances: whether an account the caller already shares also
+ * shows its balances from before the sharing began. Off until its owner turns it on, and off again
+ * each time sharing starts. It never starts sharing: an account the caller does not share is the
+ * same 404 `not_found` as one that does not exist. Turning it on needs a recent sign-in (403
+ * `recent_login_required`); turning it off never does.
+ */
+export const UpdateHouseholdSharedAccountPastRequest = z.strictObject({
+  accountId: Uuid,
+  includesPast: z.boolean(),
+});
+export type UpdateHouseholdSharedAccountPastRequest = z.infer<
+  typeof UpdateHouseholdSharedAccountPastRequest
+>;
+
+export const UpdateHouseholdSharedAccountPastResponse = z.strictObject({
+  accountId: Uuid,
+  includesPast: z.boolean(),
+});
+export type UpdateHouseholdSharedAccountPastResponse = z.infer<
+  typeof UpdateHouseholdSharedAccountPastResponse
 >;
 
 /** One stored monthly value of a shared account, signed as stored (a liability is negative). */
@@ -216,7 +247,10 @@ export const HouseholdViewAccount = z.strictObject({
   /** The caller's share of their own joint account; null for a sole account or the other's. */
   myShare: ResponseMoney.nullable().default(null),
   addedBy: z.enum(["you", "other"]),
-  /** The account's saved monthly values, oldest first. Months with no value are not filled in. */
+  /**
+   * The account's saved monthly values, oldest first, from the month its owner began sharing it, or
+   * all of them when they chose to include past balances. Months with no value are not filled in.
+   */
   history: z.array(HouseholdViewMonth).default([]),
   /** What `wholeBalance` was converted from; null when it was not. */
   original: HouseholdOriginalAmount.nullable().default(null),

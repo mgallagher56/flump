@@ -29,6 +29,7 @@ import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { SharingFailureNote } from "../SharingFailureNote/SharingFailureNote";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { createStyles } from "./HouseholdRetirement.styles";
@@ -100,7 +101,7 @@ export function HouseholdRetirement({
         onValueChange={onShareChange}
       />
       {shareFailed ? (
-        <InlineAlert message={HOUSEHOLD_SHARING[shareFailed]} testID={`${testID}-share-error`} />
+        <SharingFailureNote failure={shareFailed} testID={`${testID}-share-error`} />
       ) : null}
       <Text textStyle="body.sm" color="secondary">
         {HOUSEHOLD_RETIREMENT.sharedOnly}

@@ -1,3 +1,4 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -27,6 +28,7 @@ const inOne = (
       sharesIncomeComparison: false,
       currenciesDiffer: false,
       sharedAccountIds: null,
+      pastBalancesAccountIds: [],
     },
     invitation: null,
   },
@@ -123,6 +125,62 @@ describe("<HouseholdTab />", () => {
     });
   });
 
+  it("including past balances submits household-include-past-balances", async () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const { submitted } = renderTab(
+      inOne("Sam", [
+        {
+          id,
+          name: "Rainy day",
+          type: "Saving",
+          ownership: "sole",
+          balance: 10,
+          currency: "GBP",
+          shared: true,
+          includesPast: false,
+        },
+      ]),
+      () => ({ intent: "household-include-past-balances", accountId: id, includesPast: true }),
+    );
+    const toggle = await screen.findByRole("switch", {
+      name: "Include past balances of Rainy day",
+    });
+    await act(async () => fireEvent.click(toggle));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]).toEqual({
+      intent: "household-include-past-balances",
+      accountId: id,
+      includesPast: "true",
+    });
+  });
+
+  it("an old sign-in: sharing says to sign in again, with the button; any other failure has none", async () => {
+    let signInAgain = true;
+    renderTab(inOne("Sam"), () =>
+      signInAgain
+        ? { success: false, error: RECENT_LOGIN, signInAgain: true }
+        : { success: false, error: "We could not save that." },
+    );
+    const toggle = await screen.findByRole("switch", { name: HOUSEHOLD_SHARING.label });
+    await act(async () => fireEvent.click(toggle));
+    expect((await screen.findByRole("alert")).textContent).toContain(RECENT_LOGIN);
+    expect(screen.getByRole("button", { name: "Sign in again" })).toBeDefined();
+    signInAgain = false;
+    await act(async () => fireEvent.click(toggle));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain("We could not save that."),
+    );
+    expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
+  });
+
+  it("an old sign-in: making an invitation link offers Sign in again too", async () => {
+    renderTab(NOT_IN_ONE, () => ({ success: false, error: RECENT_LOGIN, signInAgain: true }));
+    const make = await screen.findByRole("button", { name: /Make a/ });
+    await act(async () => fireEvent.click(make));
+    expect(await screen.findByText(RECENT_LOGIN)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Sign in again" })).toBeDefined();
+  });
+
   it("toggling an account share switch submits household-share-account", async () => {
     const { submitted } = renderTab(
       inOne("Sam", [
@@ -134,12 +192,14 @@ describe("<HouseholdTab />", () => {
           balance: 40_000,
           currency: "GBP",
           shared: false,
+          includesPast: false,
         },
       ]),
       () => ({
         intent: "household-share-account",
         accountId: "11111111-1111-4111-8111-111111111111",
         shared: true,
+        includesPast: false,
       }),
     );
     const toggle = await screen.findByRole<HTMLInputElement>("switch", {

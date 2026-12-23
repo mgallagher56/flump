@@ -10,8 +10,10 @@ import { Card, InlineAlert, Money, PageSection, Switch } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import { HOUSEHOLD_SETTINGS_PATH } from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { useUkRules } from "~/hooks/useUkRules";
-import type { HouseholdShareableAccount } from "../../household";
+import type { HouseholdFailure, HouseholdShareableAccount } from "../../household";
 import { BudgetLineSwitches } from "../BudgetLineSwitches/BudgetLineSwitches";
 import {
   shareBalance,
@@ -22,6 +24,7 @@ import {
   shareMeta,
   shareNote,
   shareStack,
+  shareSubItem,
 } from "./WhatIShareSection.styles";
 
 const PENSION_SEPARATE_NOTE =
@@ -46,8 +49,9 @@ export interface WhatIShareSectionProps {
   retirementPending?: boolean;
   /** True while the income comparison switch is being saved. */
   incomeComparisonPending?: boolean;
-  error: string | null;
+  failure: HouseholdFailure | null;
   onAccountShareChange?: (accountId: string, shared: boolean) => void;
+  onAccountPastChange?: (accountId: string, includesPast: boolean) => void;
   onBudgetLineShareChange?: (line: string, shared: boolean) => void;
   onRetirementShareChange?: (shares: boolean) => void;
   onIncomeComparisonChange?: (shares: boolean) => void;
@@ -57,7 +61,8 @@ export interface WhatIShareSectionProps {
  * What I share (E34 C3 to C6): the person's own accounts (each with a share switch, off by default,
  * pensions included), their budget lines, the retirement estimate switch and the income comparison
  * switch for the Child Benefit charge (all off by default). No switch shares several accounts at
- * once: each is its own choice (owner, 22 December 2026). Only the owner can share (G2); stopping
+ * once: each is its own choice (owner, 22 December 2026). A shared account's balances from before it
+ * was shared have a switch of their own, off at first (owner, 23 December 2026). Only the owner can share (G2); stopping
  * takes effect at once with no notice to the other person (G5).
  */
 export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
@@ -70,8 +75,9 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   accountPending = false,
   retirementPending = false,
   incomeComparisonPending = false,
-  error,
+  failure,
   onAccountShareChange,
+  onAccountPastChange,
   onBudgetLineShareChange,
   onRetirementShareChange,
   onIncomeComparisonChange,
@@ -140,6 +146,21 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
                           onAccountShareChange?.(account.id, event.currentTarget.checked)
                         }
                       />
+                      {account.shared ? (
+                        <div className={shareSubItem()}>
+                          <Switch
+                            aria-label={HOUSEHOLD_ACCOUNT_SHARING.includePastFor(account.name)}
+                            checked={account.includesPast}
+                            disabled={accountPending || !onAccountPastChange}
+                            hint={HOUSEHOLD_ACCOUNT_SHARING.includePastHint}
+                            id={`household-include-past-${account.id}`}
+                            label={HOUSEHOLD_ACCOUNT_SHARING.includePast}
+                            onChange={(event) =>
+                              onAccountPastChange?.(account.id, event.currentTarget.checked)
+                            }
+                          />
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}
@@ -184,7 +205,8 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
           </div>
         ) : null}
 
-        {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+        {failure ? <InlineAlert tone="danger">{failure.message}</InlineAlert> : null}
+        {failure?.signInAgain ? <SignInAgainButton returnPath={HOUSEHOLD_SETTINGS_PATH} /> : null}
       </Card>
     </PageSection>
   );

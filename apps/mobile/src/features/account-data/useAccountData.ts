@@ -1,6 +1,5 @@
 import {
   DELETE,
-  REAUTH,
   reauthConfirmed,
   RESET,
   WEB_DELETE,
@@ -16,7 +15,6 @@ import {
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import type { ReauthResult } from "../../auth/session";
 import { useSession } from "../../auth/SessionProvider";
 import type { ExportState } from "../../components/ExportDataSection/ExportDataSection";
 import type { DeleteOutcome } from "../../data/deleteAccount";
@@ -24,6 +22,7 @@ import type { ConfirmEmailChangeOutcome, StartEmailChangeOutcome } from "../../d
 import type { ExportFormat, ExportOutcome } from "../../data/exportData";
 import { queryKeys } from "../../data/queryKeys";
 import type { ResetFinancialDataOutcome } from "../../data/resetFinancialData";
+import { signInAgainProblem, useSignInAgain } from "./useSignInAgain";
 
 /** What the app session hands these hooks: the three requests, with the session's token. */
 export interface AccountDataActions {
@@ -120,7 +119,7 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<DeletionFlow["message"]>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
-  const [reauthPending, setReauthPending] = useState(false);
+  const reauth = useSignInAgain();
   const [stillPending, setStillPending] = useState(false);
   const inFlight = useRef(false);
   const words = WORDS[step];
@@ -171,30 +170,15 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
   }
 
   async function signInAgain() {
-    if (!app || reauthPending) {
+    const result = await reauth.signInAgain();
+    if (result === "confirmed") {
+      setNeedsSignIn(false);
+      setMessage({ text: reauthConfirmed(confirmLabel), tone: "info" });
       return;
     }
-    setReauthPending(true);
-    let result: ReauthResult;
-    try {
-      result = await app.session.reauthenticate();
-    } catch {
-      result = "failed";
-    }
-    setReauthPending(false);
-    switch (result) {
-      case "confirmed":
-        setNeedsSignIn(false);
-        return setMessage({ text: reauthConfirmed(confirmLabel), tone: "info" });
-      case "differentAccount":
-        return setMessage({ text: REAUTH.differentAccount, tone: "danger" });
-      case "failed":
-        return setMessage({ text: REAUTH.failed, tone: "danger" });
-      case "unavailable":
-        return setMessage({ text: REAUTH.unavailable, tone: "danger" });
-      case "cancelled":
-        // A closed browser changes nothing, the message included.
-        return;
+    const problem = result && signInAgainProblem(result);
+    if (problem) {
+      setMessage({ text: problem, tone: "danger" });
     }
   }
 
@@ -204,7 +188,11 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
     pendingLabel: words.pending,
     message,
     action: needsSignIn
-      ? { label: WEB_DELETE.signInAgain, onPress: () => void signInAgain(), pending: reauthPending }
+      ? {
+          label: WEB_DELETE.signInAgain,
+          onPress: () => void signInAgain(),
+          pending: reauth.pending,
+        }
       : null,
     confirm: () => void run(),
   };
@@ -235,7 +223,7 @@ export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & {
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState<DeletionFlow["message"]>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
-  const [reauthPending, setReauthPending] = useState(false);
+  const reauth = useSignInAgain();
   const inFlight = useRef(false);
 
   async function run() {
@@ -296,29 +284,15 @@ export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & {
   }
 
   async function signInAgain() {
-    if (!app || reauthPending) {
+    const result = await reauth.signInAgain();
+    if (result === "confirmed") {
+      setNeedsSignIn(false);
+      setMessage({ text: reauthConfirmed(WEB_RESET.confirm), tone: "info" });
       return;
     }
-    setReauthPending(true);
-    let result: ReauthResult;
-    try {
-      result = await app.session.reauthenticate();
-    } catch {
-      result = "failed";
-    }
-    setReauthPending(false);
-    switch (result) {
-      case "confirmed":
-        setNeedsSignIn(false);
-        return setMessage({ text: reauthConfirmed(WEB_RESET.confirm), tone: "info" });
-      case "differentAccount":
-        return setMessage({ text: REAUTH.differentAccount, tone: "danger" });
-      case "failed":
-        return setMessage({ text: REAUTH.failed, tone: "danger" });
-      case "unavailable":
-        return setMessage({ text: REAUTH.unavailable, tone: "danger" });
-      case "cancelled":
-        return;
+    const problem = result && signInAgainProblem(result);
+    if (problem) {
+      setMessage({ text: problem, tone: "danger" });
     }
   }
 
@@ -329,7 +303,7 @@ export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & {
     pendingLabel: WEB_RESET.pending,
     message,
     action: needsSignIn
-      ? { label: WEB_RESET.signInAgain, onPress: () => void signInAgain(), pending: reauthPending }
+      ? { label: WEB_RESET.signInAgain, onPress: () => void signInAgain(), pending: reauth.pending }
       : null,
     confirm: () => void run(),
   };

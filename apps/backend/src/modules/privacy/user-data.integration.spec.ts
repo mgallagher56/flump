@@ -1530,11 +1530,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
     // E34 C4: the ids of the person's own shared accounts, and never the partner's or B's.
     const [ownShared] = await ds.query(
-      `SELECT account_id FROM household_shared_accounts WHERE user_id = $1`,
+      `SELECT account_id, to_char(shares_from, 'YYYY-MM') AS shares_from
+       FROM household_shared_accounts WHERE user_id = $1`,
       [USER_A],
     );
     expect(doc.notes).toContain(
-      `Household sharing: you share these accounts of yours with your household, by account id: ${ownShared.account_id}.`,
+      `Household sharing: you share these accounts of yours with your household, by account id: ${ownShared.account_id} (balances from ${ownShared.shares_from}).`,
     );
     const [bShared] = await ds.query(
       `SELECT account_id FROM household_shared_accounts WHERE user_id = $1`,

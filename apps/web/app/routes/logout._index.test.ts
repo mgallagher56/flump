@@ -110,6 +110,18 @@ describe("logout action", () => {
     expect(mocks.signOut.mock.calls[0][1]).toStrictEqual({ returnTo: undefined });
   });
 
+  it.each([
+    ["/app/settings?tab=household", "%2Fapp%2Fsettings%3Ftab%3Dhousehold"],
+    ["/household/join", "%2Fhousehold%2Fjoin"],
+  ])("accepts %s, where starting to share asks for a fresh sign-in", async (next, encoded) => {
+    vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
+    const body = new URLSearchParams({ next });
+    await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
+    expect(mocks.signOut.mock.calls[0][1]).toEqual({
+      returnTo: `https://web.example.test/login?returnTo=${encoded}`,
+    });
+  });
+
   it("builds the return URL from configuration, never from forwarded host headers", async () => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
     const body = new URLSearchParams({ next: "/app/settings?tab=data" });

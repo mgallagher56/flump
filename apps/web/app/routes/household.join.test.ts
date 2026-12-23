@@ -341,6 +341,19 @@ describe("/household/join", () => {
     expect(result.init.headers["Set-Cookie"]).toContain("Max-Age=0");
   });
 
+  it("an old sign-in asks the person to sign in again, and the link is kept for when they come back", async () => {
+    backend({
+      household: NOT_IN_ONE,
+      "household/invitations/accept": {
+        status: 403,
+        body: { code: "recent_login_required", message: "For your security, sign in again." },
+      },
+    });
+    const result = dataResult(await joinAction(args("POST", COOKIE)));
+    expect(result.data.outcome).toBe("signInAgain");
+    expect(result.init.headers["Set-Cookie"]).toBeUndefined();
+  });
+
   it("too many tries asks the person to wait and keeps the cookie", async () => {
     backend({
       household: NOT_IN_ONE,

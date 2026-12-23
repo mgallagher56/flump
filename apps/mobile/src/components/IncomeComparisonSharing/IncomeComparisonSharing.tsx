@@ -1,9 +1,9 @@
-import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
+import { HOUSEHOLD_INCOME_COMPARISON } from "@flump/copy/household";
 import { useMemo } from "react";
 import { View } from "react-native";
 import type { SharingFailure } from "../../data/household";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { SharingFailureNote } from "../SharingFailureNote/SharingFailureNote";
 import { Switch } from "../Switch/Switch";
 import { createStyles } from "./IncomeComparisonSharing.styles";
 
@@ -44,9 +44,7 @@ export function IncomeComparisonSharing({
         onValueChange={onShareChange}
         testID={`${testID}-switch`}
       />
-      {failed ? (
-        <InlineAlert message={HOUSEHOLD_SHARING[failed]} testID={`${testID}-error`} />
-      ) : null}
+      {failed ? <SharingFailureNote failure={failed} testID={`${testID}-error`} /> : null}
     </View>
   );
 }

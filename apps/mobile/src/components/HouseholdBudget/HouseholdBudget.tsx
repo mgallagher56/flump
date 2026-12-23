@@ -4,7 +4,6 @@ import {
   addedByLine,
   convertedFromLine,
   HOUSEHOLD_CURRENCY,
-  HOUSEHOLD_SHARING,
   householdConversionLine,
 } from "@flump/copy/household";
 import {
@@ -23,9 +22,9 @@ import { DataList } from "../DataList/DataList";
 import { EmptyState } from "../EmptyState/EmptyState";
 import { ErrorState } from "../ErrorState/ErrorState";
 import { HeroFigure } from "../HeroFigure/HeroFigure";
-import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { formatPounds } from "../Money/Money";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { SharingFailureNote } from "../SharingFailureNote/SharingFailureNote";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { createStyles } from "./HouseholdBudget.styles";
@@ -174,7 +173,7 @@ export function HouseholdBudget({
           testID={`${testID}-sharing-header`}
         />
         {shareFailed ? (
-          <InlineAlert message={HOUSEHOLD_SHARING[shareFailed]} testID={`${testID}-share-error`} />
+          <SharingFailureNote failure={shareFailed} testID={`${testID}-share-error`} />
         ) : null}
         {budget.yours.map((own) => (
           <Switch

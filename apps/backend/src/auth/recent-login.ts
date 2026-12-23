@@ -1,7 +1,7 @@
 import { ForbiddenException, GoneException } from "@nestjs/common";
 import type { AuthenticatedUser } from "./token-verifier";
 
-/** How recently the person must have signed in to delete their account or reset their data. */
+/** How recently the person must have signed in for the steps that call `assertRecentLogin`. */
 export const RECENT_LOGIN_MAX_AGE_SECONDS = 15 * 60;
 /** Clock skew allowed between WorkOS and this server for an `auth_time` slightly in the future. */
 const CLOCK_SKEW_SECONDS = 60;
@@ -26,7 +26,8 @@ export function accountDeletedException(): GoneException {
 }
 
 /**
- * Recent-login check for destructive routes (BE-04, L1). Uses the WorkOS `auth_time` claim: when
+ * Recent-login check for destructive routes (BE-04, L1) and for starting to share with a household.
+ * Uses the WorkOS `auth_time` claim: when
  * the person last actively signed in, carried unchanged across access-token refreshes (unlike
  * `iat`, which moves on every refresh). A token without the claim fails closed: signing in again
  * mints one that has it.

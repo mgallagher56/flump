@@ -16,6 +16,7 @@ const meta: Meta<typeof HouseholdTab> = {
           sharesIncomeComparison: false,
           currenciesDiffer: false,
           sharedAccountIds: null,
+          pastBalancesAccountIds: [],
         },
         invitation: null,
       },
@@ -28,6 +29,7 @@ const meta: Meta<typeof HouseholdTab> = {
           balance: 1234.5,
           currency: "GBP",
           shared: true,
+          includesPast: false,
         },
         {
           id: "acc-2",
@@ -37,6 +39,7 @@ const meta: Meta<typeof HouseholdTab> = {
           balance: 42_500,
           currency: "GBP",
           shared: false,
+          includesPast: false,
         },
       ],
       shareableBudgetLines: [
@@ -79,6 +82,7 @@ export const TwoCurrencies: Story = {
           sharesIncomeComparison: false,
           currenciesDiffer: true,
           sharedAccountIds: null,
+          pastBalancesAccountIds: [],
         },
         invitation: null,
       },

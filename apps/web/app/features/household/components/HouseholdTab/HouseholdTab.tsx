@@ -5,7 +5,7 @@ import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { tabStack } from "~/features/settings/settings.styles";
 import { HOUSEHOLD_INTENT } from "../../household";
-import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
+import type { HouseholdActionData, HouseholdFailure, HouseholdSettingsData } from "../../household";
 import { InvitationLinkPanel } from "../InvitationLinkPanel/InvitationLinkPanel";
 import { LeaveHouseholdSection } from "../LeaveHouseholdSection/LeaveHouseholdSection";
 import { WhatIShareSection } from "../WhatIShareSection/WhatIShareSection";
@@ -16,8 +16,13 @@ export interface HouseholdTabProps {
   data: HouseholdSettingsData;
 }
 
-const errorOf = (result: HouseholdActionData | undefined, idle: boolean): string | null =>
-  idle && result && "error" in result ? result.error : null;
+const failureOf = (
+  result: HouseholdActionData | undefined,
+  idle: boolean,
+): HouseholdFailure | null =>
+  idle && result && "error" in result
+    ? { message: result.error, signInAgain: result.signInAgain === true }
+    : null;
 
 /**
  * Settings, Household tab (E34 C3). In a household it opens on who the household is with and how
@@ -28,6 +33,7 @@ const errorOf = (result: HouseholdActionData | undefined, idle: boolean): string
 export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
   const linkFetcher = useFetcher<HouseholdActionData>();
   const accountShareFetcher = useFetcher<HouseholdActionData>();
+  const accountPastFetcher = useFetcher<HouseholdActionData>();
   const budgetLineShareFetcher = useFetcher<HouseholdActionData>();
   const retirementShareFetcher = useFetcher<HouseholdActionData>();
   const incomeComparisonFetcher = useFetcher<HouseholdActionData>();
@@ -41,15 +47,14 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
     // Shows the choice being saved at once; the loader's value once it is saved.
     const pendingAccountId = accountShareFetcher.formData?.get("accountId");
     const pendingAccountShared = accountShareFetcher.formData?.get("shared");
-    const shareableAccounts = data.shareableAccounts
-      ? data.shareableAccounts.map((account) =>
-          typeof pendingAccountId === "string" &&
-          pendingAccountId === account.id &&
-          typeof pendingAccountShared === "string"
-            ? { ...account, shared: pendingAccountShared === "true" }
-            : account,
-        )
-      : data.shareableAccounts;
+    const pendingPastId = accountPastFetcher.formData?.get("accountId");
+    const pendingPast = accountPastFetcher.formData?.get("includesPast");
+    const shareableAccounts =
+      data.shareableAccounts?.map((account) => ({
+        ...account,
+        shared: account.id === pendingAccountId ? pendingAccountShared === "true" : account.shared,
+        includesPast: account.id === pendingPastId ? pendingPast === "true" : account.includesPast,
+      })) ?? null;
     const pendingLine = budgetLineShareFetcher.formData?.get("line");
     const pendingLineShared = budgetLineShareFetcher.formData?.get("shared");
     const shareableBudgetLines =
@@ -66,11 +71,12 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
       typeof incomeComparisonPending === "string"
         ? incomeComparisonPending === "true"
         : household.sharesIncomeComparison;
-    const shareError =
-      errorOf(accountShareFetcher.data, accountShareFetcher.state === "idle") ??
-      errorOf(budgetLineShareFetcher.data, budgetLineShareFetcher.state === "idle") ??
-      errorOf(retirementShareFetcher.data, retirementShareFetcher.state === "idle") ??
-      errorOf(incomeComparisonFetcher.data, incomeComparisonFetcher.state === "idle");
+    const shareFailure =
+      failureOf(accountShareFetcher.data, accountShareFetcher.state === "idle") ??
+      failureOf(accountPastFetcher.data, accountPastFetcher.state === "idle") ??
+      failureOf(budgetLineShareFetcher.data, budgetLineShareFetcher.state === "idle") ??
+      failureOf(retirementShareFetcher.data, retirementShareFetcher.state === "idle") ??
+      failureOf(incomeComparisonFetcher.data, incomeComparisonFetcher.state === "idle");
     return (
       <div className={tabStack()} id="settings-household-tab" data-testid="settings-household-tab">
         <PageSection icon={Users} id="household-membership" title="Your household" tone="neutral">
@@ -88,23 +94,32 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
               </InlineAlert>
             ) : null}
             <LeaveHouseholdSection
-              error={errorOf(leaveFetcher.data, leaveFetcher.state === "idle")}
+              error={failureOf(leaveFetcher.data, leaveFetcher.state === "idle")?.message ?? null}
               pending={leaveFetcher.state !== "idle"}
               onConfirm={() => void submit(leaveFetcher, { intent: HOUSEHOLD_INTENT.leave })}
             />
           </Card>
         </PageSection>
         <WhatIShareSection
-          accountPending={accountShareFetcher.state !== "idle"}
+          accountPending={
+            accountShareFetcher.state !== "idle" || accountPastFetcher.state !== "idle"
+          }
           accounts={shareableAccounts}
           budgetLinePending={budgetLineShareFetcher.state !== "idle"}
           budgetLines={shareableBudgetLines}
           currenciesDiffer={household.currenciesDiffer}
-          error={shareError}
+          failure={shareFailure}
           incomeComparisonPending={incomeComparisonFetcher.state !== "idle"}
           retirementPending={retirementShareFetcher.state !== "idle"}
           sharesIncomeComparison={sharesIncomeComparison}
           sharesRetirementEstimate={sharesRetirementEstimate}
+          onAccountPastChange={(accountId, includesPast) =>
+            void submit(accountPastFetcher, {
+              intent: HOUSEHOLD_INTENT.includePastBalances,
+              accountId,
+              includesPast: String(includesPast),
+            })
+          }
           onAccountShareChange={(accountId, shared) =>
             void submit(accountShareFetcher, {
               intent: HOUSEHOLD_INTENT.shareAccount,
@@ -143,11 +158,12 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
     linkFetcher.data.intent === HOUSEHOLD_INTENT.createLink
       ? linkFetcher.data
       : null;
+  const linkFailure = failureOf(linkFetcher.data, linkFetcher.state === "idle");
   const linkIntent = linkFetcher.formData?.get("intent");
   return (
     <div className={tabStack()} id="settings-household-tab" data-testid="settings-household-tab">
       <InvitationLinkPanel
-        error={errorOf(linkFetcher.data, linkFetcher.state === "idle")}
+        error={linkFailure?.message ?? null}
         expiresAt={created ? created.expiresAt : (invitation?.expiresAt ?? null)}
         link={created ? created.link : null}
         pending={
@@ -157,6 +173,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
               ? "cancel"
               : "create"
         }
+        signInAgain={linkFailure?.signInAgain}
         onCancel={() => void submit(linkFetcher, { intent: HOUSEHOLD_INTENT.cancelLink })}
         onCreate={() => void submit(linkFetcher, { intent: HOUSEHOLD_INTENT.createLink })}
       />

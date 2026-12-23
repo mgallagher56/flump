@@ -26,6 +26,8 @@ export interface HouseholdShareableAccount {
   currency: string | null;
   /** Off by default; true only when the person chose to share this account. */
   shared: boolean;
+  /** Whether its balances from before it was shared are shared too. Off by default. */
+  includesPast: boolean;
 }
 
 /** What the settings loader hands the Household tab. Null in the loader means no tab at all. */
@@ -80,6 +82,7 @@ export const HOUSEHOLD_INTENT = {
   createLink: "household-create-link",
   cancelLink: "household-cancel-link",
   shareAccount: "household-share-account",
+  includePastBalances: "household-include-past-balances",
   shareBudgetLine: "household-share-budget-line",
   retirementSharing: "household-retirement-sharing",
   retirementTarget: "household-retirement-target",
@@ -95,11 +98,27 @@ export type HouseholdActionData =
   | { intent: typeof HOUSEHOLD_INTENT.createLink; link: string; expiresAt: string }
   | { intent: typeof HOUSEHOLD_INTENT.cancelLink | typeof HOUSEHOLD_INTENT.leave; success: true }
   | { intent: typeof HOUSEHOLD_INTENT.shareAccount; accountId: string; shared: boolean }
+  | {
+      intent: typeof HOUSEHOLD_INTENT.includePastBalances;
+      accountId: string;
+      includesPast: boolean;
+    }
   | { intent: typeof HOUSEHOLD_INTENT.shareBudgetLine; line: string; shared: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.retirementSharing; sharesRetirementEstimate: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.retirementTarget; yearlyGbp: number | null }
   | { intent: typeof HOUSEHOLD_INTENT.incomeComparisonSharing; sharesIncomeComparison: boolean }
-  | { success: false; error: string };
+  | {
+      success: false;
+      error: string;
+      /** Refused because the last sign-in is too old: "Sign in again" shows with the message. */
+      signInAgain?: true;
+    };
+
+/** Why an action failed, as the Household tab shows it. */
+export interface HouseholdFailure {
+  message: string;
+  signInAgain: boolean;
+}
 
 /** One message for every unusable link (expired, used, cancelled, unknown, your own): 410. */
 export const INVITE_UNUSABLE_MESSAGE =

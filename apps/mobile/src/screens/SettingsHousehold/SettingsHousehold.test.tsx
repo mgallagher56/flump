@@ -1,3 +1,4 @@
+import { UpdateHouseholdSharedAccountRequest } from "@flump/api-contract";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
@@ -26,6 +27,15 @@ async function draw(api = household(), offline = false) {
 
 const leaves = (api: ReturnType<typeof household>) =>
   api.calls.filter((c) => c.path === "/household/leave").length;
+
+const account = (id: string, name: string) => ({
+  id,
+  name,
+  type: "Saving",
+  balance: 10,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+});
 
 /** Presses the platform alert's button of this name. */
 const answer = (name: string) =>
@@ -164,6 +174,115 @@ describe("SettingsHousehold", () => {
     await userEvent.setup().press(await screen.findByTestId("settings-household-leave"));
     await answer("Leave household");
     await waitFor(() => expect(spoken).toHaveBeenCalledWith("You have left the household."));
+  });
+
+  describe("the accounts they share", () => {
+    const ISA = "11111111-1111-4111-8111-111111111111";
+    const BILLS = "22222222-2222-4222-8222-222222222222";
+    /** A server that keeps which of the two accounts are shared. */
+    const sharing = (over: Parameters<typeof fakeApi>[0] = {}) => {
+      let shared = [ISA, BILLS];
+      return household({
+        "GET /household": () => ({
+          household: { ...member, sharedAccountIds: shared },
+          invitation: null,
+        }),
+        "GET /accounts": () => [
+          account(ISA, "Rainy day"),
+          account(BILLS, "Bills"),
+          account("33333333-3333-4333-8333-333333333333", "Private one"),
+        ],
+        "POST /household/shared-accounts": (body) => {
+          const { accountId } = UpdateHouseholdSharedAccountRequest.parse(body);
+          shared = shared.filter((id) => id !== accountId);
+          return { accountId, shared: false };
+        },
+        ...over,
+      });
+    };
+    const stopIsa = async () => {
+      await userEvent.setup().press(await screen.findByTestId(`settings-household-stop-${ISA}`));
+    };
+
+    it("stops sharing one at once, with no second question, and leaves the other", async () => {
+      const api = await draw(sharing());
+      expect(await screen.findByText("Rainy day")).toBeOnTheScreen();
+      expect(screen.queryByText("Private one")).toBeNull();
+      expect(screen.getByRole("button", { name: "Stop sharing Rainy day" })).toBeOnTheScreen();
+      await stopIsa();
+      expect(await screen.findByText("You have stopped sharing Rainy day.")).toBeOnTheScreen();
+      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(api.calls.filter((c) => c.path === "/household/shared-accounts")).toEqual([
+        expect.objectContaining({ body: { accountId: ISA, shared: false } }),
+      ]);
+      expect(screen.queryByTestId(`settings-household-stop-${ISA}`)).toBeNull();
+      expect(screen.getByTestId(`settings-household-stop-${BILLS}`)).toBeOnTheScreen();
+    });
+
+    it("refused: says so and keeps the button", async () => {
+      await draw(sharing({ "POST /household/shared-accounts": () => fail("not-found", 404) }));
+      await stopIsa();
+      expect(await screen.findByTestId("settings-household-stop-error")).toHaveTextContent(
+        "We could not stop sharing Rainy day. Try again.",
+      );
+      expect(screen.getByTestId(`settings-household-stop-${ISA}`)).toBeOnTheScreen();
+    });
+
+    it("no reply: never says nothing changed, and a stop that landed after all counts", async () => {
+      await draw(sharing({ "POST /household/shared-accounts": () => fail("unavailable", 503) }));
+      await stopIsa();
+      expect(await screen.findByTestId("settings-household-stop-error")).toHaveTextContent(
+        "We could not check whether you still share Rainy day. Try again.",
+      );
+      await screen.unmount();
+      let landed = false;
+      await draw(
+        sharing({
+          "GET /household": () => ({
+            household: { ...member, sharedAccountIds: landed ? [BILLS] : [ISA, BILLS] },
+            invitation: null,
+          }),
+          "POST /household/shared-accounts": () => {
+            landed = true;
+            return fail("unavailable", 503);
+          },
+        }),
+      );
+      await stopIsa();
+      expect(await screen.findByText("You have stopped sharing Rainy day.")).toBeOnTheScreen();
+      expect(screen.queryByTestId("settings-household-stop-error")).toBeNull();
+    });
+
+    it("says when they share none, and shows no list when the server does not say", async () => {
+      await draw(
+        household({
+          "GET /household": () => ({
+            household: { ...member, sharedAccountIds: [] },
+            invitation: null,
+          }),
+          "GET /accounts": () => [],
+        }),
+      );
+      expect(await screen.findByText("You do not share any accounts.")).toBeOnTheScreen();
+      await screen.unmount();
+      await draw();
+      expect(await screen.findByTestId("settings-household-leave")).toBeOnTheScreen();
+      expect(screen.queryByText("Accounts you share")).toBeNull();
+    });
+
+    it("names that cannot be read come with Try again", async () => {
+      let down = true;
+      await draw(
+        sharing({
+          "GET /accounts": () =>
+            down ? fail("client", 400) : [account(ISA, "Rainy day"), account(BILLS, "Bills")],
+        }),
+      );
+      expect(await screen.findByTestId("settings-household-accounts-error")).toBeOnTheScreen();
+      down = false;
+      await userEvent.setup().press(screen.getByTestId("settings-household-accounts-retry"));
+      expect(await screen.findByText("Rainy day")).toBeOnTheScreen();
+    });
   });
 
   it("offline: asks for nothing and says it needs a connection", async () => {

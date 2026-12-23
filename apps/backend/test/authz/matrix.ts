@@ -340,6 +340,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   // E34 C4: the caller's own account only (another person's id is the missing-id 404), and the
   // household view of shared accounts.
   "POST /household/shared-accounts": household,
+  "POST /household/shared-accounts/past-balances": household,
   "GET /household/view": household,
   // E34 C6: the caller's own retirement sharing choice, the household's target (members only) and
   // the estimates of members who share.

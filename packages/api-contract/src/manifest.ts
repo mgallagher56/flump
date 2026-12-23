@@ -84,6 +84,8 @@ import {
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
+  UpdateHouseholdSharedAccountPastRequest,
+  UpdateHouseholdSharedAccountPastResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharedBudgetLineRequest,
@@ -1988,6 +1990,17 @@ export const routes = {
       body: UpdateHouseholdSharedAccountRequest,
       group: "household",
       response: UpdateHouseholdSharedAccountResponse,
+    }),
+    /** Show, or stop showing, a shared account's balances from before the sharing began. */
+    updateSharedAccountPast: defineRoute({
+      id: "household.updateSharedAccountPast",
+      method: "POST",
+      path: "household/shared-accounts/past-balances",
+      auth: "user",
+      ownership: "user",
+      body: UpdateHouseholdSharedAccountPastRequest,
+      group: "household",
+      response: UpdateHouseholdSharedAccountPastResponse,
     }),
     /** The household view: shared accounts of both members and net worth over them (E34 C4). */
     view: defineRoute({

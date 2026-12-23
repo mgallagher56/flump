@@ -40,6 +40,11 @@ export const shareItem = cva({
   },
 });
 
+/** The switch that belongs to the account above it. */
+export const shareSubItem = cva({
+  base: { paddingTop: "3", paddingInlineStart: "4" },
+});
+
 export const shareMeta = cva({
   base: {
     display: "inline-flex",

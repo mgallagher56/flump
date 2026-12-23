@@ -4,7 +4,15 @@ import {
   HouseholdResponse,
 } from "@flump/api-contract";
 import { HOUSEHOLD_JOIN } from "@flump/copy/household";
-import { Button, Card, DocumentIllustration, EmptyState, Heading, PageBody } from "@repo/ui";
+import {
+  Button,
+  Card,
+  DocumentIllustration,
+  EmptyState,
+  Heading,
+  InlineAlert,
+  PageBody,
+} from "@repo/ui";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import {
   data,
@@ -27,13 +35,21 @@ import {
   householdSwitchOn,
   isAlreadyInHousehold,
   isBackendStatus,
+  isRecentLoginRequired,
 } from "~/features/household/household.server";
+import {
+  HOUSEHOLD_JOIN_PATH,
+  HOUSEHOLD_SETTINGS_PATH,
+  RECENT_LOGIN_MESSAGE,
+} from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 
-export type JoinOutcome = "ready" | "unusable" | "already" | "busy";
+/** "signInAgain": joining was refused because the last sign-in is too old. The link is not used up. */
+export type JoinOutcome = "ready" | "signInAgain" | "unusable" | "already" | "busy";
 
 export const meta: MetaFunction = ({ error }) => [
   { title: error ? "We cannot find that page | Flump" : "Join a household | Flump" },
@@ -62,6 +78,9 @@ function outcomeFor(error: unknown): Exclude<JoinOutcome, "ready"> {
   if (isAlreadyInHousehold(error)) {
     return "already";
   }
+  if (isRecentLoginRequired(error)) {
+    return "signInAgain";
+  }
   if (isBackendStatus(error, 429)) {
     return "busy";
   }
@@ -70,6 +89,9 @@ function outcomeFor(error: unknown): Exclude<JoinOutcome, "ready"> {
   }
   throwRouteError(error);
 }
+
+/** The link still works later, so the browser keeps it. */
+const keepsLink = (outcome: JoinOutcome) => outcome === "busy" || outcome === "signInAgain";
 
 /**
  * With the switch off the page answers like one that does not exist, signed in or out: the switch
@@ -117,8 +139,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     });
   } catch (error) {
     const outcome = outcomeFor(error);
-    // Keep the cookie when busy, so opening the page again a little later still works.
-    const headers = outcome === "busy" ? { "Cache-Control": "no-store" } : cleared;
+    const headers = keepsLink(outcome) ? { "Cache-Control": "no-store" } : cleared;
     return data({ outcome: outcome as JoinOutcome }, { headers });
   }
   return data({ outcome: "ready" as JoinOutcome }, { headers: { "Cache-Control": "no-store" } });
@@ -147,14 +168,14 @@ export const action = async (args: ActionFunctionArgs) => {
     });
   } catch (error) {
     const outcome = outcomeFor(error);
-    const headers = outcome === "busy" ? { "Cache-Control": "no-store" } : cleared;
+    const headers = keepsLink(outcome) ? { "Cache-Control": "no-store" } : cleared;
     return data({ outcome: outcome as JoinOutcome }, { headers });
   }
-  return redirect("/app/settings?tab=household", { headers: cleared });
+  return redirect(HOUSEHOLD_SETTINGS_PATH, { headers: cleared });
 };
 
 const PROBLEM_COPY: Record<
-  Exclude<JoinOutcome, "ready">,
+  Exclude<JoinOutcome, "ready" | "signInAgain">,
   { title: string; description: string }
 > = {
   unusable: { title: "This link cannot be used", description: INVITE_UNUSABLE_MESSAGE },
@@ -169,7 +190,7 @@ export default function HouseholdJoinRoute() {
   const outcome = acted?.outcome ?? loaded.outcome;
   const joining = navigation.state === "submitting";
 
-  if (outcome !== "ready") {
+  if (outcome !== "ready" && outcome !== "signInAgain") {
     const copy = PROBLEM_COPY[outcome];
     return (
       <PageBody>
@@ -204,6 +225,12 @@ export default function HouseholdJoinRoute() {
         <p className={joinText()}>{HOUSEHOLD_JOIN.nothingShared}</p>
         <p className={joinText()}>{HOUSEHOLD_JOIN.leaveAnyTime}</p>
         <p className={joinText()}>{HOUSEHOLD_JOIN.directLink}</p>
+        {outcome === "signInAgain" ? (
+          <>
+            <InlineAlert tone="danger">{RECENT_LOGIN_MESSAGE}</InlineAlert>
+            <SignInAgainButton returnPath={HOUSEHOLD_JOIN_PATH} />
+          </>
+        ) : null}
         <Form className={joinActions()} method="post">
           <Button disabled={joining} type="submit" variant="primary">
             {joining ? "Joining…" : "Join household"}

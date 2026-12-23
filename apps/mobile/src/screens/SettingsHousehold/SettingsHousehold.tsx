@@ -1,14 +1,23 @@
-import { HOUSEHOLD_CURRENCY, HOUSEHOLD_LEAVE } from "@flump/copy/household";
-import { useState } from "react";
+import { HOUSEHOLD_CURRENCY, HOUSEHOLD_LEAVE, HOUSEHOLD_STOP_SHARING } from "@flump/copy/household";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Screen } from "../../components/Screen/Screen";
+import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
+import { useAccounts } from "../../data/checkIn";
 import { useFeaturesRead } from "../../data/features";
-import { useHouseholdMembership, useLeaveHousehold } from "../../data/household";
+import {
+  useHouseholdMembership,
+  useLeaveHousehold,
+  useStopSharingAccount,
+} from "../../data/household";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { createStyles } from "./SettingsHousehold.styles";
 
 export interface SettingsHouseholdProps {
   /** Restored without reaching Flump: the household is online only, so nothing is read. */
@@ -19,7 +28,8 @@ export interface SettingsHouseholdProps {
  * Settings, Household, as the top of web's Household tab: who the household is with, and leaving it
  * after one check that the press was meant. The person leaves alone and at once; nobody is asked
  * and nobody is told (CD6, G5). It is here for every member, whatever their country or currency.
- * Choosing which accounts to share stays on the website.
+ * Under it, the accounts they share, each of which they can stop sharing here at once (owner, 23
+ * December 2026). Choosing to share one stays on the website.
  */
 export function SettingsHousehold({ offline }: SettingsHouseholdProps) {
   const flags = useFeaturesRead({ enabled: !offline });
@@ -103,6 +113,9 @@ export function SettingsHousehold({ offline }: SettingsHouseholdProps) {
           onPress={() => setAsking(true)}
         />
       </Card>
+      {membership.sharedAccountIds ? (
+        <AccountsYouShare sharedIds={membership.sharedAccountIds} />
+      ) : null}
       <ConfirmDialog
         visible={asking}
         title={HOUSEHOLD_LEAVE.dialogTitle}
@@ -116,5 +129,77 @@ export function SettingsHousehold({ offline }: SettingsHouseholdProps) {
         }}
       />
     </Screen>
+  );
+}
+
+/**
+ * The person's own shared accounts by name, each with "Stop sharing". It needs no second question:
+ * stopping only makes something private, and it can be shared again on the website.
+ */
+function AccountsYouShare({ sharedIds }: { sharedIds: ReadonlyArray<string> }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const accounts = useAccounts();
+  const { stop, stopping, stopped, failure } = useStopSharingAccount(sharedIds);
+  const nameOf = (id: string) =>
+    accounts.data?.find((account) => account.id === id)?.name ?? HOUSEHOLD_STOP_SHARING.unnamed;
+  const done = stopped === null ? null : HOUSEHOLD_STOP_SHARING.stopped(nameOf(stopped));
+  useAnnounceOnIos(done);
+
+  return (
+    <Card>
+      <SectionHeader
+        title={HOUSEHOLD_STOP_SHARING.title}
+        description={sharedIds.length > 0 ? HOUSEHOLD_STOP_SHARING.description : undefined}
+      />
+      {done ? (
+        <Text accessibilityLiveRegion="polite" testID="settings-household-stopped">
+          {done}
+        </Text>
+      ) : null}
+      {failure ? (
+        <InlineAlert
+          message={HOUSEHOLD_STOP_SHARING[failure.kind](nameOf(failure.accountId))}
+          testID="settings-household-stop-error"
+        />
+      ) : null}
+      {sharedIds.length === 0 ? (
+        <Text color="secondary">{HOUSEHOLD_STOP_SHARING.none}</Text>
+      ) : accounts.data ? (
+        sharedIds.map((id) => (
+          <View key={id} style={styles.row}>
+            <Text style={styles.name}>{nameOf(id)}</Text>
+            <Button
+              label={
+                stopping === id ? HOUSEHOLD_STOP_SHARING.stopping : HOUSEHOLD_STOP_SHARING.button
+              }
+              accessibilityLabel={HOUSEHOLD_STOP_SHARING.buttonFor(nameOf(id))}
+              variant="secondary"
+              size="sm"
+              pending={stopping === id}
+              disabled={stopping !== null && stopping !== id}
+              testID={`settings-household-stop-${id}`}
+              onPress={() => stop(id)}
+            />
+          </View>
+        ))
+      ) : accounts.isError ? (
+        <>
+          <InlineAlert
+            message={HOUSEHOLD_STOP_SHARING.unread}
+            haptic={false}
+            testID="settings-household-accounts-error"
+          />
+          <Button
+            label={HOUSEHOLD_LEAVE.tryAgain}
+            variant="secondary"
+            testID="settings-household-accounts-retry"
+            onPress={() => void accounts.refetch()}
+          />
+        </>
+      ) : (
+        <Text color="secondary">{HOUSEHOLD_STOP_SHARING.loading}</Text>
+      )}
+    </Card>
   );
 }

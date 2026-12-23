@@ -10,7 +10,7 @@ const meta: Meta<typeof WhatIShareSection> = {
   args: {
     sharesRetirementEstimate: false,
     sharesIncomeComparison: false,
-    error: null,
+    failure: null,
     onRetirementShareChange: fn(),
     onIncomeComparisonChange: fn(),
   },
@@ -51,6 +51,7 @@ export const WithAccounts: Story = {
         balance: 1450.25,
         currency: "GBP",
         shared: true,
+        includesPast: false,
       },
       {
         id: "acc-2",
@@ -60,6 +61,7 @@ export const WithAccounts: Story = {
         balance: 42_500,
         currency: "GBP",
         shared: false,
+        includesPast: false,
       },
     ],
     onAccountShareChange: fn(),

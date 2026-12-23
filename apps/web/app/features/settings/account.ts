@@ -39,12 +39,20 @@ export const TERMS_ACCEPTANCE_PATH = "/terms-acceptance";
 /** Profile, where "Sign in again" from changing the sign-in email comes back to. */
 export const PROFILE_PATH = "/app/profile";
 
+/** Settings, Household: starting to share there needs a recent sign-in. */
+export const HOUSEHOLD_SETTINGS_PATH = "/app/settings?tab=household";
+
+/** The page that accepts a household invitation, which needs a recent sign-in too. */
+export const HOUSEHOLD_JOIN_PATH = "/household/join";
+
 /** The only return paths `/logout` and `/login` accept, so neither is an open redirect. */
 const ALLOWED_RETURN_PATHS = [
   REAUTH_RETURN_PATH,
   ACCOUNT_DELETION_PENDING_PATH,
   TERMS_ACCEPTANCE_PATH,
   PROFILE_PATH,
+  HOUSEHOLD_SETTINGS_PATH,
+  HOUSEHOLD_JOIN_PATH,
 ] as const;
 export type AllowedReturnPath = (typeof ALLOWED_RETURN_PATHS)[number];
 
@@ -54,8 +62,8 @@ export function isAllowedReturnPath(value: unknown): value is AllowedReturnPath 
 }
 
 /**
- * The backend refuses delete and reset unless the person signed in within the last 15 minutes
- * (403, `error: "recent_login_required"`). Same words as the backend's message (keep the two in step).
+ * The backend refuses delete, reset and starting to share with a household unless the person signed
+ * in within the last 15 minutes (403, `error: "recent_login_required"`). Same words as the backend's message (keep the two in step).
  */
 export const RECENT_LOGIN_MESSAGE = RECENT_LOGIN;
 

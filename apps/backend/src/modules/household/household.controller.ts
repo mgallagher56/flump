@@ -15,6 +15,8 @@ import type {
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
+  UpdateHouseholdSharedAccountPastRequest,
+  UpdateHouseholdSharedAccountPastResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharedBudgetLineRequest,
@@ -23,13 +25,25 @@ import type {
 import { Body, Controller, Delete, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { assertRecentLogin } from "../../auth/recent-login";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { HouseholdService } from "./household.service";
+
+/** Turning a sharing choice on needs a recent sign-in; anything else goes on to the service. */
+function assertRecentLoginToShare(req: AuthenticatedRequest, on: unknown): void {
+  if (on === true) {
+    assertRecentLogin(req.user);
+  }
+}
 
 /**
  * Households (E34 C3). With the household switch off, HouseholdGateMiddleware answers every route
  * here like a route that does not exist, before the guards run. Every route is the caller's own:
  * there is none to remove the other person, change their settings or read their data (G6).
+ *
+ * Whatever starts sharing (an invitation, joining, turning a sharing choice on) needs a sign-in from
+ * the last 15 minutes, so someone who picks up a phone or computer left signed in cannot start it.
+ * Whatever stops it (cancelling, leaving, turning a choice off) never asks.
  */
 @Controller("household")
 @UseGuards(AuthGuard)
@@ -47,6 +61,7 @@ export class HouseholdController {
   @HttpCode(201)
   @RateLimit("householdInviteCreate")
   createInvitation(@Req() req: AuthenticatedRequest): Promise<CreateHouseholdInvitationResponse> {
+    assertRecentLogin(req.user);
     return this.households.createInvitation(req.user.id);
   }
 
@@ -74,6 +89,7 @@ export class HouseholdController {
     @Req() req: AuthenticatedRequest,
     @Body() body: HouseholdInvitationTokenRequest,
   ): Promise<AcceptHouseholdInvitationResponse> {
+    assertRecentLogin(req.user);
     return this.households.acceptInvitation(req.user.id, body?.token);
   }
 
@@ -93,7 +109,23 @@ export class HouseholdController {
     @Req() req: AuthenticatedRequest,
     @Body() body: UpdateHouseholdSharedAccountRequest,
   ): Promise<UpdateHouseholdSharedAccountResponse> {
+    assertRecentLoginToShare(req, body?.shared);
     return this.households.updateSharedAccount(req.user.id, body?.accountId, body?.shared);
+  }
+
+  /** An account the caller already shares only: this never starts sharing one. */
+  @Post("shared-accounts/past-balances")
+  @HttpCode(200)
+  updateSharedAccountPast(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateHouseholdSharedAccountPastRequest,
+  ): Promise<UpdateHouseholdSharedAccountPastResponse> {
+    assertRecentLoginToShare(req, body?.includesPast);
+    return this.households.updateSharedAccountPast(
+      req.user.id,
+      body?.accountId,
+      body?.includesPast,
+    );
   }
 
   @Get("view")
@@ -109,6 +141,7 @@ export class HouseholdController {
     @Req() req: AuthenticatedRequest,
     @Body() body: UpdateHouseholdRetirementSharingRequest,
   ): Promise<UpdateHouseholdRetirementSharingResponse> {
+    assertRecentLoginToShare(req, body?.shares);
     return this.households.updateRetirementSharing(req.user.id, body?.shares);
   }
 
@@ -135,6 +168,7 @@ export class HouseholdController {
     @Req() req: AuthenticatedRequest,
     @Body() body: UpdateHouseholdIncomeComparisonSharingRequest,
   ): Promise<UpdateHouseholdIncomeComparisonSharingResponse> {
+    assertRecentLoginToShare(req, body?.shares);
     return this.households.updateIncomeComparisonSharing(req.user.id, body?.shares);
   }
 
@@ -155,6 +189,7 @@ export class HouseholdController {
     @Req() req: AuthenticatedRequest,
     @Body() body: UpdateHouseholdSharedBudgetLineRequest,
   ): Promise<UpdateHouseholdSharedBudgetLineResponse> {
+    assertRecentLoginToShare(req, body?.shared);
     return this.households.updateSharedBudgetLine(req.user.id, body?.line, body?.shared);
   }
 

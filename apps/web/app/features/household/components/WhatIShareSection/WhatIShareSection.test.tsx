@@ -2,11 +2,12 @@ import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/hous
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { OutsideUk } from "~/testUtils/outsideUk";
+import type { HouseholdFailure } from "../../household";
 import { WhatIShareSection } from "./WhatIShareSection";
 
 const renderSection = (
   extra: {
-    error?: string;
+    failure?: HouseholdFailure;
     sharesRetirementEstimate?: boolean;
     retirementPending?: boolean;
     sharesIncomeComparison?: boolean;
@@ -17,7 +18,7 @@ const renderSection = (
   const onIncomeComparisonChange = vi.fn();
   render(
     <WhatIShareSection
-      error={extra.error ?? null}
+      failure={extra.failure ?? null}
       incomeComparisonPending={extra.incomeComparisonPending ?? false}
       retirementPending={extra.retirementPending ?? false}
       sharesIncomeComparison={extra.sharesIncomeComparison}
@@ -47,7 +48,7 @@ describe("<WhatIShareSection />", () => {
     expect(onRetirementShareChange).toHaveBeenCalledWith(true);
   });
 
-  it("says by the account switches that past monthly balances are shared too", () => {
+  it("says by the account switches that earlier months stay private", () => {
     render(
       <WhatIShareSection
         accounts={[
@@ -59,14 +60,15 @@ describe("<WhatIShareSection />", () => {
             balance: 10,
             currency: "GBP",
             shared: false,
+            includesPast: false,
           },
         ]}
-        error={null}
+        failure={null}
       />,
     );
     expect(
       screen.getByText(
-        "Sharing an account also shares its saved monthly balances, including those from before you joined.",
+        "Sharing an account shares its balance now, and its monthly balances from the month you share it. Earlier months stay private unless you include them.",
       ),
     ).toBeDefined();
   });
@@ -123,10 +125,43 @@ describe("<WhatIShareSection />", () => {
   });
 
   it("shows a save error as an alert, and none without one", () => {
-    renderSection({ error: "We could not save that. Check the details and try again." });
+    renderSection({
+      failure: {
+        message: "We could not save that. Check the details and try again.",
+        signInAgain: false,
+      },
+    });
     expect(screen.getByRole("alert").textContent).toContain(
       "We could not save that. Check the details and try again.",
     );
+  });
+
+  it("offers past balances only under a shared account, off at first, and sends the choice", () => {
+    const onAccountPastChange = vi.fn();
+    const account = {
+      type: "Saving",
+      ownership: "sole",
+      balance: 10,
+      currency: "GBP",
+      includesPast: false,
+    } as const;
+    render(
+      <WhatIShareSection
+        accounts={[
+          { ...account, id: "a1", name: "Rainy day", shared: true },
+          { ...account, id: "a2", name: "Holiday", shared: false },
+        ]}
+        failure={null}
+        onAccountPastChange={onAccountPastChange}
+      />,
+    );
+    const past = screen.getByRole<HTMLInputElement>("switch", {
+      name: "Include past balances of Rainy day",
+    });
+    expect(past.checked).toBe(false);
+    expect(screen.queryByRole("switch", { name: "Include past balances of Holiday" })).toBeNull();
+    fireEvent.click(past);
+    expect(onAccountPastChange).toHaveBeenCalledWith("a1", true);
   });
 
   it("shows no alert without an error", () => {
@@ -147,6 +182,7 @@ describe("<WhatIShareSection />", () => {
             balance: 1200.5,
             currency: "GBP",
             shared: false,
+            includesPast: false,
           },
           {
             id: "a2",
@@ -156,9 +192,10 @@ describe("<WhatIShareSection />", () => {
             balance: 34_000,
             currency: "GBP",
             shared: false,
+            includesPast: false,
           },
         ]}
-        error={null}
+        failure={null}
         onAccountShareChange={onAccountShareChange}
       />,
     );
@@ -177,19 +214,19 @@ describe("<WhatIShareSection />", () => {
   });
 
   it("shows a neutral empty message when the person has no accounts", () => {
-    render(<WhatIShareSection accounts={[]} error={null} onAccountShareChange={vi.fn()} />);
+    render(<WhatIShareSection accounts={[]} failure={null} onAccountShareChange={vi.fn()} />);
     expect(screen.getByText("You have no accounts to share yet.")).toBeDefined();
   });
 
   it("shows a status message when accounts could not be loaded", () => {
-    render(<WhatIShareSection accounts={null} error={null} onAccountShareChange={vi.fn()} />);
+    render(<WhatIShareSection accounts={null} failure={null} onAccountShareChange={vi.fn()} />);
     expect(screen.getByRole("status").textContent).toContain("We could not load your accounts.");
   });
 });
 
 describe("<WhatIShareSection /> outside the UK", () => {
   it("does not offer the retirement or Child Benefit switch, which work from UK rules", () => {
-    render(<WhatIShareSection error={null} />, { wrapper: OutsideUk });
+    render(<WhatIShareSection failure={null} />, { wrapper: OutsideUk });
     expect(screen.getByText("What I share")).toBeDefined();
     expect(screen.queryByRole("switch", { name: HOUSEHOLD_SHARING.label })).toBeNull();
     expect(screen.queryByText(/State Pension/)).toBeNull();
@@ -202,7 +239,7 @@ describe("<WhatIShareSection /> outside the UK", () => {
     const onIncomeComparisonChange = vi.fn();
     render(
       <WhatIShareSection
-        error={null}
+        failure={null}
         sharesIncomeComparison
         sharesRetirementEstimate
         onIncomeComparisonChange={onIncomeComparisonChange}
@@ -220,7 +257,7 @@ describe("<WhatIShareSection /> outside the UK", () => {
 const besideEuros = (shares: boolean) => (
   <WhatIShareSection
     currenciesDiffer
-    error={null}
+    failure={null}
     sharesIncomeComparison={shares}
     sharesRetirementEstimate={shares}
   />
@@ -255,9 +292,10 @@ describe("<WhatIShareSection /> beside someone in another currency", () => {
             balance: 1000,
             currency: "EUR",
             shared: false,
+            includesPast: false,
           },
         ]}
-        error={null}
+        failure={null}
       />,
     );
     expect(screen.getByText("€1,000.00")).toBeDefined();

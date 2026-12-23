@@ -7,7 +7,9 @@ import { Column, Entity, Index, PrimaryColumn } from "typeorm";
  * same statement that writes the row. Both foreign keys cascade: closing the household
  * (FK_household_shared_accounts_household) or deleting the account
  * (FK_household_shared_accounts_account) removes the share. Marking the account as closed removes it
- * too (closeAccountWith), so a reopened account is private until shared again. Read only through
+ * too (closeAccountWith), so a reopened account is private until shared again. Balances from before
+ * `sharesFrom` stay private unless the owner turns `includesPast` on
+ * (AddHouseholdSharedAccountPast1798520000000). Read only through
  * householdVisibleAccounts (modules/household/household-visibility.ts) and the person's own export.
  */
 @Entity("household_shared_accounts")
@@ -22,4 +24,16 @@ export class HouseholdSharedAccount {
 
   @Column({ name: "user_id", type: "varchar" })
   userId: string;
+
+  /** The first day of the London month this sharing began in. */
+  @Column({
+    name: "shares_from",
+    type: "date",
+    default: () => "date_trunc('month', now() AT TIME ZONE 'Europe/London')::date",
+  })
+  sharesFrom: string;
+
+  /** Whether balances from before `sharesFrom` are shared too: only by the owner's own choice. */
+  @Column({ name: "includes_past", type: "boolean", default: false })
+  includesPast: boolean;
 }

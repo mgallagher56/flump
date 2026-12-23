@@ -85,7 +85,9 @@ const toNumberOrNull = (value: string | null): number | null =>
  * values. One statement: the viewer's membership, the sharer's membership and the ownership are all
  * rechecked in it, so a share left behind by someone who has just left, or a row naming another
  * person's account, is never read. Nothing is filtered by household alone (G2, G3). A closed
- * account is not read, so the other person never sees that one was closed, or when.
+ * account is not read, so the other person never sees that one was closed, or when. Monthly values
+ * from before the month the sharing began are read only when the sharer chose to include them, for
+ * both people alike, so the two see the same household history.
  */
 export async function householdVisibleAccounts(
   manager: EntityManager,
@@ -110,7 +112,9 @@ export async function householdVisibleAccounts(
               (SELECT json_agg(json_build_object('year', d."year", 'month', d."month", 'value', d."value")
                                ORDER BY d."year", d."month")
                FROM "account_details" d
-               WHERE d."account_id" = a."id" AND d."user_id" = a."user_id") AS "history"
+               WHERE d."account_id" = a."id" AND d."user_id" = a."user_id"
+                 AND (s."includes_past"
+                      OR make_date(d."year", d."month", 1) >= s."shares_from")) AS "history"
        FROM "household_members" v
        LEFT JOIN "user_profiles" vp ON vp."user_id" = v."user_id"
        LEFT JOIN (

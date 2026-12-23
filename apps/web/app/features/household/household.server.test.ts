@@ -20,6 +20,7 @@ const backendFetch =
       | HouseholdChildBenefitChargeResponse
       | HouseholdBudgetResponse
       | { line: string; shared: boolean }
+      | { accountId: string; includesPast: boolean }
     >
   >();
 vi.mock("~/services/backend-client.server", () => ({
@@ -31,6 +32,7 @@ vi.mock("~/services/backend-client.server", () => ({
 
 import { BackendError } from "~/services/backend-error";
 import { HOUSEHOLD_INTENT } from "./household";
+import type { HouseholdIntent } from "./household";
 import {
   householdAction,
   loadAccountShared,
@@ -80,6 +82,7 @@ describe("loadHouseholdPageView", () => {
           sharesIncomeComparison: false,
           currenciesDiffer: false,
           sharedAccountIds: null,
+          pastBalancesAccountIds: [],
         },
         invitation: null,
       })
@@ -99,6 +102,7 @@ describe("loadHouseholdPageView", () => {
           sharesIncomeComparison: false,
           currenciesDiffer: false,
           sharedAccountIds: null,
+          pastBalancesAccountIds: [],
         },
         invitation: null,
       })
@@ -144,6 +148,7 @@ describe("loadHouseholdRetirement", () => {
           sharesIncomeComparison: false,
           currenciesDiffer: false,
           sharedAccountIds: null,
+          pastBalancesAccountIds: [],
         },
         invitation: null,
       })
@@ -166,6 +171,7 @@ describe("loadHouseholdRetirement", () => {
           sharesIncomeComparison: false,
           currenciesDiffer: false,
           sharedAccountIds: null,
+          pastBalancesAccountIds: [],
         },
         invitation: null,
       })
@@ -196,6 +202,7 @@ describe("the shared budget (E34 C5)", () => {
       sharesIncomeComparison: false,
       currenciesDiffer: false,
       sharedAccountIds: [],
+      pastBalancesAccountIds: [],
     },
     invitation: null,
   };
@@ -277,6 +284,66 @@ describe("the shared budget (E34 C5)", () => {
   });
 });
 
+/** Sends one household intent with these form fields. */
+const send = (intent: HouseholdIntent, fields: Record<string, string>) => {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) {
+    form.set(name, value);
+  }
+  return householdAction(
+    new Request("https://app.flump.example/app/settings", { method: "POST" }),
+    "token",
+    intent,
+    form,
+  );
+};
+
+/** The server's 403, with its code when it gives one. */
+const refused = (code?: string) =>
+  Object.assign(new BackendError("forbidden", "/household/shared-accounts", 403), { code });
+
+describe("householdAction: past balances and an old sign-in", () => {
+  const ACCOUNT = "22222222-2222-4222-8222-222222222222";
+  beforeEach(() => {
+    backendFetch.mockReset();
+  });
+
+  it.each([
+    ["true", true],
+    ["false", false],
+    ["yes", false],
+  ])("includesPast %s is sent as %s", async (sent, includesPast) => {
+    backendFetch.mockResolvedValueOnce({ accountId: ACCOUNT, includesPast });
+    const answer = await send(HOUSEHOLD_INTENT.includePastBalances, {
+      accountId: ACCOUNT,
+      includesPast: sent,
+    });
+    expect(backendFetch.mock.calls[0]?.[0]).toBe("/household/shared-accounts/past-balances");
+    expect(backendFetch.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      body: { accountId: ACCOUNT, includesPast },
+    });
+    expect(answer).toMatchObject({ data: { accountId: ACCOUNT, includesPast } });
+  });
+
+  it("a 403 for an old sign-in offers signing in again; any other 403 does not", async () => {
+    backendFetch.mockRejectedValueOnce(refused("recent_login_required"));
+    expect(
+      await send(HOUSEHOLD_INTENT.shareAccount, { accountId: ACCOUNT, shared: "true" }),
+    ).toMatchObject({
+      data: {
+        success: false,
+        error: "For your security, sign in again, then try again.",
+        signInAgain: true,
+      },
+      init: { status: 403 },
+    });
+    backendFetch.mockRejectedValueOnce(refused());
+    const other = await send(HOUSEHOLD_INTENT.shareAccount, { accountId: ACCOUNT, shared: "true" });
+    expect(other).not.toHaveProperty("data.signInAgain");
+  });
+});
+
 /** A member's own answer, sharing these accounts of theirs. */
 const memberSharing = (sharedAccountIds: Array<string> | null): HouseholdResponse => ({
   household: {
@@ -286,6 +353,7 @@ const memberSharing = (sharedAccountIds: Array<string> | null): HouseholdRespons
     sharesIncomeComparison: false,
     currenciesDiffer: false,
     sharedAccountIds,
+    pastBalancesAccountIds: [],
   },
   invitation: null,
 });
@@ -323,6 +391,7 @@ describe("loadHouseholdHigherIncome", () => {
       sharesIncomeComparison: true,
       currenciesDiffer: false,
       sharedAccountIds: null,
+      pastBalancesAccountIds: [],
     },
     invitation: null,
   };
@@ -386,6 +455,7 @@ const stateWith = (sharedAccountIds: Array<string> | null): HouseholdResponse =>
     sharesIncomeComparison: true,
     currenciesDiffer: true,
     sharedAccountIds,
+    pastBalancesAccountIds: [],
   },
   invitation: null,
 });
