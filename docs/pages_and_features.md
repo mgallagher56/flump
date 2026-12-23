@@ -175,6 +175,7 @@ Component: `PricingPage`. Status: Usable.
 Until the `plus` rollout area is on for everyone (public open-areas list, read at build), shows one plan (**Free during the beta**) covering all five areas with your own typed figures, and names no price.
 Once it is, shows **Flump** (free, up to 3 invoices a month and 20 receipts a tax year) then **Flump Plus** (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) at £4.99 a month or £44.99 a year, with the key terms in brief and "upgrade in the web app, Settings, Your plan".
 The free plan also names Group expenses, always free to use, once the `splitCosts` area is on for everyone.
+Flump Plus also names the plan for two, £7.49 a month or £64.99 a year, and its refund after a move, once `plusForTwo` is on for everyone too.
 Prices and limits come from `packages/business-details`.
 The two plans sit side by side from 768px, one above the other on a phone.
 No billing toggle and no buy button.

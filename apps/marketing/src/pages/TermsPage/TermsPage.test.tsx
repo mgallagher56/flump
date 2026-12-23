@@ -38,6 +38,7 @@ describe("TermsPage", () => {
       "AI answers (preview)",
       "Group expenses (preview)",
       "Flump Plus",
+      "Flump Plus for two",
       "Client details you add for invoicing",
       "What we are responsible for",
       "Ending your account",
@@ -70,6 +71,25 @@ describe("TermsPage", () => {
     expect(group).toContain("add, change and delete its costs, and add and delete its payments");
     expect(group).toContain("With a Flump account they can also join as one of the names");
     expect(group).toContain("Anyone who has a group's link can see its names, costs and payments");
+  });
+
+  it("says who pays for Flump Plus for two, what the accounts share, and when it stops for the other person", () => {
+    renderPage();
+    const forTwo = sectionText("Flump Plus for two");
+    expect(forTwo).toContain(
+      "It costs £7.49 a month or £64.99 a year. It renews until you cancel.",
+    );
+    expect(forTwo).toContain("The two accounts share the payment and nothing else.");
+    expect(forTwo).toContain("They keep Flump Plus for 14 days after that");
+    expect(forTwo).toContain(
+      "You can change your mind within 14 days of moving and get a full refund of what you paid to move.",
+    );
+    expect(sectionText("Flump Plus")).toContain(
+      'The section "Flump Plus for two" says what happens if you move to that plan later.',
+    );
+    expect(sectionText("Ending your account")).toContain(
+      "It does not delete their account or anything in it.",
+    );
   });
 
   it("drops the no-payment promise from the test phase but keeps the invite and faults", () => {
@@ -121,10 +141,15 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates versions 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
+  it("dates versions 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
-    const [groups, latest, newest, previous] = within(changes).getAllByRole("listitem").slice(-6);
+    const [forTwo, groups, latest, newest, previous] = within(changes)
+      .getAllByRole("listitem")
+      .slice(-7);
+    expect(forTwo?.textContent).toBe(
+      "Version 0.7, 23 December 2026, applying from 12 January 2027: adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else.",
+    );
     expect(groups?.textContent).toBe(
       "Version 0.6, 23 December 2026, applying from 12 January 2027: adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money.",
     );
@@ -137,11 +162,12 @@ describe("TermsPage", () => {
     expect(previous?.textContent).toMatch(
       /^Version 0\.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus/,
     );
-    // 23 December 2026 + 14 days = 6 January 2027, the earliest for 0.6; it applies with 0.5.
+    // 23 December 2026 + 14 days = 6 January 2027, the earliest for 0.6 and 0.7; they apply with 0.5.
     // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 4)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 5)).toEqual([
+      { version: "0.7", updated: "23 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.6", updated: "23 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.5", updated: "22 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.4", updated: "21 December 2026", effectiveFrom: "2027-01-05" },

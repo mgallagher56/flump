@@ -43,6 +43,9 @@ sections:
   - id: plus
     component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
 
+  - id: plus-for-two
+    component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
+
   - id: client-details
     component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
 
