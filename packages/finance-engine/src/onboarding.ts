@@ -177,6 +177,19 @@ export function isOnboardingFieldShown(
 }
 
 /**
+ * The answers asked for only when their area was picked at the start of set-up, or once an answer is
+ * there (a draft, or figures brought from a calculator), each with that area.
+ */
+export const PICKED_FIELDS = {
+  pensionPot: "pension",
+  unsecuredDebt: "debt",
+} as const satisfies Partial<Record<keyof OnboardingValues, OnboardingPageKey>>;
+export type PickedField = keyof typeof PICKED_FIELDS;
+export const PICKED_FIELD_KEYS: ReadonlyArray<PickedField> = ["pensionPot", "unsecuredDebt"];
+export const isPickedField = (field: keyof OnboardingValues): field is PickedField =>
+  field in PICKED_FIELDS;
+
+/**
  * The steps onboarding shows, in order. An optional step is left out when none of its answers'
  * areas is open (rollout flags): it would only save rows that no page could show yet. An app that
  * asks some questions of only some people says which with `isShown`, so no step is left empty.
@@ -522,20 +535,6 @@ export function setupReason(
       return "picked";
   }
 }
-
-export const MODULE_LABELS: Partial<Record<OnboardingPageKey, string>> = {
-  accounts: "Accounts",
-  budget: "Budget",
-  savings: "Savings",
-  debt: "Cards and loans",
-  pension: "Pension",
-  mortgage: "Mortgage",
-  tax: "Tax",
-  invoicing: "Work log and invoicing",
-  landlord: "Landlord and buy to let",
-  splitCosts: "Group expenses",
-  business: "Business",
-};
 
 export type OnboardingStudentLoanPlan = "PLAN_1" | "PLAN_2" | "PLAN_4" | "PLAN_5" | "POSTGRAD";
 

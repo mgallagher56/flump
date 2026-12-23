@@ -4,9 +4,13 @@ import {
   hadHomeBeforeSetup,
   openAlwaysNames,
   openSetupPicks,
+  pickedAtSetup,
   picksWithLater,
   SETUP_PICK_KEYS,
+  setupPagesToSave,
   setupPicksUpdate,
+  setupSectionsToSave,
+  setupSwitchesUpdate,
   setupTourAreas,
   startingPicks,
   straightInArea,
@@ -177,5 +181,57 @@ describe("canUseBeforeSetup", () => {
       false,
     );
     expect(canUseBeforeSetup(null, ["splitCosts"])).toBe(false);
+  });
+});
+
+describe("what set-up saves", () => {
+  const saved = {
+    introsSeen: ["tour"],
+    enabledPages: ["accounts", "budget", "debt"],
+    dashboardWidgets: ["budget"],
+    country: "GB",
+  };
+
+  it("counts the stored switches as picks only once the tour is seen", () => {
+    expect(pickedAtSetup(saved)).toEqual(["debt"]);
+    expect(pickedAtSetup({ ...saved, introsSeen: [] })).toEqual([]);
+    expect(pickedAtSetup(null)).toEqual([]);
+  });
+
+  it("saves the answers' pages and the picks, each once, less those switched off", () => {
+    expect(setupPagesToSave(["budget", "debt", "mortgage"], ["debt", "splitCosts"])).toEqual([
+      "budget",
+      "debt",
+      "mortgage",
+      "splitCosts",
+    ]);
+    expect(
+      setupPagesToSave(["budget", "mortgage"], ["debt"], { debt: false, mortgage: false }),
+    ).toEqual(["budget"]);
+  });
+
+  it("gives each page its Home section, less one the person had hidden", () => {
+    const pages = ["accounts", "budget", "debt", "savings", "invoicing"] as const;
+    expect(setupSectionsToSave(pages, saved, true)).toEqual(["budget", "savings"]);
+    expect(setupSectionsToSave(pages, null, false)).toEqual(["budget", "debt", "savings"]);
+  });
+
+  it("gives a page switched on without its section one, for someone who has not seen Home", () => {
+    expect(setupSectionsToSave(["budget", "debt"], saved, false)).toEqual(["budget", "debt"]);
+  });
+
+  it("saves only the switches that changed on the way out", () => {
+    expect(setupSwitchesUpdate(saved, {}, ["debt"])).toEqual({});
+    // On because of an answer, not a pick: Finish saves it.
+    expect(setupSwitchesUpdate(saved, { mortgage: true }, ["debt"])).toEqual({});
+    expect(setupSwitchesUpdate(saved, { debt: true }, ["debt"])).toEqual({});
+    expect(setupSwitchesUpdate(saved, { debt: false }, ["debt"])).toMatchObject({
+      enabledPages: ["accounts", "budget"],
+    });
+    // Saved off by a Finish that got part of the way, then switched on again.
+    const partly = { ...saved, enabledPages: ["accounts", "budget"] };
+    expect(setupSwitchesUpdate(partly, { debt: true }, ["debt"])).toMatchObject({
+      enabledPages: ["accounts", "budget", "debt"],
+    });
   });
 });

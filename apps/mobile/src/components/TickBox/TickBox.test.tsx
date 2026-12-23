@@ -51,6 +51,21 @@ describe("TickBox", () => {
     expect(screen.queryByTestId("tick-tick", { includeHiddenElements: true })).toBeNull();
   });
 
+  it("with a stamp is a card whose edge takes the primary colour once ticked", async () => {
+    const view = await draw(tickBoxStates.stamped);
+    expect(viewStyle(screen.getByRole("checkbox").props.style)).toMatchObject({
+      borderColor: light.colors["border.subtle"],
+    });
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <TickBox {...tickBoxStates.stampedTicked} testID="tick" />
+      </ThemeProvider>,
+    );
+    expect(viewStyle(screen.getByRole("checkbox").props.style)).toMatchObject({
+      borderColor: light.colors["primary.solid"],
+    });
+  });
+
   it("calls onChange with the opposite of what it shows", async () => {
     const user = userEvent.setup();
     const onChange = jest.fn();

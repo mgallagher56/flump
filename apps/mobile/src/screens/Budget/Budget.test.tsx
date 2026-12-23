@@ -2272,7 +2272,7 @@ describe("Budget setup wizard (S15)", () => {
     expect(screen.queryByTestId("budget-wizard")).toBeNull();
   });
 
-  it("from setup's Finish and add common budget items: the wizard opens once, and reopens on a new request", async () => {
+  it("from Home's strip: the wizard opens once, and reopens on a new request", async () => {
     const onWizardOpened = jest.fn();
     const api = fakeApi(wizardRoutes(renterHousehold([])));
     const { ui } = withApi(

@@ -1,4 +1,6 @@
-import { SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY, tourAreaCopy } from "@flump/copy/intro";
+import { SETUP_PICK_KEYS } from "@flump/api-contract";
+import { TOUR_AREA_COPY, TOUR_COPY, tourAreaCopy } from "@flump/copy/intro";
+import { SETUP_PICK_LABELS, SETUP_QUESTION } from "@flump/copy/onboarding";
 import { radii } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
@@ -27,26 +29,28 @@ const counter = () => stringProp(screen.getByTestId("intro-tour-counter"), "acce
 afterEach(() => jest.restoreAllMocks());
 
 describe("tourScreens", () => {
-  it("is the welcome, each open area in order, then the switches while any is open", () => {
-    expect(tourScreens(["pay", "debt"], ["tax"]).map((s) => s.kind)).toEqual([
+  it("is the welcome, the question while it has answers, then the areas", () => {
+    expect(tourScreens(["debt"], ["budget", "debt"]).map((s) => s.kind)).toEqual([
       "welcome",
+      "question",
       "area",
       "area",
-      "switches",
     ]);
-    expect(tourScreens(["pay"], []).map((s) => s.kind)).toEqual(["welcome", "area"]);
+    expect(tourScreens([], ["budget"]).map((s) => s.kind)).toEqual(["welcome", "area"]);
   });
 });
+
+const button = (name: string) => screen.getByRole("button", { name });
+const pick = (key: keyof typeof SETUP_PICK_LABELS) =>
+  screen.getByRole("checkbox", { name: SETUP_PICK_LABELS[key] });
 
 describe("IntroTour", () => {
   it("opens on the welcome, counting every screen, with Skip and no Back", async () => {
     await draw(introTourStates.welcome);
     expect(heading()).toBe(TOUR_COPY.welcome.heading);
-    expect(counter()).toBe("Step 1 of 7");
-    expect(screen.getByText(TOUR_COPY.areaCount(5))).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: TOUR_COPY.skip })).toBeOnTheScreen();
+    expect(counter()).toBe("Step 1 of 3");
+    expect(button(SETUP_QUESTION.skip)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: TOUR_COPY.back })).toBeNull();
-    expect(screen.getByRole("button", { name: TOUR_COPY.welcome.start })).toBeOnTheScreen();
   });
 
   it.each([
@@ -63,78 +67,86 @@ describe("IntroTour", () => {
     }
   });
 
-  it("walks each area with its picture and points, Back returning, and moves focus to each heading", async () => {
+  it("asks what to help with, nothing ticked, and says which pages everyone has", async () => {
+    const user = await draw(introTourStates.welcome);
+    await user.press(button(TOUR_COPY.welcome.begin));
+    expect(heading()).toBe(SETUP_QUESTION.heading);
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes).toHaveLength(SETUP_PICK_KEYS.length);
+    for (const box of boxes) {
+      expect(box.props.accessibilityState.checked).toBe(false);
+    }
+    expect(
+      screen.getByText("You always have the Income, Budget, Savings and Accounts pages too."),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows Budget, then the areas picked, and saves the picks at the end", async () => {
     const focus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation();
     const events = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation();
-    const user = await draw(introTourStates.welcome);
-    await user.press(screen.getByRole("button", { name: TOUR_COPY.welcome.start }));
-    expect(heading()).toBe(TOUR_AREA_COPY.pay.heading);
-    expect(counter()).toBe("Step 2 of 7");
-    expect(screen.getByText(TOUR_AREA_COPY.pay.tip)).toBeOnTheScreen();
-    expect(screen.getByText(TOUR_AREA_COPY.pay.points[1])).toBeOnTheScreen();
-    expect(focus.mock.calls.length + events.mock.calls.length).toBe(1);
-    await user.press(screen.getByRole("button", { name: TOUR_COPY.next }));
+    const onFinish = jest.fn();
+    const user = await draw({ ...introTourStates.question, onFinish });
+    await user.press(pick("pension"));
+    await user.press(pick("debt"));
+    await user.press(pick("mortgage"));
+    await user.press(pick("mortgage"));
+    expect(counter()).toBe("Step 2 of 5");
+    focus.mockClear();
+    events.mockClear();
+    await user.press(button(TOUR_COPY.next));
     expect(heading()).toBe(TOUR_AREA_COPY.budget.heading);
-    await user.press(screen.getByRole("button", { name: TOUR_COPY.back }));
-    expect(heading()).toBe(TOUR_AREA_COPY.pay.heading);
-  });
-
-  it("skips closed areas and counts only the screens shown", async () => {
-    const user = await draw(introTourStates.someClosed);
-    expect(counter()).toBe("Step 1 of 5");
-    expect(screen.getByText(TOUR_COPY.areaCount(3))).toBeOnTheScreen();
-    await user.press(screen.getByRole("button", { name: TOUR_COPY.welcome.start }));
-    await user.press(screen.getByRole("button", { name: TOUR_COPY.next }));
+    expect(screen.getByText(TOUR_AREA_COPY.budget.tip)).toBeOnTheScreen();
+    expect(focus.mock.calls.length + events.mock.calls.length).toBe(1);
+    await user.press(button(TOUR_COPY.next));
+    expect(heading()).toBe(TOUR_AREA_COPY.debt.heading);
+    await user.press(button(TOUR_COPY.back));
+    expect(heading()).toBe(TOUR_AREA_COPY.budget.heading);
+    await user.press(button(TOUR_COPY.next));
+    await user.press(button(TOUR_COPY.next));
     expect(heading()).toBe(TOUR_AREA_COPY.savings.heading);
+    expect(screen.queryByRole("button", { name: SETUP_QUESTION.skip })).toBeNull();
+    await user.press(button(TOUR_COPY.start));
+    expect(onFinish).toHaveBeenCalledWith(["pension", "debt"], []);
   });
 
-  it("Skip the intro calls Skip on every screen but the last", async () => {
-    const onSkip = jest.fn();
-    const user = await draw({ ...introTourStates.pay, onSkip });
-    await user.press(screen.getByRole("button", { name: TOUR_COPY.skip }));
-    expect(onSkip).toHaveBeenCalledTimes(1);
-    await draw({ ...introTourStates.switches, onSkip });
-    expect(screen.queryByRole("button", { name: TOUR_COPY.skip })).toBeNull();
+  it("Skip saves whatever is picked by then", async () => {
+    const onFinish = jest.fn();
+    const user = await draw({ ...introTourStates.picked, onFinish });
+    await user.press(button(SETUP_QUESTION.skip));
+    expect(onFinish).toHaveBeenCalledWith(["debt", "pension"], ["debt", "pension"]);
   });
 
-  it("starts with every switch off and saves each offered switch as chosen", async () => {
-    const onStart = jest.fn();
-    const user = await draw({ ...introTourStates.switches, onStart });
-    expect(heading()).toBe(TOUR_COPY.switches.heading);
-    for (const node of screen.getAllByRole("switch")) {
-      expect(node.props.accessibilityState.checked).toBe(false);
-    }
-    await user.press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.landlord.label }));
-    await user.press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.tax.label }));
-    await user.press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.tax.label }));
-    await user.press(screen.getByRole("button", { name: TOUR_COPY.switches.start }));
-    expect(onStart).toHaveBeenCalledWith({
-      tax: false,
-      mortgage: false,
-      landlord: true,
-      invoicing: false,
-    });
+  it("offers the way straight in only while Group expenses is the one pick", async () => {
+    const onGoStraightTo = jest.fn();
+    const user = await draw({ ...introTourStates.question, onGoStraightTo });
+    expect(screen.queryByTestId("setup-straight-in")).toBeNull();
+    await user.press(pick("splitCosts"));
+    await user.press(button("Go straight to Group expenses"));
+    expect(onGoStraightTo).toHaveBeenCalledWith("splitCosts", ["splitCosts"], []);
+    expect(button(SETUP_QUESTION.figuresFirst)).toBeOnTheScreen();
+    await user.press(pick("debt"));
+    expect(screen.queryByTestId("setup-straight-in")).toBeNull();
+    expect(button(TOUR_COPY.next)).toBeOnTheScreen();
   });
 
-  it("with every switch area closed, Start setting up ends the last area screen", async () => {
-    const onStart = jest.fn();
-    const user = await draw({ ...introTourStates.noSwitches, onStart });
-    expect(counter()).toBe("Step 3 of 3");
-    expect(screen.queryByRole("switch")).toBeNull();
-    await user.press(screen.getByRole("button", { name: TOUR_COPY.switches.start }));
-    expect(onStart).toHaveBeenCalledWith({});
+  it("with nothing to pick, goes from the welcome to Budget", async () => {
+    const onFinish = jest.fn();
+    const user = await draw({ ...introTourStates.noQuestion, initialScreen: 0, onFinish });
+    expect(counter()).toBe("Step 1 of 2");
+    await user.press(button(TOUR_COPY.welcome.begin));
+    expect(heading()).toBe(TOUR_AREA_COPY.budget.heading);
+    await user.press(button(TOUR_COPY.start));
+    expect(onFinish).toHaveBeenCalledWith([], []);
   });
 
-  it("while saving, waits on Start and holds Back and the switches; a failure says so", async () => {
-    const onStart = jest.fn();
-    const user = await draw({ ...introTourStates.saving, onStart });
-    const start = screen.getByRole("button", { name: TOUR_COPY.switches.start });
+  it("while saving, waits on Start and holds Back; a failure says so", async () => {
+    const onFinish = jest.fn();
+    const user = await draw({ ...introTourStates.saving, onFinish });
+    const start = button(TOUR_COPY.start);
     expect(start.props.accessibilityState).toMatchObject({ busy: true });
     await user.press(start);
-    expect(onStart).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: TOUR_COPY.back }).props.accessibilityState,
-    ).toMatchObject({ disabled: true });
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(button(TOUR_COPY.back).props.accessibilityState).toMatchObject({ disabled: true });
     await draw(introTourStates.failed);
     expect(screen.getByTestId("intro-tour-error")).toHaveTextContent(
       "We could not save that change. Nothing has changed. Try again.",
@@ -151,16 +163,18 @@ describe("IntroTour outside the UK", () => {
     await render(
       <ThemeProvider scheme="light">
         <CountryContext.Provider value="IE">
-          <IntroTour {...introTourStates.welcome} />
+          <IntroTour {...introTourStates.budget} />
         </CountryContext.Provider>
       </ThemeProvider>,
     );
     const u = userEvent.setup();
-    await u.press(screen.getByRole("button", { name: TOUR_COPY.welcome.start }));
-    for (const area of introTourStates.welcome.areas) {
+    for (const area of ["budget", "debt", "savings"] as const) {
       expect(heading()).toBe(tourAreaCopy(area, false).heading);
       expect(screen.queryByText(/National Insurance|\bISA|\bUK\b/)).toBeNull();
-      await u.press(screen.getByRole("button", { name: TOUR_COPY.next }));
+      const next = screen.queryByRole("button", { name: TOUR_COPY.next });
+      if (next) {
+        await u.press(next);
+      }
     }
   });
 });

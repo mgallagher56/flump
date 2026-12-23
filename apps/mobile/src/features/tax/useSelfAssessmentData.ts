@@ -9,7 +9,7 @@
  *
  * Offline it reads nothing: tax records are not sealed (decision 5), so the screen shows `Offline`.
  */
-import { isPageEnabled, isSetUpDue } from "@flump/api-contract";
+import { isPageEnabled } from "@flump/api-contract";
 import {
   getUkCalendarDate,
   getUkTaxYearContext,
@@ -35,6 +35,7 @@ import type { AppProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
 import type { AppTaxRecord } from "../../data/taxRecords";
+import { useNeedsSetup } from "../intro/useNeedsSetup";
 import { useMtdNoticePositionFromRows } from "./useMtdNoticePosition";
 
 export type SelfAssessmentAccounts = NonNullable<ReturnType<typeof useAccountsWithClosed>["data"]>;
@@ -77,6 +78,7 @@ function useBase(online: boolean, now: () => Date): { state: BaseState; today: s
   const queryClient = useQueryClient();
   const profile = useProfile({ enabled: online });
   const p = profile.data;
+  const needsSetup = useNeedsSetup(p);
   const optedIn = p ? isPageEnabled(p.enabledPages ?? null, "tax") : false;
   const records = useTaxRecordsQuery({ enabled: online && optedIn });
   const accounts = useAccountsWithClosed({ enabled: online && optedIn });
@@ -96,7 +98,7 @@ function useBase(online: boolean, now: () => Date): { state: BaseState; today: s
       retry: () => void profile.refetch(),
     });
   }
-  if (p === null || (p && isSetUpDue(p))) {
+  if (needsSetup || p === null) {
     return withToday({ status: "notSetUp" });
   }
   if (p === undefined) {

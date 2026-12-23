@@ -64,6 +64,7 @@ import { queryKeys } from "../data/queryKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { ownerHousehold } from "../features/mortgage/mortgageTestData";
 import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
+import { savedFrom } from "../testing/bodies";
 import { fingerOn } from "../testing/drag";
 import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
 import { stringProp } from "../testing/hostTree";
@@ -332,6 +333,38 @@ beforeEach(() => {
     .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
 });
 afterEach(() => jest.restoreAllMocks());
+
+/** A profile whose set-up has not begun. */
+const BEFORE_SETUP = {
+  userId: "u1",
+  onboardingCompleted: false,
+  introsSeen: [],
+  updatedAt: "2026-11-01T10:00:00.000Z",
+};
+/** Opens set-up from Home and presses the way straight in, its save answered by `patch`. */
+async function goStraightIn(patch: FakeRoute) {
+  const h = household();
+  const { router } = await openApp(
+    "/",
+    { status: "signedIn" },
+    { ...h, profile: { ...h.profile, ...BEFORE_SETUP } },
+    undefined,
+    {
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      "GET /split-groups": () => ({ groups: [] }),
+      // Nothing added yet, so Home keeps the way back to set-up.
+      "GET /accounts": () => [],
+      "GET /budget-entries": () => [],
+      "PATCH /user-profile": patch,
+    },
+  );
+  const user = userEvent.setup();
+  await user.press(await screen.findByRole("button", { name: "Finish setting up" }));
+  await user.press(await screen.findByRole("button", { name: "Get started" }));
+  await user.press(screen.getByRole("checkbox", { name: "Splitting costs with others" }));
+  await user.press(screen.getByRole("button", { name: "Go straight to Group expenses" }));
+  return router;
+}
 
 describe("the signed-in routes", () => {
   beforeEach(() => {
@@ -617,6 +650,49 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("onboarding")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/onboarding");
     expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  describe("straight to Group expenses, with no figures typed", () => {
+    it("opens it in set-up's place, over the tabs", async () => {
+      const router = await goStraightIn((body) =>
+        savedFrom(BEFORE_SETUP, body, { updatedAt: "2026-11-01T10:00:01.000Z" }),
+      );
+      await waitFor(() => expect(router.getPathname()).toBe("/split-costs"));
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/");
+      expect(await screen.findByTestId("finish-setup-row")).toBeOnTheScreen();
+    });
+
+    it("opens nothing when the person went back before it was saved", async () => {
+      let answer: (() => void) | undefined;
+      const router = await goStraightIn(
+        (body) =>
+          new Promise((resolve) => {
+            answer = () => resolve(savedFrom(BEFORE_SETUP, body));
+          }),
+      );
+      await act(async () => appRouter.back());
+      await act(async () => answer?.());
+      expect(router.getPathname()).toBe("/");
+      expect(screen.queryByTestId("onboarding")).toBeNull();
+    });
+
+    it("shows set-up on the way back from a page opened over it while it saved", async () => {
+      let answer: (() => void) | undefined;
+      const router = await goStraightIn(
+        (body) =>
+          new Promise((resolve) => {
+            answer = () => resolve(savedFrom(BEFORE_SETUP, body));
+          }),
+      );
+      await act(async () => appRouter.push("/settings"));
+      await act(async () => answer?.());
+      expect(router.getPathname()).toBe("/settings");
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/onboarding");
+      expect(await screen.findByTestId("onboarding")).toBeOnTheScreen();
+      expect(screen.queryByTestId("intro-tour")).toBeNull();
+    });
   });
 
   it("setup already finished: /onboarding goes to Home (S15)", async () => {

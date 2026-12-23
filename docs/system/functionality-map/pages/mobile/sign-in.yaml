@@ -13,6 +13,7 @@ purpose: |-
   For people who work for themselves, a Log work row comes last and opens Work log and invoicing at its add sheet.
   With Hide amounts on, every amount on Home is the mask.
   A person not set up sees the way into setup.
+  Someone who went straight to Group expenses sees Home all the same, with a "Finish setting up" row in place of the check-in row and the setup checklist.
   The gate also shows, in place of the shell, the app lock cover, the terms screen (403 terms_not_accepted: the person reads the terms and the privacy notice in a sheet inside the app and agrees there, or carries on after a changed privacy notice; under it, rows to download their data, delete their account or sign out), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
 route_file: apps/mobile/app/(app)/(tabs)/index.tsx
 
@@ -79,6 +80,10 @@ sections:
   - id: waiting-ai-app
     component: apps/mobile/src/components/WaitingAppCard/WaitingAppCard.tsx
   - id: waiting-imports
+    component: apps/mobile/src/screens/Home/Home.tsx
+
+  # In place of the check-in row and the checklist for someone using Group expenses before set-up.
+  - id: finish-setup-row
     component: apps/mobile/src/screens/Home/Home.tsx
 
   - id: check-in-row

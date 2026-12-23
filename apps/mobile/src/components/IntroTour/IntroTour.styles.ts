@@ -47,6 +47,7 @@ export const createStyles = (theme: Theme) =>
     // Large text: a full round grows with the words' lines until its ends cut across them, so the
     // corners stop at a fixed size (as the tab bar's pill).
     chipLarge: { borderRadius: theme.radii.xl },
+    picks: { gap: theme.spacing["2"] },
     // Back at the start, the way on at the end; stacked when the words need the width.
     actions: {
       flexDirection: "row",
@@ -56,5 +57,7 @@ export const createStyles = (theme: Theme) =>
       marginTop: "auto",
       paddingTop: theme.spacing["2"],
     },
+    // The way straight in, over the way to the figures: both say more than a word.
+    actionsStacked: { flexDirection: "column", flexWrap: "nowrap", justifyContent: "flex-end" },
     next: { flexGrow: 1 },
   });

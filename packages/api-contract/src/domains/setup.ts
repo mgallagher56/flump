@@ -1,4 +1,5 @@
 import {
+  chosenSwitches,
   isPageEnabled,
   openSettingsSwitches,
   sectionSwitchAllowedInCountry,
@@ -9,6 +10,7 @@ import { FEATURE_NAME } from "./features.js";
 import type { FeatureKey } from "./features.js";
 import { SETTINGS_SWITCH_KEYS, TOUR_AREA_FEATURE } from "./intro.js";
 import type { SettingsSwitchKey, TourAreaKey } from "./intro.js";
+import { DASHBOARD_SECTION_KEYS } from "./profile.js";
 
 /**
  * Set-up's one question, "What would you like Flump to help with?" (Marc, 22 Dec 2026, plan "Set-up
@@ -87,6 +89,9 @@ export function straightInArea(picks: ReadonlyArray<SetupPickKey>): SettingsSwit
     ? SETUP_PICKS[only].switches[0]
     : null;
 }
+
+/** Accounts has no section of its own on Home: the net worth card already lists them. */
+type DashboardSectionKey = Exclude<(typeof DASHBOARD_SECTION_KEYS)[number], "accounts">;
 
 interface SetupProfile {
   readonly enabledPages?: ReadonlyArray<string> | null;
@@ -188,4 +193,78 @@ export function canUseBeforeSetup(
   features: OpenAreas,
 ): boolean {
   return openSetupPicks(features, profile?.country).some((key) => isOnWithNoFigures(profile, key));
+}
+
+/**
+ * The switches the person picked at the start of set-up. None until the tour is seen: before that
+ * the stored list is the defaults a new profile is made with, or one from before the tour existed.
+ */
+export function pickedAtSetup(
+  profile:
+    | (SetupProfile & { readonly introsSeen?: ReadonlyArray<string> | null })
+    | null
+    | undefined,
+): Array<SettingsSwitchKey> {
+  return profile?.introsSeen?.includes("tour") ? chosenSwitches(profile) : [];
+}
+
+/**
+ * The pages and switches Finish saves: those the answers point to, with the picks kept on, so Finish
+ * never turns off a switch the person chose. `switches` is what the last step switched off, which
+ * wins over both.
+ */
+export function setupPagesToSave(
+  fromAnswers: ReadonlyArray<EnabledKey>,
+  picked: ReadonlyArray<SettingsSwitchKey>,
+  switches: SettingsSwitchChoices = {},
+): Array<EnabledKey> {
+  const switchedOff = new Set<EnabledKey>(
+    SETTINGS_SWITCH_KEYS.filter((key) => switches[key] === false),
+  );
+  return [...new Set<EnabledKey>([...fromAnswers, ...picked])].filter(
+    (key) => !switchedOff.has(key),
+  );
+}
+
+const isDashboardSection = (key: EnabledKey): key is DashboardSectionKey =>
+  key !== "accounts" && (DASHBOARD_SECTION_KEYS as ReadonlyArray<string>).includes(key);
+
+/**
+ * The Home sections Finish saves: those of the pages it switches on, less any the person had hidden.
+ * Someone using an area that needs no figures has Home before set-up is finished, so a page that is
+ * on with no section there was hidden by them. `sawHome` says so (`hadHomeBeforeSetup`), as set-up
+ * opened: Finish can switch that area off and be tried again. The switches that are not pages have
+ * no section.
+ */
+export function setupSectionsToSave(
+  pages: ReadonlyArray<EnabledKey>,
+  profile: SetupProfile | null | undefined,
+  sawHome: boolean,
+): Array<DashboardSectionKey> {
+  const sections = profile?.dashboardWidgets;
+  const isHidden = (key: string) =>
+    Boolean(sections && sawHome && profile.enabledPages?.includes(key) && !sections.includes(key));
+  return pages.filter(isDashboardSection).filter((key) => !isHidden(key));
+}
+
+/**
+ * What "Save and exit" saves of the last step's switches, so the menu shows what was asked for:
+ * those switched off, and a pick switched on again after a Finish that saved it off part of the way.
+ * Nothing when nothing changes.
+ */
+export function setupSwitchesUpdate(
+  profile: SetupProfile | null | undefined,
+  switches: SettingsSwitchChoices,
+  picked: ReadonlyArray<SettingsSwitchKey>,
+): Partial<ReturnType<typeof sectionSwitchUpdate>> {
+  const changed = SETTINGS_SWITCH_KEYS.filter(
+    (key) =>
+      switches[key] === false ||
+      (switches[key] === true &&
+        picked.includes(key) &&
+        !isPageEnabled(profile?.enabledPages, key)),
+  );
+  return profile && changed.length > 0
+    ? sectionSwitchUpdate(profile, Object.fromEntries(changed.map((key) => [key, switches[key]])))
+    : {};
 }

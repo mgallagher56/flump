@@ -1,5 +1,6 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
-import { SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY } from "@flump/copy/intro";
+import { TOUR_AREA_COPY, TOUR_COPY } from "@flump/copy/intro";
+import { SETUP_PICK_LABELS, SETUP_QUESTION, SETUP_REASONS } from "@flump/copy/onboarding";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Platform } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
@@ -49,6 +50,7 @@ const props = (over: Partial<OnboardingProps> = {}): OnboardingProps => ({
   onSignOut: jest.fn(),
   marketingOrigin: "https://m.test.invalid",
   onFinished: jest.fn(),
+  onGoStraightTo: jest.fn(() => true),
   onSavedAndExit: jest.fn(),
   onAlreadyFinished: jest.fn(),
   ...over,
@@ -63,7 +65,10 @@ async function open(api: ReturnType<typeof fakeApi>, p: OnboardingProps = props(
   return { view, queryClient, p };
 }
 
-const press = async (name: string | RegExp, role: "button" | "radio" = "button") => {
+const press = async (
+  name: string | RegExp,
+  role: "button" | "radio" | "checkbox" | "switch" = "button",
+) => {
   await fireEvent.press(screen.getByRole(role, { name }));
   await settle();
 };
@@ -120,7 +125,7 @@ describe("Onboarding", () => {
     await type("Other monthly spending (bills, food, travel, subscriptions)", "400");
     await press("Next");
     await press("Skip this step");
-    expect(screen.getByRole("header", { name: "Review what will be saved" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Your Flump" })).toBeOnTheScreen();
     expect(screen.getByLabelText("Monthly rent: £1,100 a month")).toBeOnTheScreen();
     // The review figures are set in tabular figures, so they line up (AGENTS.md section 2).
     expect(textStyle(screen.getByText("£1,100 a month").props.style).fontVariant).toEqual([
@@ -148,7 +153,7 @@ describe("Onboarding", () => {
     ]);
     expect(sent.at(-1)).toMatchObject({ body: { onboardingCompleted: true } });
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("Details saved");
-    expect(p.onFinished).toHaveBeenCalledWith("home");
+    expect(p.onFinished).toHaveBeenCalledTimes(1);
     expect(p.onAlreadyFinished).not.toHaveBeenCalled();
     expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
       onboardingCompleted: true,
@@ -163,14 +168,110 @@ describe("Onboarding", () => {
     ]);
   });
 
-  it("Finish and add common budget items saves the same and opens the budget wizard", async () => {
-    const api = backend(states.resumed);
-    const { p } = await open(api);
+  it("lists each area picked or answered with why, and keeps one switched off", async () => {
+    const api = backend({ ...states.fresh, enabledPages: ["accounts", "budget", "debt"] });
+    await open(api);
+    await press("£45,000", "radio");
+    await press("England", "radio");
+    await press("Next");
+    await press("Paying a mortgage", "radio");
+    await press("Next");
+    await press("Next");
+    const list = within(screen.getByTestId("review-switch"));
+    expect(list.getByText(SETUP_REASONS.picked)).toBeOnTheScreen();
+    expect(list.getByText(SETUP_REASONS.mortgage)).toBeOnTheScreen();
+    expect(list.getAllByRole("switch")).toHaveLength(2);
+    await press("Home and mortgage", "switch");
+    // Off, and still there to switch on again.
+    expect(list.getAllByRole("switch")).toHaveLength(2);
+    await press("Finish and open Home");
+    const [first] = profileSaves(api);
+    expect(bodyList(first?.body, "enabledPages")).toContain("debt");
+    expect(bodyList(first?.body, "enabledPages")).not.toContain("mortgage");
+    expect(bodyList(first?.body, "dashboardWidgets")).not.toContain("mortgage");
+  });
+
+  it("a pick switched off, saved part of the way, then switched on again is saved on", async () => {
+    let failing = true;
+    const api = backend(
+      { ...states.resumed, enabledPages: ["accounts", "budget", "debt"] },
+      {
+        "POST /budget-entries": (body) =>
+          failing ? fail("server", 500) : savedFrom({ id: ID(2) }, body),
+      },
+    );
+    await open(api);
     await press("Next");
     await press("Next");
     await press("Next");
-    await press("Finish and add common budget items");
-    expect(p.onFinished).toHaveBeenCalledWith("budget");
+    await press("Cards and loans", "switch");
+    await press("Finish and open Home");
+    expect(bodyList(profileSaves(api)[0]?.body, "enabledPages")).not.toContain("debt");
+    expect(screen.getByText(SETUP_REASONS.picked)).toBeOnTheScreen();
+    failing = false;
+    await press("Cards and loans", "switch");
+    await press("Finish and open Home");
+    expect(bodyList(profileSaves(api)[1]?.body, "enabledPages")).toContain("debt");
+  });
+
+  it("after a Finish that saved the profile alone, an area on for an answer is still not a pick", async () => {
+    const api = backend(
+      { ...states.resumed, housingStatus: "mortgage" },
+      { "POST /budget-entries": () => fail("server", 500) },
+    );
+    await open(api);
+    await press("Next");
+    await press("Next");
+    await press("Next");
+    await press("Finish and open Home");
+    expect(bodyList(profileSaves(api)[0]?.body, "enabledPages")).toContain("mortgage");
+    expect(screen.getByText(SETUP_REASONS.mortgage)).toBeOnTheScreen();
+    expect(screen.queryByText(SETUP_REASONS.picked)).toBeNull();
+  });
+
+  it("an area turned on elsewhere while set-up is open is listed and saved on", async () => {
+    const profile = { ...states.resumed, enabledPages: ["accounts", "budget"] };
+    const api = backend(profile);
+    const { queryClient } = await open(api);
+    await act(async () => {
+      queryClient.setQueryData(queryKeys.userProfile(), {
+        ...profile,
+        enabledPages: ["accounts", "budget", "debt"],
+      });
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    await press("Next");
+    await press("Next");
+    await press("Next");
+    expect(screen.getByRole("switch", { name: "Cards and loans" })).toBeOnTheScreen();
+    await press("Finish and open Home");
+    expect(bodyList(profileSaves(api)[0]?.body, "enabledPages")).toContain("debt");
+  });
+
+  it("Save and exit keeps an area switched off on the last step", async () => {
+    const api = backend({ ...states.fresh, enabledPages: ["accounts", "budget", "debt"] });
+    await open(api);
+    await press("Next");
+    await press("Next");
+    await press("Next");
+    await press("Cards and loans", "switch");
+    await press("Save and exit");
+    expect(bodyList(profileSaves(api)[0]?.body, "enabledPages")).toEqual(["accounts", "budget"]);
+  });
+
+  it("asks for a pension pot and what is owed only if that area was picked", async () => {
+    await open(backend());
+    await press("Next");
+    await press("Next");
+    expect(screen.getByTestId("onboarding-percent")).toBeOnTheScreen();
+    expect(screen.queryByTestId("onboarding-pot")).toBeNull();
+    expect(screen.queryByTestId("onboarding-debt")).toBeNull();
+    await screen.unmount();
+    await open(backend({ ...states.fresh, enabledPages: ["accounts", "budget", "debt"] }));
+    await press("Next");
+    await press("Next");
+    expect(screen.getByTestId("onboarding-debt")).toBeOnTheScreen();
+    expect(screen.queryByTestId("onboarding-pot")).toBeNull();
   });
 
   it("early access (Pay and Budget): no savings step, the home waits for Mortgage, no accounts made", async () => {
@@ -185,16 +286,15 @@ describe("Onboarding", () => {
     expect(screen.queryByTestId("onboarding-home-value")).toBeNull();
     expect(screen.queryByTestId("onboarding-mortgage-balance")).toBeNull();
     await press("Next");
-    expect(screen.getByRole("header", { name: "Review what will be saved" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Your Flump" })).toBeOnTheScreen();
     expect(screen.queryByTestId("onboarding-review-savings")).toBeNull();
-    expect(screen.getByRole("button", { name: /common budget items/ })).toBeOnTheScreen();
     await press("Finish and open Home");
-    expect(p.onFinished).toHaveBeenCalledWith("home");
+    expect(p.onFinished).toHaveBeenCalledTimes(1);
     expect(writes(api).filter((c) => c.path === "/accounts")).toEqual([]);
     expect(writes(api).filter((c) => c.path === "/budget-entries").length).toBeGreaterThan(0);
   });
 
-  it("with Budget not open: no housing step, no budget wizard, and no budget entries saved", async () => {
+  it("with Budget not open: no housing step and no budget entries saved", async () => {
     const api = backend(states.fresh, { "GET /features": () => ({ features: ["pay"] }) });
     const { p } = await open(api);
     expect(screen.getByLabelText("Setup progress. Step 1 of 2: Income")).toBeOnTheScreen();
@@ -202,9 +302,8 @@ describe("Onboarding", () => {
     await press("England", "radio");
     await press("Next");
     expect(screen.queryByTestId("onboarding-review-housing")).toBeNull();
-    expect(screen.queryByRole("button", { name: /common budget items/ })).toBeNull();
     await press("Finish and open Home");
-    expect(p.onFinished).toHaveBeenCalledWith("home");
+    expect(p.onFinished).toHaveBeenCalledTimes(1);
     expect(writes(api).filter((c) => c.path === "/budget-entries")).toEqual([]);
   });
 
@@ -248,7 +347,7 @@ describe("Onboarding", () => {
     expect(
       api.calls.filter((c) => c.method === "POST").map((c) => bodyField(c.body, "name")),
     ).toEqual(["Rent Payment"]);
-    expect(p.onFinished).toHaveBeenCalledWith("home");
+    expect(p.onFinished).toHaveBeenCalledTimes(1);
   });
 
   it("while Finish saves, Save and exit waits", async () => {
@@ -398,7 +497,7 @@ describe("Onboarding", () => {
     it("Skip saves the tour as seen with every switch off in one save, then shows set-up", async () => {
       const api = backend(states.beforeTour);
       await open(api);
-      await press(TOUR_COPY.skip);
+      await press(SETUP_QUESTION.skip);
       expect(profileSaves(api)).toEqual([
         expect.objectContaining({
           method: "PATCH",
@@ -414,60 +513,61 @@ describe("Onboarding", () => {
       expect(screen.getByLabelText("Setup progress. Step 1 of 4: Income")).toBeOnTheScreen();
     });
 
-    it("Start setting up saves the chosen switches with the tour in one save, and Finish keeps them", async () => {
+    it("saves the picks with the tour in one save, and Finish keeps them", async () => {
       const api = backend(states.beforeTour);
       await open(api);
-      await press(TOUR_COPY.welcome.start);
-      for (let i = 0; i < 5; i += 1) {
-        await press(TOUR_COPY.next);
-      }
-      expect(screen.getByRole("header", { name: TOUR_COPY.switches.heading })).toBeOnTheScreen();
-      await fireEvent.press(
-        screen.getByRole("switch", { name: SECTION_SWITCH_COPY.landlord.label }),
-      );
-      await fireEvent.press(
-        screen.getByRole("switch", { name: SECTION_SWITCH_COPY.invoicing.label }),
-      );
-      await press(TOUR_COPY.switches.start);
+      await press(TOUR_COPY.welcome.begin);
+      await press(SETUP_PICK_LABELS.renting, "checkbox");
+      await press(TOUR_COPY.next);
+      expect(screen.getByRole("header", { name: TOUR_AREA_COPY.budget.heading })).toBeOnTheScreen();
+      await press(TOUR_COPY.start);
       expect(profileSaves(api).map((c) => c.body)).toEqual([
         {
           introsSeen: ["tour"],
-          enabledPages: ["accounts", "budget", "savings", "landlord", "invoicing"],
+          enabledPages: ["accounts", "budget", "savings", "tax", "landlord"],
         },
       ]);
-      // Set-up's Finish keeps the switches the tour saved on beside the answers' sections.
       await press("£45,000", "radio");
       await press("England", "radio");
       await press("Next");
-      await press("Renting", "radio");
-      await type("Monthly rent", "1100");
-      await type("Other monthly spending (bills, food, travel, subscriptions)", "400");
-      await press("Next");
+      await press("Skip this step");
       await press("Skip this step");
       await press("Finish and open Home");
       expect(bodyList(profileSaves(api)[1]?.body, "enabledPages")).toEqual(
-        expect.arrayContaining(["landlord", "invoicing"]),
+        expect.arrayContaining(["landlord", "tax"]),
       );
     });
 
-    it("skips closed areas, and the switches screen when every switch area is closed", async () => {
+    it("goes straight to Group expenses, never showing set-up on the way", async () => {
+      const api = backend(states.beforeTour, {
+        "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      });
+      const { p } = await open(api);
+      await press(TOUR_COPY.welcome.begin);
+      await press(SETUP_PICK_LABELS.splitCosts, "checkbox");
+      await press("Go straight to Group expenses");
+      expect(p.onGoStraightTo).toHaveBeenCalledWith("splitCosts");
+      expect(profileSaves(api)).toHaveLength(1);
+      expect(screen.queryByTestId("onboarding")).toBeNull();
+      expect(p.onFinished).not.toHaveBeenCalled();
+    });
+
+    it("has no question while no area to pick is open", async () => {
       const api = backend(states.beforeTour, {
         "GET /features": () => ({ features: ["pay", "budget"] }),
       });
       await open(api);
-      expect(screen.getByLabelText("Step 1 of 3")).toBeOnTheScreen();
-      await press(TOUR_COPY.welcome.start);
-      await press(TOUR_COPY.next);
+      expect(screen.getByLabelText("Step 1 of 2")).toBeOnTheScreen();
+      await press(TOUR_COPY.welcome.begin);
       expect(screen.getByRole("header", { name: TOUR_AREA_COPY.budget.heading })).toBeOnTheScreen();
-      expect(screen.queryByRole("button", { name: TOUR_COPY.next })).toBeNull();
-      await press(TOUR_COPY.switches.start);
+      await press(TOUR_COPY.start);
       expect(profileSaves(api)).toHaveLength(1);
     });
 
     it("a refused save says so and keeps the tour", async () => {
       const api = backend(states.beforeTour, { "PATCH /user-profile": () => fail("server", 500) });
       await open(api);
-      await press(TOUR_COPY.skip);
+      await press(SETUP_QUESTION.skip);
       expect(screen.getByTestId("intro-tour-error")).toHaveTextContent(
         "We could not save that change. Nothing has changed. Try again.",
       );

@@ -1,5 +1,5 @@
-import { sectionSwitchUpdate } from "@flump/api-contract";
-import type { SettingsSwitchChoices } from "@flump/api-contract";
+import { setupSwitchesUpdate } from "@flump/api-contract";
+import type { SettingsSwitchChoices, SettingsSwitchKey } from "@flump/api-contract";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { introsSeenWith } from "~/features/intro/introRoutes";
@@ -23,6 +23,7 @@ export function useSaveAndExit(
   employmentAnswered = false,
   accountsOpen = true,
   switches: SettingsSwitchChoices = {},
+  picked: ReadonlyArray<SettingsSwitchKey> = [],
 ) {
   const navigate = useNavigate();
   const { updateProfile, profile } = useUserProfile();
@@ -36,10 +37,9 @@ export function useSaveAndExit(
     setIsSaving(true);
     setError(null);
     try {
-      const off = Object.fromEntries(Object.entries(switches).filter(([, on]) => !on));
       await updateProfile({
         ...draftFromValues(values, { employmentAnswered }),
-        ...(profile && Object.keys(off).length > 0 && sectionSwitchUpdate(profile, off)),
+        ...setupSwitchesUpdate(profile, switches, picked),
         introsSeen: introsSeenWith(profile, "setup"),
       });
       void navigate(accountsOpen ? SAVE_AND_EXIT_PATH : SAVE_AND_EXIT_PATH_ACCOUNTS_CLOSED);

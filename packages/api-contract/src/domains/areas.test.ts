@@ -7,10 +7,8 @@ import {
   explicitEnabledPages,
   FEATURE_SWITCH_GROUPS,
   isPageEnabled,
-  openSectionSwitches,
   openSettingsSwitches,
   openSwitchGroups,
-  openTourAreas,
   OWN_PAGE_KEYS,
   PAGE_AREA,
   PAGE_KEYS,
@@ -89,8 +87,6 @@ describe("what is on", () => {
 
 describe("which switches are offered", () => {
   it("offers all but Group expenses and Business while the areas are unknown", () => {
-    expect(openTourAreas(null)).toEqual(["pay", "budget", "debt", "savings", "accounts"]);
-    expect(openSectionSwitches(null)).toEqual(["tax", "mortgage", "landlord", "invoicing"]);
     expect(openSettingsSwitches(null)).toEqual([
       "debt",
       "pension",
@@ -102,10 +98,14 @@ describe("which switches are offered", () => {
   });
 
   it("offers each by its own area, keeping the order", () => {
-    const open = FEATURE_KEYS.filter((key) => key !== "debt" && key !== "accountsList");
-    expect(openTourAreas(open)).toEqual(["pay", "budget", "savings"]);
     const noMortgage = FEATURE_KEYS.filter((key) => key !== "mortgage" && key !== "workLog");
-    expect(openSectionSwitches(noMortgage)).toEqual(["tax"]);
+    expect(openSettingsSwitches(noMortgage)).toEqual([
+      "debt",
+      "pension",
+      "tax",
+      "splitCosts",
+      "business",
+    ]);
     expect(openSettingsSwitches(FEATURE_KEYS)).toEqual(SETTINGS_SWITCH_KEYS);
     expect(openSettingsSwitches(["splitCosts", "debt"])).toEqual(["debt", "splitCosts"]);
     expect(openSettingsSwitches(["business"])).toEqual(["business"]);
@@ -120,7 +120,6 @@ describe("which switches are offered", () => {
       "splitCosts",
       "business",
     ]);
-    expect(openSectionSwitches(null, "IE")).toEqual(["mortgage", "invoicing"]);
   });
 });
 

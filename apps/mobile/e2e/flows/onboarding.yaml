@@ -17,26 +17,18 @@ appId: io.flump.app
       AFTER: "Finish setting up Flump"
 - tapOn:
     id: "not-set-up-open"
-# The tour comes first, once: welcome, the five areas, then the section switches, left off.
+# The tour comes first, once: welcome, the question with nothing picked, then Budget.
 - extendedWaitUntil:
     visible:
       id: "intro-tour"
     timeout: 30000
-- assertVisible: "Step 1 of 7"
+- assertVisible: "Step 1 of 3"
 - runFlow: ../subflows/intro-tour-next.yaml
-- assertVisible: "Step 2 of 7"
+- assertVisible: "Step 2 of 3"
+- assertVisible: "What would you like Flump to help with?"
+- takeScreenshot: onboarding-question-${THEME}
 - runFlow: ../subflows/intro-tour-next.yaml
-- assertVisible: "Step 3 of 7"
-- runFlow: ../subflows/intro-tour-next.yaml
-- assertVisible: "Step 4 of 7"
-- runFlow: ../subflows/intro-tour-next.yaml
-- assertVisible: "Step 5 of 7"
-- runFlow: ../subflows/intro-tour-next.yaml
-- assertVisible: "Step 6 of 7"
-- runFlow: ../subflows/intro-tour-next.yaml
-- assertVisible: "Step 7 of 7"
-- assertVisible: "Switch on what you need"
-- takeScreenshot: onboarding-tour-switches-${THEME}
+- assertVisible: "Step 3 of 3"
 - runFlow: ../subflows/intro-tour-next.yaml
 - extendedWaitUntil:
     visible:
@@ -74,7 +66,8 @@ appId: io.flump.app
 - tapOn:
     id: "onboarding-skip"
 - extendedWaitUntil:
-    visible: "Review what will be saved"
+    visible:
+      id: "onboarding-review"
     timeout: 10000
 - takeScreenshot: onboarding-review-${THEME}
 - scrollUntilVisible:

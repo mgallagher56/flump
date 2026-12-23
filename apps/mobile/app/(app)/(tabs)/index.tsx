@@ -79,6 +79,7 @@ export default function HomeTab() {
           onAddBudget={openBudgetWizard}
           onOpenCard={openCard}
           onOpenSetupStep={openSetupStep}
+          onFinishSetup={() => router.push("/onboarding")}
           onLogWork={showsLogWork ? openLogWork : undefined}
           marketingOrigin={shell.marketingOrigin}
         />

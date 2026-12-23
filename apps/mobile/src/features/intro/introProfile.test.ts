@@ -1,3 +1,4 @@
+import { FEATURE_KEYS } from "@flump/api-contract";
 import { INITIAL_VALUES } from "@flump/finance-engine/onboarding";
 import type { OnboardingValues } from "@flump/finance-engine/onboarding";
 import {
@@ -44,48 +45,26 @@ describe("tourDue", () => {
 });
 
 describe("tourProfileUpdate", () => {
-  it("outside the UK leaves the switches it does not offer as they were saved", () => {
-    const profile = {
-      introsSeen: [],
-      enabledPages: ["accounts", "tax", "landlord", "mortgage"],
-    };
-    expect(tourProfileUpdate({ ...profile, country: "IE" }, null).enabledPages).toEqual([
-      "accounts",
-      "tax",
-      "landlord",
-    ]);
-    expect(tourProfileUpdate({ ...profile, country: "GB" }, null).enabledPages).toEqual([
-      "accounts",
-    ]);
-  });
-
-  it("keeps an area it does not ask about that was turned on already", () => {
-    const profile = {
-      introsSeen: [],
-      enabledPages: ["accounts", "debt", "splitCosts", "business"],
-    };
-    expect(tourProfileUpdate(profile, null).enabledPages).toEqual([
-      "accounts",
-      "splitCosts",
-      "business",
-    ]);
-  });
-
-  it("Skip saves the tour as seen with every switch off, defaults written out first", () => {
-    expect(tourProfileUpdate({ introsSeen: [], enabledPages: [] }, null)).toEqual({
-      introsSeen: ["tour"],
-      // The default set less the areas nobody has picked yet.
-      enabledPages: ["accounts", "budget", "savings"],
+  it("saves the tour as seen with each picked area on and the rest off, defaults written out", () => {
+    expect(
+      tourProfileUpdate(
+        { introsSeen: ["tax"], enabledPages: [] },
+        FEATURE_KEYS,
+        ["selfEmployed"],
+        [],
+      ),
+    ).toEqual({
+      introsSeen: ["tax", "tour"],
+      enabledPages: ["accounts", "budget", "savings", "tax", "invoicing"],
     });
   });
 
-  it("Start saves each switch as chosen, keeping the other pages", () => {
-    expect(
-      tourProfileUpdate(
-        { introsSeen: ["tax"], enabledPages: ["budget", "mortgage"] },
-        { tax: true, invoicing: true, mortgage: false },
-      ),
-    ).toEqual({ introsSeen: ["tax", "tour"], enabledPages: ["budget", "tax", "invoicing"] });
+  it("with nothing picked saves every switch off, less those the person's country does not have", () => {
+    const profile = { introsSeen: [], enabledPages: ["accounts", "tax", "landlord", "mortgage"] };
+    const pagesFor = (country: string) =>
+      tourProfileUpdate({ ...profile, country }, FEATURE_KEYS, [], ["renting"]).enabledPages;
+    expect(pagesFor("GB")).toEqual(["accounts"]);
+    expect(pagesFor("IE")).toEqual(["accounts", "tax", "landlord"]);
   });
 });
 
@@ -113,6 +92,16 @@ describe("pagesToSaveOnFinish", () => {
     expect(pagesToSaveOnFinish(values(), { introsSeen: ["tour"], ...saved })).toContain(
       "splitCosts",
     );
+  });
+
+  it("leaves out an area the last step switched off, though it was picked or answered", () => {
+    const saved = { introsSeen: ["tour"], enabledPages: ["budget", "debt"] };
+    const pages = pagesToSaveOnFinish(values({ housingStatus: "mortgage" }), saved, {
+      debt: false,
+      mortgage: false,
+    });
+    expect(pages).not.toContain("debt");
+    expect(pages).not.toContain("mortgage");
   });
 
   it("switches the landlord section on for saved rental income", () => {

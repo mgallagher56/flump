@@ -5,7 +5,8 @@
  * - Finish: `PATCH /user-profile` with the engine's `onboardingProfileUpdate` and the sections
  *   (`enabledPages`, `dashboardWidgets`), then every page of `GET /accounts` and
  *   `GET /budget-entries` so a retry
- *   (or a run after a lost answer) skips what an earlier attempt created, then the engine's seed jobs
+ *   (or a run after a lost answer) skips what an earlier attempt created
+ *   or an import already added (`heldSeedKeys`), then the engine's seed jobs
  *   (`buildOnboardingSeedJobs`), each `POST` with an idempotency key kept for the screen's life, and
  *   only when every job saved, `PATCH /user-profile { onboardingCompleted: true }`. A failed lookup
  *   stops there: nothing is created on a guess.
@@ -16,13 +17,16 @@
  */
 import { BackendError, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractSchema } from "@flump/api-client";
-import { DASHBOARD_SECTION_KEYS } from "@flump/api-contract";
-import type { UpdateProfileRequest } from "@flump/api-contract";
-import { usesUkRules } from "@flump/api-contract";
+import { setupSectionsToSave, usesUkRules } from "@flump/api-contract";
+import type { EnabledKey, UpdateProfileRequest } from "@flump/api-contract";
 import { splitClosedAccounts } from "@flump/finance-engine/accounts";
-import { buildOnboardingSeedJobs, onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
+import {
+  buildOnboardingSeedJobs,
+  heldSeedKeys,
+  isHomeAccount,
+  onboardingProfileUpdate,
+} from "@flump/finance-engine/onboarding";
 import type {
-  OnboardingPageKey,
   OnboardingProfilePatch,
   OnboardingSeedJob,
   OnboardingSummary,
@@ -102,10 +106,6 @@ export function newFinishMemory(): FinishMemory {
   return { seeded: new Set(), keys: new Map() };
 }
 
-/** Whether a key has a Home section: the pages do, the landlord and invoicing switches do not. */
-const isDashboardSection = (key: string): boolean =>
-  (DASHBOARD_SECTION_KEYS as ReadonlyArray<string>).includes(key);
-
 /**
  * How Finish ended. `saved`: everything, `onboardingCompleted` included. `failed`: something did
  * not save; `profileSaved` says whether the answers are on the account already (web's partial).
@@ -115,12 +115,14 @@ export type FinishResult = { status: "saved" } | { status: "failed"; profileSave
 export interface FinishInput {
   values: OnboardingValues;
   summary: OnboardingSummary;
-  modules: ReadonlyArray<OnboardingPageKey>;
+  modules: ReadonlyArray<EnabledKey>;
   /**
    * False while Budget is not open to this person yet (rollout flags): then no budget entry is
    * made, since no page could show it. The values already leave out other closed areas' answers.
    */
   budgetOpen?: boolean;
+  /** Whether Home could be seen before set-up (`hadHomeBeforeSetup`), so a section may be hidden. */
+  sawHome?: boolean;
 }
 
 const keyFor = (memory: FinishMemory, name: string, make: () => string): string => {
@@ -197,7 +199,7 @@ async function runJob(
 export async function finishOnboarding(
   api: ApiClient | null,
   queryClient: QueryClient,
-  { values, summary, modules, budgetOpen = true }: FinishInput,
+  { values, summary, modules, budgetOpen = true, sawHome = false }: FinishInput,
   memory: FinishMemory,
   makeKey: () => string = () => Crypto.randomUUID(),
 ): Promise<FinishResult> {
@@ -215,9 +217,9 @@ export async function finishOnboarding(
           }),
         ),
         enabledPages: [...modules],
-        // Home sections are pages only: the landlord and invoicing switches have none (web's).
+        // Less any section the person had hidden while Home was open before set-up (web's).
         // No dashboardWidgetOrder: the section order is the person's own.
-        dashboardWidgets: modules.filter(isDashboardSection),
+        dashboardWidgets: setupSectionsToSave(modules, current, sawHome),
       },
       current?.updatedAt,
     );
@@ -231,18 +233,8 @@ export async function finishOnboarding(
     ]);
     // A closed account is no longer held: its name or its home never stands in for today's.
     const accounts = splitClosedAccounts(everyAccount).open;
-    for (const account of accounts) {
-      if (typeof account.name === "string") {
-        memory.seeded.add(`account:${account.name}`);
-      }
-    }
-    for (const entry of entries) {
-      if (typeof entry.name === "string") {
-        memory.seeded.add(`entry:${entry.name}`);
-      }
-    }
-    // Any saved Property already holds the home, whatever it is called.
-    const hasProperty = accounts.some((account) => account.type === "Property");
+    // Any saved property but a buy-to-let one is the home, whatever it is called.
+    const hasProperty = accounts.some(isHomeAccount);
 
     const jobs = buildOnboardingSeedJobs({
       cash: values.cashSavings ?? 0,
@@ -255,6 +247,10 @@ export async function finishOnboarding(
       monthlyHousing: summary.monthlyHousing,
       otherOutgoings: summary.otherOutgoings,
     });
+    // What an earlier attempt saved, or an import already added, is not added again (web's).
+    for (const key of heldSeedKeys(jobs, accounts, entries)) {
+      memory.seeded.add(key);
+    }
     // Every job runs even if one fails, so a retry only repeats what is missing.
     const results = await Promise.allSettled(
       jobs
@@ -284,14 +280,14 @@ export async function finishOnboarding(
 export async function saveOnboardingDraft(
   api: ApiClient | null,
   queryClient: QueryClient,
-  draft: OnboardingProfilePatch,
+  draft: UpdateProfileRequest,
 ): Promise<"saved" | "failed"> {
   try {
     const current = queryClient.getQueryData<AppProfile | null>(queryKeys.userProfile());
     const saved = await patchProfile(
       api,
       {
-        ...asUpdate(draft),
+        ...draft,
         // An older backend sends no `introsSeen` and could not save it.
         ...(current?.introsSeen && { introsSeen: introsSeenWith(current, "setup") }),
       },
@@ -307,7 +303,7 @@ export async function saveOnboardingDraft(
 
 export interface OnboardingWrites {
   finish(input: FinishInput): Promise<FinishResult>;
-  saveDraft(draft: OnboardingProfilePatch): Promise<"saved" | "failed">;
+  saveDraft(draft: UpdateProfileRequest): Promise<"saved" | "failed">;
 }
 
 /** Setup's two writes, with Finish's memory kept for the screen's life (web's refs). */
@@ -320,7 +316,7 @@ export function useOnboardingWrites(): OnboardingWrites {
     [api, queryClient],
   );
   const saveDraft = useCallback(
-    (draft: OnboardingProfilePatch) => saveOnboardingDraft(api, queryClient, draft),
+    (draft: UpdateProfileRequest) => saveOnboardingDraft(api, queryClient, draft),
     [api, queryClient],
   );
   return useMemo(() => ({ finish, saveDraft }), [finish, saveDraft]);

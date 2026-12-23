@@ -15,6 +15,16 @@ export const createStyles = (theme: Theme) =>
       // Centres one line in the target, so the words sit level with a figure beside the row.
       paddingVertical: theme.spacing["3"],
     },
+    // With a stamp: a card of its own, its edge in primary once ticked.
+    card: {
+      alignItems: "center",
+      padding: theme.spacing["3"],
+      borderWidth: 1,
+      borderColor: theme.colors["border.subtle"],
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors["surface.card"],
+    },
+    cardChecked: { borderColor: theme.colors["primary.solid"] },
     box: {
       width: BOX,
       height: BOX,

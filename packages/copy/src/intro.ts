@@ -14,7 +14,7 @@ import { APP_NAME, TAGLINE } from "./brand.js";
  * `@flump/api-contract`.
  */
 
-/** One switch in Settings; the tour's last screen shows those in SECTION_SWITCH_KEYS. */
+/** One switch in Settings, and on set-up's last step. */
 export interface SectionSwitchCopy {
   readonly label: string;
   readonly description: string;
@@ -139,7 +139,6 @@ export const tourAreaCopy = (area: TourAreaKey, ukRules: boolean): TourAreaCopy 
   (ukRules ? undefined : TOUR_AREA_COPY_OUTSIDE_UK[area]) ?? TOUR_AREA_COPY[area];
 
 export const TOUR_COPY = {
-  skip: "Skip the intro",
   back: "Back",
   next: "Next",
   welcome: {
@@ -147,21 +146,12 @@ export const TOUR_COPY = {
     tagline: TAGLINE,
     line: "Your money on one page. No bank login: you type the figures in.",
     chips: ["A few minutes to set up", "Ballpark figures are fine"],
-    start: "Show me around",
-    /** Web. The question comes next, not the tour. */
     begin: "Get started",
   },
-  switches: {
-    heading: "Switch on what you need",
-    line: "Each has a short intro when you first open it.",
-    note: "Change these any time in Settings.",
-    start: "Start setting up",
-  },
+  /** The last screen's button: the figures come next. */
+  start: "Start setting up",
   /** "Step 2 of 7": the screen counter read out by screen readers. */
   stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
-  /** The welcome chip that counts the areas open to the person ("Five areas"). */
-  areaCount: (count: number) =>
-    `${["No", "One", "Two", "Three", "Four", "Five"][count] ?? String(count)} ${count === 1 ? "area" : "areas"}`,
 } as const;
 
 /** A section's first-visit intro: a short heading and two points over an example. */

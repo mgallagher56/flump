@@ -1,3 +1,4 @@
+import { FEATURE_KEYS } from "@flump/api-contract";
 import {
   CHANGE_STAGED_BATCH,
   COMMITTED_BATCH,
@@ -57,6 +58,7 @@ async function home(
   const onAddBudget = jest.fn();
   const onOpenCard = jest.fn();
   const onOpenSetupStep = jest.fn();
+  const onFinishSetup = jest.fn();
   const { ui } = withApi(
     <Home
       onSignOut={onSignOut}
@@ -70,6 +72,7 @@ async function home(
       onAddBudget={onAddBudget}
       onOpenCard={onOpenCard}
       onOpenSetupStep={onOpenSetupStep}
+      onFinishSetup={onFinishSetup}
       onLogWork={onLogWork}
       marketingOrigin="https://m.test.invalid"
       now={now}
@@ -89,6 +92,7 @@ async function home(
     onAddBudget,
     onOpenCard,
     onOpenSetupStep,
+    onFinishSetup,
   };
 }
 
@@ -1305,7 +1309,13 @@ describe("Home's section cards", () => {
       ),
     );
     expect(screen.queryByRole("header", { name: "Finish setting up Flump" })).toBeNull();
-    expect(await screen.findByText("Next: Finish setting up")).toBeOnTheScreen();
+    expect(await screen.findByTestId("finish-setup-row")).toBeOnTheScreen();
+    await screen.unmount();
+    // Once something is added, the checklist asks for the rest in the row's place.
+    const withTaxOn = { ...profile, enabledPages: ["accounts", "budget", "tax"] };
+    await home(fakeApi(routes(h, { "GET /user-profile": () => withTaxOn })));
+    expect(await screen.findByTestId("setup-checklist")).toBeOnTheScreen();
+    expect(screen.queryByTestId("finish-setup-row")).toBeNull();
   });
 
   it("tax records that do not load say so with Try again, and never as nothing to show", async () => {
@@ -1389,6 +1399,7 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
           onAddBudget={jest.fn()}
           onOpenCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
+          onFinishSetup={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
         />
@@ -1513,6 +1524,31 @@ describe("Home's setup checklist (S15)", () => {
     });
   });
 
+  it("before set-up is finished, offers the way back to it in place of the checklist and check-in", async () => {
+    const straightIn = {
+      onboardingCompleted: false,
+      introsSeen: ["tour"],
+      enabledPages: ["accounts", "budget", "savings", "splitCosts"],
+      updatedAt: "2026-11-01T10:00:00.000Z",
+    };
+    const { onFinishSetup } = await home(
+      setUpWith([], {
+        "GET /user-profile": () => straightIn,
+        "GET /accounts": () => [],
+        "GET /budget-entries": () => [],
+        "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      }),
+    );
+    await settle();
+    expect(screen.getByTestId("home")).toBeOnTheScreen();
+    expect(screen.queryByTestId("setup-checklist")).toBeNull();
+    expect(screen.queryByTestId("check-in-row")).toBeNull();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(await screen.findByRole("button", { name: "Finish setting up" }));
+    expect(onFinishSetup).toHaveBeenCalledTimes(1);
+  });
+
   it("a step's action opens its page in the app", async () => {
     const { onOpenSetupStep } = await home(setUpWith([]));
     await settle();
@@ -1552,6 +1588,7 @@ describe("Home's setup checklist (S15)", () => {
           onAddBudget={jest.fn()}
           onOpenCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
+          onFinishSetup={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
         />,
@@ -1649,6 +1686,7 @@ async function keptHome(start: { terms?: boolean; notSetUp?: boolean } = {}) {
               onAddBudget={jest.fn()}
               onOpenCard={jest.fn()}
               onOpenSetupStep={jest.fn()}
+              onFinishSetup={jest.fn()}
               marketingOrigin="https://m.test.invalid"
               now={NOW}
             />

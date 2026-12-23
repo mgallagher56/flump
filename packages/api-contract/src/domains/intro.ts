@@ -2,14 +2,13 @@ import type { FeatureKey } from "./features.js";
 
 /**
  * The intro for new users (Marc, 11 to 16 Dec 2026; design canvas "Flump intro for new users",
- * copy reviewed and signed by a Fable decider, 11 and 16 Dec 2026). A short tour of the five areas shown once before set-up, a
- * screen of switches for the sections not everyone needs, a first-visit intro for each of those
- * sections and a "How this page works" help on every page. Here are the keys, including the ones the
+ * copy reviewed and signed by a Fable decider, 11 and 16 Dec 2026). A short tour of Budget and the areas picked, shown once
+ * before set-up, a first-visit intro for some of the sections not everyone needs and a "How this page works" help on every page. Here are the keys, including the ones the
  * profile saves; the words web and phone show are in `@flump/copy/intro`.
  */
 
 /**
- * The optional sections the last tour screen and Settings switch on and off. Each is a key in the
+ * The optional sections with a first-visit intro. Each is a key in the
  * profile's `enabledPages`: `tax` and `mortgage` are pages; `landlord` shows the buy to let parts
  * of Flump and `invoicing` shows Work log and invoicing.
  */
@@ -17,10 +16,10 @@ export const SECTION_SWITCH_KEYS = ["tax", "mortgage", "landlord", "invoicing"] 
 export type SectionSwitchKey = (typeof SECTION_SWITCH_KEYS)[number];
 
 /**
- * The switches Settings' "What you use" shows: the tour's four, the two pages set-up can leave
- * off when a person skips its figures (Cards and loans, and Pension, which Retirement follows), and
- * Group expenses and Business, off until picked (Marc, 22 Dec 2026). Those four are not on the tour
- * and have no first-visit intro, so they stay out of SECTION_SWITCH_KEYS. What each one shows is in `areas.ts`.
+ * The switches Settings' "What you use" shows: those four, Cards and loans, Pension (which
+ * Retirement follows), and Group expenses and Business, off until picked (Marc, 22 Dec 2026). The
+ * last four have no first-visit intro, so they stay out of SECTION_SWITCH_KEYS. What each one shows
+ * is in `areas.ts`.
  */
 export const SETTINGS_SWITCH_KEYS = [
   "debt",
@@ -53,7 +52,7 @@ export function isSetUpDue(profile: unknown): boolean {
   return profile.onboardingCompleted === false && !seen.includes("setup");
 }
 
-/** The tour's five area screens, in journey order. */
+/** The areas with a tour screen, in journey order; set-up shows Budget and those picked. */
 export const TOUR_AREA_KEYS = ["pay", "budget", "debt", "savings", "accounts"] as const;
 export type TourAreaKey = (typeof TOUR_AREA_KEYS)[number];
 

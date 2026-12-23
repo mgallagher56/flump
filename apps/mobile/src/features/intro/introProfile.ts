@@ -1,33 +1,25 @@
 /**
  * The intro for new users on the phone (Marc, 16 Dec 2026), as web's `features/intro`: whether an
- * intro is seen (`introsSeen` on the profile, so web and phone agree), which tour screens and
- * section switches are open (rollout flags), and the one profile save that ends the tour. Plain
- * functions; the words are in `@flump/copy/intro`, the keys in `@flump/api-contract`.
+ * intro is seen (`introsSeen` on the profile, so web and phone agree), the one profile save that ends
+ * the tour, and the pages Finish saves. Plain functions; the words are in `@flump/copy/intro`, the keys in `@flump/api-contract`.
  */
-import {
-  chosenSwitches,
-  isIntroKey,
-  isPageEnabled,
-  SECTION_SWITCH_KEYS,
-  SETTINGS_SWITCH_KEYS,
-  sectionSwitchAllowedInCountry,
-  withSectionSwitches,
-} from "@flump/api-contract";
+import { isIntroKey, pickedAtSetup, setupPagesToSave, setupPicksUpdate } from "@flump/api-contract";
 import type {
   EnabledKey,
   IntroKey,
-  SectionSwitchKey,
   SettingsSwitchChoices,
+  SettingsSwitchKey,
+  SetupPickKey,
 } from "@flump/api-contract";
 import { inferModules } from "@flump/finance-engine/onboarding";
 import type { OnboardingValues } from "@flump/finance-engine/onboarding";
-import { isFeatureOn } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
 
 /** The profile fields the intro reads. */
 export interface IntroProfile {
   readonly introsSeen?: ReadonlyArray<string> | null;
   readonly enabledPages?: ReadonlyArray<string> | null;
+  readonly dashboardWidgets?: ReadonlyArray<string> | null;
   readonly country?: string | null;
 }
 
@@ -63,62 +55,43 @@ export function introsSeenWith(
   return [...seen, ...keys.filter((key, i) => !seen.includes(key) && keys.indexOf(key) === i)];
 }
 
-/** Each switch the tour offers, on or off; a switch not offered is off. */
-export type SwitchChoices = Partial<Record<SectionSwitchKey, boolean>>;
-
 /**
  * The one profile save that ends the tour (web's `tourProfileUpdate`): the tour as seen, and every
- * section switch as the screen left it. Start saves each as chosen; Skip (`null`) saves them all
- * off, the screen's starting state. So after the tour the saved switches are always the person's
- * choice, never the defaults a new profile is made with (which hold `mortgage`). Every other page
- * stays as it was (an empty list reads as the defaults, so they are written out first).
+ * switch as the question left it. Skip saves the same way, with whatever is picked by then. So after
+ * the tour the saved switches are always the person's choice, never the defaults a new profile is
+ * made with. Going straight to an area leaves set-up as "Save and exit" does (`setup`), so switching
+ * that area off later never sends them back.
  */
 export function tourProfileUpdate(
   profile: IntroProfile | null | undefined,
-  choices: SwitchChoices | null,
+  features: RolloutFeatures,
+  picks: ReadonlyArray<SetupPickKey>,
+  tickedAtStart: ReadonlyArray<SetupPickKey>,
+  straightIn = false,
 ) {
-  // A switch the person's country does not have was never theirs to answer: it stays as saved.
-  // An area that is neither asked about here nor on for everyone at the start, such as Group expenses
-  // joined by a link or Business, stays as saved too.
-  const asked: SettingsSwitchChoices = choices ?? {};
-  const sections: ReadonlyArray<string> = SECTION_SWITCH_KEYS;
-  const chosen = Object.fromEntries(
-    SETTINGS_SWITCH_KEYS.filter(
-      (key) =>
-        (sections.includes(key) || isPageEnabled([], key)) &&
-        sectionSwitchAllowedInCountry(key, profile?.country),
-    ).map((key) => [key, asked[key] === true]),
-  );
   return {
-    introsSeen: introsSeenWith(profile, "tour"),
-    // One not on the tour's screen is off until the answers in set-up switch it on.
-    enabledPages: withSectionSwitches(profile?.enabledPages, chosen),
+    introsSeen: straightIn
+      ? introsSeenWith(profile, "tour", "setup")
+      : introsSeenWith(profile, "tour"),
+    ...setupPicksUpdate(profile, features, picks, tickedAtStart),
   };
 }
 
 /**
  * The pages and switches set-up's Finish saves (web's `pagesToSaveOnFinish`): those the answers
- * point to (`inferModules`), with the section switches already saved kept on, so Finish never turns
- * off a switch the person chose. The saved switches count as choices only once the tour is seen:
- * the tour saves every switch. Before that the stored list is the defaults a new profile is made
- * with (`mortgage` included), or a profile that started set-up before the tour existed, so the
- * answers alone decide.
+ * point to (`inferModules`), the picks made at the start of set-up, and less what the last step
+ * switched off (`setupPagesToSave`). `picked` is the picks as they stood when set-up opened, so a
+ * Finish that saves part of the way and is tried again still knows them.
  */
 export function pagesToSaveOnFinish(
   values: OnboardingValues,
-  saved:
-    | (IntroProfile & {
-        readonly hasRentalIncome?: boolean | null;
-        readonly country?: string | null;
-      })
-    | null
-    | undefined,
+  saved: (IntroProfile & { readonly hasRentalIncome?: boolean | null }) | null | undefined,
+  switches: SettingsSwitchChoices = {},
+  picked: ReadonlyArray<SettingsSwitchKey> = pickedAtSetup(saved),
 ): Array<EnabledKey> {
-  const inferred: Array<EnabledKey> = inferModules(values, {
+  const fromAnswers = inferModules(values, {
     hasRentalIncome: saved?.hasRentalIncome ?? false,
     country: saved?.country,
   });
-  const chosen = saved && hasSeenIntro(saved, "tour") ? chosenSwitches(saved) : [];
-  const kept = chosen.filter((key) => !inferred.includes(key));
-  return [...inferred, ...kept];
+  return setupPagesToSave(fromAnswers, picked, switches);
 }
