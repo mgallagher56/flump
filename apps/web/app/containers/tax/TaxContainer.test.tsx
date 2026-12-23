@@ -478,7 +478,7 @@ describe("TaxContainer, opted in", () => {
     await user.click(screen.getByRole("button", { name: "Add income or expense" }));
     await user.click(await screen.findByRole("menuitem", { name: "Copy from last year" }));
     expect(
-      screen.getByRole("dialog", { name: "Copy records from another tax year" }),
+      await screen.findByRole("dialog", { name: "Copy records from another tax year" }),
     ).toBeDefined();
   });
 
@@ -1181,7 +1181,7 @@ const tradingIncome = (id: string, date: string) =>
     date,
   });
 
-const taxPotMonthly = () => screen.getByTestId("tax-pot-monthly").textContent;
+const taxPotMonthly = async () => (await screen.findByTestId("tax-pot-monthly")).textContent;
 const estimateNotice = () => screen.queryByRole("note", { name: "Guidance, not advice" });
 
 describe("TaxContainer, what the page decides (E41 M5)", () => {
@@ -1612,32 +1612,33 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     });
     afterEach(() => vi.useRealTimers());
 
-    it("is on the page only with its rollout area on, never when the areas are not known", () => {
-      const { rerender } = render(withFeatures(["selfAssessment"]));
+    it("is on the page only with its rollout area on, never when the areas are not known", async () => {
+      // Shown first, so its file has arrived and only the area can hide it.
+      const { rerender } = render(withFeatures(["selfAssessment", "taxPot"]));
+      expect(await screen.findByTestId("tax-pot")).toBeDefined();
+      rerender(withFeatures(["selfAssessment"]));
       expect(screen.queryByTestId("tax-pot")).toBeNull();
       rerender(withFeatures(null));
       expect(screen.queryByTestId("tax-pot")).toBeNull();
-      rerender(withFeatures(["selfAssessment", "taxPot"]));
-      expect(screen.getByTestId("tax-pot")).toBeDefined();
     });
 
-    it("works from the page's own estimates and the saved account, whichever year is shown", () => {
+    it("works from the page's own estimates and the saved account, whichever year is shown", async () => {
       mockTaxPotAccountId = "pot";
       render(withFeatures(["taxPot"]));
       // Each year: 20,000 less the 1,000 trading allowance is 19,000, 6,430 over 12,570. 20% is
       // 1,286 and Class 4 at 6% is 385.80: 1,671.80, shown 1,672. 2,000 covers the first bill and
       // 328 of the second: 1,344 over 13 months is 103.38, up to 104.
-      expect(taxPotMonthly()).toContain("£104 a month until 31 January 2028.");
+      expect(await taxPotMonthly()).toContain("£104 a month until 31 January 2028.");
       fireEvent.change(screen.getByLabelText("Tax year"), { target: { value: "2025/26" } });
-      expect(taxPotMonthly()).toContain("£104 a month until 31 January 2028.");
+      expect(await taxPotMonthly()).toContain("£104 a month until 31 January 2028.");
     });
 
-    it("brings the page's estimate notice with it when the year shown has no estimate", () => {
+    it("brings the page's estimate notice with it when the year shown has no estimate", async () => {
       mockLoaderRecords = [tradingIncome("before", "2025-05-01")];
       const { rerender } = render(withFeatures([]));
       expect(estimateNotice()).toBeNull();
       rerender(withFeatures(["taxPot"]));
-      expect(screen.getByTestId("tax-pot-monthly").textContent).toContain("£1,672");
+      expect(await taxPotMonthly()).toContain("£1,672");
       expect(estimateNotice()).not.toBeNull();
     });
 
@@ -1663,7 +1664,9 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
 
     it("offers accounts in pounds only, and saves the one chosen on the profile", async () => {
       render(withFeatures(["taxPot"]));
-      const picker = screen.getByLabelText<HTMLSelectElement>("Account to count as your tax pot");
+      const picker = await screen.findByLabelText<HTMLSelectElement>(
+        "Account to count as your tax pot",
+      );
       expect([...picker.options].map((o) => o.text)).toEqual(["No account chosen", "Savings pot"]);
       fireEvent.change(picker, { target: { value: "pot" } });
       await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save account" })));
@@ -1676,7 +1679,9 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     render(<TaxContainer />);
     await user.click(screen.getByRole("button", { name: "Add income or expense" }));
     await user.click(await screen.findByRole("menuitem", { name: "Copy from last year" }));
-    const dialog = screen.getByRole("dialog", { name: "Copy records from another tax year" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Copy records from another tax year",
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: "Copy records from another tax year" })).toBeNull();
   });

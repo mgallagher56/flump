@@ -1,6 +1,8 @@
 import { accountCategory, categorizeAccountType, isLiabilityCategory } from "./account-category.js";
 import { closedMonthOf, isClosedAccount } from "./closed-accounts.js";
 import type { AccountOwnership } from "./joint-share.js";
+import { CHECK_IN_MONTH_RE, monthsBetween } from "./month-keys.js";
+import type { CheckInMonth } from "./month-keys.js";
 import { projectAmortisedBalance } from "./mortgage.js";
 import { countsTowardNetWorth } from "./net-worth-basis.js";
 import type { NetWorthBasis } from "./net-worth-basis.js";
@@ -14,23 +16,11 @@ import type { NetWorthPoint, SnapshotRow } from "./snapshots.js";
  * `PUT /snapshots/:month` payloads and the summary. Wording is the caller's job.
  */
 
-/** "YYYY-MM". */
-export type CheckInMonth = string;
+export type { CheckInMonth } from "./month-keys.js";
+export { monthsBetween } from "./month-keys.js";
 
 /** Account types whose balance can be worked out from a rate and a regular payment. */
 export const CALCULABLE_ACCOUNT_TYPES: ReadonlyArray<string> = ["Mortgage", "Loan"];
-
-const CHECK_IN_MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
-
-/** Whole months from `from` to `to` ("2026-09" to "2026-11" is 2), or NaN for a bad key. */
-export function monthsBetween(from: CheckInMonth, to: CheckInMonth): number {
-  const a = CHECK_IN_MONTH_RE.exec(from);
-  const b = CHECK_IN_MONTH_RE.exec(to);
-  if (!a || !b) {
-    return Number.NaN;
-  }
-  return Number(b[1]) * 12 + Number(b[2]) - (Number(a[1]) * 12 + Number(a[2]));
-}
 
 export interface CalculatedBalanceInput {
   /** The stored account type, for example "Mortgage". */

@@ -14,11 +14,11 @@
  */
 
 import { accountCategory } from "./account-category.js";
-import { monthsBetween } from "./check-in.js";
 import { isClosedAccount } from "./closed-accounts.js";
 import { COUNTRIES } from "./countries.js";
 import { applyAccountShare } from "./joint-share.js";
 import type { AccountOwnership } from "./joint-share.js";
+import { monthsBetween } from "./month-keys.js";
 import { selfAssessmentHeadline, selfAssessmentPaymentPlans } from "./self-assessment-page.js";
 import type { RentalShareNotice, SelfAssessmentEstimates } from "./self-assessment-page.js";
 import { getNextTaxYear } from "./tax-calculator.js";
