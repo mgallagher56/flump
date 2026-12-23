@@ -1,14 +1,14 @@
 /**
  * A tap anywhere in a number field's box, its unit or sign included, types in the field (S22
  * device check: tapping "years" did nothing). The text input claims taps on itself first; a drag
- * still scrolls. After Android's Back closes the keyboard the field keeps its focus, and focusing
- * a focused field opens nothing, so a tap then blurs and focuses it again to bring the keyboard
+ * still scrolls. A field can hold focus with no keyboard open, and focusing a focused field opens
+ * nothing, so a tap then blurs and focuses it again to bring the keyboard
  * back (S22 device re-check). That blur is not the end of typing: the field skips its tidy-up for
  * it (`reopening`), so "3" on its way to "30" is not held at a minimum.
  */
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
-import { Keyboard } from "react-native";
+import { Keyboard, Platform } from "react-native";
 import type { TextInputInstance } from "react-native";
 
 export interface FocusOnTap {
@@ -48,4 +48,24 @@ export function useFocusOnTap(
       reopen.current = false;
     },
   };
+}
+
+/**
+ * Ends typing when Android's keyboard is put away. Back closes it but leaves the field focused, so
+ * the tidy-up a field does when focus leaves never ran: 99 weeks stayed on screen while the estimate
+ * used the 52 it was held to. Moving between fields keeps the keyboard open, so it does not count.
+ * Leaving the app also closes it, and ends the typing too.
+ * iOS takes the focus away with the keyboard itself.
+ */
+export function useBlurWhenKeyboardCloses(
+  input: RefObject<TextInputInstance | null>,
+  focused: boolean,
+) {
+  useEffect(() => {
+    if (Platform.OS !== "android" || !focused) {
+      return;
+    }
+    const closed = Keyboard.addListener("keyboardDidHide", () => input.current?.blur());
+    return () => closed.remove();
+  }, [input, focused]);
 }

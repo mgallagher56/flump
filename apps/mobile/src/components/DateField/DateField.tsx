@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-// Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { useFieldName } from "../FormField/FormField";
+import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { boxWidth, createStyles } from "./DateField.styles";
@@ -170,7 +170,7 @@ export function DateField({
                 editable ? null : styles.disabled,
               ]}
             >
-              <TextInput
+              <NamedTextInput
                 value={parts[key]}
                 onChangeText={(text) => report({ ...parts, [key]: text })}
                 onFocus={() => {
@@ -181,7 +181,7 @@ export function DateField({
                 inputMode="numeric"
                 {...numericKeyboardProps("number-pad")}
                 maxLength={chars}
-                accessibilityLabel={`${label}, ${name.toLowerCase()}${withError}`}
+                name={`${label}, ${name.toLowerCase()}${withError}`}
                 accessibilityState={{ disabled: !editable }}
                 editable={editable}
                 {...(preview ? { allowFontScaling: false } : {})}

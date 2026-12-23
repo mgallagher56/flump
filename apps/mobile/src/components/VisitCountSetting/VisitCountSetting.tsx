@@ -57,6 +57,7 @@ export function VisitCountSetting({
   return (
     <View style={styles.base} testID="visit-count-setting">
       <Switch
+        quietState
         label={VISIT_COUNT.label}
         hint={VISIT_COUNT.hint}
         value={state === "on"}

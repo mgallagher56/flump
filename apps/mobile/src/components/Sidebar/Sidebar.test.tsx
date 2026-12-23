@@ -1,7 +1,8 @@
 import { light, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { BackHandler, Dimensions, StyleSheet } from "react-native";
+import { AccessibilityInfo, BackHandler, Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
+import { onPlatform } from "../../testing/platformOs";
 import { isStyle, viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
@@ -291,6 +292,19 @@ describe("Sidebar", () => {
     await user.press(add);
     await user.press(screen.getByTestId("quick-actions-choose"));
     expect(onChooseQuickActions).toHaveBeenCalledTimes(1);
+  });
+
+  it("Android: Add leaves the state unsaid, as the focus moves into the menu", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => {});
+    announce.mockClear();
+    await onPlatform("android", async () => {
+      await sidebar(sidebarStates.defaultPages);
+      await fireEvent.press(screen.getByTestId("sidebar-add"));
+      expect(screen.getByTestId("quick-actions-menu")).toBeOnTheScreen();
+    });
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it("closes the menu with Close or the scrim, running nothing", async () => {

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Platform, View } from "react-native";
 import { tabPosition } from "../../copy/navigation";
 import { selectionHaptic } from "../../device/haptics";
@@ -41,6 +41,8 @@ export interface OptionListProps<T extends string> {
    * roles, for a short choice that switches the page's view (Residential and Buy to let).
    */
   variant?: "list" | "segmented";
+  /** Where the chosen option sits in the list and how tall it is, once drawn (to scroll to it). */
+  onChosenLayout?: (top: number, height: number) => void;
   /** Each option's test id is `<testID>-<value>`. */
   testID?: string;
 }
@@ -61,12 +63,21 @@ export function OptionList<T extends string>({
   busy = false,
   disabled = false,
   variant = "list",
+  onChosenLayout,
   testID,
 }: OptionListProps<T>) {
   const theme = useTheme();
   const markEdited = useMarkSheetEdited();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const segmented = variant === "segmented";
+  // The rows' top in the list and the chosen row's place among them: they arrive in either order.
+  const rowsTop = useRef<number | null>(null);
+  const chosenRow = useRef<{ y: number; height: number } | null>(null);
+  const reportChosen = () => {
+    if (rowsTop.current !== null && chosenRow.current) {
+      onChosenLayout?.(rowsTop.current + chosenRow.current.y, chosenRow.current.height);
+    }
+  };
   return (
     <View
       accessibilityRole="radiogroup"
@@ -89,6 +100,14 @@ export function OptionList<T extends string>({
       <View
         testID={testID ? `${testID}-track` : undefined}
         style={segmented ? styles.track : styles.rows}
+        onLayout={
+          onChosenLayout
+            ? (event) => {
+                rowsTop.current = event.nativeEvent.layout.y;
+                reportChosen();
+              }
+            : undefined
+        }
       >
         {options.map((option, index) => {
           const chosen = option.value === value;
@@ -101,6 +120,14 @@ export function OptionList<T extends string>({
               accessibilityState={{ checked: chosen }}
               busy={busy}
               disabled={disabled}
+              onLayout={
+                chosen && onChosenLayout
+                  ? (event) => {
+                      chosenRow.current = event.nativeEvent.layout;
+                      reportChosen();
+                    }
+                  : undefined
+              }
               testID={testID ? `${testID}-${option.value}` : undefined}
               // Press feedback as the Button's: iOS dims, Android draws a ripple.
               android_ripple={{ color: theme.colors["surface.subtle"] }}

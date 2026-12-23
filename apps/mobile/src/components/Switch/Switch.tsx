@@ -26,6 +26,8 @@ export interface SwitchProps {
   /** Saving: announced as busy (not disabled), and presses are ignored until it clears. */
   busy?: boolean;
   disabled?: boolean;
+  /** A line beside it reads out what the switch did, so its new state is not read as well. */
+  quietState?: boolean;
   testID?: string;
 }
 
@@ -49,6 +51,7 @@ export function Switch({
   hint,
   busy = false,
   disabled = false,
+  quietState = false,
   testID,
 }: SwitchProps) {
   const theme = useTheme();
@@ -78,6 +81,7 @@ export function Switch({
       accessibilityHint={hint}
       accessibilityState={{ checked: value, busy }}
       disabled={disabled}
+      quietState={quietState}
       testID={testID}
       // Press feedback as the Button's: iOS dims, Android draws a ripple.
       android_ripple={busy || disabled ? undefined : { color: theme.colors["surface.subtle"] }}

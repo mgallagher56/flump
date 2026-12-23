@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-// Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import type { InlineAlertTone } from "../InlineAlert/InlineAlert.styles";
+import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
 import { createStyles } from "./PhraseConfirm.styles";
 
 export interface PhraseConfirmProps {
@@ -57,10 +57,10 @@ export function PhraseConfirm({
   return (
     <View style={styles.base} testID={testID}>
       <FormField label={label}>
-        <TextInput
+        <NamedTextInput
           value={typed}
           onChangeText={setTyped}
-          accessibilityLabel={label}
+          name={label}
           autoCapitalize="characters"
           autoCorrect={false}
           autoComplete="off"

@@ -591,12 +591,17 @@ describe("Retirement", () => {
     });
 
     it("the what-if reads Estimate a change, and its Update your details opens the details, scrolls and moves focus, unremembered", async () => {
+      // Whether the section is drawn open each time the focus goes to it.
+      const openWhenFocused: Array<unknown> = [];
+      const heardOpen = () => {
+        openWhenFocused.push(detailsToggle().props.accessibilityState.expanded);
+      };
       const focus = jest
         .spyOn(AccessibilityInfo, "setAccessibilityFocus")
-        .mockImplementation(() => {});
+        .mockImplementation(heardOpen);
       const focusEvent = jest
         .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
-        .mockImplementation(() => {});
+        .mockImplementation(heardOpen);
       const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
       const sections = memorySectionOpenStore();
       await retirement(fakeApi(planRoutes(ownerRetirementHousehold())), { sections });
@@ -615,6 +620,7 @@ describe("Retirement", () => {
       expect(scrollTo).toHaveBeenCalledWith({ y: 720, animated: false });
       // The section's title takes a screen reader's focus, by node handle or by the view's event.
       expect(focus.mock.calls.length + focusEvent.mock.calls.length).toBe(1);
+      expect(openWhenFocused).toEqual([true]);
       // Opened for the person, not by them: nothing is kept.
       expect(sections.read("retirement.plan-details")).toBeUndefined();
       focus.mockRestore();

@@ -1,15 +1,56 @@
 import { sizes } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { View } from "react-native";
+import { AccessibilityInfo, View } from "react-native";
+import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { hasTextChild, Pressable } from "./Pressable";
+import type { PressableProps } from "./Pressable";
 import { pressableStates } from "./Pressable.states";
 
 const inTheme = (ui: React.ReactElement) => <ThemeProvider scheme="light">{ui}</ThemeProvider>;
 const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID).props.style);
+
+const goButton = (props: Partial<PressableProps>) =>
+  inTheme(
+    <Pressable testID="p" onPress={() => {}} {...props}>
+      <Text>Go</Text>
+    </Pressable>,
+  );
+
+/** Renders in one state, presses unless told not to, renders in the next: what was read out. */
+const heard = async (
+  before: Partial<PressableProps>,
+  after: Partial<PressableProps>,
+  press = true,
+) => {
+  const announce = jest
+    .spyOn(AccessibilityInfo, "announceForAccessibility")
+    .mockImplementation(() => {});
+  announce.mockClear();
+  const view = await render(goButton(before));
+  if (press) {
+    await userEvent.setup().press(screen.getByTestId("p"));
+  }
+  await view.rerender(goButton(after));
+  await view.unmount();
+  return announce.mock.calls.map(([words]) => words);
+};
+const expanded = (open: boolean) => ({ accessibilityState: { expanded: open } });
+const on = (checked: boolean, role: PressableProps["accessibilityRole"] = "switch") => ({
+  accessibilityRole: role,
+  accessibilityState: { checked },
+});
+
+/** A switch in this state beside a Reset. */
+const switchAndReset = (checked: boolean) => (
+  <View>
+    {goButton({ accessibilityRole: "switch", accessibilityState: { checked } })}
+    {goButton({ testID: "reset" })}
+  </View>
+);
 
 describe("Pressable", () => {
   beforeEach(() => jest.spyOn(console, "error").mockImplementation(() => {}));
@@ -195,6 +236,69 @@ describe("Pressable", () => {
     expect(screen.getByRole("button", { name: "Saving" }).props.accessibilityState).toMatchObject({
       busy: true,
       disabled: false,
+    });
+  });
+
+  describe("reading out the state a press changed", () => {
+    it("Android: says opened, closed, on, off, ticked and selected", async () => {
+      await onPlatform("android", async () => {
+        expect(await heard(expanded(false), expanded(true))).toEqual(["Expanded"]);
+        expect(await heard(expanded(true), expanded(false))).toEqual(["Collapsed"]);
+        expect(await heard(on(false), on(true))).toEqual(["On"]);
+        expect(await heard(on(true), on(false))).toEqual(["Off"]);
+        expect(await heard(on(false, "togglebutton"), on(true, "togglebutton"))).toEqual(["On"]);
+        expect(await heard(on(false, "checkbox"), on(true, "checkbox"))).toEqual(["Ticked"]);
+        expect(await heard(on(true, "checkbox"), on(false, "checkbox"))).toEqual(["Not ticked"]);
+        expect(await heard(on(false, "radio"), on(true, "radio"))).toEqual(["Selected"]);
+      });
+    });
+
+    it("Android: says nothing for a change nobody pressed, no change, or a quiet control", async () => {
+      await onPlatform("android", async () => {
+        expect(await heard(expanded(false), expanded(true), false)).toEqual([]);
+        expect(await heard(expanded(true), expanded(true))).toEqual([]);
+        expect(await heard(expanded(false), { ...expanded(true), quietState: true })).toEqual([]);
+        // Another choice turned this one off, and says so itself.
+        expect(await heard(on(true, "radio"), on(false, "radio"))).toEqual([]);
+      });
+    });
+
+    it("Android: says a switch put back by a failed save, but not a change long after the press", async () => {
+      const announce = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation(() => {});
+      announce.mockClear();
+      await onPlatform("android", async () => {
+        const view = await render(goButton(on(false)));
+        await userEvent.setup().press(screen.getByTestId("p"));
+        await view.rerender(goButton(on(true)));
+        await view.rerender(goButton(on(false)));
+        expect(announce.mock.calls).toEqual([["On"], ["Off"]]);
+        const later = Date.now() + 60_000;
+        const now = jest.spyOn(Date, "now").mockReturnValue(later);
+        await view.rerender(goButton(on(true)));
+        now.mockRestore();
+        expect(announce).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it("Android: says nothing for a control another press changed (Reset)", async () => {
+      const announce = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation(() => {});
+      await onPlatform("android", async () => {
+        const view = await render(switchAndReset(false));
+        await userEvent.setup().press(screen.getByTestId("p"));
+        await view.rerender(switchAndReset(true));
+        announce.mockClear();
+        await userEvent.setup().press(screen.getByTestId("reset"));
+        await view.rerender(switchAndReset(false));
+      });
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it("iOS: leaves it to VoiceOver", async () => {
+      expect(await heard(expanded(false), expanded(true))).toEqual([]);
     });
   });
 

@@ -144,6 +144,21 @@ describe("QuickActionsButton", () => {
     expect(focusSentTo()).toEqual(["button"]);
   });
 
+  it("Android: leaves the state unsaid, as the focus moves to the title and back", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => {});
+    announce.mockClear();
+    await onPlatform("android", async () => {
+      await render(renderButton().ui);
+      await fireEvent.press(plus());
+      expect(plus().props.accessibilityState).toMatchObject({ expanded: true });
+      await fireEvent.press(plus());
+      expect(plus().props.accessibilityState).toMatchObject({ expanded: false });
+    });
+    expect(announce).not.toHaveBeenCalled();
+  });
+
   it("closes with the iOS escape gesture", async () => {
     await render(renderButton({ initiallyOpen: true }).ui);
     await fireEvent(screen.getByTestId("quick-actions-menu-area"), "accessibilityEscape");

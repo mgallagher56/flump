@@ -472,6 +472,7 @@ export function Sidebar({
                       ref={addRef}
                       label={SIDEBAR.add}
                       accessibilityState={{ expanded: open }}
+                      quietState
                       style={styles.add}
                       testID="sidebar-add"
                       onPress={() => (open ? dismiss() : setMenuOpen(true))}

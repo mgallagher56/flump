@@ -54,7 +54,12 @@ function drawnSize(size: MoneySize, theme: Theme): number {
  * is never smaller than at the default size. A figure at that size or under never shrinks.
  */
 export function fitScale(size: MoneySize, theme: Theme): number {
-  const toSmallest = textStyle("numeric.sm").fontSize / drawnSize(size, theme);
+  return fitScaleFrom(drawnSize(size, theme));
+}
+
+/** `fitScale` for a figure drawn in another text style (a calculator's outcome), from its size. */
+export function fitScaleFrom(fontSize: number): number {
+  const toSmallest = textStyle("numeric.sm").fontSize / fontSize;
   return Math.max(SHRINK_FLOOR, Math.min(1, toSmallest));
 }
 

@@ -1,9 +1,11 @@
 import { formatPercent } from "@flump/format";
 import { useEffect, useMemo, useRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
+import { textStyle } from "../../theme/textStyle";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Card } from "../Card/Card";
 import { formatPounds } from "../Money/Money";
+import { fitScaleFrom } from "../Money/Money.styles";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ToolOutcome.styles";
 
@@ -120,6 +122,7 @@ function Figure({
   const value = shown(figure.value);
   const heard = spoken(figure.value);
   const isFigure = figure.value.kind !== "text";
+  const style = headline ? "heading.lg" : isFigure ? "heading.sm" : "body.md";
   return (
     <View
       accessible
@@ -131,8 +134,17 @@ function Figure({
         {figure.label}
       </Text>
       <Text
-        textStyle={headline ? "heading.lg" : isFigure ? "heading.sm" : "body.md"}
+        textStyle={style}
         tabular
+        // A figure stays on one line and shrinks to fit, as `Money` draws one: at the largest text
+        // it broke mid-number. The engine's words wrap.
+        {...(isFigure
+          ? {
+              lineClamp: 1 as const,
+              adjustsFontSizeToFit: true,
+              minimumFontScale: fitScaleFrom(textStyle(style).fontSize),
+            }
+          : {})}
         testID={isFigure ? `${testID}-figure` : `${testID}-text`}
       >
         {value}

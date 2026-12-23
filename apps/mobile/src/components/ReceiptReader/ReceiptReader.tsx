@@ -60,6 +60,7 @@ export function ReceiptReader({
   const [status, setStatus] = useState<ReceiptReadingStatusResponse | null>(null);
   const [view, setView] = useState<ReaderView>("ready");
   const [message, setMessage] = useState("");
+  const [lineFocused, setLineFocused] = useState(false);
   // Aborts whatever is on its way when this goes; also set synchronously on a press, so a second
   // press in the same frame does nothing.
   const inFlight = useRef<AbortController | null>(null);
@@ -72,7 +73,8 @@ export function ReceiptReader({
   const reading = view === "reading";
   const line = reading ? RECEIPT_READING.reading : message;
   // Read out on iOS; the line's live region reaches Android only.
-  useAnnounceOnIos(status?.enabled && line ? line : null);
+  // Not while the focus has just been moved to it, which reads it: it would be heard twice.
+  useAnnounceOnIos(status?.enabled && line && !lineFocused ? line : null);
 
   useEffect(() => {
     if (status || offline) {
@@ -117,10 +119,12 @@ export function ReceiptReader({
 
   const askConsent = () => {
     focusNext.current = "heading";
+    setLineFocused(false);
     setView("consent");
   };
 
-  const read = async (controller: AbortController) => {
+  /** `lineHasFocus`: consent was just turned on, so the focus is on the line already. */
+  const read = async (controller: AbortController, lineHasFocus = false) => {
     setMessage("");
     setView("reading");
     let result: string;
@@ -147,15 +151,18 @@ export function ReceiptReader({
         return;
       }
       if (isReceiptReadingClosed(error)) {
-        // Closed since this opened: the button goes, and the line that says so takes the focus.
+        // Closed since this opened: the button goes, and the line that says so takes the focus. If
+        // it has it already, moving there says nothing, so the line reads itself out.
         setMessage(RECEIPT_READING.failed.closed);
-        focusNext.current = "line";
+        focusNext.current = lineHasFocus ? null : "line";
+        setLineFocused(!lineHasFocus);
         setView("closed");
         return;
       }
       result = receiptReadFailure(error);
     }
     inFlight.current = null;
+    setLineFocused(false);
     setMessage(result);
     setView("ready");
   };
@@ -196,8 +203,10 @@ export function ReceiptReader({
       }
       return;
     }
-    focusNext.current = "fill";
-    await read(controller);
+    // The button is busy while it reads, so the line that says so takes the focus.
+    focusNext.current = "line";
+    setLineFocused(true);
+    await read(controller, true);
   };
 
   // Hidden until the backend says it is open: nothing shows that cannot be used.
@@ -274,7 +283,7 @@ export function ReceiptReader({
       <Text
         textStyle="body.sm"
         color="secondary"
-        accessibilityLiveRegion="polite"
+        accessibilityLiveRegion={lineFocused ? "none" : "polite"}
         ref={lineRef}
         testID="receipt-reader-line"
       >
