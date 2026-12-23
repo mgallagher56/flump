@@ -1,3 +1,4 @@
+import { COOKIES } from "@flump/product";
 import { clearSignInAgainCookie } from "~/features/settings/sign-in-again-cookie.server";
 import { clearSplitLinkCookie } from "~/features/split-costs/split-link-cookie.server";
 import { devSessionClearCookie, isDevSessionEnabled } from "~/utils/devSession.server";
@@ -84,7 +85,7 @@ export function applyRefreshedCookies(key: object, response: Response): Response
 type Env = Record<string, string | undefined>;
 
 /** The non-HttpOnly marker the client reads to know a session may exist. */
-const PRESENCE_COOKIE_NAME = "flump_has_session";
+const PRESENCE_COOKIE_NAME = COOKIES.sessionPresence;
 
 /** True when the request reached us over https, directly or through the trusted proxy. */
 function isHttpsRequest(request: Request): boolean {

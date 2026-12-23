@@ -1,4 +1,5 @@
 import { parse } from "@babel/parser";
+import { PRODUCT } from "../../packages/product/src/index";
 
 /**
  * Pulls the user-facing strings out of a TS or TSX source file, for the copy guard
@@ -153,14 +154,40 @@ function calleeName(callee: unknown): CalleeName {
   return {};
 }
 
-/** Text of a string-like node, with `${...}` shown as `{…}` so rules see the fixed words only. */
+/** Each name in the product's settings by how the code reads it: `PRODUCT.paidPlan.name`. */
+const SETTINGS = new Map<string, string>();
+for (const [key, value] of Object.entries(PRODUCT)) {
+  if (typeof value === "string") {
+    SETTINGS.set(`PRODUCT.${key}`, value);
+  } else {
+    for (const [name, text] of Object.entries(value)) {
+      SETTINGS.set(`PRODUCT.${key}.${name}`, text);
+    }
+  }
+}
+
+/** `a.b.c` as it is written, for a plain name or a chain of them. */
+function dotted(node: unknown): string | undefined {
+  if (isNode(node) && node.type === "MemberExpression" && !node.computed) {
+    return `${dotted(node.object)}.${nameOf(node.property)}`;
+  }
+  return nameOf(node);
+}
+
+/**
+ * Text of a string-like node. A name from the product's settings is written out, as people read it;
+ * any other `${...}` is shown as `{…}`, so rules see the fixed words only.
+ */
 function stringValue(node: AstNode): string | undefined {
   if (node.type === "StringLiteral") {
     return node.value as string;
   }
   if (node.type === "TemplateLiteral") {
     const quasis = node.quasis as Array<{ value: { cooked?: string | null; raw: string } }>;
-    return quasis.map((q) => q.value.cooked ?? q.value.raw).join("{…}");
+    const holes = Array.isArray(node.expressions)
+      ? node.expressions.map((hole) => SETTINGS.get(dotted(hole) ?? "") ?? "{…}")
+      : [];
+    return quasis.map((q, i) => `${q.value.cooked ?? q.value.raw}${holes[i] ?? ""}`).join("");
   }
   return undefined;
 }

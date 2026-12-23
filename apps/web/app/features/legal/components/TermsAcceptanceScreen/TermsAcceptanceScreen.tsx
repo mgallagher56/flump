@@ -1,4 +1,5 @@
 import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
+import { PRODUCT } from "@flump/product";
 import {
   Button,
   ButtonLink,
@@ -139,7 +140,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             <p className={copy()}>
               Read our <LegalLink href={termsHref}>terms of use</LegalLink> (version{" "}
               {status.terms.version}, {status.terms.updated}). They are the agreement between you
-              and Flump.
+              and {PRODUCT.name}.
             </p>
           ) : null}
           <p className={copy()}>
@@ -202,7 +203,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
               {offerDownload
                 ? words.wayOut
                 : ask === "agree"
-                  ? "If you do not agree, you cannot use Flump. You can still delete your account."
+                  ? `If you do not agree, you cannot use ${PRODUCT.name}. You can still delete your account.`
                   : "If you would rather not continue, you can still delete your account."}
             </p>
           )}
@@ -219,7 +220,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
               <OrbImage className={welcomeOrb3()} emphasis="full" tone="teal" />
               <OrbImage className={welcomeOrb4()} emphasis="full" tone="rose" />
             </span>
-            <p className={welcomeKicker()}>Welcome to Flump</p>
+            <p className={welcomeKicker()}>Welcome to {PRODUCT.name}</p>
             <p className={welcomeLead()}>
               See all your money in one place. First the agreement, then four short steps.
             </p>

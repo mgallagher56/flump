@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
+import { HEADERS } from "@flump/product";
 
 /**
  * Signed client IP from the web server (BE-07, M9). The web server is one IP to the backend, so
@@ -15,8 +16,8 @@ import { isIP } from "node:net";
  * bucket a request counts against. The key is `WEB_CLIENT_IP_HMAC_KEY`, shared with the web
  * service; with it unset or short the header is ignored.
  */
-export const CLIENT_IP_HEADER = "x-flump-client-ip";
-export const CLIENT_IP_SIG_HEADER = "x-flump-client-ip-sig";
+export const CLIENT_IP_HEADER = HEADERS.clientIp;
+export const CLIENT_IP_SIG_HEADER = HEADERS.clientIpSignature;
 export const CLIENT_IP_KEY_ENV = "WEB_CLIENT_IP_HMAC_KEY";
 /** How far a signature's timestamp may be from now, either way, in seconds. */
 const CLIENT_IP_MAX_SKEW_SECONDS = 60;

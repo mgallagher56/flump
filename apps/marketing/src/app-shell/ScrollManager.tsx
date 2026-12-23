@@ -1,10 +1,11 @@
+import { STORAGE_KEYS } from "@flump/product";
 import { isReducedMotion, optionalSessionStorage } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { NavigationType, useLocation, useNavigationType } from "react-router";
 import type { Location } from "react-router";
 
 /** sessionStorage key for the scroll position of each history entry, so back works after a reload. */
-export const SCROLL_STORAGE_KEY = "flump-marketing-scroll";
+export const SCROLL_STORAGE_KEY = STORAGE_KEYS.marketingScroll;
 
 /** `id` of every page's `<main>` (the skip link target); focus moves here on a new page. */
 const MAIN_ID = "main";

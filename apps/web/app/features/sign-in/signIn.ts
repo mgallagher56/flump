@@ -17,11 +17,11 @@ export function returnPathOr(value: unknown): string {
   if (
     typeof value !== "string" ||
     value.length > 500 ||
-    !URL.canParse(value, "https://flump.invalid")
+    !URL.canParse(value, "https://app.invalid")
   ) {
     return "/app";
   }
-  const { origin, pathname, search } = new URL(value, "https://flump.invalid");
+  const { origin, pathname, search } = new URL(value, "https://app.invalid");
   const known =
     pathname === "/app" ||
     pathname.startsWith("/app/") ||
@@ -29,7 +29,7 @@ export function returnPathOr(value: unknown): string {
     VIEWED_PAGE.test(pathname) ||
     isAllowedReturnPath(`${pathname}${search}`) ||
     isSplitReturnPath(`${pathname}${search}`);
-  return origin === "https://flump.invalid" && known ? `${pathname}${search}` : "/app";
+  return origin === "https://app.invalid" && known ? `${pathname}${search}` : "/app";
 }
 
 /** Flump's own page, to come back to `returnTo` once signed in. */

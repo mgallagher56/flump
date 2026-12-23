@@ -26,6 +26,7 @@
     "@flump/copy": "workspace:*",
     "@flump/finance-engine": "workspace:*",
     "@flump/icons": "workspace:*",
+    "@flump/product": "workspace:*",
     "@repo/ui": "workspace:*",
     "compression": "1.8.2",
     "express": "5.3.0",

@@ -20,7 +20,8 @@
     "test:coverage": "vp test run --coverage"
   },
   "dependencies": {
-    "@flump/api-contract": "workspace:*"
+    "@flump/api-contract": "workspace:*",
+    "@flump/product": "workspace:*"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

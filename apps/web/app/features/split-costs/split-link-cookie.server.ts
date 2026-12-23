@@ -1,4 +1,5 @@
 import { SplitLinkToken } from "@flump/api-contract";
+import { COOKIES } from "@flump/product";
 
 /**
  * A share link's secret between opening `/split/<token>` and looking at the group on `/split`.
@@ -7,7 +8,7 @@ import { SplitLinkToken } from "@flump/api-contract";
  * page reads, as under it. A week, so the page can be opened again without
  * the message it came in. One at a time: opening another group's link replaces it.
  */
-const COOKIE_NAME = "flump_split_link";
+const COOKIE_NAME = COOKIES.splitLink;
 const MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 function cookie(request: Request, value: string, maxAge: number): string {

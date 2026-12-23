@@ -32,7 +32,7 @@ Both baselines hold what was there on 23 December 2026 and may only shrink. When
 ## When the check stops you
 
 - **UK dates.** Import `getUkCalendarDate` and the rest of the London clock from `@flump/format`, which is base, not from the finance engine.
-- **The product's name, address or inbox.** Read it from `PRODUCT` in `@flump/product` (`packages/product/src/index.ts`): `${PRODUCT.name}` in a sentence, `PRODUCT.origins.app` in a link. Any layer may import it. It is the one shared folder that may name the product, so a new product replaces that file. It holds plain values only, and imports nothing.
+- **The product's name or address, a cookie, a storage key or a header.** Read it from `@flump/product` (`packages/product`): `${PRODUCT.name}` in a sentence, `PRODUCT.origins.app` in a link, `COOKIES.signIn`. Any layer may import it. It is the one shared folder that may name the product, so a new product replaces its files. It holds plain values only.
 - **Pass it in.** Base code that needs a product's value takes it as a parameter, a prop or a setting.
 - **Register it.** Base code that needs to know each feature is given a list by the product, as `ChangeHandlersModule.forRoot` is. What a product holds on a person (its tables, the notes in the export, what an erasure does besides deleting rows) is given to `UserDataModule.forRoot`.
 - **Move it.** A helper in a product folder that shared code wants is often shared code itself: move it, or label the file.

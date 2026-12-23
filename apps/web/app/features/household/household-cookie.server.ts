@@ -1,4 +1,5 @@
 import { HouseholdInvitationToken } from "@flump/api-contract";
+import { COOKIES } from "@flump/product";
 import { linkTokenCookie } from "~/utils/linkTokenCookie.server";
 
 /**
@@ -6,7 +7,7 @@ import { linkTokenCookie } from "~/utils/linkTokenCookie.server";
  * `/household/join`.
  */
 export const householdInviteCookie = linkTokenCookie({
-  name: "flump_household_invite",
+  name: COOKIES.householdInvite,
   path: "/household",
   token: HouseholdInvitationToken,
 });

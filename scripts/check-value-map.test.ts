@@ -16,6 +16,7 @@ import {
   blankComments,
   findSecondFormulas,
   findStorageKeys,
+  inlineSettingsNames,
   readEntities,
   readRegistry,
 } from "./lib/value-map-sources";
@@ -376,6 +377,25 @@ describe("browser storage keys", () => {
     expect(
       findStorageKeys("auth/deviceLock.ts", source, shared).map((k) => `${k.key}@${k.line}`),
     ).toEqual(["flump.device-lock@3", "flump.device-lock@4", "flump.device-lock@5"]);
+  });
+
+  test("a name from the product's settings is found where a file reads it", () => {
+    const settings = {
+      COOKIES: { signIn: "flump_sign_in" },
+      STORAGE_KEYS: { seen: "flump.seen." },
+    };
+    const source = [
+      "const KEY = STORAGE_KEYS.seen;",
+      "localStorage.setItem(`${KEY}${id}`, CSS.escape(id));",
+      "createCookie(COOKIES.signIn);",
+      "localStorage.getItem(STORAGE_KEYS.gone);",
+    ].join("\n");
+    const inlined = inlineSettingsNames(source, settings);
+    expect(findStorageKeys("a.ts", inlined).map((k) => `${k.key}@${k.line}`)).toEqual([
+      "flump.seen.@1",
+      "flump_sign_in@3",
+      "flump.seen.*@2",
+    ]);
   });
 
   test("a key built from a parameter cannot be followed and is not reported", () => {

@@ -18,7 +18,7 @@ export const VISIT_COUNTING_STORAGE_KEY = "umami.disabled";
 /** The stored value. Any non-empty value stops Umami's tracker; this one is ours. */
 const OFF = "1";
 
-const EVENT = "flump:visit-counting";
+const EVENT = "product:visit-counting";
 
 /** The global function name the script tag's `data-before-send` names. */
 export const UMAMI_BEFORE_SEND = "flumpUmamiBeforeSend";

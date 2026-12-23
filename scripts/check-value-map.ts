@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 /**
  * One home per value (system audit November 2026, slice 1, owner decision 11).
  *
@@ -27,8 +29,7 @@
  *
  * How to read and fix each message: docs/system/README.md.
  */
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { COOKIES, STORAGE_KEYS } from "../packages/product/src/index";
 import { MOBILE_SCAN_DIRS } from "./lib/scan";
 import { parseValueMap, validateMap } from "./lib/value-map";
 import type { RepoView } from "./lib/value-map";
@@ -44,6 +45,7 @@ import type { Baseline } from "./lib/value-map-check";
 import {
   findSecondFormulas,
   findStorageKeys,
+  inlineSettingsNames,
   readEntities,
   readRegistry,
   stringConstants,
@@ -135,11 +137,13 @@ const repo: RepoView = {
   tables,
 };
 
+const readStorageFile = (path: string) =>
+  inlineSettingsNames(readFileSync(path, "utf8"), { COOKIES, STORAGE_KEYS });
 const storageFiles = STORAGE_ROOTS.flatMap((root) => [...sourceFiles(resolve(repoRoot, root))]);
 /** Exported string constants, so a key defined in one file and used in another is followed. */
 const sharedConstants = new Map<string, Array<SharedConstant>>();
 for (const path of storageFiles) {
-  const text = readFileSync(path, "utf8");
+  const text = readStorageFile(path);
   if (!/\bexport\s+const\b/.test(text)) {
     continue;
   }
@@ -153,7 +157,7 @@ for (const path of storageFiles) {
 }
 const foundKeys: Array<FoundKey> = [];
 for (const path of storageFiles) {
-  foundKeys.push(...findStorageKeys(rel(path), readFileSync(path, "utf8"), sharedConstants));
+  foundKeys.push(...findStorageKeys(rel(path), readStorageFile(path), sharedConstants));
 }
 
 const hits: Array<SecondFormulaHit> = [];
@@ -164,6 +168,17 @@ for (const root of FORMULA_ROOTS) {
 }
 
 // --- Structural rules --------------------------------------------------------------------------
+
+/** A name in the settings that no file is seen to read could be a key this check cannot follow. */
+const unread = [...Object.values(COOKIES), ...Object.values(STORAGE_KEYS)].filter(
+  (name) => !foundKeys.some(({ key }) => key === name || key === `${name}*`),
+);
+if (unread.length > 0) {
+  console.error(
+    `FAIL packages/product lists ${unread.join(", ")}, but no file reads it as COOKIES.<name> or STORAGE_KEYS.<name>. Remove it, or read it that way so this check can follow it.`,
+  );
+  process.exit(1);
+}
 
 const registry = [...sourceFiles(resolve(repoRoot, TABLE_ENTRIES))].map(rel).flatMap((file) => {
   const text = read(file);

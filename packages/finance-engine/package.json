@@ -251,7 +251,8 @@
     "test:coverage": "vp test run --coverage"
   },
   "dependencies": {
-    "@flump/format": "workspace:*"
+    "@flump/format": "workspace:*",
+    "@flump/product": "workspace:*"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

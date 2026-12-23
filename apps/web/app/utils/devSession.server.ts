@@ -12,7 +12,9 @@
  * Error messages name variables only, never values. Server-only: this module holds no token.
  */
 
-export const DEV_SESSION_COOKIE = "flump_dev_session";
+import { COOKIES } from "@flump/product";
+
+export const DEV_SESSION_COOKIE = COOKIES.devSession;
 
 export function isDevSessionEnabled(env: Record<string, string | undefined>): boolean {
   if (env.E2E_DEV_SESSION !== "true") {

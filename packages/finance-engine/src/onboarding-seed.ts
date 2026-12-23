@@ -4,9 +4,10 @@
  * storage driver: no seed decoding, no tax year rules and no vector catalogue. `persistence.ts`
  * re-exports both, so the package root hands out the same functions.
  */
+import { STORAGE_KEYS } from "@flump/product";
 import { getStorageDriver } from "./storage-driver.js";
 
-export const ONBOARDING_SEED_STORAGE_KEY = "flump_onboarding_seed";
+export const ONBOARDING_SEED_STORAGE_KEY = STORAGE_KEYS.onboardingSeed;
 
 /**
  * Safely clears the onboarding seed state from both localStorage and cookies.

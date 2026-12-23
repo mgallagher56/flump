@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { accountCategory } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
 import { hasSavedBalance } from "./check-in.js";
@@ -161,5 +162,5 @@ export function formatSnapshotHistoryCsv(
 
 /** "flump-net-worth-history-2026-12-04.csv", from today's Europe/London date. */
 export function snapshotCsvFileName(londonDate: string): string {
-  return `flump-net-worth-history-${londonDate}.csv`;
+  return `${PRODUCT.fileSlug}-net-worth-history-${londonDate}.csv`;
 }

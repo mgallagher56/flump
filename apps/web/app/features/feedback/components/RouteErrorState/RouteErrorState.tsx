@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { Button, Card, OrbImage } from "@repo/ui";
 import type { DocumentIllustration } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
@@ -70,7 +71,7 @@ const GENERIC: Copy = {
 /** A page in an area that is not open to the person yet. */
 const comingSoonCopy = (area: string): Copy => ({
   heading: `${area} is coming soon`,
-  body: "We are opening Flump one area at a time, so each one is checked properly before it opens. This one is not open to you yet. Your other pages work as normal.",
+  body: `We are opening ${PRODUCT.name} one area at a time, so each one is checked properly before it opens. This one is not open to you yet. Your other pages work as normal.`,
 });
 
 /** A page in an area that works from UK rules, for a person in another country. */
@@ -103,8 +104,8 @@ function copyFor(kind: RouteErrorStateProps["kind"]): Copy {
       };
     case "unavailable":
       return {
-        heading: "We could not reach Flump",
-        body: "Check your connection, then try again. If you are online, Flump may be down for a short time.",
+        heading: `We could not reach ${PRODUCT.name}`,
+        body: `Check your connection, then try again. If you are online, ${PRODUCT.name} may be down for a short time.`,
       };
     default:
       return GENERIC;

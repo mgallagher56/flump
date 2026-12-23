@@ -4,8 +4,10 @@
  * a change here changes every one of them.
  */
 
+import { PRODUCT } from "@flump/product";
+
 /** The product's name. */
-export const APP_NAME = "Flump";
+export const APP_NAME = PRODUCT.name;
 
 /** The tagline: exact wording, sentence case. It never replaces the home h1. */
 export const TAGLINE = "Finance without the fog";

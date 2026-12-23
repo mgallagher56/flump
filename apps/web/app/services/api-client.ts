@@ -1,5 +1,6 @@
 import { callBackend, callBackendAll } from "@flump/api-client";
 import type { ContractSchema, HttpMethod, RawUpload, TransportConfig } from "@flump/api-client";
+import { HEADERS } from "@flump/product";
 
 import { reportExampleRefusal } from "./exampleRefusal";
 
@@ -50,7 +51,7 @@ const PROXY: TransportConfig = {
   credentials: "same-origin",
   // Read through a wrapper so tests that replace globalThis.fetch are honoured.
   fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
-  headers: () => ({ "X-Flump-Request": "1" }),
+  headers: () => ({ [HEADERS.webRequest]: "1" }),
 };
 
 /** Somebody looking around with an example is told why a save did nothing. */

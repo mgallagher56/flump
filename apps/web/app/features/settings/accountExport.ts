@@ -1,3 +1,4 @@
+import { HEADERS, PRODUCT } from "@flump/product";
 import { ACCOUNT_EXPORT_PATH } from "./account";
 
 /** The whole export as one JSON document, or as a CSV spreadsheet. */
@@ -14,7 +15,10 @@ export class AccountExportError extends Error {
   }
 }
 
-const FILENAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.(?:json|csv))"/i;
+const FILENAME = new RegExp(
+  `filename="(${PRODUCT.fileSlug}-export-\\d{4}-\\d{2}-\\d{2}\\.(?:json|csv))"`,
+  "i",
+);
 
 /**
  * Fetches the export through the web server and hands it to the browser as a file download.
@@ -32,7 +36,7 @@ export async function downloadAccountExport(
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
-        headers: { "X-Flump-Request": "1" },
+        headers: { [HEADERS.webRequest]: "1" },
       },
     );
   } catch {
@@ -49,7 +53,8 @@ export async function downloadAccountExport(
     throw new AccountExportError("failed");
   }
   const filename =
-    FILENAME.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? `flump-export.${format}`;
+    FILENAME.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ??
+    `${PRODUCT.fileSlug}-export.${format}`;
 
   const url = URL.createObjectURL(blob);
   const link = doc.createElement("a");

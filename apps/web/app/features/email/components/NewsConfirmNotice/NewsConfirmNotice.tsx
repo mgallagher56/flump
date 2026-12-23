@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { Button, Card, InlineAlert, PageBody } from "@repo/ui";
 import { useEffect, useRef } from "react";
 import type { FC } from "react";
@@ -10,8 +11,7 @@ import {
 } from "~/features/email/components/UnsubscribeNotice/UnsubscribeNotice.styles";
 
 export const NEWS_CONFIRM_HEADING = "Confirm your email address";
-export const NEWS_CONFIRM_ASK =
-  "Select the button to get emails about new features, releases and offers from Flump. You can stop them at any time, from a link in each one.";
+export const NEWS_CONFIRM_ASK = `Select the button to get emails about new features, releases and offers from ${PRODUCT.name}. You can stop them at any time, from a link in each one.`;
 export const NEWS_CONFIRM_BUTTON = "Sign me up";
 export const NEWS_CONFIRM_DONE = "You are on the list. We will email you when there is news.";
 export const NEWS_CONFIRM_INVALID =

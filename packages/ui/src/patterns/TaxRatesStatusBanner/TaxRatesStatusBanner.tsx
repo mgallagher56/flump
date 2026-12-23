@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { useState } from "react";
 import type { FC } from "react";
 import { taxRatesBanner, taxRatesBannerDismiss } from "./TaxRatesStatusBanner.styles";
@@ -38,7 +39,7 @@ export const TaxRatesStatusBanner: FC<TaxRatesStatusBannerProps> = ({
     kind === "provisional"
       ? `${calendarYear} rates are provisional: announced but not yet confirmed. Figures may change.`
       : isFallback
-        ? `Using ${ratesYear} rates. The ${calendarYear} rates are not in Flump yet, so figures may be out of date.`
+        ? `Using ${ratesYear} rates. The ${calendarYear} rates are not in ${PRODUCT.name} yet, so figures may be out of date.`
         : `Using ${ratesYear} rates, not ${calendarYear} rates, so figures may be out of date.`;
 
   return (

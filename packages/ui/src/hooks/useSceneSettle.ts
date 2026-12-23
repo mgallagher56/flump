@@ -1,10 +1,11 @@
+import { STORAGE_KEYS } from "@flump/product";
 import { useRef, useState } from "react";
 import { optionalSessionStorage } from "./optionalStorage";
 import { useHydratingRender } from "./useHydratingRender";
 import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
-const STORAGE_PREFIX = "flump.scene-settled.";
+const STORAGE_PREFIX = STORAGE_KEYS.sceneSettledPrefix;
 
 // In-memory fallback for environments without sessionStorage (SSR or storage disabled)
 const memorySettled = new Set<string>();

@@ -1,4 +1,5 @@
 /** The two cookies of Flump's own sign-in. Scripts on the page can read neither. */
+import { COOKIES } from "@flump/product";
 import { getConfig } from "@workos-inc/authkit-react-router";
 import { createCookie } from "react-router";
 import { z } from "zod";
@@ -33,7 +34,7 @@ const cookieName = (request: Request, name: string) =>
  * person typed.
  */
 const stepCookie = (request: Request) =>
-  createCookie(cookieName(request, "flump_sign_in"), {
+  createCookie(cookieName(request, COOKIES.signIn), {
     ...options(request, STEP_MAX_AGE_SECONDS),
     secrets: [getConfig("cookiePassword")],
   });
@@ -67,10 +68,7 @@ export const clearStep = (request: Request) => stepCookie(request).serialize("",
  * account removes it here; a copy on another browser stops working by itself.
  */
 const deviceCookie = (request: Request) =>
-  createCookie(
-    cookieName(request, "flump_sign_in_device"),
-    options(request, DEVICE_MAX_AGE_SECONDS),
-  );
+  createCookie(cookieName(request, COOKIES.signInDevice), options(request, DEVICE_MAX_AGE_SECONDS));
 
 export async function readDevice(request: Request): Promise<string | undefined> {
   const value: unknown = await deviceCookie(request).parse(request.headers.get("Cookie"));

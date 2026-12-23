@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Heading } from "../../primitives/Heading/Heading";
@@ -141,7 +142,7 @@ export const SiteFooter: FC<SiteFooterProps> = ({
         <div className={siteFooterGrid()}>
           <div>
             <Heading as="h2" size="md">
-              Flump
+              {PRODUCT.name}
             </Heading>
             <Text className={siteFooterBlurb()} color="secondary" textStyle="body.sm">
               {blurb}

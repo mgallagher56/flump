@@ -36,7 +36,7 @@ export function resolveMailConfig(env: Env): MailConfigResult {
   if (!FROM_PATTERN.test(from)) {
     return {
       config: null,
-      problem: `MAIL_FROM is not one sender like ${PRODUCT.name} <${PRODUCT.emails.sender}>`,
+      problem: `MAIL_FROM is not one sender like ${PRODUCT.name} <${PRODUCT.senderExample}>`,
     };
   }
   return { config: { apiKey, from }, problem: null };

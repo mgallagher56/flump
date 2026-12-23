@@ -13,6 +13,7 @@ import {
   RECEIPT_READING_SOURCES,
   receiptMaxBytes,
 } from "@flump/api-contract";
+import { HEADERS } from "@flump/product";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { apiConfig } from "~/config.server";
 import { expectedOrigin } from "~/security/csrf.server";
@@ -333,7 +334,7 @@ export async function handleApiProxy(
   const endpoint = path;
 
   // 2. CSRF: custom header always, same-origin Origin on writes (and on any request that sends one).
-  if (request.headers.get("x-flump-request") !== "1") {
+  if (request.headers.get(HEADERS.webRequest) !== "1") {
     return json(403, {});
   }
   // Defence in depth: a browser that sends Sec-Fetch-Site must say same-origin (or none, GET only).

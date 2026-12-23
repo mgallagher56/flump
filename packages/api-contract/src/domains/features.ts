@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { z } from "zod";
 import { IsoDate, IsoDateTime, Uuid } from "../primitives.js";
 import type { ChangeKind } from "./imports.js";
@@ -121,8 +122,8 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   overpayBesidePension: "Overpay beside a pension",
   parentalLeave: "Parental leave pay",
   plans: "Plan a change",
-  plus: "Flump Plus",
-  plusForTwo: "Flump Plus for two",
+  plus: PRODUCT.paidPlan.name,
+  plusForTwo: `${PRODUCT.paidPlan.name} for two`,
   receiptReading: "Fill in from a receipt",
   retirementFinalSalary: "Final salary or career average pensions",
   retirementLifetimeIsa: "Lifetime ISA bonus in retirement",

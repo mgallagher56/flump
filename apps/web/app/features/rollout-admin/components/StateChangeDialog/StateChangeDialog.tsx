@@ -1,5 +1,6 @@
 import { FEATURE_NAME } from "@flump/api-contract";
 import type { AdminFeatureDto, FeatureState } from "@flump/api-contract";
+import { PRODUCT } from "@flump/product";
 import { ConfirmDialog } from "@repo/ui";
 import type { FC } from "react";
 import { countAreas, missingSteps, nameAreas, STATE_LABEL, STEP_LABEL } from "../../rolloutAdmin";
@@ -22,7 +23,7 @@ function detailsOf(features: ReadonlyArray<AdminFeatureDto>, to: FeatureState): 
   const single = features.length === 1 && first ? first : null;
   if (to === "on") {
     if (single) {
-      const who = `Everyone who uses Flump will be able to use ${FEATURE_NAME[single.key]}.`;
+      const who = `Everyone who uses ${PRODUCT.name} will be able to use ${FEATURE_NAME[single.key]}.`;
       const missing = missingSteps(single.reviews);
       return missing.length > 0
         ? [who, `Not recorded yet: ${missing.map((step) => STEP_LABEL[step]).join("; ")}.`]
@@ -30,7 +31,7 @@ function detailsOf(features: ReadonlyArray<AdminFeatureDto>, to: FeatureState): 
     }
     const unready = features.filter(({ reviews }) => missingSteps(reviews).length > 0);
     const whoAll = [
-      "Everyone who uses Flump will be able to use these areas:",
+      `Everyone who uses ${PRODUCT.name} will be able to use these areas:`,
       nameAreas(features.map(({ key }) => key)),
     ];
     return unready.length > 0
