@@ -2,7 +2,8 @@ name: 📝 PR description
 
 # AGENTS.md sections 8, 11, 12, 15 and 17: a PR description is at most 1000 characters, has
 # "Tests", "Guard changes" and review lines, and no em dash, and its "Guard changes" line names
-# every kind of lint, type or scanner suppression the diff adds. scripts/check-pr-body.ts holds the
+# every kind of lint, type or scanner suppression the diff adds. Its title is in commit format,
+# because a squash merge makes it the commit release-please reads. scripts/check-pr-body.ts holds the
 # rules. Exempt: Renovate by author, release-please by its release-please-- head branch (its PRs
 # are opened with the owner's token, so the author is a person). Its own workflow so that editing a
 # description re-runs this check alone, not the whole CI Pipeline. The body is read from the event

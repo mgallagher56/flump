@@ -1,5 +1,5 @@
 /**
- * Checks a pull request description against the laws (scripts/lib/pr-body.ts).
+ * Checks a pull request's description (scripts/lib/pr-body.ts) and title (scripts/lib/pr-title.ts).
  *
  *   In CI:   bun scripts/check-pr-body.ts --event "$GITHUB_EVENT_PATH"   reads the pull_request event
  *   Locally: gh pr view <n> --json title,body,author,headRefName | bun scripts/check-pr-body.ts -
@@ -14,8 +14,10 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import releaseConfig from "../release-please-config.json";
 import { checkPrBody } from "./lib/pr-body";
 import type { PrBodyInput } from "./lib/pr-body";
+import { checkPrTitle } from "./lib/pr-title";
 import { repoRoot, trackedFiles } from "./lib/scan";
 import { addedSuppressions, LINT_CONFIG, weakenedLintRules } from "./lib/suppressions";
 import type { Suppression } from "./lib/suppressions";
@@ -99,11 +101,16 @@ function readSuppressions(): Array<Suppression> {
   }
 }
 
-const errors = checkPrBody({ ...readInput(), suppressions: readSuppressions() });
+const input = readInput();
+const releaseTypes = releaseConfig["changelog-sections"].map((section) => section.type);
+const errors = [
+  ...checkPrTitle(input, releaseTypes),
+  ...checkPrBody({ ...input, suppressions: readSuppressions() }),
+];
 if (errors.length) {
   console.error(`PR description check failed:\n${errors.map((e) => `- ${e}`).join("\n")}`);
   console.error(
-    "Edit the description (gh pr edit <n> --body-file <file>); this check re-runs on edit.",
+    "Edit the title (gh pr edit <n> --title) or the description (--body-file <file>); this check re-runs on edit.",
   );
   process.exit(1);
 }

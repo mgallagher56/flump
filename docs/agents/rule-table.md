@@ -15,6 +15,7 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | Every spawn sets its model (6) | `.claude/hooks/require-model.sh` (refuses an Agent, Task or `start_session` call with no model) |
 | RTK prefix (7) | The global RTK hook |
 | PR description: 1000 characters, Tests, Guard changes and Review lines (8, 12, 15, 17) | `scripts/check-pr-body.ts` in the "PR description" workflow (required check) |
+| PR title in commit format, as it becomes the squashed commit and the release note | `scripts/check-pr-body.ts` in the "PR description" workflow (required check) |
 | One task per session, lean reports, no polling, read narrowly (8) | None |
 | No two open PRs add a migration with the same timestamp | `scripts/check-migration-clash.ts` in the "Migration clash" workflow (required check); `migration-files.spec.ts` for main |
 | Files most PRs edit keep a shape that merges: decisions as files, lists in order, no committed views (8) | `scripts/merge-shapes.test.ts`; no running totals in tests or documents: None |
