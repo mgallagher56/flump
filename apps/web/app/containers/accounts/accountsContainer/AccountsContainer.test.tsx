@@ -101,6 +101,27 @@ const Registered = () => (
   </ul>
 );
 
+/** The page beside the phone menu's actions: a new element each time, so a rerender reads the loader. */
+const pageWithActions = () => (
+  <PageActionsProvider>
+    <AccountsContainer />
+    <Registered />
+  </PageActionsProvider>
+);
+
+/** One open and one closed account, with or without a household, as the next load returns them. */
+const reloadedWith = (householdView: HouseholdPageViewData | null) =>
+  mocks.mockUseLoaderData.mockReturnValue(
+    loaderData({
+      accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
+      accountDetails: [],
+      closedAccounts: [
+        { id: "old", name: "Old saver", type: "Saving", balance: 0, closedOn: "2026-11-02" },
+      ],
+      householdView,
+    }),
+  );
+
 describe("<AccountsContainer />", () => {
   test("with only closed accounts, says none is open and leads to the history", () => {
     mocks.mockUseLoaderData.mockReturnValue(
@@ -629,32 +650,8 @@ describe("<AccountsContainer />", () => {
       });
 
       test("goes back to Me, actions and closed accounts included, when a reload has no household", async () => {
-        const reloaded = (householdView: HouseholdPageViewData | null) =>
-          mocks.mockUseLoaderData.mockReturnValue(
-            loaderData({
-              accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
-              accountDetails: [],
-              closedAccounts: [
-                {
-                  id: "old",
-                  name: "Old saver",
-                  type: "Saving",
-                  balance: 0,
-                  closedOn: "2026-11-02",
-                },
-              ],
-              householdView,
-            }),
-          );
-        // A new element each time, so a rerender reads the loader again.
-        const page = () => (
-          <PageActionsProvider>
-            <AccountsContainer />
-            <Registered />
-          </PageActionsProvider>
-        );
-        reloaded({ withName: "Sam", view: null });
-        const { findByText, getByRole, queryByText, rerender } = customRender(page());
+        reloadedWith({ withName: "Sam", view: null });
+        const { findByText, getByRole, queryByText, rerender } = customRender(pageWithActions());
         const registered = () =>
           within(getByRole("list", { name: "Registered" })).queryAllByRole("button");
         expect(await findByText("Old saver")).toBeDefined();
@@ -662,8 +659,8 @@ describe("<AccountsContainer />", () => {
         expect(registered()).toHaveLength(0);
         expect(queryByText("Old saver")).toBeNull();
 
-        reloaded(null);
-        rerender(page());
+        reloadedWith(null);
+        rerender(pageWithActions());
         expect(registered()).toHaveLength(2);
         expect(await findByText("Old saver")).toBeDefined();
       });

@@ -2662,6 +2662,36 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       );
     });
 
+    test("a fixed rate end date stored by a part-failed save is not sent again by the retry", async () => {
+      setApiEnv();
+      loaderData = loaded({ fixedRateEndDate: "2099-10-01" });
+      const ok = contractFetch();
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input, init) =>
+          String(input).endsWith("/accounts/home")
+            ? new Response(JSON.stringify({ message: "nope" }), { status: 500 })
+            : ok(input, init),
+        );
+      const { rerender, findByText } = customRender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.click(field(/^Fixed rate end date/));
+      fireEvent.click(await screen.findByRole("button", { name: "15 Oct 2099" }));
+      fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
+      save();
+      await findByText(HOME_VALUE_NOT_SAVED);
+      expect(accountPatches(fetchSpy, "m1")).toHaveLength(1);
+      // Another device then saves a later date, and the page reloads it.
+      loaderData = loaded({
+        updatedAt: "2099-01-01T00:00:00.000Z",
+        fixedRateEndDate: "2100-03-31",
+      });
+      rerender(<MortgageContainer />);
+      save();
+      await waitFor(() => expect(accountPatches(fetchSpy, "home")).toHaveLength(2));
+      expect(accountPatches(fetchSpy, "m1")).toHaveLength(1);
+    });
+
     test("the account cannot be switched while a save is being sent", async () => {
       setApiEnv();
       loaderData = withSecond();
@@ -2679,6 +2709,9 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       save();
       fireEvent.change(screen.getByLabelText("Mortgage account"), { target: { value: "m2" } });
+      // Escape does not close it either: opened again, it would be a form the save then closes.
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape", code: "Escape" });
+      expect(screen.getByRole("dialog")).toBeDefined();
       release?.();
       await findByText("Saved interest rate");
       expect(accountPatches(fetchSpy, "m1")).toHaveLength(1);

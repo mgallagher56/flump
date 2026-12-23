@@ -177,7 +177,7 @@ const scrollToId = (id: string) => {
 const isAhead = (patch: { updatedAt?: string }, row: { updatedAt?: unknown } | undefined) =>
   !(Date.parse(String(row?.updatedAt)) >= Date.parse(String(patch.updatedAt)));
 
-type EditField = "balance" | "rate" | "term" | "payment" | "type" | "home";
+type EditField = "balance" | "rate" | "term" | "fixEnd" | "payment" | "type" | "home";
 
 type AccountPatches = Record<string, UpdateAccountRequest & { updatedAt?: string }>;
 
@@ -283,9 +283,6 @@ const MortgageContainer: FC = () => {
     "repayment",
   );
   const [editFixEndDate, setEditFixEndDate] = useState("");
-  // Only a date the user changed in this form is sent, so switching accounts or reseeding the form
-  // can never clear a stored fixed rate end date.
-  const [editFixEndTouched, setEditFixEndTouched] = useState(false);
   // The monthly payment typed in the form; sent only when it differs from the stored one.
   const [editMonthlyPayment, setEditMonthlyPayment] = useState<number | null>(null);
   // The home value typed in the form; sent only when it differs from the stored one.
@@ -448,7 +445,6 @@ const MortgageContainer: FC = () => {
     setSaveError(null);
     setEditMortgageType(mortgageType);
     setEditFixEndDate(selectedFixEndDate ?? "");
-    setEditFixEndTouched(false);
     setEditMonthlyPayment(storedPayment > 0 ? storedPayment : null);
     setEditHomeValue(savedPropertyValue > 0 ? savedPropertyValue : null);
     setEditPropertyId("");
@@ -536,7 +532,7 @@ const MortgageContainer: FC = () => {
         }
         // An emptied date clears the stored one.
         const fixEnd = editFixEndDate.trim() === "" ? null : editFixEndDate.trim();
-        if (canSaveTerm && editFixEndTouched && fixEnd !== (selectedFixEndDate ?? null)) {
+        if (canSaveTerm && touched.has("fixEnd") && fixEnd !== (selectedFixEndDate ?? null)) {
           body.fixedRateEndDate = fixEnd;
         }
         // An emptied payment clears the stored one; an unchanged one is not sent.
@@ -570,7 +566,7 @@ const MortgageContainer: FC = () => {
           });
           mortgageVersion = updated.updatedAt;
           // Stored now: a retry for the home value alone never sends these again.
-          for (const stored of ["balance", "rate", "term", "payment", "type"] as const) {
+          for (const stored of ["balance", "rate", "term", "fixEnd", "payment", "type"] as const) {
             touched.delete(stored);
           }
           setAccountPatches((prev) => ({
@@ -770,7 +766,6 @@ const MortgageContainer: FC = () => {
       ? picture.fixedRateEnds.find((fact) => fact.accountId === id)?.date
       : undefined;
     setEditFixEndDate(fixEnd ?? "");
-    setEditFixEndTouched(false);
     const payment = storedMonthlyPayment(pictureAccounts, id);
     setEditMonthlyPayment(payment > 0 ? payment : null);
     const row = page.categoryAccounts.find((account) => account.id === id);
@@ -888,10 +883,7 @@ const MortgageContainer: FC = () => {
             saveError={saveError}
             selectedAccountId={selectedAccountId}
             onAddAccount={openAddMortgage}
-            onEditFixEndDateChange={(value) => {
-              setEditFixEndDate(value);
-              setEditFixEndTouched(true);
-            }}
+            onEditFixEndDateChange={touching("fixEnd", setEditFixEndDate)}
             onEditInterestRateChange={touching("rate", setEditInterestRate)}
             editMonthlyPayment={editMonthlyPayment}
             editHomeValue={homeFromAccounts ? null : editHomeValue}
@@ -907,7 +899,13 @@ const MortgageContainer: FC = () => {
             onEditMortgageTypeChange={touching("type", setEditMortgageType)}
             onEditTermMonthsChange={touching("term", setEditTermMonths)}
             onEditTermYearsChange={touching("term", setEditTermYears)}
-            onOpenChange={setIsEditing}
+            onOpenChange={(next) => {
+              // The form stays as it was sent until the save settles, so it cannot be closed and
+              // opened again under a save that then closes it or loses its place.
+              if (!savingRef.current) {
+                setIsEditing(next);
+              }
+            }}
             onSave={() => void handleSaveMortgageDetails()}
             onSelectAccount={selectAccount}
             saving={saving}

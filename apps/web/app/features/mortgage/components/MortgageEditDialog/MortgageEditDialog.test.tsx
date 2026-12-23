@@ -67,6 +67,17 @@ describe("<MortgageEditDialog />", () => {
     expect(props.onSave).not.toHaveBeenCalled();
   });
 
+  it("holds the fields and Cancel while a save is being sent", () => {
+    const { rerender } = customRender(<MortgageEditDialog {...baseProps()} saving />);
+    const balance = screen.getByLabelText(/^Remaining balance/);
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(balance.closest("[inert]")).not.toBeNull();
+    expect(cancel.hasAttribute("disabled")).toBe(true);
+    rerender(<MortgageEditDialog {...baseProps()} saving={false} />);
+    expect(balance.closest("[inert]")).toBeNull();
+    expect(cancel.hasAttribute("disabled")).toBe(false);
+  });
+
   it("chooses the repayment type with radio cards and saves or cancels", () => {
     const props = baseProps();
     customRender(<MortgageEditDialog {...props} />);
