@@ -138,6 +138,24 @@ describe("PricingPage (D10 b)", () => {
     ]);
   });
 
+  it("names the plan for two, its prices and its refund, only while it is on sale to everyone", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus"]);
+    const single = renderPage();
+    expect(single.container.textContent).toContain(PLUS_TERMS_NOTE);
+    expect(single.container.textContent).not.toMatch(/two|£7\.49|£64\.99/);
+    single.unmount();
+
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus", "plusForTwo"]);
+    const { container } = renderPage();
+    const plus = htmlElement(container.querySelector('[data-plan="plus"]')).textContent;
+    expect(plus).toContain(
+      "For two people: £7.49 a month or £64.99 a year. One person pays. Each has their own account, and neither sees the other's.",
+    );
+    expect(plus).toContain(
+      `${PLUS_TERMS_NOTE} If you move from a plan for one to a plan for two, you can change your mind within 14 days of moving and get a full refund of what you paid to move.`,
+    );
+  });
+
   it("has no FCA or Open Banking claim in title or meta", async () => {
     renderPage();
     await waitFor(() => expect(document.title).toContain("Pricing"));

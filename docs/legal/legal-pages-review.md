@@ -278,6 +278,16 @@ Changed: the PDF sentences in "Receipt reading (preview)" and in "Where your dat
 
 Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes to the DPIA addendum (applied verbatim); the notice wording is signed as written. The combined 0.14 text (rounds 28 and 29) was confirmed the same day by a second one, as written. Not legal advice; Fable is not a solicitor.
 
+### Round 30: Flump Plus for two (privacy notice 0.15, terms 0.7 and cookies page 0.7)
+
+One person can pay for Flump Plus for a second, who has their own account. It is behind the `plusForTwo` key, which is off. The owner chose the price (22 December 2026), the full refund within 14 days of moving and the 14 days after a removal, and approved the wording (23 December 2026). It went into versions of its own because Group expenses took 0.14, 0.6 and cookies 0.6. Each applies on the date of the version before it (5 and 12 January 2027), so someone who has not yet agreed is asked once each time. Someone who agreed early to 0.6 or 0.14 is asked again for 0.7 or 0.15. Terms 0.7 must be released by 29 December 2026 and the notice before 5 January 2027, or their dates move.
+
+Changed in the terms: a new section, "Flump Plus for two"; one sentence on moving in "Flump Plus"; one line in "Ending your account"; the version line. In the notice: a paragraph in "Flump Plus and payments"; "How long we keep it"; the version line. `legalChangeSummaries.ts` has both. On the cookies page: `flump_plus_invite`. The pricing page names the plan for two only once it is on sale to everyone.
+
+Conditions before the key opens to anyone, testers included: all three versions are released and in force, and [`plus-for-two.md`](../runbooks/plus-for-two.md) is done. A solicitor should first say whether the 2024 Act's subscription rules apply yet and whether a move is a new contract ([`solicitor-questions.md`](./solicitor-questions.md)).
+
+Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes to this record only (applied verbatim): page wording matches the approved draft, and the dates are signed on the condition above. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

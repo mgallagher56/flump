@@ -14,6 +14,12 @@ describe("legalChangeSummary", () => {
     expect(legalChangeSummary("terms", "0.4")).toBe(
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
+    expect(legalChangeSummary("privacy", "0.15")).toBe(
+      "Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",
+    );
+    expect(legalChangeSummary("terms", "0.7")).toBe(
+      "Adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else.",
+    );
     expect(legalChangeSummary("privacy", "0.14")).toBe(
       "Adds Group expenses: what we hold about a group, who can see it, how long we keep it, and what someone can do if they were added to a group. Receipt reading now takes photos and other images only, so a PDF is never sent to Anthropic. Removes the line that said we did not know where Anthropic counts a PDF's length.",
     );
@@ -52,11 +58,11 @@ describe("legalChangeSummary", () => {
     for (const page of ["terms", "privacy"] as const) {
       const versions = legalPage(page).history.map((v) => v.version);
       const summarised = versions.filter((v) => legalChangeSummary(page, v) !== undefined);
-      // terms 0.2 to 0.6; privacy 0.9 to 0.14 (counted by hand from the table).
+      // terms 0.2 to 0.7; privacy 0.9 to 0.15 (counted by hand from the table).
       expect(summarised).toEqual(
         page === "terms"
-          ? ["0.6", "0.5", "0.4", "0.3", "0.2"]
-          : ["0.14", "0.13", "0.12", "0.11", "0.10", "0.9"],
+          ? ["0.7", "0.6", "0.5", "0.4", "0.3", "0.2"]
+          : ["0.15", "0.14", "0.13", "0.12", "0.11", "0.10", "0.9"],
       );
     }
   });

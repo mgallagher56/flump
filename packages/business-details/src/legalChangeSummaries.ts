@@ -9,6 +9,8 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.15":
+      "Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",
     "0.14":
       "Adds Group expenses: what we hold about a group, who can see it, how long we keep it, and what someone can do if they were added to a group. Receipt reading now takes photos and other images only, so a PDF is never sent to Anthropic. Removes the line that said we did not know where Anthropic counts a PDF's length.",
     "0.13":
@@ -23,6 +25,8 @@ const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>>
       "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
   },
   terms: {
+    "0.7":
+      "Adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else.",
     "0.6":
       "Adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money.",
     "0.5":

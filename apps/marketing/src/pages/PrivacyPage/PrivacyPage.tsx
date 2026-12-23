@@ -296,6 +296,17 @@ export const PrivacyPage: FC = () => (
         you buy.
       </p>
       <p>
+        Flump Plus for two lets one person pay for another. If you pay for two, or somebody else
+        pays for you, we keep which account pays for which, the date the second person joined and,
+        if it has been set, the date their place ends. We also keep whether a plan is for one person
+        or two. We do not tell either of you who the other is. The person who pays can see that
+        somebody has joined, the date they joined, the date their place ends and whether the place
+        is free. The second person can see that somebody else pays, and the date their Flump Plus is
+        paid until or ends. If you make a link to your plan, we keep a scrambled copy that cannot be
+        turned back into the link, and the date it stops working. Lawful basis: our contract with
+        each of you.
+      </p>
+      <p>
         If a payment is disputed, or Stripe warns us of possible fraud, we add a note of it to the
         record of sensitive actions described below.
       </p>
@@ -593,6 +604,13 @@ export const PrivacyPage: FC = () => (
           financial data does not delete them or end Flump Plus.
         </li>
         <li>
+          <strong>Who shares a Flump Plus for two plan:</strong> until the second person leaves,
+          their place ends, either of you deletes your account, or the person who pays changes to a
+          plan for one. If a plan for two ends, we keep the second person&apos;s place for up to 30
+          days in case the plan starts again. A link that is not used is deleted after it stops
+          working.
+        </li>
+        <li>
           <strong>The record of emails about changes:</strong> until you delete your account.
         </li>
         <li>
@@ -796,6 +814,10 @@ export const PrivacyPage: FC = () => (
         effect.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays
+          for another, what each of you can see, and how long we keep it.
+        </li>
         <li>
           Version 0.14, 23 December 2026: adds Group expenses: what we hold about a group, who can
           see it, how long we keep it, and what someone can do if they were added to a group.

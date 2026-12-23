@@ -4,7 +4,7 @@ Status: DRAFT v0.1, written by an engineer from the code. It is **not legal advi
 
 Updated 20 December 2026 by an agent, unreviewed: Flump Plus billing (privacy notice 0.9, terms 0.3). `billing_customers`, `entitlement_grants`, `billing_events` and `stripe_customer_deletions`, their deletion and export, and the flow to Stripe. Flump Plus is behind the `plus` rollout flag, off by default.
 
-Updated 22 December 2026 by an agent, unreviewed: Flump Plus for two (`plus_members`, `plus_invitations`, `entitlement_grants.people`). Behind the `plusForTwo` rollout flag, off by default. The privacy notice does not describe it yet: that goes in the version after 0.13, before the flag opens.
+Updated 22 December 2026 by an agent, unreviewed: Flump Plus for two (`plus_members`, `plus_invitations`, `entitlement_grants.people`). Behind the `plusForTwo` rollout flag, off by default. Privacy notice 0.15 describes it (23 December 2026).
 
 Updated 21 December 2026 by an agent, unreviewed: AI answers (`ask_answers`, `ask_usage`, the `ai_answers` consent kind) and the flow to Anthropic. Behind the `ask` rollout key, off by default. DPIA addendum [`dpia-ask.md`](./dpia-ask.md).
 

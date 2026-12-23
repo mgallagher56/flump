@@ -62,5 +62,13 @@ export function isGroupExpensesOpen(): boolean {
   return openAreas()?.includes("splitCosts") ?? false;
 }
 
+/**
+ * Whether Flump Plus for two is on sale to everyone, so the site may name it and its prices. It is
+ * never on sale without Flump Plus, and an unread list counts as closed, as for Plus.
+ */
+export function isPlusForTwoOpen(): boolean {
+  return isPlusOpen() && (openAreas()?.includes("plusForTwo") ?? false);
+}
+
 /** The tag beside an area that is not open yet, in the app's own words. */
 export const COMING_SOON = "Coming soon";

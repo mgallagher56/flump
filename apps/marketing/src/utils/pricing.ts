@@ -32,6 +32,9 @@ export function plusPriceOptions(
 
 export const PLUS_PRICE_OPTIONS = plusPriceOptions();
 
+/** The same for Flump Plus for two: one payment, two accounts. */
+export const PLUS_FOR_TWO_PRICE_OPTIONS = plusPriceOptions(BUSINESS_DETAILS.priceForTwo);
+
 /** The free plan's limits in words, as the page and the FAQ say them. */
 export const FREE_PLAN_LIMITS_PHRASE = `${FREE_PLAN_LIMITS.invoicesPerMonth} invoices a month and ${FREE_PLAN_LIMITS.receiptsPerTaxYear} receipts a tax year`;
 

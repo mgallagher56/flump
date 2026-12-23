@@ -54,6 +54,13 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
       "7 days, or until you join the group, sign out or the link stops working, if that is sooner.",
   },
   {
+    name: "flump_plus_invite",
+    kind: "Cookie, set by the Flump app",
+    purpose:
+      "Holds the link to somebody's plan for two while you sign in, so the page can show what the link offers. Needed for the link to work.",
+    lifetime: "1 hour, or until you accept or the link cannot be used, if that is sooner.",
+  },
+  {
     name: THEME_STORAGE_KEY,
     kind: "Local storage, on this site and in the Flump app",
     purpose: "Remembers that you chose the light or the dark theme. Set only when you choose one.",
@@ -269,6 +276,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.7, 23 December 2026: adds the item that holds the link to somebody&apos;s plan
+          for two.
+        </li>
         <li>
           Version 0.6, 23 December 2026: adds the item that remembers the last expense group link
           you opened.

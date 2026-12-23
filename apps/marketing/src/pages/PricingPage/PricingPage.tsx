@@ -14,9 +14,15 @@ import { StillHeroOrbs } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { isComingSoon, isGroupExpensesOpen, isPlusOpen } from "../../utils/openAreas";
+import {
+  isComingSoon,
+  isGroupExpensesOpen,
+  isPlusForTwoOpen,
+  isPlusOpen,
+} from "../../utils/openAreas";
 import {
   FREE_PLAN_LIMITS_PHRASE,
+  PLUS_FOR_TWO_PRICE_OPTIONS,
   PLUS_PRICE_OPTIONS,
   plusPricesSentence,
 } from "../../utils/pricing";
@@ -104,6 +110,10 @@ function plusFeatures(connectAiOpen: boolean): ReadonlyArray<string> {
 export const PLUS_TERMS_NOTE =
   "Monthly and annual renew until you cancel, and you can cancel online at any time. You can change your mind within 14 days of your first payment and get a full refund.";
 
+/** Added to the terms in brief while the plan for two is on sale. */
+const PLUS_FOR_TWO_TERMS_NOTE =
+  "If you move from a plan for one to a plan for two, you can change your mind within 14 days of moving and get a full refund of what you paid to move.";
+
 /** Where Plus is bought. */
 export const PLUS_WHERE_NOTE = "You can upgrade in the Flump web app, in Settings under Your plan.";
 
@@ -124,6 +134,7 @@ export interface PricingPageProps {
 export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) => {
   const ref = useRef<HTMLDivElement>(null);
   useGsapMoment(ref, planMoment);
+  const forTwoOpen = isPlusForTwoOpen();
   const connectAiOpen = !isComingSoon("ai-connection");
   const freeFeatures = [
     ...BETA_FEATURES,
@@ -210,9 +221,18 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
                       })}
                     </dl>
                   )}
+                  {forTwoOpen && (
+                    <p className={planNote}>
+                      <strong>For two people:</strong>{" "}
+                      {plusPricesSentence(PLUS_FOR_TWO_PRICE_OPTIONS)}. One person pays. Each has
+                      their own account, and neither sees the other&apos;s.
+                    </p>
+                  )}
                 </div>
                 {renderFeatures(plusFeatures(connectAiOpen))}
-                <p className={planNote}>{PLUS_TERMS_NOTE}</p>
+                <p className={planNote}>
+                  {forTwoOpen ? `${PLUS_TERMS_NOTE} ${PLUS_FOR_TWO_TERMS_NOTE}` : PLUS_TERMS_NOTE}
+                </p>
                 <p className={planNote}>{PLUS_WHERE_NOTE}</p>
               </SoftCard>
             )}

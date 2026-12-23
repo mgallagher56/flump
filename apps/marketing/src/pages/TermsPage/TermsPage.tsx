@@ -18,6 +18,7 @@ const SUBJECT = "Flump terms";
 
 /** Flump Plus prices from the one home of the figures, which Stripe charges too. */
 const PRICE = BUSINESS_DETAILS.price.value;
+const PRICE_FOR_TWO = BUSINESS_DETAILS.priceForTwo.value;
 
 /**
  * Terms of use (E19 C2). The "guidance, not advice" line is the canonical `PROJECTION_NOTICE`.
@@ -235,8 +236,9 @@ export const TermsPage: FC = () => (
           stays on until the end of the period you have paid for.
         </li>
         <li>
-          You can change your mind within 14 days of your first payment and get a full refund. To
-          ask, use Send feedback in the menu.
+          You can change your mind within 14 days of your first payment and get a full refund. The
+          section &quot;Flump Plus for two&quot; says what happens if you move to that plan later.
+          To ask, use Send feedback in the menu.
         </li>
         <li>
           If you dispute a payment with your card provider and we lose the dispute, Flump Plus ends
@@ -249,6 +251,67 @@ export const TermsPage: FC = () => (
         <li>
           If the app on your phone sells Flump Plus through the App Store or Google Play, their
           terms and refund routes apply to what you buy there.
+        </li>
+      </ul>
+    </LegalSection>
+
+    <LegalSection id="plus-for-two" title="Flump Plus for two">
+      <p>
+        Flump Plus for two is one plan that covers you and one other person. The section &quot;Flump
+        Plus&quot; applies to it too.
+      </p>
+      <ul>
+        <li>
+          It costs {formatPrice(PRICE_FOR_TWO.monthly)} a month or{" "}
+          {formatPrice(PRICE_FOR_TWO.annual)} a year. It renews until you cancel.
+        </li>
+        <li>
+          You are the customer. You pay for both of you, and only you can change or cancel the plan.
+        </li>
+        <li>
+          The other person has their own Flump account and agrees to these terms themselves. They
+          pay us nothing.
+        </li>
+        <li>
+          The two accounts share the payment and nothing else. Neither of you can see the
+          other&apos;s account or figures, and Flump does not tell either of you who the other is.
+          You can see whether somebody has joined and on what date.
+        </li>
+        <li>
+          You make a link in Settings and give it to the other person yourself. It works once and
+          for 7 days. Whoever opens it first can take the place, so give it only to the person you
+          mean.
+        </li>
+        <li>
+          One other person can have Flump Plus from your plan at a time. You can remove them in
+          Settings. They keep Flump Plus for 14 days after that, or until your plan ends if that is
+          sooner. You can then give the place to somebody else.
+        </li>
+        <li>
+          The other person can leave at any time. Their Flump Plus from your plan then ends at once.
+          What you pay stays the same.
+        </li>
+        <li>
+          Flump Plus ends for the other person when it ends for you, including if you get a refund.
+          It also ends for them at once if you delete your account. If you change to a plan for one,
+          the change starts at the end of the time you have paid for, and their Flump Plus ends
+          then.
+        </li>
+        <li>
+          If you have a plan for one that you bought on the web, you can move to a plan for two. You
+          pay for the change on the day you move. Stripe shows you the exact amount before you
+          confirm.
+        </li>
+        <li>
+          You can change your mind within 14 days of moving and get a full refund of what you paid
+          to move. You then go back to your plan for one, and Flump Plus from your plan ends for the
+          other person.
+        </li>
+        <li>
+          If your Flump Plus comes from somebody else&apos;s plan, it stops when theirs does: when
+          they stop paying, get a refund, change to a plan for one or delete their account. If they
+          remove you, you keep it for 14 days, and your Settings show the date. Your account and
+          what you have saved stay, on the free plan. You can buy your own Flump Plus at any time.
         </li>
       </ul>
     </LegalSection>
@@ -340,6 +403,10 @@ export const TermsPage: FC = () => (
           the web straight away. You cancel one bought in our phone app in the store.
         </li>
         <li>
+          If you pay for Flump Plus for two, deleting your account ends Flump Plus from your plan
+          for the other person at once. It does not delete their account or anything in it.
+        </li>
+        <li>
           <strong>We can end or pause your account at once</strong> for a serious reason. That means
           you have broken the section &quot;Using Flump fairly&quot;, or your account puts Flump or
           other people at risk. We will tell you why, unless the law stops us.
@@ -375,6 +442,11 @@ export const TermsPage: FC = () => (
         you can delete your account before it applies.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.7, 23 December 2026, applying from 12 January 2027: adds Flump Plus for two, one
+          plan that covers you and one other person, each with your own account. The two accounts
+          share the payment and nothing else.
+        </li>
         <li>
           Version 0.6, 23 December 2026, applying from 12 January 2027: adds Group expenses, a
           record of what a group spends, which is free to use on every plan. Flump never holds or
