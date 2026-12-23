@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { SECTION_SWITCH_TILE } from "../../illustrations/introVisuals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { IconTile } from "../IconTile/IconTile";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Switch } from "../Switch/Switch";
@@ -46,6 +47,7 @@ export function SectionSwitchList<K extends FeatureSwitchKey>({
 }: SectionSwitchListProps<K>) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const largeText = useLargeText();
   return (
     <View style={styles.list} testID={testID}>
       {switches.map((key) => {
@@ -53,8 +55,18 @@ export function SectionSwitchList<K extends FeatureSwitchKey>({
         const tile = SECTION_SWITCH_TILE[key];
         const note = noteFor?.(key);
         return (
-          <View key={key} style={styles.row}>
-            <IconTile name={tile.name} tone={tile.tone} />
+          <View
+            key={key}
+            style={largeText ? [styles.row, styles.rowLarge] : styles.row}
+            testID={`${testID}-${key}-row`}
+          >
+            {/* A fixed size at large text, as an account row's tile: the name needs the width more. */}
+            <IconTile
+              name={tile.name}
+              tone={tile.tone}
+              growWithText={false}
+              testID={`${testID}-${key}-tile`}
+            />
             <View style={styles.switch}>
               {isNew?.(key) ? <StatusBadge label={WHAT_YOU_USE.new} /> : null}
               <Switch

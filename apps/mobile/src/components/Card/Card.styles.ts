@@ -19,6 +19,15 @@ export type CardVariant = "glass" | "figure";
 /** The redesign's paper grain: `figure` is the fainter tile for a card holding a headline figure. */
 export type CardGrain = "none" | "standard" | "figure";
 
+/**
+ * The tallest card drawn with its shadow, in points. React Native on iOS draws a box shadow as
+ * layers the size of the box, and on a card of about 3,000 points the simulator drew them as black
+ * and grey blocks over the words (the largest text sizes, 23 December 2026). That fits an image limit
+ * of 8,192 pixels, about 2,730 points at three pixels a point; this is under it by a margin. Android
+ * drops it too, so both draw one look: a card this tall is over two screens, its shadow hardly seen.
+ */
+export const TALLEST_SHADOWED = 2000;
+
 /** The card's edge. The grain layer sits inside it, so its corners are this much tighter. */
 const BORDER_WIDTH = 1;
 

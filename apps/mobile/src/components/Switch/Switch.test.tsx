@@ -7,6 +7,7 @@ import type { ViewStyle } from "react-native";
 import { callProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Switch } from "./Switch";
 import { switchStates } from "./Switch.states";
@@ -873,4 +874,14 @@ describe("Switch", () => {
       }
     },
   );
+
+  it("steps its label smaller rather than break inside a word", async () => {
+    await render(
+      <ThemeProvider scheme="light" textScale={3}>
+        <Switch label="Group expenses" value={false} onValueChange={jest.fn()} />
+      </ThemeProvider>,
+    );
+    // body.md 16, down to the 14 point body.sm at the same scale: 0.875.
+    await expectWholeWords(() => screen.getByText("Group expenses"), 0.875);
+  });
 });

@@ -1,10 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import type { StyleProp, ViewProps, ViewStyle } from "react-native";
+import type { LayoutChangeEvent, StyleProp, ViewProps, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { GrainLayer } from "../GrainLayer/GrainLayer";
-import { createStyles, defaultGrain, PADDING_STYLE } from "./Card.styles";
+import { createStyles, defaultGrain, PADDING_STYLE, TALLEST_SHADOWED } from "./Card.styles";
 import type {
   CardElevation,
   CardGrain,
@@ -49,19 +49,26 @@ export function Card({
   fillRows = false,
   style,
   testID,
+  onLayout,
   ...props
 }: CardProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // Changes only as a card crosses the limit, so an ordinary card never draws twice.
+  const [tooTall, setTooTall] = useState(false);
   const shadow = variant === "glass" ? styles.glassShadow : styles.figureShadow;
   return (
     <View
       {...props}
       testID={testID}
+      onLayout={(event: LayoutChangeEvent) => {
+        setTooTall(event.nativeEvent.layout.height > TALLEST_SHADOWED);
+        onLayout?.(event);
+      }}
       style={[
         styles.base,
         surface === "default" ? styles[variant] : styles[surface],
-        elevation === "resting" ? shadow : null,
+        elevation === "resting" && !tooTall ? shadow : null,
         styles[PADDING_STYLE[padding]],
         styles.gap,
         style,
