@@ -145,6 +145,10 @@ const backendEnvSchema = z.looseObject({
   WORKOS_CLIENT_ID: text(),
   WORKOS_API_KEY: text(),
   WORKOS_ISSUER: url(["https:"]),
+  // Signing in on Flump's own pages (modules/sign-in): off unless true, and then it also needs
+  // Cloudflare Turnstile's secret key and WEB_ORIGIN (OwnSignInConfigError).
+  OWN_SIGN_IN: bool(),
+  TURNSTILE_SECRET_KEY: text(),
 
   // MCP
   MCP_ENABLED: bool(),

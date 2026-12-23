@@ -266,6 +266,20 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
     reason: "Resend webhook authenticated via its HMAC signature over the raw body",
     spec: "news-emails",
   },
+  "GET /sign-in": {
+    status: "public",
+    reason: "whether the emailed-code sign-in is on, read before anyone is signed in: no user data",
+  },
+  "POST /sign-in/code": {
+    status: "public",
+    reason:
+      "asks for a sign-in code: a human check, limits per address and place, and one answer whether or not there is an account",
+  },
+  "POST /sign-in/session": {
+    status: "public",
+    reason:
+      "a code with the sealed ticket it was sent for: the way in itself, five tries a ticket, checked by WorkOS",
+  },
   "GET /features": features,
   // The owner's rollout page: admin only (BetaAdminGuard), the 404 of an unknown route otherwise.
   "GET /features/admin": features,
@@ -394,6 +408,10 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "POST /news-emails/site-requests",
   "POST /news-emails/confirm",
   "POST /check-in-reminders/unsubscribe",
+  // Flump's own sign-in: nobody is signed in yet. modules/sign-in lists what protects each.
+  "GET /sign-in",
+  "POST /sign-in/code",
+  "POST /sign-in/session",
   // Looking at a Split costs group by its share link: the link's secret is the way in, and it only reads.
   "POST /split-links/open",
 ];

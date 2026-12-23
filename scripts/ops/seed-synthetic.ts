@@ -141,6 +141,8 @@ export const USER_DATA_TABLES = [
   // BE-07 shared rate-limit counters (keys built from user ids and client IPs, short windows):
   // cleared so a reseed starts every persona with fresh limits.
   "rate_limit_buckets",
+  // Codes sent from Flump's own sign-in page, good for ten minutes, with no user id: cleared too.
+  "sign_in_codes",
   // Flump Plus entitlements and the user's Stripe customer link: cleared so a reseed starts every
   // persona on the free plan. Deleting a billing_customers row queues its Stripe customer in
   // stripe_customer_deletions (an operational table, kept below) through the delete trigger.

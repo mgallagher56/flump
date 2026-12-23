@@ -34,6 +34,9 @@ const REPORTING_ENDPOINTS = `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"`;
 /** Per-request nonce, written by the root middleware and read by `entry.server.tsx`. */
 export const nonceContext = createContext<string>("");
 
+/** Set by the loader of a page that shows Cloudflare's human check, once it has something to show. */
+export const humanCheckContext = createContext<boolean>(false);
+
 /** 128 random bits, base64url (CSP `nonce-` values allow `-` and `_`). */
 export function generateNonce(): string {
   return randomBytes(16).toString("base64url");
@@ -119,7 +122,16 @@ export interface CspOptions {
   upgradeInsecureRequests?: boolean;
   /** Adds `GOOGLE_DRIVE_PICKER_SOURCES` (only while the Drive config is set). */
   googleDrivePicker?: boolean;
+  /** Adds `HUMAN_CHECK_ORIGIN` as a script and a frame (`humanCheckContext`). */
+  humanCheck?: boolean;
 }
+
+/**
+ * Cloudflare Turnstile, on Flump's own sign-in pages alone, and not on their error pages. Every way
+ * to and from them loads a new document (`toSignIn` and the sign-in action), so no other page runs
+ * under this policy.
+ */
+const HUMAN_CHECK_ORIGIN = "https://challenges.cloudflare.com";
 
 /**
  * The Umami origin (`services/umami.server.ts`) when this request's page carries the tracker tag,
@@ -139,19 +151,26 @@ export function buildCsp({
   scriptOrigins = [],
   upgradeInsecureRequests = false,
   googleDrivePicker = false,
+  humanCheck = false,
 }: CspOptions): string {
   const google = googleDrivePicker ? GOOGLE_DRIVE_PICKER_SOURCES : null;
+  const human = humanCheck ? [HUMAN_CHECK_ORIGIN] : [];
+  const frames = [...(google?.frame ?? []), ...human];
   const directives = [
     "default-src 'self'",
-    ["script-src 'self'", ...scriptOrigins, ...(google?.script ?? []), `'nonce-${nonce}'`].join(
-      " ",
-    ),
+    [
+      "script-src 'self'",
+      ...scriptOrigins,
+      ...(google?.script ?? []),
+      ...human,
+      `'nonce-${nonce}'`,
+    ].join(" "),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
     `connect-src 'self' ${[...connectOrigins, ...(google?.connect ?? [])].join(" ")}`.trim(),
     // 'self' first, as default-src gave frames before.
-    ...(google ? [`frame-src 'self' ${google.frame.join(" ")}`] : []),
+    ...(frames.length > 0 ? [`frame-src 'self' ${frames.join(" ")}`] : []),
     `form-action 'self' ${formOrigins.join(" ")}`.trim(),
     "frame-ancestors 'none'",
     "object-src 'none'",

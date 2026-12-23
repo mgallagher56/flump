@@ -1,0 +1,33 @@
+/** What Flump's own sign-in page and its server share. */
+import { isAllowedReturnPath } from "~/features/settings/account";
+
+export const SIGN_IN_PATH = "/sign-in";
+
+/** Pages outside `/app` that send a signed-out person to sign in and want them back. */
+const RETURN_PAGES: ReadonlySet<string> = new Set(["/invite", "/household/join"]);
+
+/**
+ * `value` when it is one of Flump's own pages that a sign-in may come back to, else `/app`. Never
+ * another site: the value is read as a path on a made-up host and must still be on it afterwards.
+ */
+export function returnPathOr(value: unknown): string {
+  if (
+    typeof value !== "string" ||
+    value.length > 500 ||
+    !URL.canParse(value, "https://flump.invalid")
+  ) {
+    return "/app";
+  }
+  const { origin, pathname, search } = new URL(value, "https://flump.invalid");
+  const known =
+    pathname === "/app" ||
+    pathname.startsWith("/app/") ||
+    RETURN_PAGES.has(pathname) ||
+    isAllowedReturnPath(`${pathname}${search}`);
+  return origin === "https://flump.invalid" && known ? `${pathname}${search}` : "/app";
+}
+
+/** Flump's own page, to come back to `returnTo` once signed in. */
+export function signInPathFor(returnTo: string): string {
+  return `${SIGN_IN_PATH}?${new URLSearchParams({ returnTo: returnPathOr(returnTo) })}`;
+}

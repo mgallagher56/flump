@@ -2,8 +2,8 @@
  * The secure store keys besides the refresh token (E12 S9) that the iOS reinstall wipe
  * (`reinstall.ts`) clears together: the theme and motion choices, the app lock flag, since S7 the
  * offline cache's key (and since 11 December 2026 the waiting edits' key), since S18 the hide
- * amounts flag, since the collapsible sections the remembered open sections, and the mark that
- * RevenueCat knows the person. Sign-out keeps
+ * amounts flag, since the collapsible sections the remembered open sections, the mark that
+ * RevenueCat knows the person, and this phone's sign-in pass. Sign-out keeps
  * the theme, motion and open section choices, so it does not use this.
  *
  * Left out on purpose: the "Count my visits" objection (`VISIT_COUNTING_OFF_KEY`). Kept through a
@@ -21,6 +21,7 @@ import {
   OUTBOX_KEY,
   PLUS_CUSTOMER_KEY,
   SECTION_OPEN_KEY,
+  SIGN_IN_DEVICE_KEY,
   THEME_KEY,
   WIDGET_CHOICES_KEY,
 } from "../device/storageKeys";
@@ -44,6 +45,7 @@ export function deviceKeys(store: SecureStoreLike, accessible: number): Clearabl
         DATE_REMINDERS_KEY,
         SECTION_OPEN_KEY,
         PLUS_CUSTOMER_KEY,
+        SIGN_IN_DEVICE_KEY,
         WIDGET_CHOICES_KEY,
       ]) {
         try {

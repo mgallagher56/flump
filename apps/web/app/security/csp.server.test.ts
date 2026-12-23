@@ -55,6 +55,15 @@ describe("buildCsp", () => {
     expect(policy).not.toContain("*");
   });
 
+  it("lets in Cloudflare's human check only while Flump's own sign-in page is on", () => {
+    expect(policy).not.toContain("cloudflare");
+    const withCheck = buildCsp({ nonce: "n", formActionOrigins: [], humanCheck: true });
+    const origin = "https://challenges.cloudflare.com";
+    expect(directive(withCheck, "script-src")).toBe(`script-src 'self' ${origin} 'nonce-n'`);
+    expect(directive(withCheck, "frame-src")).toBe(`frame-src 'self' ${origin}`);
+    expect(withCheck.split(origin)).toHaveLength(3);
+  });
+
   it("adds exactly the configured connect origin", () => {
     const withSentry = buildCsp({
       nonce: "n",

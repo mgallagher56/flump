@@ -55,6 +55,29 @@ export const PrivacyPage: FC = () => (
         <LegalLink to="/terms">terms of use</LegalLink>).
       </p>
       <p>
+        Flump has its own sign-in page, and our phone app has its own sign-in screen. When you use
+        one, we give WorkOS the email address you type, so that it can find your account and email
+        you a code. We check the code you type ourselves, and pass a right one to WorkOS to sign you
+        in. We also give WorkOS your internet address and a description of your browser or phone, so
+        that it can stop sign-ins that look wrong.
+      </p>
+      <p>
+        Cloudflare checks that you are a person and not a program. Its check runs on the sign-in
+        page, or in a small web page inside our phone app. It reads your internet address and
+        details of your browser and device. We also send Cloudflare your internet address when we
+        ask whether the check passed. We do not send Cloudflare your email address or your code.
+      </p>
+      <p>
+        We count requests for codes and tries at codes, so that nobody can guess their way in or
+        fill your inbox. The counters are kept under one-way codes of your email address and
+        internet address. For each code we keep a one-way code of it and WorkOS&apos;s reference for
+        the attempt, not your email address. After you sign in with a code, your browser or phone
+        keeps a sealed pass. It holds your email address and signs nobody in. It stops a stranger
+        from using up your sign-in tries. Lawful basis for sending and checking the code: our
+        contract with you. Lawful basis for the rest: our legitimate interest in keeping accounts
+        safe and stopping misuse.
+      </p>
+      <p>
         You can change the email address you sign in with. WorkOS emails a code to the new address,
         and makes the change when you enter the code. We then send one email to the old address to
         say that it no longer signs in. That email never shows the new address. Our own database
@@ -504,6 +527,13 @@ export const PrivacyPage: FC = () => (
           address, name, password in scrambled form and sign-in sessions.
         </li>
         <li>
+          <strong>Cloudflare</strong> (Cloudflare, Inc., a US company) checks that a person, not a
+          program, is signing in on Flump&apos;s own page or screen. It receives your internet
+          address and details of your browser and device. We do not send it your email address.
+          Cloudflare may also use what its check sees to improve the check. For that it is a
+          controller in its own right, under its own privacy notice.
+        </li>
+        <li>
           <strong>Sentry</strong> (Functional Software, Inc., a US company) receives error reports.
         </li>
         <li>
@@ -559,7 +589,7 @@ export const PrivacyPage: FC = () => (
 
     <LegalSection id="where" title="Where your data is kept">
       <p>
-        Our servers and database are in the EU, in the Netherlands. All six providers above are
+        Our servers and database are in the EU, in the Netherlands. All seven providers above are
         United States companies. They can handle your data in the United States. Anthropic writes AI
         answers and reads receipts in the United States. Stripe also handles data in the United
         States. So your data leaves the UK.
@@ -691,6 +721,18 @@ export const PrivacyPage: FC = () => (
           An unused link is removed 30 days after it is cancelled or expires.
         </li>
         <li>
+          <strong>Sign-in codes:</strong> a code works for 10 minutes. Our record of it is removed
+          when you use it, when the next code is sent, or by our daily clean-up.
+        </li>
+        <li>
+          <strong>The sign-in pass in your browser or on your phone:</strong> 180 days after you
+          last signed in with a code. It is removed sooner if you delete your account there.
+        </li>
+        <li>
+          <strong>What Cloudflare keeps from its check:</strong> for the limited period its terms
+          set.
+        </li>
+        <li>
           <strong>Request counters:</strong> each lasts one day at most and is removed shortly
           after.
         </li>
@@ -759,10 +801,10 @@ export const PrivacyPage: FC = () => (
       <p>
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
-          records, logs, error reports, invite records, notes you send from the app, counting
-          visits, the details of people without an account in an expense group, the cost part of the
-          log of AI questions, the log of receipts read, emails about this notice, the record of
-          news emails you have stopped and the one-way code for a website sign-up.
+          records, the sign-in checks, logs, error reports, invite records, notes you send from the
+          app, counting visits, the details of people without an account in an expense group, the
+          cost part of the log of AI questions, the log of receipts read, emails about this notice,
+          the record of news emails you have stopped and the one-way code for a website sign-up.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -823,7 +865,7 @@ export const PrivacyPage: FC = () => (
       <ul className={versionHistory()}>
         <li>
           Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the
-          email we send to the old address when you do.
+          email we send to the old address when you do. Adds Flump&apos;s own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published.
         </li>
         <li>
           Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays

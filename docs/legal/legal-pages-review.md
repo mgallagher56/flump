@@ -296,6 +296,21 @@ The owner asked on 23 December 2026 for the assessments (`dpia-*.md`) not to quo
 
 A person can change the email they sign in with (owner, 23 December 2026, `docs/audit/plans/decisions/2026-12-23-change-sign-in-email.md`). WorkOS sends the code and makes the change. Flump sends one notice to the old address through Resend, without the new address, and records `user.email_changed` with no address. Changed: a paragraph in "Your sign-in"; the example in "Security records"; "Emails we send you" in "How long we keep it"; the version line; `legalChangeSummaries.ts`. The decider first put these words in 0.15, and said they become 0.16, applying the same day, if 0.15 is released first; it is in the release of 23 December 2026. The feature does not wait for 5 January 2027: no new data, recipient or purpose. Fable decider sign-off: `fable-decider`, 23 December 2026, wording supplied by the decider. Not legal advice; Fable is not a solicitor.
 
+### Round 33: Flump's own sign-in page (privacy notice 0.16 and cookies page 0.8)
+
+Flump gets its own sign-in page, off until `OWN_SIGN_IN` is set. WorkOS still sends the code and holds the account.
+
+- **What is new:** Cloudflare Turnstile checks that a visitor is a person and sees the IP address and browser details, not the email address. Two cookies: `flump_sign_in` for the code being typed (10 minutes) and `flump_sign_in_device`, a pass for a browser that has signed in before (180 days, kept after signing out, cleared when the account is deleted). Sign-in tries are counted under keyed digests.
+- **What changed:** three paragraphs on signing in, Cloudflare as a seventh provider, three retention lines and the sign-in checks under the right to object, in the privacy notice; both cookies, WorkOS and Cloudflare on the cookies page.
+- **Lawful basis:** contract for sending and checking the code; legitimate interests for the human check, the counters and the pass.
+- **Storage without consent:** both cookies and Cloudflare's check are treated as strictly necessary (PECR Schedule A1 paragraph 4), so there is still no banner. The pass is a question for the solicitor.
+- **Cloudflare's role:** processor for the check, and controller when it uses what the check sees to improve its bot detection, by its own Turnstile privacy notice. The page says so.
+- **Before the page is switched on:** the release with this text is live and both pages have been read there; anyone given an account before then has been told; Cloudflare's terms and role are in [`ropa.md`](./ropa.md) (done).
+- **Told on:** nobody to tell. The owner confirmed on 23 December 2026 that Flump has no users yet.
+- **Not checked:** the text of Schedule A1 was applied from the reviewer's knowledge; what Cloudflare stores and for how long, which its notice does not state; what WorkOS keeps about a code.
+
+Signed by an independent Fable decider on 23 December 2026, approved with changes, all applied. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

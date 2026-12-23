@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { ActivityIndicator, Platform, useWindowDimensions } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -37,6 +38,8 @@ export interface ButtonProps extends Omit<
   pending?: boolean;
   /** `link` for a button that goes somewhere. Defaults to `button`. */
   accessibilityRole?: "button" | "link";
+  /** A picture before the words, such as a company's mark. Decorative: the words are the name. */
+  leading?: ReactNode;
   /** Layout only (margins, alignment). Colours and sizes come from the variant. */
   style?: StyleProp<ViewStyle>;
 }
@@ -57,6 +60,7 @@ export function Button({
   disabled = false,
   accessibilityRole = "button",
   accessibilityLabel,
+  leading,
   style,
   ...props
 }: ButtonProps) {
@@ -142,7 +146,9 @@ export function Button({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             />
-          ) : null}
+          ) : (
+            leading
+          )}
           {variant === "primary" ? <PlainIcons>{text(pressed)}</PlainIcons> : text(pressed)}
         </>
       )}

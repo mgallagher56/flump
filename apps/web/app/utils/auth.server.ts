@@ -1,6 +1,7 @@
 import { authkitLoader, refreshSession } from "@workos-inc/authkit-react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
+import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
 import {
   cookieName,
   readSetCookies,
@@ -132,6 +133,11 @@ export async function getAuthSession(
     const session = await loadSessionOnce(args);
     if (session.user || !options.ensureSignedIn) {
       return { ...session };
+    }
+    // Flump's own page in place of WorkOS's, coming back to the page asked for.
+    if (isOwnSignInOn(process.env)) {
+      const { pathname, search } = args.url;
+      throw toSignIn(`${pathname}${search}`);
     }
     // No session: nothing was refreshed, so the real ensureSignedIn redirect is safe to run.
     const response = await authkitLoader(args, async () => ({ accessToken: null }), {

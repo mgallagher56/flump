@@ -3,7 +3,7 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import type { ActionFunctionArgs, ServerBuild } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { nonceContext } from "./csp.server";
+import { humanCheckContext, nonceContext } from "./csp.server";
 import { securityMiddleware } from "./middleware.server";
 import { recordRefreshedCookies } from "./session-cookies.server";
 
@@ -21,6 +21,20 @@ function run(
 const ok = () =>
   Promise.resolve(new Response("<html></html>", { headers: { "Content-Type": "text/html" } }));
 const APP = "https://app.flump.test";
+
+/** The policy of a page whose loader did or did not ask for the human check. */
+const policyOf = async (isAsked: boolean, status = 200) => {
+  const context = new RouterContextProvider();
+  const next = async () => {
+    context.set(humanCheckContext, isAsked);
+    return new Response("<html></html>", {
+      status,
+      headers: { "Content-Type": "text/html" },
+    });
+  };
+  const response = await run(new Request(`${APP}/sign-in`), next, context);
+  return response.headers.get("content-security-policy");
+};
 
 /** A mail provider's RFC 8058 one-click POST: a form body and no Origin header. */
 const oneClick = (path: string) =>
@@ -329,6 +343,12 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
       } finally {
         vi.unstubAllEnvs();
       }
+    });
+
+    it("lets Cloudflare's human check into a page that asked for it, and no error page", async () => {
+      expect(await policyOf(false)).not.toContain("cloudflare");
+      expect(await policyOf(true)).toContain("https://challenges.cloudflare.com");
+      expect(await policyOf(true, 500)).not.toContain("cloudflare");
     });
 
     it("adds Google's Drive Picker sources only while all three Drive values are set", async () => {

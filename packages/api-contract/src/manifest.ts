@@ -166,6 +166,13 @@ import {
   ReceiptReadingStatusResponse,
 } from "./domains/receipt-reading.js";
 import { UpsertRetirementPlanRequest } from "./domains/retirement.js";
+import {
+  CheckSignInCodeRequest,
+  CheckSignInCodeResponse,
+  SendSignInCodeRequest,
+  SendSignInCodeResponse,
+  SignInModeResponse,
+} from "./domains/sign-in.js";
 import { SnapshotMonthParams, UpsertSnapshotRequest } from "./domains/snapshots.js";
 import {
   AddSplitCostRequest,
@@ -1683,6 +1690,45 @@ export const routes = {
       ownership: "user",
       group: "app",
       status: 204,
+    }),
+  },
+  /** Signing in with an emailed code on Flump's own pages. All public: nobody is signed in yet. */
+  signIn: {
+    mode: defineRoute({
+      id: "signIn.mode",
+      method: "GET",
+      path: "sign-in",
+      auth: "public",
+      ownership: "none",
+      group: "app",
+      response: SignInModeResponse,
+    }),
+    /**
+     * Emails a code and answers with a ticket, alike whether or not there is an account. 404 while
+     * `mode` says off; otherwise a refusal has a `SignInRefusal` code.
+     */
+    sendCode: defineRoute({
+      id: "signIn.sendCode",
+      method: "POST",
+      path: "sign-in/code",
+      auth: "public",
+      ownership: "none",
+      status: 200,
+      group: "app",
+      body: SendSignInCodeRequest,
+      response: SendSignInCodeResponse,
+    }),
+    /** The code and its ticket for WorkOS's tokens. Refusals as above. */
+    checkCode: defineRoute({
+      id: "signIn.checkCode",
+      method: "POST",
+      path: "sign-in/session",
+      auth: "public",
+      ownership: "none",
+      status: 200,
+      group: "app",
+      body: CheckSignInCodeRequest,
+      response: CheckSignInCodeResponse,
     }),
   },
   beta: {

@@ -184,6 +184,8 @@ import {
   kpiStripStates,
   kpiStripWideStates,
 } from "../../components/KpiStrip/KpiStrip.states";
+import { LegalLinks } from "../../components/LegalLinks/LegalLinks";
+import { legalLinksStates } from "../../components/LegalLinks/LegalLinks.states";
 import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLayout";
 import { listDetailLayoutStates } from "../../components/ListDetailLayout/ListDetailLayout.states";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -285,6 +287,8 @@ import { ProgressRing } from "../../components/ProgressRing/ProgressRing";
 import { progressRingStates } from "../../components/ProgressRing/ProgressRing.states";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { projectionNoticeStates } from "../../components/ProjectionNotice/ProjectionNotice.states";
+import { ProviderMark } from "../../components/ProviderMark/ProviderMark";
+import { providerMarkStates } from "../../components/ProviderMark/ProviderMark.states";
 import { QuickActionsButton } from "../../components/QuickActionsButton/QuickActionsButton";
 import type { QuickActionsButtonProps } from "../../components/QuickActionsButton/QuickActionsButton";
 import { quickActionsButtonStates } from "../../components/QuickActionsButton/QuickActionsButton.states";
@@ -786,6 +790,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("Card", Card, cardStates),
   entry("Screen", Screen, screenStates),
   entry("FlumpLogo", FlumpLogo, flumpLogoStates),
+  entry("LegalLinks", LegalLinks, legalLinksStates),
+  entry("ProviderMark", ProviderMark, providerMarkStates),
   entry("InlineAlert", InlineAlert, inlineAlertStates),
   entry("SavedFiguresFrame", SavedFiguresFrame, savedFiguresFrameStates),
   entry("ChangesToCheck", ChangesToCheck, changesToCheckStates),

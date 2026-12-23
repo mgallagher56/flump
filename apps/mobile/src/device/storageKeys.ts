@@ -86,6 +86,14 @@ export const VISIT_COUNTING_OFF_KEY = "flump.visit-counting-off";
 export const PLUS_CUSTOMER_KEY = "flump.plus-customer";
 
 /**
+ * The pass Flump's server gave this phone at its last sign-in with an emailed code
+ * (`device/signInDevicePass.ts`): it signs nobody in, and only gives this phone its own allowance of
+ * codes. Kept through sign-out, which is when it is used; cleared when the account is deleted and by
+ * the reinstall wipe.
+ */
+export const SIGN_IN_DEVICE_KEY = "flump.sign-in-device";
+
+/**
  * What the home screen widgets may show (`widgets/widgetFigures.ts`, F4): a JSON map of whether
  * figures are on and the picks for each widget, removed when it holds nothing but the defaults. The
  * one id in it is the picked savings goal's. Never a name or an amount. Cleared with the widgets, on

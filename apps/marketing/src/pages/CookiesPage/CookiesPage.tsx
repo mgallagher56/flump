@@ -39,6 +39,21 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     lifetime: "Up to 14 days after you last used Flump, and removed when you sign out.",
   },
   {
+    name: "flump_sign_in",
+    kind: "Cookie, set by the Flump app",
+    purpose:
+      "Keeps your place between asking for a sign-in code and typing it: your email address, which code is yours and the page to go to next. It is signed, and scripts on the page cannot read it. Your browser shows __Host- in front of its name.",
+    lifetime: "10 minutes, or until you have signed in.",
+  },
+  {
+    name: "flump_sign_in_device",
+    kind: "Cookie, set by the Flump app",
+    purpose:
+      "Shows that this browser has signed in to your account before, so that a stranger who asks for codes with your email address cannot stop you signing in. It holds your email address, sealed so that only Flump's servers can read it. It signs nobody in. Your browser shows __Host- in front of its name.",
+    lifetime:
+      "180 days after you last signed in with a code. It stays when you sign out, and is removed if you delete your account in this browser.",
+  },
+  {
     name: "flump_invite",
     kind: "Cookie, set by the Flump app",
     purpose:
@@ -162,7 +177,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="summary" title="The short version">
       <ul>
         <li>Flump uses no advertising cookies and no tracking or analytics cookies.</li>
-        <li>No other company&apos;s trackers are loaded on this site or in the Flump app.</li>
+        <li>
+          No other company&apos;s trackers are loaded on this site or in the Flump app. The Flump
+          app&apos;s sign-in page loads one security check from Cloudflare, described below.
+        </li>
         <li>
           Flump counts visits to this site, the Flump app and our phone app with its own tool,
           without cookies. You can turn this off.
@@ -186,8 +204,14 @@ export const CookiesPage: FC = () => (
       </p>
       <Items items={NEEDED_ITEMS} label="Items Flump needs" />
       <p>
-        Sign-in pages are run by our sign-in provider, WorkOS, at its own web address. Those pages
-        set the cookies WorkOS needs to sign you in.
+        You sign in on a page of the Flump app, or on one run by our sign-in provider, WorkOS, at
+        its own web address. That one sets the cookies WorkOS needs to sign you in.
+      </p>
+      <p>
+        Flump&apos;s own sign-in page also loads a check from Cloudflare that you are a person and
+        not a program. The check reads details of your browser and device. It is there for security
+        only, so the law does not ask for your consent. Cloudflare may keep items at its own web
+        address in your browser to do it.
       </p>
     </LegalSection>
 
@@ -264,8 +288,8 @@ export const CookiesPage: FC = () => (
     <LegalSection id="clearing" title="Clearing what is stored">
       <p>
         Your browser&apos;s settings let you see and delete cookies and site data for any site.
-        Signing out of Flump removes the sign-in cookies. Private or incognito windows clear
-        everything when you close them.
+        Signing out of Flump removes the cookies that keep you signed in. Private or incognito
+        windows clear everything when you close them.
       </p>
       <p>
         The <LegalLink to="/privacy">privacy notice</LegalLink> covers the data Flump holds on its
@@ -276,6 +300,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.8, 23 December 2026: adds Flump&apos;s own sign-in page: the two items it keeps
+          and the check from Cloudflare.
+        </li>
         <li>
           Version 0.7, 23 December 2026: adds the item that holds the link to somebody&apos;s plan
           for two.

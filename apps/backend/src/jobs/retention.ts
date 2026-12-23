@@ -297,6 +297,13 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
       "before-image of the invoice-linked tax records moved to self-employed income, kept 90 days so the migration can be rolled back; after that its down() restores nothing",
   },
   {
+    name: "sign_in_codes_expired",
+    table: "sign_in_codes",
+    // Each new code also clears the expired ones; this is for when nobody signs in for a while.
+    where: `"expires_at" < LEAST($1::timestamptz, now())`,
+    reason: "a sign-in code works for ten minutes; its digest is worth nothing after that",
+  },
+  {
     name: "rate_limit_buckets_expired",
     table: "rate_limit_buckets",
     // The store also sweeps expired rows every SWEEP_EVERY hits per process, which on low traffic

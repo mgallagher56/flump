@@ -39,6 +39,13 @@ describe("signup route", () => {
     expect(response.headers.get("Location")).toBe("https://authkit.example/sign-up");
   });
 
+  it("uses Flump's own page for both while it is on", async () => {
+    vi.stubEnv("OWN_SIGN_IN", "true");
+    const response = await call("/signup");
+    expect(response.headers.get("Location")).toBe("/sign-in?returnTo=%2Fapp");
+    vi.unstubAllEnvs();
+  });
+
   it("sends a visitor to sign in, never to sign-up, while the beta is invite-only", async () => {
     beta.inviteOnly = true;
     try {

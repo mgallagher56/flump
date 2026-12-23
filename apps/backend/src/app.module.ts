@@ -50,6 +50,7 @@ import { ReceiptReadingModule } from "./modules/receipt-reading/receipt-reading.
 import { retirementPlanHandler } from "./modules/retirement/retirement-plan-change.handler";
 import { RetirementModule } from "./modules/retirement/retirement.module";
 import { SessionModule } from "./modules/session/session.module";
+import { SignInModule } from "./modules/sign-in/sign-in.module";
 import { balanceHandler } from "./modules/snapshots/balance-change.handler";
 import { SnapshotsModule } from "./modules/snapshots/snapshots.module";
 import { SplitCostsModule } from "./modules/split-costs/split-costs.module";
@@ -130,6 +131,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     BusinessModule,
     ExchangeRatesModule,
     SessionModule,
+    SignInModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

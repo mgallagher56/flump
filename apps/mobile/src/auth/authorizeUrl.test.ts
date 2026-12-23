@@ -33,6 +33,15 @@ describe("buildAuthorizeUrl", () => {
     }
   });
 
+  it.each([
+    ["google", "GoogleOAuth"],
+    ["microsoft", "MicrosoftOAuth"],
+    ["apple", "AppleOAuth"],
+  ] as const)("goes straight to %s, still asking for a fresh sign-in", (name, provider) => {
+    const url = buildAuthorizeUrl(config, { challenge: "c".repeat(43), state: "s1" }, name);
+    expect(readQuery(url.split("?")[1] ?? "")).toMatchObject({ provider, max_age: "0" });
+  });
+
   it("opens the sign-up page for Create account", () => {
     const url = buildAuthorizeUrl(config, { challenge: "c".repeat(43), state: "s1" }, "sign-up");
     expect(readQuery(url.split("?")[1] ?? "").screen_hint).toBe("sign-up");

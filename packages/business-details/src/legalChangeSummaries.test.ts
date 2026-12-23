@@ -15,7 +15,7 @@ describe("legalChangeSummary", () => {
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
     expect(legalChangeSummary("privacy", "0.16")).toBe(
-      "Adds changing the email address you sign in with, and the email we send to the old address when you do.",
+      "Adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published.",
     );
     expect(legalChangeSummary("privacy", "0.15")).toBe(
       "Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",

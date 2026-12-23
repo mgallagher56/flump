@@ -107,6 +107,43 @@ async function signedOutSession(h: Harness) {
   return session;
 }
 
+const signedIn = () => ({ ok: true as const, tokens: newTokens() });
+
+describe("signing in with an emailed code", () => {
+  it("saves the tokens and checks the account, as the browser's way in does", async () => {
+    const h = harness();
+    const session = await signedOutSession(h);
+    const result = signedIn();
+    await session.signInWithTokens(result);
+    expect(session.getState()).toEqual({ status: "signedIn" });
+    expect(h.tokens.peek()).toBe(result.tokens.refreshToken);
+    expect(session.getAccessToken()).toBe(result.tokens.accessToken);
+    expect(h.account).toHaveBeenCalledTimes(1);
+    expect(h.browser).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing while someone is signed in", async () => {
+    const h = harness({ stored: "r_0" });
+    const session = createSession(h.deps);
+    await session.restore();
+    const before = session.getAccessToken();
+    await session.signInWithTokens(signedIn());
+    expect(session.getAccessToken()).toBe(before);
+  });
+
+  it("forgets this phone's pass when the account is deleted, not on sign-out", async () => {
+    const h = harness();
+    const clearSignInPass = jest.fn(async () => {});
+    const session = await signedOutSession({ ...h, deps: { ...h.deps, clearSignInPass } });
+    await session.signInWithTokens(signedIn());
+    await session.signOut();
+    expect(clearSignInPass).not.toHaveBeenCalled();
+    await session.signInWithTokens(signedIn());
+    await session.accountDeleted();
+    expect(clearSignInPass).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("restore on launch", () => {
   it("runs the reinstall wipe once, before the first read of the store", async () => {
     const h = harness({ stored: "r_old" });

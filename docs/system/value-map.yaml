@@ -5628,6 +5628,22 @@ browser_storage:
       note: "the raw beta invite token from /invite/<token>, held until the person signs in; Path=/, HttpOnly, SameSite=Lax, Max-Age 3600; the web invite gate redeems it (POST /beta/invites/redeem) wherever a signed-in person not yet allowed lands, then clears it; only its SHA-256 hash is stored, in beta_invites.token_hash",
     }
   - {
+      key: flump_sign_in,
+      storage: cookie,
+      user_data: true,
+      fact: sign-in-email,
+      path: apps/web/app/features/sign-in/signInCookies.server.ts,
+      note: "Flump's own sign-in page (OWN_SIGN_IN, off): the address just typed, where to go next and the backend's sealed ticket for the emailed code, between the two steps; signed, Path=/, HttpOnly, SameSite=Lax, __Host- over https, Max-Age 600; cleared once signed in or when another address is asked for",
+    }
+  - {
+      key: flump_sign_in_device,
+      storage: cookie,
+      user_data: true,
+      fact: sign-in-email,
+      path: apps/web/app/features/sign-in/signInCookies.server.ts,
+      note: "Flump's own sign-in page (OWN_SIGN_IN, off): a pass only the backend can read, naming the address last signed in to, so a stranger cannot use up that person's codes; signs nobody in; Path=/, HttpOnly, SameSite=Lax, __Host- over https, Max-Age 15552000 (180 days); kept through sign-out, cleared on account deletion",
+    }
+  - {
       key: flump_household_invite,
       storage: cookie,
       user_data: false,
@@ -5762,6 +5778,14 @@ browser_storage:
       fact: sign-in-identity,
       path: apps/mobile/src/auth/tokenStore.ts,
       note: "mobile app (E12 S7): a SHA-256 (base64url) of the WorkOS sub whose session the refresh token belongs to, never the raw sub; pseudonymous personal data; sealed into the offline cache as associated data so one person's file never opens for another; saved with the refresh token and cleared with it on sign-out, session end, account deletion and the iOS reinstall wipe",
+    }
+  - {
+      key: flump.sign-in-device,
+      storage: secureStore,
+      user_data: true,
+      fact: sign-in-email,
+      path: apps/mobile/src/device/signInDevicePass.ts,
+      note: "mobile app, own sign-in screen (OWN_SIGN_IN, off): the phone's copy of the pass in web's flump_sign_in_device, readable only by the backend; kept through sign-out, cleared on account deletion and the iOS reinstall wipe",
     }
   - {
       key: flump.offline-cache-key,

@@ -19,6 +19,12 @@
       "import": "./dist/contrast.js",
       "default": "./dist/contrast.js"
     },
+    "./provider-marks": {
+      "types": "./dist/providerMarks.d.ts",
+      "module": "./src/providerMarks.ts",
+      "import": "./dist/providerMarks.js",
+      "default": "./dist/providerMarks.js"
+    },
     "./native": {
       "types": "./dist/native.generated.d.ts",
       "module": "./src/native.generated.ts",

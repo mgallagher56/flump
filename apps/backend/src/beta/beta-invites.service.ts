@@ -128,6 +128,21 @@ export class BetaInvitesService {
     throw inviteUnusableException();
   }
 
+  /** Whether a link could still be used, without using it. Says nothing of why not. */
+  async isUsable(token: string): Promise<boolean> {
+    const rows = parseRows(
+      "beta.is-usable",
+      IdRow,
+      await this.dataSource.query(
+        `SELECT "id" FROM "beta_invites"
+         WHERE "token_hash" = $1 AND "redeemed_at" IS NULL AND "revoked_at" IS NULL
+           AND "expires_at" > now()`,
+        [hashInviteToken(token)],
+      ),
+    );
+    return rows.length > 0;
+  }
+
   /** The claim and the member row, in one transaction under a per-user advisory lock. */
   private async claim(
     user: AuthenticatedUser,

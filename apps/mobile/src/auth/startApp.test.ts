@@ -18,6 +18,7 @@ jest.mock("../config", () => ({ loadSignInConfig: () => mockConfig() }));
 type Part = Exclude<keyof AppSession, "marketingOrigin" | "webAppOrigin" | "apiBaseUrl">;
 const PARTS: Record<Part, { part: string }> = {
   session: { part: "session" },
+  signInCodes: { part: "signInCodes" },
   api: { part: "api" },
   importWriteApi: { part: "importWriteApi" },
   checkForUpdate: { part: "checkForUpdate" },
