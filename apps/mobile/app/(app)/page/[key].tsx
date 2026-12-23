@@ -24,6 +24,7 @@ import {
 } from "../../../src/navigation/sectionPages";
 import { WhatYouUsePage } from "../../../src/navigation/settingsPages";
 import { AI_GUIDE_MARKETING_PATH, useShell } from "../../../src/navigation/shell";
+import { sitePage } from "../../../src/navigation/sitePage";
 import { Calculators } from "../../../src/screens/Calculators/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon/ComingSoon";
 import { ConnectAi } from "../../../src/screens/ConnectAi/ConnectAi";
@@ -188,7 +189,7 @@ function MorePageBody({
           onRetry={shell.retry}
           onSignOut={shell.signOut}
           marketingOrigin={shell.marketingOrigin}
-          guideUrl={`${shell.marketingOrigin.replace(/\/+$/, "")}${AI_GUIDE_MARKETING_PATH}`}
+          guideUrl={sitePage(shell.marketingOrigin, AI_GUIDE_MARKETING_PATH)}
           serverUrl={shell.apiBaseUrl ? `${shell.apiBaseUrl.replace(/\/+$/, "")}/mcp` : undefined}
           onOpenImports={() => router.push("/imports")}
         />

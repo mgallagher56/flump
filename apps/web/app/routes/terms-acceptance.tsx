@@ -3,11 +3,11 @@ import {
   PublicFeatureListResponse,
   TermsStatusResponse,
 } from "@flump/api-contract";
+import type { TermsAcceptanceError } from "@flump/copy/terms";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
 import { TermsAcceptanceScreen } from "~/features/legal/components/TermsAcceptanceScreen/TermsAcceptanceScreen";
-import type { TermsAcceptanceError } from "~/features/legal/components/TermsAcceptanceScreen/TermsAcceptanceScreen";
 import { safeNext } from "~/features/legal/terms";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { offerDataDownload } from "~/features/settings/exportSummary.server";

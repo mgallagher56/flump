@@ -385,11 +385,12 @@ describe("Sidebar", () => {
     expect(handlers).toHaveLength(0);
   });
 
-  it("marks a chosen page whose area is not open yet as Coming soon, and leaves open ones bare", async () => {
+  it("leaves out a chosen page whose area is not open yet, and says nothing is coming soon", async () => {
     await sidebar(sidebarStates.earlyAccess);
-    expect(screen.getByTestId("sidebar-row-accounts-badge")).toHaveTextContent("Coming soon");
-    expect(screen.queryByTestId("sidebar-row-budget-badge")).toBeNull();
-    expect(screen.queryByTestId("sidebar-row-takeHome-badge")).toBeNull();
+    expect(screen.queryByTestId("sidebar-row-accounts")).toBeNull();
+    expect(screen.getByTestId("sidebar-row-budget")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-row-takeHome")).toBeOnTheScreen();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
   it("keeps the footer page rows in the scroll list, behind a hairline", async () => {

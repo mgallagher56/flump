@@ -595,10 +595,22 @@ describe("CheckIn loading, failure and empty", () => {
 
   it("terms not agreed mid-session: the terms screen, then the cards once agreed", async () => {
     let agreed = false;
+    const page = { version: "0.7", updated: "1 December 2026", effectiveFrom: "2026-12-01" };
     const h = household();
     const api = fakeApi({
       ...routes(h),
       "GET /accounts": () => (agreed ? h.accounts : fail("forbidden", 403, "terms_not_accepted")),
+      "GET /user-profile/terms-acceptance": () => ({
+        required: true,
+        agreed: false,
+        firstTime: true,
+        terms: { ...page, path: "/terms", changed: false },
+        privacyNotice: { ...page, path: "/privacy", changed: false },
+      }),
+      "POST /user-profile/terms-acceptance": () => {
+        agreed = true;
+        return { termsVersion: "0.7", privacyNoticeVersion: "0.7", recorded: true };
+      },
     });
     const { ui } = withApi(
       <CheckIn
@@ -612,12 +624,11 @@ describe("CheckIn loading, failure and empty", () => {
     await render(ui);
     expect(
       await screen.findByRole("header", {
-        name: "Please check our terms and privacy notice on the website",
+        name: "Please read and agree to our terms",
       }),
     ).toBeOnTheScreen();
     expect(screen.queryByText("We could not load your accounts")).toBeNull();
-    agreed = true;
-    await userEvent.setup().press(screen.getByRole("button", { name: "Try again" }));
+    await userEvent.setup().press(screen.getByRole("button", { name: "Agree and continue" }));
     expect(await screen.findByText("Account 1 of 6")).toBeOnTheScreen();
   });
 

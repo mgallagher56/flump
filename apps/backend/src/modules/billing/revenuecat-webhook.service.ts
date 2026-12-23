@@ -7,6 +7,7 @@ import {
   planRevenueCatEvent,
   revenueCatAllowsSandbox,
   revenueCatAuthMatches,
+  revenueCatSandboxUserIds,
   revenueCatWebhookAuth,
   RevenueCatWebhookBody,
 } from "../../billing/revenuecat";
@@ -86,7 +87,8 @@ const invalidPayload = () =>
  *    id that is a known Flump user (the phone calls `Purchases.logIn` with it), never to an
  *    anonymous RevenueCat id (an anonymous one falls back to `original_app_user_id` and `aliases`).
  * 5. Checks `isErasedIn` under `lockUserDataShared` so a deleted account never gets rows back.
- * 6. Ignores `SANDBOX` events unless `REVENUECAT_ALLOW_SANDBOX` is `true` (staging only).
+ * 6. Ignores `SANDBOX` events unless `REVENUECAT_ALLOW_SANDBOX` is `true` (staging only) or the
+ *    event is about an account in `REVENUECAT_SANDBOX_USER_IDS` (the app stores' reviewers).
  *
  * Store grants are deleted with the account (`entitlement_grants` is erased with the user). Flump
  * cannot cancel an App Store or Google Play subscription: only the person can, in their store
@@ -140,6 +142,7 @@ export class RevenueCatWebhookService {
 
     const action = planRevenueCatEvent(event, {
       allowSandbox: revenueCatAllowsSandbox(process.env),
+      sandboxUserIds: revenueCatSandboxUserIds(process.env),
     });
     await this.dataSource.transaction(async (manager) => {
       const inserted = await manager.query<Array<{ event_id: string }>>(

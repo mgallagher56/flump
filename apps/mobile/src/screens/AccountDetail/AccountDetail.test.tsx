@@ -555,7 +555,7 @@ describe("AccountDetail", () => {
     );
     expect(
       await screen.findByRole("header", {
-        name: "Please check our terms and privacy notice on the website",
+        name: "Please check our terms and privacy notice",
       }),
     ).toBeOnTheScreen();
   });

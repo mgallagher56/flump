@@ -1,5 +1,13 @@
 import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
 import {
+  TERMS_BUTTON,
+  TERMS_ERRORS,
+  TERMS_WAY_OUT,
+  termsAsk,
+  termsHeading,
+} from "@flump/copy/terms";
+import type { TermsAcceptanceError } from "@flump/copy/terms";
+import {
   Button,
   ButtonLink,
   Card,
@@ -12,7 +20,7 @@ import {
 import { lazy, Suspense } from "react";
 import type { FC, ReactNode } from "react";
 import { Form } from "react-router";
-import { isUpcoming, longDate, termsAsk, termsHeading } from "~/features/legal/terms";
+import { isUpcoming, longDate } from "~/features/legal/terms";
 import type { TermsStatus } from "~/features/legal/terms";
 import {
   actions,
@@ -36,13 +44,6 @@ import {
   welcomePanel,
   welcomePicture,
 } from "./TermsAcceptanceScreen.styles";
-
-export type TermsAcceptanceError = "changed" | "failed";
-
-const ERRORS: Record<TermsAcceptanceError, string> = {
-  changed: "The terms or privacy notice changed while you were reading. Read the new versions.",
-  failed: "We could not save that. Try again.",
-};
 
 export interface TermsAcceptanceScreenProps {
   status: TermsStatus;
@@ -146,7 +147,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
               can carry on until then.
             </p>
           ) : null}
-          {error ? <InlineAlert tone="danger">{ERRORS[error]}</InlineAlert> : null}
+          {error ? <InlineAlert tone="danger">{TERMS_ERRORS[error]}</InlineAlert> : null}
           <Form method="post" className={actions()} replace>
             <input type="hidden" name="termsVersion" value={status.terms.version} />
             <input type="hidden" name="privacyNoticeVersion" value={status.privacyNotice.version} />
@@ -179,7 +180,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             )}
             <div>
               <Button type="submit" variant="primary" pending={submitting}>
-                {ask === "agree" ? "Agree and continue" : "Continue"}
+                {TERMS_BUTTON[ask]}
               </Button>
             </div>
           </Form>
@@ -191,14 +192,10 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             </div>
           ) : (
             <p className={copy()}>
-              {ask === "agree"
-                ? `If you do not agree, you cannot use Flump. ${
-                    offerDownload
-                      ? "You can still download your data or delete your account."
-                      : "You can still delete your account."
-                  }`
-                : offerDownload
-                  ? "If you would rather not continue, you can still download your data or delete your account."
+              {offerDownload
+                ? TERMS_WAY_OUT[ask]
+                : ask === "agree"
+                  ? "If you do not agree, you cannot use Flump. You can still delete your account."
                   : "If you would rather not continue, you can still delete your account."}
             </p>
           )}

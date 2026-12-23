@@ -1,3 +1,5 @@
+import { sitePage } from "./sitePage";
+
 /** A link to the website: where it goes, and whether that is the page itself. */
 export interface WebLink {
   readonly url: string;
@@ -16,4 +18,4 @@ export const webLink = (
 ): WebLink =>
   origins.webAppOrigin
     ? { url: `${origins.webAppOrigin}${route}`, exact: true }
-    : { url: origins.marketingOrigin, exact: false };
+    : { url: sitePage(origins.marketingOrigin, "/"), exact: false };

@@ -19,7 +19,7 @@ export type SessionState =
   | { status: "restoredOffline" }
   /** WorkOS rejected the refresh token, or the API refused a fresh token; the device is cleared. */
   | { status: "sessionEnded" }
-  /** Signed in, but the API answers 403 `terms_not_accepted` until the terms are agreed on the website. */
+  /** Signed in, but the API answers 403 `terms_not_accepted` until the terms are agreed. */
   | { status: "termsRequired" }
   | { status: "signingOut" }
   /**
@@ -63,7 +63,7 @@ const FROM: Record<SessionEvent["type"], ReadonlyArray<SessionState["status"]>> 
   SIGNED_IN: ["loading", "signingIn", "restoredOffline"],
   OFFLINE: ["loading", "signingIn"],
   CONNECTION_LOST: ["signedIn"],
-  // From the terms screen too: once agreed on the website, Try again checks the account again.
+  // From the terms screen too: once agreed there, the account is checked again.
   RETRY_STARTED: ["restoredOffline", "termsRequired"],
   TERMS_REQUIRED: ["loading", "signingIn", "restoredOffline"],
   // A rejected refresh can arrive in any signed-in state, including mid sign-in.

@@ -53,3 +53,6 @@ export const FEEDBACK_KIND_OPTIONS: ReadonlyArray<{ value: FeedbackKind; label: 
   { value: "problem", label: FEEDBACK_KIND_NAME.problem },
   { value: "idea", label: FEEDBACK_KIND_NAME.idea },
 ];
+
+/** Phone. Under an AI answer: opens Send feedback. Both stores want AI answers to be reportable in the app. */
+export const REPORT_AI_ANSWER = "Report this answer";

@@ -28,6 +28,7 @@ import type { RolloutFeatures } from "../../data/features";
 import { trackAppEvent } from "../../data/visitCounting";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { reportAiAnswer } from "../../navigation/reportAiAnswer";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AskAnswer } from "../AskAnswer/AskAnswer";
@@ -75,6 +76,8 @@ export interface AskSectionProps {
   features: RolloutFeatures;
   /** No connection: the questions stay, disabled, and nothing is sent. */
   offline?: boolean;
+  /** Opens Send feedback about the answer shown. */
+  onReport: () => void;
 }
 
 /**
@@ -85,7 +88,13 @@ export interface AskSectionProps {
  * with "Needs a connection", and nothing is sent. One request at a time: a second press while a
  * call is in flight does nothing. Results that stay beside the questions are read out once.
  */
-export function AskSection({ page, client: calls, features, offline = false }: AskSectionProps) {
+export function AskSection({
+  page,
+  client: calls,
+  features,
+  offline = false,
+  onReport,
+}: AskSectionProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const online = !offline;
@@ -277,7 +286,12 @@ export function AskSection({ page, client: calls, features, offline = false }: A
           </View>
         </View>
       ) : view.kind === "answer" ? (
-        <AskAnswer blocks={view.response.blocks} focusRef={answerRef} onAskAnother={backToList} />
+        <AskAnswer
+          blocks={view.response.blocks}
+          focusRef={answerRef}
+          onAskAnother={backToList}
+          onReport={onReport}
+        />
       ) : (
         <View style={styles.group}>
           <View accessibilityLabel={ASK_COPY.questionsLabel} style={styles.questions}>
@@ -328,7 +342,15 @@ function AppAskSection({ page }: { page: AskPage }) {
   if (!askFlagOn(features)) {
     return null;
   }
-  return <AskSection page={page} client={client} features={features} offline={offline} />;
+  return (
+    <AskSection
+      page={page}
+      client={client}
+      features={features}
+      offline={offline}
+      onReport={() => void reportAiAnswer()}
+    />
+  );
 }
 
 /** `AppAskSection` for a page, as `PageHelpAskContext` takes it. */

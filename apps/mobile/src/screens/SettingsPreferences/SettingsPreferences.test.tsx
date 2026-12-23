@@ -600,7 +600,7 @@ describe("SettingsPreferences", () => {
       ),
     );
     await settle();
-    expect(screen.getByTestId("terms-open-website")).toBeOnTheScreen();
+    expect(screen.getByTestId("terms-required")).toBeOnTheScreen();
   });
 
   it("a failed read says so with Try again, which reads again", async () => {

@@ -1,5 +1,6 @@
 import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { termsLines } from "@flump/copy/terms";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { TermsStatus } from "~/features/legal/terms";
@@ -68,6 +69,10 @@ function setup(props: Partial<TermsAcceptanceScreenProps> = {}) {
   return { posted, deletes, download };
 }
 
+/** The page's words, without the note each link adds for screen readers. */
+const said = () =>
+  screen.getByTestId("terms-acceptance").textContent?.replaceAll(" (opens in a new tab)", "");
+
 describe("<TermsAcceptanceScreen />", () => {
   it("asks a new person to agree to the terms and only to read the privacy notice", async () => {
     setup();
@@ -121,6 +126,23 @@ describe("<TermsAcceptanceScreen />", () => {
     setup({ offerNews: true, status: { ...firstTime, firstTime: false } });
     await screen.findByTestId("terms-acceptance");
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("says the shared sentences word for word, with its links inside them", async () => {
+    const privacyChanged = {
+      ...firstTime,
+      firstTime: false,
+      privacyNotice: page("0.3", "/privacy", true),
+    };
+    for (const status of [firstTime, privacyChanged]) {
+      setup({ status });
+      await screen.findByTestId("terms-acceptance");
+      const { terms, privacy, button } = termsLines(status);
+      for (const line of [terms, privacy, button]) {
+        expect(said()).toContain(line ?? "");
+      }
+      cleanup();
+    }
   });
 
   it("posts the versions it showed and where to go next", async () => {

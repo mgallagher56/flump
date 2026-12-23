@@ -679,7 +679,7 @@ describe("ConnectAi", () => {
     await waitFor(() =>
       expect(
         screen.getByRole("header", {
-          name: "Please check our terms and privacy notice on the website",
+          name: "Please check our terms and privacy notice",
         }),
       ).toBeOnTheScreen(),
     );

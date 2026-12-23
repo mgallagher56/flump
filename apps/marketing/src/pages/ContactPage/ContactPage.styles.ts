@@ -53,3 +53,24 @@ export const routes = css({
   alignItems: "center",
   "@media (min-width: 60rem)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12" },
 });
+
+/** How to delete an account, on the band under the email. */
+export const deletion = css({ display: "grid", gap: "4", maxWidth: "46rem" });
+
+export const steps = css({
+  margin: 0,
+  ps: "6",
+  listStyleType: "decimal",
+  display: "grid",
+  gap: "2",
+  color: "text.primary",
+});
+
+export const deletedList = css({
+  margin: 0,
+  ps: "6",
+  listStyleType: "disc",
+  display: "grid",
+  gap: "1",
+  color: "text.primary",
+});

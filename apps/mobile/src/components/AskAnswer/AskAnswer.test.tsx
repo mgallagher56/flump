@@ -1,4 +1,5 @@
 import { ASK_COPY } from "@flump/api-contract";
+import { REPORT_AI_ANSWER } from "@flump/copy/feedback";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -43,6 +44,13 @@ describe("AskAnswer", () => {
     // One text, so no figure is left at the full size beside smaller words.
     expect(heading().props.children).toBe("You have £412.37 left over each month.");
     await expectWholeWords(heading, 0.875);
+  });
+
+  it("offers a way to report the answer", async () => {
+    const onReport = jest.fn();
+    const user = await show({ ...askAnswerStates.answer, onReport });
+    await user.press(screen.getByRole("link", { name: REPORT_AI_ANSWER }));
+    expect(onReport).toHaveBeenCalledTimes(1);
   });
 
   it("what was sent lists the rounded figures, once each, never the labels, when opened", async () => {

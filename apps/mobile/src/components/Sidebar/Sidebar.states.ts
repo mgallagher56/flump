@@ -45,7 +45,7 @@ export const sidebarStates = {
   },
   /**
    * Early access (rollout flags): Pay, Budget and the calculators open. The chosen pages still to
-   * come stay listed, marked "Coming soon" (owner choice, 16 December 2026).
+   * come are left out.
    */
   earlyAccess: {
     entries: moreEntries(null, NO_BAR, { features: EARLY_ACCESS }),

@@ -5,6 +5,9 @@ import { groupHolding, isMoreRowListed, moreEntries, moreFooterEntries } from ".
 
 // Web's own drawer is compared over every combination by apps/web's mobileNavParity.test.tsx; these
 // pin what only the app adds: the page a collapsed row opens, and its footer.
+const footerKeys = (features: Array<FeatureKey>) =>
+  moreFooterEntries(undefined, { features }).map((page) => page.key);
+
 describe("pageSwitches", () => {
   it("with nothing stored lists the default groups, Self Assessment absent", () => {
     expect(moreEntries(undefined).map((e) => [e.kind, e.key])).toEqual([
@@ -202,16 +205,9 @@ describe("moreFooterEntries", () => {
       key: "imports",
       label: "Imports",
       webRoute: "/app/imports",
-      comingSoon: false,
     });
-    expect(moreFooterEntries(undefined, { features: ["pay"] }).at(-1)).toMatchObject({
-      key: "imports",
-      comingSoon: true,
-    });
-    expect(moreFooterEntries(undefined, { features: ["connectAi"] }).at(-1)).toMatchObject({
-      key: "imports",
-      comingSoon: false,
-    });
+    expect(footerKeys(["pay"])).not.toContain("imports");
+    expect(footerKeys(["connectAi"]).at(-1)).toBe("imports");
   });
 
   it("leaves Accounts out when it is a picked tab, as web's drawer footer does", () => {
@@ -220,7 +216,7 @@ describe("moreFooterEntries", () => {
     ).toEqual(["settings", "whatYouUse", "connectAi", "tools", "learn", "moneyHelp", "imports"]);
   });
 
-  it("outside the UK leaves the UK-only pages out, never marked as coming soon", () => {
+  it("outside the UK leaves the UK-only pages out", () => {
     const chosen = withSectionSwitches([], { tax: true, landlord: true, invoicing: true });
     const keys = (country: string) =>
       moreEntries(chosen, new Set(), { country }).flatMap((e) =>
@@ -233,7 +229,6 @@ describe("moreFooterEntries", () => {
     }
     const footer = moreFooterEntries(new Set(), { country: "IE" });
     expect(footer.map((page) => page.key)).not.toContain("calculators");
-    expect(footer.every((page) => !page.comingSoon)).toBe(true);
   });
 });
 

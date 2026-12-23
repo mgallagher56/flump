@@ -49,6 +49,8 @@ describe("profile loader", () => {
     ["?tab=household", "/app/settings?tab=household"],
     ["?tab=ai_connections", "/app/settings?tab=connect-ai"],
     ["?tab=profile_security", "/app/settings?tab=security"],
+    // The phone app's own link: its mark must reach the settings page.
+    ["?tab=security&app=1", "/app/settings?tab=security&app=1"],
     ["?tab=data&from=email", "/app/settings?tab=data&from=email"],
   ])(
     "sends the old settings link %s permanently to %s, before any backend call",

@@ -284,7 +284,6 @@ export function SessionGate({ sharedGroup, children }: SessionGateProps) {
       case "accountDeleted":
         return (
           <AccountDeleted
-            marketingOrigin={marketingOrigin}
             onClose={() => {
               setDeletingInPlace(false);
               session.acknowledgeDeletion();

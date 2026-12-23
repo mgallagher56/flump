@@ -14,6 +14,9 @@ export const inlineLink = cva({
   },
 });
 
+/** The way to the prices, left out where the phone app opened the page (utils/appView.ts). */
+export const outsideAppOnly = css({ "html[data-app-view] &": { display: "none" } });
+
 /*
  * From the approved AI connection prototype (`others2.css`): the uses as cards with a small orb, what
  * a person controls beside one picture. "How to get it" was plain text there; it is three cards of

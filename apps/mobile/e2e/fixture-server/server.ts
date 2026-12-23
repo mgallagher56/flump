@@ -109,7 +109,8 @@
  *   backend  current | older | newer        the profile as an older backend sends it (no
  *                                           `partnerMode`), or with a field from a later one
  *   terms    agreed | required              required: authenticated /v1 answers 403
- *                                           terms_not_accepted (PR #939)
+ *                                           terms_not_accepted (PR #939) until
+ *                                           POST /v1/user-profile/terms-acceptance agrees them
  *   profile  set-up | not-set-up | none     not-set-up: onboardingCompleted false; none: the
  *                                           profile answers 200 with no body (no profile yet)
  *   export   ok | rate-limited              the export answers 429 (S9)
@@ -136,6 +137,9 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { FEATURE_KEYS } from "@flump/api-contract";
 import {
+  AcceptTermsRequest,
+  AcceptTermsResponse,
+  TermsStatusResponse,
   AccountGoalListResponse,
   CreateAccountRequest,
   CreateBudgetEntryRequest,
@@ -318,6 +322,13 @@ const SELF_EMPLOYED_INVOICING: InvoicingSettingsSeed = {
   invoicePrefix: "INV-",
   nextInvoiceSequence: 1,
   defaultPaymentTermsDays: 30,
+};
+
+/** The version of both legal pages the stand-in asks a person to agree to. */
+const FIXTURE_LEGAL_PAGE = {
+  version: "0.7",
+  updated: "1 December 2026",
+  effectiveFrom: "2026-12-01",
 };
 
 /**
@@ -875,6 +886,41 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     return session;
   }
 
+  /** Both routes are open to a person who has not agreed yet, as the backend's are. */
+  async function handleTerms(req: IncomingMessage, res: ServerResponse) {
+    if (!sessionFor(req)) {
+      return apiError(res, 401, "unauthorized", "Sign in to continue.");
+    }
+    const required = scenario.terms === "required";
+    if (req.method === "GET") {
+      return json(
+        res,
+        200,
+        TermsStatusResponse.parse({
+          required,
+          agreed: !required,
+          firstTime: required,
+          terms: { ...FIXTURE_LEGAL_PAGE, path: "/terms", changed: false },
+          privacyNotice: { ...FIXTURE_LEGAL_PAGE, path: "/privacy", changed: false },
+        }),
+      );
+    }
+    const body = AcceptTermsRequest.safeParse(await readJson(req));
+    if (!body.success) {
+      return apiError(res, 400, "validation_failed", "The request is not valid.");
+    }
+    const { termsVersion, privacyNoticeVersion } = body.data;
+    if ([termsVersion, privacyNoticeVersion].some((v) => v !== FIXTURE_LEGAL_PAGE.version)) {
+      return apiError(res, 409, "terms_version_mismatch", "The terms have changed.");
+    }
+    scenario = { ...scenario, terms: "agreed" };
+    return json(
+      res,
+      200,
+      AcceptTermsResponse.parse({ termsVersion, privacyNoticeVersion, recorded: required }),
+    );
+  }
+
   async function handleV1(
     path: string,
     query: URLSearchParams,
@@ -898,6 +944,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         wake();
       }
       return void res.writeHead(204).end();
+    }
+    if (path === "/user-profile/terms-acceptance") {
+      return handleTerms(req, res);
     }
     if (req.method === "GET" && path === "/user-profile/export") {
       return handleExport(req, res);

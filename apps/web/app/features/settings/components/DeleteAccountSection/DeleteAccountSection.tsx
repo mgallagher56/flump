@@ -3,6 +3,7 @@ import { UserX } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
+import { usePlusOn } from "~/features/plus/usePlusOn";
 import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import type { AllowedReturnPath, DeleteAccountStatus } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
@@ -55,6 +56,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
   const identityPending = status === "identity_pending";
   const needsSignIn = attempted && status === "recent_login_required";
   const ukRules = useUkRules();
+  const plusOn = usePlusOn();
   const error = identityPending
     ? IDENTITY_PENDING_MESSAGE
     : attempted
@@ -115,6 +117,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
               </ul>
               <span>{WEB_DELETE.retention}</span>
               <span>{WEB_DELETE.final}</span>
+              {plusOn && <span>{WEB_DELETE.storePlan}</span>}
             </div>
           }
           confirmLabel={identityPending ? "Try again" : WEB_DELETE.confirm}

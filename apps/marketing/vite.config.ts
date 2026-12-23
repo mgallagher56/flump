@@ -6,13 +6,18 @@ import type { Plugin } from "vite-plus";
 import { MOTION_INIT_SCRIPT } from "../../packages/ui/src/hooks/motionScript";
 import { THEME_INIT_SCRIPT } from "../../packages/ui/src/hooks/themeScript";
 import { oneStyledSystem } from "../../scripts/lib/one-styled-system";
+import { APP_VIEW_INIT_SCRIPT } from "./src/utils/appView";
 
 // The pre-paint theme script is the same string the web app inlines (@repo/ui themeScript). The
-// site's own "Reduce motion" script runs in the same tag, so it shares the theme script's CSP nonce.
+// site's own "Reduce motion" and app view scripts run in the same tag, so they share the theme
+// script's CSP nonce.
 const themeInitScript = (): Plugin => ({
   name: "flump-theme-init-script",
   transformIndexHtml: (html) =>
-    html.replace("/* theme-init */", `${THEME_INIT_SCRIPT}${MOTION_INIT_SCRIPT}`),
+    html.replace(
+      "/* theme-init */",
+      `${THEME_INIT_SCRIPT}${MOTION_INIT_SCRIPT}${APP_VIEW_INIT_SCRIPT}`,
+    ),
 });
 
 // The rollout areas on for everyone, read by `bun run build:areas` (server/openAreas.ts) before the

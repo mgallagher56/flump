@@ -63,8 +63,8 @@ function backend(
   });
 }
 
-const runLoader = async () => {
-  const request = new Request("https://app.example/app/settings?tab=security");
+const runLoader = async (search = "?tab=security") => {
+  const request = new Request(`https://app.example/app/settings${search}`);
   const result = await loader({
     request,
     url: new URL(request.url),
@@ -94,6 +94,18 @@ describe("settings loader: the plan (Flump Plus)", () => {
     backend(["budget"], STRIPE_PLUS);
     expect((await runLoader()).plan).toBeUndefined();
     expect(entitlementReads()).toBe(0);
+  });
+
+  it("reads and gives no plan when the phone app opened the page", async () => {
+    backend(["plus"], STRIPE_PLUS, { enabled: true, entitlements: STRIPE_PLUS });
+    const loaded = await runLoader("?tab=security&app=1");
+    expect([loaded.plan, loaded.plusSharing, loaded.adminPlus]).toEqual([
+      undefined,
+      undefined,
+      null,
+    ]);
+    expect(entitlementReads()).toBe(0);
+    expect(loaded.initialTab).toBe("security");
   });
 
   it("gives null (plan not loaded) when the entitlement read fails, and the page still loads", async () => {

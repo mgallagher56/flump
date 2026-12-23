@@ -12,6 +12,30 @@ import type { ExportedConfig } from "expo/config-plugins";
 /** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `packages/copy/src/accountData.ts`. */
 export const FACE_ID_PERMISSION = "Flump uses Face ID to open the app when you turn on app lock.";
 
+/**
+ * iOS's privacy manifest: why the app, or a library built into it, uses the system calls Apple asks
+ * a reason for. Expo builds the libraries as static code, whose own manifests Apple does not always
+ * read, so theirs are listed here too (appConfig.test.ts holds the list to each library's file).
+ */
+export const PRIVACY_ACCESSED_API_TYPES = [
+  {
+    NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+    NSPrivacyAccessedAPITypeReasons: ["CA92.1"],
+  },
+  {
+    NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
+    NSPrivacyAccessedAPITypeReasons: ["0A2A.1", "3B52.1", "C617.1"],
+  },
+  {
+    NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace",
+    NSPrivacyAccessedAPITypeReasons: ["85F4.1", "E174.1"],
+  },
+  {
+    NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategorySystemBootTime",
+    NSPrivacyAccessedAPITypeReasons: ["35F9.1"],
+  },
+];
+
 /** The iOS camera sentence: a tax record's receipt (Self Assessment), neutral en-GB. */
 export const CAMERA_PERMISSION = "Flump uses the camera to photograph a receipt for a tax record.";
 
@@ -252,9 +276,15 @@ const baseConfig: ExpoConfig = {
     // iPad (`PAGE_COLUMN_MAX`, src/theme/pageColumn.ts) until the tablet layouts land.
     supportsTablet: true,
     bundleIdentifier: "app.flump.mobile",
+    // Only the system's own encryption (HTTPS, the secure store, the sealed cache), which Apple
+    // exempts, so App Store Connect does not ask again for every build (E12 round 3, OS16).
+    infoPlist: { ITSAppUsesNonExemptEncryption: false },
+    privacyManifests: { NSPrivacyAccessedAPITypes: PRIVACY_ACCESSED_API_TYPES },
   },
   android: {
     package: "app.flump.mobile",
+    // Drawing over other apps comes from Expo's template. Flump never does it, and Google asks why.
+    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
     // The logo inside Android's safe zone, on the Midnight canvas, for every launcher mask.
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",

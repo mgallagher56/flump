@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Linking, View } from "react-native";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
 import type { VisitCountingState } from "../../device/visitCounting";
+import { sitePage } from "../../navigation/sitePage";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Switch } from "../Switch/Switch";
@@ -82,7 +83,9 @@ export function VisitCountSetting({
           accessibilityRole="link"
           label={VISIT_COUNT.link}
           testID="visit-count-link"
-          onPress={() => onOpenLink(`${marketingOrigin}${cookiesPath}${COUNTING_VISITS_ANCHOR}`)}
+          onPress={() =>
+            onOpenLink(sitePage(marketingOrigin, `${cookiesPath}${COUNTING_VISITS_ANCHOR}`))
+          }
         />
       </View>
     </View>

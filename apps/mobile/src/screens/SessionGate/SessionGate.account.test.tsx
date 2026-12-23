@@ -86,32 +86,33 @@ describe("the deletion states", () => {
   });
 });
 
-describe.each([
-  ["termsRequired", "Please check our terms and privacy notice on the website"],
-] as const)("data rights on the %s screen", (status, heading) => {
-  it("offers download and delete; delete opens in place and Cancel comes back", async () => {
-    const app = fakeApp({ status });
-    await gate(app);
-    expect(screen.getByRole("header", { name: heading })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
-    expect(app.accountData.exportData).toHaveBeenCalledTimes(1);
+describe.each([["termsRequired", "Please check our terms and privacy notice"]] as const)(
+  "data rights on the %s screen",
+  (status, heading) => {
+    it("offers download and delete; delete opens in place and Cancel comes back", async () => {
+      const app = fakeApp({ status });
+      await gate(app);
+      expect(screen.getByRole("header", { name: heading })).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+      expect(app.accountData.exportData).toHaveBeenCalledTimes(1);
 
-    await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.trigger }));
-    expect(screen.getByRole("header", { name: WEB_DELETE.confirmTitle })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("header", { name: heading })).toBeOnTheScreen();
-  });
+      await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.trigger }));
+      expect(screen.getByRole("header", { name: WEB_DELETE.confirmTitle })).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.getByRole("header", { name: heading })).toBeOnTheScreen();
+    });
 
-  it("a deletion from there wipes and confirms", async () => {
-    const app = fakeApp({ status });
-    await gate(app);
-    await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.trigger }));
-    await fireEvent.changeText(screen.getByLabelText("Type DELETE to confirm"), "DELETE");
-    await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.confirm }));
-    expect(app.session.accountDeleted).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("header")).toHaveTextContent(WEB_ACCOUNT_DELETED.heading);
-  });
-});
+    it("a deletion from there wipes and confirms", async () => {
+      const app = fakeApp({ status });
+      await gate(app);
+      await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.trigger }));
+      await fireEvent.changeText(screen.getByLabelText("Type DELETE to confirm"), "DELETE");
+      await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.confirm }));
+      expect(app.session.accountDeleted).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("header")).toHaveTextContent(WEB_ACCOUNT_DELETED.heading);
+    });
+  },
+);
 
 const cover = () => screen.queryByTestId("app-switcher-cover");
 /**

@@ -25,9 +25,6 @@ export const COMING_SOON_BODY =
 
 export const comingSoonAction = (page: string) => `Open ${page} on the website`;
 
-/** The tag on a page the person chose whose area is not open to them yet (web's "comingSoon"). */
-export const COMING_SOON_TAG = "Coming soon";
-
 /** Heading of a page whose area is not open yet, as web's not-found state says it. */
 export const areaComingSoonHeading = (area: string) => `${area} is coming soon`;
 

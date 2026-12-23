@@ -13,7 +13,7 @@ describe("plan words", () => {
     expect(PLAN.unavailableWeb).toBe("We could not load your plan. Reload the page to try again.");
     expect(PLAN_ACTION.manageSubscription).toBe("Manage subscription");
     expect(PLAN_ACTION.stripe).toBe(
-      "You pay for Flump Plus on the website. To cancel or change plan, use Manage subscription in Settings there.",
+      "You pay for Flump Plus on the website, so you manage or cancel it there.",
     );
     expect(Object.values(PLAN_ACTION.plans).map((p) => [p.label, p.period])).toEqual([
       ["Monthly", "a month"],

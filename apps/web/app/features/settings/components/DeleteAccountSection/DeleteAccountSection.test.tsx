@@ -1,7 +1,11 @@
+import { WEB_DELETE } from "@flump/copy/accountData";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { DeleteAccountStatus } from "~/features/settings/account";
 import { DeleteAccountSection, IDENTITY_PENDING_MESSAGE } from "./DeleteAccountSection";
+
+const plusOn = vi.fn(() => true);
+vi.mock("~/features/plus/usePlusOn", () => ({ usePlusOn: () => plusOn() }));
 
 const setup = (status: DeleteAccountStatus = "idle") => {
   const onConfirm = vi.fn();
@@ -42,6 +46,15 @@ describe("<DeleteAccountSection />", () => {
     expect(confirm.disabled).toBe(false);
     fireEvent.click(confirm);
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["on", true],
+    ["off", false],
+  ])("with Flump Plus %s, says so or not: a plan bought in a store is cancelled there", (_, on) => {
+    plusOn.mockReturnValue(on);
+    setup();
+    expect(screen.getByRole("alertdialog").textContent?.includes(WEB_DELETE.storePlan)).toBe(on);
   });
 
   it("submits once even when the button is clicked twice quickly", () => {

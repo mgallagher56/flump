@@ -1,4 +1,5 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
+import { HOW_TO_CONNECT } from "@flump/copy/connectAi";
 import {
   COMMITTED_BATCH,
   EXISTING_ACCOUNTS,
@@ -679,18 +680,14 @@ describe("the signed-in routes", () => {
     await waitFor(() => expect(router.getSearchParams().setup).toBeUndefined());
   });
 
-  it("More lists a chosen page not open yet marked Coming soon, and its row opens the coming soon page", async () => {
-    const { router } = await openApp("/more", { status: "signedIn" }, data, undefined, {
+  it("More leaves out a chosen page not open yet, and lists the open ones", async () => {
+    await openApp("/more", { status: "signedIn" }, data, undefined, {
       "GET /features": () => ({ features: ["pay", "budget", "calculators"] }),
     });
-    expect(await screen.findByTestId("more-row-pension-badge")).toBeOnTheScreen();
-    expect(screen.getByTestId("more-row-accounts-badge")).toBeOnTheScreen();
-    expect(screen.queryByTestId("more-row-tools-badge")).toBeNull();
-    await userEvent.setup().press(screen.getByTestId("more-row-accounts"));
-    expect(router.getPathname()).toBe("/page/accounts");
-    expect(
-      await screen.findByRole("header", { name: "Accounts is coming soon" }),
-    ).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByTestId("more-row-accounts")).toBeNull());
+    expect(screen.queryByTestId("more-row-pension")).toBeNull();
+    expect(screen.getByTestId("more-row-tools")).toBeOnTheScreen();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
   it("flump://page/<key> waits for the first flags read, so a closed area's page is never drawn", async () => {
@@ -777,6 +774,18 @@ describe("the signed-in routes", () => {
     await act(async () => appRouter.back());
     expect(screen.queryByTestId("connect-ai")).toBeNull();
     expect(tab("Home").props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it("Connect AI's guide opens the site marked as from the app, so it shows no way to prices", async () => {
+    await openApp("/page/connectAi");
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole("button", { name: HOW_TO_CONNECT.title }));
+    const open = jest.spyOn(require("react-native").Linking, "openURL").mockResolvedValue(true);
+    await user.press(screen.getByTestId("mcp-guide-link"));
+    expect(open).toHaveBeenCalledWith(
+      expect.stringMatching(/\/features\/ai-connection\?app=1#setup$/),
+    );
+    open.mockRestore();
   });
 
   it("flump://page/tax is the app's own Self Assessment, not a placeholder (S13)", async () => {
@@ -1232,7 +1241,7 @@ describe("the signed-in routes", () => {
     it.each<[SessionState, string]>([
       [{ status: "signedOut", notice: null }, "Sign in"],
       [{ status: "sessionEnded" }, "You have been signed out"],
-      [{ status: "termsRequired" }, "Please check our terms and privacy notice on the website"],
+      [{ status: "termsRequired" }, "Please check our terms and privacy notice"],
     ])("cold, %j: the gate's screen comes first, never the page", async (state, shown) => {
       await openApp("/nope", state);
       expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
@@ -1242,7 +1251,7 @@ describe("the signed-in routes", () => {
 
     it.each<[SessionState, string]>([
       [{ status: "sessionEnded" }, "You have been signed out"],
-      [{ status: "termsRequired" }, "Please check our terms and privacy notice on the website"],
+      [{ status: "termsRequired" }, "Please check our terms and privacy notice"],
     ])("warm, then %j: the gate's screen replaces the page", async (state, heading) => {
       const { app } = await openApp("/nope");
       ownPage();
@@ -1303,7 +1312,7 @@ describe("the signed-in routes", () => {
 
   it.each<[SessionState, string]>([
     [{ status: "sessionEnded" }, "You have been signed out"],
-    [{ status: "termsRequired" }, "Please check our terms and privacy notice on the website"],
+    [{ status: "termsRequired" }, "Please check our terms and privacy notice"],
   ])("%j replaces the tabs with its own screen", async (state, heading) => {
     const { app } = await openApp("/accounts");
     expect(screen.getAllByRole("tab")).toHaveLength(5);

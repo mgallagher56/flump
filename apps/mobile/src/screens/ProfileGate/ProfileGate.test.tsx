@@ -57,7 +57,7 @@ describe("ProfileGate", () => {
 
   it("asks for the terms, or for set-up, before the page", async () => {
     await open(() => fail("forbidden", 403, "terms_not_accepted"));
-    expect(screen.getByTestId("terms-open-website")).toBeOnTheScreen();
+    expect(screen.getByTestId("terms-required")).toBeOnTheScreen();
     await screen.unmount();
     await open(() => undefined);
     expect(screen.getByTestId("not-set-up-open")).toBeOnTheScreen();

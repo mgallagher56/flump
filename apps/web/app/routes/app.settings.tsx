@@ -62,10 +62,15 @@ export const loader = async (args: LoaderFunctionArgs) => {
       (): boolean => true,
       (): boolean => false,
     );
-    // The root loader's flags, kept for 30 seconds.
-    const plusOnRead = loadRootFeatures(accessToken, args.request.signal).then((features) =>
-      isFeatureOn(features, "plus"),
-    );
+    // The root loader's flags, kept for 30 seconds. The phone app opens Security here marked
+    // `app=1`, and then nothing about Plus is read or shown: its own store sells Plus, and both
+    // stores refuse a link that leads to another way to pay.
+    const fromPhoneApp = args.url.searchParams.get("app") === "1";
+    const plusOnRead = fromPhoneApp
+      ? Promise.resolve(false)
+      : loadRootFeatures(accessToken, args.request.signal).then((features) =>
+          isFeatureOn(features, "plus"),
+        );
     // The accounts decide which net worth choices are offered and list the person's own accounts
     // in Settings -> Household -> "What I share". If they cannot be read the page still loads.
     const ownAccountsRead = backendFetchAll("/accounts", {

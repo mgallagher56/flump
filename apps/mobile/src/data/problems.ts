@@ -5,7 +5,7 @@
  * `termsNotAccepted` (PR #939): the backend answers every authenticated route with 403
  * `terms_not_accepted` until the person agrees to the terms in force. The account check turns it
  * into the session's `termsRequired` state; a screen whose read gets it mid-session shows the same
- * screen (`TermsRequired`), which sends the person to the website to agree.
+ * screen (`TermsRequired`), where the person agrees.
  */
 import { BackendError } from "@flump/api-client";
 import type { ErrorCode } from "@flump/api-contract";

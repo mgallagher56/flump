@@ -463,7 +463,7 @@ describe("Home", () => {
     const { onSignOut } = await home(api);
     expect(
       await screen.findByRole("header", {
-        name: "Please check our terms and privacy notice on the website",
+        name: "Please check our terms and privacy notice",
       }),
     ).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Sign out" }));
@@ -1085,7 +1085,7 @@ describe("Home's two-figure strip (S5b)", () => {
     );
     expect(
       await screen.findByRole("header", {
-        name: "Please check our terms and privacy notice on the website",
+        name: "Please check our terms and privacy notice",
       }),
     ).toBeOnTheScreen();
   });
@@ -1605,7 +1605,7 @@ describe("Home after an account change kept on this phone (review 16 December 20
     const k = await keptHome({ terms: true });
     expect(
       screen.getByRole("header", {
-        name: "Please check our terms and privacy notice on the website",
+        name: "Please check our terms and privacy notice",
       }),
     ).toBeOnTheScreen();
     await k.save();

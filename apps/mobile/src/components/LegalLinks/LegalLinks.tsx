@@ -1,5 +1,6 @@
 import { legalPage } from "@flump/business-details";
 import { Linking } from "react-native";
+import { sitePage } from "../../navigation/sitePage";
 import { Button } from "../Button/Button";
 
 export interface LegalLinksProps {
@@ -18,7 +19,7 @@ export function LegalLinks({ marketingOrigin }: LegalLinksProps) {
         variant="link"
         accessibilityRole="link"
         label={page.title}
-        onPress={() => void Linking.openURL(`${marketingOrigin}${page.path}`)}
+        onPress={() => void Linking.openURL(sitePage(marketingOrigin, page.path))}
       />
     );
   });

@@ -49,6 +49,7 @@ describe("ComingSoon", () => {
     await userEvent
       .setup()
       .press(screen.getByRole("link", { name: /^Open the Flump website\. ./ }));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://site.test.invalid");
+    // The mark makes the site leave out its menu, which leads to web prices.
+    expect(Linking.openURL).toHaveBeenCalledWith("https://site.test.invalid/?app=1");
   });
 });

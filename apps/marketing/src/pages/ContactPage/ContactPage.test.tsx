@@ -1,9 +1,10 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
+import { WEB_DELETE } from "@flump/copy/accountData";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ContactPage } from "./ContactPage";
 
 const renderPage = () =>
@@ -24,13 +25,13 @@ describe("ContactPage", () => {
       within(main)
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(["Email"]);
-    // The hero, labelled by the h1, and the one email card, labelled by its heading.
+    ).toEqual(["Email", "Delete your account"]);
+    // The hero, labelled by the h1, the one email card and deleting an account, by their headings.
     expect(
       within(main)
         .getAllByRole("region")
         .map((r) => r.getAttribute("aria-labelledby")),
-    ).toEqual(["contact-title", "contact-email"]);
+    ).toEqual(["contact-title", "contact-email", "delete-account-title"]);
     expectPageRules(main, { projectionNotices: 0 });
   });
 
@@ -59,7 +60,42 @@ describe("ContactPage", () => {
     expect(text).toMatch(/Privacy requests and complaints come here too/);
   });
 
-  it("has one mailto link in the general card", () => {
+  it("says how to delete an account, what goes and what stays, at the address the stores link to", () => {
+    const { container } = renderPage();
+    const band = container.querySelector<HTMLElement>("#delete-account");
+    expect(band).not.toBeNull();
+    const section = within(screen.getByRole("region", { name: WEB_DELETE.heading }));
+    const items = section.getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual([
+      "Sign in to Flump and open Settings.",
+      "Open Data, then select Delete account.",
+      "Type DELETE to confirm.",
+      ...WEB_DELETE.list(true),
+    ]);
+    expect(section.getByText(WEB_DELETE.retention, { exact: false })).toBeDefined();
+    expect(section.getByRole("link", { name: "privacy notice" }).getAttribute("href")).toBe(
+      "/privacy#how-long",
+    );
+    const mail = section.getByRole("link", { name: "email us" }).getAttribute("href");
+    expect(mail).toBe(
+      `mailto:${BUSINESS_DETAILS.supportEmail.value}?subject=Delete%20my%20Flump%20account`,
+    );
+  });
+
+  it.each([
+    ["not open", null, false],
+    ["open to everyone", ["plus"], true],
+  ])(
+    "with Flump Plus %s, says or leaves out that a store plan is cancelled there",
+    (_n, areas, said) => {
+      vi.stubGlobal("__FLUMP_OPEN_AREAS__", areas);
+      renderPage();
+      expect(screen.queryByText(WEB_DELETE.storePlan) !== null).toBe(said);
+      vi.unstubAllGlobals();
+    },
+  );
+
+  it("has two mailto links: the card's and the one for deleting an account", () => {
     renderPage();
     const main = screen.getByRole("main");
     const hrefs = within(main)
@@ -67,7 +103,7 @@ describe("ContactPage", () => {
       .map((a) => a.getAttribute("href") ?? "")
       .filter((h) => h.startsWith("mailto:"));
     const address = BUSINESS_DETAILS.supportEmail.value;
-    expect(hrefs).toHaveLength(1);
+    expect(hrefs).toHaveLength(2);
     for (const href of hrefs) {
       expect(href.startsWith(`mailto:${address}`)).toBe(true);
     }

@@ -118,7 +118,7 @@ export function CheckIn({
     );
   }
   if (data.status === "error" && data.problem === "termsNotAccepted") {
-    // The terms changed while signed in (PR #939): agree on the website, then read again.
+    // The terms changed while signed in (PR #939): agree, then read again.
     return <TermsRequired marketingOrigin={marketingOrigin} onRetry={data.retry} />;
   }
   if (data.status === "notSetUp") {

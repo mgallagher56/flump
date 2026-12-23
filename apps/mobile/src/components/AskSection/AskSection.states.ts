@@ -34,7 +34,11 @@ export const ASK_ANSWER: Extract<AskResponse, { status: "answer" }> = {
 };
 
 /** The `ask` flag and the budget area open to this person. */
-const OPEN = { page: "budget", features: ["ask", "budget"] } as const;
+const OPEN = {
+  onReport: () => {},
+  page: "budget",
+  features: ["ask", "budget"],
+} as const;
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const askSectionStates = {

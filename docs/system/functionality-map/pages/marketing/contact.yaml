@@ -3,7 +3,7 @@ app: marketing
 route: /contact
 title: Contact | Flump
 auth: public
-purpose: Give the Flump support email address for questions, feedback, privacy requests and complaints, say to leave out financial details, and link to the security page for reporting a security issue.
+purpose: Give the Flump support email address for questions, feedback, privacy requests and complaints, say to leave out financial details, link to the security page for reporting a security issue, and say how to delete an account, what goes and what is kept (#delete-account, the address the app stores ask for).
 route_file: apps/marketing/src/pages/ContactPage/ContactPage.tsx
 
 sections:

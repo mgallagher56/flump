@@ -486,7 +486,7 @@ describe("Accounts", () => {
     );
     expect(
       await screen.findByRole("header", {
-        name: "Please check our terms and privacy notice on the website",
+        name: "Please check our terms and privacy notice",
       }),
     ).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Sign out" }));

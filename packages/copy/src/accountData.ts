@@ -45,6 +45,9 @@ export const WEB_DELETE = {
   retention:
     "We keep a short record that an account was deleted, with no personal details, for 24 months.",
   final: "This cannot be undone. You are signed out straight away.",
+  /** Shown while the `plus` area is open: Flump cannot cancel a plan the stores sold. */
+  storePlan:
+    "If you bought Flump Plus in the App Store or Google Play, cancel it there too. Deleting your account does not cancel it.",
   confirm: "Delete my account",
   pending: "Deleting",
   rateLimited: "You have tried this a few times in a short while. Wait a little, then try again.",
@@ -85,6 +88,7 @@ export const WEB_ACCOUNT_DELETED = {
   heading: "Your account has been deleted",
   body: "Your data and your login have been removed, and you have been signed out.",
   thanks: "Thank you for using Flump.",
+  /** Web. The phone has no link to the site, whose menus lead to prices (store rules). */
   homeLink: "Go to the home page",
 } as const;
 

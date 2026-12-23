@@ -31,7 +31,7 @@ describe("DataSettings", () => {
       await fireEvent.press(screen.getByRole("link", { name: page.title }));
     }
     expect(open.mock.calls.map((call) => call[0])).toEqual(
-      LEGAL_PAGES.map((page) => `${ORIGIN}${page.path}`),
+      LEGAL_PAGES.map((page) => `${ORIGIN}${page.path}?app=1`),
     );
     open.mockRestore();
   });
