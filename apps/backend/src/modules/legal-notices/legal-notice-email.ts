@@ -1,6 +1,7 @@
 import type { LegalNoticeDocument } from "@flump/api-contract";
 import { BUSINESS_DETAILS, legalPage, SITE_ORIGINS, ukDate } from "@flump/business-details";
 import type { LegalPageVersion } from "@flump/business-details";
+import { PRODUCT } from "@flump/product";
 import { serviceEmail } from "../../mail/email-layout";
 import { longUkDate } from "../../mail/uk-date-words";
 
@@ -15,12 +16,12 @@ const DELETE_ACCOUNT_URL = `${SITE_ORIGINS.app}/app/settings?tab=data`;
 
 const WORDS: Record<LegalNoticeDocument, { subject: string; name: string; disagree: string }> = {
   terms: {
-    subject: "Changes to Flump's terms",
+    subject: `Changes to ${PRODUCT.name}'s terms`,
     name: "terms of use",
     disagree: "If you do not agree to the new terms, you can delete your account",
   },
   privacy: {
-    subject: "Changes to Flump's privacy notice",
+    subject: `Changes to ${PRODUCT.name}'s privacy notice`,
     name: "privacy notice",
     disagree: "If you are not happy with the change, you can delete your account",
   },
@@ -48,7 +49,7 @@ export function legalNoticeEmail(
     blocks: [
       { text: "Hello," },
       {
-        text: `We have updated Flump's ${words.name}. Version ${version.version} ${upcoming ? "applies from" : "has applied since"} ${date}.`,
+        text: `We have updated ${PRODUCT.name}'s ${words.name}. Version ${version.version} ${upcoming ? "applies from" : "has applied since"} ${date}.`,
       },
       { lead: "What has changed:", text: version.summary },
       { link: { label: `Read the new ${words.name}`, href: url } },

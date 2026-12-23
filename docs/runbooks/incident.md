@@ -51,7 +51,7 @@ Report online at <https://ico.org.uk/for-organisations/report-a-breach/personal-
 
 | Field                 | Answer                                                                                                                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Organisation          | The trading name and ICO registration number in `packages/business-details` (fill in at launch)                                                                                         |
+| Organisation          | The trading name (`packages/product`) and the ICO registration number (fill in at launch)                                                                                               |
 | Contact for the ICO   | The owner, at the security mailbox (set at the custom domain step, SD8)                                                                                                                 |
 | Kind of service       | Personal finance app holding self-entered and optionally bank-imported finances of UK adults                                                                                            |
 | Data categories held  | Identity and contact (WorkOS account, email, display name); financial (accounts, balances, debts, income, pension, tax records, receipts); technical (audit events, rate-limit records) |

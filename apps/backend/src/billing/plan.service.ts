@@ -1,6 +1,7 @@
 import type { EntitlementsResponse, PlanLimitKind } from "@flump/api-contract";
 import { ENTITLEMENT_PLANS, ENTITLEMENT_SOURCES, ENTITLEMENT_STATUSES } from "@flump/api-contract";
 import { AI_QUESTIONS_PER_MONTH, FREE_PLAN_LIMITS } from "@flump/business-details";
+import { PRODUCT } from "@flump/product";
 import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -44,7 +45,7 @@ const CountRow = z.object({ n: z.coerce.number().int() });
 const plusRequiredException = () =>
   new ForbiddenException({
     code: "plus_required",
-    message: "Flump Plus is needed for this feature.",
+    message: `${PRODUCT.paidPlan.name} is needed for this feature.`,
   });
 
 const planLimitReachedException = (message: string, limit?: PlanLimitKind) =>

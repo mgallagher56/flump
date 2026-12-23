@@ -1,4 +1,5 @@
 import { BUSINESS_DETAILS, SITE_ORIGINS } from "@flump/business-details";
+import { PRODUCT } from "@flump/product";
 import { serviceEmail } from "./email-layout";
 
 /**
@@ -8,11 +9,11 @@ import { serviceEmail } from "./email-layout";
  */
 export function welcomeEmail(year: number) {
   return serviceEmail({
-    subject: "Your Flump account is ready",
-    heading: "Welcome to Flump",
+    subject: `Your ${PRODUCT.name} account is ready`,
+    heading: `Welcome to ${PRODUCT.name}`,
     blocks: [
-      { text: "Your Flump account is set up with this email address." },
-      { button: { label: "Open Flump", href: `${SITE_ORIGINS.app}/app` } },
+      { text: `Your ${PRODUCT.name} account is set up with this email address.` },
+      { button: { label: `Open ${PRODUCT.name}`, href: `${SITE_ORIGINS.app}/app` } },
       {
         text: "You can download a copy of your data or delete your account at any time, in Settings.",
       },

@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 type Env = Record<string, string | undefined>;
 
 export interface MailConfig {
@@ -33,7 +34,10 @@ export function resolveMailConfig(env: Env): MailConfigResult {
     return { config: null, problem: "MAIL_FROM is unset while RESEND_API_KEY is set" };
   }
   if (!FROM_PATTERN.test(from)) {
-    return { config: null, problem: "MAIL_FROM is not one sender like Flump <hello@flump.io>" };
+    return {
+      config: null,
+      problem: `MAIL_FROM is not one sender like ${PRODUCT.name} <${PRODUCT.emails.sender}>`,
+    };
   }
   return { config: { apiKey, from }, problem: null };
 }

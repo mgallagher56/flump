@@ -11,6 +11,8 @@
  * docs/runbooks/business-details.md.
  */
 
+import { PRODUCT } from "@flump/product";
+
 export interface BusinessField<T> {
   value: T;
   /** True while `value` is a stand-in, not a real detail. */
@@ -48,12 +50,12 @@ export interface BusinessDetails {
  */
 export const BUSINESS_DETAILS: BusinessDetails = {
   legalName: { value: "Flump Tech Ltd", isPlaceholder: false },
-  tradingName: { value: "Flump", isPlaceholder: false },
+  tradingName: { value: PRODUCT.name, isPlaceholder: false },
   companyNumber: { value: "17648881", isPlaceholder: false },
   icoRegistration: { value: "ZC335894", isPlaceholder: false },
   registeredOffice: { value: "124 City Road, London, EC1V 2NX", isPlaceholder: false },
-  supportEmail: { value: "support@flump.io", isPlaceholder: false },
-  securityContact: { value: "security@flump.io", isPlaceholder: false },
+  supportEmail: { value: PRODUCT.emails.support, isPlaceholder: false },
+  securityContact: { value: PRODUCT.emails.security, isPlaceholder: false },
   price: {
     value: { monthly: 4.99, annual: 44.99 },
     isPlaceholder: false,
@@ -95,19 +97,8 @@ export const AI_QUESTIONS_PER_MONTH = {
   plus: 30,
 } as const;
 
-/**
- * Flump's public addresses on its own domain, flump.io (bought 17 December 2026). Each app reads
- * its deployed address from the environment first; these are the fallbacks when it is unset, so a
- * production build never points people at a Railway-generated host.
- */
-export const SITE_ORIGINS = {
-  /** The marketing site, which is also the home of the legal pages. */
-  marketing: "https://flump.io",
-  /** The signed-in web app. */
-  app: "https://app.flump.io",
-  /** The backend API (no `/v1`). */
-  api: "https://api.flump.io",
-} as const;
+/** The public addresses, from the product's settings. */
+export const SITE_ORIGINS = PRODUCT.origins;
 
 export type LegalPageKey = "privacy" | "terms" | "cookies" | "accessibility";
 

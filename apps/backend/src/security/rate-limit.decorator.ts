@@ -191,8 +191,8 @@ export const IP_OVERRIDE_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
   "splitLinkOpen",
 ]);
 
-export const RATE_LIMIT_CLASS = "flump:rate-limit-class";
-export const RATE_LIMIT_SKIP = "flump:rate-limit-skip";
+export const RATE_LIMIT_CLASS = "rate-limit-class";
+export const RATE_LIMIT_SKIP = "rate-limit-skip";
 
 /** Puts a route in a stricter class than its HTTP-method default. */
 export const RateLimit = (cls: RateLimitClass) => SetMetadata(RATE_LIMIT_CLASS, cls);

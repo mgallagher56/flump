@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { serviceEmail } from "../../mail/email-layout";
 import { CONFIRM_LINK_DAYS } from "./confirm-link";
 
@@ -7,11 +8,11 @@ import { CONFIRM_LINK_DAYS } from "./confirm-link";
  */
 export function confirmNewsEmail(confirmUrl: string, year: number) {
   return serviceEmail({
-    subject: "Confirm your email for Flump news and offers",
+    subject: `Confirm your email for ${PRODUCT.name} news and offers`,
     heading: "Confirm your email address",
     blocks: [
       {
-        text: "Someone asked us to send Flump news and offers to this address. If that was you, select the button below, then confirm on the page that opens.",
+        text: `Someone asked us to send ${PRODUCT.name} news and offers to this address. If that was you, select the button below, then confirm on the page that opens.`,
       },
       { button: { label: "Confirm my email", href: confirmUrl } },
       {

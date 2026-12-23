@@ -191,6 +191,7 @@ export const TYPECHECKED_PROJECTS = [
   "packages/icons/tsconfig.json",
   "packages/mcp/tsconfig.json",
   "packages/observability/tsconfig.json",
+  "packages/product/tsconfig.json",
   "packages/tokens/tsconfig.json",
   "packages/ui/tsconfig.json",
 ] as const;

@@ -5,6 +5,7 @@ import type {
   ImportPart,
 } from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
+import { PRODUCT } from "@flump/product";
 import {
   BadRequestException,
   ConflictException,
@@ -160,7 +161,7 @@ const CONFIRMATION_FLAGS: Record<ChangeConfirmation, ConfirmationRule> = {
   business_details: {
     flag: "confirmBusinessDetails",
     code: "business_details_confirmation_required",
-    message: "Confirm the new business details in Flump before saving them.",
+    message: `Confirm the new business details in ${PRODUCT.name} before saving them.`,
   },
   invoice_status: {
     flag: "confirmInvoiceStatus",
@@ -173,7 +174,7 @@ const CONFIRMATION_FLAGS: Record<ChangeConfirmation, ConfirmationRule> = {
 const deletesUnconfirmed = () =>
   new BadRequestException({
     code: "delete_confirmation_required",
-    message: "Confirm the deletes in Flump before saving them.",
+    message: `Confirm the deletes in ${PRODUCT.name} before saving them.`,
   });
 
 const IdRow = z.object({ id: z.string() });
@@ -1422,7 +1423,7 @@ export class ImportsService {
       if (rule === undefined || input?.[rule.flag] !== true) {
         throw new BadRequestException({
           code: rule?.code ?? "validation_failed",
-          message: rule?.message ?? "Confirm these changes in Flump before saving them.",
+          message: rule?.message ?? `Confirm these changes in ${PRODUCT.name} before saving them.`,
         });
       }
     }

@@ -1,6 +1,7 @@
+import { PRODUCT } from "@flump/product";
 import { ForbiddenException, SetMetadata } from "@nestjs/common";
 
-export const ALLOW_WITHOUT_TERMS = "flump:allow-without-terms";
+export const ALLOW_WITHOUT_TERMS = "allow-without-terms";
 
 /**
  * Lets a signed-in caller who has not agreed to the terms in force through the AuthGuard. Only for
@@ -15,5 +16,5 @@ export const termsNotAcceptedException = () =>
   new ForbiddenException({
     statusCode: 403,
     error: "terms_not_accepted",
-    message: "Agree to the terms of use in Flump to carry on.",
+    message: `Agree to the terms of use in ${PRODUCT.name} to carry on.`,
   });

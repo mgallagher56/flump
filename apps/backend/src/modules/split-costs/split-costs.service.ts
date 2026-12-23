@@ -30,6 +30,7 @@ import type {
 } from "@flump/api-contract";
 import { convertCost, splitCost } from "@flump/finance-engine/split-costs";
 import type { SplitProblem } from "@flump/finance-engine/split-costs";
+import { PRODUCT } from "@flump/product";
 import {
   BadRequestException,
   ConflictException,
@@ -489,7 +490,7 @@ export class SplitCostsService {
       }
       if (!body.deletesGroup) {
         throw conflict(
-          "You are the last person here with a Flump account. Leaving deletes the group.",
+          `You are the last person here with a ${PRODUCT.name} account. Leaving deletes the group.`,
         );
       }
       await em.getRepository(SplitGroup).delete({ id: group.id });
@@ -568,10 +569,12 @@ export class SplitCostsService {
         throw notFound("Person");
       }
       if (person.memberUserId !== null && person.id !== me.id) {
-        throw conflict("They have their own Flump account, so only they can change this.");
+        throw conflict(
+          `They have their own ${PRODUCT.name} account, so only they can change this.`,
+        );
       }
       if (person.name === null) {
-        throw conflict("They deleted their Flump account, so this cannot be changed.");
+        throw conflict(`They deleted their ${PRODUCT.name} account, so this cannot be changed.`);
       }
       assertVersion(person.updatedAt, expected);
       person.name = body.name ?? person.name;
@@ -590,7 +593,9 @@ export class SplitCostsService {
         throw notFound("Person");
       }
       if (person.memberUserId !== null) {
-        throw conflict("They have their own Flump account, so only they can leave the group.");
+        throw conflict(
+          `They have their own ${PRODUCT.name} account, so only they can leave the group.`,
+        );
       }
       const used =
         (await em.getRepository(SplitCost).exists({ where: { paidById: personId } })) ||
@@ -741,7 +746,7 @@ export class SplitCostsService {
         throw notFound("Person");
       }
       if (me.memberUserId !== null) {
-        throw conflict("Somebody with a Flump account already has this place.");
+        throw conflict(`Somebody with a ${PRODUCT.name} account already has this place.`);
       }
       await assertRoomFor(em, userId);
       // After everything the group and the name have had, so `joinedAt` says who was here first

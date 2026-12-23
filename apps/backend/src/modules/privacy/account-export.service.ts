@@ -3,6 +3,7 @@ import type { AccountExportKey } from "@flump/api-contract";
 import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import { moneyFormat } from "@flump/format";
 import { withDisplayCurrency } from "@flump/format/server";
+import { PRODUCT } from "@flump/product";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager, FindOptionsOrder } from "typeorm";
@@ -25,10 +26,10 @@ import type { UserDataTable } from "./user-data-registry";
 
 /** Plain-English notes written into every export. */
 const EXPORT_NOTES: ReadonlyArray<string> = [
-  "This file holds every record Flump stores about you, one section per table.",
+  `This file holds every record ${PRODUCT.name} stores about you, one section per table.`,
   "Money is a number in your own currency (the currency in your profile); dates are YYYY-MM-DD; times are ISO 8601 in UTC.",
   "Percentages are numbers where 5 means 5%. Pension contribution rates keep up to four decimal places, so a rate worked out from an amount a month is exact to the penny.",
-  "Left out on purpose: secrets (bank access and refresh tokens, AI connection token hashes), browser retry keys and keyed hashes that mean nothing outside Flump.",
+  `Left out on purpose: secrets (bank access and refresh tokens, AI connection token hashes), browser retry keys and keyed hashes that mean nothing outside ${PRODUCT.name}.`,
   "Your login details, such as your email address, are held by our sign-in provider, WorkOS, and are not in this file.",
 ];
 
@@ -70,13 +71,15 @@ export type ExportWriter = (chunk: string) => Promise<void>;
 
 /** `YYYY-MM-DD` (UTC) for the download's file name. */
 export function exportFileName(now: Date): string {
-  return `flump-export-${now.toISOString().slice(0, 10)}.json`;
+  return `${PRODUCT.fileSlug}-export-${now.toISOString().slice(0, 10)}.json`;
 }
 
 /** `YYYY-MM-DD` (UTC) for the CSV download's file name. */
 export function csvExportFileName(now: Date, section?: AccountExportKey): string {
   const date = now.toISOString().slice(0, 10);
-  return section ? `flump-export-${section}-${date}.csv` : `flump-export-${date}.csv`;
+  return section
+    ? `${PRODUCT.fileSlug}-export-${section}-${date}.csv`
+    : `${PRODUCT.fileSlug}-export-${date}.csv`;
 }
 
 /** Type guard for an export section key from query parameters. */
@@ -682,12 +685,12 @@ async function plusSharingNotes(manager: EntityManager, userId: string): Promise
     ...places.map((p) => {
       const ends = p.ends_at ? ` That ends on ${day(p.ends_at)}.` : "";
       return p.pays
-        ? `Flump Plus for two: a second person joined your plan on ${day(p.joined_at)}.${ends}`
-        : `Flump Plus for two: you joined a plan somebody else pays for on ${day(p.joined_at)}.${ends}`;
+        ? `${PRODUCT.paidPlan.name} for two: a second person joined your plan on ${day(p.joined_at)}.${ends}`
+        : `${PRODUCT.paidPlan.name} for two: you joined a plan somebody else pays for on ${day(p.joined_at)}.${ends}`;
     }),
     ...links.map(
       (l) =>
-        `Flump Plus for two: your open link for a second person stops working on ${day(l.expires_at)}.`,
+        `${PRODUCT.paidPlan.name} for two: your open link for a second person stops working on ${day(l.expires_at)}.`,
     ),
   ];
 }
@@ -743,10 +746,10 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
       const higher = m.income_comparison_higher_slot;
       notes.push(
         higher === null
-          ? "Household Child Benefit charge answer: Flump's last answer was that your incomes were equal."
+          ? `Household Child Benefit charge answer: ${PRODUCT.name}'s last answer was that your incomes were equal.`
           : higher === m.slot
-            ? "Household Child Benefit charge answer: Flump's last answer was that your income was the higher one."
-            : "Household Child Benefit charge answer: Flump's last answer was that the other member's income was the higher one.",
+            ? `Household Child Benefit charge answer: ${PRODUCT.name}'s last answer was that your income was the higher one.`
+            : `Household Child Benefit charge answer: ${PRODUCT.name}'s last answer was that the other member's income was the higher one.`,
       );
     }
     if (m.retirement_target_yearly_gbp !== null) {

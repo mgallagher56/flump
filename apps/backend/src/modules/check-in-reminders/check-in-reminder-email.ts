@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { optionalEmail } from "../../mail/email-layout";
 import type { MailMessage } from "../../mail/mailer";
 
@@ -43,7 +44,7 @@ export function checkInReminderEmail({
       subject: "Your monthly check-in",
       blocks: [
         {
-          text: `Your monthly check-in is ready. When you have a few minutes, open Flump to update your balances for ${longMonth(month)}.`,
+          text: `Your monthly check-in is ready. When you have a few minutes, open ${PRODUCT.name} to update your balances for ${longMonth(month)}.`,
         },
         {
           button: {
