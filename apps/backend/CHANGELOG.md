@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.3.0](https://github.com/mgallagher56/flump/compare/flump/backend-v2.2.0...flump/backend-v2.3.0) (2026-12-23)
+
+
+### Features ✨
+
+* **accounts:** close an account and keep its history ([d3020c3](https://github.com/mgallagher56/flump/commit/d3020c33200ed360de5c88540249bff175f41b78))
+* **business:** payments, their receipts and what the company owes you ([caa5bf8](https://github.com/mgallagher56/flump/commit/caa5bf804f727a0e39cbb49138a1c042ef295787))
+* **receipts:** AI reads photos of receipts only, not PDFs ([7e79638](https://github.com/mgallagher56/flump/commit/7e79638a655b45796d704280155052a0e7d70a64))
+* **tax:** add a tax pot to Self Assessment, behind an off switch ([aef7469](https://github.com/mgallagher56/flump/commit/aef7469f135b7105cb3d26890228ab0474b00dbc))
+
+
+### Bug Fixes 🪲
+
+* **backend:** accept Stripe's webhooks on Bun ([68e4ebe](https://github.com/mgallagher56/flump/commit/68e4ebec96776b42a0a748e59a68654505df0e53))
+
+
+### Documentation 📙
+
+* **exchange-rates:** say how Frankfurter dates a weekend's rates ([9c3fb30](https://github.com/mgallagher56/flump/commit/9c3fb304c63fb170a8ecb5f18858dadee9d82ccb))
+* **legal:** the notice, terms, cookies page and records cover Group expenses ([ff01b98](https://github.com/mgallagher56/flump/commit/ff01b989497836a2d188c8d490321fa2192abc9b))
+* **legal:** the terms, notice, cookies and pricing pages cover Flump Plus for two ([76ac7e6](https://github.com/mgallagher56/flump/commit/76ac7e60b4f6b3fb3ec2084b7d5fef85c4f5f9ba))
+* **split-costs:** call the area Group expenses in the export, the legal records and the features list ([e770d7a](https://github.com/mgallagher56/flump/commit/e770d7a90f67df41a14203439b48f1e7fdaf3948))
+
+
+### Miscellaneous 🙃
+
+* cut the comments in the env example files ([dc157e9](https://github.com/mgallagher56/flump/commit/dc157e9bcec936429202a2a50d9347c31de7c6b1))
+* stop open pull requests clashing on files they all edit ([e8cb7d1](https://github.com/mgallagher56/flump/commit/e8cb7d1918cde0d5155d495c471e001af974a61d))
+
 ## [2.2.0](https://github.com/mgallagher56/flump/compare/flump/backend-v2.1.0...flump/backend-v2.2.0) (2026-12-23)
 
 
