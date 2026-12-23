@@ -32,7 +32,8 @@ import type { FigureWidgetProps } from "./figureResting";
  * Android grows the words with the phone's text size, never the widget, and shrinks nothing to fit.
  * So each size here stops growing (`upTo`, in dp) where its longest words would no longer fit, and
  * the timer's button stands on the lower edge, where no words can push it off. At the largest sizes
- * the timer keeps its time and button, and leaves out its name and note.
+ * the timer keeps its time and button, and leaves out its name and note; Overview leaves out the
+ * next check-in and the buttons' icons, so that every figure and what it leaves out still shows.
  */
 const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment) => {
   "widget";
@@ -42,20 +43,21 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
   const timer = props.button !== "";
   const long = props.value.length > 8;
   const { sizes } = props;
-  const crowded = timer && props.textScale >= 1.5;
+  const crowded = props.textScale >= 1.5;
+  const rows = crowded ? props.rows.slice(0, 1) : props.rows;
   const upTo = (size: number, most: number) => Math.min(size, most / props.textScale);
   // Never a key named "value": the build takes `.value` in a style for an animation and breaks it.
   const letters = {
     figure: timer
       ? upTo(sizes.md, 21)
       : large
-        ? upTo(sizes["3xl"], long ? 40 : 60)
+        ? upTo(sizes["3xl"], long ? 28 : 48)
         : upTo(sizes.xl, small && long ? 24 : 40),
-    note: upTo(sizes.xs, small ? 19 : 24),
+    note: upTo(sizes.xs, small ? 19 : 20),
     target: upTo(sizes.sm, 20),
     button: upTo(sizes.sm, 20),
     label: upTo(sizes.xs, 20),
-    row: upTo(sizes.md, 24),
+    row: upTo(sizes.md, 21),
     action: upTo(sizes.xs, 18),
   };
   return (
@@ -70,7 +72,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
       ]}
     >
       <Column modifiers={[fillMaxWidth()]}>
-        {crowded && long ? null : (
+        {timer && crowded && long ? null : (
           <Column>
             <Text
               color={colours.ink}
@@ -112,7 +114,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
             <Spacer modifiers={[height(4)]} />
           </Column>
         )}
-        {props.rows.map((row) => (
+        {rows.map((row) => (
           <Column key={row.label}>
             <Spacer modifiers={[height(8)]} />
             <Text color={colours.muted} maxLines={1} style={{ fontSize: letters.label }}>
@@ -143,13 +145,17 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
                       padding(6, 0, 6, 0),
                     ]}
                   >
-                    <Image
-                      source={{ uri: action.drawable }}
-                      tint={colours.mark}
-                      contentDescription={null}
-                      modifiers={[size(20, 20)]}
-                    />
-                    <Spacer modifiers={[width(4)]} />
+                    {crowded ? null : (
+                      <Row>
+                        <Image
+                          source={{ uri: action.drawable }}
+                          tint={colours.mark}
+                          contentDescription={null}
+                          modifiers={[size(20, 20)]}
+                        />
+                        <Spacer modifiers={[width(4)]} />
+                      </Row>
+                    )}
                     <Text
                       color={colours.ink}
                       maxLines={1}
@@ -165,7 +171,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
             <Spacer modifiers={[height(4)]} />
           </Column>
         )}
-        {crowded ? null : (
+        {timer && crowded ? null : (
           <Column>
             <Spacer modifiers={[height(4)]} />
             <Text color={colours.muted} maxLines={2} style={{ fontSize: letters.note }}>

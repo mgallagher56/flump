@@ -217,6 +217,23 @@ describe("Android at 200% text", () => {
     expect(drawnSizes(drawn)).toEqual([21, 20]);
   });
 
+  it("Overview keeps both figures, the buttons and the note, and leaves out the check-in", () => {
+    const view = figureViews("open", DEFAULT_WIDGET_CHOICES, DAY, MONEY).overview;
+    const props = { ...FIGURES_RESTING.overview, ...view, textScale: 2 };
+    const drawn = run("android", androidFigures.overview, props, { colorScheme: "light" });
+    for (const word of [
+      "£40,000",
+      "About 4.5 months",
+      "Log work",
+      "Add expense",
+      "Updated 22 Dec",
+    ]) {
+      expect(drawn).toContain(JSON.stringify(word));
+    }
+    expect(drawn).not.toContain("Next check-in");
+    expect(drawn).not.toContain('"Image"');
+  });
+
   it.each([
     [["addExpense", "addAccount", "checkIn"], 80, 18.8],
     [FOUR, 60, 14.1],
