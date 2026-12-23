@@ -33,6 +33,8 @@ import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { HouseholdSharedAccount } from "../../entities/household-shared-account.entity";
 import { Transaction } from "../../entities/transaction.entity";
+import { featureDisabledException } from "../../features/feature-gate.interceptor";
+import { isAreaOnIn } from "../../features/feature-reads";
 import { londonDate } from "../snapshots/london-date";
 import { debtBecomesAsset, resignHistoryForType, storedBalance } from "../snapshots/stored-balance";
 import { lockUserGoals } from "./goal-writes";
@@ -515,15 +517,38 @@ export async function accountCurrency(
 }
 
 /**
+ * Refuses to add a mortgage (a new account, or one turned into it) while the Mortgage area is off
+ * for the person. Every way an account is created or retyped goes through `newAccountFields` or
+ * `updateAccountWith`, so it is asked here once. A mortgage already saved can still be changed.
+ * Test doubles without a TypeORM manager have no flags to read, so they skip it.
+ */
+async function assertMayAddMortgage(accounts: Repository<Account>, userId: string): Promise<void> {
+  if (
+    typeof accounts.manager?.query === "function" &&
+    !(await isAreaOnIn(accounts.manager, "mortgage", userId))
+  ) {
+    throw featureDisabledException();
+  }
+}
+
+/**
  * The fields a new account is stored with, before its owner and any bank connection are added:
  * the form's field checks, the sign rule (BE-05, audit H6), the joint check, the ownership and
  * share defaults and the person's own `currency` (one per person). `createAccount` and the import commit (AI-9) both
  * build new accounts here, so the two create paths follow the same rules.
  */
-export function newAccountFields(body: CreateAccountDto, currency: string): Partial<Account> {
+export async function newAccountFields(
+  accounts: Repository<Account>,
+  userId: string,
+  body: CreateAccountDto,
+  currency: string,
+): Promise<Partial<Account>> {
   assertOneCurrency(body.currency, [currency]);
   const fields = pickAccountFields(body, true);
   assertTypeScopedFields(fields.type, fields);
+  if (fields.type === "Mortgage") {
+    await assertMayAddMortgage(accounts, userId);
+  }
   assertJuniorIsaIsChilds(fields.accountSubtype, fields.childMoney);
   if (fields.balance !== undefined) {
     fields.balance = storedBalance(fields.type, Number(fields.balance));
@@ -691,6 +716,9 @@ export async function updateAccountWith(
   const picked = pickAccountFields(body);
   const nextType = picked.type ?? account.type;
   assertTypeScopedFields(nextType, picked);
+  if (nextType === "Mortgage" && previousType !== "Mortgage") {
+    await assertMayAddMortgage(accounts, userId);
+  }
   const requestedSubtype =
     picked.accountSubtype !== undefined ? picked.accountSubtype : account.accountSubtype;
   // The subtype the account keeps after this change: a saved one the new type does not take

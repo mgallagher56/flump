@@ -138,6 +138,9 @@ export const commitButtonLabel = (n: number) =>
 
 export const COMMIT_ERROR =
   "The import could not be saved. Nothing has changed. Try again in a moment.";
+/** The import adds a mortgage while the Mortgage area is off for the person. */
+export const COMMIT_MORTGAGE_CLOSED =
+  "This import adds a mortgage, and mortgages are not open to you in Flump yet. Nothing has changed. To save the rest, match it to a mortgage you already have here.";
 export const PREVIEW_ERROR =
   "The changes could not be loaded for this choice of accounts. Try again in a moment.";
 export const REVERT_ERROR =

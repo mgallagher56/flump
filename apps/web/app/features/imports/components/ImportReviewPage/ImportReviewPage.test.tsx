@@ -13,6 +13,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { BackendError } from "~/services/backend-error";
 import type { ImportActions } from "../../useImportActions";
 import { ImportReviewPage } from "./ImportReviewPage";
 import type { ImportReviewPageProps } from "./ImportReviewPage";
@@ -113,6 +114,17 @@ describe("ImportReviewPage", () => {
       .map((o) => o.textContent);
     expect(labels).not.toContain("Easy access saver (Saving)");
     expect(labels).toContain("Create a new account");
+  });
+
+  it("says why when the import adds a mortgage and that area is closed", async () => {
+    const user = userEvent.setup();
+    const closed = new BackendError("not-found", "/imports/x/commit", 404);
+    closed.code = "feature_disabled";
+    renderPage({ actions: makeActions({ commit: vi.fn().mockRejectedValue(closed) }) });
+    await user.click(screen.getByTestId("import-commit"));
+    expect((await screen.findByTestId("import-error")).textContent).toContain(
+      "mortgages are not open to you in Flump yet",
+    );
   });
 
   it("shows an error and stays on the review when the commit fails", async () => {

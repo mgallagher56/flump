@@ -1,20 +1,16 @@
 import {
-  DEFAULT_COUNTRY,
   FEATURE_KEYS,
   featureAllowedInCountry,
-  FeatureState,
-  isFeatureKey,
   UK_ONLY_FEATURES,
   usesUkRules,
 } from "@flump/api-contract";
-import type { FeatureKey } from "@flump/api-contract";
+import type { FeatureKey, FeatureState } from "@flump/api-contract";
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { DataSource } from "typeorm";
-import { z } from "zod";
 import { isBetaAdmin } from "../auth/beta-access";
-import { parseRows } from "../common/parse-rows";
 import { envAllows, envAllowsEveryone } from "./env-ceilings";
-import { effectiveStateOf, featuresOnFor, isOnFor } from "./feature-flags";
+import { effectiveStateOf, featuresOnFor } from "./feature-flags";
+import { areaIsOn, readCountry, readFeatureStates } from "./feature-reads";
 
 /**
  * How long a read of `feature_states` is reused. The table is a handful of rows the owner changes
@@ -22,9 +18,6 @@ import { effectiveStateOf, featuresOnFor, isOnFor } from "./feature-flags";
  * for this long. A change takes effect on every instance within this time.
  */
 export const FEATURE_STATES_TTL_MS = 30_000;
-
-const StateRow = z.object({ key: z.string(), state: FeatureState });
-const CountryRow = z.object({ country: z.string() });
 
 /** The most people whose country is kept between reads; past it the oldest is dropped. */
 const COUNTRY_CACHE_LIMIT = 10_000;
@@ -71,16 +64,7 @@ export class FeatureStatesService {
 
   /** Whether one area is on for this caller, by the same three rules as `enabledFor`. */
   async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
-    const flagged = isOnFor(
-      effectiveStateOf(key, await this.saved()),
-      isBetaAdmin(process.env, userId),
-    );
-    if (!flagged || !envAllows(key, process.env, userId)) {
-      return false;
-    }
-    return (
-      !UK_ONLY_FEATURES.includes(key) || featureAllowedInCountry(key, await this.countryOf(userId))
-    );
+    return areaIsOn(key, userId, await this.saved(), () => this.countryOf(userId));
   }
 
   /** Whether Flump's UK rules apply to this caller, from the same read of their country. */
@@ -137,16 +121,9 @@ export class FeatureStatesService {
     if (kept && this.now() - kept.at < FEATURE_STATES_TTL_MS) {
       return kept.country;
     }
-    let rows: Array<{ country: string }>;
+    let country: string;
     try {
-      rows = parseRows(
-        "features.country",
-        CountryRow,
-        await this.dataSource.query(
-          `SELECT "country" FROM "user_profiles" WHERE "user_id" = $1 LIMIT 1`,
-          [userId],
-        ),
-      );
+      country = await readCountry(this.dataSource, userId);
     } catch (error) {
       if (kept) {
         // As for the states: the last good read is kept, so an area does not flip on a blip.
@@ -158,7 +135,6 @@ export class FeatureStatesService {
         { cause: error },
       );
     }
-    const country = rows[0]?.country ?? DEFAULT_COUNTRY;
     this.countries.delete(userId);
     if (this.countries.size >= COUNTRY_CACHE_LIMIT) {
       const oldest = this.countries.keys().next().value;
@@ -171,18 +147,7 @@ export class FeatureStatesService {
   }
 
   private async read(): Promise<ReadonlyMap<FeatureKey, FeatureState>> {
-    const rows = parseRows(
-      "features.states",
-      StateRow,
-      await this.dataSource.query(`SELECT "key", "state" FROM "feature_states"`),
-    );
-    const saved = new Map<FeatureKey, FeatureState>();
-    for (const row of rows) {
-      // A row for a key the code no longer has (an area whose flag was retired) is ignored.
-      if (isFeatureKey(row.key)) {
-        saved.set(row.key, row.state);
-      }
-    }
+    const saved = await readFeatureStates(this.dataSource);
     this.cached = { at: this.now(), saved };
     return saved;
   }

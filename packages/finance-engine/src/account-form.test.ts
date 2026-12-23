@@ -57,6 +57,11 @@ describe("the types and options", () => {
     expect(edit).toHaveLength(10);
     expect(edit.slice(5, 8)).toEqual(["Credit Card", "Mortgage", "Loan"]);
     expect(accountFormTypeOptions("Overdraft")).toEqual(edit);
+    // While the Mortgage area is off nothing becomes one; a saved one keeps its type.
+    expect(accountFormTypeOptions("Loan", { mortgageOpen: false })).toEqual([
+      ...ACCOUNT_FORM_TYPES,
+    ]);
+    expect(accountFormTypeOptions("Mortgage", { mortgageOpen: false })).toContain("Mortgage");
     expect(accountFormTypeOptions("Nonsense")).toEqual(edit);
     expect(accountFormTypeOptions(null)).toEqual([...ACCOUNT_FORM_TYPES]);
     expect(accountFormTypeOptions(undefined)).not.toContain("Mortgage");

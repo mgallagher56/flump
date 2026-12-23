@@ -322,7 +322,12 @@ export class AccountIntakeService implements IAccountIntake {
     }
     return this.runInTransaction(async (accounts, details) => {
       // The field checks, sign rule (BE-05, audit H6) and defaults, shared with the import commit.
-      const fields = newAccountFields(body, await accountCurrency(accounts, userId));
+      const fields = await newAccountFields(
+        accounts,
+        userId,
+        body,
+        await accountCurrency(accounts, userId),
+      );
       if (connectionId) {
         fields.connectionId = connectionId;
       }
@@ -354,7 +359,12 @@ export class AccountIntakeService implements IAccountIntake {
     }
     return this.runInTransaction(async (accounts, details) => {
       const currency = await accountCurrency(accounts, userId);
-      const mortgageFields = newAccountFields({ ...mortgageBody, type: "Mortgage" }, currency);
+      const mortgageFields = await newAccountFields(
+        accounts,
+        userId,
+        { ...mortgageBody, type: "Mortgage" },
+        currency,
+      );
       // Linking is what this call does, so a link or bank ids in the body are never taken.
       delete mortgageFields.linkedAccountId;
       delete mortgageFields.externalAccountId;
@@ -364,7 +374,9 @@ export class AccountIntakeService implements IAccountIntake {
       }
       const rental = mortgageFields.accountSubtype === "btl_mortgage";
       const followsMortgage = propertyBody.ownership === undefined;
-      const propertyFields = newAccountFields(
+      const propertyFields = await newAccountFields(
+        accounts,
+        userId,
         {
           name: propertyBody.name || (rental ? BUY_TO_LET_PROPERTY_LABEL : HOME_ESTIMATE_LABEL),
           type: "Property",
@@ -580,7 +592,9 @@ export class AccountIntakeService implements IAccountIntake {
     if (typeof fields.name !== "string" || fields.name.trim() === "") {
       throw new BadRequestException("a new row needs a name");
     }
-    const created = newAccountFields(
+    const created = await newAccountFields(
+      accounts,
+      userId,
       { ...fields, name: fields.name, balance: fields.balance ?? 0, type },
       currency,
     );

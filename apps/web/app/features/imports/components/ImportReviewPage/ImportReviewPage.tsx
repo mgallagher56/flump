@@ -24,8 +24,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
+import { isAreaClosed } from "~/services/backend-error";
 import {
   COMMIT_ERROR,
+  COMMIT_MORTGAGE_CLOSED,
   commitButtonLabel,
   EXPIRED_BODY,
   EXPIRED_TITLE,
@@ -161,8 +163,8 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
       const done = await actions.commit(map, overwriteKeys(preview.rows, ticked));
       movedByAction.current = true;
       setBatch(done);
-    } catch {
-      setError(COMMIT_ERROR);
+    } catch (error_) {
+      setError(isAreaClosed(error_) ? COMMIT_MORTGAGE_CLOSED : COMMIT_ERROR);
     } finally {
       setCommitting(false);
     }
