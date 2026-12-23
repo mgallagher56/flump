@@ -43,7 +43,7 @@ describe("FrankfurterClient", () => {
     });
   });
 
-  it("takes the last rate published in the week before, and none from another time", async () => {
+  it("would take a rate dated up to a week before the day, and none from another time", async () => {
     const fetchFn = answering([
       row("GBP", 0.86, { date: "2026-12-11" }),
       row("USD", 1.08, { date: "2026-12-10" }),

@@ -51,7 +51,7 @@ export const ExchangeRatesParams = z.strictObject({ date: IsoDate });
  * one filled in. A person can always type their own instead. `rates` is how much of each currency
  * one euro bought, and any two of them give the rate between those currencies (`crossRate` in the
  * finance engine). Null when there are none: the day is too long ago or the source did not answer.
- * They are the latest published by `day`, so a Sunday has Friday's. `day` is before the day asked for
+ * A Sunday and a bank holiday have rates of their own too. `day` is before the day asked for
  * when that is still to come, or when only an earlier day's could be had.
  */
 export const ExchangeRatesResponse = z.strictObject({

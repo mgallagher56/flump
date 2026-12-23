@@ -80,7 +80,8 @@ export class FrankfurterClient implements RatesSource {
       throw new RatesSourceError("unexpected answer");
     }
     const known = new Set<string>(QUOTES);
-    // At a weekend or early in the day a rate is the last one published, never a later one.
+    // Frankfurter dates its rates with the day asked for, also at a weekend or on a bank holiday (seen
+    // on 23 December 2026). One dated a little earlier would still do; a later one never would.
     const oldest = daysBefore(day, NEAR_ENOUGH_DAYS);
     const rates: DayRates = {};
     for (const { date, quote, rate } of rows.data) {
