@@ -288,7 +288,7 @@ const setUpDisputeClosed = (opts: {
   let subStatus = opts.subStatus ?? "active";
   let nextEvent!: BillingStripeEvent;
   const stripe = makeStripeStub({
-    verifyWebhookEvent: vi.fn(() => nextEvent),
+    verifyWebhookEvent: vi.fn(async () => nextEvent),
     retrieveDispute: vi.fn(async (id: string) => {
       return { id, charge: chId, status: disputeStatus, metadata: {} };
     }),
@@ -376,9 +376,7 @@ describe("StripeWebhookService", () => {
 
   it("returns 400 and writes nothing on missing or invalid signature, and trims webhook secret", async () => {
     const db = makeFakeDb();
-    const verify = vi.fn(() => {
-      throw new Error("bad sig");
-    });
+    const verify = vi.fn(async () => null);
     const stripe = makeStripeStub({ verifyWebhookEvent: verify });
     const service = new StripeWebhookService(db.dataSource, stripe);
 
@@ -409,6 +407,23 @@ describe("StripeWebhookService", () => {
     expect(db.grants.size).toBe(0);
   });
 
+  it("passes on a fault in the check itself, writing nothing, so it cannot look like a bad signature", async () => {
+    const db = makeFakeDb();
+    const stripe = makeStripeStub({
+      verifyWebhookEvent: vi.fn(async () => {
+        throw new Error("the check could not run");
+      }),
+    });
+    await expect(
+      new StripeWebhookService(db.dataSource, stripe).handleWebhook(
+        Buffer.from("{}"),
+        "t=1,v1=abc",
+      ),
+    ).rejects.toThrow("the check could not run");
+    expect(db.events.size).toBe(0);
+    expect(db.grants.size).toBe(0);
+  });
+
   it("rolls back billing_events on DB failure so a Stripe retry reprocesses, then treats duplicates as 200 no-ops", async () => {
     const custId = idOf("cus");
     const subId = idOf("sub");
@@ -426,7 +441,7 @@ describe("StripeWebhookService", () => {
     };
 
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn((): BillingStripeEvent => ({
+      verifyWebhookEvent: vi.fn(async (): Promise<BillingStripeEvent> => ({
         id: evtId,
         type: "customer.subscription.created",
         data: { object: { id: subId } },
@@ -487,7 +502,7 @@ describe("StripeWebhookService", () => {
     };
 
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn((): BillingStripeEvent => ({
+      verifyWebhookEvent: vi.fn(async (): Promise<BillingStripeEvent> => ({
         id: idOf("evt"),
         type: "customer.subscription.created",
         data: { object: { id: subId, status: "active" } },
@@ -525,7 +540,7 @@ describe("StripeWebhookService", () => {
       data: z.object({ object: z.object({ id: z.unknown().optional() }).optional() }).optional(),
     });
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn((rawBody: Buffer) =>
+      verifyWebhookEvent: vi.fn(async (rawBody: Buffer) =>
         eventSchema.parse(JSON.parse(rawBody.toString("utf8"))),
       ),
       retrieveSubscription: vi.fn(async () => {
@@ -604,7 +619,7 @@ describe("StripeWebhookService", () => {
     const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
     const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn((): BillingStripeEvent => ({
+      verifyWebhookEvent: vi.fn(async (): Promise<BillingStripeEvent> => ({
         id: evtId,
         type: "customer.subscription.updated",
         data: { object: { id: subId } },
@@ -644,7 +659,7 @@ describe("StripeWebhookService", () => {
 
     let nextEvent!: BillingStripeEvent;
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
+      verifyWebhookEvent: vi.fn(async () => nextEvent),
       retrieveSubscription: vi.fn(async (id: string): Promise<BillingSubscription> => {
         if (id === subBadId) {
           return {
@@ -754,7 +769,7 @@ describe("StripeWebhookService", () => {
 
     let nextEvent!: BillingStripeEvent;
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
+      verifyWebhookEvent: vi.fn(async () => nextEvent),
       retrieveInvoice: vi.fn(async () => ({
         id: invId,
         customer: custId,
@@ -900,7 +915,7 @@ describe("StripeWebhookService", () => {
     let lookupKey = "flump_plus_monthly";
     const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => ({
+      verifyWebhookEvent: vi.fn(async () => ({
         id: idOf("evt"),
         type: "customer.subscription.updated",
         data: { object: { id: subId } },
@@ -940,7 +955,7 @@ describe("StripeWebhookService", () => {
 
     let nextEvent!: BillingStripeEvent;
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
+      verifyWebhookEvent: vi.fn(async () => nextEvent),
       retrieveSubscription: vi.fn(async () => ({
         id: subId,
         customer: custId,
@@ -1021,7 +1036,7 @@ describe("StripeWebhookService", () => {
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => ({
+      verifyWebhookEvent: vi.fn(async () => ({
         id: idOf("evt"),
         type: "checkout.session.completed",
         data: { object: { id: idOf("cs") } },
@@ -1068,7 +1083,7 @@ describe("StripeWebhookService", () => {
 
     let nextEvent!: BillingStripeEvent;
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
+      verifyWebhookEvent: vi.fn(async () => nextEvent),
       retrieveCheckoutSession: vi.fn(async () => ({
         id: csId,
         mode: "subscription",
@@ -1265,7 +1280,7 @@ describe("StripeWebhookService", () => {
 
     let nextEvent!: BillingStripeEvent;
     const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
+      verifyWebhookEvent: vi.fn(async () => nextEvent),
       retrieveSubscription: vi.fn(async () => ({
         id: subId,
         customer: custId,

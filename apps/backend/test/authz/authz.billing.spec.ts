@@ -82,9 +82,9 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     }),
     createPortalSession: async () => ({ url: "https://billing.stripe.test/portal" }),
     createPlanChangeSession: async () => ({ url: "https://billing.stripe.test/change" }),
-    verifyWebhookEvent: (rawBody, signature) => {
+    verifyWebhookEvent: async (rawBody, signature) => {
       if (verifyShouldFail || !signature.startsWith("t=1,v1=")) {
-        throw new Error("Invalid signature");
+        return null;
       }
       return WebhookEventBody.parse(JSON.parse(rawBody.toString("utf8")));
     },

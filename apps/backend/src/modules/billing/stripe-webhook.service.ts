@@ -139,10 +139,8 @@ export class StripeWebhookService {
       });
     }
 
-    let event: BillingStripeEvent;
-    try {
-      event = this.stripe.verifyWebhookEvent(rawBody, signature, webhookSecret);
-    } catch {
+    const event = await this.stripe.verifyWebhookEvent(rawBody, signature, webhookSecret);
+    if (!event) {
       throw new BadRequestException({
         code: "validation_failed",
         message: "Invalid webhook signature.",
