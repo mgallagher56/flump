@@ -2,7 +2,7 @@ import { CalendarCheck } from "@flump/icons/web";
 import type { FC } from "react";
 import { CHECK_IN_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
-import { formatMonth } from "~/features/snapshot/snapshotModel";
+import { formatMonth } from "~/utils/londonMonth";
 import { HomeNoticeRow } from "../HomeNoticeRow/HomeNoticeRow";
 
 export type CheckInRowProps = CheckInDueInput;

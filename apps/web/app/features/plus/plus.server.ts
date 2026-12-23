@@ -1,4 +1,4 @@
-import { BillingPlan, BillingSessionUrlResponse, EntitlementsResponse } from "@flump/api-contract";
+import { BillingPlan, BillingSessionUrlResponse } from "@flump/api-contract";
 import type { ErrorCode } from "@flump/api-contract";
 import { data } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
@@ -9,14 +9,6 @@ import { getAuthSession } from "~/utils/auth.server";
 import { isBillingIntent, isStripePage } from "./billing";
 import type { BillingActionData, BillingIntent, BillingOutcome } from "./billing";
 import type { PlusPromptKind } from "./plusCopy";
-
-/** GET /me/entitlements: whether the caller has Flump Plus, until when and from where. */
-export function readEntitlements(
-  accessToken: string,
-  signal?: AbortSignal,
-): Promise<EntitlementsResponse> {
-  return backendFetch("/me/entitlements", { accessToken, signal, schema: EntitlementsResponse });
-}
 
 const ALREADY_PLUS: ErrorCode = "already_plus";
 const PLUS_CONFIRMING: ErrorCode = "plus_confirming";

@@ -2,11 +2,11 @@ import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { SignInAgainButtonProps } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import type { SignInAgainButtonProps } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { ApproveAppDialog } from "./ApproveAppDialog";
 
-vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+vi.mock("~/components/structure/SignInAgainButton/SignInAgainButton", () => ({
   SignInAgainButton: (props: SignInAgainButtonProps) => (
     <button
       type="button"

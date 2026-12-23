@@ -11,13 +11,13 @@ import { SETTINGS_ROUTE } from "~/components/navigation/navConfig";
 import { ClearViewPage } from "~/features/clear-view/components/ClearViewPage/ClearViewPage";
 import { PLAIN_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { CHECK_IN_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
-import { londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import type { WorkspacePicture } from "~/services/backend-client.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { useMarketingOrigin } from "~/utils/legalLinks";
+import { londonDate, londonMonth } from "~/utils/londonMonth";
 import { isFeatureOn } from "~/utils/rollout";
 
 /** The page draws its own bar, on a plain background. */

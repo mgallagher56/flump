@@ -4,9 +4,10 @@ import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { FileSheet } from "~/features/ai-set-up/components/SetUpPictures/SetUpPictures";
-import { AI_SET_UP_ROUTE, introsSeenWith } from "~/features/intro/introRoutes";
+import { introsSeenWith } from "~/features/intro/introRoutes";
 import { plusPriceLine } from "~/features/plus/plusPlans";
 import { useUserProfile } from "~/hooks/useUserProfile";
+import { AI_SET_UP_ROUTE } from "~/utils/aiSetUpRoute";
 import { bringFiguresOffer } from "./BringFiguresOffer.styles";
 
 export const BringFiguresOffer: FC = () => {

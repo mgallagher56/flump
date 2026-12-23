@@ -195,3 +195,7 @@ Put anything else where it can be checked: a clearer name, a type, a test that f
 A page or component does not call `useEffect`, `useLayoutEffect`, `useInsertionEffect` or Expo Router's `useFocusEffect` (owner, 23 December 2026). Work a value out while rendering, act in the event handler that caused it, or load it in a route `loader` or a query. What is left (listening, focus, timers, speaking to a screen reader) goes in a named hook: a `use*.ts` file, or a `.ts` file in a `hooks/` folder or `apps/mobile/src/device`. Look there for one first. A new hook has its own test, and never copies saved data into state: a page derives what it shows from the saved rows.
 
 `flump/no-effect-outside-hooks` in the lint ratchet counts the older ones, and the count only falls. Moving a component's effect into a hook file beside it, unchanged, to pass the check is not a fix.
+
+## 24. FEATURE IMPORTS LAW
+
+A web or phone feature imports another only where the map in `scripts/check-feature-imports.ts` says so (owner, 23 December 2026), and the map never goes in a circle. It reads the imports written in the feature folders, not those a shared folder makes in turn, so what you move to a shared folder must not lead back to the feature you moved it from. When two features need the same thing, move it to a shared folder first (`apps/web/app/components`, `apps/mobile/src/components`, a package); a new line in the map is a design choice, so say why in the pull request. A new feature folder needs its own line, and a line nothing uses comes out.

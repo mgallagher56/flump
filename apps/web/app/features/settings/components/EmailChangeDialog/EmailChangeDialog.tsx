@@ -16,7 +16,7 @@ import {
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import {
   CONFIRM_EMAIL_CHANGE_INTENT,
   START_EMAIL_CHANGE_INTENT,

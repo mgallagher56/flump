@@ -1,3 +1,5 @@
+import { getUkCalendarDate } from "@flump/format";
+
 /** "YYYY-MM". */
 export type MonthKey = string;
 
@@ -40,4 +42,9 @@ export interface MonthParts {
 export function londonMonthParts(now: Date = new Date()): MonthParts {
   const key = londonMonth(now);
   return { year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)) };
+}
+
+/** Today's Europe/London calendar date, "YYYY-MM-DD" (the check-in day rules compare it). */
+export function londonDate(now: Date = new Date()): string {
+  return getUkCalendarDate(now);
 }

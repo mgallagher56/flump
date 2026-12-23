@@ -18,7 +18,6 @@ import { isHouseholdIntent } from "~/features/household/household";
 import { householdAction, loadHouseholdSettings } from "~/features/household/household.server";
 import { ADMIN_PLUS_INTENT } from "~/features/plus/adminPlus";
 import { adminPlusAction, readAdminPlusEnabled } from "~/features/plus/adminPlus.server";
-import { readEntitlements } from "~/features/plus/plus.server";
 import { isPlusSharingIntent } from "~/features/plus/plusSharing";
 import { plusSharingAction, readPlusSharing } from "~/features/plus/plusSharing.server";
 import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
@@ -45,6 +44,7 @@ import { readViewAccessState, stopAction } from "~/features/view-access/viewAcce
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
+import { readEntitlements } from "~/services/entitlements.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";

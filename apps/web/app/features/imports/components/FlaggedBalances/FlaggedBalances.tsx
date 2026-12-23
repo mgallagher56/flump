@@ -4,8 +4,8 @@ import type { ImportChoices, PreviewAccount, PreviewRow } from "@flump/finance-e
 import { Card, Checkbox } from "@repo/ui";
 import { useId } from "react";
 import type { FC } from "react";
-import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { formatMonth } from "~/utils/londonMonth";
 import { FLAGGED_HELP, replaceLabel } from "../../importCopy";
 import { flaggedList, heading, note } from "./FlaggedBalances.styles";
 

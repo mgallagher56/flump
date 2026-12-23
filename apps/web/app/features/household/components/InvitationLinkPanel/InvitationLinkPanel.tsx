@@ -2,9 +2,9 @@ import { HOUSEHOLD_JOIN } from "@flump/copy/household";
 import { Link2 } from "@flump/icons/web";
 import { Card, PageSection } from "@repo/ui";
 import type { FC } from "react";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { InvitationLink } from "~/features/invites/components/InvitationLink/InvitationLink";
 import type { InvitationLinkProps } from "~/features/invites/components/InvitationLink/InvitationLink";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { HOUSEHOLD_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 
 const INTRO = [

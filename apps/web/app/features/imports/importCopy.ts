@@ -31,7 +31,6 @@ import {
   STUDENT_LOAN_OPTIONS,
   TAX_REGION_OPTIONS,
 } from "~/features/settings/profileOptions";
-import { formatMonth } from "~/features/snapshot/snapshotModel";
 import {
   categoryShortLabel,
   FREQUENCY_LABEL,
@@ -39,6 +38,7 @@ import {
   TYPE_OPTIONS,
 } from "~/features/tax/tax-labels";
 import { getCategoryLabel } from "~/types/budget";
+import { formatMonth } from "~/utils/londonMonth";
 
 /** Copy for the import review (E17 re-plan PR E). Neutral and factual; en-GB. */
 

@@ -11,7 +11,6 @@ export const WELCOME_ROUTE = "/app/welcome";
 /** Set-up: the onboarding steps. */
 export const ONBOARDING_ROUTE = "/app/onboarding";
 export const START_ROUTE = "/app/start";
-export const AI_SET_UP_ROUTE = "/app/start/ai";
 
 /** The profile fields the intro reads. */
 export interface IntroProfile {

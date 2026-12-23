@@ -4,11 +4,11 @@ import { useMemo } from "react";
 import type { ReactElement } from "react";
 import { data, useLoaderData, useSearchParams } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
-import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { YourYearPage } from "~/features/your-year/components/YourYearPage/YourYearPage";
 import { useYourYearParts } from "~/features/your-year/useYourYearParts";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
+import { londonMonth } from "~/utils/londonMonth";
 
 export const meta: MetaFunction = () => [{ title: `${YOUR_YEAR.title} | Flump` }];
 

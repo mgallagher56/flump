@@ -4,10 +4,10 @@ import { data, useLoaderData, useSearchParams } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { loadHouseholdPageView } from "~/features/household/household.server";
 import { SnapshotHistoryPage } from "~/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage";
-import { londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
+import { londonDate, londonMonth } from "~/utils/londonMonth";
 import { isFeatureOn } from "~/utils/rollout";
 
 export const meta: MetaFunction = () => [{ title: "Net worth history | Flump" }];

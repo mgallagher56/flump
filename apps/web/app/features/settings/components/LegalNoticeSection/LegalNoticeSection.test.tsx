@@ -2,11 +2,11 @@ import type { SendLegalNoticesResponse } from "@flump/api-contract";
 import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { SignInAgainButtonProps } from "../SignInAgainButton/SignInAgainButton";
+import type { SignInAgainButtonProps } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { LegalNoticeSection } from "./LegalNoticeSection";
 import type { LegalNoticeSectionProps } from "./LegalNoticeSection";
 
-vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+vi.mock("~/components/structure/SignInAgainButton/SignInAgainButton", () => ({
   SignInAgainButton: ({ returnPath }: SignInAgainButtonProps) => (
     <button type="button">{`Sign in again to ${returnPath}`}</button>
   ),

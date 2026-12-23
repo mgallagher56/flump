@@ -1,7 +1,7 @@
 import { HOME_LINE_BADGE } from "@flump/copy/homeLines";
 import { chartColor, StatusBadge } from "@repo/ui";
 import type { FC } from "react";
-import { UnverifiedEstimateBadge } from "~/features/tax/components/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
+import { UnverifiedEstimateBadge } from "~/components/tax/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import type { HomeCardLineView } from "../../homeCardLines";
 import type { HomeExtraCardView } from "../../homeExtraCards";
 import { extraCardColour, isGraphColour } from "../../sectionColours";

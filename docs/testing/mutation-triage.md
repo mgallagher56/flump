@@ -1963,9 +1963,9 @@ Line numbers are those of commit 016d3d721. The list gave the OAuth state faults
 
 #### `src/auth/recent-login.ts`
 
-| Line | Fault                            | Class             | Reason                                                                                                        |
-| ---- | -------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
-| L10  | StringLiteral `""` (403 message) | Not worth killing | The web app keys on `error: "recent_login_required"` and shows its own copy (`features/settings/account.ts`). |
+| Line | Fault                            | Class             | Reason                                                                                                |
+| ---- | -------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| L10  | StringLiteral `""` (403 message) | Not worth killing | The web app keys on `error: "recent_login_required"` and shows its own copy (`utils/recentLogin.ts`). |
 
 #### `src/auth/workos-jwt.verifier.ts`
 

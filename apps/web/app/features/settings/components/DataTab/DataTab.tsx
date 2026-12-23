@@ -10,12 +10,11 @@ import {
   statusText,
   tabStack,
 } from "~/components/structure/sectionLayout.styles";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { setupStartRoute } from "~/features/intro/introRoutes";
-import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
 import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
 import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import type { ViewAccessState } from "~/features/view-access/viewAccess";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
@@ -26,6 +25,7 @@ import {
   RecentLoginRequiredError,
   useUserProfile,
 } from "~/hooks/useUserProfile";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 import { clearUserStorage } from "~/utils/userStorage";
 import { dialogBody, viewAccessPlaceholder, wipeList } from "./DataTab.styles";
 

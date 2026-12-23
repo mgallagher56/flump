@@ -151,10 +151,10 @@ import { LazyHistoryBars } from "~/components/charts/LazyHistoryBars/LazyHistory
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import type { PlusPromptKind } from "~/features/plus/plusCopy";
-import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useAlertInView } from "~/hooks/useAlertInView";
 import { useLateComponent } from "~/hooks/useLateComponent";
 import { downloadCsv } from "~/utils/downloadCsv";
+import { londonDate } from "~/utils/londonMonth";
 import { oneOf } from "~/utils/optionValue";
 import {
   fetchedInvoicePrintDialog,

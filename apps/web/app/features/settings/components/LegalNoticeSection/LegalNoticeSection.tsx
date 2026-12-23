@@ -4,10 +4,10 @@ import { Button, Card, Icon, PageSection, SegmentedControl } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { statusText } from "~/components/structure/sectionLayout.styles";
-import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import type { LegalNoticesError } from "~/features/settings/legalNotices";
 import { GENERAL_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 import {
   noticeActions,
   noticeCard,

@@ -11,10 +11,10 @@ import {
   fetchedAddEditAccountsDialog,
 } from "~/components/dialogs/addEditAccountsDialog/addEditAccountsDialogFile";
 import type { HouseholdPageViewData } from "~/features/household/household";
-import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import customRender from "~/testUtils/customRender";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
+import { londonMonth } from "~/utils/londonMonth";
 import AccountsContainer from "./AccountsContainer";
 
 /** Loader data as the loader returns it: the saved rows and the picture's net worth from them. */

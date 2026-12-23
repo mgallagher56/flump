@@ -14,11 +14,10 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, useLoaderData } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { FeatureFlagList } from "~/features/rollout-admin/components/FeatureFlagList/FeatureFlagList";
 import { ROLLOUT_ACTION } from "~/features/rollout-admin/rolloutAdmin";
 import type { BulkStateResult, StateChange } from "~/features/rollout-admin/rolloutAdmin";
-import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 import {
@@ -29,6 +28,7 @@ import {
 } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 
 export const meta: MetaFunction = () => [{ title: "Rollout | Flump" }];
 

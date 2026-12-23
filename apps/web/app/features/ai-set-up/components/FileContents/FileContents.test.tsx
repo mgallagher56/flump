@@ -3,8 +3,8 @@ import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
+import type { SignInAgainButtonProps } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { DATA_ACCESS_CONFLICT } from "~/features/ai-connections/useAiDataAccess";
-import type { SignInAgainButtonProps } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { FileContents } from "./FileContents";
 
@@ -23,7 +23,7 @@ vi.mock("~/features/ai-connections/useAiDataAccess", () => ({
   }),
 }));
 
-vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+vi.mock("~/components/structure/SignInAgainButton/SignInAgainButton", () => ({
   SignInAgainButton: (props: SignInAgainButtonProps) => (
     <button
       type="button"

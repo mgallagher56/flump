@@ -3,7 +3,7 @@ import type { ImportBatch } from "@flump/finance-engine/imports";
 import { EmptyState, PageBody, PageHeader } from "@repo/ui";
 import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
-import { focusOnMount } from "../../focusOnMount";
+import { focusOnMount } from "~/utils/focusOnMount";
 import {
   CHANGES_EXPIRED_BODY,
   CHANGES_EXPIRED_TITLE,

@@ -4,12 +4,13 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react
 import { useCameFromSetUp } from "~/features/ai-set-up/useCarriesOnSetUp";
 import { PLUS_ORDER_ID } from "~/features/plus/components/PlusBuyBar/PlusBuyBar";
 import { PlusPage } from "~/features/plus/components/PlusPage/PlusPage";
-import { billingAction, readEntitlements } from "~/features/plus/plus.server";
+import { billingAction } from "~/features/plus/plus.server";
 import { PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
 import { readPlusSharing } from "~/features/plus/plusSharing.server";
 import { useBillingSession } from "~/features/plus/useBillingSession";
 import { useRootData } from "~/hooks/useRootData";
 import { BackendError } from "~/services/backend-error";
+import { readEntitlements } from "~/services/entitlements.server";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 

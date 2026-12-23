@@ -40,12 +40,12 @@ import {
   goalChangeFields,
   goalCreateFields,
 } from "~/features/savings/goalFormFields";
-import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts.$account";
 import { versionField } from "~/services/conflict";
 import { offersBuyToLet } from "~/utils/buyToLetOffers";
+import { londonMonth } from "~/utils/londonMonth";
 import { balanceActions, notFound, ownerLink } from "./AccountDetailContainer.styles";
 
 export interface BalanceDateInput {

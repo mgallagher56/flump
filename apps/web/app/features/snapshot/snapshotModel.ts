@@ -33,10 +33,10 @@ export {
 } from "@flump/finance-engine";
 
 import type { HistoryChartPoint } from "~/components/charts/historyChartPoint";
-import { MONTH_RE } from "~/utils/londonMonth";
+import { londonDate, MONTH_RE } from "~/utils/londonMonth";
 import type { MonthKey } from "~/utils/londonMonth";
 
-export { formatMonth, londonMonth, type MonthKey } from "~/utils/londonMonth";
+export { formatMonth, londonDate, londonMonth, type MonthKey } from "~/utils/londonMonth";
 
 export const addMonths: (month: MonthKey, n: number) => MonthKey = addCheckInMonths;
 
@@ -48,19 +48,6 @@ function formatMonthShort(month: MonthKey): string {
     return month;
   }
   return formatMonthTick(month, "2-digit");
-}
-
-/** Today's Europe/London calendar date, "YYYY-MM-DD" (the check-in day rules compare it). */
-export function londonDate(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const part = (type: string, fallback: string) =>
-    parts.find((p) => p.type === type)?.value ?? fallback;
-  return `${part("year", "1970")}-${part("month", "01")}-${part("day", "01")}`;
 }
 
 /** Today's London date when it falls in `month`, otherwise that month's 1st (a stable default). */

@@ -13,8 +13,8 @@ import { useMemo } from "react";
 import { useLoaderData } from "react-router";
 import RecordedReturn from "~/components/accounts/RecordedReturn/RecordedReturn";
 import AccountDetailChart from "~/components/charts/AccountDetailChart/AccountDetailChart";
-import { londonMonth } from "~/features/snapshot/snapshotModel";
 import type { loader } from "~/routes/app.accounts.$account";
+import { londonMonth } from "~/utils/londonMonth";
 import { detailsRoot } from "./AccountDetails.styles";
 
 /** How a month's figure was given, when it was not typed: shown wherever the figure appears. */

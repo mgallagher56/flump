@@ -3,10 +3,11 @@ import { Button, Card, FormField, TextInput } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import { statusText } from "~/components/structure/sectionLayout.styles";
-import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
+import { DELETE_ACCOUNT_CONFIRMATION } from "~/features/settings/account";
 import type { DeleteAccountStatus } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { ACCOUNT_DELETION_PENDING_PATH } from "~/features/sign-in/returnPaths";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 import {
   finishActions,
   finishCard,

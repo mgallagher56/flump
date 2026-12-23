@@ -36,8 +36,8 @@ import {
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { formatMonth } from "~/utils/londonMonth";
 import { NEW_ACCOUNT_OPTION, rowStatusLabel } from "../../importCopy";
 import { cell, entryBody, entryCell, noteLine, under, valueStack } from "../../reviewTable.styles";
 import {

@@ -3,8 +3,8 @@ import type { RENTAL_SHARE_NOTICE } from "@flump/copy/selfAssessment";
 import { ProjectionNotice } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { UnverifiedEstimateBadge } from "~/components/tax/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import { ACCOUNTS_PATH, SCOTTISH_BANDS_NOTE } from "../../tax-labels";
-import { UnverifiedEstimateBadge } from "../UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import { badgeSlot } from "./TaxEstimateNotice.styles";
 
 export interface TaxEstimateNoticeProps {

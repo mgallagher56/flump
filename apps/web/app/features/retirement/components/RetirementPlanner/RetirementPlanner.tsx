@@ -91,10 +91,10 @@ import type {
   HouseholdViewMode,
 } from "~/features/household/household";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
-import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useStayInView } from "~/hooks/useStayInView";
+import { londonDate } from "~/utils/londonMonth";
 import { wholePoundsText } from "~/utils/roundEstimate";
 import { SelfEmployedPensions } from "../SelfEmployedPensions/SelfEmployedPensions";
 import { UnusedPensionSavings } from "../UnusedPensionSavings/UnusedPensionSavings";
