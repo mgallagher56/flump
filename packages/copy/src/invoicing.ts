@@ -131,11 +131,14 @@ export const WORK_LOG_LIST = {
    * dialog; the phone picks them in the list, then opens the draft invoice sheet.
    */
   select: "Select",
+  descriptionHeading: "Description",
   dateHeading: "Date",
   clientHeading: "Client",
   hoursHeading: "Hours",
   rateHeading: "Hourly rate",
   amountHeading: "Amount",
+  statusHeading: "Status",
+  actionsHeading: "Actions",
 } as const;
 
 export const WORK_LOG_FILTER_OPTIONS = [

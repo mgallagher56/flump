@@ -74,14 +74,6 @@ export const wideField = cva({
   },
 });
 
-export const fieldGroup = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "1.5",
-  },
-});
-
 /** FormField's label (label.md, semibold, primary), for the few labels FormField cannot wrap. */
 export const fieldLabel = cva({
   base: {
@@ -175,12 +167,93 @@ export const fullRowField = cva({
   },
 });
 
+/** Between a tablet and a laptop the cells sit closer, so the description keeps the room. */
+export const workLogTable = cva({
+  base: {
+    "& thead, & tbody": { "--table-cell-px": { md: "spacing.2", lg: "spacing.4" } },
+  },
+});
+
+/**
+ * The work an entry records: the only cell in the row whose words wrap, so the date, hours and
+ * amounts beside it always keep to one line.
+ */
+export const entryText = cva({
+  base: {
+    minWidth: "0",
+    whiteSpace: "normal",
+    overflowWrap: "break-word",
+    fontWeight: "medium",
+  },
+});
+
+/** Who the work was for, under what was done. */
+export const entryClientText = cva({
+  base: {
+    display: "block",
+    mt: "0.5",
+    fontWeight: "normal",
+    color: "text.secondary",
+  },
+});
+
+/** The hourly rate under the hours it was charged for. */
+export const entryRateText = cva({
+  base: {
+    display: "block",
+    mt: "0.5",
+    textAlign: "end",
+    color: "text.secondary",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+/** An entry being edited: its row becomes one form across the whole table. */
+export const entryEditForm = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4",
+    whiteSpace: "normal",
+  },
+});
+
+export const entryEditField = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "1.5",
+    minWidth: "0",
+  },
+});
+
+/** Why a billed entry has no buttons: two short lines, so the column stays narrow. */
+export const lockedNote = cva({
+  base: {
+    display: "inline-block",
+    maxWidth: { md: "20" },
+    whiteSpace: "normal",
+    textStyle: "body.sm",
+    color: "text.secondary",
+  },
+});
+
+/** A row's edit and delete buttons, always side by side. */
+export const rowButtons = cva({
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "1",
+  },
+});
+
 /** The saved extra detail under an entry's description, keeping the person's line breaks. */
 export const entryNotesText = cva({
   base: {
     display: "block",
     mt: "1",
     fontSize: "xs",
+    fontWeight: "normal",
     color: "text.secondary",
     whiteSpace: "pre-line",
   },
@@ -291,50 +364,6 @@ export const filterBar = cva({
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: "border.subtle",
-  },
-});
-
-export const dataTableWrapper = cva({
-  base: {
-    width: "full",
-    overflowX: "auto",
-  },
-});
-
-export const dataTable = cva({
-  base: {
-    width: "full",
-    borderCollapse: "collapse",
-    fontSize: "sm",
-    fontVariantNumeric: "tabular-nums",
-  },
-});
-
-export const tableHeaderCell = cva({
-  base: {
-    py: "2.5",
-    px: "3",
-    textAlign: "left",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderColor: "border.strong",
-    color: "text.secondary",
-    fontWeight: "semibold",
-    fontSize: "xs",
-    fontVariantNumeric: "tabular-nums",
-  },
-});
-
-export const tableCell = cva({
-  base: {
-    py: "2.5",
-    px: "3",
-    textAlign: "left",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderColor: "border.subtle",
-    color: "text.primary",
-    fontVariantNumeric: "tabular-nums",
   },
 });
 
