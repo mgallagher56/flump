@@ -47,6 +47,38 @@ export async function open(page: Page, path: string): Promise<void> {
   await hydrated(page);
 }
 
+/**
+ * Opens a rollout area to everyone from the owner's Rollout page, as the owner would. `name` is the
+ * area's name there and `path` one of its pages. Needs a run started with `up --admin`; an area
+ * already on is left as it is.
+ */
+export async function openArea({ page, step }: Journey, name: string, path: string): Promise<void> {
+  await step(`switch ${name} on from the Rollout page`, async () => {
+    await open(page, "/app/features");
+    const state = page.getByRole("group", { name: `State of ${name}`, exact: true });
+    const on = state.getByRole("radio", { name: "On", exact: true });
+    if (await on.isChecked()) {
+      return;
+    }
+    await on.click();
+    const dialog = page.getByRole("alertdialog", { name: `Switch ${name} on for everyone?` });
+    await dialog.getByRole("button", { name: "Set to On" }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    await hydrated(page);
+    await expect(on).toBeChecked();
+  });
+  await step(`${name} opens`, async () => {
+    // The servers reuse their read of the open areas for up to 30 seconds each.
+    await expect(async () => {
+      await open(page, path);
+      await expect(page.getByRole("heading", { level: 1 })).not.toContainText("coming soon", {
+        timeout: 1000,
+      });
+    }).toPass({ intervals: [2000], timeout: 75_000 });
+  });
+}
+
 /** An error's message, or the thrown value itself when it carries none. */
 const messageOf = (error: unknown): string =>
   typeof error === "object" && error !== null && "message" in error && error.message != null
