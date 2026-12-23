@@ -283,6 +283,18 @@
         "cssGzip": 41406
       }
     },
+    "routes/plus.join._index": {
+      "baseline": {
+        "firstLoadJsGzip": 280460,
+        "cssGzip": 41406
+      }
+    },
+    "routes/plus.join.$token": {
+      "baseline": {
+        "firstLoadJsGzip": 266603,
+        "cssGzip": 41406
+      }
+    },
     "routes/signup._index": {
       "baseline": {
         "firstLoadJsGzip": 265939,
