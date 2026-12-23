@@ -10,5 +10,6 @@ export const pageTitleStates = {
     orbArea: "home",
     bubbles: titleBubbles({ width: 360, side: 16, opensWithCard: true, toWords: 64 }),
   },
+  large: { title: "Money calculators", large: true },
   longWithOrbs: { title: "Savings and retirement", orbArea: "savings" },
 } satisfies Record<string, PageTitleProps>;

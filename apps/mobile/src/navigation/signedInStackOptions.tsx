@@ -92,6 +92,7 @@ export function useSignedInStackOptions(
             help={pageHelpFor(route.name, pageKey(route.params))}
             areaPages={areaPagesRowFor(route.name, pageKey(route.params))}
             routeKey={route.key}
+            largeTitle={path === "/page/tools"}
             titleAlwaysScrolls={
               TITLE_ALWAYS_SCROLLS.has(path) || (landscape && TITLE_SCROLLS_IN_LANDSCAPE.has(path))
             }

@@ -1,14 +1,18 @@
 id: mobile-signed-out-calculators
 app: mobile
 route: /tools
-title: UK money calculators, free during the beta
+title: Money calculators
 auth: public
 purpose: |-
-  Public calculators catalogue opened from Sign in (E12 S17), outside SessionGate, reusing S14's Calculators screen with web's "No account needed." line and a prompt back to sign-in.
+  Public calculators catalogue opened from Sign in (E12 S17), outside SessionGate, reusing S14's Calculators screen with "No account needed." in its line and a row back to sign-in at the end.
+  Four sections (Pay and student loans, Family and shared costs, Debt and borrowing, Home and tax), each opening with one tool on a picture card and listing the rest as rows.
   Nothing is read, stored or sent.
 route_file: apps/mobile/app/(signed-out)/tools/index.tsx
 
 sections:
+  - id: calculators-lead-cards
+    component: apps/mobile/src/components/ToolLeadCard/ToolLeadCard.tsx
+
   - id: calculators-list
     component: apps/mobile/src/components/ToolList/ToolList.tsx
 

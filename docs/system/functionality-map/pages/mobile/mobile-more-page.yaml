@@ -18,7 +18,7 @@ purpose: |-
   An approved app can read what is shared and propose changes, which the person reviews and saves.
   It lists tokens made before 24 December 2026 so they can be disconnected (none can be created), shows a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports tile in More, in Connect AI's rollout area) opens that list.
   What you use (whatYouUse, the "Add or remove features" row and a Settings row) holds web's switches in web's three groups, each saved at once; one just switched off says what is kept.
-  Calculators (tools, S14) lists web's eleven calculators, each opening in the app, and reads nothing.
+  Calculators (tools, S14) lists web's eleven calculators in four sections, each opening with one tool on a picture card, the rest as rows; each opens in the app, and it reads nothing.
   Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
   Where to get help with money (moneyHelp, web's /learn/help) lists UK public bodies and charities by topic, each opening in the browser; the same for every reader, and it reads nothing.
   An unknown key shows not found with one way back, to More.
@@ -464,6 +464,9 @@ sections:
 
   - id: connect-ai-summary
     component: apps/mobile/src/screens/ConnectAi/ConnectAi.tsx
+
+  - id: calculators-lead-cards
+    component: apps/mobile/src/components/ToolLeadCard/ToolLeadCard.tsx
 
   - id: calculators-list
     component: apps/mobile/src/components/ToolList/ToolList.tsx

@@ -122,6 +122,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "ListRow",
       "NamedTextInput",
       "OptionList",
+      "OrbBand",
       "OrbCluster",
       "OrbGroup",
       "PageGrid",

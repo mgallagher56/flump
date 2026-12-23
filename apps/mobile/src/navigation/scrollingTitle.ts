@@ -8,6 +8,8 @@ import { InSheetContext } from "../components/SheetModal/inSheet";
 export interface ScrollingTitleLook {
   /** The page's area, where its orbs are drawn beside the title. */
   orbArea?: OrbArea;
+  /** A larger title under a band of orbs (`PageTitle`). */
+  large?: boolean;
   /** The header's buttons are right above the title, so it starts with no space of its own. */
   underButtons?: boolean;
   /** The row of the area's pages (`areaPagesRowFor`), drawn above the title and scrolled with it. */
@@ -42,7 +44,7 @@ const notify = () => {
 export function setScrollingTitle(
   routeKey: string,
   title: string | null,
-  { orbArea, underButtons = false, areaPages }: ScrollingTitleLook = {},
+  { orbArea, large = false, underButtons = false, areaPages }: ScrollingTitleLook = {},
 ): void {
   const now = titles.get(routeKey);
   if (title === null) {
@@ -54,12 +56,13 @@ export function setScrollingTitle(
   if (
     now?.title === title &&
     now.orbArea === orbArea &&
+    now.large === large &&
     now.underButtons === underButtons &&
     now.areaPages === areaPages
   ) {
     return;
   }
-  titles.set(routeKey, { title, orbArea, underButtons, areaPages });
+  titles.set(routeKey, { title, orbArea, large, underButtons, areaPages });
   notify();
 }
 

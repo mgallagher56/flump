@@ -25,4 +25,12 @@ export const appHeaderStates = {
     routeKey: "gallery-mortgage-estimates",
     titleAlwaysScrolls: true,
   },
+  /** Money calculators: the page draws the larger title and its orbs, so the bar holds only Back. */
+  largeTitle: {
+    title: "Money calculators",
+    onBack: noop,
+    routeKey: "gallery-calculators",
+    orbArea: "home",
+    largeTitle: true,
+  },
 } satisfies Record<string, AppHeaderProps>;

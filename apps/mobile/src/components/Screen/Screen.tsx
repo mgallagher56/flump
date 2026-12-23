@@ -302,7 +302,7 @@ const FOLD_EARLY = 8;
 /** The page's title and orbs, first in its content (`setScrollingTitle`); the orbs rest once it is under the bar. */
 function TitleInPage({
   routeKey,
-  title: { title, orbArea, underButtons, areaPages },
+  title: { title, orbArea, large, areaPages },
   bubbles,
   style,
   areaPagesStyle,
@@ -311,28 +311,34 @@ function TitleInPage({
   routeKey: string | undefined;
   title: ScrollingTitle;
   bubbles: TitleBubbles;
-  style: ViewStyle;
+  style: ViewStyle | null;
   areaPagesStyle: ViewStyle;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const outOfSight = useTitleFolded(routeKey);
-  const place = underButtons ? style : null;
   if (!areaPages) {
     return (
       <PageTitle
         title={title}
         orbArea={orbArea}
         bubbles={bubbles}
+        large={large}
         outOfSight={outOfSight}
-        style={place}
+        style={style}
         onLayout={onLayout}
       />
     );
   }
   return (
-    <View style={place} onLayout={onLayout}>
+    <View style={style} onLayout={onLayout}>
       <View style={areaPagesStyle}>{areaPages}</View>
-      <PageTitle title={title} orbArea={orbArea} bubbles={bubbles} outOfSight={outOfSight} />
+      <PageTitle
+        title={title}
+        orbArea={orbArea}
+        bubbles={bubbles}
+        large={large}
+        outOfSight={outOfSight}
+      />
     </View>
   );
 }
@@ -509,7 +515,13 @@ export function Screen({
       routeKey={routeKey}
       title={scrollingTitle}
       bubbles={titleBubbles({ width, side, opensWithCard, toWords })}
-      style={styles.titleUnderButtons}
+      style={
+        scrollingTitle.underButtons
+          ? styles.titleUnderButtons
+          : scrollingTitle.large
+            ? styles.largeTitleAlone
+            : null
+      }
       areaPagesStyle={styles.areaPages}
       onLayout={({ nativeEvent: { layout: box } }) => {
         titleEnd.current = box.y + box.height;

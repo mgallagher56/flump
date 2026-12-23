@@ -71,7 +71,7 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
     }
   });
 
-  it("holds exactly the signed-off entries: main's six on 27 Nov 2026, the M1 orb-like components, prototype 11's colours, the K2 logo, then the app's orb image and header group (G6), the web-only stamp inks (W1), mobile's IconTile mirroring web's (M1, coordinator 3 Dec 2026), cash in the holdings chart (owner, 4 Dec 2026) and its mobile mirror (owner's standing sign-off, 20 Dec 2026), and the phone intro's debt panel (owner, 24 Dec 2026), and Income's pay bar and pay over time line on web and phone (chart series, independent decider, 24 Dec 2026) (a new one needs sign-off)", () => {
+  it("holds exactly the signed-off entries: main's six on 27 Nov 2026, the M1 orb-like components, prototype 11's colours, the K2 logo, then the app's orb image and header group (G6), the web-only stamp inks (W1), mobile's IconTile mirroring web's (M1, coordinator 3 Dec 2026), cash in the holdings chart (owner, 4 Dec 2026) and its mobile mirror (owner's standing sign-off, 20 Dec 2026), and the phone intro's debt panel (owner, 24 Dec 2026), and Income's pay bar and pay over time line on web and phone (chart series, independent decider, 24 Dec 2026), and the phone's calculators page's faint washes (owner's standing sign-off, 23 Dec 2026) (a new one needs sign-off)", () => {
     expect(ORB_COLOUR_ALLOW_LIST.map((e) => e.path)).toEqual([
       "packages/ui/src/primitives/IconTile/",
       "apps/mobile/src/components/IconTile/IconTile.styles.ts",
@@ -97,6 +97,7 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
       "apps/web/app/features/snapshot/holdingsModel.ts",
       "apps/mobile/src/features/accounts/holdingsChart.ts",
       "apps/mobile/src/components/IntroPicture/IntroPicture.styles.ts",
+      "apps/mobile/src/components/ToolLeadCard/ToolLeadCard.styles.ts",
     ]);
   });
 

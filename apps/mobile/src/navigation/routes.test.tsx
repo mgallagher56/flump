@@ -1185,9 +1185,7 @@ describe("the signed-in routes", () => {
 
   it("flump://page/tools is the app's Calculators list, each tool opening in the app (S14)", async () => {
     const { router } = await openApp("/page/tools");
-    expect(
-      await screen.findAllByRole("header", { name: "UK money calculators, free during the beta" }),
-    ).toHaveLength(1);
+    expect(await screen.findAllByRole("header", { name: "Money calculators" })).toHaveLength(1);
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
     await userEvent
       .setup()
@@ -1235,9 +1233,7 @@ describe("the signed-in routes", () => {
       expect(screen.queryByRole("header", { name: "We could not reach Flump" })).toBeNull();
       expect(
         await screen.findByText(
-          url === "/page/tools"
-            ? "Calculators for UK debt, mortgages, student loans and tax."
-            : "Estimated interest a year",
+          url === "/page/tools" ? "Free during the beta." : "Estimated interest a year",
         ),
       ).toBeOnTheScreen();
     },

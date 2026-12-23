@@ -188,7 +188,7 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
 
   it("offers the owner's nine picks under the flat scenes' names, then the tiles, security and app scenes", () => {
     expect([...documentSceneIds]).toEqual(illustrationScenes);
-    expect([...documentAppIds]).toEqual(["not-found-app"]);
+    expect([...documentAppIds]).toEqual(["not-found-app", "nursery-bill", "mortgage-overpayment"]);
     expect(documentScenes).toEqual([
       ...illustrationScenes,
       "feature-accounts",
@@ -199,6 +199,8 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
       "feature-ai-connection",
       "security",
       "not-found-app",
+      "nursery-bill",
+      "mortgage-overpayment",
     ]);
   });
 

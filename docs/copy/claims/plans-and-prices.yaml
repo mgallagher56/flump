@@ -24,7 +24,8 @@
       has: "opens the signed-out calculators list from SignIn with all eleven tools and returns to SignIn"
   lines:
     - "Use a range of UK finance calculators without signing up."
-    - "UK money calculators, free during the beta"
+    - "Free during the beta."
+    - "Free during the beta. No account needed."
     - "Free during the beta for UK debt, mortgages, student loans and tax. No account needed."
 - id: free-plan-limits
   fact: "The free plan issues 3 invoices a month and attaches 20 receipts a tax year. Flump Plus has no limit on either."

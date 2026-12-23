@@ -161,6 +161,11 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
     reason:
       "the faint violet wash behind the debt example in the phone's intro, so each area's panel has its own colour and debt is never rose (owner approved the drawing, 24 Dec 2026)",
   },
+  {
+    path: "apps/mobile/src/components/ToolLeadCard/ToolLeadCard.styles.ts",
+    reason:
+      "the phone's calculators page: a faint violet wash behind the debt picture card and a rose one behind the childcare card (owner approved the fifth mock-up, 23 Dec 2026, decisions/2026-12-23-phone-calculators-page.md; debt never rose). Signed by a Claude thread under the owner's standing sign-off for PRs (17 Dec 2026), 23 Dec 2026",
+  },
 ];
 
 export function isOrbColourAllowed(relPath: string): boolean {

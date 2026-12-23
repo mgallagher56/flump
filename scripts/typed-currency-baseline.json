@@ -26,7 +26,7 @@
   "packages/ui/src/calculators/ZeroPercentCliffCalculator/ZeroPercentCliffCalculator.tsx": 1,
   "packages/ui/src/learn/learnGuides.ts": 31,
   "packages/ui/src/patterns/TakeHomeDeltaPanel/copy.ts": 10,
-  "packages/ui/src/primitives/Illustration/Illustration.documents.ts": 24,
+  "packages/ui/src/primitives/Illustration/Illustration.documents.ts": 22,
   "packages/ui/src/templates/PageTemplates/PageTemplates.tsx": 1,
   "packages/ui/src/tools/toolCatalog.ts": 3,
   "packages/ui/src/tools/toolGuides.ts": 34

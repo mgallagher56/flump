@@ -81,6 +81,24 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
       title: "Credit card",
       note: "A mint credit card showing an example balance, interest rate and monthly payment without red or alarm.",
     },
+    {
+      pic: defs["nursery-bill"],
+      id: "illus-nursery-bill",
+      title: "Nursery bill",
+      note: "A month's nursery cost less Tax-Free Childcare, on the phone's calculators page.",
+    },
+    {
+      pic: defs["mortgage-overpayment"],
+      id: "illus-mortgage-overpayment",
+      title: "Mortgage with an extra payment",
+      note: "The balance left, the rate and an extra payment a month, on the phone's calculators page.",
+    },
+    {
+      pic: defs["feature-pay"],
+      id: "illus-feature-pay",
+      title: "Payslip",
+      note: "A salary, the month's gross pay and the net pay it comes to.",
+    },
   ]
     .map(
       (item) => `<article class="card">
@@ -135,7 +153,7 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
         <div class="editorial-copy">
           <h3 class="sub-title">Quiet paper documents</h3>
           <p class="prose">
-            Paper document pictures stay neutral in paper and mint tones, tilted at most 6 degrees and sized so small text never drops below 12 pixels (<code>DOCUMENT_SPACING</code> grows the card canvas rather than shrinking type, and framing panels never crop the picture). Every sample figure carries a readable "${tokens.illustration.exampleTag.text}" tag. On the web app, empty states, onboarding, terms and error pages use these document cards (<code>not-found-app</code> routes errors to Home and Accounts); mobile adopts them in M2.
+            Paper document pictures stay neutral in paper and mint tones, tilted at most 6 degrees and sized so small text never drops below 12 pixels (<code>DOCUMENT_SPACING</code> grows the card canvas rather than shrinking type, and framing panels never crop the picture). Every sample figure carries a readable "${tokens.illustration.exampleTag.text}" tag. On the web app, empty states, onboarding, terms and error pages use these document cards (<code>not-found-app</code> routes errors to Home and Accounts); mobile adopts them in M2. The phone's calculators page opens each of its four sections with one of them on a card with a faint wash of teal, rose, violet or sky; the card's edge cuts off the foot of the picture, below its last row.
           </p>
         </div>
         <div class="grid-3">

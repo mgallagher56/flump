@@ -80,7 +80,7 @@ describe("document pictures for the mobile app", () => {
       "onboarding",
       "not-found",
     ]);
-    expect(documentScenes).toHaveLength(17);
+    expect(documentScenes).toHaveLength(19);
     expect(DOCUMENT_GRID_WIDTH).toBe(300);
   });
 
