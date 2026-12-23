@@ -1,5 +1,58 @@
 # Changelog
 
+## [2.2.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v2.1.0...flump/marketing-v2.2.0) (2026-12-23)
+
+
+### Features ✨
+
+* **accounts:** add Your year, recorded balances one calendar year at a time ([1adfeed](https://github.com/mgallagher56/flump/commit/1adfeedf7c0631bdd01726ad1c94d35c59f3d5a3))
+* **billing:** remove the lifetime Flump Plus option ([935ceac](https://github.com/mgallagher56/flump/commit/935ceacf28c21fe123abcde7f4f81666e8fef6a5))
+* **business:** keep a company's costs apart from your own money ([c580f9d](https://github.com/mgallagher56/flump/commit/c580f9dc0c31172f58af303f2d5370b65f425c30))
+* Child Benefit calculator and charge on the Income page ([6fa9c7f](https://github.com/mgallagher56/flump/commit/6fa9c7fb48b4970668fcc3044c3ac8a6ad8c2dbf))
+* **email:** one branded layout for every email, with a welcome template ([9c893b6](https://github.com/mgallagher56/flump/commit/9c893b641f84d2f264fd1facfacb106163336f50))
+* **learn:** Where to get help with money, one page of UK public bodies and charities on web and phone ([d81990a](https://github.com/mgallagher56/flump/commit/d81990a857cffecac8cf20fc3b0cb78b20d111a0))
+* **legal:** show Flump Tech Ltd's real company details ([f472f77](https://github.com/mgallagher56/flump/commit/f472f77e79da00d59c9973c40abd7128ef2f7a70))
+* **marketing:** add the How we check our figures page ([773eabf](https://github.com/mgallagher56/flump/commit/773eabf9457c3dc1ad351344bc1c68a7b776001c))
+* **marketing:** example sliders on the area pages, and the phone steps through three screens ([5be0e05](https://github.com/mgallagher56/flump/commit/5be0e052b1f0ac34f32827ed5df24282910bb382))
+* **marketing:** the next stop sets off while the last one is still going ([878403f](https://github.com/mgallagher56/flump/commit/878403f268d770e2e3063685d9622ab6efd588de))
+* **marketing:** the privacy notice covers news and offers by email ([3aa6241](https://github.com/mgallagher56/flump/commit/3aa6241f80cfbafe3e06608c5c2d77b695bb4435))
+* **marketing:** the privacy notice covers receipt reading ([7967824](https://github.com/mgallagher56/flump/commit/79678243aa31a025b492cc36f0cd19c3b1e1ece2))
+* **mobile:** show Flump Plus prices only after See plans is pressed ([44d1adf](https://github.com/mgallagher56/flump/commit/44d1adf00e042f7cc60946604837a56c88b0e15e))
+* one colour per area across the site, web and phone, and a muted blue for information ([16125de](https://github.com/mgallagher56/flump/commit/16125de6437f2b4a8613f3a382aa916e6d3eb6b7))
+* **settings:** download all your data as a spreadsheet on web and phone ([02a6dc3](https://github.com/mgallagher56/flump/commit/02a6dc3ef2be32423cb2aa9e3300124aa5fecf52))
+* **settings:** What you use, one page to switch features on and off ([99fe12a](https://github.com/mgallagher56/flump/commit/99fe12a7c96e2ccf854da3a5a6485232c375172e))
+* small fixes from the design review on the web app and the site ([5bdf4d4](https://github.com/mgallagher56/flump/commit/5bdf4d4e53ef6539c8dfaa2b0da4b46b612e23c2))
+* **split-costs:** share a group by a link, to look at with no account or join ([d59c592](https://github.com/mgallagher56/flump/commit/d59c592041f3aa448eebb90d41e6bbee15bf8463))
+* **web:** everything that opens closes the way it came, and saves show ([195e4b9](https://github.com/mgallagher56/flump/commit/195e4b98a98f641a39ea426242de5080e1395791))
+
+
+### Bug Fixes 🪲
+
+* **learn:** the review's fixes to the help with money page ([37e9fff](https://github.com/mgallagher56/flump/commit/37e9fff330459ee8c656429b593436bfb76af98c))
+* **marketing:** tie the page's payment dates to the engine and guard the chunk grouping ([969a34a](https://github.com/mgallagher56/flump/commit/969a34a045f5f18eaea169caec212be784312675))
+* **web:** even heading gaps, clear orbs, card corners and one footer ([d47c470](https://github.com/mgallagher56/flump/commit/d47c4708dfce123b430ef58ef0d48aa3116cef35))
+
+
+### Documentation 📙
+
+* **legal:** privacy notice 0.12 for the See plans change ([922c8c0](https://github.com/mgallagher56/flump/commit/922c8c0accec9277d06a3a5478fcc1a9a2eed57e))
+* **legal:** record that receipts are read in the US by Anthropic ([f41a0e5](https://github.com/mgallagher56/flump/commit/f41a0e57778f27a42da947024224ff49655fd50f))
+* stop open PRs clashing on the shared documents ([fae8f8e](https://github.com/mgallagher56/flump/commit/fae8f8e6a5d1ca4f1eb11e128e851f570f846031))
+
+
+### Performance ⚡️
+
+* **copy:** a link to the help page no longer loads its whole list ([8a421b6](https://github.com/mgallagher56/flump/commit/8a421b68e0db2a382b9df9b72731f968d23ecbb6))
+* **marketing:** load only the figures the site shows ([705e0c0](https://github.com/mgallagher56/flump/commit/705e0c01d3e5472ad9e21183cd09df6d54be7a0d))
+* **web:** one style runtime per page and no stock palettes, and fix what the motion reviews found ([e87b1e6](https://github.com/mgallagher56/flump/commit/e87b1e6efd4ba9fd2a7100b16936d842a9aeb1b1))
+
+
+### Tests 🧪
+
+* **marketing:** keep Split costs off the features page while its switch is off ([a44baec](https://github.com/mgallagher56/flump/commit/a44baec00e4493d9560dcfe0570a7121b7a4ed6d))
+* story pages use their second connection when the first drops ([7443d6e](https://github.com/mgallagher56/flump/commit/7443d6e1bf5f84bd11d79c82996785f6d8b0789d))
+* **visual:** pictures for the receipt reading notice and the Connect AI line ([e8f733a](https://github.com/mgallagher56/flump/commit/e8f733a74ceae6a5611a872da9d6048487602bda))
+
 ## [2.1.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v2.0.0...flump/marketing-v2.1.0) (2026-12-22)
 
 

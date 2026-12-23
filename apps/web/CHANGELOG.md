@@ -1,5 +1,148 @@
 # Changelog
 
+## [1.73.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.72.0...flump/web-v1.73.0) (2026-12-23)
+
+
+### Features ✨
+
+* a shorter work log and clearer imports ([cd68b09](https://github.com/mgallagher56/flump/commit/cd68b0978b69b4332b1d360d4ad03048f809f0e0))
+* **accounts:** a child's savings can be marked, and stay out of your own totals ([c569255](https://github.com/mgallagher56/flump/commit/c569255957ea52d339ec75899028e4b82e9001a8))
+* **accounts:** add Your year, recorded balances one calendar year at a time ([1adfeed](https://github.com/mgallagher56/flump/commit/1adfeedf7c0631bdd01726ad1c94d35c59f3d5a3))
+* **billing:** Flump Plus for two, behind a switch that is off ([040fddc](https://github.com/mgallagher56/flump/commit/040fddc8dc87d32b7a15cccd596fbd1c3f0e4d76))
+* **billing:** remove the lifetime Flump Plus option ([935ceac](https://github.com/mgallagher56/flump/commit/935ceacf28c21fe123abcde7f4f81666e8fef6a5))
+* **budget:** a person's own Breathing room target, behind an area that is off ([386e6a3](https://github.com/mgallagher56/flump/commit/386e6a3693269535e30be9a56a06aed3e8d82b43))
+* **budget:** add the childcare calculator's cost to the budget, on web and phone ([0a14868](https://github.com/mgallagher56/flump/commit/0a1486842b0cd6e39097a6d2a9f2e26c330b407c))
+* **budget:** approved wording for Help with living costs, and the review's fixes ([bfde16d](https://github.com/mgallagher56/flump/commit/bfde16d25390b888a6ac86479801ac5ddf1f4e28))
+* **budget:** budget lines that start, end or change in a set month ([d0235f6](https://github.com/mgallagher56/flump/commit/d0235f64b0b54f9ac476fb8a475389ebfe26e981))
+* **budget:** costs for children in the budget set-up and Edit budget ([e24f31e](https://github.com/mgallagher56/flump/commit/e24f31ea445bc493c8b801ecfe0857691d4c7839))
+* **budget:** Help with living costs note on web and phone, behind an off switch ([19c1f82](https://github.com/mgallagher56/flump/commit/19c1f821f859d707a0866b9b0f3398d78a15c828))
+* **business:** keep a company's costs apart from your own money ([c580f9d](https://github.com/mgallagher56/flump/commit/c580f9dc0c31172f58af303f2d5370b65f425c30))
+* **calculators:** benefits and Gift Aid above £100,000, and a closed student loan or pension tool ([06aeb02](https://github.com/mgallagher56/flump/commit/06aeb02f2f9b3fb5805ccd3a31c918e22cdbe990))
+* **calculators:** childcare cost calculator on web and phone ([84173e3](https://github.com/mgallagher56/flump/commit/84173e36802f33d017e15f584d2455d60212dbba))
+* **calculators:** public Child Benefit calculator on web and phone ([6448ba1](https://github.com/mgallagher56/flump/commit/6448ba1c3ff8216f326bf4da62a040998f09f4f5))
+* Child Benefit calculator and charge on the Income page ([6fa9c7f](https://github.com/mgallagher56/flump/commit/6fa9c7fb48b4970668fcc3044c3ac8a6ad8c2dbf))
+* clearer guides, set-up, profile, settings, Flump Plus and owner pages ([7afd3ff](https://github.com/mgallagher56/flump/commit/7afd3ff00a437b0a62339db2420432e84678c3be))
+* fewer kinds of button on a screen, and a steady Next in the intro ([a0e0a0e](https://github.com/mgallagher56/flump/commit/a0e0a0e6a88a034fb88900ff977ed56fe016db94))
+* **household:** each person sees shared money in their own currency ([345c20e](https://github.com/mgallagher56/flump/commit/345c20e7c708056ad52dc57a34b7e5fec9047873))
+* **household:** remove the switch that shared every joint account at once ([708fe3e](https://github.com/mgallagher56/flump/commit/708fe3ec01302c38e7cbe8a15058f59db095372d))
+* **learn:** Where to get help with money, one page of UK public bodies and charities on web and phone ([d81990a](https://github.com/mgallagher56/flump/commit/d81990a857cffecac8cf20fc3b0cb78b20d111a0))
+* leave a household from the phone, and record joining and leaving ([e75897f](https://github.com/mgallagher56/flump/commit/e75897f479a6a414b8be74adffc6c0a8b9f87c97))
+* **legal:** show Flump Tech Ltd's real company details ([f472f77](https://github.com/mgallagher56/flump/commit/f472f77e79da00d59c9973c40abd7128ef2f7a70))
+* **mobile:** keep a company's costs on the phone ([d4868be](https://github.com/mgallagher56/flump/commit/d4868becd570b52e6a4f970e2e16ce841cb089a6))
+* **mobile:** small fixes from the design review ([9f2d5a3](https://github.com/mgallagher56/flump/commit/9f2d5a3335ddcfdf6be24f3abd546ff882250517))
+* **mobile:** split costs on the phone ([b5c0025](https://github.com/mgallagher56/flump/commit/b5c0025252a8e9231db876f1848445ec8b4330c9))
+* **mobile:** switch on the Child Benefit income comparison from the phone ([51ba12e](https://github.com/mgallagher56/flump/commit/51ba12e750e6b4d32ae93df8aa6c39f35e3a2b27))
+* **mobile:** the check-in moves as a sequence, charts draw once and progress fills ([0867263](https://github.com/mgallagher56/flump/commit/08672632a92420b45b036467ea8f3ac21faa16bc))
+* **mortgage:** overpaying beside paying into a pension, switched off ([16b4305](https://github.com/mgallagher56/flump/commit/16b43059e5042836d0aac2155949f5c09c1d9d0b))
+* **mortgage:** the loan to value tip says how lenders use it ([12d838b](https://github.com/mgallagher56/flump/commit/12d838b350fd81eaaeedc6097d50e12b48c8f6c2))
+* one colour per area across the site, web and phone, and a muted blue for information ([16125de](https://github.com/mgallagher56/flump/commit/16125de6437f2b4a8613f3a382aa916e6d3eb6b7))
+* one style of pop-up, and clearer debt, mortgage and tax record pages ([faa88d9](https://github.com/mgallagher56/flump/commit/faa88d9c91626862efd0127b1ffeb37c1ca0e087))
+* **pay:** pay twice a month ([356ab73](https://github.com/mgallagher56/flump/commit/356ab73fd72b6c2f860109e2904fba1d5980b5f1))
+* **pay:** type pay as an amount per pay day ([11109c1](https://github.com/mgallagher56/flump/commit/11109c17fca5c302018ac6c41da8d3a0f6ae80c7))
+* **retirement:** show the estimate by the month, behind an off switch ([1047bdb](https://github.com/mgallagher56/flump/commit/1047bdb6c6cf8804ae88753f05f9c2dcbceaf7e5))
+* **retirement:** try lower pay before retirement, behind an off switch ([e69a172](https://github.com/mgallagher56/flump/commit/e69a172733191f14fd5a10428a4c7a8c885c92e1))
+* **savings:** tax allowances panel, behind a switch that is off ([1f7760b](https://github.com/mgallagher56/flump/commit/1f7760b29f1e9d5a8203b352e33fa64fbde6d1ea))
+* **settings:** download all your data as a spreadsheet on web and phone ([02a6dc3](https://github.com/mgallagher56/flump/commit/02a6dc3ef2be32423cb2aa9e3300124aa5fecf52))
+* **settings:** switches for Cards and loans and Pension and retirement ([79754c6](https://github.com/mgallagher56/flump/commit/79754c6f60ddab83c221c98101805028a4b0e487))
+* **settings:** What you use, one page to switch features on and off ([99fe12a](https://github.com/mgallagher56/flump/commit/99fe12a7c96e2ccf854da3a5a6485232c375172e))
+* small fixes from the design review on the web app and the site ([5bdf4d4](https://github.com/mgallagher56/flump/commit/5bdf4d4e53ef6539c8dfaa2b0da4b46b612e23c2))
+* **split-costs:** call the area Group expenses ([6478852](https://github.com/mgallagher56/flump/commit/647885269e9f1c25415cc4246bba546e1738d619))
+* **split-costs:** in the Budget menu on web and phone once it is open ([858e264](https://github.com/mgallagher56/flump/commit/858e26410d839f4b4a37d9cc227b66669d23b165))
+* **split-costs:** share a group by a link, to look at with no account or join ([d59c592](https://github.com/mgallagher56/flump/commit/d59c592041f3aa448eebb90d41e6bbee15bf8463))
+* **split-costs:** the web pages for groups, costs and settling up ([3f1fc9a](https://github.com/mgallagher56/flump/commit/3f1fc9aa5f6f751f7164406131dbd7a0fc5cd15e))
+* **take-home:** plan income month by month during parental leave ([cdb30c5](https://github.com/mgallagher56/flump/commit/cdb30c5419e748c74025749cc1735ae9575cd75b))
+* **tax:** choose a Self Assessment receipt from Google Drive ([9491ebb](https://github.com/mgallagher56/flump/commit/9491ebb96cdd20df276014ee55eb0974a2e0f01a))
+* **web:** charts draw once, markers slide, pages fade into each other and lists make room ([12dbae8](https://github.com/mgallagher56/flump/commit/12dbae8afbde6da9ad34ec3571c1e69e68f7cc26))
+* **web:** everything that opens closes the way it came, and saves show ([195e4b9](https://github.com/mgallagher56/flump/commit/195e4b98a98f641a39ea426242de5080e1395791))
+* **web:** fill in an expense from its receipt, behind an off switch ([0f39404](https://github.com/mgallagher56/flump/commit/0f394047387cfaea32c94ac456e410e73cc158e8))
+* **web:** give a budget entry its dates, and show what changes next ([aa759d3](https://github.com/mgallagher56/flump/commit/aa759d326a3730e1d8ccf649860f79df02be728d))
+* **web:** give the work log table room to read ([f40de4c](https://github.com/mgallagher56/flump/commit/f40de4c2e2de10d52424c851896cc766fb28815c))
+* **web:** one design for every list of accounts ([6bb55dc](https://github.com/mgallagher56/flump/commit/6bb55dcea4a3c9e880a945e65ab6e5e3c73505bc))
+* **web:** page titles and headline cards at one height ([1df7fcc](https://github.com/mgallagher56/flump/commit/1df7fcc891aabd114170cab747b78ca718a71d29))
+* **web:** the add button on tablets and desktops, stepping aside on phones ([ff43dc9](https://github.com/mgallagher56/flump/commit/ff43dc97188ba3beda8387046e3a47e7f9e7d22f))
+
+
+### Bug Fixes 🪲
+
+* **budget:** a failed child cost is shown where it was pressed, and focus stays with the person ([a826249](https://github.com/mgallagher56/flump/commit/a826249eee684bae657d8fafef34b550631f58ac))
+* **budget:** an income or rent that starts later takes over from the saved one ([9ed318e](https://github.com/mgallagher56/flump/commit/9ed318e973825d16e81ec66f4171bf72fc3aee6b))
+* **budget:** never replace a childcare amount saved elsewhere while its form is open ([1ea80c8](https://github.com/mgallagher56/flump/commit/1ea80c88da07ece2b48d890818f6f19446d3444a))
+* **budget:** the childcare entry form respects budget entries with dates ([1b58391](https://github.com/mgallagher56/flump/commit/1b5839186a59be7057da44e1fbed68af758052da))
+* **engine:** student loan outcome uses each plan's interest and its full term ([3ee40bc](https://github.com/mgallagher56/flump/commit/3ee40bc84acd4f96b2d52749fa5eb5d5fe41d75d))
+* **finance-engine:** count debt payments once and let you choose which property is your home ([70d0347](https://github.com/mgallagher56/flump/commit/70d034723cbb53352979fe10659d964f8ab127b1))
+* **household:** close the household before the sweep when an account is erased ([1afb521](https://github.com/mgallagher56/flump/commit/1afb52121a81a63352379a6f7cee7a0582745945))
+* **imports:** an undone import says how many balances had been saved ([2329bf5](https://github.com/mgallagher56/flump/commit/2329bf51eb0828472370e0c339984db014b8679c))
+* **learn:** the review's fixes to the help with money page ([37e9fff](https://github.com/mgallagher56/flump/commit/37e9fff330459ee8c656429b593436bfb76af98c))
+* leave out the last UK rules and words outside the UK ([7801f3b](https://github.com/mgallagher56/flump/commit/7801f3b0942827cea682d11e88ace3a5d2cce7db))
+* **mobile:** a household sharing switch never misstates whether you share ([e525c39](https://github.com/mgallagher56/flump/commit/e525c39be822ce7767a8658816fd69315b08c26d))
+* **mortgage:** Overpay or save shows both totals, and none falls to nothing after payoff ([41cbd85](https://github.com/mgallagher56/flump/commit/41cbd851c67f97c8935cd0140086384eecae0c03))
+* **parental-leave:** clear old estimates, keep a screen reader's place and say when employer pay is left out ([71ab9db](https://github.com/mgallagher56/flump/commit/71ab9db6a75ff704b6cf0989145ce96245580154))
+* **retirement:** count pensions only from the minimum pension age ([37cf5c2](https://github.com/mgallagher56/flump/commit/37cf5c2d3eda8ec30274c1864705316cc1c1774a))
+* **settings:** keep hidden Home sections hidden when the phone flips a switch ([3f9cf8c](https://github.com/mgallagher56/flump/commit/3f9cf8c461f00025448d9ebbd37db9ffa90d75c5))
+* **split-costs:** a lost answer never costs a payment or somebody's change ([3e6a120](https://github.com/mgallagher56/flump/commit/3e6a1201700a7e1fa4371f3b1867a85719f81431))
+* **take-home:** ask for a blank allowance and say when leave pays more ([ad69245](https://github.com/mgallagher56/flump/commit/ad69245d327b83d9587f4fe335542ae0dab757da))
+* **take-home:** count salary sacrifice in every year of a leave plan ([f864f9c](https://github.com/mgallagher56/flump/commit/f864f9c37ff6435ab905085d50bc3978fa831747))
+* **take-home:** keep the "does not check" line beside the leave figures ([fe1fb4b](https://github.com/mgallagher56/flump/commit/fe1fb4b0cbbf7c80b30a5c118b2dabacd649aa61))
+* **tax:** gate Drive receipt ids on the flag, cap Drive downloads, return focus after a pick ([f5c92bb](https://github.com/mgallagher56/flump/commit/f5c92bbd6bb9cacef4d3781f5dbf9d7f9634f5aa))
+* **ui:** a dialog's description wraps clear of the close button ([f8255ff](https://github.com/mgallagher56/flump/commit/f8255ff6330e7ad535cd4faaea31dff0cf26634a))
+* **ui:** centre intro ticks on the first line of each point ([9265706](https://github.com/mgallagher56/flump/commit/92657060303366c3e07337793826637f92d1f1ba))
+* **web,api:** keep the header signed in on closed pages, and closed Self Assessment shut ([321472d](https://github.com/mgallagher56/flump/commit/321472dff0410570c5c8f3a3f5cb7a0ddacf6957))
+* **web:** "Sign in" leaves the phone bar for the menu where large text leaves no room ([05a4c5e](https://github.com/mgallagher56/flump/commit/05a4c5e1b309b5e7d476d6a7b5dfbbfef909b87d))
+* **web:** a tap straight after a page change is never lost ([76076a6](https://github.com/mgallagher56/flump/commit/76076a663fefe61965a0c1b7471839d4fa890e48))
+* **web:** deleting an account goes back to the list it was opened from ([8af3fa2](https://github.com/mgallagher56/flump/commit/8af3fa27cf8b8d5f82253332c6994f607afc3f16))
+* **web:** even heading gaps, clear orbs, card corners and one footer ([d47c470](https://github.com/mgallagher56/flump/commit/d47c4708dfce123b430ef58ef0d48aa3116cef35))
+* **web:** fetch the mortgage form as soon as the page has drawn ([453c75d](https://github.com/mgallagher56/flump/commit/453c75d563f695db2191e39e5c48ca208fdfc55e))
+* **web:** the phone top bar fits a signed-out visitor at every width and text size ([4ef85f6](https://github.com/mgallagher56/flump/commit/4ef85f6f2d23b9030484ce6c385bd96e98642f00))
+
+
+### Documentation 📙
+
+* **legal:** record that receipts are read in the US by Anthropic ([f41a0e5](https://github.com/mgallagher56/flump/commit/f41a0e57778f27a42da947024224ff49655fd50f))
+* **legal:** say when Anthropic can keep AI data for longer than 30 days ([aa2831c](https://github.com/mgallagher56/flump/commit/aa2831c22525e46eac77a77ed1048793fc3b7f0f))
+
+
+### Performance ⚡️
+
+* **budget:** load the Add category form on first press, and the target's reading with the target ([fd2f649](https://github.com/mgallagher56/flump/commit/fd2f649d9edddedefdd45e02faf7861e9261c63a))
+* **budget:** load the help note after the page, not in its first load ([b11d3fd](https://github.com/mgallagher56/flump/commit/b11d3fd352c2d23a987ea811695bbaaf4d9d89f0))
+* **budget:** the editor arrives after the page, like the setup wizard ([864c1a7](https://github.com/mgallagher56/flump/commit/864c1a78dd39d4d097c9111b3b30c32eb099703e))
+* **copy:** a link to the help page no longer loads its whole list ([8a421b6](https://github.com/mgallagher56/flump/commit/8a421b68e0db2a382b9df9b72731f968d23ecbb6))
+* **web:** fetch the childcare entry form only when it is opened ([6df2054](https://github.com/mgallagher56/flump/commit/6df20544003b661c6a718ecb32be3c580b0cb4f6))
+* **web:** load the budget set-up wizard after the page ([1a0ac16](https://github.com/mgallagher56/flump/commit/1a0ac164f7fe6470f9d5d2ec433e197828ea2f56))
+* **web:** load the error page's picture only when an error shows ([175bed7](https://github.com/mgallagher56/flump/commit/175bed7ad4c7f515b530cadb09af0f7ca12765a4))
+* **web:** load the mortgage form when it is first opened ([79c6b7a](https://github.com/mgallagher56/flump/commit/79c6b7a16829fc59aa819a9b4a7fbe87b0b5a756))
+* **web:** one style runtime per page and no stock palettes, and fix what the motion reviews found ([e87b1e6](https://github.com/mgallagher56/flump/commit/e87b1e6efd4ba9fd2a7100b16936d842a9aeb1b1))
+
+
+### Refactor 🔥
+
+* **areas:** one shared list of areas and personal switches for web and phone ([5ca8f5b](https://github.com/mgallagher56/flump/commit/5ca8f5b6bcdaec75e533b7f2f7372db9ed707d2d))
+* **budget:** one set of rules for the dates form and the line kept ([42e65fc](https://github.com/mgallagher56/flump/commit/42e65fc71136b3f8f35a349e3411a73f815bd974))
+* **copy:** keep the Drive receipt wording with the rest of the Self Assessment copy ([6f4ec89](https://github.com/mgallagher56/flump/commit/6f4ec89aeb59d448a0b0ece17b18506c127d0d74))
+* **copy:** the Calculators words live in @flump/copy ([16ac309](https://github.com/mgallagher56/flump/commit/16ac3092126b18d7693c2d3702b81013e0df887e))
+* **copy:** the Self Assessment page's words live in @flump/copy for web and phone ([ec8f192](https://github.com/mgallagher56/flump/commit/ec8f192b510f13973d41e267456233b134eae78d))
+
+
+### Tests 🧪
+
+* **budget:** the child costs story waits for its panel to fade in ([a66e2a5](https://github.com/mgallagher56/flump/commit/a66e2a598061ab9cb7adca524551e4d97e2aa715))
+* **mobile:** cover the tab bar's limits and a phone set under 100% text ([9179a97](https://github.com/mgallagher56/flump/commit/9179a97be405d2d8c4071194da34773f1ce2dfb3))
+* **savings:** find the scenario footer by its zone's own id ([1738843](https://github.com/mgallagher56/flump/commit/1738843b78f9e4d03b6efd532ab3ab654e3eb09a))
+* **split-costs:** cover the new pages in the repo's own checks ([fcf72b5](https://github.com/mgallagher56/flump/commit/fcf72b5adb38788c70fb9e25e1d894610624f8d0))
+* story pages use their second connection when the first drops ([7443d6e](https://github.com/mgallagher56/flump/commit/7443d6e1bf5f84bd11d79c82996785f6d8b0789d))
+* **visual:** baselines for the new colours, add button and account lists ([f4139aa](https://github.com/mgallagher56/flump/commit/f4139aa54ba91b5031c75c8fee8a475b45e1df86))
+* **visual:** pictures for the receipt reading notice and the Connect AI line ([e8f733a](https://github.com/mgallagher56/flump/commit/e8f733a74ceae6a5611a872da9d6048487602bda))
+* **visual:** update IntroTour story baselines for the centred ticks ([4e335c0](https://github.com/mgallagher56/flump/commit/4e335c01ef645cdf8cf39ce45bdf548e75dbf5df))
+* **web:** allow Google's Drive token in the Drive picker module ([2eda72e](https://github.com/mgallagher56/flump/commit/2eda72e9e52d10c131bc91b9a3e8ba0942024c9d))
+* **web:** compare every month's budget rows by id and amount ([d9c4a2e](https://github.com/mgallagher56/flump/commit/d9c4a2e827cd37e29364d20a19f650f4ca5c2401))
+* **web:** wait for the Ask section to be counted before reading the count ([4d60cf2](https://github.com/mgallagher56/flump/commit/4d60cf24437c7b829b2485abf4307c14f62423e1))
+* **web:** wait for the receipt dialogs to show before the Drive story checks ([0757573](https://github.com/mgallagher56/flump/commit/075757320bdeeda8eb4b4f8b9185cf26b18ffba8))
+
+
+### Miscellaneous 🙃
+
+* **web:** fit the Drive Picker CSP sources beside the Umami origin after rebase ([7e3e729](https://github.com/mgallagher56/flump/commit/7e3e729cd571cdd98fe42d0b677dfa5eba10117d))
+
 ## [1.72.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.71.0...flump/web-v1.72.0) (2026-12-22)
 
 
