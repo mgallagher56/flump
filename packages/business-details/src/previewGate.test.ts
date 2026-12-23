@@ -18,6 +18,7 @@ describe("previewGate", () => {
     expect(res?.status).toBe(401);
     expect(res?.headers["WWW-Authenticate"]).toBe('Basic realm="Flump preview", charset="UTF-8"');
     expect(res?.headers["Cache-Control"]).toBe("no-store");
+    expect(res?.headers["Content-Type"]).toBe("text/plain; charset=utf-8");
   });
 
   it("accepts any user name with the right password when SITE_PREVIEW_USER is unset", () => {
@@ -34,6 +35,34 @@ describe("previewGate", () => {
     expect(previewGate(ON, "/", basic("flump", PASS.slice(0, -1)))?.status).toBe(401);
     expect(previewGate(ON, "/", "Bearer abc")?.status).toBe(401);
     expect(previewGate(ON, "/", `Basic ${btoa("no-colon")}`)?.status).toBe(401);
+  });
+
+  it("refuses a wrong password of the right length, however much of it matches", () => {
+    // PASS is "sample pass": each guess is also 11 characters long.
+    const lastWrong = `${PASS.slice(0, -1)}x`;
+    const firstWrong = `x${PASS.slice(1)}`;
+    const allWrong = "x".repeat(PASS.length);
+    for (const guess of [lastWrong, firstWrong, allWrong]) {
+      expect(guess).toHaveLength(PASS.length);
+      expect(previewGate(ON, "/", basic("flump", guess))?.status, guess).toBe(401);
+    }
+  });
+
+  it("refuses the right password followed by null characters, which the padding would hide", () => {
+    expect(previewGate(ON, "/", basic("flump", `${PASS}\0`))?.status).toBe(401);
+  });
+
+  it("refuses the password sent with no colon before it", () => {
+    const bare = `Basic ${Buffer.from(PASS, "utf8").toString("base64")}`;
+    expect(previewGate(ON, "/", bare)?.status).toBe(401);
+  });
+
+  it("reads the header whatever its case and spacing, and refuses anything around it", () => {
+    const encoded = basic("flump", PASS).slice("Basic ".length);
+    expect(previewGate(ON, "/", `basic   ${encoded}  `)).toBeNull();
+    expect(previewGate(ON, "/", `x Basic ${encoded}`)?.status).toBe(401);
+    expect(previewGate(ON, "/", `Basic ${encoded} x`)?.status).toBe(401);
+    expect(previewGate(ON, "/", `Basic ${encoded}!`)?.status).toBe(401);
   });
 
   it("uses SITE_PREVIEW_USER when set", () => {

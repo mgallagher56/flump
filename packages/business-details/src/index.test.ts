@@ -157,19 +157,36 @@ describe("shortCompanyLine", () => {
 });
 
 describe("legal pages", () => {
-  it("lists the four pages once each, with a path on the marketing site", () => {
-    expect(LEGAL_PAGES.map((page) => [page.key, page.path])).toEqual([
-      ["privacy", "/privacy"],
-      ["terms", "/terms"],
-      ["cookies", "/cookies"],
-      ["accessibility", "/accessibility"],
-    ]);
+  it("lists the four pages once each, with the path, link text and heading people see", () => {
+    expect(LEGAL_PAGES.map(({ key, path, label, title }) => ({ key, path, label, title }))).toEqual(
+      [
+        { key: "privacy", path: "/privacy", label: "Privacy", title: "Privacy notice" },
+        { key: "terms", path: "/terms", label: "Terms", title: "Terms of use" },
+        {
+          key: "cookies",
+          path: "/cookies",
+          label: "Cookies and storage",
+          title: "Cookies and browser storage",
+        },
+        {
+          key: "accessibility",
+          path: "/accessibility",
+          label: "Accessibility",
+          title: "Accessibility statement",
+        },
+      ],
+    );
   });
 
-  it("gives every page a version and a full en-GB date", () => {
+  it("gives every version of every page a number and a full en-GB date, never after it applies", () => {
     for (const page of LEGAL_PAGES) {
-      expect(page.version, page.key).toMatch(/^\d+\.\d+$/);
-      expect(page.updated, page.key).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
+      for (const entry of page.history) {
+        const name = `${page.key} ${entry.version}`;
+        expect(entry.version, name).toMatch(/^\d+\.\d+$/);
+        expect(entry.updated, name).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
+        const written = Date.parse(`${entry.updated} UTC`);
+        expect(written, name).toBeLessThanOrEqual(Date.parse(entry.effectiveFrom));
+      }
     }
   });
 
@@ -192,6 +209,18 @@ describe("legal pages", () => {
     expect(legalPage("terms").title).toBe("Terms of use");
     // @ts-expect-error -- the key type lists only the real legal pages, and this test checks an unknown key is refused
     expect(() => legalPage("nope")).toThrow("Unknown legal page: nope");
+  });
+
+  it("refuses a page with no versions, by name", () => {
+    expect(() =>
+      legalPageFromHistory({
+        key: "terms",
+        path: "/terms",
+        label: "Terms",
+        title: "Terms of use",
+        history: [],
+      }),
+    ).toThrow("Legal page terms has no version");
   });
 
   it("links to the same pages, in the same order and with the same names, without their versions", () => {
@@ -473,6 +502,20 @@ describe("versions with a change coming (a test history, not LEGAL_PAGES)", () =
     expect(versionsAtLeastInEffect("terms", new Date("2026-12-09T12:00:00Z"), pages)).toEqual([
       "0.2",
     ]);
+  });
+
+  it("refuses a list that lacks the page asked for, by name", () => {
+    const termsOnly = pages.slice(0, 1);
+    expect(() => versionInEffect("privacy", new Date("2026-12-09T12:00:00Z"), termsOnly)).toThrow(
+      "Unknown legal page: privacy",
+    );
+  });
+
+  it("refuses to pick a version in effect from an empty history, and sees no change coming in it", () => {
+    const now = new Date("2026-12-09T12:00:00Z");
+    const empty = pages.map((page) => ({ ...page, history: [] }));
+    expect(() => versionInEffect("terms", now, empty)).toThrow("Legal page terms has no version");
+    expect(hasUpcomingAcceptanceChange(now, empty)).toBe(false);
   });
 
   it("says a change is coming only before its date", () => {
