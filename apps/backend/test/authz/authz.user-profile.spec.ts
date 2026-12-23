@@ -11,6 +11,7 @@ import { TermsAcceptance } from "../../src/entities/terms-acceptance.entity";
 import { UserProfile } from "../../src/entities/user-profile.entity";
 import { USER_IDENTITY_ADAPTER } from "../../src/identity/identity.adapter";
 import type { WorkOSIdentityAdapter } from "../../src/identity/identity.adapter";
+import { InMemoryMailer, MAILER } from "../../src/mail/mailer";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
 import { newestPair } from "../../src/modules/profile/terms-acceptance.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
@@ -67,6 +68,8 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   const emails: Record<string, string> = { [USER_A]: "a@example.test", [USER_B]: "b@example.test" };
   const lookedUp: Array<string> = [];
   const resetSentTo: Array<string> = [];
+  const mailer = new InMemoryMailer();
+  const emailChanges: Array<[userId: string, sent: string]> = [];
   const deletedLogins: Array<string> = [];
   const revokedSessions: Array<string> = [];
 
@@ -82,7 +85,9 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   };
 
   beforeAll(async () => {
-    h = await bootAuthzHarness();
+    h = await bootAuthzHarness({
+      overrides: (b) => b.overrideProvider(MAILER).useValue(mailer),
+    });
     const adapter = h.app.get<WorkOSIdentityAdapter>(USER_IDENTITY_ADAPTER);
     vi.spyOn(adapter, "getUserEmail").mockImplementation(async (userId) => {
       lookedUp.push(userId);
@@ -90,6 +95,14 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     });
     vi.spyOn(adapter, "sendPasswordReset").mockImplementation(async (email) => {
       resetSentTo.push(email);
+    });
+    vi.spyOn(adapter, "startEmailChange").mockImplementation(async (userId, newEmail) => {
+      emailChanges.push([userId, newEmail]);
+      return { expiresAt: null };
+    });
+    vi.spyOn(adapter, "confirmEmailChange").mockImplementation(async (userId, code) => {
+      emailChanges.push([userId, code]);
+      return "new@example.test";
     });
     vi.spyOn(adapter, "updateName").mockImplementation(async () => undefined);
     vi.spyOn(adapter, "deleteUser").mockImplementation(async (userId) => {
@@ -116,6 +129,8 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     await h.resetRateLimits();
     lookedUp.length = 0;
     resetSentTo.length = 0;
+    emailChanges.length = 0;
+    mailer.sent.length = 0;
     deletedLogins.length = 0;
     revokedSessions.length = 0;
     const patched = await h.call("patch", "/user-profile", h.tokens.a, {
@@ -187,6 +202,18 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
         key: "POST /user-profile/send-password-reset",
         method: "post",
         path: "/user-profile/send-password-reset",
+      },
+      {
+        key: "POST /user-profile/email-change",
+        method: "post",
+        path: "/user-profile/email-change",
+        body: { newEmail: "new@example.test" },
+      },
+      {
+        key: "POST /user-profile/email-change/confirm",
+        method: "post",
+        path: "/user-profile/email-change/confirm",
+        body: { code: "123456" },
       },
       { key: "POST /session/sign-out", method: "post", path: "/session/sign-out" },
       {
@@ -811,6 +838,49 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expect(resetSentTo).toEqual([emails[USER_B]]);
     expect(resetSentTo).not.toContain(emails[USER_A]);
     ran("POST /user-profile/send-password-reset");
+  });
+
+  it("POST /user-profile/email-change: only ever changes the caller's own address", async () => {
+    // Extra keys naming someone else are refused by the contract, not ignored.
+    const named = await h.call("post", "/user-profile/email-change", h.tokens.b, {
+      newEmail: "new@example.test",
+      userId: USER_A,
+    });
+    expect(named.status).toBe(400);
+    expect(emailChanges).toEqual([]);
+
+    const old = await h.call("post", "/user-profile/email-change", h.tokens.stale, {
+      newEmail: "new@example.test",
+    });
+    expect(old.status).toBe(403);
+    expect(old.body.code).toBe("recent_login_required");
+    expect(emailChanges).toEqual([]);
+
+    const started = await h.call(
+      "post",
+      `/user-profile/email-change?userId=${USER_A}`,
+      h.tokens.b,
+      { newEmail: " new@example.test " },
+    );
+    expect(started.status).toBe(200);
+    expect(emailChanges).toEqual([[USER_B, "new@example.test"]]);
+    ran("POST /user-profile/email-change");
+  });
+
+  it("POST /user-profile/email-change/confirm: the caller's own change, told to their old address", async () => {
+    const res = await h.call(
+      "post",
+      `/user-profile/email-change/confirm?userId=${USER_A}`,
+      h.tokens.b,
+      { code: "123456" },
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ email: "new@example.test" });
+    expect(emailChanges).toEqual([[USER_B, "123456"]]);
+    expect(mailer.sent.map((message) => message.to)).toEqual([emails[USER_B]]);
+    expect(await auditRowsFor(USER_B)).toBe(1);
+    expect(await auditRowsFor(USER_A)).toBe(0);
+    ran("POST /user-profile/email-change/confirm");
   });
 
   it("GET /user-profile/email: resolves only the caller's own address, query and path ids ignored", async () => {

@@ -30,9 +30,13 @@ import { at } from "../../testing/must";
 import { withProfileManager } from "../../testing/profile-manager";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { AccountExportService } from "../privacy/account-export.service";
+import { EmailChangeService } from "./email-change.service";
 import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
 import { UserProfileController } from "./user-profile.controller";
 import { UserProfileService } from "./user-profile.service";
+
+/** A dependency the test never reaches. */
+const unused = {} as never;
 
 /** A WorkOS auth_time from a moment ago: the recent-login check passes. */
 const freshAuthTime = () => Math.floor(Date.now() / 1000) - 30;
@@ -125,9 +129,10 @@ describe("UserProfileController", () => {
           { isErased: vi.fn().mockResolvedValue(false) },
         ] as unknown as ConstructorParameters<typeof UserProfileService>),
       ),
-      {} as never,
-      {} as never,
-      {} as never,
+      unused,
+      unused,
+      unused,
+      unused,
       { isEnabled },
     );
   });
@@ -192,17 +197,16 @@ describe("UserProfileController", () => {
   });
 
   describe("getUserEmail", () => {
-    it("returns the token claim email when present without asking the identity adapter", async () => {
-      const claimEmail = ["claim", "example.com"].join("@");
-      identityAdapter.emails.set("user-123", claimEmail);
-      const getUserEmail = vi.spyOn(identityAdapter, "getUserEmail");
-      await expect(
-        controller.getUserEmail({ user: { id: "user-123", email: claimEmail } }),
-      ).resolves.toEqual({ email: claimEmail });
-      expect(getUserEmail).not.toHaveBeenCalled();
+    it("answers the provider's address over the token's, which is the old one after a change", async () => {
+      const now = ["changed", "example.com"].join("@");
+      identityAdapter.emails.set("user-123", now);
+      const email = ["claim", "example.com"].join("@");
+      await expect(controller.getUserEmail({ user: { id: "user-123", email } })).resolves.toEqual({
+        email: now,
+      });
     });
 
-    it("falls back to the identity adapter when the token has no email claim", async () => {
+    it("asks the identity adapter when the token has no email claim", async () => {
       const storedEmail = ["person", "example.com"].join("@");
       const adapter = new InMemoryIdentityAdapter();
       adapter.emails.set("user-123", storedEmail);
@@ -219,9 +223,10 @@ describe("UserProfileController", () => {
             { isErased: vi.fn().mockResolvedValue(false) },
           ] as unknown as ConstructorParameters<typeof UserProfileService>),
         ),
-        {} as never,
-        {} as never,
-        {} as never,
+        unused,
+        unused,
+        unused,
+        unused,
         { isEnabled },
       );
 
@@ -519,7 +524,7 @@ const fakeRes = () => {
 };
 
 const make = (deletion?: object, exporter?: object) =>
-  new UserProfileController({} as never, deletion as never, exporter as never, {} as never, {
+  new UserProfileController(unused, deletion as never, exporter as never, unused, unused, {
     isEnabled,
   });
 
@@ -655,7 +660,9 @@ describe("UserProfileController terms acceptance", () => {
   // privacy notice 0.8. Which pairs are allowed is the service's decision (its spec covers it).
   const pair = { termsVersion: "0.1", privacyNoticeVersion: "0.8" };
   const make = (terms: { accept?: unknown; status?: unknown } = {}) =>
-    new UserProfileController({} as never, {} as never, {} as never, terms as never, { isEnabled });
+    new UserProfileController(unused, unused, unused, terms as never, unused, {
+      isEnabled,
+    });
 
   it("records the pair through the service and answers what it recorded", async () => {
     const accept = vi.fn().mockResolvedValue({ ...pair, recorded: true });
@@ -756,6 +763,7 @@ describe("GET /user-profile/email rate limiting (HTTP, SecurityModule)", () => {
         { provide: AccountDeletionService, useValue: {} },
         { provide: AccountExportService, useValue: {} },
         { provide: TermsAcceptanceService, useValue: {} },
+        { provide: EmailChangeService, useValue: {} },
         { provide: FeatureStatesService, useValue: { isEnabled: vi.fn() } },
       ],
     })

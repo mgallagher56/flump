@@ -82,8 +82,9 @@ describe("PrivacyPage", () => {
     // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
     // Stripe plans and one for phone purchases) with the emails about changes; AI answers in 0.10
     // (one sentence naming consent, contract and legitimate interest); counting visits in 0.11;
-    // news and offers by email, and receipt reading, in 0.13; Group expenses, and receipts as images only, in 0.14; Flump Plus for two in 0.15.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(18);
+    // news and offers by email, and receipt reading, in 0.13; Group expenses, and receipts as images only, in 0.14; Flump Plus for two in 0.15;
+    // a second sentence in "Your sign-in", for changing the sign-in email, in 0.16.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(19);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -282,13 +283,16 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.15 and 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
-    const [newest15, newest14, newest13, newest12, newest11, newest, previous, older] =
+    const [newest16, newest15, newest14, newest13, newest12, newest11, newest, previous, older] =
       within(changes).getAllByRole("listitem");
+    expect(newest16?.textContent).toBe(
+      "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do.",
+    );
     expect(newest15?.textContent).toBe(
       "Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",
     );
@@ -314,7 +318,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 7)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 8)).toEqual([
+      { version: "0.16", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.15", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.14", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.13", updated: "22 December 2026", effectiveFrom: "2027-01-05" },
@@ -323,7 +328,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.15, 23 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.16, 23 December 2026");
   });
 
   it("says what each person on a plan for two can see, and how long the link between them is kept", () => {

@@ -20,6 +20,10 @@ const classOf = (proto: object, method: string) =>
 describe("rate limit classes on real controllers", () => {
   it("marks credential, destructive, token mint and bank routes", () => {
     expect(classOf(UserProfileController.prototype, "sendPasswordReset")).toBe("credential");
+    expect(classOf(UserProfileController.prototype, "startEmailChange")).toBe("emailChangeStart");
+    expect(classOf(UserProfileController.prototype, "confirmEmailChange")).toBe(
+      "emailChangeConfirm",
+    );
     expect(classOf(UserProfileController.prototype, "resetFinancialData")).toBe("destructive");
     expect(classOf(UserProfileController.prototype, "deleteUser")).toBe("destructive");
     expect(classOf(UserProfileController.prototype, "exportData")).toBe("dataExport");

@@ -1,15 +1,26 @@
 import { ConfigService } from "@nestjs/config";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { InMemoryIdentityAdapter, WorkOSIdentityAdapter } from "./identity.adapter";
+import {
+  EmailChangeRefusedError,
+  InMemoryIdentityAdapter,
+  WorkOSIdentityAdapter,
+} from "./identity.adapter";
 
 // A placeholder key shape, built at runtime; the client is never contacted (calls are stubbed).
 const placeholderKey = ["sk", "test", "placeholder"].join("_");
 const sampleSession = ["session", "sample", "1"].join("_");
 
+/** The adapter's private WorkOS client, so a test can stand in for the calls it makes. */
+const clientOf = (adapter: WorkOSIdentityAdapter) =>
+  (
+    adapter as unknown as {
+      client: { post: unknown; userManagement: { getUser: unknown; revokeSession: unknown } };
+    }
+  ).client;
+
 const withClient = () => {
   const adapter = new WorkOSIdentityAdapter(new ConfigService({ WORKOS_API_KEY: placeholderKey }));
-  const client = (adapter as unknown as { client: { userManagement: { revokeSession: unknown } } })
-    .client;
+  const client = clientOf(adapter);
   const revoke = vi.fn<(payload: { sessionId: string }) => Promise<void>>();
   client.userManagement.revokeSession = revoke;
   return { adapter, revoke };
@@ -67,8 +78,7 @@ describe("InMemoryIdentityAdapter.revokeSession", () => {
 
 const withGetUser = () => {
   const adapter = new WorkOSIdentityAdapter(new ConfigService({ WORKOS_API_KEY: placeholderKey }));
-  const client = (adapter as unknown as { client: { userManagement: { getUser: unknown } } })
-    .client;
+  const client = clientOf(adapter);
   const getUser =
     vi.fn<(userId: string) => Promise<{ email?: string | null; emailVerified?: boolean } | null>>();
   client.userManagement.getUser = getUser;
@@ -126,8 +136,7 @@ describe("WorkOSIdentityAdapter.getUserContact", () => {
     const adapter = new WorkOSIdentityAdapter(
       new ConfigService({ WORKOS_API_KEY: placeholderKey }),
     );
-    const client = (adapter as unknown as { client: { userManagement: { getUser: unknown } } })
-      .client;
+    const client = clientOf(adapter);
     const getUser = vi.fn<(userId: string) => Promise<Person | null>>();
     client.userManagement.getUser = getUser;
     return { adapter, getUser };
@@ -196,5 +205,72 @@ describe("getVerifiedEmail", () => {
     await expect(adapter.getVerifiedEmail("user_1")).rejects.toThrow("Bad Gateway");
     getUser.mockRejectedValueOnce(Object.assign(new Error("Not Found"), { status: 404 }));
     await expect(adapter.getVerifiedEmail("user_gone")).resolves.toBeNull();
+  });
+});
+
+const withPost = () => {
+  const adapter = new WorkOSIdentityAdapter(new ConfigService({ WORKOS_API_KEY: placeholderKey }));
+  const post =
+    vi.fn<(path: string, body: unknown, options: unknown) => Promise<{ data: unknown }>>();
+  clientOf(adapter).post = post;
+  return { adapter, post };
+};
+
+describe("WorkOSIdentityAdapter email change", () => {
+  it("asks WorkOS to send the code, once, and answers when it expires", async () => {
+    const { adapter, post } = withPost();
+    post.mockResolvedValue({
+      data: { object: "email_change", expires_at: "2026-12-23T14:00:00.000Z" },
+    });
+    await expect(adapter.startEmailChange("user_1", "new@example.test")).resolves.toEqual({
+      expiresAt: "2026-12-23T14:00:00.000Z",
+    });
+    expect(post.mock.calls).toEqual([
+      [
+        "/user_management/users/user_1/email_change/send",
+        { new_email: "new@example.test" },
+        { maxRetries: 0 },
+      ],
+    ]);
+  });
+
+  it("confirms with the code and answers the address WorkOS now holds", async () => {
+    const { adapter, post } = withPost();
+    post.mockResolvedValue({ data: { user: { id: "user_1", email: "new@example.test" } } });
+    await expect(adapter.confirmEmailChange("user_1", "123456")).resolves.toBe("new@example.test");
+    expect(post.mock.calls).toEqual([
+      ["/user_management/users/user_1/email_change/confirm", { code: "123456" }, { maxRetries: 0 }],
+    ]);
+  });
+
+  it.each([400, 404, 409, 422])("reads a %i as a refusal", async (status) => {
+    const { adapter, post } = withPost();
+    post.mockRejectedValue(Object.assign(new Error("no"), { status }));
+    await expect(adapter.startEmailChange("user_1", "a@example.test")).rejects.toThrow(
+      EmailChangeRefusedError,
+    );
+    await expect(adapter.confirmEmailChange("user_1", "1")).rejects.toThrow(
+      EmailChangeRefusedError,
+    );
+  });
+
+  it.each([401, 403, 429, 500])(
+    "rethrows a %i, which says nothing about the person",
+    async (status) => {
+      const { adapter, post } = withPost();
+      const failure = Object.assign(new Error("down"), { status });
+      post.mockRejectedValue(failure);
+      await expect(adapter.startEmailChange("user_1", "a@example.test")).rejects.toBe(failure);
+    },
+  );
+
+  it("throws on a confirmation it cannot read, and with no client", async () => {
+    const { adapter, post } = withPost();
+    post.mockResolvedValue({ data: {} });
+    await expect(adapter.confirmEmailChange("user_1", "1")).rejects.toThrow();
+    const off = new WorkOSIdentityAdapter(new ConfigService({}));
+    await expect(off.confirmEmailChange("user_1", "1")).rejects.toThrow(
+      "WorkOS client not configured",
+    );
   });
 });

@@ -12,6 +12,7 @@ import type { SessionState } from "../auth/sessionMachine";
 import { SessionProvider } from "../auth/SessionProvider";
 import type { AppSession } from "../auth/SessionProvider";
 import type { DeleteOutcome } from "../data/deleteAccount";
+import type { ConfirmEmailChangeOutcome, StartEmailChangeOutcome } from "../data/emailChange";
 import type { ExportOutcome } from "../data/exportData";
 import type { OfflineCache } from "../data/offlineCache";
 import type { ResetFinancialDataOutcome } from "../data/resetFinancialData";
@@ -66,6 +67,11 @@ function fakeAccountData() {
     resetFinancialData: jest.fn(async (): Promise<ResetFinancialDataOutcome> => ({
       status: "reset",
       profile: { onboardingCompleted: false },
+    })),
+    startEmailChange: jest.fn(async (): Promise<StartEmailChangeOutcome> => ({ ok: true })),
+    confirmEmailChange: jest.fn(async (): Promise<ConfirmEmailChangeOutcome> => ({
+      ok: true,
+      email: "new@example.com",
     })),
   };
 }

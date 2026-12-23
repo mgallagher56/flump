@@ -1,4 +1,4 @@
-import type { EntityManager } from "typeorm";
+import type { Repository } from "typeorm";
 import { AUDIT_ACTIONS, AuditEvent } from "../entities/audit-event.entity";
 import type { AuditAction, AuditActorType } from "../entities/audit-event.entity";
 import { currentRequestId, isSafeRequestId } from "../observability/request-context";
@@ -81,6 +81,11 @@ export function sanitiseAuditMetadata(
   return out;
 }
 
+/** The transaction manager a row is written through: the audit row's insert. */
+export interface AuditEventManager {
+  getRepository(entity: typeof AuditEvent): Pick<Repository<AuditEvent>, "insert">;
+}
+
 /**
  * Writes one `audit_events` row (BE-06, H12) with the given manager, so a caller inside a
  * transaction records the action atomically with it: if the action rolls back, so does its record,
@@ -88,7 +93,7 @@ export function sanitiseAuditMetadata(
  * context (BE-07) when there is one.
  */
 export async function recordAuditEvent(
-  manager: EntityManager,
+  manager: AuditEventManager,
   input: AuditEventInput,
 ): Promise<void> {
   if (!(AUDIT_ACTIONS as ReadonlyArray<string>).includes(input.action)) {

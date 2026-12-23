@@ -619,6 +619,32 @@ export const UserEmailResponse = z.strictObject({
 });
 export type UserEmailResponse = z.infer<typeof UserEmailResponse>;
 
+/** The longest address a mailbox can have (RFC 5321). */
+const EMAIL_MAX_LENGTH = 254;
+
+/**
+ * POST /user-profile/email-change: the address to change to. The sign-in provider emails it a code;
+ * nothing changes until `POST /user-profile/email-change/confirm`.
+ */
+export const StartEmailChangeRequest = z.strictObject({
+  newEmail: z.string().trim().max(EMAIL_MAX_LENGTH).pipe(z.email()),
+});
+export type StartEmailChangeRequest = z.infer<typeof StartEmailChangeRequest>;
+
+/** POST /user-profile/email-change: when the code stops working, or null when it is not known. */
+export const StartEmailChangeResponse = z.strictObject({ expiresAt: z.string().nullable() });
+export type StartEmailChangeResponse = z.infer<typeof StartEmailChangeResponse>;
+
+/** POST /user-profile/email-change/confirm: the code sent to the new address. */
+export const ConfirmEmailChangeRequest = z.strictObject({
+  code: z.string().trim().min(1).max(64),
+});
+export type ConfirmEmailChangeRequest = z.infer<typeof ConfirmEmailChangeRequest>;
+
+/** POST /user-profile/email-change/confirm: the address the person signs in with now. */
+export const ConfirmEmailChangeResponse = z.strictObject({ email: z.string() });
+export type ConfirmEmailChangeResponse = z.infer<typeof ConfirmEmailChangeResponse>;
+
 /** PATCH /user-profile */
 export const UpdateProfileResponse = UserProfileDto;
 export type UpdateProfileResponse = z.infer<typeof UpdateProfileResponse>;

@@ -19,6 +19,8 @@ export interface TextFieldProps {
   onBlur?: () => void;
   onSubmitEditing?: () => void;
   autoComplete?: TextInputProps["autoComplete"];
+  /** Defaults to the phone's own: the first letter of a sentence. "none" for an email address. */
+  autoCapitalize?: TextInputProps["autoCapitalize"];
   keyboardType?: TextInputProps["keyboardType"];
   inputMode?: TextInputProps["inputMode"];
   /** Defaults to true. */
@@ -45,6 +47,7 @@ export function TextField({
   onBlur,
   onSubmitEditing,
   autoComplete,
+  autoCapitalize,
   keyboardType,
   inputMode,
   editable = true,
@@ -89,6 +92,7 @@ export function TextField({
           onBlur?.();
         }}
         autoComplete={autoComplete}
+        autoCapitalize={autoCapitalize}
         inputMode={inputMode}
         {...numericKeyboardProps(keyboardType, onSubmitEditing)}
         autoCorrect={false}

@@ -1,4 +1,5 @@
 import { usesUkRules } from "@flump/api-contract";
+import { EMAIL_CHANGE } from "@flump/copy/emailChange";
 import { TAX_REGION_OPTIONS } from "@flump/copy/pay";
 import { PROFILE, PROFILE_BASICS, SECURITY, SETTINGS } from "@flump/copy/settings";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -49,6 +50,8 @@ export interface SettingsProfileProps {
   website: WebLink;
   /** Opens Pay's Edit pay details sheet for salary and tax region. */
   onEditPayDetails: () => void;
+  /** Opens the page that changes the sign-in email. */
+  onChangeEmail: () => void;
   /** Opens the Settings list. Left out in Settings' own detail pane, beside the list. */
   onOpenSettings?: () => void;
 }
@@ -65,6 +68,7 @@ export function SettingsProfile({
   marketingOrigin,
   website,
   onEditPayDetails,
+  onChangeEmail,
   onOpenSettings,
 }: SettingsProfileProps) {
   const profile = useProfile({ enabled: !offline });
@@ -122,6 +126,7 @@ export function SettingsProfile({
       website={website}
       offline={offline}
       onEditPayDetails={onEditPayDetails}
+      onChangeEmail={onChangeEmail}
       onOpenSettings={onOpenSettings}
     />
   );
@@ -132,6 +137,7 @@ function ProfileForm({
   website,
   offline,
   onEditPayDetails,
+  onChangeEmail,
   onOpenSettings,
 }: {
   profile: AppProfile;
@@ -139,6 +145,7 @@ function ProfileForm({
   /** The connection dropped while the page was open: nothing is sent, typed names stay. */
   offline: boolean;
   onEditPayDetails: () => void;
+  onChangeEmail: () => void;
   onOpenSettings?: () => void;
 }) {
   // Offline on a phone that keeps changes, a save is kept here and sent on reconnect.
@@ -173,7 +180,7 @@ function ProfileForm({
           testID="settings-profile-offline"
         />
       ) : null}
-      <Details profile={profile} saves={saves} offline={offline} />
+      <Details profile={profile} saves={saves} offline={offline} onChangeEmail={onChangeEmail} />
       <MoneyBasics
         profile={profile}
         offline={offline && !savesLater}
@@ -295,10 +302,12 @@ function Details({
   profile,
   saves,
   offline,
+  onChangeEmail,
 }: {
   profile: AppProfile;
   saves: ProfileSaves;
   offline: boolean;
+  onChangeEmail: () => void;
 }) {
   const { email, loading } = useAccountEmail({ enabled: !offline });
   return (
@@ -325,6 +334,16 @@ function Details({
           {loading ? SECURITY.emailLoading : email || SECURITY.emailNotSet}
         </Text>
       </View>
+      {offline ? null : (
+        <Button
+          label={EMAIL_CHANGE.open}
+          accessibilityRole="link"
+          variant="secondary"
+          size="sm"
+          testID="settings-profile-change-email"
+          onPress={onChangeEmail}
+        />
+      )}
     </Group>
   );
 }

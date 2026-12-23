@@ -36,11 +36,15 @@ export const ACCOUNT_DELETION_PENDING_PATH = ACCOUNT_ERASED_PATH;
  */
 export const TERMS_ACCEPTANCE_PATH = "/terms-acceptance";
 
+/** Profile, where "Sign in again" from changing the sign-in email comes back to. */
+export const PROFILE_PATH = "/app/profile";
+
 /** The only return paths `/logout` and `/login` accept, so neither is an open redirect. */
 const ALLOWED_RETURN_PATHS = [
   REAUTH_RETURN_PATH,
   ACCOUNT_DELETION_PENDING_PATH,
   TERMS_ACCEPTANCE_PATH,
+  PROFILE_PATH,
 ] as const;
 export type AllowedReturnPath = (typeof ALLOWED_RETURN_PATHS)[number];
 

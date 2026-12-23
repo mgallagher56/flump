@@ -1,6 +1,6 @@
 # Email runbook
 
-Flump's own email goes through [Resend](https://resend.com), over its HTTPS API (approved by the owner on 20 December 2026). It sends two kinds of message: the legal change notice, which the terms promise for any change that is more than a wording fix, and the monthly check-in reminder, which is off until the owner turns it on (section 3). WorkOS still sends the sign-in mail and Stripe still sends receipts and renewal reminders.
+Flump's own email goes through [Resend](https://resend.com), over its HTTPS API (approved by the owner on 20 December 2026). It sends the legal change notice, which the terms promise for any change that is more than a wording fix; the monthly check-in reminder, which is off until the owner turns it on (section 3); and a notice to the old address when someone changes the email they sign in with (`email-changed-email.ts`). WorkOS sends the code that change needs, to the new address. WorkOS still sends the sign-in mail and Stripe still sends receipts and renewal reminders.
 
 Every email has the one layout in `apps/backend/src/mail/email-layout.ts`, with the company details the law asks for in its footer. `serviceEmail` is for mail that is part of the service (no unsubscribe link, never any promotion). `optionalEmail` is for mail a person chose to get, and cannot be built without a way to stop it. To see every email in a browser without sending one, run `bun run build --filter=@flump/tokens --filter=@flump/business-details`, then `bun run email:previews`. The logo is `apps/marketing/public/email/logo.png`: while the marketing site asks for a sign-in (the preview gate), mail apps cannot load it and show only the name beside it. A welcome email is written (`welcome-email.ts`) and nothing sends it: the privacy notice needs a line for it first.
 
@@ -83,3 +83,17 @@ Send one:
 Never add or import contacts by hand in Resend: Flump has no record that they agreed. If the backend logs "contacts at Resend have no record in Flump", find out how they got there and remove them. It also logs an error from 800 contacts: the free plan ends at 1,000, and nothing upgrades by itself.
 
 A link in the confirm email stops working if `MCP_AUDIT_HMAC_KEY` changes, and so does matching a website sign-up to an account made later. Those people can still leave by the link in each email.
+
+## 6. A reply that says "I did not change my email"
+
+The notice to the old address asks people to forward it to support. A reply alone must not move an account: whoever reads an old mailbox (a former employer, say) gets the same notice.
+
+1. Find the `user.email_changed` row in `audit_events` at the date and time in the notice.
+2. In Resend's log, check that the notice at that time went to the address the person writes from.
+3. Only then act on the account in WorkOS.
+
+The notice can be missed, and so can the audit row, so a missing row does not prove that nothing changed. If step 1 finds none, look at the person in WorkOS.
+
+- **Mail trouble:** Flump tries the notice three times over about 17 seconds (once if the address is refused), then logs `Email change notice not sent`. The audit row is there.
+- **WorkOS trouble:** when WorkOS does not say whether the change was made, Flump looks again for about three minutes. If it still cannot tell, it logs `Email change with a lost answer: the address could not be checked`, with no notice and no row.
+- **A restart** during either loses the notice, since the old address is held only in memory.

@@ -3,7 +3,7 @@
 import type { LoaderFunctionArgs, RouterContextProvider as RouterContext } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { applyRefreshedCookies } from "~/security/session-cookies.server";
-import { getAuthSession, requireAccessToken } from "./auth.server";
+import { getAuthSession, refreshAuthSession, requireAccessToken } from "./auth.server";
 
 type AuthCallback = (auth: {
   getAccessToken: () => string;
@@ -22,7 +22,10 @@ const mockAuthkitLoader =
     ) => Promise<AuthkitResult>
   >();
 
+const mockRefreshSession = vi.fn<(request: Request) => Promise<{ headers: HeadersInit }>>();
+
 vi.mock("@workos-inc/authkit-react-router", () => ({
+  refreshSession: (request: Request) => mockRefreshSession(request),
   authkitLoader: (...args: Parameters<typeof mockAuthkitLoader>) => mockAuthkitLoader(...args),
 }));
 // The global test setup stubs react-router; this file needs the real RouterContextProvider.
@@ -162,5 +165,56 @@ describe("single-flight refresh per request", () => {
     mockAuthkitLoader.mockRejectedValueOnce(redirect);
     await expect(getAuthSession(argsWith(context))).rejects.toBe(redirect);
     expect(mockAuthkitLoader.mock.calls[1][2]).toEqual({ ensureSignedIn: true });
+  });
+});
+
+const argsWithCookie = () => {
+  const args = argsWith(new RouterContextProvider());
+  return {
+    ...args,
+    request: new Request("http://localhost/app/profile", {
+      method: "POST",
+      headers: { cookie: "theme=dark; wos-session=old" },
+      body: "code=1",
+    }),
+  };
+};
+
+describe("refreshAuthSession (after a change of sign-in email)", () => {
+  const NEW_COOKIE = "wos-session=newest; Path=/; HttpOnly";
+
+  beforeEach(() => {
+    mockRefreshSession.mockReset().mockResolvedValue({ headers: { "Set-Cookie": NEW_COOKIE } });
+  });
+
+  test("hands the renewed session to the browser", async () => {
+    const args = argsWithCookie();
+    await refreshAuthSession(args, { headers: undefined });
+    expect(mockRefreshSession.mock.calls[0]?.[0].headers.get("cookie")).toBe(
+      "theme=dark; wos-session=old",
+    );
+    const res = applyRefreshedCookies(args.context, new Response("ok"));
+    expect(res.headers.getSetCookie()).toEqual([NEW_COOKIE]);
+  });
+
+  test("never spends a refresh token this request has already used", async () => {
+    await refreshAuthSession(argsWithCookie(), {
+      headers: new Headers({ "Set-Cookie": "wos-session=renewed; Path=/; HttpOnly" }),
+    });
+    expect(mockRefreshSession.mock.calls[0]?.[0].headers.get("cookie")).toBe(
+      "theme=dark; wos-session=renewed",
+    );
+  });
+
+  test("lets the change stand when the session cannot be renewed", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockRefreshSession.mockRejectedValue(new Error("down"));
+    const args = argsWithCookie();
+    await expect(refreshAuthSession(args, { headers: undefined })).resolves.toBeUndefined();
+    expect(applyRefreshedCookies(args.context, new Response("ok")).headers.getSetCookie()).toEqual(
+      [],
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

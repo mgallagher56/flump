@@ -49,6 +49,10 @@ export const ERROR_CODES = [
   "consent_outdated",
   "news_unavailable",
   "email_unverified",
+  "email_unchanged",
+  "email_change_refused",
+  "email_change_code_refused",
+  "email_change_needs_support",
   "link_invalid",
   "ai_data_access_required",
 ] as const;

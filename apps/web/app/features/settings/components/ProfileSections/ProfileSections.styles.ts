@@ -46,3 +46,6 @@ export const avatarActions = cva({
 export const linkRow = cva({
   base: { display: "flex", flexWrap: "wrap", gap: "3" },
 });
+
+/** Under the sign-in email. */
+export const changeEmail = cva({ base: { marginTop: "2" } });

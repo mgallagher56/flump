@@ -1,0 +1,14 @@
+id: mobile-settings-change-email
+app: mobile
+route: /settings/change-email
+title: Change your email
+auth: required
+purpose: |-
+  Web's "Change your email" dialog as a page, reached from Change email in Profile.
+  Takes the new address, sends a code to it, and changes the sign-in email only when that code is typed in; the old address is told.
+  A sign-in older than 15 minutes offers Sign in again and sends nothing. Offline it says why nothing can be sent.
+route_file: apps/mobile/app/(app)/settings/change-email.tsx
+
+sections:
+  - id: change-email
+    component: apps/mobile/src/screens/ChangeEmail/ChangeEmail.tsx

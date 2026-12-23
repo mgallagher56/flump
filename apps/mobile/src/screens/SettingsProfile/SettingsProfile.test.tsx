@@ -25,6 +25,7 @@ const props = (over: Partial<SettingsProfileProps> = {}): SettingsProfileProps =
   marketingOrigin: "https://m.test.invalid",
   website: WEBSITE,
   onEditPayDetails: jest.fn(),
+  onChangeEmail: jest.fn(),
   onOpenSettings: jest.fn(),
   ...over,
 });
@@ -111,12 +112,15 @@ describe("SettingsProfile", () => {
         "GET /user-profile/email": () => ({ email }),
       }),
     );
-    await profilePage(api);
+    const { onChangeEmail } = await profilePage(api);
     await settle();
     // The email is read once the profile has answered.
     await settle();
     expect(screen.getByText("Account email")).toBeOnTheScreen();
     expect(screen.getByTestId("settings-profile-email")).toHaveTextContent(email);
+
+    await fireEvent.press(screen.getByRole("link", { name: "Change email" }));
+    expect(onChangeEmail).toHaveBeenCalledTimes(1);
   });
 
   it("says the email cannot be shown when neither read has one", async () => {
@@ -268,6 +272,7 @@ describe("SettingsProfile", () => {
     await fireEvent.changeText(screen.getByTestId("settings-firstName"), "Robin");
     await act(async () => rerender(at(true)));
     expect(screen.getByTestId("settings-profile-offline")).toHaveTextContent(SAVE_NEEDS_CONNECTION);
+    expect(screen.queryByTestId("settings-profile-change-email")).toBeNull();
     expect(screen.queryByTestId("profile-edit-pay")).toBeNull();
     await fireEvent(screen.getByTestId("settings-firstName"), "blur");
     await settle();

@@ -81,18 +81,8 @@ describe("profile loader", () => {
   const sessionEmail = ["session", "example.com"].join("@");
   const providerEmail = ["person", "example.com"].join("@");
 
-  it("shows the session's own email without asking the backend for it", async () => {
-    getAuthSession.mockResolvedValueOnce({
-      user: { id: "u1", email: ` ${sessionEmail} ` },
-      accessToken: "token",
-    });
-    const result = await loader(argsFor("https://app.example/app/profile"));
-    expect(result.data.email).toBe(sessionEmail);
-    expect(backendFetch.mock.calls).toEqual([["/user-profile"]]);
-  });
-
-  it.each([undefined, "", "   ", 7])(
-    "asks the backend for the email when the session's is %j",
+  it.each([undefined, "   ", sessionEmail])(
+    "shows the provider's email, whatever the session's copy says (%j)",
     async (email) => {
       getAuthSession.mockResolvedValueOnce({ user: { id: "u1", email }, accessToken: "token" });
       backendFetch.mockImplementation(async (endpoint) =>
@@ -102,6 +92,18 @@ describe("profile loader", () => {
       expect(result.data.email).toBe(providerEmail);
     },
   );
+
+  it("falls back to the session's email when the provider's cannot be read", async () => {
+    getAuthSession.mockResolvedValueOnce({
+      user: { id: "u1", email: ` ${sessionEmail} ` },
+      accessToken: "token",
+    });
+    backendFetch.mockImplementation(async (endpoint) =>
+      endpoint === "/user-profile/email" ? { email: null } : { id: "u1" },
+    );
+    const result = await loader(argsFor("https://app.example/app/profile"));
+    expect(result.data.email).toBe(sessionEmail);
+  });
 
   it("still renders the profile, with no email, when the email cannot be read", async () => {
     backendFetch.mockImplementation(async (endpoint) => {

@@ -292,6 +292,10 @@ Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes t
 
 The owner asked on 23 December 2026 for the assessments (`dpia-*.md`) not to quote laws. The lawful basis stays, in plain words, and the exact references move to "The law behind the privacy assessments" in [`solicitor-questions.md`](./solicitor-questions.md). No risk rating, decision or sign-off changed. Signed by an independent Fable decider on 23 December 2026 with eight changes, all applied. It judged the law from its own knowledge and did not read the legislation again.
 
+### Round 32: changing the sign-in email (privacy notice 0.16)
+
+A person can change the email they sign in with (owner, 23 December 2026, `docs/audit/plans/decisions/2026-12-23-change-sign-in-email.md`). WorkOS sends the code and makes the change. Flump sends one notice to the old address through Resend, without the new address, and records `user.email_changed` with no address. Changed: a paragraph in "Your sign-in"; the example in "Security records"; "Emails we send you" in "How long we keep it"; the version line; `legalChangeSummaries.ts`. The decider first put these words in 0.15, and said they become 0.16, applying the same day, if 0.15 is released first; it is in the release of 23 December 2026. The feature does not wait for 5 January 2027: no new data, recipient or purpose. Fable decider sign-off: `fable-decider`, 23 December 2026, wording supplied by the decider. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

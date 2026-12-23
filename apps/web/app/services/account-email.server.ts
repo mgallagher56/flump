@@ -2,8 +2,7 @@ import { UserEmailResponse } from "@flump/api-contract";
 import { backendFetch } from "~/services/backend-client.server";
 
 /**
- * The email the person signs in with, read from the sign-in provider through the backend. Pages
- * call it only when the session carries no email. Any failure (a 404 from an older backend too)
+ * The email the person signs in with, read from the sign-in provider through the backend. Any failure (a 404 from an older backend too)
  * gives null, so the page still renders and says the email cannot be shown.
  */
 export const readAccountEmail = async (
