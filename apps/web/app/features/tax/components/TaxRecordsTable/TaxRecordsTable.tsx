@@ -2,6 +2,7 @@ import {
   noRecordsFor,
   PER,
   RECEIPT,
+  RECEIPT_FILTER,
   RECORD_FORM,
   RECORD_TYPE,
   RECORDS,
@@ -103,7 +104,9 @@ export interface TaxRecordsTableProps {
  * anywhere else on the row does the same with a mouse. The row's menu holds Edit, View receipt
  * and Delete. Under `md` the row is the name, its category, the amount and the menu; the date and
  * source columns join from `md`. The source column and filter show only when the list has more
- * than one source. The search and type filter are always shown, and every column sorts.
+ * than one source. The search and type filter are always shown, and every column sorts. A record with
+ * a receipt says so after its category, and with an expense in the list a filter leaves only the
+ * expenses that have none.
  */
 export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
   records,
@@ -127,11 +130,16 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
   );
   const sources = new Set(inYear.map((r) => r.source));
   const showSource = sources.size > 1;
+  const hasExpenses = inYear.some((r) => r.type === "expense");
 
   const { filteredRows, query, setQuery, filterValues, setFilter, isFiltered } = useTableFilter({
     rows: inYear,
     searchText: (r) => [r.name, categoryName(r.category, r.source)],
-    filters: { source: (r) => r.source, type: (r) => r.type },
+    filters: {
+      source: (r) => r.source,
+      type: (r) => r.type,
+      receipt: (r) => (r.type === "expense" && !r.hasReceipt ? "missing" : "other"),
+    },
   });
 
   const { sortedRows: filtered, getSortProps } = useTableSort({
@@ -162,7 +170,7 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
   const start = current * TAX_RECORDS_PAGE_SIZE;
   const rows = filtered.slice(start, start + TAX_RECORDS_PAGE_SIZE);
 
-  const onFilter = (name: "source" | "type") => (value: string) => {
+  const onFilter = (name: "source" | "type" | "receipt") => (value: string) => {
     setFilter(name, value);
     setPage(0);
   };
@@ -175,7 +183,7 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
         description={RECORDS.emptyDescription}
         action={
           <Button type="button" onClick={onAdd}>
-            {RECORD_FORM.add}
+            {RECORD_FORM.addType.income}
           </Button>
         }
       />
@@ -213,6 +221,15 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
           value={filterValues.type}
           onChange={onFilter("type")}
         />
+        {hasExpenses ? (
+          <TableFilterSelect
+            allLabel={RECEIPT_FILTER.all}
+            label={RECEIPT_FILTER.label}
+            options={[{ value: "missing", label: RECEIPT_FILTER.missing }]}
+            value={filterValues.receipt}
+            onChange={onFilter("receipt")}
+          />
+        ) : null}
       </TableToolbar>
 
       {isFiltered || pageCount > 1 ? (
@@ -312,6 +329,7 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
                               <span className={dateFigures()}>{shortDate(record.endDate)}</span>
                             </>
                           ) : null}
+                          {record.hasReceipt ? RECEIPT.attached : null}
                         </span>
                       </span>
                     </span>

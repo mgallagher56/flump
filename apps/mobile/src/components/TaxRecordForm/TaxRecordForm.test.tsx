@@ -73,7 +73,7 @@ describe("TaxRecordForm", () => {
     const onSave = jest.fn();
     await draw({ ...taxRecordFormStates.add, onSave });
     const user = userEvent.setup();
-    expect(screen.getByRole("header", { name: "Add a record" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: /^Add (income|expense)$/ })).toBeOnTheScreen();
     await user.type(screen.getByTestId("tax-record-form-name"), "Design work");
     await user.type(screen.getByTestId("tax-record-form-amount"), "2000");
     await user.press(screen.getByTestId("tax-record-form-save"));

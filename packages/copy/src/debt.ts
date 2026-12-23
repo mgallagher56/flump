@@ -47,7 +47,7 @@ export function overdrawnCurrentSentence(count: number, amount: number): string 
 
 /** The summary: the hero and the strip of two. */
 export const SUMMARY = {
-  total: "Total you owe",
+  total: "Cards and loans",
   debtFree: "Debt-free date",
   estimate: "Estimate",
   notPaidOff: "Not paid off",
@@ -86,17 +86,20 @@ export const PROMO_REVERT_ASSUMED_LINE = `After a 0% deal ends we assume ${new I
  */
 export const LIST = {
   title: "Your debts",
-  description: "Select a debt to see or change its rate and minimum payment.",
   empty: "No debts added",
   rateNotAdded: "Rate not added",
   showAll: "Show all debts",
   hideRest: "Hide the rest",
 } as const;
 
+/** Web. A row's link to the account page, where the month to have the debt paid off by is set. */
+export const SET_PAYOFF_MONTH = "Set a month to finish by";
+export const setPayoffMonthFor = (name: string) => `${SET_PAYOFF_MONTH} for ${name}`;
+
 /** Each debt type's name; any other type reads "Other". */
 const TYPE_LABELS: Partial<Record<DebtType, string>> = {
   credit_card: "Credit card",
-  loan: "Personal loan",
+  loan: "Loan",
   overdraft: "Overdraft",
   bnpl: "Buy now, pay later",
   car_finance: "Car finance or HP",
@@ -249,8 +252,8 @@ export const ORDERS = [
   },
 ] as const;
 
-/** "Use the £312 left over". */
-export const leftOverLabel = (amount: number) => `Use the ${pounds(amount)} left over`;
+/** "Try £312 a month": the button that sets the extra payment to what the budget leaves over. */
+export const leftOverLabel = (amount: number) => `Try ${pounds(amount)} a month`;
 
 /** The result's figure for the engine's outcome, with its lead-in. */
 type PayExtraFigure = { leadIn?: string; figure: string };
@@ -279,9 +282,7 @@ export const interestCompared = (less: number) =>
 export const payExtraSummary = (months: number, interest: number, orderLabel: string) =>
   `Illustration: paid off in ${formatPayoffDuration(months)}, ${pounds(interest)} interest, paying the ${orderLabel.toLowerCase()}.`;
 
-/** The two links under the what-if zone. */
+/** The link under the what-if zone. */
 export const DEBT_LINKS = {
-  /** The overpay or save calculator. */
-  compare: "Compare paying off early with saving",
   calculators: "UK debt calculators",
 } as const;

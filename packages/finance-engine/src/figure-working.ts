@@ -125,9 +125,12 @@ function roundDisplay(value: number, fractionDigits: 0 | 2): number {
   return value < 0 ? -rounded : rounded;
 }
 
+/** The figure names that are plural, so their button reads "How your savings are worked out". */
+const PLURAL_FIGURE_LABELS: ReadonlySet<string> = new Set(["your savings", "cards and loans"]);
+
 /** Accessible trigger name naming which figure is explained ("How net worth is worked out"). */
 export function figureWorkingButtonLabel(figureLabel: string): string {
-  const verb = figureLabel === "your savings" ? "are" : "is";
+  const verb = PLURAL_FIGURE_LABELS.has(figureLabel) ? "are" : "is";
   return `How ${figureLabel} ${verb} worked out`;
 }
 

@@ -322,7 +322,7 @@ function whatIf(household: Household, extra: number, snowball = false) {
     order: screen.getByRole("dialog").textContent,
     years: [...view.container.querySelectorAll("table tbody tr")].map((r) => r.textContent),
     leftOver:
-      screen.queryByRole("button", { name: /left over$/ })?.textContent ??
+      screen.queryByRole("button", { name: /^Try £[\d,]+ a month$/ })?.textContent ??
       (pageText().includes("Set up your budget to see what you have left over each month")
         ? "no budget"
         : null),
@@ -347,10 +347,10 @@ describe("the debt page's first view (characterisation)", () => {
     // Total 1,800 (the card; the 38,500 student loan is left out). Minimum 60.
     // 1,800 at 24.9% (about 37 a month interest) paying 60 clears in about 4 years: Dec 2030.
     expect(firstView(RENTER)).toEqual({
-      hero: "Total you owe£1,800Across 1 debt",
+      hero: "Cards and loans£1,800Across 1 debt",
       strip: ["Debt-free dateDecember 2030Estimate", "Paying each month£60Minimum payments"],
       prompt: null,
-      rows: ["Credit cardCredit cardSet a paid-off-by month£1,800"],
+      rows: ["Credit cardCredit cardSet a month to finish by£1,800"],
       assumedRate: false,
       zoneSummary: "Starting from your debts of £1,800 and minimum payments of £60 a month.",
       overdrawn: null,
@@ -361,12 +361,12 @@ describe("the debt page's first view (characterisation)", () => {
   it("homeowner: a car loan and a card; the mortgage is not a debt here", () => {
     // Total 8,400 + 1,200 = 9,600. Minimums 265 + 40 = 305.
     expect(firstView(HOMEOWNER)).toEqual({
-      hero: "Total you owe£9,600Across 2 debts",
+      hero: "Cards and loans£9,600Across 2 debts",
       strip: ["Debt-free dateJanuary 2030Estimate", "Paying each month£305Minimum payments"],
       prompt: null,
       rows: [
-        "Car loanPersonal loanSet a paid-off-by month£8,400",
-        "Credit cardCredit cardSet a paid-off-by month£1,200",
+        "Car loanLoanSet a month to finish by£8,400",
+        "Credit cardCredit cardSet a month to finish by£1,200",
       ],
       assumedRate: false,
       zoneSummary: "Starting from your debts of £9,600 and minimum payments of £305 a month.",
@@ -378,12 +378,12 @@ describe("the debt page's first view (characterisation)", () => {
   it("everything: a card and car finance; student loan and joint mortgage left out", () => {
     // Total 2,650 + 14,300 = 16,950. Minimums 400 + 395 = 795.
     expect(firstView(EVERYTHING)).toEqual({
-      hero: "Total you owe£16,950Across 2 debts",
+      hero: "Cards and loans£16,950Across 2 debts",
       strip: ["Debt-free dateDecember 2028Estimate", "Paying each month£795Minimum payments"],
       prompt: null,
       rows: [
-        "Rewards credit cardCredit cardSet a paid-off-by month£2,650",
-        "Car financePersonal loanSet a paid-off-by month£14,300",
+        "Rewards credit cardCredit cardSet a month to finish by£2,650",
+        "Car financeLoanSet a month to finish by£14,300",
       ],
       assumedRate: false,
       zoneSummary: "Starting from your debts of £16,950 and minimum payments of £795 a month.",
@@ -432,10 +432,10 @@ describe("the debt page's first view (characterisation)", () => {
 
   it("one debt with no rate: the one prompt replaces the strip, the row says so", () => {
     expect(firstView({ accounts: [card({ balance: -2000, monthlyContribution: 80 })] })).toEqual({
-      hero: "Total you owe£2,000Across 1 debt",
+      hero: "Cards and loans£2,000Across 1 debt",
       strip: [],
       prompt: "Add the rate for your debt to see your debt-free dateAdd a rate",
-      rows: ["CardCredit card · Rate not addedSet a paid-off-by month£2,000"],
+      rows: ["CardCredit card · Rate not addedSet a month to finish by£2,000"],
       assumedRate: false,
       zoneSummary: "Starting from your debts of £2,000 and minimum payments of £80 a month.",
       overdrawn: null,
@@ -458,7 +458,7 @@ describe("the debt page's first view (characterisation)", () => {
         }),
       ],
     });
-    expect(view.hero).toBe("Total you owe£5,500Across 3 debts");
+    expect(view.hero).toBe("Cards and loans£5,500Across 3 debts");
     expect(view.prompt).toBe("Add the rate for 2 debts to see your debt-free dateAdd a rate");
     expect(view.zoneSummary).toBe(
       "Starting from your debts of £5,500 and minimum payments of £230 a month.",
@@ -501,10 +501,10 @@ describe("the debt page's first view (characterisation)", () => {
         ],
       }),
     ).toEqual({
-      hero: "Total you owe£2,400Across 1 debt",
+      hero: "Cards and loans£2,400Across 1 debt",
       strip: ["Debt-free dateOctober 2035Estimate", "Paying each month£50Minimum payments"],
       prompt: null,
-      rows: ["CardCredit card · 0% until 30 Jun 2027Set a paid-off-by month£2,400"],
+      rows: ["CardCredit card · 0% until 30 Jun 2027Set a month to finish by£2,400"],
       assumedRate: true,
       zoneSummary: "Starting from your debts of £2,400 and minimum payments of £50 a month.",
       overdrawn: null,
@@ -554,7 +554,7 @@ describe("the pay-extra what-if (characterisation)", () => {
       order: "Payoff orderBoth orders give the same result for your debts.",
       years: ["Dec 2026£1,800", "Dec 2027£1,495", "Dec 2028£1,105", "Dec 2029£605", "Dec 2030£0"],
       // 2,085 in less 1,960 going out = 125 left over.
-      leftOver: "Use the £125 left over",
+      leftOver: "Try £125 a month",
     });
   });
 
@@ -573,7 +573,7 @@ describe("the pay-extra what-if (characterisation)", () => {
         "Dec 2029£0£605",
         "Dec 2030£0£0",
       ],
-      leftOver: "Use the £125 left over",
+      leftOver: "Try £125 a month",
     });
   });
 
@@ -591,7 +591,7 @@ describe("the pay-extra what-if (characterisation)", () => {
         "Jan 2030£0£0",
       ],
       // 3,450 in less 2,465 going out = 985 left over.
-      leftOver: "Use the £985 left over",
+      leftOver: "Try £985 a month",
     });
   });
 
@@ -611,7 +611,7 @@ describe("the pay-extra what-if (characterisation)", () => {
       order: "Payoff orderBoth orders give the same result for your debts.",
       years: ["Dec 2026£16,950£16,950", "Dec 2027£4,694£8,475", "Dec 2028£0£0"],
       // 5,410 in less 2,837 going out = 2,573 left over.
-      leftOver: "Use the £2,573 left over",
+      leftOver: "Try £2,573 a month",
     });
   });
 

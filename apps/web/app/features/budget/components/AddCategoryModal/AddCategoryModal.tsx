@@ -1,6 +1,7 @@
 import { Button, controlProps, Dialog, FormActions, FormField, TextInput } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
+import { useFormCheck } from "../../../../hooks/useFormCheck";
 import {
   modalForm,
   suggestionChip,
@@ -35,12 +36,17 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
   const [categoryName, setCategoryName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { formRef, check } = useFormCheck();
 
   const normalizedExisting = new Set(existingCategories.map((c) => c.toLowerCase()));
 
   const handleSubmit = async (event?: FormEvent) => {
     event?.preventDefault();
+    if (saving) {
+      return;
+    }
     const trimmed = categoryName.trim();
+    check();
     if (!trimmed) {
       setError("Enter a category name");
       return;
@@ -77,7 +83,12 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
         }
       }}
     >
-      <form className={modalForm()} onSubmit={(event) => void handleSubmit(event)}>
+      <form
+        ref={formRef}
+        className={modalForm()}
+        noValidate
+        onSubmit={(event) => void handleSubmit(event)}
+      >
         <FormField
           error={error ?? undefined}
           id="new-category-name-input"
@@ -137,11 +148,11 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
           </Button>
           <Button
             data-testid="save-new-category-btn"
-            disabled={saving || !categoryName.trim()}
             id="save-new-category-btn"
+            pending={saving}
             type="submit"
           >
-            {saving ? "Adding" : "Add category"}
+            Add category
           </Button>
         </FormActions>
       </form>

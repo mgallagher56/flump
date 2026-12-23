@@ -29,9 +29,7 @@ describe("SectionHeader", () => {
       </ThemeProvider>,
     );
     expect(screen.getByRole("header", { name: "Your debts" })).toBeOnTheScreen();
-    expect(
-      screen.getByText("Select a debt to see or change its rate and minimum payment."),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("The balance you owe on each, highest first.")).toBeOnTheScreen();
   });
 
   // Expected colours copied from native.generated.ts (border.section).

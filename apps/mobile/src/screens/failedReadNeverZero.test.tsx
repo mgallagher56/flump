@@ -218,7 +218,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Debt
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        onOpenCompare={noop}
         onOpenCalculators={noop}
         onAddDebt={noop}
         onEditDebt={noop}

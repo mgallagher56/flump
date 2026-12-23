@@ -3,6 +3,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";
+import { FormActions } from "../FormActions/FormActions";
 import { Dialog } from "./Dialog";
 import { dialogContentRecipe, dialogOverlayRecipe } from "./Dialog.styles";
 
@@ -111,6 +112,32 @@ describe("Dialog primitive ARIA and footer", () => {
     expect(remove.closest("[data-form-actions-leading]")).not.toBeNull();
     expect(save.closest("[data-form-actions-main]")).not.toBeNull();
     expect(remove.closest("[data-form-actions]")).toBe(save.closest("[data-form-actions]"));
+  });
+});
+
+describe("Dialog action row", () => {
+  it("holds every action row in view: its own footer's and one that ends a form inside", () => {
+    const { rerender } = render(
+      <Dialog open onOpenChange={() => {}} title="T" footer={<button type="button">Save</button>}>
+        <p>body</p>
+      </Dialog>,
+    );
+    const heldBar = "[&_[data-form-actions]]:pos_sticky";
+    expect(screen.getByRole("dialog").className).toContain(heldBar);
+    expect(
+      screen.getByRole("button", { name: "Save" }).closest("[data-form-actions]"),
+    ).toBeTruthy();
+    rerender(
+      <Dialog open onOpenChange={() => {}} title="T">
+        <form>
+          <FormActions>
+            <button type="submit">Add</button>
+          </FormActions>
+        </form>
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog").className).toContain(heldBar);
+    expect(screen.getByRole("button", { name: "Add" }).closest("[data-form-actions]")).toBeTruthy();
   });
 });
 

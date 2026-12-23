@@ -179,7 +179,7 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button disabled={saving} onClick={onSave}>
+          <Button pending={saving} onClick={onSave}>
             Save
           </Button>
         </>

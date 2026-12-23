@@ -16,7 +16,7 @@ describe("<DebtSummary />", () => {
     const { container, getByText } = customRender(<DebtSummary {...props} />);
     const heroes = container.querySelectorAll("[data-tone='hero']");
     expect(heroes).toHaveLength(1);
-    expect(heroes[0]?.textContent).toContain("Total you owe");
+    expect(heroes[0]?.textContent).toContain("Cards and loans");
     expect(heroes[0]?.textContent).toContain("£8,400");
     expect(heroes[0]?.textContent).not.toMatch(/estimate/i);
     expect(heroes[0]?.textContent).not.toContain("August 2028");
@@ -57,7 +57,7 @@ describe("<DebtSummary />", () => {
     expect(getByRole("button", { name: "About Debt-free date" })).toBeDefined();
     // The monthly total is added up from the saved minimums (mobile's SUMMARY.payingExplain).
     expect(getByRole("button", { name: "About Paying each month" })).toBeDefined();
-    expect(queryByRole("button", { name: "About Total you owe" })).toBeNull();
+    expect(queryByRole("button", { name: "About Cards and loans" })).toBeNull();
   });
 
   test("passes plain values so every KPI value renders at the strip's one size", () => {
@@ -84,11 +84,11 @@ describe("<DebtSummary />", () => {
     ).not.toContain(line);
   });
 
-  test("wires FigureWorking on Total you owe, Debt-free date and Paying each month", () => {
+  test("wires FigureWorking on Cards and loans, Debt-free date and Paying each month", () => {
     const workings = {
       totalDebt: {
         kind: "sum" as const,
-        figureLabel: "total you owe",
+        figureLabel: "cards and loans",
         parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 8400 }],
         total: 8400,
       },
@@ -105,7 +105,7 @@ describe("<DebtSummary />", () => {
       },
     };
     const { getByRole } = customRender(<DebtSummary {...props} workings={workings} />);
-    expect(getByRole("button", { name: "How total you owe is worked out" })).toBeDefined();
+    expect(getByRole("button", { name: "How cards and loans are worked out" })).toBeDefined();
     expect(getByRole("button", { name: "How debt-free date is worked out" })).toBeDefined();
     expect(getByRole("button", { name: "How paying each month is worked out" })).toBeDefined();
   });
@@ -114,7 +114,7 @@ describe("<DebtSummary />", () => {
     const workings = {
       totalDebt: {
         kind: "sum" as const,
-        figureLabel: "total you owe",
+        figureLabel: "cards and loans",
         parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 8400 }],
         total: 8400,
       },
@@ -141,7 +141,7 @@ describe("<DebtSummary />", () => {
     const workings = {
       totalDebt: {
         kind: "sum" as const,
-        figureLabel: "total you owe",
+        figureLabel: "cards and loans",
         parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 8400 }],
         total: 8400,
       },

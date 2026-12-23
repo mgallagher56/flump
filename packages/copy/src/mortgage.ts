@@ -450,8 +450,12 @@ export const higherValue = (payment: number, change: number) =>
 export const lowerValue = (payment: number, change: number, same: boolean) =>
   `${pounds(payment)} (${same ? pounds(0) : `−${pounds(change)}`})`;
 
-/** Behind "Show cost details". */
+/** What the saved mortgage costs over its term. */
 export const COST = {
+  /** Web: the section's heading, and the line under it. */
+  title: "What your mortgage costs",
+  description: "Estimates to the end of the term, if your rate stays the same.",
+  /** Phone: the button they sit behind. */
   show: "Show cost details",
   totalInterest: "Total interest (estimate)",
   totalPaid: "Total to pay (estimate)",

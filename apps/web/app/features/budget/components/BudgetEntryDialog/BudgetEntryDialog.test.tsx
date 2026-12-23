@@ -22,13 +22,18 @@ const setup = (over: Partial<BudgetEntryDialogProps> = {}) => {
 };
 
 describe("<BudgetEntryDialog />", () => {
-  it("keeps Save disabled until a name and an amount are entered", () => {
+  it("keeps Save on, and names what is missing on press (RC-12)", () => {
     const { onSave } = setup();
-    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+    expect(save.disabled).toBe(false);
+    expect(screen.queryByText("Enter a name")).toBeNull();
+    fireEvent.click(save);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter a name")).toBeDefined();
+    expect(screen.getByText("Enter an amount")).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByLabelText(/Name/));
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "Water bill" } });
     fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: "45" } });
-    expect(save.disabled).toBe(false);
     fireEvent.click(save);
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Water bill", amount: 45, frequency: "monthly" }),

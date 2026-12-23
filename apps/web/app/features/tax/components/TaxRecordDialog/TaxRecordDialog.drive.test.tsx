@@ -61,7 +61,7 @@ const setup = (driveReceipts: typeof CONFIG | null = CONFIG) => {
       driveReceipts={driveReceipts}
     />,
   );
-  return { onSave, dialog: () => screen.getByRole("dialog", { name: "Add a record" }) };
+  return { onSave, dialog: () => screen.getByRole("dialog", { name: /^Add (income|expense)$/ }) };
 };
 
 const DRIVE_BUTTON = { name: "Choose from Google Drive" };
@@ -93,7 +93,7 @@ describe("TaxRecordDialog, a receipt from Google Drive", () => {
     const { dialog, onSave } = setup();
     await userEvent.click(within(dialog()).getByRole("button", DRIVE_BUTTON));
     expect(await within(dialog()).findByText("boiler.pdf")).toBeTruthy();
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Add record" }));
+    await userEvent.click(within(dialog()).getByRole("button", { name: /^Add (income|expense)$/ }));
     const saved = onSave.mock.calls[0]?.[0];
     expect(saved?.receiptFile?.name).toBe("boiler.pdf");
     expect(saved?.receiptMimeType).toBe("application/pdf");
@@ -109,7 +109,7 @@ describe("TaxRecordDialog, a receipt from Google Drive", () => {
     await userEvent.click(within(dialog()).getByRole("button", { name: "Remove receipt" }));
     await userEvent.upload(within(dialog()).getByLabelText("Upload a file"), pdf("scan.pdf"));
     await within(dialog()).findByText("scan.pdf");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Add record" }));
+    await userEvent.click(within(dialog()).getByRole("button", { name: /^Add (income|expense)$/ }));
     const saved = onSave.mock.calls[0]?.[0];
     expect(saved?.receiptFile?.name).toBe("scan.pdf");
     expect(saved?.receiptDriveFileId).toBeNull();
@@ -130,7 +130,7 @@ describe("TaxRecordDialog, a receipt from Google Drive", () => {
     const dialog = screen.getByRole("dialog");
     await userEvent.upload(within(dialog).getByLabelText("Upload a file"), pdf("scan.pdf"));
     await within(dialog).findByText("scan.pdf");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave.mock.calls[0]?.[0].receiptDriveFileId).toBeNull();
   });
 
@@ -152,7 +152,7 @@ describe("TaxRecordDialog, a receipt from Google Drive", () => {
     const { dialog, onSave } = setup();
     await userEvent.click(within(dialog()).getByRole("button", DRIVE_BUTTON));
     expect((await within(dialog()).findByRole("alert")).textContent).toBe(RECEIPT_PDF_SIZE_ERROR);
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Add record" }));
+    await userEvent.click(within(dialog()).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave.mock.calls[0]?.[0].receiptFile).toBeNull();
     expect(onSave.mock.calls[0]?.[0].receiptDriveFileId).toBeNull();
   });
@@ -195,7 +195,7 @@ describe("TaxRecordDialog, a receipt from Google Drive", () => {
     await act(async () =>
       held.finish?.({ kind: "picked", file: pdf("boiler.pdf"), driveFileId: DRIVE_ID }),
     );
-    const back = await screen.findByRole("dialog", { name: "Add a record" });
+    const back = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     expect(await within(back).findByText("boiler.pdf")).toBeTruthy();
     expect(within(back).getByLabelText<HTMLInputElement>(/^Name/).value).toBe("New boiler");
   });
@@ -245,7 +245,7 @@ const openPicker = async () => {
         act(() => pickerSteps.onCopying?.());
       }
       await act(async () => held.finish?.(pick));
-      return screen.findByRole("dialog", { name: "Add a record" });
+      return screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     },
   };
 };

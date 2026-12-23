@@ -80,7 +80,7 @@ const describedByWith = (describedBy: string | undefined, infoId: string): strin
 
 const TYPE_OPTIONS: Array<{ value: NonNullable<DebtItem["type"]>; label: string }> = [
   { value: "credit_card", label: "Credit card" },
-  { value: "loan", label: "Personal loan" },
+  { value: "loan", label: "Loan" },
   { value: "bnpl", label: "Buy now, pay later" },
   { value: "car_finance", label: "Car finance or HP" },
   { value: "other", label: "Other debt" },

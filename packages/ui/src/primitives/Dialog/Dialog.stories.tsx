@@ -100,7 +100,7 @@ export const WithFooter: Story = {
   args: {
     footer: (
       <>
-        <Button type="button" variant="outline">
+        <Button type="button" variant="ghost">
           Cancel
         </Button>
         <Button type="button">Add account</Button>
@@ -147,6 +147,33 @@ export const LongDescription: Story = {
     for (const line of lines) {
       await expect(line.right).toBeLessThanOrEqual(ringStart);
     }
+  },
+};
+
+/** A form longer than any screen: Cancel and the main button stay while the rest scrolls. */
+export const ActionsStayInView: Story = {
+  args: {
+    ...LongContent.args,
+    children: (
+      <ol>
+        {Array.from({ length: 120 }, (_, i) => (
+          <li key={`line-${i + 1}`}>Payment {i + 1}: £1,234.56 on 1 March 2027</li>
+        ))}
+      </ol>
+    ),
+    ...WithFooter.args,
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog");
+    await waitFor(() => expect(dialog.getAnimations()).toHaveLength(0), { timeout: 3000 });
+    const save = within(dialog).getByRole("button", { name: "Add account" });
+    const inView = () =>
+      save.getBoundingClientRect().bottom <= dialog.getBoundingClientRect().bottom;
+    await expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight);
+    await expect(inView()).toBe(true);
+    dialog.scrollTop = dialog.scrollHeight;
+    await waitFor(() => expect(inView()).toBe(true));
   },
 };
 

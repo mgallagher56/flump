@@ -137,6 +137,7 @@ import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import type { PlusPromptKind } from "~/features/plus/plusCopy";
 import { londonDate } from "~/features/snapshot/snapshotModel";
+import { useAlertInView } from "~/hooks/useAlertInView";
 import { downloadCsv } from "~/utils/downloadCsv";
 import { oneOf } from "~/utils/optionValue";
 import { InvoicePrintDialog } from "../InvoicePrintDialog/InvoicePrintDialog";
@@ -444,6 +445,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [markPaidToday, setMarkPaidToday] = useState<string>(todayIso);
   const [newVatRateText, setNewVatRateText] = useState<string>("");
   const [newNotes, setNewNotes] = useState<string>("");
+  const pickEntryAlert = useAlertInView("invoice-pick-error");
   const [createInvoiceErrors, setCreateInvoiceErrors] = useState<InvoiceFieldErrors>({});
 
   // Draft invoice edit state
@@ -615,6 +617,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const handleCloseCreateInvoice = () => {
     setCreateInvoiceOpen(false);
     setSelectedEntryIds([]);
+    pickEntryAlert.reset();
     setPickClient(WORK_LOG_ALL_CLIENTS);
     setPickFrom("");
     setPickTo("");
@@ -710,6 +713,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleCreateInvoiceSubmit = (event: FormEvent) => {
     event.preventDefault();
+    // The button stays on, as in every pop-up (RC-12): with no entry ticked, pressing it says so.
+    if (isSubmitting) {
+      return;
+    }
+    if (selectedUnbilledEntries.length === 0) {
+      pickEntryAlert.show();
+      return;
+    }
     const form = {
       selectedEntryIds: selectedUnbilledEntries.map((entry) => entry.id),
       clientName: newClientName,
@@ -1119,6 +1130,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 )}
               </p>
             </div>
+            {pickEntryAlert.isShown && selectedUnbilledEntries.length === 0 ? (
+              <InlineAlert {...pickEntryAlert.alertProps} tone="danger">
+                {DRAFT_INVOICE_FORM.pickEntry}
+              </InlineAlert>
+            ) : null}
             {pickerEntries.length === 0 ? (
               <div className={emptyBox()}>No unbilled work log entries match these filters.</div>
             ) : (
@@ -1343,14 +1359,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <p className={fieldHelper()}>{paymentTermsLabel(settings.defaultPaymentTermsDays)}</p>
 
         <FormActions>
-          <Button type="button" variant="secondary" onClick={handleCloseCreateInvoice}>
+          <Button type="button" variant="ghost" onClick={handleCloseCreateInvoice}>
             {DRAFT_INVOICE_FORM.cancel}
           </Button>
           <Button
             type="submit"
             id="create-draft-invoice-btn"
             data-testid="create-draft-invoice-btn"
-            disabled={selectedUnbilledEntries.length === 0 || isSubmitting}
+            pending={isSubmitting}
           >
             {DRAFT_INVOICE_FORM.submit}
           </Button>
@@ -1563,14 +1579,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         </div>
 
         <FormActions>
-          <Button type="button" variant="secondary" onClick={() => handleLogWorkOpenChange(false)}>
+          <Button type="button" variant="ghost" onClick={() => handleLogWorkOpenChange(false)}>
             {WORK_LOG_FORM.cancel}
           </Button>
           <Button
             type="submit"
             id="submit-work-log-btn"
             data-testid="submit-work-log-btn"
-            disabled={isSubmitting}
+            pending={isSubmitting}
           >
             {WORK_LOG_FORM.addSubmit}
           </Button>

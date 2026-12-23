@@ -84,7 +84,7 @@ describe("TaxRecordDialog, filled in from a receipt", () => {
     expect(dialog.getByLabelText<HTMLSelectElement>("Category").value).toBe("travel_costs");
     expect(onSave).not.toHaveBeenCalled();
 
-    await userEvent.click(dialog.getByRole("button", { name: "Add record" }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         name: "Bell Hardware",
@@ -130,11 +130,11 @@ describe("TaxRecordDialog, filled in from a receipt", () => {
     await userEvent.click(await dialog.findByRole("button", FILL));
     await userEvent.type(dialog.getByLabelText(/^Name/), "Shelves");
     await userEvent.type(dialog.getByLabelText(/^Amount/), "25");
-    await userEvent.click(dialog.getByRole("button", { name: "Add record" }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).not.toHaveBeenCalled();
     await userEvent.click(dialog.getByRole("button", { name: "Remove receipt" }));
     expect(client.read.mock.calls[0]?.[2].aborted).toBe(true);
-    await userEvent.click(dialog.getByRole("button", { name: "Add record" }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ name: "Shelves", receiptFile: null }),
     );
@@ -143,7 +143,7 @@ describe("TaxRecordDialog, filled in from a receipt", () => {
   it("clears the errors of the fields it filled in, and leaves the others", async () => {
     const { dialog, finish } = setup();
     await userEvent.upload(dialog.getByLabelText("Upload a file"), PDF);
-    await userEvent.click(dialog.getByRole("button", { name: "Add record" }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(dialog.getByText("Enter a name for this record.")).toBeDefined();
     await userEvent.click(await dialog.findByRole("button", FILL));
     finish({ ...READING, amount: null });

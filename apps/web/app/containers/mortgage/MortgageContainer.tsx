@@ -38,10 +38,12 @@ import {
 } from "@flump/finance-engine";
 import type { HomeProperty, MortgagePageRow } from "@flump/finance-engine";
 import { selectBtlPropertyYields } from "@flump/finance-engine/self-assessment";
+import { Coins } from "@flump/icons/web";
 import {
   Button,
   CollapsibleDrawer,
   DELTA_PANEL_COPY,
+  PageSection,
   EmptyState,
   HeroFigure,
   KpiCard,
@@ -1218,6 +1220,26 @@ const MortgageContainer: FC = () => {
 
       {recordedHistory ? <MortgageRecordedHistory history={recordedHistory} /> : null}
 
+      {!isBtl ? (
+        <PageSection
+          description={COST.description}
+          domain="mortgage"
+          headingId="mortgage-cost-title"
+          icon={Coins}
+          id="mortgage-cost"
+          title={COST.title}
+        >
+          <MortgageTracker
+            interestRate={interestRate}
+            loanAmount={loanAmount}
+            mortgageType={mortgageType}
+            remainingTerm={remainingTerm}
+          />
+          {/* The page's one notice: these estimates show before the what-if is opened. */}
+          <ProjectionNotice />
+        </PageSection>
+      ) : null}
+
       <ScenarioZone
         announcement={scenarioAnnouncement}
         collapsible
@@ -1233,6 +1255,8 @@ const MortgageContainer: FC = () => {
             }
           />
         }
+        // A home's notice is under its costs above; the pension tool adds its own, on its tax.
+        showNotice={isBtl || shownTool === BESIDE_PENSION_TOOL.value}
         open={scenarioOpen}
         intro={ZONE.intro}
         showLabel={ZONE.show}
@@ -1317,17 +1341,6 @@ const MortgageContainer: FC = () => {
           />
         </CollapsibleDrawer>
       </ScenarioZone>
-
-      {!isBtl ? (
-        <CollapsibleDrawer title={COST.show} variant="quiet">
-          <MortgageTracker
-            interestRate={interestRate}
-            loanAmount={loanAmount}
-            mortgageType={mortgageType}
-            remainingTerm={remainingTerm}
-          />
-        </CollapsibleDrawer>
-      ) : null}
     </PageBody>
   );
 };

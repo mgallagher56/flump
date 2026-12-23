@@ -590,8 +590,10 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     fireEvent.click(screen.getByLabelText("Original description"));
     fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
     expect(onCreateInvoice).not.toHaveBeenCalled();
+    expect(screen.getByText("Select at least one work log entry.")).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText("Original description"));
+    expect(screen.queryByText("Select at least one work log entry.")).toBeNull();
     fireEvent.change(screen.getByLabelText("Client email (optional)"), {
       target: { value: "  billing@clientx.example  " },
     });

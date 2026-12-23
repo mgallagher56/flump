@@ -18,6 +18,7 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { oneOf } from "~/utils/optionValue";
+import { useFormCheck } from "../../../../hooks/useFormCheck";
 import { BUDGET_FREQUENCY_OPTIONS } from "../../budgetLabels";
 import { entryForm, entryNote } from "./BudgetEntryDialog.styles";
 
@@ -73,11 +74,15 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
   const set = <K extends keyof EntryFormValues>(key: K, value: EntryFormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
 
-  const canSave = values.name.trim().length > 0 && values.amount !== null && !saving;
+  // Save stays on, as in every pop-up (RC-12): what is missing is said on press.
+  const { formRef, check, shown } = useFormCheck();
+  const nameMissing = values.name.trim().length === 0;
+  const amountMissing = values.amount === null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (canSave) {
+    check();
+    if (!nameMissing && !amountMissing && !saving) {
       onSave(values);
     }
   };
@@ -93,10 +98,14 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
         }
       }}
     >
-      <form className={entryForm()} onSubmit={submit}>
+      <form ref={formRef} className={entryForm()} noValidate onSubmit={submit}>
         {note ? <p className={entryNote()}>{note}</p> : null}
         {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
-        <FormField label={EDITOR.name} required>
+        <FormField
+          error={shown(nameMissing ? EDITOR.nameMissing : undefined)}
+          label={EDITOR.name}
+          required
+        >
           {(field) => (
             <TextInput
               {...controlProps(field)}
@@ -107,7 +116,11 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
           )}
         </FormField>
         <div className={formFieldRowRecipe()}>
-          <FormField label={EDITOR.amount} required>
+          <FormField
+            error={shown(amountMissing ? EDITOR.amountMissing : undefined)}
+            label={EDITOR.amount}
+            required
+          >
             {(field) => (
               <CurrencyInput
                 {...controlProps(field)}
@@ -171,8 +184,8 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
           <Button type="button" variant="ghost" onClick={onClose}>
             {EDITOR.cancel}
           </Button>
-          <Button disabled={!canSave} type="submit">
-            {saving ? "Saving" : EDITOR.save}
+          <Button pending={saving} type="submit">
+            {EDITOR.save}
           </Button>
         </FormActions>
       </form>

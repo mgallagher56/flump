@@ -96,6 +96,11 @@ export const receiptName = cva({
   },
 });
 
+/** "Add and start another", at the end of the form above the button bar. */
+export const anotherRow = cva({
+  base: { display: "flex", justifyContent: "flex-end" },
+});
+
 export const uploadRow = cva({
   base: { display: "flex", flexWrap: "wrap", gap: "2" },
 });
@@ -131,39 +136,6 @@ export const uploadLabel = cva({
       overflow: "hidden",
       clip: "rect(0 0 0 0)",
       whiteSpace: "nowrap",
-    },
-  },
-});
-
-/**
- * Sticky to the bottom of the scrolling dialog, so Cancel and Save are always in view at 375px
- * (R2-8). The negative inset and matching padding cover the dialog's own bottom padding, so
- * fields scroll under the bar rather than showing through the gap.
- */
-export const footer = cva({
-  base: {
-    position: "sticky",
-    bottom: { base: "-5", md: "-7" },
-    display: "flex",
-    justifyContent: "flex-end",
-    flexWrap: "wrap",
-    gap: "2",
-    marginTop: "2",
-    marginBottom: { base: "-5", md: "-7" },
-    paddingTop: "3",
-    paddingBottom: { base: "5", md: "7" },
-    backgroundColor: "surface.overlay",
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: "border.subtle",
-  },
-  variants: {
-    // Three buttons stack full width on a phone, the main action on top (Add and start another).
-    stacked: {
-      true: {
-        flexDirection: { base: "column-reverse", sm: "row" },
-        alignItems: { base: "stretch", sm: "center" },
-      },
     },
   },
 });

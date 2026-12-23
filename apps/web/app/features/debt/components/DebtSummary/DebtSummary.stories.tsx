@@ -24,7 +24,7 @@ export const Populated: Story = {
   play: async ({ canvasElement }) => {
     const hero = canvasElement.querySelectorAll("[data-tone='hero']");
     await expect(hero.length).toBeGreaterThan(0);
-    await expect(hero[0]?.textContent).toContain("Total you owe");
+    await expect(hero[0]?.textContent).toContain("Cards and loans");
   },
 };
 
@@ -64,7 +64,7 @@ export const PromoRateAssumed: Story = {
 const debtWorkings: DebtPageFigures["workings"] = {
   totalDebt: {
     kind: "sum",
-    figureLabel: "total you owe",
+    figureLabel: "cards and loans",
     parts: [
       { labelKey: "c1", label: "Everyday card", sign: "+", amount: 3400 },
       { labelKey: "l1", label: "Car loan", sign: "+", amount: 5000 },
@@ -94,7 +94,7 @@ const debtWorkings: DebtPageFigures["workings"] = {
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
-  const trigger = canvas.getAllByRole("button", { name: "How total you owe is worked out" })[0];
+  const trigger = canvas.getAllByRole("button", { name: "How cards and loans are worked out" })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "debt-total-working");
   if (!trigger) {
     throw new Error("Working trigger missing");
@@ -102,7 +102,7 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("Everyday card £3,400");
-  await expect(dialog).toHaveTextContent("=equals Total you owe £8,400");
+  await expect(dialog).toHaveTextContent("=equals Cards and loans £8,400");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };

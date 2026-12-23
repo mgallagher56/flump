@@ -1,4 +1,10 @@
-import { debtRowDetail, LIST, overdrawnRowDetail } from "@flump/copy/debt";
+import {
+  debtRowDetail,
+  LIST,
+  overdrawnRowDetail,
+  SET_PAYOFF_MONTH,
+  setPayoffMonthFor,
+} from "@flump/copy/debt";
 import { payoffGoalTitle } from "@flump/finance-engine";
 import type { DebtItem, OverdrawnCurrentAccount } from "@flump/finance-engine";
 import { CreditCard } from "@flump/icons/web";
@@ -37,16 +43,14 @@ const debtRow = (debt: DebtItem, payoffMonth: string | undefined): AccountRowsIt
   extra: (
     <Link
       aria-label={
-        payoffMonth
-          ? `${debt.name}: ${payoffGoalTitle(payoffMonth)}`
-          : `Set a paid-off-by month for ${debt.name}`
+        payoffMonth ? `${debt.name}: ${payoffGoalTitle(payoffMonth)}` : setPayoffMonthFor(debt.name)
       }
       className={accountExtraLink()}
       data-payoff-link={debt.id}
       state={accountLinkState("debt")}
       to={`/app/accounts/${encodeURIComponent(debt.id)}#payoff-goal`}
     >
-      {payoffMonth ? payoffGoalTitle(payoffMonth) : "Set a paid-off-by month"}
+      {payoffMonth ? payoffGoalTitle(payoffMonth) : SET_PAYOFF_MONTH}
     </Link>
   ),
   value: Math.abs(debt.balance ?? 0),
@@ -78,7 +82,6 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
   ];
   return (
     <PageSection
-      description={LIST.description}
       domain="debt"
       headingId="debt-accounts-heading"
       pageActions={pageActions}

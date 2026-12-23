@@ -1069,7 +1069,9 @@ describe("SelfAssessment", () => {
       // The sheet state went with it: adding opens a fresh add sheet, not the deleted record.
       await user().press(screen.getByRole("button", { name: "Add income or expense" }));
       await user().press(screen.getByRole("button", { name: "Self-employed income" }));
-      expect(await screen.findByRole("header", { name: "Add a record" })).toBeOnTheScreen();
+      expect(
+        await screen.findByRole("header", { name: /^Add (income|expense)$/ }),
+      ).toBeOnTheScreen();
       expect(screen.getByTestId("tax-record-form-name").props.value).toBe("");
     });
 

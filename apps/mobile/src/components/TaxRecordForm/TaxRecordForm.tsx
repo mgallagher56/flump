@@ -502,7 +502,7 @@ export function TaxRecordForm({
   return (
     <View style={styles.base} testID={testID}>
       <Text accessibilityRole="header" textStyle="heading.md">
-        {mode === "edit" ? RECORD_FORM.editTitle : RECORD_FORM.addTitle}
+        {mode === "edit" ? RECORD_FORM.editTitle : RECORD_FORM.addType[draft.type]}
       </Text>
       <Text color="secondary">{RECORD_FORM.description}</Text>
       {offline ? (
@@ -651,7 +651,7 @@ export function TaxRecordForm({
       {receiptFirst ? null : receiptPart}
       <View style={styles.actions}>
         <Button
-          label={mode === "edit" ? RECORD_FORM.save : RECORD_FORM.add}
+          label={mode === "edit" ? RECORD_FORM.save : RECORD_FORM.addType[draft.type]}
           pending={saving || preparing || readingReceipt}
           disabled={offline}
           testID={`${testID}-save`}

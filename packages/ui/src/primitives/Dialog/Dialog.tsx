@@ -9,7 +9,6 @@ import {
   dialogCloseRecipe,
   dialogContentRecipe,
   dialogDescriptionRecipe,
-  dialogFooterRecipe,
   dialogHeaderRecipe,
   dialogOverlayRecipe,
   dialogTitleRecipe,
@@ -33,8 +32,10 @@ export interface DialogProps {
   children: ReactNode;
   /**
    * Action row (`FormActions`), primary action last. Right-aligned from `sm` up; stacked full width
-   * on a phone with the primary action on top. A form whose buttons sit inside the `<form>` uses
-   * `FormActions` there instead.
+   * on a phone with the primary action on top. A form whose buttons sit inside the `<form>` ends
+   * with `FormActions` there instead. Either way the row stays in view while the rest scrolls.
+   * Cancel is `variant="ghost"`; the primary is never greyed for a missing answer: pressing it
+   * says what is missing.
    */
   footer?: ReactNode;
   /**
@@ -129,11 +130,7 @@ export const Dialog: FC<DialogProps> = ({
               </RadixDialog.Description>
             ) : null}
             {children}
-            {footer ? (
-              <FormActions className={dialogFooterRecipe()} leading={footerLeading}>
-                {footer}
-              </FormActions>
-            ) : null}
+            {footer ? <FormActions leading={footerLeading}>{footer}</FormActions> : null}
           </RadixDialog.Content>
         </RadixDialog.Overlay>
       </RadixDialog.Portal>

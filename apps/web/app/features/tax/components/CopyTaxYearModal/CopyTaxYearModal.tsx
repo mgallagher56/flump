@@ -16,6 +16,7 @@ import {
   controlProps,
   Dialog,
   FormActions,
+  InlineAlert,
   FormField,
   Icon,
   Select,
@@ -31,6 +32,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { PAYE_SALARY_CATEGORY } from "~/features/tax/tax-labels";
+import { useAlertInView } from "~/hooks/useAlertInView";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { oneOf } from "~/utils/optionValue";
 import { FREQUENCY_LABEL, SOURCE_LABEL } from "../../tax-labels";
@@ -187,6 +189,9 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
   };
 
   // Submit bulk create
+  // Copy stays on, as in every pop-up (RC-12): with nothing selected, pressing it says so.
+  const nothingChosen = useAlertInView("copy-nothing-chosen");
+
   const handleSubmit = () => {
     const selectedRecordsToCopy: Array<ReturnType<typeof buildCopiedRecordForTaxYear>> = [];
     const capList: Array<{ id: string; endDate: string }> = [];
@@ -210,6 +215,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
     }
 
     if (selectedRecordsToCopy.length === 0) {
+      nothingChosen.show();
       return;
     }
 
@@ -497,27 +503,29 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
           </p>
         ) : null}
 
-        <div className={s.footer()}>
-          <p className={s.mutedText()}>
-            <strong>{selectedCount}</strong> of {candidateRecords.length} records selected to copy
-            into <strong>{targetYear}</strong>.
-          </p>
-          <FormActions className={s.footerActions()}>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              disabled={selectedCount === 0}
-              pending={fetcher.state !== "idle"}
-              onClick={handleSubmit}
-            >
-              <Icon icon={Copy} size="sm" />
-              Copy records
-            </Button>
-          </FormActions>
-        </div>
+        <p className={s.mutedText()}>
+          <strong>{selectedCount}</strong> of {candidateRecords.length} records selected to copy
+          into <strong>{targetYear}</strong>.
+        </p>
+        {nothingChosen.isShown && selectedCount === 0 ? (
+          <InlineAlert {...nothingChosen.alertProps} tone="danger">
+            Select at least one record to copy.
+          </InlineAlert>
+        ) : null}
+        <FormActions>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            pending={fetcher.state !== "idle"}
+            onClick={handleSubmit}
+          >
+            <Icon icon={Copy} size="sm" />
+            Copy records
+          </Button>
+        </FormActions>
       </div>
     </Dialog>
   );

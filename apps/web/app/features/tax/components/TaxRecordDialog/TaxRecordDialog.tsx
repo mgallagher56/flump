@@ -17,6 +17,7 @@ import {
   controlProps,
   DatePicker,
   Dialog,
+  FormActions,
   FormField,
   Icon,
   Select,
@@ -41,8 +42,8 @@ import {
 } from "../../tax-labels";
 import { ReceiptReader } from "../ReceiptReader/ReceiptReader";
 import {
+  anotherRow,
   fieldRow,
-  footer,
   form,
   moreDetails,
   receiptBox,
@@ -562,7 +563,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       }}
       returnFocusTo={() => opener.current}
       size="md"
-      title={mode === "edit" ? RECORD_FORM.editTitle : RECORD_FORM.addTitle}
+      title={mode === "edit" ? RECORD_FORM.editTitle : RECORD_FORM.addType[draft.type]}
       description={RECORD_FORM.description}
       id="tax-record-dialog"
     >
@@ -775,19 +776,28 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             </FormField>
           </div>
         </CollapsibleDrawer>
-        <div className={footer({ stacked: mode === "add" && Boolean(onSaveAndAddAnother) })}>
+        {/* Scrolls with the form: three buttons in the bar below covered a quarter of a phone. */}
+        {mode === "add" && onSaveAndAddAnother ? (
+          <div className={anotherRow()}>
+            <Button
+              size="sm"
+              type="button"
+              variant="ghost"
+              onClick={saveAndAddAnother}
+              pending={busy}
+            >
+              Add and start another
+            </Button>
+          </div>
+        ) : null}
+        <FormActions>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             {RECORD_FORM.cancel}
           </Button>
-          {mode === "add" && onSaveAndAddAnother ? (
-            <Button type="button" variant="ghost" onClick={saveAndAddAnother} pending={busy}>
-              Add and start another
-            </Button>
-          ) : null}
           <Button type="submit" variant="primary" pending={busy}>
-            {mode === "edit" ? RECORD_FORM.save : RECORD_FORM.add}
+            {mode === "edit" ? RECORD_FORM.save : RECORD_FORM.addType[draft.type]}
           </Button>
-        </div>
+        </FormActions>
       </form>
     </Dialog>
   );

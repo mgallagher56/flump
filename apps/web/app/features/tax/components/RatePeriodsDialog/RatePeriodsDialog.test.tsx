@@ -115,9 +115,8 @@ describe("RatePeriodsDialog", () => {
   it("shows the page's save error, and waits while a save is on its way", () => {
     renderDialog({ saveError: "We could not save that.", pending: true });
     expect(within(screen.getByRole("alert")).getByText("We could not save that.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Save rate dates" })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    expect(
+      screen.getByRole("button", { name: "Save rate dates" }).getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 });

@@ -15,7 +15,6 @@ import { ClipboardList, List, Plus } from "@flump/icons/web";
 import {
   Button,
   ButtonLink,
-  CollapsibleDrawer,
   EmptyState,
   Icon,
   KpiCard,
@@ -261,24 +260,16 @@ const TaxSourceContainer: FC = () => {
         title={SOURCE_PAGE.records}
       >
         {recordCount > 0 ? (
-          <CollapsibleDrawer
-            defaultOpen={recordCount <= 8}
-            itemCount={recordCount}
-            itemNoun={{ one: "record", other: "records" }}
-            title={sourceRecordsFor(label, taxYear)}
-            variant="quiet"
-          >
-            <TaxRecordsTable
-              caption={sourceRecordsFor(label, taxYear)}
-              include={(r) => r.source === source && isRecordActiveInTaxYear(r, taxYear)}
-              records={records}
-              taxYear={taxYear}
-              onAdd={() => editor.openAdd(source, "income")}
-              onDelete={editor.requestDelete}
-              onEdit={editor.openEdit}
-              onViewReceipt={editor.viewReceipt}
-            />
-          </CollapsibleDrawer>
+          <TaxRecordsTable
+            caption={sourceRecordsFor(label, taxYear)}
+            include={(r) => r.source === source && isRecordActiveInTaxYear(r, taxYear)}
+            records={records}
+            taxYear={taxYear}
+            onAdd={() => editor.openAdd(source, "income")}
+            onDelete={editor.requestDelete}
+            onEdit={editor.openEdit}
+            onViewReceipt={editor.viewReceipt}
+          />
         ) : (
           <EmptyState
             action={addButtons}

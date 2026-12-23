@@ -289,8 +289,9 @@ describe("figure-working core model and sentence formatter", () => {
     expect(formatFigureWorking(working).text).toBe("£2,350 money in \u2212 £0 going out = £2,350.");
   });
 
-  it("uses plural verb for 'your savings' button label and singular for other labels", () => {
+  it("uses a plural verb for the plural button labels and a singular one for other labels", () => {
     expect(figureWorkingButtonLabel("your savings")).toBe("How your savings are worked out");
+    expect(figureWorkingButtonLabel("cards and loans")).toBe("How cards and loans are worked out");
     expect(figureWorkingButtonLabel("total savings")).toBe("How total savings is worked out");
   });
 

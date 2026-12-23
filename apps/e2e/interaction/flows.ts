@@ -270,7 +270,7 @@ export const FLOWS: Array<Flow> = [
     },
     async run(actor) {
       const { page } = actor;
-      const record = page.getByRole("dialog", { name: "Add a record" });
+      const record = page.getByRole("dialog", { name: /^Add (income|expense)$/ });
       await actor.press(page.getByRole("button", { name: "Add income" }).first());
       await actor.press(page.getByRole("menuitem", { name: "Self-employed income" }));
       await actor.type(record.getByRole("textbox", { name: "Name" }), "Design work");
@@ -286,7 +286,7 @@ export const FLOWS: Array<Flow> = [
       await actor.typeFocused(record.getByRole("textbox", { name: "Name" }), "Software");
       await actor.type(record.getByRole("textbox", { name: "Amount" }), "30");
       await actor.choose(record.getByRole("combobox", { name: "Type" }), "Expense");
-      await actor.press(record.getByRole("button", { name: "Add record" }));
+      await actor.press(record.getByRole("button", { name: /^Add (income|expense)$/ }));
       await expect(record).toBeHidden();
 
       // The records table is behind a disclosure, grouped by income source (UX Batch E).

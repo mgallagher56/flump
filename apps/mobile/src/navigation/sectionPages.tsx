@@ -27,10 +27,7 @@ import type { SharedPageOpener } from "./sidebarNav";
 export const openTool = (slug: string) =>
   router.push({ pathname: "/calculators/[slug]", params: { slug } });
 
-/**
- * Web's "Overpay or save" on the Mortgage screen and "Compare paying off early with saving" on the
- * Debt screen: the app's own calculator (S14).
- */
+/** Web's "Overpay or save" on the Mortgage screen: the app's own calculator (S14). */
 const openOverpayOrSave = () => openTool("mortgage-overpayment-vs-isa-calculator");
 
 /**
@@ -69,7 +66,6 @@ export function DebtSectionPage() {
         <Debt
           onSignOut={shell.signOut}
           marketingOrigin={shell.marketingOrigin}
-          onOpenCompare={openOverpayOrSave}
           onOpenCalculators={() => openPage("tools")}
           onAddDebt={() => DEBT_LINKS.addAccount(ADD_ACCOUNT_TYPE.debt)}
           onEditDebt={DEBT_LINKS.editAccount}

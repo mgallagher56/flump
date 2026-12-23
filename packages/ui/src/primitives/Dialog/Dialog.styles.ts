@@ -23,6 +23,29 @@ export const dialogOverlayRecipe = cva({
   },
 });
 
+/**
+ * The bar the actions sit on. The negative inset and the matching padding cover the dialog's own
+ * bottom padding, so the fields scroll under the bar rather than show through the gap. It lets go
+ * where there is little height to give: with the on-screen keyboard open, or on a short screen.
+ */
+const DIALOG_ACTIONS_BAR = {
+  position: "sticky",
+  bottom: { base: "calc(-1 * ({spacing.5} + env(safe-area-inset-bottom, 0px)))", md: "-7" },
+  zIndex: 1,
+  marginTop: "0",
+  marginInline: { base: "-5", md: "-7" },
+  marginBottom: { base: "calc(-1 * ({spacing.5} + env(safe-area-inset-bottom, 0px)))", md: "-7" },
+  paddingTop: "4",
+  paddingInline: { base: "5", md: "7" },
+  paddingBottom: { base: "calc({spacing.5} + env(safe-area-inset-bottom, 0px))", md: "7" },
+  backgroundColor: "surface.overlay",
+  borderTopWidth: "1px",
+  borderTopStyle: "solid",
+  borderTopColor: "border.subtle",
+  "html[data-keyboard-open] &": { position: "static" },
+  "@media (max-height: 479.98px)": { position: "static" },
+} as const;
+
 export const dialogContentRecipe = cva({
   base: {
     backgroundColor: "surface.overlay",
@@ -43,8 +66,10 @@ export const dialogContentRecipe = cva({
       md: "min(85dvh, calc(var(--visual-viewport-height, 100dvh) * 0.85))",
     },
     overflowY: "auto",
-    // A field reached with Tab stops clear of the header held at the top.
+    // A field reached with Tab stops clear of the header held at the top and the actions held at
+    // the bottom.
     scrollPaddingTop: "20",
+    scrollPaddingBottom: "48",
     padding: { base: "5", md: "7" },
     // The header holds the space above itself: browsers measure a sticky header from inside the
     // scroller's own padding, so padding here pushed it down over the words under it.
@@ -55,6 +80,16 @@ export const dialogContentRecipe = cva({
     flexDirection: "column",
     gap: "5",
     outline: "none",
+    // The action row stays in view while the fields scroll under it, whether it is the dialog's own
+    // `footer` or a `FormActions` that ends the form inside (one style of pop-up, 22 Dec 2026).
+    "& [data-form-actions]": DIALOG_ACTIONS_BAR,
+    // On a phone Cancel and the main button share a row, so the held bar takes less of the screen;
+    // words too long for that put the main button on top, as a stack does.
+    "& [data-form-actions-main]": {
+      flexDirection: "row",
+      flexWrap: { base: "wrap-reverse", sm: "wrap" },
+    },
+    "& [data-form-actions-main] > *": { width: "auto", flexGrow: { base: 1, sm: 0 } },
     _motionSafe: {
       ...modalEnterTiming,
       // Rises from the bottom on a phone, scales in when centred. Split by `mdDown` and `md` so
@@ -120,11 +155,6 @@ export const dialogDescriptionRecipe = cva({
     // less its margins) and the row's 16px gap. The focus ring reaches 38px in.
     paddingInlineEnd: "10",
   },
-});
-
-/** Space above the footer's action row; the row itself is `FormActions`. */
-export const dialogFooterRecipe = cva({
-  base: { marginTop: "2" },
 });
 
 export const dialogCloseRecipe = cva({

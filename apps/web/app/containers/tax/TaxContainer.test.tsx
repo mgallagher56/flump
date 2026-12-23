@@ -419,12 +419,12 @@ describe("TaxContainer, opted in", () => {
     await user.click(screen.getByRole("button", { name: "Add income or expense" }));
     await user.click(await screen.findByRole("menuitem", { name: "Rental income" }));
 
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     fireEvent.change(within(dialog).getByLabelText(/^Name/), {
       target: { value: "New flat" },
     });
     fireEvent.change(within(dialog).getByLabelText(/^Amount/), { target: { value: "1500" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(mockSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         intent: "create-transaction",
@@ -708,7 +708,7 @@ describe("TaxContainer, opted in", () => {
       expect(screen.queryByText("We could not save that.")).toBeNull();
       await user.click(screen.getByRole("button", { name: "Add income or expense" }));
       await user.click(await screen.findByRole("menuitem", { name: "Rental income" }));
-      const add = screen.getByRole("dialog", { name: "Add a record" });
+      const add = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
       expect(within(add).queryByRole("alert")).toBeNull();
       expect(screen.queryByText("We could not save that.")).toBeNull();
       fetcherData.current = null;
@@ -1186,7 +1186,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       render(<TaxContainer />);
       await user.click(screen.getByRole("button", { name: "Add a record" }));
       expect(mockUpdateProfile).toHaveBeenCalledWith({ introsSeen: ["tax"] });
-      expect(screen.getByRole("dialog", { name: "Add a record" })).toBeDefined();
+      expect(screen.getByRole("dialog", { name: /^Add (income|expense)$/ })).toBeDefined();
     });
 
     it("never shows once seen", () => {
@@ -1468,7 +1468,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     ];
     render(<TaxContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add an expense" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "rental",
     );
@@ -1480,7 +1480,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     mockEmploymentType = "self-employed";
     render(<TaxContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add self-employed income" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "self-employed",
     );
@@ -1531,8 +1531,8 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       render(<TaxContainer />);
       openDrawer(/^Records$/);
       expect(screen.getByRole("heading", { name: "Other dates (1)" })).toBeDefined();
-      fireEvent.click(screen.getByRole("button", { name: "Add record" }));
-      const dialog = screen.getByRole("dialog", { name: "Add a record" });
+      fireEvent.click(screen.getByRole("button", { name: /^Add (income|expense)$/ }));
+      const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
       expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
         "self-employed",
       );

@@ -206,14 +206,14 @@ describe("TaxSourceContainer", () => {
   it("adds an expense to this source", () => {
     render(<TaxSourceContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "self-employed",
     );
     expect((within(dialog).getByLabelText("Type") as HTMLSelectElement).value).toBe("expense");
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: "Train" } });
     fireEvent.change(within(dialog).getByLabelText(/^Amount/), { target: { value: "40" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(mockSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         intent: "create-transaction",
@@ -330,7 +330,7 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
   it("opens an income record for this source from Add income", () => {
     render(<TaxSourceContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add income" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "self-employed",
     );
@@ -512,15 +512,12 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
     });
   });
 
-  it("starts the records drawer open with 8 records and closed with 9, and counts them", () => {
-    mockRecords = many(8);
-    const eight = render(<TaxSourceContainer />);
-    expect(screen.getByRole("table")).toBeDefined();
-    eight.unmount();
-    mockRecords = many(9);
+  it.each([8, 9])("always shows the records themselves, with %i of them", (count) => {
+    mockRecords = many(count);
     render(<TaxSourceContainer />);
-    expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByRole("button", { name: /9 records/ })).toBeDefined();
+    const table = screen.getByRole("table", { name: /records for/ });
+    expect(within(table).getAllByRole("row")).toHaveLength(count + 1);
+    expect(screen.queryByRole("button", { name: new RegExp(`${count} records`) })).toBeNull();
   });
 
   describe("loader data", () => {

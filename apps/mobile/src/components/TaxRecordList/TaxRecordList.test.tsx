@@ -20,8 +20,48 @@ describe("TaxRecordList", () => {
     expect(rows).toEqual([
       "Boiler repair, Expense, Repairs and maintenance, minus £245.50",
       "Flat rent, Income, Rental income, £1,500 a month",
-      "Mortgage interest, Expense, Mortgage interest, until 6 Mar 2027, minus £900 a month",
+      "Mortgage interest, Expense, Mortgage interest, until 6 Mar 2027, with receipt, minus £900 a month",
     ]);
+  });
+
+  it("lists only the expenses with no receipt, and says so when a change leaves none", async () => {
+    const { rental } = taxRecordListStates;
+    const view = await draw(rental);
+    await userEvent.setup().press(screen.getByText("Expenses with no receipt"));
+    expect(screen.getByTestId("tax-record-list-boiler")).toBeOnTheScreen();
+    expect(screen.queryByTestId("tax-record-list-rent")).toBeNull();
+    expect(screen.queryByTestId("tax-record-list-interest")).toBeNull();
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <TaxRecordList
+          {...rental}
+          records={rental.records.map((r) => ({ ...r, hasReceipt: true }))}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText("Every expense here has a receipt.")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByText("All records"));
+    expect(screen.getByTestId("tax-record-list-rent")).toBeOnTheScreen();
+  });
+
+  it("offers no receipt choice when it would leave nothing out", async () => {
+    const { rental } = taxRecordListStates;
+    await draw({ ...rental, records: rental.records.filter((r) => r.type === "income") });
+    expect(screen.queryByTestId("tax-record-list-receipts")).toBeNull();
+  });
+
+  it("shows eight records, then the rest behind Show all", async () => {
+    const [first] = taxRecordListStates.rental.records;
+    if (!first) {
+      throw new Error("fixture: a record");
+    }
+    const records = Array.from({ length: 9 }, (_, i) => ({ ...first, id: `r${i}` }));
+    await draw({ ...taxRecordListStates.rental, records });
+    expect(screen.queryByTestId("tax-record-list-r8")).toBeNull();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Show all 9 records" }));
+    expect(screen.getByTestId("tax-record-list-r8")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Show fewer records" }));
+    expect(screen.queryByTestId("tax-record-list-r8")).toBeNull();
   });
 
   it("an expense shows with a minus, an amount with pence keeps them, in tabular numerals", async () => {

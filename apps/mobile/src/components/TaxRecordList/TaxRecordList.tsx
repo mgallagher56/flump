@@ -1,15 +1,26 @@
-import { categoryShortLabel, PER, RECORD_TYPE, untilDate } from "@flump/copy/selfAssessment";
+import {
+  categoryShortLabel,
+  PER,
+  RECEIPT,
+  RECEIPT_FILTER,
+  RECORD_TYPE,
+  SHOW_FEWER_RECORDS,
+  showAllRecords,
+  untilDate,
+} from "@flump/copy/selfAssessment";
 import { getCategoriesForSource } from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import { formatDate } from "@flump/format";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
+import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { Icon } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
 import { formatPounds } from "../Money/Money";
+import { OptionList } from "../OptionList/OptionList";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
 import { createStyles } from "./TaxRecordList.styles";
@@ -25,6 +36,8 @@ interface TaxRecordListItem {
   frequency: "one-off" | "monthly" | "annual";
   date: string;
   endDate: string | null;
+  /** A receipt is saved with it. */
+  hasReceipt?: boolean;
 }
 
 export interface TaxRecordListProps {
@@ -34,6 +47,17 @@ export interface TaxRecordListProps {
   /** Defaults to "tax-record-list". */
   testID?: string;
 }
+
+/** Law 3: a list over eight rows keeps the rest behind "Show all". */
+const VISIBLE_ROWS = 8;
+
+type ReceiptChoice = "all" | "missing";
+const RECEIPT_OPTIONS = [
+  { value: "all", label: RECEIPT_FILTER.allRecords },
+  { value: "missing", label: RECEIPT_FILTER.missing },
+] as const satisfies ReadonlyArray<{ value: ReceiptChoice; label: string }>;
+
+const lacksReceipt = (record: TaxRecordListItem) => record.type === "expense" && !record.hasReceipt;
 
 /** Web's `categoryName`: the category's short name, or its id when no list holds it. */
 const categoryName = (id: string, source: TaxSource) => {
@@ -48,7 +72,9 @@ const shortDate = (iso: string) => formatDate(iso, { placeholder: iso });
  * Tax records as rows, as web's `TaxRecordsTable` on a phone: the newest first (web's starting
  * sort, by name within a date), each row the name, its category (and end date) and the amount as
  * entered with how often it is paid, an expense with a minus, and the type's seal before it. Each row is one control, read as one
- * item, that opens the record. The amount is the record's own; nothing is added up here.
+ * item, that opens the record. A record with a receipt says so after its category, and while some
+ * expense has none the list can show only those. Past eight rows the rest wait behind "Show all
+ * records". The amount is the record's own; nothing is added up here.
  */
 export function TaxRecordList({ records, onOpen, testID = "tax-record-list" }: TaxRecordListProps) {
   const theme = useTheme();
@@ -63,73 +89,107 @@ export function TaxRecordList({ records, onOpen, testID = "tax-record-list" }: T
       ),
     [records],
   );
+  const [receiptChoice, setReceiptChoice] = useState<ReceiptChoice>("all");
+  const [showAll, setShowAll] = useState(false);
+  const missing = sorted.filter(lacksReceipt);
+  // Offered while it would leave something out; kept while on, so it can be turned off again.
+  const offersFilter =
+    receiptChoice === "missing" || (missing.length > 0 && missing.length < sorted.length);
+  const listed = receiptChoice === "missing" ? missing : sorted;
+  const shownRecords = showAll ? listed : listed.slice(0, VISIBLE_ROWS);
   return (
     <View style={styles.base} testID={testID}>
-      <Card padding="none">
-        {sorted.map((record, i) => {
-          // The shared formatter's sign, as web's `Money` shows an expense: "-£245.50", and an
-          // amount that rounds to nothing is never "-£0".
-          const amount = formatPounds(
-            record.type === "income" ? record.amount : -record.amount,
-            Number.isInteger(record.amount) ? 0 : 2,
-          );
-          const spokenAmount = amount.replace(/^-/, "minus ");
-          const amountView = (
-            <View style={stacked ? styles.amountStacked : styles.amount}>
-              <Text tabular testID={`${testID}-${record.id}-amount`}>
-                {amount}
-              </Text>
-              {PER[record.frequency] ? (
-                <Text textStyle="body.sm" color="secondary">
-                  {PER[record.frequency]}
+      {offersFilter ? (
+        <OptionList
+          label={RECEIPT_FILTER.label}
+          labelHidden
+          variant="segmented"
+          options={RECEIPT_OPTIONS}
+          value={receiptChoice}
+          onChange={setReceiptChoice}
+          testID={`${testID}-receipts`}
+        />
+      ) : null}
+      {listed.length === 0 ? (
+        <Text color="secondary" testID={`${testID}-receipts-none`}>
+          {RECEIPT_FILTER.none}
+        </Text>
+      ) : (
+        <Card padding="none">
+          {shownRecords.map((record, i) => {
+            // The shared formatter's sign, as web's `Money` shows an expense: "-£245.50", and an
+            // amount that rounds to nothing is never "-£0".
+            const amount = formatPounds(
+              record.type === "income" ? record.amount : -record.amount,
+              Number.isInteger(record.amount) ? 0 : 2,
+            );
+            const spokenAmount = amount.replace(/^-/, "minus ");
+            const amountView = (
+              <View style={stacked ? styles.amountStacked : styles.amount}>
+                <Text tabular testID={`${testID}-${record.id}-amount`}>
+                  {amount}
                 </Text>
-              ) : null}
-            </View>
-          );
-          const per = PER[record.frequency];
-          const detail = `${categoryName(record.category, record.source)}${
-            record.endDate ? untilDate(shortDate(record.endDate)) : ""
-          }`;
-          return (
-            <Pressable
-              key={record.id}
-              accessibilityRole="button"
-              accessibilityLabel={[
-                record.name,
-                RECORD_TYPE[record.type],
-                detail,
-                per ? `${spokenAmount} ${per}` : spokenAmount,
-              ].join(", ")}
-              style={({ pressed }) => [
-                styles.row,
-                stacked ? styles.rowStacked : null,
-                i > 0 ? styles.divided : null,
-                pressed ? styles.pressed : null,
-              ]}
-              testID={`${testID}-${record.id}`}
-              onPress={() => onOpen(record.id)}
-            >
-              {/* Web's seal: coins in sage for income, a receipt in sky for an expense. The
-                  label says the type in words; the minus says it in the amount. */}
-              <IconTile
-                growWithText={!stacked}
-                name={record.type === "income" ? "hand-coins" : "receipt"}
-                size={32}
-                tone={record.type === "income" ? "sage" : "sky"}
-              />
-              <View style={styles.label} testID={`${testID}-${record.id}-words`}>
-                <Text>{record.name}</Text>
-                <Text textStyle="body.sm" color="secondary" tabular>
-                  {detail}
-                </Text>
-                {stacked ? amountView : null}
+                {PER[record.frequency] ? (
+                  <Text textStyle="body.sm" color="secondary">
+                    {PER[record.frequency]}
+                  </Text>
+                ) : null}
               </View>
-              {stacked ? null : amountView}
-              <Icon name="chevron-right" size="sm" />
-            </Pressable>
-          );
-        })}
-      </Card>
+            );
+            const per = PER[record.frequency];
+            const detail = `${categoryName(record.category, record.source)}${
+              record.endDate ? untilDate(shortDate(record.endDate)) : ""
+            }${record.hasReceipt ? RECEIPT.attached : ""}`;
+            return (
+              <Pressable
+                key={record.id}
+                accessibilityRole="button"
+                accessibilityLabel={[
+                  record.name,
+                  RECORD_TYPE[record.type],
+                  detail,
+                  per ? `${spokenAmount} ${per}` : spokenAmount,
+                ].join(", ")}
+                style={({ pressed }) => [
+                  styles.row,
+                  stacked ? styles.rowStacked : null,
+                  i > 0 ? styles.divided : null,
+                  pressed ? styles.pressed : null,
+                ]}
+                testID={`${testID}-${record.id}`}
+                onPress={() => onOpen(record.id)}
+              >
+                {/* Web's seal: coins in sage for income, a receipt in sky for an expense. The
+                  label says the type in words; the minus says it in the amount. */}
+                <IconTile
+                  growWithText={!stacked}
+                  name={record.type === "income" ? "hand-coins" : "receipt"}
+                  size={32}
+                  tone={record.type === "income" ? "sage" : "sky"}
+                />
+                <View style={styles.label} testID={`${testID}-${record.id}-words`}>
+                  <Text>{record.name}</Text>
+                  <Text textStyle="body.sm" color="secondary" tabular>
+                    {detail}
+                  </Text>
+                  {stacked ? amountView : null}
+                </View>
+                {stacked ? null : amountView}
+                <Icon name="chevron-right" size="sm" />
+              </Pressable>
+            );
+          })}
+        </Card>
+      )}
+      {listed.length > VISIBLE_ROWS ? (
+        <Button
+          label={showAll ? SHOW_FEWER_RECORDS : showAllRecords(listed.length)}
+          variant="secondary"
+          size="sm"
+          testID={`${testID}-toggle`}
+          onPress={() => setShowAll((was) => !was)}
+        />
+      ) : null}
     </View>
   );
 }
