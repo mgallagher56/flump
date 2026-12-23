@@ -21,11 +21,12 @@ import type {
 } from "@flump/finance-engine/mortgage-beside-pension";
 import { useMemo } from "react";
 import { View } from "react-native";
+import { textStyle } from "../../theme/textStyle";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { DataList } from "../DataList/DataList";
 import { FormField } from "../FormField/FormField";
+import { fitScaleFrom } from "../Money/Money.styles";
 import { SelectField } from "../SelectField/SelectField";
 import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { Text } from "../Text/Text";
@@ -79,7 +80,7 @@ const GROWTH_LIMIT = { min: 0, max: 12, step: 0.5 } as const;
 /**
  * Web's "Overpay beside a pension" with typed amounts in place of sliders: the same amount less
  * take-home pay each month, overpaid on the mortgage beside paid into a pension. UK only, behind
- * the `overpayBesidePension` area. Two cards with the same rows, the mortgage first whatever the
+ * the `overpayBesidePension` area. Two sides with the same rows, the mortgage first whatever the
  * figures: no difference, no winner and no way on to do either (advice policy R1, R2). What each
  * side leaves out stays in view (R4). Every figure is the engine's; nothing is saved.
  */
@@ -230,7 +231,7 @@ export function MortgageBesidePension({
       controlsSpan={4}
       results={
         sides === null || result.status === "unavailable" ? (
-          <Text color="secondary" testID={`${testID}-gap`}>
+          <Text color="secondary" wholeWords testID={`${testID}-gap`}>
             {gap}
           </Text>
         ) : (
@@ -254,40 +255,50 @@ export function MortgageBesidePension({
   );
 }
 
+/**
+ * One way's title, total, rows and lines. Its rows are a card already (`DataList`), so it has none of
+ * its own: a card round that card left the words too little room at the largest text, and the title
+ * broke inside a word ("Overpayi / ng", iPhone check, 23 December 2026).
+ */
 function Side({ side, testID }: { side: BesidePensionSide; testID: string }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <Card testID={testID}>
-      <View style={styles.side}>
-        <Text accessibilityRole="header" textStyle="heading.sm">
-          {side.title}
+    <View style={styles.side} testID={testID}>
+      <Text accessibilityRole="header" textStyle="heading.sm" wholeWords>
+        {side.title}
+      </Text>
+      <View
+        accessible
+        accessibilityLabel={`${side.totalLabel}, ${side.total}`}
+        style={styles.total}
+        testID={`${testID}-total`}
+      >
+        <Text textStyle="body.sm" color="secondary">
+          {side.totalLabel}
         </Text>
-        <View
-          accessible
-          accessibilityLabel={`${side.totalLabel}, ${side.total}`}
-          style={styles.total}
-          testID={`${testID}-total`}
+        <Text
+          textStyle="heading.md"
+          tabular
+          // On one line, shrinking to fit, as `Money` draws a figure: never broken mid-number.
+          lineClamp={1}
+          adjustsFontSizeToFit
+          minimumFontScale={fitScaleFrom(textStyle("heading.md").fontSize)}
         >
-          <Text textStyle="body.sm" color="secondary">
-            {side.totalLabel}
-          </Text>
-          <Text textStyle="heading.md" tabular>
-            {side.total}
-          </Text>
-        </View>
-        <DataList
-          rows={side.rows.map((row) => ({ id: row.id, label: row.label, figure: row.value }))}
-          testID={`${testID}-rows`}
-        />
-        <View style={styles.lines}>
-          {side.lines.map((line) => (
-            <Text key={line} textStyle="body.sm" color="secondary" tabular>
-              {line}
-            </Text>
-          ))}
-        </View>
+          {side.total}
+        </Text>
       </View>
-    </Card>
+      <DataList
+        rows={side.rows.map((row) => ({ id: row.id, label: row.label, figure: row.value }))}
+        testID={`${testID}-rows`}
+      />
+      <View style={styles.lines}>
+        {side.lines.map((line) => (
+          <Text key={line} textStyle="body.sm" color="secondary" tabular>
+            {line}
+          </Text>
+        ))}
+      </View>
+    </View>
   );
 }
