@@ -8,12 +8,15 @@ import {
 } from "@flump/finance-engine";
 import type { MortgageLike } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
-import { Button, EmptyState, PageBody, PageHeader } from "@repo/ui";
+import { Button, EmptyState, InlineAlert, PageBody, PageHeader } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
-import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
+import {
+  fetchAddEditAccountsDialog,
+  fetchedAddEditAccountsDialog,
+} from "~/components/dialogs/addEditAccountsDialog/addEditAccountsDialogFile";
 import {
   ADD_ACCOUNT_ROUTE,
   CHECK_IN_ROUTE,
@@ -33,6 +36,7 @@ import {
 } from "~/features/snapshot/components/CheckInSheet/CheckInSheet";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
+import { useLateComponent } from "~/hooks/useLateComponent";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts._index";
 import { offersBuyToLet } from "~/utils/buyToLetOffers";
@@ -81,10 +85,26 @@ const AccountsContainer: FC = () => {
   // Before hydration the buttons are plain links (#701): "?add=1" and "?checkIn=1" open the add
   // dialog or the check-in on arrival, then the parameter is removed so a reload does not reopen.
   const [params, setParams] = useSearchParams();
-  const addParam = params.get("add");
-  const arrivedToAdd = addParam === "1" || addParam === "property";
-  const [addPropertyMode, setAddPropertyMode] = useState(addParam === "property");
+  const [addPropertyMode, setAddPropertyMode] = useState(false);
   const [openRequestKey, setOpenRequestKey] = useState(0);
+  const [addNotOpened, setAddNotOpened] = useState(false);
+  const {
+    Late: AddAccountDialog,
+    open: openLateAddAccount,
+    isSlow: isAddAccountSlow,
+  } = useLateComponent(fetchedAddEditAccountsDialog, fetchAddEditAccountsDialog);
+  const requestAdd = (asProperty = false) => {
+    setAddNotOpened(false);
+    openLateAddAccount(
+      () => {
+        setAddPropertyMode(asProperty);
+        setOpenRequestKey((k) => k + 1);
+      },
+      () => setAddNotOpened(true),
+    );
+  };
+  // Read at the time, so the effect below runs on the params alone.
+  const onAddParam = useEffectEvent(requestAdd);
   const [checkInOpen, setCheckInOpen] = useState(params.get("checkIn") === "1");
   // Each arrival, and each time a link is followed again while the page is open (the phone quick
   // actions menu, the empty state included), opens its flow: a new open request, not a first
@@ -92,8 +112,7 @@ const AccountsContainer: FC = () => {
   useEffect(() => {
     const add = params.get("add");
     if (add === "1" || add === "property") {
-      setAddPropertyMode(add === "property");
-      setOpenRequestKey((k) => k + 1);
+      onAddParam(add === "property");
     }
     if (params.get("checkIn") === "1") {
       setCheckInOpen(true);
@@ -105,10 +124,6 @@ const AccountsContainer: FC = () => {
       setParams(next, { replace: true, preventScrollReset: true });
     }
   }, [params, setParams]);
-  const requestAdd = () => {
-    setAddPropertyMode(false);
-    setOpenRequestKey((k) => k + 1);
-  };
   // The page's main action, decided here once: Add account, with the check-in beside it from md.
   // A phone shows neither in the page: the quick actions menu lists both under "On this page".
   const pageActions: Array<PageAction> = [
@@ -125,7 +140,7 @@ const AccountsContainer: FC = () => {
       label: ACCOUNT_FORM.addTitle,
       icon: Plus,
       href: ADD_HREF,
-      onSelect: requestAdd,
+      onSelect: () => requestAdd(),
       quickAction: "addAccount",
     },
   ];
@@ -183,6 +198,9 @@ const AccountsContainer: FC = () => {
         illustration="empty-accounts"
         title={ACCOUNTS.pageTitle}
       />
+
+      {addNotOpened && <InlineAlert tone="danger">{ACCOUNTS.formNotOpened}</InlineAlert>}
+      {isAddAccountSlow && <InlineAlert tone="info">{ACCOUNTS.openingForm}</InlineAlert>}
 
       {householdView ? <HouseholdViewSwitch value={viewMode} onChange={setViewMode} /> : null}
 
@@ -242,16 +260,18 @@ const AccountsContainer: FC = () => {
       {/*
         One add dialog and one check-in for the page, outside the empty and filled branches, so a
         link followed in either state opens them and adding the first account does not remount
-        them. With no accounts the check-in says to add one first, as the app's does.
+        them. With no accounts the check-in says to add one first, as the app's does. The add
+        dialog is there from the first request, and opens on each new key.
       */}
-      <AddEditAccountsDialogBtn
-        {...addDialogProps}
-        offersBuyToLet={offersBuyToLet(enabledPages, country)}
-        partnerMode={partnerMode}
-        defaultOpen={arrivedToAdd}
-        openRequestKey={openRequestKey}
-        showTrigger={false}
-      />
+      {AddAccountDialog && openRequestKey > 0 && (
+        <AddAccountDialog
+          {...addDialogProps}
+          offersBuyToLet={offersBuyToLet(enabledPages, country)}
+          partnerMode={partnerMode}
+          openRequestKey={openRequestKey}
+          showTrigger={false}
+        />
+      )}
       <CheckInSheet
         accountDetails={accountDetails as Array<RawAccountDetail>}
         // The closed ones too, so the summary's change on last month counts what they held.

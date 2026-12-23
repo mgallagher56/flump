@@ -72,7 +72,6 @@ import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutSh
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
-import { useLateComponent } from "~/features/budget/useLateComponent";
 import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
 import type { HouseholdBudgetViewProps } from "~/features/household/components/HouseholdBudgetView/HouseholdBudgetView";
 import type { HouseholdViewSwitchProps } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
@@ -84,6 +83,7 @@ import {
 import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { useAddParam } from "~/hooks/useAddParam";
+import { useLateComponent } from "~/hooks/useLateComponent";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import { useUserProfile } from "~/hooks/useUserProfile";
