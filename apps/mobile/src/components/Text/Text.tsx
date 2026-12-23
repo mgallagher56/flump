@@ -65,20 +65,20 @@ export function Text({
   ...props
 }: TextProps) {
   const current = useTheme();
-  // A limit under the size the style is drawn at (a gallery preview, or under 100%) sizes the style
-  // itself; above it, the phone's own setting is limited on the native text below.
-  const theme = useMemo(
-    () =>
-      maxTextScale === undefined || maxTextScale >= current.textScale
-        ? current
-        : { ...current, textScale: maxTextScale },
-    [current, maxTextScale],
-  );
-  const styles = useMemo(() => createStyles(theme), [theme]);
   const { fontScale } = useWindowDimensions();
-  const lines = truncate ? 1 : lineClamp;
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
   const preview = current.textScale !== 1;
+  // The native text limits the phone's setting, but never to under 100%. What is left of the limit
+  // (all of it in a preview) sizes the style itself, less what a phone set under 100% already takes.
+  const theme = useMemo(() => {
+    if (maxTextScale === undefined) {
+      return current;
+    }
+    const limit = preview ? maxTextScale : maxTextScale / Math.min(fontScale, 1);
+    return limit >= current.textScale ? current : { ...current, textScale: limit };
+  }, [current, fontScale, maxTextScale, preview]);
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const lines = truncate ? 1 : lineClamp;
   const base = StyleSheet.flatten([scaledTextStyle(textStyle, theme), style]) as TextStyle;
   // A style's own size (KpiStrip's words at 24) sets the floor's share, before the preview scale.
   const ownSize = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize;

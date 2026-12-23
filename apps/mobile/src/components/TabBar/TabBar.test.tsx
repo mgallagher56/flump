@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, userEvent, within } from "@testing-libr
 import { BottomTabBarHeightCallbackContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightCallbackContext";
 import { Dimensions, StyleSheet } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
-import { stringProp } from "../../testing/hostTree";
+import { propHandler, stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TabBar } from "./TabBar";
 import { ACCOUNTS_BAR, tabBarStates } from "./TabBar.states";
@@ -147,6 +147,15 @@ it("tells the navigator its whole height, bottom safe area included, so pages ab
   });
   expect(report).toHaveBeenCalledWith(98);
 });
+
+const radius = () =>
+  flat<ViewStyle>(screen.getByRole("tab", { name: "Home" }).props.style).borderRadius;
+
+const preview = () => screen.queryByTestId("tab-preview", { includeHiddenElements: true });
+
+async function press(name: string, event: "pressIn" | "pressOut") {
+  await fireEvent(screen.getByRole("tab", { name }), event);
+}
 
 describe("TabBar", () => {
   beforeEach(() => {
@@ -326,8 +335,6 @@ describe("TabBar", () => {
   });
 
   it("the pill's ends are fully round until a label nearly fills it", async () => {
-    const radius = () =>
-      flat<ViewStyle>(screen.getByRole("tab", { name: "Home" }).props.style).borderRadius;
     phone(1, 390);
     await renderBar();
     await measureLabels(AT_100);
@@ -351,10 +358,9 @@ describe("TabBar", () => {
     phone(2, 390);
     const view = await render(<Bar />);
     await measureLabels(AT_100);
-    const limit = (): unknown => screen.getByText("More").props.maxFontSizeMultiplier;
-    expect(limit()).toBe(1.5);
+    expect(screen.getByText("More").props.maxFontSizeMultiplier).toBe(1.5);
     await wrapHome(24);
-    expect(limit()).toBeCloseTo(1.425);
+    expect(screen.getByText("More").props.maxFontSizeMultiplier).toBeCloseTo(1.425);
     await view.rerender(<Bar textScale={1.4} />);
     await measureLabels(AT_100);
     expect(flat<TextStyle>(screen.getByText("More").props.style).fontSize).toBeCloseTo(12 * 1.4);
@@ -368,9 +374,26 @@ describe("TabBar", () => {
         screen.getByTestId("tab-measure-row", { includeHiddenElements: true }).props.style,
       ),
     ).toMatchObject({ position: "absolute", width: 10_000, opacity: 0 });
+    expect(
+      screen.getByTestId("tab-measure-row", { includeHiddenElements: true }).props,
+    ).toMatchObject({
+      pointerEvents: "none",
+      accessibilityElementsHidden: true,
+      importantForAccessibility: "no-hide-descendants",
+    });
     const home = screen.getByTestId("tab-measure-home", { includeHiddenElements: true });
     expect(home.props.maxFontSizeMultiplier).toBe(1);
     await measureLabels(AT_100);
+    // 312 less five tabs' 20 points of padding and margin, over the labels.
+    const scale = (312 - 100) / (31.73 + 49.5 + 37.2 + 39.8 + 27.2);
+    const bases = TABS.map((item) => cellStyleOf(item.key).flexBasis);
+    expect(bases).toEqual([
+      expect.closeTo(31.73 * scale + 20),
+      expect.closeTo(49.5 * scale + 20),
+      expect.closeTo(37.2 * scale + 20),
+      expect.closeTo(39.8 * scale + 20),
+      expect.closeTo(27.2 * scale + 20),
+    ]);
     const before = cellStyleOf("home").flexBasis as number;
     await fireEvent(home, "textLayout", {
       nativeEvent: { lines: [{ text: "Home", width: 60, height: 17 }] },
@@ -378,12 +401,33 @@ describe("TabBar", () => {
     expect(cellStyleOf("home").flexBasis as number).toBeGreaterThan(before);
   });
 
-  describe("holding a tab", () => {
-    const preview = () => screen.queryByTestId("tab-preview", { includeHiddenElements: true });
-    const press = async (name: string, event: "pressIn" | "pressOut") => {
-      await fireEvent(screen.getByRole("tab", { name }), event);
-    };
+  it("a phone set under 100% draws the labels at its own size, once", async () => {
+    phone(0.85, 390);
+    await renderBar();
+    await measureLabels({ home: 27, accounts: 42.1, budget: 31.6, taxAndPay: 33.8, more: 23.1 });
+    const home = screen.getByText("Home");
+    expect(flat<TextStyle>(home.props.style).fontSize).toBe(12);
+    expect(home.props.maxFontSizeMultiplier).toBe(1);
+  });
 
+  it("drops the old widths when the labels change, and a late report for them", async () => {
+    phone(2, 320);
+    const view = await render(<Bar />);
+    await measureLabels(AT_100);
+    const late = propHandler(
+      screen.getByTestId("tab-measure-home", { includeHiddenElements: true }),
+      "onLayout",
+    );
+    const measured = cellStyleOf("home").flexBasis;
+    await view.rerender(<Bar textScale={1.4} />);
+    const estimated = cellStyleOf("home").flexBasis;
+    expect(estimated).not.toBe(measured);
+    await act(() => late({ nativeEvent: { layout: { width: 200, height: 17 } } }));
+    await measureLabels({ ...AT_100, home: 30 });
+    expect(cellStyleOf("home").flexBasis as number).toBeLessThan(80);
+  });
+
+  describe("holding a tab", () => {
     beforeEach(() => {
       jest.useFakeTimers();
     });
@@ -420,6 +464,17 @@ describe("TabBar", () => {
       expect(onSelect.mock.calls).toEqual([["budget"], ["taxAndPay"]]);
     });
 
+    it("sliding off the tab ends the hold without opening it", async () => {
+      phone(2, 390);
+      const onSelect = await renderBar();
+      await press("Budget", "pressIn");
+      await act(() => jest.advanceTimersByTime(600));
+      expect(preview()).not.toBeNull();
+      await press("Budget", "pressOut");
+      expect(preview()).toBeNull();
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
     it("shows none where the labels already follow the text size", async () => {
       phone(1.3, 430);
       await renderBar();
@@ -442,6 +497,13 @@ describe("TabBar", () => {
       expect(screen.getAllByRole("tab").map((tab) => stringProp(tab, "testID"))).toEqual(
         props.items.map((item) => `tab-${item.key}`),
       );
+      const current = props.items.filter((item) => item.key === props.activeKey);
+      expect(
+        screen.queryAllByRole("tab", { selected: true }).map((tab) => stringProp(tab, "testID")),
+      ).toEqual(current.map((item) => `tab-${item.key}`));
+      for (const item of props.items) {
+        expect(screen.getByText(item.label).props.numberOfLines).toBeUndefined();
+      }
     },
   );
 

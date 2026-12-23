@@ -58,4 +58,17 @@ export const optionListStates = {
     labelHidden: true,
     onChange: noop,
   },
+  /** Three segments, the last drawn short and read out in full: the work log's sections. */
+  segmentedThree: {
+    label: "Invoicing sections",
+    options: [
+      { value: "work-log", label: "Work log" },
+      { value: "invoices", label: "Invoices (4)" },
+      { value: "settings", label: "Invoicing settings", shortLabel: "Settings" },
+    ],
+    value: "work-log",
+    variant: "segmented",
+    labelHidden: true,
+    onChange: noop,
+  },
 } satisfies Record<string, OptionListProps<string>>;

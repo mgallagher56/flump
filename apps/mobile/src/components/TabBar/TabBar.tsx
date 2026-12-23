@@ -87,16 +87,18 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
     if (measured.key !== measureKey) {
       return;
     }
+    // The measuring row is limited to 100% text, so only a smaller setting changes what it reports.
+    const measuredAt = Math.min(textScale, 1);
     const widths: Array<number> = [];
     for (const item of items) {
       const width = measured.widths[item.key];
       if (width === undefined || width <= 0) {
         return;
       }
-      widths.push(width);
+      widths.push(width / measuredAt);
     }
     return widths;
-  }, [items, measureKey, measured]);
+  }, [items, measureKey, measured, textScale]);
 
   // The backstop: a label that wraps on the device steps every label smaller for this width, text
   // size and labels.

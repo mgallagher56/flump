@@ -43,6 +43,9 @@ const MEASURE_CANVAS_WIDTH = 10_000;
 
 const FLOAT_EPSILON = 1e-6;
 
+/** What a tab needs beside its label's own width. */
+const extraFor = (padding: number) => padding * 2 + LABEL_FIT_EPSILON;
+
 export interface TabLayoutInput {
   readonly labels: ReadonlyArray<string>;
   /** The bar's width in points. */
@@ -64,17 +67,24 @@ export interface TabLayout {
   readonly cellWidths: ReadonlyArray<number>;
 }
 
-/** The largest scale at which these labels, each with `extra` beside it, share `width`. */
-function largestScale(labelWidths: ReadonlyArray<number>, extra: number, width: number): number {
-  const share = (growing: ReadonlyArray<number>): number => {
-    const kept = labelWidths.length - growing.length;
-    const free = width - kept * MIN_TAB_WIDTH - growing.length * extra;
-    const scale = free / growing.reduce((sum, label) => sum + label, 0);
-    // A tab whose label is short keeps the 48 point target, which leaves the others less to share.
-    const still = growing.filter((label) => label * scale + extra >= MIN_TAB_WIDTH);
-    return still.length === growing.length || still.length === 0 ? scale : share(still);
-  };
-  return share(labelWidths);
+/**
+ * The largest scale at which these labels, each with `extra` beside it, share `width`. A tab whose
+ * label is short keeps the 48 point target, which leaves the others less to share: those are taken
+ * out (`growing` is the rest) until every tab left has more than the target.
+ */
+function largestScale(
+  labelWidths: ReadonlyArray<number>,
+  extra: number,
+  width: number,
+  growing = labelWidths,
+): number {
+  const kept = labelWidths.length - growing.length;
+  const free = width - kept * MIN_TAB_WIDTH - growing.length * extra;
+  const scale = free / growing.reduce((sum, label) => sum + label, 0);
+  const still = growing.filter((label) => label * scale + extra >= MIN_TAB_WIDTH);
+  return still.length === growing.length || still.length === 0
+    ? scale
+    : largestScale(labelWidths, extra, width, still);
 }
 
 /**
@@ -93,7 +103,6 @@ export function tabLayout({
     measuredLabelWidths ??
     labels.map((label) => label.length * fontSize * CHARACTER_WIDTH * SAFETY_MARGIN);
   const wanted = Math.min(textScale, MAX_LABEL_SCALE);
-  const extraFor = (padding: number) => padding * 2 + LABEL_FIT_EPSILON;
   const roomy = largestScale(labelWidths, extraFor(LARGE_LABEL_PADDING), width);
   const large = textScale > 1 && roomy >= 1;
   const extra = extraFor(large ? LARGE_LABEL_PADDING : LABEL_PADDING);
