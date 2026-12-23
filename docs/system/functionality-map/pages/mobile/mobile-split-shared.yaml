@@ -1,0 +1,25 @@
+id: mobile-split-shared
+app: mobile
+route: /split
+title: Shared expense group
+auth: public
+purpose: |-
+  See an expense group from its share link, with or without an account, as on the website.
+  The link's secret waits in the phone's secure store for a week, never in the address.
+  Choosing a name shows where that person stands.
+  Everything here is read only, and the group is not saved on the phone, so it needs a connection.
+  Signed out, it shows in place of the sign-in screen, and one card offers an account ("Get started"), names a few other things Flump does and leads to the calculators.
+  Signed in, it waits behind the app lock, and the card offers joining as the chosen name when Group expenses is open to the reader; joining opens the group.
+  A link that was turned off says how to get a new one.
+  Share links still open the website: the app opens them once it is in the stores.
+route_file: apps/mobile/app/(app)/split.tsx
+
+sections:
+  - id: shared-group
+    component: apps/mobile/src/components/SharedGroupDetails/SharedGroupDetails.tsx
+
+  - id: account-offer
+    component: apps/mobile/src/components/SharedGroupOffer/SharedGroupOffer.tsx
+
+  - id: link-gone
+    component: apps/mobile/src/screens/SharedGroup/SharedGroup.tsx

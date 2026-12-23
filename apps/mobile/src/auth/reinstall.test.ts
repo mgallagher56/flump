@@ -109,6 +109,8 @@ describe("wipeAfterReinstall", () => {
   });
 });
 
+const noSplitLink = { clearSaved: async () => true };
+
 describe("the device keys after a reinstall (E12 S9)", () => {
   it("the first launch clears the theme and motion choices, the app lock flag, the cache key and the hide amounts flag too, then sets the marker", async () => {
     const prefs = preferences();
@@ -118,7 +120,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       setItemAsync: jest.fn(async () => {}),
       deleteItemAsync: jest.fn(async () => {}),
     };
-    await wipeAfterReinstall(prefs, tokens, deviceKeys(store, 7));
+    await wipeAfterReinstall(prefs, tokens, deviceKeys(store, 7, noSplitLink));
     expect(store.deleteItemAsync.mock.calls).toEqual([
       [THEME_KEY, { keychainAccessible: 7 }],
       [MOTION_KEY, { keychainAccessible: 7 }],
@@ -149,7 +151,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
         }
       }),
     };
-    await wipeAfterReinstall(prefs, tokens, deviceKeys(store, 7));
+    await wipeAfterReinstall(prefs, tokens, deviceKeys(store, 7, noSplitLink));
     // The theme still went; only the marker waits.
     expect(store.deleteItemAsync).toHaveBeenCalledWith(THEME_KEY, { keychainAccessible: 7 });
     expect(prefs.set).not.toHaveBeenCalled();
@@ -165,7 +167,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
     await wipeAfterReinstall(
       preferences({ [INSTALL_MARKER_KEY]: INSTALL_MARKER_VALUE }),
       tokens,
-      deviceKeys(store, 7),
+      deviceKeys(store, 7, noSplitLink),
     );
     expect(store.deleteItemAsync).not.toHaveBeenCalled();
   });

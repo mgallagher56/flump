@@ -627,7 +627,10 @@ It is offered only when Group expenses is open to the reader.
 Signed out, the same card (`AccountOffer`) offers an account ("Get started"), with other things Flump does and the store badges (`StoreBadgeList`, "Coming soon to both stores").
 What an account could do in the group is said only while the area is open to everyone.
 Signing up or in from the card comes back to the group, or to joining as the chosen name.
-The page has the site's menu and, signed out, the public calculators' footer.
+The phone app has the same page (`SharedGroup`, `app/(app)/split.tsx`): signed out it takes the place of the sign-in screen, signed in it sits behind the app lock like any page.
+There the link's secret is in the phone's secure store for a week, and the sign-in screen and the groups list lead back to the group while it is held.
+Share links still open the website: the app opens them once the store listings exist, and until then only as `flump://split/<secret>`.
+On the website, the page has the site's menu and, signed out, the public calculators' footer.
 Signed out, the menu on every page is Home, Calculators and Money guides.
 
 #### `/app/business`

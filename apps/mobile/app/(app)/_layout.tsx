@@ -1,6 +1,7 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ACCOUNT, HISTORY } from "@flump/copy/accounts";
 import { HEADER } from "@flump/copy/onboarding";
+import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
 import { Stack } from "expo-router";
 import { renderAppAskSection } from "../../src/components/AskSection/AskSection";
@@ -11,6 +12,7 @@ import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInRe
 import { useDateReminderSync } from "../../src/features/reminders/useDateReminderSync";
 import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
 import { usePhoneTabs } from "../../src/navigation/phoneTabs";
+import { useSharedGroupWithoutAccount } from "../../src/navigation/sharedGroupPages";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
 import { DisplayCurrencyProvider } from "../../src/screens/DisplayCurrencyProvider/DisplayCurrencyProvider";
@@ -65,6 +67,7 @@ function SignedInStack() {
       <Stack.Screen name="page/[key]" />
       {/* The page sets the tool's name. */}
       <Stack.Screen name="calculators/[slug]" />
+      <Stack.Screen name="split" options={{ title: SPLIT_COSTS_PAGE.title }} />
       <Stack.Screen name="+not-found" />
     </Stack>
   );
@@ -75,11 +78,13 @@ function SignedInStack() {
  * while someone is signed in, the tabs with the pages they open on top. Hide amounts' choice
  * (E12 S18) is read here, inside the gate, before the first signed-in frame; never at the root.
  * On a tablet-wide window the sidebar sits beside the stack (`SidebarFrame`, tablet plan piece 2),
- * so it stays while pages are pushed. Signed in, the page help can draw "Ask about this page".
+ * so it stays while pages are pushed. A shared expense group needs no account, so with nobody signed
+ * in the gate shows it in place of the sign-in screen. Signed in, the page help can draw "Ask about this page".
  */
 export default function SignedInLayout() {
+  const sharedGroup = useSharedGroupWithoutAccount();
   return (
-    <SessionGate>
+    <SessionGate sharedGroup={sharedGroup}>
       <RemindersBridge />
       <DisplayCurrencyProvider>
         {/* Inside the currency: the widgets' figures are worded in it. */}

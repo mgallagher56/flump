@@ -14,6 +14,7 @@ import { createAppLock, LOCK_AFTER_MS } from "../auth/deviceLock";
 import type { AppLock } from "../auth/deviceLock";
 import { SessionProvider } from "../auth/SessionProvider";
 import { closeOpenSheets, sheetGone, sheetUp } from "../components/SheetModal/openSheets";
+import { Text } from "../components/Text/Text";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { DEVICE_LOCK_KEY } from "../device/storageKeys";
@@ -105,6 +106,7 @@ async function openLocked(initialUrl: string) {
       "(app)/accounts/[id]/edit": () => null,
       "(app)/calculators/[slug]": () => null,
       "(app)/page/[key]": () => null,
+      "(app)/split": () => <Text>Shared group stand-in</Text>,
       "(app)/+not-found": () => null,
     },
     { initialUrl },

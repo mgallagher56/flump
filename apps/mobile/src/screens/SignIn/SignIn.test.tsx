@@ -56,6 +56,17 @@ describe("SignIn", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("leads back to a group they were sent, only while the phone holds its link", async () => {
+    await show();
+    expect(screen.queryByTestId("sign-in-shared-group")).toBeNull();
+    const onOpenSharedGroup = jest.fn();
+    await show({ onOpenSharedGroup });
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "Open the group you were sent" }));
+    expect(onOpenSharedGroup).toHaveBeenCalledTimes(1);
+  });
+
   it("the name and both ways in sit on one card; the legal links under it", async () => {
     await show();
     const card = within(screen.getByTestId("sign-in-card"));

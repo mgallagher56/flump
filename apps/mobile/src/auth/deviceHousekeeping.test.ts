@@ -1,4 +1,7 @@
+import { createSplitLinkStore } from "../device/splitLink";
+import { SPLIT_LINK_KEY } from "../device/storageKeys";
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
+import { deviceKeys } from "./deviceKeys";
 
 function deps() {
   const order: Array<string> = [];
@@ -49,6 +52,44 @@ describe("the HTTP cache sweep (E12 S7)", () => {
     const d = withHttp();
     d.sweepHttpCache.mockRejectedValueOnce(new Error("busy"));
     await expect(createDeviceHousekeeping(d).wipe()).resolves.toBeUndefined();
+  });
+});
+
+describe("the Group expenses link", () => {
+  it("is swept on launch if it is old", async () => {
+    const sweepSplitLink = jest.fn(async () => {});
+    await createDeviceHousekeeping({ ...deps(), sweepSplitLink }).onLaunch();
+    expect(sweepSplitLink).toHaveBeenCalledTimes(1);
+  });
+
+  it("a reinstall clears one already read into memory, and tries again if it will not go", async () => {
+    const saved = JSON.stringify({ token: "a".repeat(43), me: null, openedAt: Date.now() });
+    const values = new Map([[SPLIT_LINK_KEY, saved]]);
+    let stuck = true;
+    const refuse = () => {
+      if (stuck) {
+        throw new Error("busy");
+      }
+    };
+    const store = {
+      getItem: (key: string) => values.get(key) ?? null,
+      getItemAsync: async (key: string) => values.get(key) ?? null,
+      setItemAsync: async (key: string, value: string) => {
+        refuse();
+        values.set(key, value);
+      },
+      deleteItemAsync: async (key: string) => {
+        refuse();
+        values.delete(key);
+      },
+    };
+    const splitLink = createSplitLinkStore({ store, accessible: 7 });
+    expect(splitLink.getState().link).not.toBeNull();
+    await expect(deviceKeys(store, 7, splitLink).clear()).resolves.toBe(false);
+    expect(splitLink.getState().link).toBeNull();
+    stuck = false;
+    await expect(deviceKeys(store, 7, splitLink).clear()).resolves.toBe(true);
+    expect(values.size).toBe(0);
   });
 });
 

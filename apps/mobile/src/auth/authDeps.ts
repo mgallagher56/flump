@@ -45,6 +45,7 @@ import type { DateReminders } from "../device/dateReminders";
 import { createExpoNotificationsAdapter } from "../device/localNotifications";
 import type { ExpoNotificationsModule } from "../device/localNotifications";
 import { createSignInDevicePass } from "../device/signInDevicePass";
+import { deviceSplitLink } from "../device/splitLink";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import {
   createHomeWidgets,
@@ -343,10 +344,16 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     clearHideAmounts: () => hideAmounts.clear(),
     clearCheckInReminder: () => checkInReminder.clear(),
     clearDateReminders: () => dateReminders.clear(),
+    sweepSplitLink: () => deviceSplitLink().sweep(),
     // iOS keeps Keychain items after an uninstall; Android removes the app's storage with it.
     reinstallWipe:
       Platform.OS === "ios"
-        ? () => wipeAfterReinstall(Settings, tokens, deviceKeys(SecureStore, accessible))
+        ? () =>
+            wipeAfterReinstall(
+              Settings,
+              tokens,
+              deviceKeys(SecureStore, accessible, deviceSplitLink()),
+            )
         : undefined,
   });
   const signInPass = createSignInDevicePass(SecureStore, accessible);
@@ -362,6 +369,10 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     wipeDevice: housekeeping.wipe,
     clearReminders: housekeeping.clearReminders,
     clearSignInPass: () => signInPass.clear(),
+    clearSplitLink: (starting) => {
+      const splitLink = deviceSplitLink();
+      void (starting ? splitLink.clearSaved() : splitLink.clear());
+    },
     clearCache: async () => {
       await offlineCache?.wipe();
       // Its figures too: while new terms wait to be accepted, no screen shows any.

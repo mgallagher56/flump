@@ -1,5 +1,6 @@
 import type { AuthConfig } from "../config";
-import { WIDGET_CHOICES_KEY } from "../device/storageKeys";
+import { deviceSplitLink } from "../device/splitLink";
+import { SPLIT_LINK_KEY, WIDGET_CHOICES_KEY } from "../device/storageKeys";
 import { createAppSession } from "./authDeps";
 import { REFRESH_TOKEN_KEY } from "./tokenStore";
 
@@ -24,6 +25,7 @@ jest.mock("expo", () => ({
 
 const mockSaved = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
+  getItem: (key: string) => mockSaved.get(key) ?? null,
   getItemAsync: async (key: string) => mockSaved.get(key) ?? null,
   setItemAsync: async (key: string, value: string) => void mockSaved.set(key, value),
   deleteItemAsync: async (key: string) => void mockSaved.delete(key),
@@ -85,6 +87,22 @@ it("new terms to accept take the figures off, though nothing has read Hide amoun
   }
   // The choices stay for when the terms are accepted.
   expect(mockSaved.has(WIDGET_CHOICES_KEY)).toBe(true);
+});
+
+it("a shared group's link outlives only a session found to be over at launch, never signing out", async () => {
+  mockSaved.set(REFRESH_TOKEN_KEY, "spent-token");
+  jest
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => Response.json({ error: "invalid_grant" }, { status: 400 }));
+  deviceSplitLink().open("a".repeat(43));
+  const { session } = build();
+  await session.restore();
+  expect(session.getState().status).toBe("sessionEnded");
+  expect(deviceSplitLink().getState().link).not.toBeNull();
+  await session.signOut();
+  expect(session.getState().status).toBe("signedOut");
+  expect(deviceSplitLink().getState().link).toBeNull();
+  expect(mockSaved.has(SPLIT_LINK_KEY)).toBe(false);
 });
 
 it("a build made without the switch has no widgets", () => {

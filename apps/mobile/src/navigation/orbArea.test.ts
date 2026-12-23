@@ -20,6 +20,7 @@ describe("orbAreaFor", () => {
     ["profile", undefined, "settings"],
     ["settings/index", undefined, "settings"],
     ["settings/delete-account", undefined, "settings"],
+    ["split", undefined, "budget"],
     ["split-costs/index", undefined, "budget"],
     ["split-costs/[id]", undefined, "budget"],
     ["page/[key]", "splitCosts", "budget"],

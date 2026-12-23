@@ -28,7 +28,9 @@ import {
   yourPartLine,
   readPrice,
   SPLIT_COST_FORM,
+  joinRefusedLine,
   splitRefusedLine,
+  SPLIT_JOIN,
   splitPersonName,
   SPLIT_REFUSED,
   SPLIT_PERSON_IN_USE,
@@ -182,6 +184,14 @@ describe("the lines worked out from a figure or an answer", () => {
     expect(splitRefusedLine("add-payment", 400)).toBe(SPLIT_REFUSED);
     expect(splitRefusedLine("add-cost", 409)).toBe(SPLIT_REFUSED);
     expect(splitRefusedLine(undefined, 400)).toBe(SPLIT_REFUSED);
+  });
+
+  it("says why joining a group was refused", () => {
+    expect(joinRefusedLine(409, "split_group_limit")).toBe(SPLIT_JOIN.full);
+    expect(joinRefusedLine(409, undefined)).toBe(SPLIT_JOIN.taken);
+    expect(joinRefusedLine(429, undefined)).toBe(SPLIT_JOIN.busy);
+    expect(joinRefusedLine(503, undefined)).toBe(SPLIT_JOIN.busy);
+    expect(joinRefusedLine(404, undefined)).toBe(SPLIT_JOIN.refused);
   });
 });
 

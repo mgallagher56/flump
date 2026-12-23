@@ -48,6 +48,8 @@ export interface SplitCostsProps {
   onSignOut: () => void;
   /** Opens one group (`flump://split-costs/<id>`), a new one included. */
   onOpenGroup: (id: string) => void;
+  /** Opens the group last opened by a share link, while the phone holds one they have not joined. */
+  onOpenShared?: () => void;
 }
 
 /**
@@ -55,7 +57,13 @@ export interface SplitCostsProps {
  * everyone is at zero sit folded away under the rest. A failed read is a failure with Try again,
  * never an empty list.
  */
-export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCostsProps) {
+export function SplitCosts({
+  offline,
+  onRetry,
+  onSignOut,
+  onOpenGroup,
+  onOpenShared,
+}: SplitCostsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const query = useSplitGroups({ enabled: !offline });
@@ -142,6 +150,14 @@ export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCo
           ) : null}
         </View>
       )}
+      {onOpenShared && !offline ? (
+        <Button
+          label={SPLIT_PHONE.openShared}
+          variant="secondary"
+          testID="split-open-shared"
+          onPress={onOpenShared}
+        />
+      ) : null}
       <NewGroupSheet
         open={adding}
         offline={offline}

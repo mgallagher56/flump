@@ -1,4 +1,5 @@
 import { closeOpenSheets } from "../components/SheetModal/openSheets";
+import { deviceSplitLink } from "../device/splitLink";
 import { linkedPath, openSystemPath, redirectSystemPath } from "./nativeIntent";
 
 jest.mock("../components/SheetModal/openSheets", () => ({
@@ -141,4 +142,81 @@ describe("linkedPath, for a link pressed while the app is locked (F4)", () => {
     ["exp+flump://expo-development-client/?url=x", null],
     ["https://example.invalid/accounts/new", null],
   ])("%s is %s", (url, path) => expect(linkedPath(url)).toBe(path));
+});
+
+describe("a Group expenses share link", () => {
+  const TOKEN = `${"a1B2c3D4e5".repeat(4)}x_-`;
+  const WEB = "https://app.flump.test";
+  const env = { ...process.env };
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_MARKETING_URL = "https://flump.test";
+    process.env.EXPO_PUBLIC_WEB_APP_URL = WEB;
+  });
+  afterEach(async () => {
+    process.env = { ...env };
+    await deviceSplitLink().clear();
+  });
+
+  it.each([
+    `${WEB}/split/${TOKEN}`,
+    `${WEB}/split/${TOKEN}/`,
+    `${WEB}/split/${TOKEN}?fbclid=1`,
+    `flump://split/${TOKEN}`,
+    `flump:///split/${TOKEN}`,
+    `FLUMP://split/${TOKEN}`,
+    `https://APP.Flump.Test/split/${TOKEN}`,
+    `${WEB}//split/${TOKEN}`,
+    `${WEB}/Split/${TOKEN}`,
+    `flump://SPLIT/${TOKEN}`,
+    `flump:////split/${TOKEN}`,
+    `flump:split/${TOKEN}`,
+    `flump://%73plit/${TOKEN}`,
+    `flump://./split/${TOKEN}`,
+  ])("opens /split and keeps the secret apart: %s", async (path) => {
+    await expect(openSystemPath({ path, initial: true })).resolves.toBe("/split");
+    expect(deviceSplitLink().getState().link?.token).toBe(TOKEN);
+    // The page a lock waits to open is the same one, and says nothing more.
+    expect(linkedPath(path)).toBe("/split");
+  });
+
+  it("one that no link could have says it does not work, in place of the one held", async () => {
+    deviceSplitLink().open(TOKEN);
+    await expect(openSystemPath({ path: `${WEB}/split/abc`, initial: false })).resolves.toBe(
+      "/split",
+    );
+    expect(deviceSplitLink().getState()).toEqual({ link: null, gone: true });
+  });
+
+  it.each([`${WEB}/split`, `${WEB}/split/join?me=1`, "flump://split"])(
+    "with no secret, opens the link held: %s",
+    async (path) => {
+      deviceSplitLink().open(TOKEN);
+      await expect(openSystemPath({ path, initial: false })).resolves.toBe("/split");
+      expect(deviceSplitLink().getState().link?.token).toBe(TOKEN);
+    },
+  );
+
+  it.each([
+    `${WEB}/splits/${TOKEN}`,
+    "flump://split-costs/abc",
+    "flump://calculators/split",
+    "flump://page/100%-split",
+  ])("leaves any other address alone: %s", async (path) => {
+    await expect(openSystemPath({ path, initial: true })).resolves.toBe(path);
+    expect(deviceSplitLink().getState().link).toBeNull();
+  });
+
+  it.each([
+    `https://app.flump.test.evil.example/split/${TOKEN}`,
+    `https://evil.example/split/${TOKEN}`,
+    `https://evil.example/Split/${TOKEN}`,
+    `https://evil.example/a/split/${TOKEN}`,
+  ])("another website's opens no group, and its secret goes in no route: %s", async (path) => {
+    await expect(openSystemPath({ path, initial: true })).resolves.toBe("/split");
+    expect(deviceSplitLink().getState().link).toBeNull();
+  });
+
+  it("no other website's address is a page to open after the lock", () => {
+    expect(linkedPath(`https://evil.example/split/${TOKEN}`)).toBeNull();
+  });
 });

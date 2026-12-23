@@ -16,6 +16,7 @@ import type { ConfirmEmailChangeOutcome, StartEmailChangeOutcome } from "../data
 import type { ExportOutcome } from "../data/exportData";
 import type { OfflineCache } from "../data/offlineCache";
 import type { ResetFinancialDataOutcome } from "../data/resetFinancialData";
+import type { SignInCodes } from "../data/signInCodes";
 import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
 import type { DateReminders } from "../device/dateReminders";
@@ -84,6 +85,8 @@ export type FakeApp = ReturnType<typeof fakeSession> & {
 export function fakeApp(
   initial?: SessionState,
   over: {
+    /** Flump's own sign-in; left out, the browser is the way in. */
+    signInCodes?: SignInCodes;
     appLock?: AppLock;
     hideAmounts?: HideAmounts;
     screenCaptureGuard?: ScreenCaptureGuard;
@@ -107,6 +110,7 @@ export function fakeApp(
       webAppOrigin: "https://app.test.invalid",
       accountData: over.accountData === false ? undefined : accountData,
       appLock: over.appLock,
+      signInCodes: over.signInCodes,
       hideAmounts: over.hideAmounts,
       screenCaptureGuard: over.screenCaptureGuard,
       offlineCache: over.offlineCache,

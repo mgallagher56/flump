@@ -1,6 +1,8 @@
-import { isQuickActionKey } from "@flump/api-contract";
+import { isQuickActionKey, SplitLinkToken } from "@flump/api-contract";
 import type { Href } from "expo-router";
 import { closeOpenSheets } from "../components/SheetModal/openSheets";
+import { loadSiteConfig } from "../config";
+import { deviceSplitLink } from "../device/splitLink";
 import { quickActionPath } from "./quickActions";
 
 /**
@@ -21,6 +23,10 @@ import { quickActionPath } from "./quickActions";
  *
  * The home screen widgets (F4): `flump://quick/<key>` opens that quick action's form, after sign-in
  * and the app lock like every other link. A key this build does not know opens Home.
+ *
+ * A Group expenses share link (`https://<web app>/split/<secret>`, or `flump://split/<secret>`)
+ * opens `/split` alone: the secret goes to the phone's secure store (`device/splitLink.ts`), so no
+ * route, and nothing that reads one, ever holds it.
  */
 const SIGN_IN_CALLBACK = /^(?:flump:\/\/\/?|\/)?auth\/callback(?:[/?#]|$)/;
 const SIGNED_OUT_TOOLS = /^(?:flump:\/\/\/?|\/)?tools(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
@@ -28,7 +34,42 @@ const QUICK_ACTION = /^(?:flump:\/\/\/?|\/)?quick\/([^/?#]+)\/?(?:[?#].*)?$/;
 const MONEY_HELP_PAGE = /^(?:flump:\/\/\/?|\/)?learn\/help\/?(?:[?#].*)?$/;
 /** The app's own links alone: anything else that opens the app is not a page. */
 const APP_LINK = /^flump:\/\/\/?/;
+const SPLIT_PATH = "/split";
 const LEARN_INDEX = /^(?:flump:\/\/\/?|\/)?learn\/?(?:[?#].*)?$/;
+
+const WEBSITE = /^(https?:\/\/[^/?#]+)(.*)$/i;
+
+function decoded(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/**
+ * The share link in an address, however it is spelled: `rest` is what follows "split" (a secret, the
+ * website's own "join", or nothing), and `ours` says it is the app's or our website's. Null for the
+ * rest. Another website's never opens a group, but is still known, so its secret is in no route.
+ */
+function splitLinkIn(address: string): { rest: string; ours: boolean } | null {
+  const [, origin, path] = WEBSITE.exec(address) ?? [];
+  const segments = (path ?? address.replace(/^flump:/i, ""))
+    .replace(/[?#].*$/, "")
+    .split("/")
+    .map(decoded)
+    .filter((segment) => segment !== "" && segment !== ".");
+  const at = segments.findIndex((segment) => segment.toLowerCase() === "split");
+  const rest = segments.slice(at + 1).join("/");
+  if (at === -1 || (at > 0 && !SplitLinkToken.safeParse(rest).success)) {
+    return null;
+  }
+  return {
+    rest,
+    ours:
+      at === 0 && (origin === undefined || origin.toLowerCase() === loadSiteConfig()?.webAppOrigin),
+  };
+}
 
 export function redirectSystemPath({
   path,
@@ -39,6 +80,9 @@ export function redirectSystemPath({
 }): string | null {
   if (!initial && SIGN_IN_CALLBACK.test(path)) {
     return null;
+  }
+  if (splitLinkIn(path)) {
+    return SPLIT_PATH;
   }
   const tools = SIGNED_OUT_TOOLS.exec(path);
   if (tools) {
@@ -65,6 +109,10 @@ export async function openSystemPath(link: {
   path: string;
   initial: boolean;
 }): Promise<string | null> {
+  const shared = splitLinkIn(link.path);
+  if (shared?.ours && shared.rest !== "" && shared.rest !== "join") {
+    deviceSplitLink().open(SplitLinkToken.safeParse(shared.rest).data ?? null);
+  }
   const path = redirectSystemPath(link);
   return path === null || link.initial || (await closeOpenSheets()) ? path : null;
 }
@@ -72,9 +120,9 @@ export async function openSystemPath(link: {
 /** A path from the app's root, which the router opens (or answers with its own "not found" page). */
 const isPagePath = (path: string): path is Extract<Href, string> => path.startsWith("/");
 
-/** The page a `flump://` link opens, for a link that has to wait (the app lock); null: none. */
+/** The page a `flump://` link or a share link opens, for a link that has to wait (the app lock); null: none. */
 export function linkedPath(url: string): Extract<Href, string> | null {
-  if (!APP_LINK.test(url)) {
+  if (!APP_LINK.test(url) && !splitLinkIn(url)?.ours) {
     return null;
   }
   const path = redirectSystemPath({ path: url, initial: false })?.replace(APP_LINK, "/");

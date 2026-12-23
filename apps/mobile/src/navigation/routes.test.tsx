@@ -196,6 +196,7 @@ async function openApp(
       "(app)/calculators/[slug]": CalculatorRoute,
       "(app)/imports/index": ImportsRoute,
       "(app)/split-costs/index": SplitCostsRoute,
+      "(app)/split": () => <Text>Shared group stand-in</Text>,
       "(app)/business": BusinessRoute,
       "(app)/imports/[id]": ImportReviewRoute,
       "(app)/learn/[slug]": LearnGuideRoute,

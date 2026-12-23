@@ -20,6 +20,8 @@ export interface HousekeepingDeps {
   clearCheckInReminder?: () => Promise<void>;
   /** Date reminders: cancels them, removes any still shown and clears their key. */
   clearDateReminders?: () => Promise<void>;
+  /** Forgets the Group expenses link last opened (`device/splitLink.ts`) once it is a week old. */
+  sweepSplitLink?: () => Promise<void>;
   /** iOS only: the Keychain wipe after a reinstall (`reinstall.ts`). */
   reinstallWipe?: () => Promise<void>;
 }
@@ -44,6 +46,7 @@ export function createDeviceHousekeeping(deps: HousekeepingDeps) {
       await quietly(deps.reinstallWipe);
       await quietly(deps.sweepExports);
       await quietly(deps.sweepHttpCache);
+      await quietly(deps.sweepSplitLink);
     },
     async wipe() {
       await quietly(deps.clearLock);
