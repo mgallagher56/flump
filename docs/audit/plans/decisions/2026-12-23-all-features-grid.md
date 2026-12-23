@@ -7,3 +7,4 @@ The owner asked for "an option to show a features grid, like a mini app selector
 - **Size.** It fills the screen up to 1799px. From 1800px, wider than laptops, it is a window of its own, 1120px wide.
 - **Weight.** The button is on every page and the grid's code loads as the pointer or the focus reaches it. The old top bar menu's code went at the same time, so the first load is no heavier.
 - **Why it comes with the tabs.** An area's name opens its first page, so a page in another area would otherwise be two page loads away. The grid keeps it at one, as the menus did.
+- **It counts as a step.** The interaction cost check counts the grid as a dialog, so the desktop journey to a page in another area is 3 transitions, where the old menu was not counted (limit 2). Asked, the owner chose "Allow the extra step" over a dropdown on desktop. Page loads have a limit of their own, held at 2.
