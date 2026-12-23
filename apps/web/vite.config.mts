@@ -156,6 +156,10 @@ export default defineConfig(({ mode }) => {
       external: ["path-browserify"],
     },
     test: {
+      // For the unit project's VM contexts: their memory is not all given back, so a worker that
+      // passes this is replaced. Without it the 600 files used more than 14 GB. Vitest reads it
+      // here only, not from a project.
+      vmMemoryLimit: "1200MB",
       coverage: {
         exclude: [
           "app/**/*.test.{js,ts,jsx,tsx}",
@@ -201,12 +205,20 @@ export default defineConfig(({ mode }) => {
             },
             env: loadEnv("test", process.cwd(), ""),
             environment: "happy-dom",
+            // A VM context per file keeps the files apart as a process per file does, but reuses the
+            // worker, so it does not start happy-dom and load every module from cold each time
+            // (E41, 23 December 2026).
+            pool: "vmForks",
             globals: true,
             include: [
               "./app/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}",
               "./server/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}",
             ],
-            setupFiles: ["./test/setup-test-env.ts", "./test/vitest.setup.ts"],
+            setupFiles: [
+              "./test/restore-env.setup.ts",
+              "./test/setup-test-env.ts",
+              "./test/vitest.setup.ts",
+            ],
             useAtomics: true,
           },
         },

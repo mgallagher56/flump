@@ -1669,20 +1669,23 @@ The class counts are rows, not faults: one row may cover several faults on a lin
 
 ### `packages/business-details`
 
-67 faults: 65 killed, 0 timed out, 2 survived, 0 no coverage, 0 runtime errors.
-
-| File           | Faults | Not caught | Equivalent | Not worth killing | Tax gate |
-| -------------- | ------ | ---------- | ---------- | ----------------- | -------- |
-| `src/index.ts` | 67     | 2          | 0          | 2                 | 0        |
-
-The class counts are rows, not faults: one row may cover several faults on a line.
+Measured again on 23 December 2026, after the legal pages and the preview password gate were added: 384 faults, of which 16 stop the module loading (not scored), 0 timed out and 9 are not caught. Line numbers are those of the source at `4946ef1e9`.
 
 #### `src/index.ts`
 
-| Line | Fault                                                              | Class             | Reason                                                                                                                                                   |
-| ---- | ------------------------------------------------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L118 | StringLiteral `""` (the `", "` join separator in the launch error) | Not worth killing | Message text: every remaining field name still appears in the error, only run together; a test would pin the exact wording of a developer-facing message |
-| L119 | StringLiteral `""` (the runbook pointer in the launch error)       | Not worth killing | Developer-facing hint text; the guard still throws with the field names and "Launch blocked", which the tests check. A test would pin the wording        |
+| Line | Fault                                                              | Class             | Reason                                                                                                                                                                                          |
+| ---- | ------------------------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L378 | ObjectLiteral `{}` (the UK date formatter's options)               | Not worth killing | Survives only on a machine set to UK time, whose own zone then gives the same date. The British Summer Time case in "reads the UK date, not the UTC one" fails on it anywhere else, CI included |
+| L496 | StringLiteral `""` (the `", "` join separator in the launch error) | Not worth killing | Message text: every remaining field name still appears in the error, only run together; a test would pin the exact wording of a developer-facing message                                        |
+| L497 | StringLiteral `""` (the runbook pointer in the launch error)       | Not worth killing | Developer-facing hint text; the guard still throws with the field names and "Launch blocked", which the tests check. A test would pin the wording                                               |
+
+#### `src/previewGate.ts`
+
+| Line     | Fault                                                                      | Class      | Reason                                                                                                 |
+| -------- | -------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| L27, L28 | StringLiteral `""` (the `"utf8"` encoding)                                 | Equivalent | Node reads an empty encoding as UTF-8                                                                  |
+| L39      | StringLiteral (the `""` for a missing header)                              | Equivalent | Neither text matches the Basic pattern, so both give no credentials                                    |
+| L67, L68 | StringLiteral (the `""` for a missing user name or password; three faults) | Equivalent | Reached only with no credentials, and `given &&` then refuses the request whatever the comparisons say |
 
 ## Backend guards, auth, security, contract and services (E41 M4, 20 November 2026)
 

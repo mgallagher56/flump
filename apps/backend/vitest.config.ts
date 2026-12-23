@@ -60,6 +60,10 @@ export default defineConfig({
           exclude: DB_SPECS,
           // No database for the parallel project: see findDbSpecs.
           env: { TZ: "UTC", TEST_DATABASE_URL: "" },
+          // Loading modules was 80% of this project's time: a VM context per file keeps the files
+          // apart as a process per file does, but reuses the worker (E41, 23 December 2026).
+          pool: "vmForks",
+          setupFiles: ["./test/support/restore-env.setup.mts"],
         },
       },
       {
