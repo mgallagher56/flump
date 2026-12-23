@@ -253,6 +253,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/learn.help": {
+      "baseline": {
+        "firstLoadJsGzip": 270285,
+        "cssGzip": 41406
+      }
+    },
     "routes/login._index": {
       "baseline": {
         "firstLoadJsGzip": 265939,
