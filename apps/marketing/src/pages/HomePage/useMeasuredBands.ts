@@ -62,9 +62,7 @@ export function useMeasuredBands(root: RefObject<HTMLElement | null>): void {
         // journey's last stop, which pulls the next band up, is measured 160px too tall.
         band.style.setProperty("contain", "layout style paint");
         band.style.setProperty("content-visibility", "visible");
-        // The size is remembered as a frame is drawn, so the frame after it is safe to skip again.
-        await frame();
-        await frame();
+        await settledHeight(band);
         if (mine !== run) {
           return;
         }
@@ -113,6 +111,28 @@ function idle(): Promise<void> {
       window.setTimeout(resolve, FALLBACK_IDLE_MS);
     }
   });
+}
+
+/** Frames to wait for a band to hold its height, so one that keeps moving cannot hold up the rest. */
+const MAX_FRAMES = 30;
+
+/**
+ * Waits until the height of `band` reads the same on two frames running. The browser remembers a size as the
+ * frame is drawn, and the first frame after a band stops skipping can be drawn with old styles:
+ * Chromium still gave the journey's stops the overlap they have while it is live, so its six stops
+ * counted for nothing and the page was remembered 2,695px too short (23 December 2026).
+ */
+async function settledHeight(band: HTMLElement): Promise<void> {
+  await frame();
+  let height: number | undefined;
+  for (let i = 0; i < MAX_FRAMES; i++) {
+    await frame();
+    const now = band.getBoundingClientRect().height;
+    if (now === height) {
+      return;
+    }
+    height = now;
+  }
 }
 
 function frame(): Promise<void> {
