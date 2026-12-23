@@ -25,6 +25,9 @@ export const ACCOUNTS = {
   heroLabel: "Net worth",
   seeHowItHasChanged: "See how it has changed",
   startCheckIn: "Start monthly check-in",
+  /** Web: shown only while a slow connection fetches the Add account form, and when that fails. */
+  openingForm: "Opening. This can take a moment on a slow connection.",
+  formNotOpened: "We could not open this. Check your connection and try again.",
   ownTitle: "What you own",
   ownDescription: "Money and property you own, from your saved balances.",
   ownTotal: "Total you own",

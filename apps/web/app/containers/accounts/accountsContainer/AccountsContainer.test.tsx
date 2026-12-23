@@ -1,10 +1,15 @@
+import { ACCOUNTS } from "@flump/copy/accounts";
 import { PageActionsProvider, useRegisteredPageActions } from "@repo/ui";
 import { expectPageRules } from "@repo/ui/testing";
-import { fireEvent, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import mockAccounts from "__mocks__/accounts";
 import type { ReactNode } from "react";
 import { vi } from "vite-plus/test";
+import {
+  fetchAddEditAccountsDialog,
+  fetchedAddEditAccountsDialog,
+} from "~/components/dialogs/addEditAccountsDialog/addEditAccountsDialogFile";
 import type { HouseholdPageViewData } from "~/features/household/household";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import customRender from "~/testUtils/customRender";
@@ -32,6 +37,11 @@ const mocks = vi.hoisted(() => ({
   rootData: { value: undefined as { userProfile?: object } | undefined },
   searchParams: { value: "", params: new URLSearchParams(), setParams: () => {} },
 }));
+
+// The real files, whose arrival a test can hold back or fail.
+vi.mock("~/components/dialogs/addEditAccountsDialog/addEditAccountsDialogFile", {
+  spy: true,
+});
 
 vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router")>("react-router");
@@ -121,6 +131,11 @@ const reloadedWith = (householdView: HouseholdPageViewData | null) =>
       householdView,
     }),
   );
+
+// The form's file is here already, as it is soon after the page has drawn.
+beforeAll(async () => {
+  await fetchAddEditAccountsDialog();
+});
 
 describe("<AccountsContainer />", () => {
   test("with only closed accounts, says none is open and leads to the history", () => {
@@ -374,6 +389,52 @@ describe("<AccountsContainer />", () => {
     expect(view.queryByRole("dialog")).toBeNull();
     expect(fireEvent.click(view.getByTestId("add-account-link"))).toBe(false);
     await waitFor(() => expect(view.getAllByRole("dialog")).toHaveLength(1));
+  });
+
+  test("a link followed before the account form's file is here opens it when it arrives", async () => {
+    const form = await fetchAddEditAccountsDialog();
+    vi.mocked(fetchedAddEditAccountsDialog).mockReturnValueOnce(null);
+    const arrivals: Array<() => void> = [];
+    vi.mocked(fetchAddEditAccountsDialog).mockImplementation(
+      async () =>
+        await new Promise((resolve) => {
+          arrivals.push(() => resolve(form));
+        }),
+    );
+    mocks.searchParams.value = "add=property";
+    mocks.mockUseLoaderData.mockReturnValue(oneAccount());
+    const view = customRender(<AccountsContainer />);
+    expect(view.queryByRole("dialog")).toBeNull();
+    await act(async () => {
+      for (const arrive of arrivals) {
+        arrive();
+      }
+    });
+    expect(view.getAllByRole("dialog")).toHaveLength(1);
+    expect(view.getByLabelText("Account type")).toHaveProperty("value", "Property");
+    mocks.searchParams.value = "";
+    vi.mocked(fetchAddEditAccountsDialog).mockReset();
+  });
+
+  test("says so when the account form cannot be fetched, and opens it on the next press", async () => {
+    const form = await fetchAddEditAccountsDialog();
+    vi.mocked(fetchedAddEditAccountsDialog).mockReturnValueOnce(null);
+    vi.mocked(fetchAddEditAccountsDialog)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(form);
+    mocks.searchParams.value = "add=property";
+    mocks.mockUseLoaderData.mockReturnValue(oneAccount());
+    const view = customRender(<AccountsContainer />);
+    expect((await view.findByRole("alert")).textContent).toContain(ACCOUNTS.formNotOpened);
+    expect(view.queryByRole("dialog")).toBeNull();
+    fireEvent.click(view.getByTestId("add-account-link"));
+    expect(view.queryByText(ACCOUNTS.formNotOpened)).toBeNull();
+    await act(async () => {});
+    expect(view.getAllByRole("dialog")).toHaveLength(1);
+    // The button's plain add, not the home the link that failed asked for.
+    expect(view.getByLabelText("Name")).toHaveProperty("value", "");
+    mocks.searchParams.value = "";
   });
 
   test("on a phone the actions go to the quick actions menu, standing for checkIn and addAccount", async () => {
