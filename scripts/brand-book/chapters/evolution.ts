@@ -280,7 +280,7 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
               ${renderK2LogoSvg(tokens, { idPrefix: "hist-chosen-logo", sizePx: 280, title: "Chosen three-bubble Flump mark" })}
               <div>
                 <div class="brand-wordmark">Flump</div>
-                <p class="prose">Three glass bubbles climbing over one floor shadow adapt cleanly to light and dark themes from shared geometry, and simplify to crisp flat fills at browser tab size. On 23 December 2026 each bubble became one colour throughout: a second colour on the lower right edges had read as purple and red spots on the light canvas.</p>
+                <p class="prose">Three glass bubbles climbing over one floor shadow adapt cleanly to light and dark themes from shared geometry, and simplify to crisp flat fills at browser tab size. On 23 December 2026 each bubble became one colour throughout. A second colour on the lower right edges had read as purple and red spots.</p>
               </div>
             </div>
             ${renderProvenanceComment("STYLE-GUIDE 9 and 14 (27 Nov 2026); PR 981 (5bf009a04); earlier teal blob commit 14f119be6 (12 Nov 2026); .brand-inputs/v2/r1-1, r1-4, r2-6; FlumpLogo.art.ts")}
