@@ -114,6 +114,8 @@ describe("<AskSection />", () => {
       unmount();
       renderSection(fakeClient());
       await screen.findByRole("region", { name: "Ask about this page" });
+      // The count runs in an effect, which React may run just after the section is on screen.
+      await waitFor(() => expect(track).toHaveBeenCalled());
       expect(track.mock.calls).toEqual([["ask-open"]]);
     } finally {
       Reflect.deleteProperty(window, "umami");
