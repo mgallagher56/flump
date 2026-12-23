@@ -72,10 +72,10 @@ function mockWorkspace(rows: any) {
   });
 }
 
-const openWith = async (introsSeen: Array<string>) => {
+const openWith = async (introsSeen: Array<string>, accounts: Array<object> = []) => {
   mockWorkspace({
     user: { id: "u1", email: "real@example.com" },
-    accounts: [],
+    accounts,
     accountDetails: [],
     budgetEntries: [],
     taxRecords: [],
@@ -134,8 +134,11 @@ describe("_index route", () => {
     expect(location(await openWith(["tour"]))).toBe("/app/onboarding");
     expect(await openWith(["tour", "setup"])).toMatchObject({
       user: { email: "real@example.com" },
-      setUpUnfinished: true,
+      setupUnfinished: true,
     });
+    // Once something is added, the checklist asks for the rest in the row's place.
+    const cash = { id: "a1", name: "Everyday", type: "Current", balance: 100 };
+    expect(await openWith(["tour", "setup"], [cash])).toMatchObject({ setupUnfinished: false });
   });
 
   it("marks the budget step from saved rows or the finished wizard, never the stored default flag", async () => {

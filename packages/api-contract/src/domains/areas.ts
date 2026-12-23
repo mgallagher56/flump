@@ -301,19 +301,21 @@ export function sectionSwitchUpdate(
     : { enabledPages };
 }
 
-/** Whether a switch stored on is something the person said, not the state a profile starts in. */
-const isAnswer = (key: SettingsSwitchKey) =>
-  (SECTION_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !AREA_SWITCHES[key].onByDefault;
-
 /**
- * The switches an unfinished set-up's saved list holds because the person chose them. One that is on
- * by default and that the tour does not ask about says nothing: a new profile can be made with it.
+ * The switches an unfinished set-up's saved list holds. Set-up's question saves on or off
+ * every switch a profile starts with, so once it is answered or skipped each one on is the person's
+ * own choice, apart from a default their country does not have: that was never offered, so it says
+ * nothing. One that is no default stays theirs, for when they move back.
  */
 export function chosenSwitches(profile: {
   readonly enabledPages?: ReadonlyArray<string> | null;
+  readonly country?: string | null;
 }): Array<SettingsSwitchKey> {
-  const stored = profile.enabledPages ?? [];
-  return SETTINGS_SWITCH_KEYS.filter((key) => stored.includes(key) && isAnswer(key));
+  return SETTINGS_SWITCH_KEYS.filter(
+    (key) =>
+      profile.enabledPages?.includes(key) &&
+      (sectionSwitchAllowedInCountry(key, profile.country) || !isPageEnabled([], key)),
+  );
 }
 
 /**

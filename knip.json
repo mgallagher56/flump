@@ -7,6 +7,7 @@
     "docs/design/app-redesign/reference/capture/**",
     "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.styles.ts",
     "apps/web/app/features/dashboard/components/DebtWidget/DebtWidget.styles.ts",
+    "apps/web/app/features/dashboard/components/FinishSetupRow/FinishSetupRow.styles.ts",
     "apps/web/app/features/dashboard/components/MortgageWidget/MortgageWidget.styles.ts",
     "apps/web/app/features/dashboard/components/PensionWidget/PensionWidget.styles.ts",
     "apps/web/app/features/dashboard/components/SavingsWidget/SavingsWidget.styles.ts",

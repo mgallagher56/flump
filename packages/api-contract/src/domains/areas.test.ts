@@ -170,9 +170,24 @@ describe("changing switches", () => {
 describe("chosenSwitches", () => {
   const enabledPages = ["accounts", "pension", "mortgage", "splitCosts"];
 
-  it("leaves out a default the person was never asked about until set-up is finished", () => {
-    expect(chosenSwitches({ enabledPages })).toEqual(["mortgage", "splitCosts"]);
+  it("is the switches the stored list holds, less its pages", () => {
+    expect(chosenSwitches({ enabledPages, country: "GB" })).toEqual([
+      "pension",
+      "mortgage",
+      "splitCosts",
+    ]);
     expect(chosenSwitches({})).toEqual([]);
+  });
+
+  it("leaves out a stored default the person's country does not have", () => {
+    expect(chosenSwitches({ enabledPages, country: "IE" })).not.toContain("pension");
+  });
+
+  it("keeps a UK switch the person chose before they moved", () => {
+    expect(chosenSwitches({ enabledPages: ["tax", "landlord"], country: "IE" })).toEqual([
+      "tax",
+      "landlord",
+    ]);
   });
 });
 

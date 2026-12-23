@@ -66,6 +66,7 @@ import { BudgetWidget } from "../BudgetWidget/BudgetWidget";
 import { CheckInRow } from "../CheckInRow/CheckInRow";
 import { DashboardEmptyState } from "../DashboardEmptyState/DashboardEmptyState";
 import { DebtWidget, debtCardShowsEstimate } from "../DebtWidget/DebtWidget";
+import { FinishSetupRow } from "../FinishSetupRow/FinishSetupRow";
 import { MortgageWidget } from "../MortgageWidget/MortgageWidget";
 import { NetWorthEditButton, netWorthEditOffered } from "../NetWorthEditButton/NetWorthEditButton";
 import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
@@ -88,6 +89,8 @@ import {
 export interface HomeDashboardProps {
   user?: unknown;
   checklistProps: SetupChecklistProps;
+  /** Set-up is not finished: Home leads back to it, in place of the check-in and the checklist. */
+  setupUnfinished?: boolean;
   /** E30 monthly check-in. */
   checkIn?: CheckInDueInput | null;
   /** The latest recorded month before this one, for the hero's one delta. */
@@ -163,6 +166,7 @@ const HERO_EMPTY_PROMPT = HOME.emptyPrompt;
 const HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED = HOME.emptyPromptAccountsClosed;
 
 export const HomeDashboard: FC<HomeDashboardProps> = ({
+  setupUnfinished = false,
   checklistProps,
   checkIn = null,
   netWorthPrior = null,
@@ -400,6 +404,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const checkInShows = Boolean(
     waitingApps.length === 0 &&
     waitingImports === 0 &&
+    !setupUnfinished &&
     checkIn &&
     hasAccounts &&
     isCheckInDue(checkIn) &&
@@ -552,21 +557,25 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           {/* The monthly check-in, when due, first under the page header (H2). */}
           {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
 
+          {setupUnfinished ? <FinishSetupRow /> : null}
+
           {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
 
-          <div className={housekeepingGroup()}>
-            <SetupChecklist
-              {...checklistProps}
-              anotherNoticeShows={checkInShows || waitingImports > 0 || waitingApps.length > 0}
-              completedSteps={effectiveCompletedSteps}
-              enabledPages={enabledPages}
-              // Saved on the profile (decision 13).
-              dismissed={Boolean(checklistProps.dismissed || profile.setupChecklistDismissed)}
-              onDismiss={persistVisibility ? dismissChecklist : undefined}
-              onSkipStep={handleSkipChecklistStep}
-              skipError={checklistError}
-            />
-          </div>
+          {setupUnfinished ? null : (
+            <div className={housekeepingGroup()}>
+              <SetupChecklist
+                {...checklistProps}
+                anotherNoticeShows={checkInShows || waitingImports > 0 || waitingApps.length > 0}
+                completedSteps={effectiveCompletedSteps}
+                enabledPages={enabledPages}
+                // Saved on the profile (decision 13).
+                dismissed={Boolean(checklistProps.dismissed || profile.setupChecklistDismissed)}
+                onDismiss={persistVisibility ? dismissChecklist : undefined}
+                onSkipStep={handleSkipChecklistStep}
+                skipError={checklistError}
+              />
+            </div>
+          )}
 
           {/* The net worth card heads the sections, full width, with the section cards straight
               after it in two columns at every width (Marc, 20 Dec 2026, H2). The heading is for

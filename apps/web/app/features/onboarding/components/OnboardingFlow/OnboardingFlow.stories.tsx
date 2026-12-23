@@ -19,7 +19,7 @@ export const Start: Story = {
     await expect(panel.querySelector('svg[data-scene="feature-pay"]')).not.toBeNull();
     // The header h1 is never smaller than the step's h2 (pageTitle against heading.xl from md).
     const h1 = canvas.getByRole("heading", { level: 1, name: "Set up Flump" });
-    const h2 = canvas.getByRole("heading", { level: 2, name: "You and income" });
+    const h2 = canvas.getByRole("heading", { level: 2, name: "Income" });
     await expect(Number.parseFloat(getComputedStyle(h1).fontSize)).toBeGreaterThanOrEqual(
       Number.parseFloat(getComputedStyle(h2).fontSize),
     );
@@ -62,7 +62,7 @@ export const SkipEverything: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Skip this step" }));
     await userEvent.click(canvas.getByRole("button", { name: "Skip this step" }));
     // Skipping savings lands on the review: there is no bank step.
-    await expect(canvas.getByRole("heading", { name: "Review what will be saved" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Your Flump" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: /finish and open home/i })).toBeDisabled();
     // A step left empty is never shown as complete, whether by Next or by Skip.
     const progress = canvas.getByRole("list", { name: "Setup progress" });

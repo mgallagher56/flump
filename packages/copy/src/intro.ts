@@ -148,6 +148,8 @@ export const TOUR_COPY = {
     line: "Your money on one page. No bank login: you type the figures in.",
     chips: ["A few minutes to set up", "Ballpark figures are fine"],
     start: "Show me around",
+    /** Web. The question comes next, not the tour. */
+    begin: "Get started",
   },
   switches: {
     heading: "Switch on what you need",

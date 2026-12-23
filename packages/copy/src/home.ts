@@ -167,6 +167,12 @@ export function barLine(bar: NetWorthTrendBar): string {
   return `${monthLabel(bar.month)}${bar.latest ? ", the latest" : ""}: ${spokenPounds(bar.netWorth)}`;
 }
 
+/** Home, for someone who went straight to an area and has not set up their figures yet. */
+export const FINISH_SETUP = {
+  line: "Add your income and spending to see your month here.",
+  action: "Finish setting up",
+} as const;
+
 /** The setup checklist on Home, and what web's warm confirmation says once it is finished. */
 export const CHECKLIST = {
   heading: "Finish setting up",

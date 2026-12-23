@@ -56,8 +56,6 @@ export interface SetupChecklistProps {
   hasMortgageAccount: boolean;
   hasRunForecast: boolean;
   hasTax?: boolean;
-  /** Set-up was left with "Save and exit" and never finished. */
-  setUpUnfinished?: boolean;
   completedSteps: Array<string>;
   enabledPages?: Array<string>;
   /** Marks a setup step as "Not for me" so it counts toward setup completion. */

@@ -99,14 +99,6 @@ export const INITIAL_VALUES: OnboardingValues = {
 
 export { STEP_IDS, type StepId } from "./onboarding-steps.js";
 
-/** Each step's one name: in the stepper, beside the picture, on the step and on the review. */
-export const STEP_LABELS: Record<StepId, string> = {
-  income: "You and income",
-  housing: "Housing and spending",
-  savings: "Savings and debt",
-  review: "Review",
-};
-
 /** Step numbers count from 1, matching the stepper. */
 export const REVIEW_STEP = STEP_IDS.length;
 
@@ -186,13 +178,14 @@ export function isOnboardingFieldShown(
 
 /**
  * The steps onboarding shows, in order. An optional step is left out when none of its answers'
- * areas is open (rollout flags): it would only save rows that no page could show yet.
+ * areas is open (rollout flags): it would only save rows that no page could show yet. An app that
+ * asks some questions of only some people says which with `isShown`, so no step is left empty.
  */
-export function onboardingSteps(isAreaOn: (area: OnboardingArea) => boolean): Array<StepId> {
-  return STEP_IDS.filter((id) => {
-    const fields = STEP_FIELDS[id];
-    return fields === undefined || fields.some((field) => isOnboardingFieldShown(field, isAreaOn));
-  });
+export function onboardingSteps(
+  isAreaOn: (area: OnboardingArea) => boolean,
+  isShown = (field: keyof OnboardingValues) => isOnboardingFieldShown(field, isAreaOn),
+): Array<StepId> {
+  return STEP_IDS.filter((id) => STEP_FIELDS[id]?.some(isShown) ?? true);
 }
 
 /**
@@ -492,6 +485,42 @@ export function inferModules(
     modules.add("landlord");
   }
   return Array.from(modules);
+}
+
+/** Why the review shows an area as on. */
+export type SetupReason =
+  | "picked"
+  | "owes"
+  | "pension"
+  | "mortgage"
+  | "home"
+  | "selfEmployed"
+  | "rents";
+
+/** The person picked it, or else the answer that switched it on (`inferModules`). */
+export function setupReason(
+  key: OnboardingPageKey,
+  values: OnboardingValues,
+  picked: ReadonlyArray<OnboardingPageKey>,
+): SetupReason {
+  if (picked.includes(key)) {
+    return "picked";
+  }
+  switch (key) {
+    case "debt":
+      return "owes";
+    case "pension":
+      return "pension";
+    case "mortgage":
+      return values.housingStatus === "mortgage" ? "mortgage" : "home";
+    case "landlord":
+      return "rents";
+    case "tax":
+    case "invoicing":
+      return "selfEmployed";
+    default:
+      return "picked";
+  }
 }
 
 export const MODULE_LABELS: Partial<Record<OnboardingPageKey, string>> = {

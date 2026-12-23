@@ -10,6 +10,7 @@ import {
   onboardingProfileUpdate,
   PARTIAL_FINISH_ERROR,
   pagesToSaveOnFinish,
+  sectionsToSaveOnFinish,
   useFinishOnboarding,
 } from "./useFinishOnboarding";
 
@@ -116,28 +117,6 @@ describe("useFinishOnboarding", () => {
       { reload: false },
     );
     expect(navigate).toHaveBeenCalledWith("/");
-  });
-
-  it("opens the budget page's wizard for common items when asked, with no money in the URL", async () => {
-    updateProfile.mockResolvedValue(undefined);
-    apiFetch.mockResolvedValue([]);
-    const { result } = setup();
-    await act(() => result.current.finish("budget"));
-    expect(result.current.error).toBeNull();
-    expect(updateProfile).toHaveBeenLastCalledWith(
-      { onboardingCompleted: true },
-      { reload: false },
-    );
-    expect(navigate).toHaveBeenCalledWith("/app/budget?setup=common");
-  });
-
-  it("does not leave onboarding for the budget page when seeding fails", async () => {
-    updateProfile.mockResolvedValue(undefined);
-    seedingFails();
-    const { result } = setup();
-    await act(() => result.current.finish("budget"));
-    expect(result.current.error).toBe(PARTIAL_FINISH_ERROR);
-    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("saves net pay when salary sacrifice was never asked, the method the summary used", async () => {
@@ -299,6 +278,43 @@ describe("useFinishOnboarding", () => {
     ).toBe(false);
   });
 
+  it("still adds the home for someone whose only property is a buy-to-let one", async () => {
+    updateProfile.mockResolvedValue(undefined);
+    const rental = { name: "Flat", type: "Property", accountSubtype: "rental", balance: 200_000 };
+    apiFetch.mockImplementation((endpoint: string, init?: { method?: string }) =>
+      Promise.resolve(init?.method === "POST" ? {} : endpoint === "/accounts" ? [rental] : []),
+    );
+    const owner: OnboardingValues = {
+      ...values,
+      housingStatus: "own_outright",
+      propertyValue: 310_000,
+    };
+    const { result } = renderHook(() => useFinishOnboarding(owner, deriveOnboardingSummary(owner)));
+    await act(() => result.current.finish());
+    const posted = apiFetch.mock.calls.flatMap(([, init]) => init?.body?.type ?? []);
+    expect(posted).toContain("Property");
+  });
+
+  it("does not add the typed savings beside savings an import already added", async () => {
+    updateProfile.mockResolvedValue(undefined);
+    apiFetch.mockImplementation((endpoint: string, init?: { method?: string }) =>
+      Promise.resolve(
+        init?.method === "POST"
+          ? {}
+          : endpoint === "/accounts"
+            ? [{ name: "Easy access saver", type: "Saving", balance: 5200 }]
+            : [],
+      ),
+    );
+    const { result } = setup();
+    await act(() => result.current.finish());
+    const posted = apiFetch.mock.calls.flatMap(([endpoint, init]) =>
+      init?.method === "POST" ? endpoint : [],
+    );
+    expect(posted).toEqual(["/budget-entries"]);
+    expect(result.current.error).toBeNull();
+  });
+
   it("never seeds a second home when any Property account already exists (re-run)", async () => {
     updateProfile.mockResolvedValue(undefined);
     apiFetch.mockImplementation((endpoint: string, init?: { method?: string }) => {
@@ -444,6 +460,51 @@ describe("pagesToSaveOnFinish", () => {
     expect(pagesToSaveOnFinish(renter, { ...stored, introsSeen: ["tour"] })).toEqual(
       expect.arrayContaining(["mortgage", "landlord"]),
     );
+  });
+});
+
+describe("what the last step switched off", () => {
+  const saved = {
+    introsSeen: ["tour"],
+    enabledPages: ["accounts", "budget", "debt"],
+    country: "GB",
+  };
+
+  it("is left out, whether it was picked or an answer pointed to it", () => {
+    const owner: OnboardingValues = { ...INITIAL_VALUES, housingStatus: "mortgage" };
+    expect(pagesToSaveOnFinish(owner, saved)).toEqual(expect.arrayContaining(["debt", "mortgage"]));
+    const pages = pagesToSaveOnFinish(owner, saved, { debt: false, mortgage: false });
+    expect(pages).not.toContain("debt");
+    expect(pages).not.toContain("mortgage");
+  });
+
+  it("reads the picks set-up opened with, not a list an earlier try has changed", () => {
+    const tried = { ...saved, enabledPages: ["accounts", "budget"] };
+    expect(pagesToSaveOnFinish(INITIAL_VALUES, tried, {}, ["debt"])).toContain("debt");
+  });
+});
+
+describe("sectionsToSaveOnFinish", () => {
+  it("is the sections of the pages, less one the person had hidden on Home", () => {
+    const pages = ["accounts", "budget", "savings", "invoicing"] as const;
+    expect(sectionsToSaveOnFinish(pages, null, false)).toEqual(["budget", "savings"]);
+    expect(
+      sectionsToSaveOnFinish(
+        pages,
+        { enabledPages: ["accounts", "budget"], dashboardWidgets: [] },
+        true,
+      ),
+    ).toEqual(["savings"]);
+  });
+
+  it("gives a page switched on without its section one, for someone who has not seen Home", () => {
+    expect(
+      sectionsToSaveOnFinish(
+        ["budget", "tax"],
+        { enabledPages: ["accounts", "budget", "tax"], dashboardWidgets: ["budget"] },
+        false,
+      ),
+    ).toEqual(["budget", "tax"]);
   });
 });
 

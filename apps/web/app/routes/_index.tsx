@@ -1,4 +1,4 @@
-import { isSetUpDue, usesUkRules } from "@flump/api-contract";
+import { usesUkRules } from "@flump/api-contract";
 import {
   accountCategory,
   budgetRefusalNotice,
@@ -29,7 +29,7 @@ import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard/Hom
 import { homeCardLineViews } from "~/features/dashboard/homeCardLines";
 import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
 import { loadHouseholdPageView } from "~/features/household/household.server";
-import { setupRouteFor } from "~/features/intro/introRoutes";
+import { homeRedirectFor, isSetupUnfinished } from "~/features/intro/introRoutes";
 import { pickResidentialMortgage } from "~/features/mortgage/residentialMortgage";
 import {
   clearSignInAgainCookie,
@@ -37,6 +37,7 @@ import {
 } from "~/features/settings/sign-in-again-cookie.server";
 import { buildSnapshotHistory, londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
+import { loadRootFeatures } from "~/services/root-features.server";
 import { knownOrNull } from "~/utils/financialPicture";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 
@@ -98,8 +99,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
 
   // Set-up is due (not finished, nor left with "Save and exit"): the tour until it is seen, then set-up.
-  if (isSetUpDue(userProfile)) {
-    return redirect(setupRouteFor(userProfile));
+  const setupRoute = await homeRedirectFor(userProfile, () =>
+    accessToken ? loadRootFeatures(accessToken, args.request.signal) : Promise.resolve(null),
+  );
+  if (setupRoute) {
+    return redirect(setupRoute);
   }
 
   const completedSteps = (userProfile?.setupChecklistCompletedSteps as Array<string>) ?? [];
@@ -236,8 +240,18 @@ export const loader = async (args: LoaderFunctionArgs) => {
     ? await loadHouseholdPageView(accessToken, args.request.signal)
     : null;
 
+  const hasAccounts = Array.isArray(accounts) && accounts.length > 0;
+  const hasBudget =
+    completedSteps.includes("budget") ||
+    // Marked by the action (slice 8): the finished wizard, or any saved budget row. The stored
+    // default flag is not read (system audit leftovers, item 5); the backend writes it false on
+    // every row and the seeded template rows were removed by migration.
+    (Array.isArray(budgetEntries) && budgetEntries.length > 0);
+
   return {
     user,
+    // The way back to set-up goes once anything is added: from then on the checklist asks for the rest.
+    setupUnfinished: isSetupUnfinished(userProfile) && !hasAccounts && !hasBudget,
     householdView,
     netWorthPrior,
     netWorthTrend,
@@ -259,17 +273,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
       checkInDay: userProfile?.checkInDay ?? null,
       today: londonDate(),
     },
-    hasAccounts: Array.isArray(accounts) && accounts.length > 0,
-    hasBudget:
-      completedSteps.includes("budget") ||
-      // Marked by the action (slice 8): the finished wizard, or any saved budget row. The stored
-      // default flag is not read (system audit leftovers, item 5); the backend writes it false on
-      // every row and the seeded template rows were removed by migration.
-      (Array.isArray(budgetEntries) && budgetEntries.length > 0),
+    hasAccounts,
+    hasBudget,
     hasSavings: savingsAccounts.length > 0,
     hasPension: pensionAccounts.length > 0 || completedSteps.includes("pension"),
     hasMortgageAccount: mortgageAccounts.length > 0,
-    setUpUnfinished: userProfile?.onboardingCompleted === false,
     hasProfile: !!userProfile?.annualSalary,
     hasRunForecast: completedSteps.includes("forecast"),
     completedSteps,
@@ -373,7 +381,6 @@ const Index = (): ReactElement => {
     hasSavings,
     hasPension,
     hasMortgageAccount,
-    setUpUnfinished,
     hasProfile,
     hasRunForecast,
     completedSteps,
@@ -391,6 +398,7 @@ const Index = (): ReactElement => {
   } = data as any;
   const householdView = "householdView" in data ? data.householdView : null;
   const cardLines = "cardLines" in data ? data.cardLines : null;
+  const setupUnfinished = "setupUnfinished" in data && data.setupUnfinished;
   const netWorthChoices = "netWorthChoices" in data ? data.netWorthChoices : null;
 
   if (user) {
@@ -421,6 +429,7 @@ const Index = (): ReactElement => {
         budgetData={safeBudgetData}
         checkIn={checkIn}
         householdView={householdView ?? null}
+        setupUnfinished={setupUnfinished}
         netWorthPrior={netWorthPrior ?? null}
         netWorthTrend={netWorthTrend ?? null}
         checklistProps={{
@@ -431,7 +440,6 @@ const Index = (): ReactElement => {
           hasProfile,
           hasRunForecast,
           hasSavings,
-          setUpUnfinished: setUpUnfinished === true,
           hasTax: (taxData?.recordsCount ?? 0) > 0,
           completedSteps,
         }}

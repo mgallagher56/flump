@@ -7,8 +7,8 @@ export {
   type OnboardingValues,
   ownsHome,
   STEP_IDS,
-  STEP_LABELS,
   type StepId,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
 } from "@flump/finance-engine/onboarding";
+export { STEP_LABELS } from "@flump/copy/onboarding";

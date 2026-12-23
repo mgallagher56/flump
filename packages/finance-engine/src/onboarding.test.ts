@@ -9,6 +9,7 @@ import {
   draftFromValues,
   INITIAL_VALUES,
   inferModules,
+  setupReason,
   isInvalidAge,
   isOnboardingFieldShown,
   onboardingProfileUpdate,
@@ -329,6 +330,11 @@ describe("onboarding and rollout areas", () => {
     expect(onboardingSteps(openOnly())).toEqual(["income", "review"]);
     expect(onboardingSteps(openOnly("budget"))).toEqual(["income", "housing", "review"]);
     expect(onboardingSteps(openOnly("debt"))).toEqual(["income", "savings", "review"]);
+    // An app that does not ask this person what they owe leaves the step empty, so it goes too.
+    expect(onboardingSteps(openOnly("debt"), (field) => field === "grossSalary")).toEqual([
+      "income",
+      "review",
+    ]);
   });
 
   it("asks only for the answers whose area is open", () => {
@@ -446,5 +452,20 @@ describe("onboarding outside the UK", () => {
     const saved = { annualSalary: 40_000, monthlyTakeHome: 2500 };
     expect(valuesFromProfile({ ...saved, country: "IE" })).toMatchObject({ incomeMode: "net" });
     expect(valuesFromProfile({ ...saved, country: "GB" })).toMatchObject({ incomeMode: "gross" });
+  });
+});
+
+describe("setupReason", () => {
+  it("says a picked area was picked, whatever was answered", () => {
+    expect(setupReason("debt", v({ unsecuredDebt: 900 }), ["debt"])).toBe("picked");
+  });
+
+  it("otherwise names the answer that switched it on", () => {
+    expect(setupReason("debt", v({}), [])).toBe("owes");
+    expect(setupReason("pension", v({}), [])).toBe("pension");
+    expect(setupReason("mortgage", v({ housingStatus: "mortgage" }), [])).toBe("mortgage");
+    expect(setupReason("mortgage", v({ housingStatus: "own_outright" }), [])).toBe("home");
+    expect(setupReason("tax", v({}), [])).toBe("selfEmployed");
+    expect(setupReason("landlord", v({}), [])).toBe("rents");
   });
 });

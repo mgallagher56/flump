@@ -1,4 +1,5 @@
-import { SECTION_SWITCH_KEYS, TOUR_AREA_KEYS } from "@flump/api-contract";
+import { SETUP_PICK_KEYS } from "@flump/api-contract";
+import { SETUP_QUESTION } from "@flump/copy/onboarding";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { IntroTour } from "./IntroTour";
@@ -9,33 +10,43 @@ const meta: Meta<typeof IntroTour> = {
   component: IntroTour,
   parameters: { layout: "fullscreen" },
   args: {
-    areas: TOUR_AREA_KEYS,
-    switches: SECTION_SWITCH_KEYS,
-    onSkip: fn(),
-    onStart: fn(),
+    features: null,
+    offered: SETUP_PICK_KEYS,
+    onFinish: fn(),
+    onGoStraightTo: fn(),
   },
 };
 export default meta;
 type Story = StoryObj<typeof IntroTour>;
 
-export const Welcome: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getAllByRole("heading", { level: 1, name: "Welcome to Flump" })[0],
-    ).toBeVisible();
-    await userEvent.click(canvas.getAllByRole("button", { name: "Show me around" })[0]);
-    await expect(
-      canvas.getAllByRole("heading", { level: 1, name: "Know your take-home pay" })[0],
-    ).toBeVisible();
-  },
-};
+export const Welcome: Story = {};
 
 export const WelcomeDark: Story = { globals: { theme: "dark" } };
 
-/** The way on stays where it is from one screen to the next, whatever the words' length. */
+export const Question: Story = { args: { initialScreen: 1, initialPicks: ["debt", "splitCosts"] } };
+
+export const QuestionDark: Story = { ...Question, globals: { theme: "dark" } };
+
+/** Only Group expenses picked: it needs no figures, so there is a way straight in. */
+export const StraightIn: Story = {
+  args: { initialScreen: 1, initialPicks: ["splitCosts"] },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getAllByRole("button", { name: SETUP_QUESTION.goStraightTo("Group expenses") })[0],
+    );
+    await expect(args.onGoStraightTo).toHaveBeenCalledWith(
+      "splitCosts",
+      ["splitCosts"],
+      ["splitCosts"],
+    );
+  },
+};
+
+/** The way on stays where it is from one tour screen to the next, whatever the words' length. */
 export const SteadyButtons: Story = {
   tags: ["!visual"],
+  args: { initialScreen: 2, initialPicks: ["debt", "pension"] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const next = () => canvas.getAllByTestId("intro-tour-next")[0];
@@ -44,39 +55,23 @@ export const SteadyButtons: Story = {
       return box.top + box.height / 2;
     };
     const first = middle();
-    for (let step = 1; step <= TOUR_AREA_KEYS.length; step += 1) {
+    for (let step = 1; step <= 2; step += 1) {
       await userEvent.click(next());
       await expect(Math.abs(middle() - first)).toBeLessThanOrEqual(2);
     }
   },
 };
 
-export const PayArrow: Story = { args: { initialScreen: 1 } };
+export const BudgetArrow: Story = { args: { initialScreen: 2 } };
 
-export const DebtToast: Story = { args: { initialScreen: 3 }, globals: { theme: "dark" } };
-
-export const Switches: Story = {
-  args: { initialScreen: 6 },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getAllByRole("switch", { name: /Self Assessment/ })[0]);
-    await userEvent.click(canvas.getAllByRole("button", { name: "Start setting up" })[0]);
-    await expect(args.onStart).toHaveBeenCalledWith({
-      tax: true,
-      mortgage: false,
-      landlord: false,
-      invoicing: false,
-    });
-  },
+export const DebtToast: Story = {
+  args: { initialScreen: 3, initialPicks: ["debt"] },
+  globals: { theme: "dark" },
 };
-
-export const SwitchesDark: Story = { args: { initialScreen: 6 }, globals: { theme: "dark" } };
 
 export const SaveFailed: Story = {
   args: {
-    initialScreen: 6,
+    initialScreen: 2,
     error: "We could not save that change. Nothing has changed. Try again.",
   },
 };
-
-export const EarlyAccess: Story = { args: { areas: ["pay", "budget"], switches: [] } };

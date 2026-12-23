@@ -1,6 +1,7 @@
 import { SAVINGS } from "@flump/copy/onboarding";
 import { CurrencyInput, controlProps, FormField, formFieldRowRecipe, PercentInput } from "@repo/ui";
 import type { FC, ReactNode } from "react";
+import { STEP_LABELS } from "../../types";
 import type { OnboardingValues } from "../../types";
 import { StepFrame } from "../StepFrame/StepFrame";
 
@@ -11,7 +12,7 @@ export interface SavingsDebtStepProps {
   onBack: () => void;
   onNext: () => void;
   onSkip: () => void;
-  /** Whether to ask for an answer (its rollout area is open). Every answer by default. */
+  /** Whether to ask for an answer (its rollout area is open, and it was picked). Every answer by default. */
   isShown?: (field: keyof OnboardingValues) => boolean;
   focusOnMount?: boolean;
   /** The live take-home figure, passed through to the step frame. */
@@ -40,7 +41,7 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
       onBack={onBack}
       onNext={onNext}
       onSkip={onSkip}
-      title={SAVINGS.title}
+      title={STEP_LABELS.savings}
     >
       {/* Each answer waits while the area it feeds is not open (rollout flags). */}
       {isShown("cashSavings") ? (
@@ -60,19 +61,21 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
         </FormField>
       ) : null}
 
-      {isShown("pensionPot") ? (
+      {isShown("pensionPercent") ? (
         <div className={formFieldRowRecipe()}>
-          <FormField id="baseline-pension-pot" label={SAVINGS.potLabel}>
-            {(field) => (
-              <CurrencyInput
-                {...controlProps(field)}
-                min={0}
-                onValueChange={(pensionPot) => update({ pensionPot })}
-                placeholder={SAVINGS.potPlaceholder}
-                value={values.pensionPot}
-              />
-            )}
-          </FormField>
+          {isShown("pensionPot") ? (
+            <FormField id="baseline-pension-pot" label={SAVINGS.potLabel}>
+              {(field) => (
+                <CurrencyInput
+                  {...controlProps(field)}
+                  min={0}
+                  onValueChange={(pensionPot) => update({ pensionPot })}
+                  placeholder={SAVINGS.potPlaceholder}
+                  value={values.pensionPot}
+                />
+              )}
+            </FormField>
+          ) : null}
           <FormField
             hint={SAVINGS.percentHint}
             id="baseline-pension-pct"

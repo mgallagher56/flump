@@ -3364,7 +3364,7 @@ facts:
       - {
           surface: welcome-tour,
           path: apps/web/app/features/intro/useFinishTour.ts,
-          note: "the section switches on the tour's last screen",
+          note: "the switches the question's answers turn on or off",
         }
       - { surface: self-assessment, path: apps/web/app/containers/tax/TaxContainer.tsx }
       - {

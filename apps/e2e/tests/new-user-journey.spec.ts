@@ -64,7 +64,7 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
     await open(page, "/");
     await expect(page).toHaveURL(/\/app\/welcome$/);
     await expect(page.getByRole("heading", { level: 1, name: "Welcome to Flump" })).toBeVisible();
-    await page.getByRole("button", { name: "Skip the intro" }).click();
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/onboarding$/);
     await expect(page.getByRole("heading", { level: 1, name: "Set up Flump" })).toBeVisible();
     // Setup is a focused flow: no app navigation.
@@ -72,7 +72,7 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
   });
 
   await test.step("setup: income and housing filled, savings and debt left for later", async () => {
-    const income = page.getByRole("region", { name: "You and income" });
+    const income = page.getByRole("region", { name: "Income" });
     await income.getByRole("textbox", { name: "Your age" }).fill("31");
     await income.getByRole("radio", { name: /^Employed/ }).check();
     await income.getByRole("textbox", { name: /^Yearly salary before tax/ }).fill("36,000");
@@ -83,7 +83,7 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
     // Housing is filled as renting: a rent and other spending are budget lines only. Renting has
     // no home value or mortgage field, so setup creates no account (services/onboarding-seed.ts
     // seeds a home or mortgage account only for "Paying a mortgage" or "Own with no mortgage").
-    const housing = page.getByRole("region", { name: "Housing and spending" });
+    const housing = page.getByRole("region", { name: "Housing" });
     await expect(housing).toBeVisible();
     await housing.getByRole("radio", { name: "Renting", exact: true }).check();
     await housing.getByRole("textbox", { name: /^Monthly rent/ }).fill(HOUSING.rent.typed);
@@ -93,11 +93,11 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
     await expectNoAxeViolations(page, "setup step 2");
     await housing.getByRole("button", { name: "Next", exact: true }).click();
     // No balances or debts, so the savings step is left for later.
-    const savings = page.getByRole("region", { name: "Savings and debt" });
+    const savings = page.getByRole("region", { name: "Savings" });
     await savings.getByRole("button", { name: "Skip this step" }).click();
     // Skipping savings leads straight to the review: setup has no bank step.
 
-    await expect(page.getByRole("heading", { name: "Review what will be saved" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your Flump" })).toBeVisible();
     await expect(page.getByRole("definition").filter({ hasText: "£36,000" })).toBeVisible();
     // The housing answers as typed, each a monthly figure.
     await expect(page.getByRole("definition").filter({ hasText: /^Renting$/ })).toBeVisible();

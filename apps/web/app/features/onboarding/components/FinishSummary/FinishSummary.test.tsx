@@ -1,14 +1,17 @@
+import type { SettingsSwitchKey } from "@flump/api-contract";
+import { SETUP_REASONS } from "@flump/copy/onboarding";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { REGION_ASSUMPTION_LABEL } from "~/utils/taxTrapCopy";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
-import { inferModules } from "../../inferModules";
 import { INITIAL_VALUES } from "../../types";
 import type { OnboardingValues, StepId } from "../../types";
 import { withoutUkAnswers } from "../../types";
 import type { FinishSaveState } from "../../useFinishOnboarding";
 import type { StepOutcome } from "../../useOnboardingForm";
 import { FinishSummary, SAVED_NOTES } from "./FinishSummary";
+
+const ALWAYS_ON = ["Income", "Budget"];
 
 const setup = (
   patch: Partial<OnboardingValues>,
@@ -18,10 +21,12 @@ const setup = (
     saveState?: FinishSaveState;
     onFixMissing?: () => void;
     stepStates?: Partial<Record<StepId, StepOutcome>>;
+    switches?: Array<SettingsSwitchKey>;
+    picked?: Array<SettingsSwitchKey>;
   } = {},
 ) => {
   const values = { ...INITIAL_VALUES, ...patch };
-  const handlers = { onFinish: vi.fn(), onBack: vi.fn(), onEdit: vi.fn() };
+  const handlers = { onFinish: vi.fn(), onBack: vi.fn(), onEdit: vi.fn(), onSwitch: vi.fn() };
   render(
     <FinishSummary
       error={extra.error}
@@ -29,13 +34,23 @@ const setup = (
       onFixMissing={extra.onFixMissing}
       saveState={extra.saveState}
       stepStates={extra.stepStates}
-      modules={inferModules(values)}
+      isSwitchOn={() => true}
+      picked={extra.picked}
+      alwaysOn={ALWAYS_ON}
+      switches={extra.switches ?? []}
       summary={deriveOnboardingSummary(values)}
       values={values}
       {...handlers}
     />,
   );
   return handlers;
+};
+
+const NO_SWITCHES = {
+  alwaysOn: ALWAYS_ON,
+  switches: [],
+  isSwitchOn: () => true,
+  onSwitch: vi.fn(),
 };
 
 /** The value shown beside a review row label. */
@@ -47,7 +62,7 @@ describe("<FinishSummary />", () => {
     const { container } = render(
       <FinishSummary
         isSubmitting={false}
-        modules={["accounts"]}
+        {...NO_SWITCHES}
         onBack={vi.fn()}
         onEdit={vi.fn()}
         onFinish={vi.fn()}
@@ -77,40 +92,8 @@ describe("<FinishSummary />", () => {
     }) as HTMLButtonElement;
     expect(finish.disabled).toBe(false);
     fireEvent.click(finish);
-    expect(onFinish).toHaveBeenCalledWith("dashboard");
-    expect(screen.queryByTestId("finish-income-hint")).toBeNull();
-  });
-
-  it("offers the same save then the budget wizard, as a secondary button", () => {
-    const { onFinish } = setup({ grossSalary: 45_000, taxRegion: "ENGLAND" });
-    const toBudget = screen.getByRole("button", {
-      name: "Finish and add common budget items",
-    }) as HTMLButtonElement;
-    expect(toBudget.disabled).toBe(false);
-    fireEvent.click(toBudget);
     expect(onFinish).toHaveBeenCalledTimes(1);
-    expect(onFinish).toHaveBeenCalledWith("budget");
-  });
-
-  it("disables the budget wizard button while saving", () => {
-    setup({ grossSalary: 45_000, taxRegion: "ENGLAND" }, { isSubmitting: true });
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Finish and add common budget items",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
-  });
-
-  it("disables the budget wizard button when income is missing", () => {
-    const { onFinish } = setup({});
-    const toBudget = screen.getByRole("button", {
-      name: "Finish and add common budget items",
-    }) as HTMLButtonElement;
-    expect(toBudget.disabled).toBe(true);
-    fireEvent.click(toBudget);
-    expect(onFinish).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("finish-income-hint")).toBeNull();
   });
 
   it("names what is missing, links back and disables Finish", () => {
@@ -122,7 +105,7 @@ describe("<FinishSummary />", () => {
     expect(finish.disabled).toBe(true);
     expect(finish.getAttribute("aria-describedby")).toBe(hint.id);
     expect(hint.textContent).toMatch(/enter your income and choose where you pay tax/i);
-    fireEvent.click(screen.getByRole("button", { name: /^Edit you and income$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Go to Income$/ }));
     expect(onEdit).toHaveBeenCalledWith(1);
   });
 
@@ -154,16 +137,29 @@ describe("<FinishSummary />", () => {
     expect(screen.queryByTestId("onboarding-saved-note")).toBeNull();
   });
 
-  it("calls the modules list Sections we have set up for you", () => {
+  it("lists each area that is on with why, and passes a switch on or off", () => {
+    const { onSwitch } = setup(
+      { grossSalary: 45_000, taxRegion: "ENGLAND", housingStatus: "mortgage" },
+      { switches: ["debt", "mortgage"], picked: ["debt"] },
+    );
+    const debt = screen.getByRole("switch", { name: "Cards and loans" });
+    expect(debt.getAttribute("aria-describedby")).not.toBeNull();
+    expect(screen.getByText(SETUP_REASONS.picked)).toBeDefined();
+    expect(screen.getByText(SETUP_REASONS.mortgage)).toBeDefined();
+    fireEvent.click(debt);
+    expect(onSwitch).toHaveBeenCalledWith("debt", false);
+  });
+
+  it("with no area on, shows no switches and says where to add more", () => {
     setup({ grossSalary: 45_000, taxRegion: "ENGLAND" });
-    expect(screen.getByRole("list", { name: "Sections we have set up for you" })).toBeDefined();
-    expect(screen.queryByText(/modules switched on/i)).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.getByText(/There is more to add in Settings/)).toBeDefined();
   });
 
   it("edit buttons jump to their step", () => {
     const { onEdit } = setup({});
-    fireEvent.click(screen.getByRole("button", { name: "Edit Housing and spending" }));
-    fireEvent.click(screen.getByRole("button", { name: "Edit Savings and debt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Housing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Savings" }));
     expect(onEdit).toHaveBeenNthCalledWith(1, 2);
     expect(onEdit).toHaveBeenNthCalledWith(2, 3);
   });
@@ -215,10 +211,10 @@ describe("<FinishSummary />", () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
-  it("uses the missing-fields handler for Edit you and income when given", () => {
+  it("uses the missing-fields handler for Go to Income when given", () => {
     const onFixMissing = vi.fn();
     const { onEdit } = setup({}, { onFixMissing });
-    fireEvent.click(screen.getByRole("button", { name: /^Edit you and income$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Go to Income$/ }));
     expect(onFixMissing).toHaveBeenCalled();
     expect(onEdit).not.toHaveBeenCalled();
   });
@@ -285,7 +281,7 @@ describe("<FinishSummary />", () => {
     const { container } = render(
       <FinishSummary
         isSubmitting={false}
-        modules={[]}
+        {...NO_SWITCHES}
         onBack={vi.fn()}
         onEdit={vi.fn()}
         onFinish={vi.fn()}
@@ -303,7 +299,7 @@ describe("<FinishSummary /> outside the UK", () => {
     const { container } = render(
       <FinishSummary
         isSubmitting={false}
-        modules={inferModules(values, { country: "IE" })}
+        {...NO_SWITCHES}
         onBack={vi.fn()}
         onEdit={vi.fn()}
         onFinish={vi.fn()}

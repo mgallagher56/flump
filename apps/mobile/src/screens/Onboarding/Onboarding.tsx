@@ -16,6 +16,7 @@ import {
   SAVE_ERRORS,
   SAVINGS,
   STEP_ACTIONS,
+  STEP_LABELS,
   STEPPER as STEPPER_WORDS,
   STUDENT_LOAN_OPTIONS,
 } from "@flump/copy/onboarding";
@@ -30,7 +31,6 @@ import {
   MODULE_LABELS,
   onboardingSteps,
   ownsHome,
-  STEP_LABELS,
   valuesFromProfile,
   withoutClosedAreaAnswers,
   withoutUkAnswers,

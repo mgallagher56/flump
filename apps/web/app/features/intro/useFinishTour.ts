@@ -1,71 +1,81 @@
-import {
-  SECTION_SWITCH_KEYS,
-  sectionSwitchAllowedInCountry,
-  withSectionSwitches,
-} from "@flump/api-contract";
+import { setupPicksUpdate } from "@flump/api-contract";
+import type { FeatureKey, SettingsSwitchKey, SetupPickKey } from "@flump/api-contract";
+import { SAVE } from "@flump/copy/settings";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfileUpdate } from "~/hooks/useUserProfile";
-import type { SwitchChoices } from "./components/IntroTour/IntroTour";
 import { introsSeenWith, ONBOARDING_ROUTE } from "./introRoutes";
 import type { IntroProfile } from "./introRoutes";
 
-/** The house words for a refused save (as Settings says it). */
-const TOUR_SAVE_FAILED = "We could not save that change. Nothing has changed. Try again.";
+/** Where each area someone can go straight to opens. */
+const STRAIGHT_IN_ROUTE: Partial<Readonly<Record<SettingsSwitchKey, string>>> = {
+  splitCosts: "/app/split-costs",
+};
 
 /**
- * The one profile save that ends the tour: the tour as seen, and the switches as the screen left
- * them. Start saves each offered one as chosen and each not offered off; Skip (`null`) saves them
- * all off, the screen's starting state, like Start with nothing chosen. So after the tour the
- * saved switches are always the person's choice, never the defaults a new profile is made with
- * (which hold `mortgage`). Every other page stays as it was (an empty list reads as the defaults).
+ * The one profile save that ends the tour: the tour as seen, and every switch as the question left
+ * it. Skip saves the same way, with whatever is picked by then. So after the tour the saved
+ * switches are always the person's choice, never the defaults a new profile is made with. Going
+ * straight to an area leaves set-up as "Save and exit" does (`setup`), so switching that area off
+ * later never sends them back.
  */
 export function tourProfileUpdate(
-  profile:
-    | (IntroProfile & { enabledPages?: ReadonlyArray<string> | null; country?: string | null })
-    | null
-    | undefined,
-  choices: SwitchChoices | null,
+  profile: (IntroProfile & Parameters<typeof setupPicksUpdate>[0]) | null | undefined,
+  features: ReadonlyArray<FeatureKey> | null,
+  picks: ReadonlyArray<SetupPickKey>,
+  tickedAtStart: ReadonlyArray<SetupPickKey>,
+  straightIn = false,
 ): UserProfileUpdate {
   const introsSeen = introsSeenWith(profile, "tour");
-  // A switch the person's country does not have was never theirs to answer: it stays as saved.
-  const all = Object.fromEntries(
-    SECTION_SWITCH_KEYS.filter((key) => sectionSwitchAllowedInCountry(key, profile?.country)).map(
-      (key) => [key, choices?.[key] === true],
-    ),
-  );
-  return { introsSeen, enabledPages: withSectionSwitches(profile?.enabledPages, all) };
+  return {
+    introsSeen: straightIn ? introsSeenWith({ introsSeen }, "setup") : introsSeen,
+    ...setupPicksUpdate(profile, features, picks, tickedAtStart),
+  };
 }
 
-/** Skip and Start for the tour: one save with the profile's version (If-Match), then set-up. */
+/** The tour's one save, with the profile's version (If-Match), then set-up or the area picked. */
 export function useFinishTour() {
   const { profile, updateProfile } = useUserProfile();
+  const features = useRolloutFeatures();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const finish = async (choices: SwitchChoices | null) => {
+  const save = async (
+    picks: ReadonlyArray<SetupPickKey>,
+    tickedAtStart: ReadonlyArray<SetupPickKey>,
+    route: string,
+  ) => {
     if (saving) {
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      // No reload: set-up's own loader reads the saved profile on arrival.
-      await updateProfile(tourProfileUpdate(profile, choices), { reload: false });
+      // No reload: the page it opens reads the saved profile on arrival.
+      const straightIn = route !== ONBOARDING_ROUTE;
+      await updateProfile(tourProfileUpdate(profile, features, picks, tickedAtStart, straightIn), {
+        reload: false,
+      });
     } catch {
-      setError(TOUR_SAVE_FAILED);
+      setError(SAVE.failed);
       setSaving(false);
       return;
     }
-    void navigate(ONBOARDING_ROUTE);
+    void navigate(route);
   };
 
   return {
     saving,
     error,
-    skip: () => void finish(null),
-    start: (choices: SwitchChoices) => void finish(choices),
+    finish: (picks: ReadonlyArray<SetupPickKey>, tickedAtStart: ReadonlyArray<SetupPickKey>) =>
+      void save(picks, tickedAtStart, ONBOARDING_ROUTE),
+    goStraightTo: (
+      area: SettingsSwitchKey,
+      picks: ReadonlyArray<SetupPickKey>,
+      tickedAtStart: ReadonlyArray<SetupPickKey>,
+    ) => void save(picks, tickedAtStart, STRAIGHT_IN_ROUTE[area] ?? ONBOARDING_ROUTE),
   };
 }

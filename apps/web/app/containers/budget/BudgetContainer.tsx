@@ -113,7 +113,7 @@ import type { RunwayScenario } from "~/utils/runwayStorage";
 type BudgetView = "budget" | "editing" | "wizard";
 
 /**
- * `?setup=common` opens the wizard once on load (the onboarding finish step links here). It
+ * `?setup=common` opens the wizard once on load, at the same address as the phone. It
  * carries no money: on an empty budget it opens first-time setup, otherwise "add common items".
  */
 const SETUP_PARAM = "setup";
