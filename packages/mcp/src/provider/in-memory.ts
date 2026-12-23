@@ -87,11 +87,12 @@ const DEFAULT_PLAN_DETAILS: McpEditableDetails["retirementPlan"] = {
 /**
  * A picture row source over an already-loaded data set (one user's), for the stdio transport
  * and tests. The input holds saved facts rather than a profile row, so the profile is rebuilt
- * from them in a shape that maps back to the same facts and net worth choices.
+ * from them in a shape that maps back to the same facts, net worth and Breathing room choices.
  */
 export function inMemoryPictureSource(data: BuildContextPackInput): PictureRowSource {
   return {
-    profile: async () => profileFromFacts(data.profileFacts, data.netWorthBasis),
+    profile: async () =>
+      profileFromFacts(data.profileFacts, data.netWorthBasis, data.breathingRoomChoices),
     // The loader splits the closed ones off again, as it does for the saved rows.
     accounts: async () => withClosedAccounts(data),
     accountDetails: async () => [...(data.accountDetails ?? [])],

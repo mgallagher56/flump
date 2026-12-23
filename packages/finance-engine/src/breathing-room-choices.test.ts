@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { buildFlumpAiContextPack } from "./ai-context-pack.js";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import {
   breathingRoomChoicesFromProfile,
@@ -11,6 +12,7 @@ import type { Figure } from "./picture/figure.js";
 import { selectMonthsOfCover } from "./picture/selectors/months-of-cover.js";
 import type { MonthsOfCover } from "./picture/selectors/months-of-cover.js";
 import { PortfolioSnapshot } from "./portfolio.js";
+import { DEFAULT_FINANCIAL_BASELINE } from "./profile.js";
 
 // Every expected value below is worked out by hand in the comment above it, never read from the
 // code under test (owner, 20 Dec 2026: Breathing room's choices).
@@ -203,6 +205,20 @@ describe("the choices reach every surface through the one row mapper", () => {
       liquidCash: 6000,
       monthlyFromSavings: 900,
     });
+  });
+
+  it("the AI summary uses them when it builds the picture itself", () => {
+    // ISA left out and the lodger kept, as above: 6,000 / 900 = 6.7. By default 15,000 / 1,500 = 10.
+    const input = {
+      baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u" },
+      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: false },
+      accounts: ACCOUNTS,
+      budgetEntries: BUDGET,
+    };
+    expect(buildFlumpAiContextPack(input).budgetSummary.emergencyRunwayMonths).toBe(10);
+    const breathingRoomChoices = { excludedAccountIds: ["isa"], keptIncomeIds: ["lodger"] };
+    const chosen = buildFlumpAiContextPack({ ...input, breathingRoomChoices });
+    expect(chosen.budgetSummary.emergencyRunwayMonths).toBe(6.7);
   });
 
   it("the estimate starts from the same accounts and income as the saved figure", () => {

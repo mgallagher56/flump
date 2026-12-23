@@ -284,7 +284,8 @@ function personaFetch(p: PersonaFixture) {
 /** The engine side: the persona's rows straight from memory, no wire, no contract. */
 function inMemorySource(p: PersonaFixture): PictureRowSource {
   return {
-    profile: async () => profileFromFacts(p.profile, p.netWorthBasis),
+    // No persona has chosen anything for Breathing room.
+    profile: async () => profileFromFacts(p.profile, p.netWorthBasis, null),
     accounts: async () => [...p.accounts],
     accountDetails: async () => [...p.details],
     budgetEntries: async () => [...p.budget],

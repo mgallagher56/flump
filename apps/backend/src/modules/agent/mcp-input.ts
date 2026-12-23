@@ -4,6 +4,7 @@ import {
   budgetRowLinkOf,
   DEFAULT_RETIREMENT_GROWTH_CASES,
   DEFAULT_RETIREMENT_INFLATION_RATE,
+  LINKED_TAKE_HOME_ID,
 } from "@flump/finance-engine";
 import type {
   BuildContextPackInput,
@@ -101,6 +102,27 @@ function withoutUkAnswers(input: BuildContextPackInput): BuildContextPackInput {
 }
 
 /**
+ * The Breathing room choices, or null when nothing is chosen. An id leaves only when it names an
+ * account or a budget income line of this same input, or the linked take-home line (which has a
+ * fixed id and no row): the figure ignores any other id, and the profile takes any text as one.
+ */
+function toWireBreathingRoomChoices(
+  input: BuildContextPackInput,
+): NonNullable<WireInput["breathingRoomChoices"]> | null {
+  const accountIds = new Set((input.accounts ?? []).map((a) => String(a.id ?? "")));
+  const incomeIds = new Set([
+    LINKED_TAKE_HOME_ID,
+    ...(input.budgetEntries ?? []).filter((e) => e.isIncome).map((e) => e.id),
+  ]);
+  const choices = input.breathingRoomChoices;
+  const excludedAccountIds = (choices?.excludedAccountIds ?? []).filter((id) => accountIds.has(id));
+  const keptIncomeIds = (choices?.keptIncomeIds ?? []).filter((id) => incomeIds.has(id));
+  return excludedAccountIds.length > 0 || keptIncomeIds.length > 0
+    ? { excludedAccountIds, keptIncomeIds }
+    : null;
+}
+
+/**
  * The engine input as `GET /mcp/input` sends it. Every field is named here: a column added to an
  * entity, or a key added to an engine type, reaches a token only when it is added to this mapper
  * and to the contract schema. An anonymised token gets the input after
@@ -122,6 +144,7 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
     [...(input.accounts ?? []), ...closedAccounts].map((a) => String(a.id ?? "")),
   );
   const facts = input.profileFacts;
+  const breathingRoomChoices = toWireBreathingRoomChoices(input);
   return {
     baseline: defined({
       userId: b.userId,
@@ -172,6 +195,8 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       countStudentLoan: input.netWorthBasis.countStudentLoan,
       countPension: input.netWorthBasis.countPension,
     },
+    // Only when something is chosen, so the input of everyone else is as older clients know it.
+    ...(breathingRoomChoices && { breathingRoomChoices }),
     accounts: (input.accounts ?? []).map(toWireAccount),
     // Only when there are any, so the input of everyone else is as older clients know it.
     ...(closedAccounts.length > 0 && { closedAccounts }),

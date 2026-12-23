@@ -281,6 +281,64 @@ const parse = (input: unknown) =>
     input: JSON.parse(JSON.stringify(input)),
   });
 
+describe("toMcpInputWire: Breathing room choices", () => {
+  const LODGER = { ...entry("b2", "income", "Lodger J Smith", 600), isIncome: true };
+  const chosen = (excludedAccountIds: Array<string>, keptIncomeIds: Array<string>) => ({
+    ...raw,
+    budgetEntries: [...(raw.budgetEntries ?? []), LODGER],
+    breathingRoomChoices: { excludedAccountIds, keptIncomeIds },
+  });
+
+  it("sends the accounts left out and the income kept, the linked take-home line included", () => {
+    for (const anonymise of [true, false]) {
+      const wire = toMcpInputWire(chosen(["acc-1"], ["b2", "linked:take-home"]), anonymise);
+      expect(wire.breathingRoomChoices).toEqual({
+        excludedAccountIds: ["acc-1"],
+        keptIncomeIds: ["b2", "linked:take-home"],
+      });
+      const parsed = parse(wire);
+      expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
+    }
+  });
+
+  it("sends either choice without the other", () => {
+    expect(toMcpInputWire(chosen(["acc-1"], []), true).breathingRoomChoices).toEqual({
+      excludedAccountIds: ["acc-1"],
+      keptIncomeIds: [],
+    });
+    expect(toMcpInputWire(chosen([], ["b2"]), true).breathingRoomChoices).toEqual({
+      excludedAccountIds: [],
+      keptIncomeIds: ["b2"],
+    });
+  });
+
+  it("never sends an id that names nothing in the input, or a spending line", () => {
+    const wire = toMcpInputWire(chosen(["acc-other", "acc-1"], ["J Smith", "b1", "b2"]), false);
+    expect(wire.breathingRoomChoices).toEqual({
+      excludedAccountIds: ["acc-1"],
+      keptIncomeIds: ["b2"],
+    });
+  });
+
+  it("never sends an account left out that has since been closed", () => {
+    const closed = { ...raw.accounts?.[0], id: "acc-closed", closedOn: "2026-05-01" };
+    const wire = toMcpInputWire(
+      { ...chosen(["acc-closed", "acc-1"], []), closedAccounts: [closed] },
+      true,
+    );
+    expect(wire.closedAccounts?.map((a) => a.id)).toEqual(["acc-closed"]);
+    expect(wire.breathingRoomChoices?.excludedAccountIds).toEqual(["acc-1"]);
+  });
+
+  it("sends no key when nothing is chosen, or nothing chosen is left", () => {
+    expect(toMcpInputWire(raw, true)).not.toHaveProperty("breathingRoomChoices");
+    expect(toMcpInputWire(chosen([], []), true)).not.toHaveProperty("breathingRoomChoices");
+    expect(toMcpInputWire(chosen(["acc-other"], ["b1"]), true)).not.toHaveProperty(
+      "breathingRoomChoices",
+    );
+  });
+});
+
 describe("toMcpInputWire: budget lines with dates", () => {
   it("sends a line's months and later amounts, and no key for a line with none", () => {
     const dated = {
