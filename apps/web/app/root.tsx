@@ -430,7 +430,7 @@ export default function App() {
           color: "text.primary",
           fontFamily: "body",
           margin: "0",
-          minHeight: "100vh",
+          minHeight: "100dvh",
           _motionSafe: {
             transition:
               "background-color token(durations.base) token(easings.standard), color token(durations.base) token(easings.standard)",
@@ -508,7 +508,7 @@ function ErrorDocument() {
         className={css({
           backgroundColor: "surface.canvas",
           color: "text.primary",
-          minHeight: "100vh",
+          minHeight: "100dvh",
           margin: "0",
         })}
       >
