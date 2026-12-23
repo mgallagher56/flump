@@ -50,6 +50,8 @@ const tick = (name: string) => fireEvent.click(screen.getByRole("checkbox", { na
 const isTicked = (name: string) => screen.getByRole("checkbox", { name }).matches(":checked");
 const steps = (name: string) =>
   screen.getByRole("button", { name: `0 of 7 steps recorded for ${name}` });
+const toTesters = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Set the selected areas to Testers" }));
 const search = (value: string) =>
   fireEvent.change(screen.getByLabelText("Search areas"), { target: { value } });
 const show = (label: string) => fireEvent.click(screen.getByRole("radio", { name: label }));
@@ -243,8 +245,6 @@ describe("<FeatureFlagList />", () => {
     router.fetchers.set("rollout-state-debt", { state: "loading" });
     const { rerender } = render(list());
     tick("Debt");
-    const toTesters = () =>
-      fireEvent.click(screen.getByRole("button", { name: "Set the selected areas to Testers" }));
     toTesters();
     expect(router.submit).not.toHaveBeenCalled();
     router.fetchers.set("rollout-state-debt", { state: "idle" });

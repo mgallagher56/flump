@@ -1,7 +1,7 @@
 import { FEATURE_STATES } from "@flump/api-contract";
 import type { AdminFeatureDto, FeatureKey, FeatureState } from "@flump/api-contract";
 import { Button, Card, Checkbox, InlineAlert, SegmentedControl, TableToolbar } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { useFetcher, useFetchers } from "react-router";
 import {
@@ -136,7 +136,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
     setKept(new Set());
   };
 
-  const markFailed = (key: FeatureKey, hasFailed: boolean) =>
+  const markFailed = useCallback((key: FeatureKey, hasFailed: boolean) => {
     setFailed((before) => {
       if (before.has(key) === hasFailed) {
         return before;
@@ -149,6 +149,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
       }
       return next;
     });
+  }, []);
 
   // For a button that goes away when pressed: the focus moves to the areas, not to the page's top.
   const focusAreas = () => areasRef.current?.focus({ preventScroll: true });
@@ -236,7 +237,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
                 today={today}
                 onOpenChange={(open) => setOpenKey(open ? feature.key : null)}
                 onSelectedChange={(on) => select([feature.key], on)}
-                onStateFailed={(hasFailed) => markFailed(feature.key, hasFailed)}
+                onStateFailed={markFailed}
                 onStateChange={() => setKept(new Set(kept).add(feature.key))}
               />
             ))}

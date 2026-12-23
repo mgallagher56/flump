@@ -1,5 +1,5 @@
 import { FEATURE_NAME, FEATURE_REVIEW_STEPS } from "@flump/api-contract";
-import type { AdminFeatureDto, FeatureState } from "@flump/api-contract";
+import type { AdminFeatureDto, FeatureKey, FeatureState } from "@flump/api-contract";
 import {
   Button,
   Checkbox,
@@ -62,8 +62,11 @@ export interface FeatureFlagRowProps {
   onOpenChange: (open: boolean) => void;
   /** Called as a new state is sent, so the list can keep the row in view. */
   onStateChange?: () => void;
-  /** Called when a change could not be saved, and again when that no longer stands. */
-  onStateFailed?: (failed: boolean) => void;
+  /**
+   * Called when a change could not be saved, and again when that no longer stands. Pass the same
+   * function on every render.
+   */
+  onStateFailed?: (key: FeatureKey, failed: boolean) => void;
   /** Out of the search or filter: kept, but not shown. */
   hidden?: boolean;
   /** A change to several areas is being saved: this row's state waits for it. */
@@ -145,9 +148,8 @@ export const FeatureFlagRow: FC<FeatureFlagRowProps> = ({
 
   const stateFailed = stateError !== null;
   useEffect(() => {
-    onStateFailed?.(stateFailed);
-    // Only a change of outcome is reported, not a new callback.
-  }, [stateFailed]);
+    onStateFailed?.(feature.key, stateFailed);
+  }, [feature.key, onStateFailed, stateFailed]);
 
   const recorded = FEATURE_REVIEW_STEPS.length - missingSteps(feature.reviews).length;
   const detailsId = `rollout-${feature.key}-details`;
