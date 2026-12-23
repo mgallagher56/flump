@@ -37,6 +37,39 @@ describe("areaOfPath", () => {
     expect(areaOfPath(path)).toBe(area);
   });
 
+  // Every area page, by its bare address.
+  const PAGES: ReadonlyArray<readonly [string, FeatureKey]> = [
+    ["/app/accounts/history", "netWorthHistory"],
+    ["/app/accounts/your-year", "yourYear"],
+    ["/app/accounts", "accountsList"],
+    ["/app/budget", "budget"],
+    ["/app/split-costs", "splitCosts"],
+    ["/app/business", "business"],
+    ["/app/take-home", "pay"],
+    ["/app/savings", "savings"],
+    ["/app/pension", "pension"],
+    ["/app/retirement", "retirement"],
+    ["/app/debt", "debt"],
+    ["/app/mortgage-estimates", "mortgageEstimates"],
+    ["/app/mortgage", "mortgage"],
+    ["/app/self-assessment", "selfAssessment"],
+    ["/app/invoicing", "workLog"],
+    ["/app/imports", "imports"],
+    ["/app/plus", "plus"],
+    ["/tools", "calculators"],
+    ["/household/join", "household"],
+    ["/plus/join", "plusForTwo"],
+  ];
+
+  it.each(PAGES)("%s, with or without a closing slash, belongs to %s", (path, area) => {
+    expect(areaOfPath(path)).toBe(area);
+    expect(areaOfPath(`${path}/`)).toBe(area);
+  });
+
+  it.each(PAGES)("an address that only contains %s belongs to no area", (path) => {
+    expect(areaOfPath(`/help${path}`)).toBeUndefined();
+  });
+
   it.each([
     "/",
     "/app/settings",
@@ -172,6 +205,11 @@ describe("areaGateMiddleware", () => {
       headers: undefined,
     });
     expect(await runGate("/tools")).toEqual({ thrown: undefined, wentAhead: true });
+    // The gate never sends a visitor to sign in: the page itself decides that.
+    expect(getAuthSession).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ params: {} }),
+      { ensureSignedIn: false },
+    );
     expect(loadRootFeatures).not.toHaveBeenCalled();
     expect(loadRootProfile).not.toHaveBeenCalled();
   });

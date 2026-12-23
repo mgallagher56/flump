@@ -660,6 +660,44 @@ describe("backend-client.server", () => {
         expect(fetchedUrls().filter((u) => u.includes("/v1/accounts"))).toHaveLength(1);
         expect(fetchedUrls().filter((u) => u.includes("/v1/budget-entries"))).toHaveLength(1);
         expect(fetchedUrls().filter((u) => u.includes("/v1/tax-records"))).toHaveLength(1);
+        // Each of the four calls carries the person's own token.
+        expect(
+          vi
+            .mocked(globalThis.fetch)
+            .mock.calls.map(([, init]) => new Headers(init?.headers).get("Authorization")),
+        ).toEqual(Array.from({ length: 4 }, () => "Bearer test_token_123"));
+      });
+
+      it("stops reading the rest when the page load is cancelled", async () => {
+        const controller = new AbortController();
+        const reason = new Error("navigated away");
+        const cancelled: Array<string> = [];
+        const allAsked = Promise.withResolvers<string>();
+        globalThis.fetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+          if (url.includes("/v1/workspace")) {
+            return Promise.resolve(jsonResponse(overflowing));
+          }
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              cancelled.push(new URL(url).pathname);
+              reject(init.signal?.reason);
+            });
+            // The workspace call, then one for each of the three lists.
+            if (vi.mocked(globalThis.fetch).mock.calls.length === 4) {
+              allAsked.resolve(url);
+            }
+          });
+        });
+        const request = new Request("http://x/", { signal: controller.signal });
+        const outcome = loadWorkspacePicture(loaderArgs(request)).catch((error: unknown) => error);
+        await allAsked.promise;
+        controller.abort(reason);
+        await outcome;
+        expect(cancelled.toSorted()).toEqual([
+          "/v1/accounts",
+          "/v1/budget-entries",
+          "/v1/tax-records",
+        ]);
       });
 
       it("fails the page, never shows a short list, when the rest cannot be read", async () => {

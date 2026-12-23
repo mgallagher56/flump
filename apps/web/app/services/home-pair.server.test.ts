@@ -1,6 +1,11 @@
 // @vitest-environment node
+import {
+  CreateAccountResponse,
+  CreateMortgageWithPropertyResponse,
+  DeleteHomePairResponse,
+} from "@flump/api-contract";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { parseHomeRequest, sendHomeIntent } from "./home-pair.server";
+import { isHomeIntent, parseHomeRequest, sendHomeIntent } from "./home-pair.server";
 
 const backendFetch = vi.hoisted(() => vi.fn());
 vi.mock("~/services/backend-client.server", () => ({ backendFetch }));
@@ -18,7 +23,33 @@ beforeEach(() => {
   backendFetch.mockResolvedValue({});
 });
 
+describe("isHomeIntent", () => {
+  it.each([
+    ["saveHome", true],
+    ["deleteHome", true],
+    ["save", false],
+    ["", false],
+    [undefined, false],
+  ])("%s: %s", (intent, expected) => {
+    expect(isHomeIntent(intent)).toBe(expected);
+  });
+});
+
 describe("parseHomeRequest", () => {
+  it.each(["null", "5", '"create"', "{}", "[]"])(
+    "refuses JSON that names no request: %s",
+    (raw) => {
+      expect(parseHomeRequest(raw)).toBeNull();
+    },
+  );
+
+  it.each(['{"kind":"create","body":"x"}', '{"kind":"create","body":null}'])(
+    "refuses a body that is not an object: %s",
+    (raw) => {
+      expect(parseHomeRequest(raw)).toBeNull();
+    },
+  );
+
   it("reads the engine's request and refuses anything else", () => {
     expect(parseHomeRequest('{"kind":"none"}')).toEqual({ kind: "none" });
     expect(parseHomeRequest('{"kind":"savePair","body":{}}')).toEqual({
@@ -72,7 +103,57 @@ describe("sendHomeIntent", () => {
     expect(backendFetch).not.toHaveBeenCalled();
     await expect(
       sendHomeIntent({ intent: "saveHome", token: "t", formData: form({}) }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("The home form sent nothing to save.");
+    expect(backendFetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["create", "/accounts", CreateAccountResponse],
+    ["createWithProperty", "/accounts/mortgage-with-property", CreateMortgageWithPropertyResponse],
+  ])("sends a %s as the person, once per opening of the form", async (kind, route, schema) => {
+    const body = { name: "Home" };
+    const result = await sendHomeIntent({
+      intent: "saveHome",
+      token: "t",
+      formData: form({ requestId: "r2", payload: JSON.stringify({ kind, body }) }),
+    });
+    expect(result).toBeNull();
+    expect(backendFetch).toHaveBeenCalledExactlyOnceWith(route, {
+      accessToken: "t",
+      method: "POST",
+      schema,
+      body,
+      idempotencyKey: "r2:home",
+    });
+  });
+
+  it.each([
+    ["missing", {}],
+    ["empty", { requestId: "" }],
+  ])("makes up no shared key when the form's id is %s", async (_case, id) => {
+    await sendHomeIntent({
+      intent: "saveHome",
+      token: "t",
+      formData: form({ ...id, payload: '{"kind":"create","body":{}}' }),
+    });
+    // A key every form shared would replay one person's save for the next.
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+    expect(backendFetch.mock.calls[0]?.[1].idempotencyKey).toBeUndefined();
+  });
+
+  it("names no mortgages when a home owned outright is deleted", async () => {
+    const result = await sendHomeIntent({
+      intent: "deleteHome",
+      token: "t",
+      formData: form({ propertyId: "p1", mortgageIds: "" }),
+    });
+    expect(backendFetch).toHaveBeenCalledExactlyOnceWith(
+      "/accounts/home-pair/delete",
+      expect.objectContaining({ accessToken: "t", schema: DeleteHomePairResponse }),
+    );
+    // toEqual passes over an undefined field, which the JSON leaves out; an empty list fails.
+    expect(backendFetch.mock.calls[0]?.[1].body).toEqual({ propertyId: "p1" });
+    expect(result).toEqual({ deleted: ["p1"] });
   });
 
   it("deletes the rows named, every mortgage on the property with it, and says which", async () => {

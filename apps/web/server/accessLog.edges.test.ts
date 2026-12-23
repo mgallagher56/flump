@@ -15,6 +15,27 @@ describe("normalisePath edge cases", () => {
     expect(normalisePath("/h/0123456789abcdef")).toBe("/h/:id");
   });
 
+  it("keeps a file name that only starts or ends like an id", () => {
+    // "opengraph-image-default" is 23 characters and "service-worker-registration" 27: with the
+    // dot, neither segment is a token as a whole.
+    expect(normalisePath("/opengraph-image-default.png")).toBe("/opengraph-image-default.png");
+    expect(normalisePath("/sw.service-worker-registration")).toBe(
+      "/sw.service-worker-registration",
+    );
+    // Twelve hex characters, the length that counts as an id, at one end only.
+    expect(normalisePath("/0123456789ab.js")).toBe("/0123456789ab.js");
+    expect(normalisePath("/app.0123456789ab")).toBe("/app.0123456789ab");
+    expect(normalisePath("/h/0123456789ab")).toBe("/h/:id");
+  });
+
+  it("drops only an authority the target starts with, not a URL inside the path", () => {
+    expect(normalisePath("/go/https://example.com/debt")).toBe("/go/https://example.com/debt");
+  });
+
+  it("invents no id after a secret-link path that ends in a slash", () => {
+    expect(normalisePath("/invite/")).toBe("/invite/");
+  });
+
   it("caps the logged path at 200 characters", () => {
     // "/" then 60 x "seg/" is 241 characters; none of the segments collapse.
     const long = `/${"seg/".repeat(60)}`;

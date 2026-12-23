@@ -64,10 +64,12 @@ describe("backendFetchBytes", () => {
   });
 
   it("reports a network failure as unavailable", async () => {
-    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("boom"));
+    const cause = new TypeError("boom");
+    globalThis.fetch = vi.fn().mockRejectedValue(cause);
     const err = await backendErrorOf(backendFetchBytes("/x", { accessToken: "t" }));
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe("unavailable");
+    expect(err.cause).toBe(cause);
   });
 
   it("aborts on timeout and reports unavailable", async () => {
