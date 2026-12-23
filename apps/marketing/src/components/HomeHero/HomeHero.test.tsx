@@ -241,6 +241,11 @@ describe("HomeHero", () => {
     expect(html).toContain('data-testid="home-hero"');
   });
 
+  it("ends with the marker the first paint waits for, after every piece", () => {
+    renderHero();
+    expect(document.querySelector("#home-hero")?.lastElementChild?.id).toBe("home-hero-end");
+  });
+
   it("gives each piece its start-place class", () => {
     const { container } = renderHero();
     for (const { key } of HERO_SOURCES) {

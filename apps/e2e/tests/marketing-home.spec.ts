@@ -1,3 +1,4 @@
+import http from "node:http";
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
@@ -545,6 +546,67 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
       await context.close();
     });
   }
+
+  test("a page that arrives in two parts, cut inside the dashboard, paints once the hero is whole", async ({
+    browser,
+  }) => {
+    const html = Buffer.from(await (await fetch(HOME)).arrayBuffer());
+    // Inside the Mortgage row: painted here, the dashboard was 58px short and then moved up 29px.
+    const cut = html.indexOf("Mortgage", html.indexOf('data-hero-row="statement"'));
+    expect(cut).toBeGreaterThan(html.indexOf("data-hero-stage"));
+    // Serves the page alone, its HTML held part way until the test lets the rest go.
+    const held: Array<http.ServerResponse> = [];
+    const server = http.createServer((_request, response) => {
+      response.setHeader("content-type", "text/html; charset=utf-8");
+      response.write(html.subarray(0, cut));
+      held.push(response);
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const address = server.address();
+    const port = typeof address === "object" ? address?.port : undefined;
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    // Everything else the page asks for comes from the real site.
+    await context.route(
+      (url) => url.pathname !== "/",
+      async (route) => {
+        const { pathname } = new URL(route.request().url());
+        await route.fulfill({
+          response: await route.fetch({ url: `${MARKETING_URL}${pathname}` }),
+        });
+      },
+    );
+    try {
+      const page = await context.newPage();
+      await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "commit" });
+      // The first part is parsed and its stylesheets are in, so nothing else holds the paint. Read
+      // by timer: no animation frame runs while it is held.
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-hero-row="statement"]') !== null &&
+          Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet]")).every(
+            (link) => link.sheet !== null,
+          ),
+        undefined,
+        { polling: 50 },
+      );
+      const paints = () => page.evaluate(() => performance.getEntriesByType("paint").length);
+      // Long enough for a page that is not held to have painted.
+      await page.waitForTimeout(1000);
+      expect(await paints()).toBe(0);
+      for (const response of held) {
+        response.end(html.subarray(cut));
+      }
+      await expect.poll(paints).toBeGreaterThan(0);
+    } finally {
+      // A file still on its way when the test ends is not a fault.
+      await context.unrouteAll({ behavior: "ignoreErrors" });
+      await context.close();
+      server.closeAllConnections();
+      server.close();
+    }
+  });
 
   test("at 390px, where the dashboard starts past its line, the pieces assemble after load", async ({
     browser,
