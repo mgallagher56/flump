@@ -68,6 +68,11 @@ export const yearName = (year: Pick<YearSummary, "year" | "isCurrent">): string 
 const AMOUNT_CHARACTER = 8;
 /** The gap kept between two amounts side by side. */
 const AMOUNT_GAP = 4;
+/** A year is named under its amount, so a slot is never narrower than "2026". */
+const YEAR_CHARACTERS = 4;
+
+const amountsFit = (amounts: ReadonlyArray<string>, slot: number): boolean =>
+  amounts.every((a) => Math.max(a.length, YEAR_CHARACTERS) * AMOUNT_CHARACTER + AMOUNT_GAP <= slot);
 
 /**
  * The amounts above the year bars, all in one form: whole pounds where the longest fits its bar's
@@ -79,10 +84,15 @@ export function yearBarAmounts(
 ): ReadonlyArray<string> | null {
   const whole = netWorths.map((n) => pounds(n));
   const short = netWorths.map((n) => formatCurrency(n, undefined, { compact: true }));
-  const fits = (amounts: ReadonlyArray<string>) =>
-    amounts.every((a) => a.length * AMOUNT_CHARACTER + AMOUNT_GAP <= slot);
-  return fits(whole) ? whole : fits(short) ? short : null;
+  return amountsFit(whole, slot) ? whole : amountsFit(short, slot) ? short : null;
 }
+
+/** Whether these amounts, in whole pounds, fit side by side in slots this wide. */
+export const wholeAmountsFit = (netWorths: ReadonlyArray<number>, slot: number): boolean =>
+  amountsFit(
+    netWorths.map((n) => pounds(n)),
+    slot,
+  );
 
 /** Under this year's bar, its last recorded month ("to Feb"); nothing under a finished year. */
 export const yearBarNote = (year: Pick<YearSummary, "month" | "isCurrent">): string =>
