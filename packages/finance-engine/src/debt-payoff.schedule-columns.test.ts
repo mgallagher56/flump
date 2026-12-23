@@ -186,7 +186,7 @@ describe("debt schedule payment columns", () => {
   });
 
   it("shows principal going up when the payment is less than the interest", () => {
-    // £1,000 at 24% APR (2% a month), minimum £5 (the engine's floor). M1: interest 20.00;
+    // £1,000 at 24% APR (2% a month), minimum £5. M1: interest 20.00;
     // paid 5 covers only part of it, so principal = 5 - 20 = -15 and the balance grows to 1,015.
     const res = calculateDebtSchedule([debt("g", "Growing", 1000, 24, 5)], 0, "AVALANCHE", {
       referenceDate: REF,

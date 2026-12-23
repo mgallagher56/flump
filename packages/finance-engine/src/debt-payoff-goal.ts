@@ -233,11 +233,10 @@ export function selectPayoffGoal(input: {
 
   // The least whole-pound payment that clears it within `months`. Paying the balance plus a
   // month's interest at the highest rate it can be charged clears it in month 1, so that bounds
-  // the search; the schedule never takes less than its own £5 floor.
+  // the search.
   const highestApr = Math.max(apr, debt.promoZeroPercentUntil ? 100 : 0);
-  // Any payment of £5 or less runs as £5, so the search starts above £4.
-  let low = 4;
-  let high = Math.max(5, Math.ceil(debt.balance * (1 + highestApr / 1200)) + 1);
+  let low = 0;
+  let high = Math.ceil(debt.balance * (1 + highestApr / 1200)) + 1;
   while (high - low > 1) {
     const mid = Math.floor((low + high) / 2);
     if (runPayments(debt, apr, mid, now, months).cleared) {
@@ -248,7 +247,6 @@ export function selectPayoffGoal(input: {
   }
   const needed = runPayments(debt, apr, high, now, months);
 
-  // A saved payment under £5 runs at the schedule's £5 floor, as on the Debt page.
   const monthlyNow = debt.monthlyPayment;
   let nowClearsBy: PayoffGoalMonth | null = null;
   if (monthlyNow !== null) {
