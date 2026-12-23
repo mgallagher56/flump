@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.3.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v2.2.0...flump/marketing-v2.3.0) (2026-12-23)
+
+
+### Features ✨
+
+* **plus:** the plan for two on web and phone, behind a switch that is off ([8bb4ece](https://github.com/mgallagher56/flump/commit/8bb4ece52df691ed8297300cf099f0b53ae48a30))
+* **receipts:** AI reads photos of receipts only, not PDFs ([7e79638](https://github.com/mgallagher56/flump/commit/7e79638a655b45796d704280155052a0e7d70a64))
+* **web,marketing:** ask for news by email from the site, behind an off switch ([38c532a](https://github.com/mgallagher56/flump/commit/38c532a568c29a423e6540488fd12006f4fe333e))
+
+
+### Documentation 📙
+
+* **legal:** the notice, terms, cookies page and records cover Group expenses ([ff01b98](https://github.com/mgallagher56/flump/commit/ff01b989497836a2d188c8d490321fa2192abc9b))
+* **legal:** the terms, notice, cookies and pricing pages cover Flump Plus for two ([76ac7e6](https://github.com/mgallagher56/flump/commit/76ac7e60b4f6b3fb3ec2084b7d5fef85c4f5f9ba))
+* **plus:** the plan for two's wording goes in terms 0.7 ([6c7ee8a](https://github.com/mgallagher56/flump/commit/6c7ee8a21fcd1a428aa1c659aa49843184a7eed9))
+* **split-costs:** call the area Group expenses in the export, the legal records and the features list ([e770d7a](https://github.com/mgallagher56/flump/commit/e770d7a90f67df41a14203439b48f1e7fdaf3948))
+
+
+### Miscellaneous 🙃
+
+* cut the comments in the env example files ([dc157e9](https://github.com/mgallagher56/flump/commit/dc157e9bcec936429202a2a50d9347c31de7c6b1))
+* **plus:** say why the plan for two's join page is not on the features page ([a9fee70](https://github.com/mgallagher56/flump/commit/a9fee7084b2117de5126cf120dc9e39fb4d13db1))
+
 ## [2.2.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v2.1.0...flump/marketing-v2.2.0) (2026-12-23)
 
 

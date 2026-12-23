@@ -1,5 +1,46 @@
 # Changelog
 
+## [1.74.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.73.0...flump/web-v1.74.0) (2026-12-23)
+
+
+### Features ✨
+
+* **accounts:** close an account and keep its history ([d3020c3](https://github.com/mgallagher56/flump/commit/d3020c33200ed360de5c88540249bff175f41b78))
+* **business:** in the Income menu on web and phone, off until switched on in Settings ([f3e66ce](https://github.com/mgallagher56/flump/commit/f3e66ce14d81c9a95d3becd44eecccf5459f2d8b))
+* **business:** payments, their receipts and what the company owes you ([caa5bf8](https://github.com/mgallagher56/flump/commit/caa5bf804f727a0e39cbb49138a1c042ef295787))
+* **calculators:** split a bill, with a tip, on the website and the phone ([40e3fb4](https://github.com/mgallagher56/flump/commit/40e3fb4c0e52af95dbae0f9d4b21867d96eb36a6))
+* clearer accounts, history, savings, pension and retirement pages ([783ab59](https://github.com/mgallagher56/flump/commit/783ab59f0ce54e56db830392301ae5b7fcdccffe))
+* **plus:** the plan for two on web and phone, behind a switch that is off ([8bb4ece](https://github.com/mgallagher56/flump/commit/8bb4ece52df691ed8297300cf099f0b53ae48a30))
+* **receipts:** AI reads photos of receipts only, not PDFs ([7e79638](https://github.com/mgallagher56/flump/commit/7e79638a655b45796d704280155052a0e7d70a64))
+* **split-costs:** start a cost in another currency from the day's rate ([dd7045b](https://github.com/mgallagher56/flump/commit/dd7045b9af6c38d89980fba1e8d53571e9fe187c))
+* **tax:** add a tax pot to Self Assessment, behind an off switch ([aef7469](https://github.com/mgallagher56/flump/commit/aef7469f135b7105cb3d26890228ab0474b00dbc))
+* **web,marketing:** ask for news by email from the site, behind an off switch ([38c532a](https://github.com/mgallagher56/flump/commit/38c532a568c29a423e6540488fd12006f4fe333e))
+* **web,mobile:** join and leave the news emails, behind an off switch ([fde36d0](https://github.com/mgallagher56/flump/commit/fde36d044203898efabe964b7dc3becf59f96a61))
+
+
+### Bug Fixes 🪲
+
+* **accounts:** show a missed month on the account page chart ([41ace32](https://github.com/mgallagher56/flump/commit/41ace32496ac1aa7deef8925dbcec4936d8578f3))
+* **split-costs:** keep what was typed when somebody else changed the cost, and never add one twice ([20d9b08](https://github.com/mgallagher56/flump/commit/20d9b0885e831ca63dd7529a6a51718e455f2e26))
+
+
+### Documentation 📙
+
+* **legal:** the notice, terms, cookies page and records cover Group expenses ([ff01b98](https://github.com/mgallagher56/flump/commit/ff01b989497836a2d188c8d490321fa2192abc9b))
+* **split-costs:** call the area Group expenses in the export, the legal records and the features list ([e770d7a](https://github.com/mgallagher56/flump/commit/e770d7a90f67df41a14203439b48f1e7fdaf3948))
+
+
+### Performance ⚡️
+
+* **plus:** load the key terms only on the page that shows them ([b1d3835](https://github.com/mgallagher56/flump/commit/b1d383531c0e3feef0d2ee7032e2a8a8731f1209))
+* **tax:** load the tax pot and the copy dialog after the page ([1351b9e](https://github.com/mgallagher56/flump/commit/1351b9ed0f336801e50b12a44c8ad1c005e2f781))
+
+
+### Miscellaneous 🙃
+
+* cut the comments in the env example files ([dc157e9](https://github.com/mgallagher56/flump/commit/dc157e9bcec936429202a2a50d9347c31de7c6b1))
+* stop open pull requests clashing on files they all edit ([e8cb7d1](https://github.com/mgallagher56/flump/commit/e8cb7d1918cde0d5155d495c471e001af974a61d))
+
 ## [1.73.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.72.0...flump/web-v1.73.0) (2026-12-23)
 
 
