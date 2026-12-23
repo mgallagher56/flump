@@ -1,4 +1,4 @@
-import { MONEY_HELP } from "@flump/copy/moneyHelp";
+import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
 import { LEARN_CALCULATORS_HEADING, LEARN_LINKS_HEADING, learnGuideNotice } from "@repo/ui/learn";
 import type { LearnGuideEntry } from "@repo/ui/learn";
 import { useEffect, useMemo } from "react";
@@ -114,7 +114,7 @@ export function LearnGuide({
         {guide.help === "debt" ? <DebtHelpLink /> : null}
         {guide.help === "pension" ? <MoneyHelperGuidance /> : null}
         <Button
-          label={MONEY_HELP.title}
+          label={MONEY_HELP_TITLE}
           variant="link"
           size="sm"
           accessibilityRole="link"
