@@ -48,7 +48,7 @@ test("L63 a save shows on this page and the next, and a second save never confli
     // Two saves one after the other on the same page: the second sends the version the first
     // returned, so neither is refused.
     expect((await saveField(page, "Yearly salary before tax", "64000")).status()).toBe(200);
-    expect((await saveField(page, /Your pension contribution/, "9")).status()).toBe(200);
+    expect((await saveField(page, /^Your contribution/, "9")).status()).toBe(200);
     await expect(page.getByText(CONFLICT)).toHaveCount(0);
 
     // The next page, reached in the app (no page load), shows the saved salary's take-home.
