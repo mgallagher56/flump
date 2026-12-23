@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 const CONTROLS = "a, button, input, select, textarea, summary";
 
 /**
- * A part of the page that opens on a press (the set-up wizard, the Add category form), fetched once
- * the page has drawn, so it stays out of Budget's first load (`scripts/check-web-weight.ts`). Not
- * `React.lazy`: that blanks the page for a moment when the part opens even once the file is here,
- * and keeps a failed fetch for good.
+ * A part of the page that opens on a press (the set-up wizard, the editor, the Add category form),
+ * fetched once the page has drawn, so it stays out of Budget's first load
+ * (`scripts/check-web-weight.ts`). Not `React.lazy`: that blanks the page for a moment when the
+ * part opens even once the file is here, and keeps a failed fetch for good.
  */
 export const useLateComponent = <Component>(
   /** The component, if its file has already arrived. */
