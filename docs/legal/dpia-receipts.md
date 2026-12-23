@@ -1,6 +1,6 @@
-# DPIA addendum: receipt reading (draft)
+# DPIA addendum: receipt reading
 
-> **Draft v0.3, 23 December 2026. Agent-drafted, reviewed by Fable, unsigned. Not legal advice.** An addendum to the E19 B2 DPIA, beside [`dpia-ask.md`](./dpia-ask.md). The feature is built and switched off. It must not reach anyone, testers included, until the owner signs this.
+> **v1.0, approved by the owner on 23 December 2026. Agent-drafted, reviewed by Fable. Not legal advice.** An addendum to the E19 B2 DPIA, beside [`dpia-ask.md`](./dpia-ask.md). The feature is built and switched off. It must not reach anyone, testers included, until the open items in section 4 are closed.
 
 Law: UK GDPR Article 35 and the Data Protection Act 2018, following the ICO's DPIA guidance.
 
@@ -41,14 +41,14 @@ A DPIA is needed: a large language model reads a document that can hold details 
 3. Approve a privacy notice version that describes receipt reading. The Connect AI lines that said AI never sees receipts now speak only of connected apps, which still never get them.
 4. Confirm where Anthropic counts tokens (section 2, Location).
 5. Confirm with Anthropic that its retention page covers token counting too.
-6. Sign below.
+6. Done 23 December 2026: approved, below.
 
-Items 2, 4 and 5 stay open after signing. Until they are closed, the `receiptReading` key stays `off`, so no one is reached.
+Items 2, 4 and 5 stay open. Until they are closed, the `receiptReading` key stays `off`, so no one is reached.
 
 Residual risk: medium (R2, R3). No prior consultation with the ICO is proposed. Flump has no data protection officer and no users yet, so no views were sought.
 
 ## Sign-off
 
-| Role  | Name    | Date | Decision   |
-| ----- | ------- | ---- | ---------- |
-| Owner | (owner) |      | Not signed |
+| Role  | Name    | Date             | Decision                             |
+| ----- | ------- | ---------------- | ------------------------------------ |
+| Owner | (owner) | 23 December 2026 | Approved, with items 2, 4 and 5 open |
