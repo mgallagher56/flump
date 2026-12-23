@@ -1,5 +1,17 @@
 import { css } from "@repo/ui/styled-system/css";
 
+/**
+ * The band's intro line. At the heading's 48rem it sat on the edge of wrapping: 759.5px of text, or
+ * 772px where the browser rounds each letter's width (CI's Chromium), in 768px. So some visitors got
+ * a line fewer than the band reserves (`HomePage.styles.ts`) and the page shrank as they read. It
+ * now has clear room for one line from 52rem and clearly wraps below that, however widths are rounded.
+ */
+export const startSubtitle = css({
+  display: "block",
+  maxWidth: "46rem",
+  "@media (min-width: 52rem)": { width: "49rem", maxWidth: "none" },
+});
+
 export const steps = css({ position: "relative" });
 
 /** The faint track behind the nodes, from the first node's centre to the last. */

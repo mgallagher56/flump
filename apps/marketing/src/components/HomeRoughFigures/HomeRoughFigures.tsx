@@ -7,6 +7,7 @@ import type { WhereYouStandParts } from "../HomeWhereYouStand/HomeWhereYouStand"
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import {
   legacyAnchor,
+  startSubtitle,
   step,
   stepBody,
   stepList,
@@ -144,7 +145,7 @@ export const HomeRoughFigures: FC = () => {
       bubbles="a"
       id={START_IN_MINUTES_ID}
       stop="Start in minutes"
-      subtitle={START_SUBTITLE}
+      subtitle={<span className={startSubtitle}>{START_SUBTITLE}</span>}
       title="Start in minutes"
       tone="card"
     >

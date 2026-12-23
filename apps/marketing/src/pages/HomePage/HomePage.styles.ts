@@ -57,22 +57,26 @@ export const mainContent = cva({
     // reserve plus the band's growth, measured with reduced motion and every band laid out, on main
     // and on this change side by side: +186.0 at 390, +81.0 at 768, +82.4 from 960 to 1000, +81.0
     // from 1024 (1280, 1440 and 1600 alike). 22 Dec 2026: the estimate notice lost its icon and so
-    // a line, -21.0 at 390 and -24.0 from 1024 (no change from 768 to 1023).
+    // a line, -21.0 at 390 and -24.0 from 1024 (no change from 768 to 1023). 23 Dec 2026: the intro
+    // line fits on one line from 52rem in every browser, -28.8 there (`startSubtitle`).
     "& > #start": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2096px" },
-      "@media (min-width: 48rem) and (max-width: 59.99rem)": {
+      "@media (min-width: 48rem) and (max-width: 51.99rem)": {
         containIntrinsicSize: "auto 1257px",
       },
+      "@media (min-width: 52rem) and (max-width: 59.99rem)": {
+        containIntrinsicSize: "auto 1228px",
+      },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": {
-        containIntrinsicSize: "auto 1103px",
+        containIntrinsicSize: "auto 1074px",
       },
       "@media (min-width: 64rem) and (max-width: 79.99rem)": {
-        containIntrinsicSize: "auto 1061px",
+        containIntrinsicSize: "auto 1032px",
       },
       "@media (min-width: 80rem) and (max-width: 95.99rem)": {
-        containIntrinsicSize: "auto 1082px",
+        containIntrinsicSize: "auto 1053px",
       },
-      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1133px" },
+      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1104px" },
     },
     // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
     // phone beside the words from there. Content height (less the band's padding), measured on the
