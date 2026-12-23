@@ -8,6 +8,7 @@ import type {
   ListCallOptions,
   MaybeEmptyCallOptions,
   SchemaCallOptions,
+  TransportConfig,
 } from "./transport.js";
 
 export type ClientPlatform = "ios" | "android";
@@ -69,6 +70,11 @@ export interface ApiClient {
     path: string,
     options: Omit<ListCallOptions<T>, ClientOwned>,
   ): Promise<{ data: Array<T>; nextCursor: string | null }>;
+  /**
+   * Calls a route of `/v1<path>` that the backend answers for anybody. No access token is asked for
+   * or sent, so it works with nobody signed in, and it never refreshes or ends a session.
+   */
+  requestPublic<T>(path: string, options: Omit<SchemaCallOptions<T>, ClientOwned>): Promise<T>;
   getClientPolicy(signal?: AbortSignal): Promise<ClientPolicyResult>;
 }
 
@@ -172,11 +178,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
   }
 
-  async function attemptResult<T>(
-    path: string,
-    token: string | null,
-    opts: CallOptions<T>,
-  ): Promise<CallResult<T | undefined>> {
+  function transportFor(token: string | null): TransportConfig {
     const headers: Record<string, string> = {};
     if (token) {
       headers.Authorization = `Bearer ${token}`;
@@ -184,8 +186,15 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (clientHeader) {
       headers["X-Flump-Client"] = clientHeader;
     }
-    const cfg = { baseUrl: options.baseUrl, fetch: doFetch, headers: () => headers };
-    return callBackend<T>(cfg, path, { ...opts, timeoutMs });
+    return { baseUrl: options.baseUrl, fetch: doFetch, headers: () => headers };
+  }
+
+  async function attemptResult<T>(
+    path: string,
+    token: string | null,
+    opts: CallOptions<T>,
+  ): Promise<CallResult<T | undefined>> {
+    return callBackend<T>(transportFor(token), path, { ...opts, timeoutMs });
   }
 
   async function attempt<T>(
@@ -219,6 +228,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     );
     // A schema call never answers empty: `allowEmpty` is not offered on a page.
     return { data: data ?? [], nextCursor };
+  }
+
+  async function requestPublic<T>(
+    path: string,
+    opts: Omit<SchemaCallOptions<T>, ClientOwned>,
+  ): Promise<T> {
+    const { data } = await callBackend(transportFor(null), path, { ...opts, timeoutMs });
+    return data;
   }
 
   /** Runs one call with the access token, refreshing once on a 401 and retrying exactly once. */
@@ -260,8 +277,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
   async function getClientPolicy(signal?: AbortSignal): Promise<ClientPolicyResult> {
     try {
-      // Unauthenticated: fetched directly so a missing token cannot block the version gate.
-      const raw = await attempt(POLICY_PATH, null, { schema: ANY_JSON, signal });
+      // Public, so a missing token cannot block the version gate.
+      const raw = await requestPublic(POLICY_PATH, { schema: ANY_JSON, signal });
       const platform = options.client?.platform;
       const candidate: unknown =
         platform && typeof raw === "object" && raw !== null && platform in raw
@@ -280,5 +297,5 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
   }
 
-  return { request, requestPage, getClientPolicy };
+  return { request, requestPage, requestPublic, getClientPolicy };
 }

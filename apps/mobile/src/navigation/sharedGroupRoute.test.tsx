@@ -3,17 +3,19 @@ import { SIGN_IN_CODE } from "@flump/copy/signIn";
 import { userEvent } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { act, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { useSyncExternalStore } from "react";
 import { Alert, AppState, BackHandler, Linking } from "react-native";
 import SignedInLayout, { unstable_settings as signedInSettings } from "../../app/(app)/_layout";
 import SharedGroupRoute from "../../app/(app)/split";
 import SplitCostsRoute from "../../app/(app)/split-costs/index";
 import SignedOutLayout from "../../app/(signed-out)/_layout";
 import { createAppLock } from "../auth/deviceLock";
+import { sessionHoldsData } from "../auth/sessionMachine";
 import type { SessionState } from "../auth/sessionMachine";
 import { SessionProvider } from "../auth/SessionProvider";
 import { Text } from "../components/Text/Text";
 import { ApiProvider } from "../data/ApiProvider";
-import { fakeApi, testQueryClient } from "../data/fakeApi";
+import { fakeApi, realClient, testQueryClient } from "../data/fakeApi";
 import type { SignInCodes } from "../data/signInCodes";
 import { GROUP, SHARED_LISBON } from "../data/splitCostsTestData";
 import { deviceSplitLink } from "../device/splitLink";
@@ -37,14 +39,16 @@ jest.mock("react-native-webview", () => {
   return { WebView: View };
 });
 
-let current: { app: FakeApp; api: ReturnType<typeof fakeApi> };
+let current: { app: FakeApp; client: ReturnType<typeof realClient>["client"] };
 let queryClient: ReturnType<typeof testQueryClient>;
 
 function Root() {
+  const { app, client } = current;
+  const { status } = useSyncExternalStore(app.session.subscribe, app.session.getState);
   return (
     <ThemeProvider scheme="light">
-      <SessionProvider app={{ ...current.app.app, api: current.api.client }}>
-        <ApiProvider client={current.api.client} queryClient={queryClient} signedIn>
+      <SessionProvider app={{ ...app.app, api: client }}>
+        <ApiProvider client={client} queryClient={queryClient} signedIn={sessionHoldsData(status)}>
           <Stack screenOptions={{ headerShown: false }} />
         </ApiProvider>
       </SessionProvider>
@@ -55,7 +59,8 @@ function Root() {
 const nothing = () => null;
 
 async function openApp(url: string, state: SessionState, over: Parameters<typeof fakeApp>[1] = {}) {
-  const app = fakeApp(state, over);
+  // As on the phone: nothing is known of a sign-in until it has looked for one.
+  const app = fakeApp({ status: "loading" }, over);
   const api = fakeApi(
     routes(household(), {
       "POST /split-links/open": () => SHARED_LISBON,
@@ -65,7 +70,11 @@ async function openApp(url: string, state: SessionState, over: Parameters<typeof
       "GET /features/public": () => ({ features: [] }),
     }),
   );
-  current = { app, api };
+  // The app's own client, so a call that needs a sign-in never leaves a phone that has none.
+  const { client, sent } = realClient(api, () =>
+    sessionHoldsData(app.session.getState().status) ? "access_1" : null,
+  );
+  current = { app, client };
   queryClient = testQueryClient();
   const path = await openSystemPath({ path: url, initial: true });
   const router = await renderRouter(
@@ -93,7 +102,14 @@ async function openApp(url: string, state: SessionState, over: Parameters<typeof
     },
     { initialUrl: path ?? "/" },
   );
-  return { app, api, router, user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }) };
+  await act(async () => app.set(state));
+  return {
+    app,
+    api,
+    sent,
+    router,
+    user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }),
+  };
 }
 
 const LINK = `flump://split/${TOKEN}`;
@@ -124,8 +140,15 @@ describe("a shared group's address in the app", () => {
   });
 
   it("signed out, opens the group and not the sign-in screen, with the secret in no route", async () => {
-    const { router } = await openApp(LINK, SIGNED_OUT);
+    const { router, sent } = await openApp(LINK, SIGNED_OUT);
     expect(await group()).toBeOnTheScreen();
+    // Both reads reach the server with nobody signed in.
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { path: "/split-links/open", authorization: null },
+        { path: "/features/public", authorization: null },
+      ]),
+    );
     expect(router.getPathname()).toBe("/split");
     expect(JSON.stringify(router.getRouterState())).not.toContain(TOKEN);
     expect(screen.queryByTestId("sign-in-card")).toBeNull();
