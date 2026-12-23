@@ -6,8 +6,8 @@ import {
   McpInputResponse,
   TaxRecordResponse,
 } from "@flump/api-contract";
-import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
-import { inMemoryQueries } from "@flump/mcp";
+import { DEFAULT_NET_WORTH_BASIS, isFigureKnown } from "@flump/finance-engine";
+import { inMemoryQueries, withFinancialPicture } from "@flump/mcp";
 import type { VerifiedToken } from "@flump/mcp";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -441,6 +441,19 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     return authorization === undefined ? req : req.set("Authorization", authorization);
   };
 
+  /** A's Breathing room in months from /mcp, and from the local input as the local server works it out. */
+  const breathingRoomBothWays = async () => {
+    const remote = await callTool(patA.rawToken, "get_financial_snapshot");
+    const res = await input(`Bearer ${patA.rawToken}`);
+    expect(res.status).toBe(200);
+    const sent = McpInputResponse.parse(res.body).input;
+    const cover = must((await withFinancialPicture(sent)).picture).monthsOfCover;
+    return {
+      remote: remote.body.result.emergencyRunwayMonths,
+      local: isFigureKnown(cover) ? cover.value.months : null,
+    };
+  };
+
   /**
    * GET /mcp/input: the raw engine input for the local (stdio) MCP server. PAT only, so the user
    * is always the token's owner; these tests prove no credential, parameter or mislabelled row
@@ -629,6 +642,43 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
           expect(asB.text, `B's token got ${secret} (${query})`).not.toContain(secret);
         }
       }
+    });
+
+    it("the local input gives the same Breathing room as /mcp, on the person's saved choices", async () => {
+      await createAccount(h.tokens.a, {
+        name: "Everyday",
+        type: "Current",
+        balance: 4000,
+      });
+      const isa = await createAccount(h.tokens.a, {
+        name: "Shares",
+        type: "Investment",
+        balance: 5500,
+      });
+      const rent = await h.call("post", "/budget-entries", h.tokens.a, {
+        category: "housing",
+        name: "Rent",
+        amount: 950,
+        isEssential: true,
+      });
+      expect(rent.status).toBe(201);
+      const lodger = await h.call("post", "/budget-entries", h.tokens.a, {
+        category: "income",
+        name: "Lodger",
+        amount: 450,
+        isIncome: true,
+      });
+      expect(lodger.status).toBe(201);
+      // Nothing chosen: (4,000 + 5,500) / rent 950 = 10 months.
+      expect(await breathingRoomBothWays()).toEqual({ remote: 10, local: 10 });
+
+      const saved = await h.call("patch", "/user-profile", h.tokens.a, {
+        breathingRoomExcludedAccountIds: [isa],
+        breathingRoomKeptIncomeIds: [lodger.body.id],
+      });
+      expect(saved.status).toBe(200);
+      // The shares left out and the lodger's 450 kept: 4,000 / (950 - 450 = 500) = 8 months.
+      expect(await breathingRoomBothWays()).toEqual({ remote: 8, local: 8 });
     });
 
     it("needs a read scope: a token without one gets 403 and no data", async () => {

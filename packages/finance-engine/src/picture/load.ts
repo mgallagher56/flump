@@ -1,3 +1,4 @@
+import type { BreathingRoomChoices } from "../breathing-room-choices.js";
 import { splitClosedAccounts } from "../closed-accounts.js";
 import { COUNTRIES, COUNTRY_CODES } from "../countries.js";
 import type { NetWorthBasis } from "../net-worth-basis.js";
@@ -92,20 +93,27 @@ export async function loadFinancialPicture<B extends BudgetRowLike = BudgetRowLi
 }
 
 /**
- * A stored-profile shape that maps back to exactly these facts and basis through
- * `profileFactsFromProfile` and `netWorthBasisFromProfile`. For in-memory sources (tests, the
- * local MCP server) that hold facts rather than a stored profile row. `pensionMethod` has no
- * profile column, so it does not survive the round trip.
+ * A stored-profile shape that maps back to exactly these facts, basis and choices through
+ * `profileFactsFromProfile`, `netWorthBasisFromProfile` and `breathingRoomChoicesFromProfile`:
+ * everything `financialPictureInputFromRows` reads from a profile. For in-memory sources (tests,
+ * the local MCP server) that hold facts rather than a stored profile row. The basis and the
+ * choices are required arguments, so a caller that holds none says so rather than dropping them
+ * unseen. `pensionMethod` has no profile column, so it does not survive the round trip.
  */
 export function profileFromFacts(
   facts: ProfileFacts | null | undefined,
-  basis?: NetWorthBasis | null,
+  basis: NetWorthBasis | null | undefined,
+  breathingRoom: BreathingRoomChoices | null | undefined,
 ): Partial<UserProfileData> {
   const profile: Partial<UserProfileData> = {};
   if (basis) {
     profile.netWorthCountsProperty = basis.countProperty;
     profile.netWorthCountsStudentLoan = basis.countStudentLoan;
     profile.netWorthCountsPension = basis.countPension;
+  }
+  if (breathingRoom) {
+    profile.breathingRoomExcludedAccountIds = [...breathingRoom.excludedAccountIds];
+    profile.breathingRoomKeptIncomeIds = [...breathingRoom.keptIncomeIds];
   }
   if (!facts) {
     return profile;

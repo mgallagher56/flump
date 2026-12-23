@@ -1,5 +1,6 @@
 import { IsoDate } from "@flump/api-contract";
 import {
+  breathingRoomChoicesFromProfile,
   budgetEntryFromRow,
   netWorthBasisFromProfile,
   profileFactsFromProfile,
@@ -948,6 +949,8 @@ export class AgentDataService implements McpUserDataProvider {
       // Saved facts without defaults: safe to spend needs real take-home, not the baseline's.
       profileFacts: profileFactsFromProfile(profile),
       netWorthBasis: netWorthBasisFromProfile(profile),
+      // The local server builds its own picture from this input, so it needs these as the basis.
+      breathingRoomChoices: breathingRoomChoicesFromProfile(profile),
       accounts,
       ...(closedAccounts.length > 0 && { closedAccounts }),
       accountDetails,

@@ -55,6 +55,8 @@ Verified at the time of writing v0.1: `apps/backend/src/auth/mcp-access.ts` did 
 
 **v0.20 (2026-12-22, agent-drafted, unreviewed).** Describes what was built, recorded here as a change note only; the sections below are not yet revised. A budget line can now hold a first month, a last month and later amounts. `list_budget_entries` sends all three and the detailed `get_budget_summary` sends the two months, under the "Budget" data set as the line's amount is; the local server's input carries them too, and the summary export carries the two months of a line it lists. They are months and amounts, never free text. An AI client cannot set them: a budget change refuses the three fields by name, and refuses a new amount, frequency or link for a line whose amount changes in later months. Nobody has reviewed or signed this change.
 
+**v0.21 (2026-12-23, agent-drafted, unreviewed).** Describes what was built, recorded here as a change note only; the sections below are not yet revised. The local connection's input (`/mcp/input`) now carries the user's Breathing room choices, so its months match the app's and the remote connection's: the ids of accounts left out and of income lines kept. Each is an id the input already sends, or the fixed label of the take-home line, never free text, and an id that names nothing in the input is dropped. Nobody has reviewed or signed this change.
+
 ## 1. Screening: is a DPIA needed?
 
 Applying the ICO screening criteria to this processing:

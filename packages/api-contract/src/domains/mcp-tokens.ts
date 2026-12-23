@@ -545,6 +545,17 @@ export const McpInputResponse = z.strictObject({
     baseline: McpInputBaseline,
     profileFacts: McpInputProfileFacts,
     netWorthBasis: NetWorthBasisDto,
+    /**
+     * The person's Breathing room choices: ids of accounts it may not draw on and of the budget
+     * income lines that keep coming in. Sent only when something is chosen; left out means the
+     * default, nothing chosen. A backend from before 23 December 2026 never sent them.
+     */
+    breathingRoomChoices: z
+      .strictObject({
+        excludedAccountIds: z.array(z.string()),
+        keptIncomeIds: z.array(z.string()),
+      })
+      .optional(),
     accounts: z.array(McpInputAccount),
     /** Sent only when the user has closed an account. */
     closedAccounts: z.array(McpInputClosedAccount).optional(),

@@ -139,6 +139,13 @@ const currencyOf = async (body: unknown) => {
   return textOf(answer);
 };
 
+const snapshotOf = async (body: unknown): Promise<object> => {
+  const { client } = await connectClient(body);
+  const answer = await client.callTool({ name: "get_financial_snapshot", arguments: {} });
+  const snapshot: object = JSON.parse(textOf(answer));
+  return snapshot;
+};
+
 const names = async (body: unknown) => {
   const { client } = await connectClient(body);
   return (await client.listTools()).tools.map((tool) => tool.name);
@@ -403,6 +410,33 @@ describe("runStdio", () => {
       expect(err).toBeInstanceOf(Error);
       expect(String(err instanceof Error ? err.message : undefined)).not.toContain(PAT);
     }
+  });
+
+  it("works Breathing room out from the person's saved choices", async () => {
+    const ISA_ID = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c23";
+    const rent = okInput.input.budgetEntries[0];
+    const input = {
+      ...okInput.input,
+      // No salary, so no take-home line joins the budget.
+      profileFacts: { ...okInput.input.profileFacts, annualSalary: null, monthlyHousingCost: null },
+      accounts: [
+        okInput.input.accounts[0],
+        { ...okInput.input.accounts[0], id: ISA_ID, type: "Investment", balance: 5500 },
+      ],
+      budgetEntries: [
+        rent,
+        { ...rent, id: "lodger", category: "income", amount: 450, isIncome: true },
+      ],
+    };
+    // Nothing chosen, or a backend that sends no choices: (4,000 + 5,500) / rent 950 = 10.
+    expect(await snapshotOf({ ...okInput, input })).toHaveProperty(
+      "result.emergencyRunwayMonths",
+      10,
+    );
+    // The ISA left out and the lodger's 450 kept: 4,000 / (950 - 450 = 500) = 8.
+    const breathingRoomChoices = { excludedAccountIds: [ISA_ID], keptIncomeIds: ["lodger"] };
+    const chosen = { ...okInput, input: { ...input, breathingRoomChoices } };
+    expect(await snapshotOf(chosen)).toHaveProperty("result.emergencyRunwayMonths", 8);
   });
 
   it("gives the same net worth and retirement figures through the wire as directly", async () => {

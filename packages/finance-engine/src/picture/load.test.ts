@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { breathingRoomChoicesFromProfile } from "../breathing-room-choices.js";
 import { DEFAULT_NET_WORTH_BASIS, netWorthBasisFromProfile } from "../net-worth-basis.js";
 import { isFigureKnown } from "./figure.js";
 import { profileFactsFromProfile } from "./input.js";
@@ -97,7 +98,7 @@ describe("loadFinancialPicture", () => {
 });
 
 describe("profileFromFacts", () => {
-  it("maps back to the same facts and basis", () => {
+  it("maps back to the same facts, basis and Breathing room choices", () => {
     const facts: ProfileFacts = {
       annualSalary: 52_000,
       employmentType: "employed",
@@ -111,14 +112,16 @@ describe("profileFromFacts", () => {
       propertyOwnershipShare: null,
     };
     const basis = { countProperty: false, countStudentLoan: true, countPension: true };
-    const profile = profileFromFacts(facts, basis);
+    const choices = { excludedAccountIds: ["isa"], keptIncomeIds: ["lodger"] };
+    const profile = profileFromFacts(facts, basis, choices);
     expect(profileFactsFromProfile(profile)).toEqual(facts);
     expect(netWorthBasisFromProfile(profile)).toEqual(basis);
+    expect(breathingRoomChoicesFromProfile(profile)).toEqual(choices);
   });
 
   it("keeps unanswered facts unanswered", () => {
     const facts = profileFactsFromProfile(null);
-    expect(profileFactsFromProfile(profileFromFacts(facts))).toEqual(facts);
+    expect(profileFactsFromProfile(profileFromFacts(facts, null, null))).toEqual(facts);
   });
 });
 
@@ -191,12 +194,16 @@ describe("profileFromFacts: what it writes", () => {
   };
 
   it("writes no field for an unanswered fact", () => {
-    expect(profileFromFacts(unanswered)).toEqual({});
+    expect(profileFromFacts(unanswered, null, null)).toEqual({});
   });
 
   it("writes only the basis when there are no facts", () => {
     expect(
-      profileFromFacts(null, { countProperty: true, countStudentLoan: false, countPension: true }),
+      profileFromFacts(
+        null,
+        { countProperty: true, countStudentLoan: false, countPension: true },
+        null,
+      ),
     ).toEqual({
       netWorthCountsProperty: true,
       netWorthCountsStudentLoan: false,
@@ -211,7 +218,7 @@ describe("profileFromFacts: what it writes", () => {
       housingStatus: "mortgage",
       propertyOwnershipShare: 50,
     };
-    const profile = profileFromFacts(facts);
+    const profile = profileFromFacts(facts, null, null);
     expect(profile).toEqual({
       monthlyTakeHome: 2400,
       housingStatus: "mortgage",
@@ -222,7 +229,7 @@ describe("profileFromFacts: what it writes", () => {
 
   it("round-trips a saved employer rate, which the pension rate share reads", () => {
     const facts: ProfileFacts = { ...unanswered, pensionPercent: 5, pensionEmployerPercent: 4 };
-    const profile = profileFromFacts(facts);
+    const profile = profileFromFacts(facts, null, null);
     expect(profile).toEqual({ pensionPercent: 5, pensionEmployerPercent: 4 });
     expect(profileFactsFromProfile(profile)).toEqual(facts);
   });

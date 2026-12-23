@@ -3116,7 +3116,7 @@ facts:
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getFinancialSnapshot.ts }
       - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     verdict: holds
-    note: "Owner, 20 Dec 2026. Null or [] is the default, the figure as it always was: every current, savings and investment account drawn on and no income kept. Read through financialPictureInputFromRows and selectBudgetPageFromRows, so web, the backend, MCP and the phone all honour it. Only web's Budget page edits it; the phone reads it."
+    note: "Owner, 20 Dec 2026. Null or [] is the default, the figure as it always was: every current, savings and investment account drawn on and no income kept. Read through financialPictureInputFromRows and selectBudgetPageFromRows, so web, the backend, MCP and the phone all honour it. The local AI connection builds its own picture from GET /mcp/input, which carries the choices when any are made (breathingRoomChoices). Only web's Budget page edits it; the phone reads it."
 
   - id: breathing-room-target
     name: The person's own Breathing room target, in months of essentials

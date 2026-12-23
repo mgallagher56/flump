@@ -183,6 +183,21 @@ describe("AgentDataService.getUserFinancialData profile facts (E23)", () => {
     });
   });
 
+  it("carries the saved Breathing room choices, and none when none are saved", async () => {
+    expect((await serviceWith({}).getUserFinancialData("u1")).breathingRoomChoices).toEqual({
+      excludedAccountIds: [],
+      keptIncomeIds: [],
+    });
+    const saved = {
+      breathingRoomExcludedAccountIds: ["isa"],
+      breathingRoomKeptIncomeIds: ["lodger"],
+    };
+    expect((await serviceWith(saved).getUserFinancialData("u1")).breathingRoomChoices).toEqual({
+      excludedAccountIds: ["isa"],
+      keptIncomeIds: ["lodger"],
+    });
+  });
+
   it("carries the saved net worth choices, and the defaults when none are saved", async () => {
     expect((await serviceWith({}).getUserFinancialData("u1")).netWorthBasis).toEqual({
       countProperty: true,

@@ -8,6 +8,7 @@ import {
   createTaxRecordAnonymiser,
   genericAccountLabel,
 } from "./anonymise.js";
+import type { BreathingRoomChoices } from "./breathing-room-choices.js";
 import { formatBreathingRoomFigure } from "./breathing-room-wording.js";
 import type { BudgetLineDates } from "./budget-dates.js";
 import { selectSavedNetWorthSeries } from "./check-in.js";
@@ -200,6 +201,11 @@ export interface BuildContextPackInput {
   profileFacts?: ProfileFacts;
   /** What net worth counts: the user's choices (netWorthBasisFromProfile). */
   netWorthBasis: NetWorthBasis;
+  /**
+   * What Breathing room draws on and which income it keeps: the user's choices
+   * (breathingRoomChoicesFromProfile). Absent means the default, nothing chosen.
+   */
+  breathingRoomChoices?: BreathingRoomChoices;
   /**
    * The saved retirement plan (E33), or null when none is saved. Read by the MCP retirement
    * tools only; never part of the context pack text.
@@ -679,6 +685,7 @@ export function buildFlumpAiContextPack(
       {
         profile: input.profileFacts ?? profileFactsFromProfile(null),
         netWorthBasis: input.netWorthBasis,
+        breathingRoomChoices: input.breathingRoomChoices,
         accounts: rawAccounts,
         closedAccounts: input.closedAccounts,
         details: rawDetails,
