@@ -6,7 +6,7 @@ import { PlanAction } from "../components/PlanAction/PlanAction";
 import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { loadUmamiConfig } from "../config";
-import { useAskClient } from "../data/ask";
+import { askFlagOn, useAskClient } from "../data/ask";
 import { isPlusForTwoOn, useFeatures, useFeaturesRead } from "../data/features";
 import { useHouseholdMembership } from "../data/household";
 import { useReceiptReadingClient } from "../data/receiptReading";
@@ -122,9 +122,17 @@ export function useHouseholdListed(): boolean {
  */
 function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse }) {
   const shell = useShell();
-  const forTwo = isPlusForTwoOn(useFeatures({ enabled: !shell.offline }));
-  const store = usePlusPurchase({ forTwo });
-  return <PlanAction entitlements={entitlements} store={store} />;
+  const features = useFeatures({ enabled: !shell.offline });
+  const store = usePlusPurchase({ forTwo: isPlusForTwoOn(features) });
+  return (
+    <PlanAction
+      entitlements={entitlements}
+      store={store}
+      marketingOrigin={shell.marketingOrigin}
+      connectAiOpen={features?.includes("connectAi") ?? false}
+      askOpen={askFlagOn(features)}
+    />
+  );
 }
 
 /** This phone, with the way to the home screen widgets' page where there are widgets to set up. */

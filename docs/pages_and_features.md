@@ -202,7 +202,7 @@ The header's Features menu and the footer's Product column link it.
 
 Component: `ContactPage`. Status: Usable.
 
-Email card (`mailto:` link) for questions, feedback, privacy requests, and complaints, saying to leave out financial details, plus a link to `/security` for reporting a security issue.
+Email card (`mailto:` link) for questions, feedback, privacy requests, and complaints, saying to leave out financial details, plus a link to `/security` for reporting a security issue. Under it, how to delete an account, what goes and what is kept (`#delete-account`, the address Google Play asks for).
 
 #### `/privacy`, `/terms`, `/cookies`, `/accessibility`
 
@@ -1042,7 +1042,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   With the flags unknown every area counts as open.
   Onboarding follows them too (`onboardingSteps`, `withoutClosedAreaAnswers` in `@flump/finance-engine/onboarding`): an answer whose area is closed is not asked or saved (home value and mortgage feed Mortgage; savings, pension and debt their own areas; housing cost and other spending feed Budget), and a step with no open answer is left out.
   Home offers no link into a closed area (its net worth prompt and empty state point to Budget while Accounts is closed).
-  The phone app reads the same list (`apps/mobile/src/data/features.ts`, kept in the sealed offline cache as an optional read; unknown means every area open): its tabs, quick actions and the Preferences pickers follow it, More and the tablet sidebar list a chosen closed page marked "Coming soon" (its row opens a page that says so), and a queued change refused because its area is closed (404 `feature_disabled`, `isAreaClosed` in `@flump/api-client`) waits in the outbox instead of being dropped as gone.
+  The phone app reads the same list (`apps/mobile/src/data/features.ts`, kept in the sealed offline cache as an optional read; unknown means every area open): its tabs, quick actions and the Preferences pickers follow it, More and the tablet sidebar leave a chosen closed page out, unlike web (both app stores refuse unfinished parts; an old link still opens a page that says it is coming soon), and a queued change refused because its area is closed (404 `feature_disabled`, `isAreaClosed` in `@flump/api-client`) waits in the outbox instead of being dropped as gone.
   The tab bar and setup wait for the first read so a closed tab or step never flashes in.
   Phone setup follows the same engine rules as web, Home offers no way into a closed area (Accounts and history links, Add an account, the check-in row, setup checklist steps), and a `flump://page/<key>` link into a closed area says the area is coming soon, in web's words.
   Review on either app offers "Finish and add common budget items" only while Budget is open.

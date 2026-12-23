@@ -15,6 +15,9 @@ it("opens each page on the website", async () => {
   for (const link of screen.getAllByRole("link")) {
     await user.press(link);
   }
-  expect(open.mock.calls).toEqual([["https://flump.io/privacy"], ["https://flump.io/terms"]]);
+  expect(open.mock.calls).toEqual([
+    ["https://flump.io/privacy?app=1"],
+    ["https://flump.io/terms?app=1"],
+  ]);
   open.mockRestore();
 });

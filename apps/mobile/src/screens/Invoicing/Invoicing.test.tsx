@@ -506,7 +506,7 @@ describe("Invoicing screen (S23 PR B2)", () => {
       ),
     );
     await settle();
-    expect(screen.getByTestId("terms-open-website")).toBeOnTheScreen();
+    expect(screen.getByTestId("terms-required")).toBeOnTheScreen();
     expect(screen.queryByTestId("invoicing")).toBeNull();
   });
 

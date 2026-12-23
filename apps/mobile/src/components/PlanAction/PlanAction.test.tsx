@@ -1,6 +1,9 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
+import { FREE_PLAN_LIMITS } from "@flump/business-details";
+import { storeRenewalLine } from "@flump/copy/plan";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
+import { CountryContext } from "../../country/ukRules";
 import { useEntitlements } from "../../data/entitlements";
 import { fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -19,6 +22,7 @@ import {
   storePackages,
 } from "./PlanAction.states";
 
+const ORIGIN = "https://site.test.invalid";
 const FREE: EntitlementsResponse = { plus: false, until: null, source: null, shared: false };
 const PLUS: EntitlementsResponse = {
   plus: true,
@@ -49,7 +53,7 @@ function Wired({ plus }: { plus: PlusPurchases<PlanPackage> }) {
   const entitlements = useEntitlements();
   const store = usePlusPurchaseWith(plus);
   return entitlements.data ? (
-    <PlanAction entitlements={entitlements.data} store={store} os="ios" />
+    <PlanAction entitlements={entitlements.data} marketingOrigin={ORIGIN} store={store} os="ios" />
   ) : null;
 }
 
@@ -111,6 +115,54 @@ describe("PlanAction", () => {
       expect(buttons[0]).toHaveAccessibleName("Buy Flump Plus monthly");
       expect(buttons[1]).toHaveAccessibleName("Buy Flump Plus annual");
       expect(buttons[2]).toHaveAccessibleName("Restore purchases");
+    });
+
+    it.each([
+      ["ios", "the App Store"],
+      ["android", "Google Play"],
+    ])(
+      "on %s says what Plus adds and how it renews, above the plans, with the terms under them",
+      async (os, store) => {
+        const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+        await show({ ...states.free, marketingOrigin: ORIGIN, os });
+        expect(screen.getByRole("header", { name: "What Plus adds" })).toBeOnTheScreen();
+        expect(
+          screen.getByText(
+            `No monthly limit on issuing invoices. On the free plan you can issue ${FREE_PLAN_LIMITS.invoicesPerMonth} a month.`,
+          ),
+        ).toBeOnTheScreen();
+        expect(screen.getByTestId("plan-action-renewal")).toHaveTextContent(
+          storeRenewalLine(os === "ios" ? "ios" : "android"),
+        );
+        expect(screen.getByTestId("plan-action-renewal")).toHaveTextContent(new RegExp(store));
+        const user = userEvent.setup();
+        for (const link of screen.getAllByRole("link")) {
+          await user.press(link);
+        }
+        expect(open.mock.calls).toEqual([[`${ORIGIN}/privacy?app=1`], [`${ORIGIN}/terms?app=1`]]);
+        // The renewal terms are read before the first price.
+        const tree = JSON.stringify(screen.toJSON());
+        expect(tree.indexOf("plan-action-renewal")).toBeLessThan(
+          tree.indexOf("plan-action-monthly"),
+        );
+      },
+    );
+
+    it("names AI answers and Connect AI only where they are open, and receipts only under UK rules", async () => {
+      await show(states.free);
+      expect(screen.queryByText(/AI/)).toBeNull();
+      expect(screen.getByText(/tax receipts/)).toBeOnTheScreen();
+      await show(states.everythingOpen);
+      expect(screen.getByText(/^Connect AI:/)).toBeOnTheScreen();
+      expect(screen.getByText(/AI answers a month/)).toBeOnTheScreen();
+      await render(
+        <ThemeProvider scheme="light">
+          <CountryContext.Provider value="IE">
+            <PlanAction {...states.free} />
+          </CountryContext.Provider>
+        </ThemeProvider>,
+      );
+      expect(screen.queryByText(/tax receipts/)).toBeNull();
     });
 
     it("shows only the plans the store offers and never invents a price", async () => {
@@ -201,7 +253,7 @@ describe("PlanAction", () => {
       expect(focused).not.toHaveBeenCalled();
     });
 
-    it("tells a screen reader of the wait and then takes it to the first plan", async () => {
+    it("tells a screen reader of the wait and then takes it to what Plus adds", async () => {
       const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
       const focused = jest
         .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
@@ -214,7 +266,7 @@ describe("PlanAction", () => {
       expect(focused).toHaveBeenCalledTimes(1);
       expect(focused).toHaveBeenCalledWith(
         expect.objectContaining({
-          props: expect.objectContaining({ children: "Monthly" }),
+          props: expect.objectContaining({ children: "What Plus adds" }),
         }),
         "focus",
       );
@@ -359,10 +411,7 @@ describe("PlanAction", () => {
   });
 
   it.each([
-    [
-      "stripe",
-      "You pay for Flump Plus on the website. To cancel or change plan, use Manage subscription in Settings there.",
-    ],
+    ["stripe", "You pay for Flump Plus on the website, so you manage or cancel it there."],
     ["manual", "Your Flump Plus is managed on the website."],
   ] as const)(
     "still says Plus from %s is managed on the website without a RevenueCat key",
@@ -406,10 +455,7 @@ describe("PlanAction", () => {
     });
 
     it.each([
-      [
-        "stripe",
-        "You pay for Flump Plus on the website. To cancel or change plan, use Manage subscription in Settings there.",
-      ],
+      ["stripe", "You pay for Flump Plus on the website, so you manage or cancel it there."],
       ["manual", "Your Flump Plus is managed on the website."],
     ] as const)(
       "from %s says it is managed on the website, with no buy button",

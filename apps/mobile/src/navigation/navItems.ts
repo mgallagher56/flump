@@ -206,15 +206,10 @@ export interface MorePage {
   /** Shown whatever the person has switched off (web's `alwaysOn`): Take-home pay. */
   readonly alwaysOn?: boolean;
   /**
-   * Left out of More until its area is open to the person, never marked "Coming soon" (web's
-   * `onlyOnceOpen`): an area nobody chose. Unknown flags leave it out.
+   * Left out of More until its area is known to be open to the person (web's `onlyOnceOpen`): an
+   * area nobody chose. Unknown flags leave it out, where they list any other page.
    */
   readonly onlyOnceOpen?: boolean;
-  /**
-   * Set by `moreEntries` and `moreFooterEntries`: the person chose this page but its area is not
-   * open to them yet (rollout flags), so More lists it marked "Coming soon", as web's menus do.
-   */
-  readonly comingSoon?: boolean;
 }
 
 export interface MoreGroup {

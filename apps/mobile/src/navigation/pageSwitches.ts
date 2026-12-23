@@ -29,8 +29,6 @@ export type MoreEntry =
       readonly webRoute: string;
       /** The page it opens (`flump://page/<pageKey>`). */
       readonly pageKey: string;
-      /** The page's area is not open to the person yet: listed marked "Coming soon". */
-      readonly comingSoon?: boolean;
     };
 
 /** The default middle tab page keys (when `phoneTabs` is null or omitted). */
@@ -49,7 +47,7 @@ export interface MoreNavFacts {
    * known, when every area counts as open, as on web.
    */
   readonly features?: ReadonlyArray<FeatureKey> | null;
-  /** The profile's country: an area it does not have is left out, never marked "Coming soon". */
+  /** The profile's country: an area it does not have is left out. */
   readonly country?: string | null;
 }
 
@@ -119,10 +117,15 @@ export function pagesInOpenAreas(
 }
 
 /**
- * Whether the menus list a page: the person's country has it, they have it on, and one listed only
- * once its area is known to be open (`onlyOnceOpen`) is. A page outside the groups (Settings,
- * Calculators) needs only the country. The tablet's header asks too: a page with no row to mark
- * keeps its Back.
+ * Whether the menus list a page: its area is open to the person, their country has it, they have it
+ * on, and one listed only once its area is known to be open (`onlyOnceOpen`) is. A page outside the
+ * groups (Settings, Calculators) needs only the area and the country. The tablet's header asks too:
+ * a page with no row to mark keeps its Back.
+ *
+ * Web's menus list a closed area marked "Coming soon". Both stores turn down an app that shows
+ * unfinished parts, so the phone leaves it out (docs/audit/plans/decisions/2026-12-23-app-stores.md).
+ * The person's choice is kept, so the page is listed once its area opens, and an old link to it
+ * still says it is coming soon.
  */
 export function isMoreRowListed(
   key: string,
@@ -133,10 +136,10 @@ export function isMoreRowListed(
     (item) => item.key === key,
   );
   if (page === undefined) {
-    return isFooterPageInCountry(key, FOOTER_AREA.get(key), facts.country);
+    return isFooterPageListed(key, facts);
   }
   const area = pageArea(key);
-  if (area !== undefined && !featureAllowedInCountry(area, facts.country)) {
+  if (area !== undefined && !isAreaOpen(facts, area)) {
     return false;
   }
   if (page.alwaysOn !== true && !(isEnabledKey(key) && isPageEnabled(enabledPages, key))) {
@@ -147,22 +150,13 @@ export function isMoreRowListed(
   );
 }
 
-/**
- * More's pages the person chose, each marked `comingSoon` while its area is not open to them yet
- * (owner choice, 16 December 2026: listed marked "Coming soon", as web's menus).
- */
+/** More's pages the person chose, less any `isMoreRowListed` leaves out. */
 function chosenMorePages(
   pages: ReadonlyArray<MorePage>,
   enabledPages: ReadonlyArray<string> | null | undefined,
   facts: MoreNavFacts,
 ): Array<MorePage> {
-  return pages.flatMap((page) => {
-    if (!isMoreRowListed(page.key, enabledPages, facts)) {
-      return [];
-    }
-    const area = pageArea(page.key);
-    return area === undefined || isAreaOpen(facts, area) ? [page] : [{ ...page, comingSoon: true }];
-  });
+  return pages.filter((page) => isMoreRowListed(page.key, enabledPages, facts));
 }
 
 /**
@@ -193,7 +187,6 @@ export function moreEntries(
               icon: group.icon,
               webRoute: only.webRoute,
               pageKey: only.key,
-              comingSoon: only.comingSoon,
             }
           : {
               kind: "row",
@@ -202,7 +195,6 @@ export function moreEntries(
               icon: only.icon,
               webRoute: only.webRoute,
               pageKey: only.key,
-              comingSoon: only.comingSoon,
             };
       if (!barPageKeys.has(row.pageKey)) {
         entries.push(row);
@@ -240,41 +232,31 @@ const FOOTER_AREA = new Map<string, FeatureKey>([
 ]);
 
 /**
- * Whether a footer tile is for this person's country (web's `isMenuRowInCountry`). Calculators work
- * from UK rules. Money guides and Where to get help with money have no rollout area; they too
- * are written for the UK.
+ * Whether a footer tile's area is open to this person and is for their country (web's
+ * `isMenuRowInCountry`). Calculators work from UK rules. Money guides and Where to get help with
+ * money have no rollout area; they too are written for the UK.
  */
-function isFooterPageInCountry(
-  key: string,
-  area: FeatureKey | undefined,
-  country: string | null | undefined,
-): boolean {
+function isFooterPageListed(key: string, facts: MoreNavFacts): boolean {
   if (key === "learn" || key === "moneyHelp") {
-    return usesUkRules(country);
+    return usesUkRules(facts.country);
   }
-  return area === undefined || featureAllowedInCountry(area, country);
+  const area = FOOTER_AREA.get(key);
+  return area === undefined || isAreaOpen(facts, area);
 }
 
-/** One of More's footer tiles, marked while its area is not open to the person yet. */
-export type MoreFooterEntry = (typeof MORE_FOOTER | typeof MORE_APP_ONLY_FOOTER)[number] & {
-  readonly comingSoon: boolean;
-};
+/** One of More's footer tiles. */
+export type MoreFooterEntry = (typeof MORE_FOOTER | typeof MORE_APP_ONLY_FOOTER)[number];
 
 /**
  * More's footer tiles less any the tab bar already shows, as web's drawer footer leaves out a row
  * the phone bar shows: Accounts, when the person picked it as a tab. A tile whose area is not open
- * yet stays, marked `comingSoon` (the bar never shows a closed area).
+ * yet is left out, as the pages above it are.
  */
 export function moreFooterEntries(
   barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
   facts: MoreNavFacts = {},
 ): ReadonlyArray<MoreFooterEntry> {
-  return [...MORE_FOOTER, ...MORE_APP_ONLY_FOOTER].flatMap((page) => {
-    const area = FOOTER_AREA.get(page.key);
-    if (!isFooterPageInCountry(page.key, area, facts.country)) {
-      return [];
-    }
-    const comingSoon = area !== undefined && !isAreaOpen(facts, area);
-    return !comingSoon && barPageKeys.has(page.key) ? [] : [{ ...page, comingSoon }];
-  });
+  return [...MORE_FOOTER, ...MORE_APP_ONLY_FOOTER].filter(
+    (page) => isFooterPageListed(page.key, facts) && !barPageKeys.has(page.key),
+  );
 }

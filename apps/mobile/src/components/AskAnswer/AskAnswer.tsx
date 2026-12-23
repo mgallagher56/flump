@@ -1,5 +1,6 @@
 import { ASK_COPY, slotLabel } from "@flump/api-contract";
 import type { AskShownBlock, AskShownPiece } from "@flump/api-contract";
+import { REPORT_AI_ANSWER } from "@flump/copy/feedback";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { formatPercent } from "@flump/format";
 import { useMemo, useState } from "react";
@@ -127,6 +128,8 @@ export interface AskAnswerProps {
   blocks: ReadonlyArray<AskShownBlock>;
   /** Back to the page's questions. */
   onAskAnother: () => void;
+  /** Opens Send feedback, to report a wrong or harmful answer. */
+  onReport: () => void;
   /** Takes the first line, so a screen reader's focus can be moved to the answer when it arrives. */
   focusRef?: Ref<TextRef>;
 }
@@ -134,9 +137,9 @@ export interface AskAnswerProps {
 /**
  * An answer to one preset question (web's `AskAnswer`): Flump's blocks with its own figures filled
  * in on the phone, the fixed AI footer, then what was sent (the rounded values the model was given,
- * behind a toggle) and a way back to the questions.
+ * behind a toggle), a way back to the questions and a way to report the answer.
  */
-export function AskAnswer({ blocks, onAskAnother, focusRef }: AskAnswerProps) {
+export function AskAnswer({ blocks, onAskAnother, onReport, focusRef }: AskAnswerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const hidden = useAmountsHidden();
@@ -222,6 +225,15 @@ export function AskAnswer({ blocks, onAskAnother, focusRef }: AskAnswerProps) {
         testID="ask-another"
         style={styles.start}
         onPress={onAskAnother}
+      />
+      <Button
+        label={REPORT_AI_ANSWER}
+        variant="link"
+        size="inline"
+        accessibilityRole="link"
+        testID="ask-report"
+        style={styles.start}
+        onPress={onReport}
       />
     </View>
   );

@@ -93,8 +93,8 @@ describe("SignIn", () => {
     await user.press(screen.getByRole("link", { name: "Privacy notice" }));
     await user.press(screen.getByRole("link", { name: "Terms of use" }));
     expect(open.mock.calls).toEqual([
-      ["https://site.test.invalid/privacy"],
-      ["https://site.test.invalid/terms"],
+      ["https://site.test.invalid/privacy?app=1"],
+      ["https://site.test.invalid/terms?app=1"],
     ]);
   });
 

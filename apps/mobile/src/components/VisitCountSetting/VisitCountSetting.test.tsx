@@ -114,7 +114,9 @@ describe("VisitCountSetting (privacy notice 0.11)", () => {
     const { onOpenLink } = await show();
     const link = screen.getByRole("link", { name: "How counting visits works" });
     await userEvent.setup().press(link);
-    expect(onOpenLink.mock.calls).toEqual([["https://flump.example/cookies#counting-visits"]]);
+    expect(onOpenLink.mock.calls).toEqual([
+      ["https://flump.example/cookies?app=1#counting-visits"],
+    ]);
   });
 
   it.each(Object.entries(visitCountSettingStates))("%s holds at 200%% text", async (_n, props) => {

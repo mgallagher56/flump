@@ -13,6 +13,8 @@ import { cva } from "@repo/ui/styled-system/css";
  */
 export const footerSpacing = cva({
   base: {
+    // Opened from the phone app: no way on to the prices (utils/appView.ts).
+    "html[data-app-view] &": { display: "none" },
     mt: "0",
     backgroundColor: "surface.contrast",
     // In dark the footer is only 1.05:1 off the canvas, so a border.section top edge marks it.

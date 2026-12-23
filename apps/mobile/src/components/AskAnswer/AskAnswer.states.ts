@@ -37,7 +37,7 @@ export const ASK_ANSWER_BLOCKS: ReadonlyArray<AskShownBlock> = [
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const askAnswerStates = {
   /** An answer with a paragraph, a list and what was sent. */
-  answer: { blocks: ASK_ANSWER_BLOCKS, onAskAnother: () => {} },
+  answer: { blocks: ASK_ANSWER_BLOCKS, onAskAnother: () => {}, onReport: () => {} },
   /** From a backend that does not send `sent` yet: nothing listed under what was sent. */
   nothingSent: {
     blocks: [
@@ -51,5 +51,6 @@ export const askAnswerStates = {
       },
     ],
     onAskAnother: () => {},
+    onReport: () => {},
   },
 } satisfies Record<string, AskAnswerProps>;

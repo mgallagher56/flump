@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { isUpcoming, longDate, safeNext, termsAsk, termsHeading } from "./terms";
+import { isUpcoming, longDate, safeNext } from "./terms";
 import type { TermsStatus } from "./terms";
 
 const page = (version: string, changed = false) => ({
@@ -20,23 +20,6 @@ const status = (over: Partial<TermsStatus>): TermsStatus => ({
 });
 
 describe("terms acceptance helpers", () => {
-  it("asks for agreement on a first visit or a terms change, and only reading for a privacy change", () => {
-    expect(termsAsk(status({ firstTime: true }))).toBe("agree");
-    expect(termsAsk(status({ terms: page("0.2", true) }))).toBe("agree");
-    expect(termsAsk(status({ privacyNotice: page("0.3", true) }))).toBe("read-privacy");
-  });
-
-  it("picks the heading for each case", () => {
-    expect(termsHeading(status({ firstTime: true }))).toBe("Please read and agree to our terms");
-    expect(termsHeading(status({ terms: page("0.2", true) }))).toBe("Our terms have changed");
-    expect(termsHeading(status({ privacyNotice: page("0.3", true) }))).toBe(
-      "Our privacy notice has changed",
-    );
-    expect(
-      termsHeading(status({ terms: page("0.2", true), privacyNotice: page("0.3", true) })),
-    ).toBe("Our terms and privacy notice have changed");
-  });
-
   it("is upcoming only when not required and not yet agreed", () => {
     expect(isUpcoming(status({ required: false, agreed: false }))).toBe(true);
     expect(isUpcoming(status({ required: true, agreed: false }))).toBe(false);

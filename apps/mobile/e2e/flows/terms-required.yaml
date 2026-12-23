@@ -1,6 +1,5 @@
 # E12 S3 (PR #939): a person who has not agreed to the terms in force sees the terms screen after
-# sign-in, not an error. Once they have agreed (on the website; here the fixture flips), Try again
-# signs them in.
+# sign-in, not an error, and agrees there: the app carries on to Home.
 appId: app.flump.mobile
 ---
 - runScript:
@@ -11,27 +10,17 @@ appId: app.flump.mobile
 - runFlow:
     file: ../subflows/sign-in.yaml
     env:
-      AFTER: "Please check our terms and privacy notice on the website"
-# The welcome panel sits above the terms card (A6), so on a short screen the buttons are below
+      AFTER: "Please read and agree to our terms"
+- takeScreenshot: terms-required-${THEME}
+# The welcome panel sits above the terms card (A6), so on a short screen the button is below
 # the fold.
 - scrollUntilVisible:
     element:
-      text: "Open the Flump website"
-    direction: DOWN
-    timeout: 10000
-- assertVisible: "Open the Flump website"
-- takeScreenshot: terms-required-${THEME}
-- runScript:
-    file: ../scripts/scenario.js
-    env:
-      SCENARIO: '{"terms": "agreed"}'
-- scrollUntilVisible:
-    element:
-      id: "terms-retry"
+      id: "terms-accept"
     direction: DOWN
     timeout: 10000
 - tapOn:
-    id: "terms-retry"
+    id: "terms-accept"
 - extendedWaitUntil:
     visible:
       id: "home"

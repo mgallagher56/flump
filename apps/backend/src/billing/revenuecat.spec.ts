@@ -6,6 +6,7 @@ import {
   planRevenueCatEvent,
   revenueCatAllowsSandbox,
   revenueCatAuthMatches,
+  revenueCatSandboxUserIds,
   revenueCatWebhookAuth,
   RevenueCatWebhookBody,
 } from "./revenuecat";
@@ -29,7 +30,18 @@ const event = (overrides: Partial<RevenueCatEvent> = {}): RevenueCatEvent => ({
   ...overrides,
 });
 
-const plan = (e: RevenueCatEvent) => planRevenueCatEvent(e, { allowSandbox: false });
+const NOBODY: ReadonlySet<string> = new Set();
+const plan = (e: RevenueCatEvent, sandboxUserIds = NOBODY) =>
+  planRevenueCatEvent(e, { allowSandbox: false, sandboxUserIds });
+
+/** A transfer that does not say whether it is of a test purchase. */
+const unmarkedTransfer = (from: string, to: string) =>
+  event({
+    environment: undefined,
+    type: "TRANSFER",
+    transferred_from: [from],
+    transferred_to: [to],
+  });
 
 describe("productFor", () => {
   it("maps the two product ids, strips a Play base plan, and refuses anything else", () => {
@@ -192,10 +204,83 @@ describe("planRevenueCatEvent", () => {
     expect(
       plan(event({ environment: "SANDBOX", type: "TRANSFER", transferred_to: [USER] })),
     ).toEqual({ kind: "ignore", reason: "sandbox_not_allowed" });
-    expect(planRevenueCatEvent(sandbox, { allowSandbox: true })).toMatchObject({
+    expect(
+      planRevenueCatEvent(sandbox, { allowSandbox: true, sandboxUserIds: NOBODY }),
+    ).toMatchObject({
       kind: "activate",
       userIds: [USER],
     });
+  });
+
+  it("counts a store reviewer's SANDBOX purchase and nobody else's", () => {
+    const reviewers = new Set([USER]);
+    const sandbox = (overrides: Partial<RevenueCatEvent> = {}) =>
+      event({ environment: "SANDBOX", ...overrides });
+    expect(plan(sandbox(), reviewers)).toMatchObject({ kind: "activate", userIds: [USER] });
+    expect(plan(sandbox({ type: "EXPIRATION" }), reviewers)).toMatchObject({ kind: "end" });
+    expect(plan(sandbox({ app_user_id: "user_other" }), reviewers)).toEqual({
+      kind: "ignore",
+      reason: "sandbox_not_allowed",
+    });
+    // Bought before the app logged in: only the listed account is ever tried.
+    expect(
+      plan(
+        sandbox({ app_user_id: "$RCAnonymousID:abc", aliases: ["user_other", USER] }),
+        reviewers,
+      ),
+    ).toMatchObject({ kind: "activate", userIds: [USER] });
+    // A purchase that costs money is untouched by the list.
+    expect(plan(event({ app_user_id: "user_other" }), reviewers)).toMatchObject({
+      kind: "activate",
+      userIds: ["user_other"],
+    });
+  });
+
+  it("moves a SANDBOX transfer only when every account in it is a reviewer's", () => {
+    const transfer = event({
+      environment: "SANDBOX",
+      type: "TRANSFER",
+      transferred_from: ["user_second"],
+      transferred_to: [USER],
+    });
+    expect(plan(transfer, new Set([USER, "user_second"]))).toMatchObject({
+      kind: "transfer",
+      toUserId: USER,
+    });
+    // Either way round, a grant of somebody not listed never moves.
+    for (const listed of [USER, "user_second"]) {
+      expect(plan(transfer, new Set([listed]))).toEqual({
+        kind: "ignore",
+        reason: "sandbox_not_allowed",
+      });
+    }
+  });
+
+  it("holds a transfer that does not say its environment to the list once it touches a reviewer", () => {
+    const reviewers = new Set([USER]);
+    for (const [from, to] of [
+      [USER, "user_other"],
+      ["user_other", USER],
+    ] as const) {
+      expect(plan(unmarkedTransfer(from, to), reviewers)).toEqual({
+        kind: "ignore",
+        reason: "sandbox_not_allowed",
+      });
+    }
+    // Somebody else's real restore on a new account still moves.
+    expect(plan(unmarkedTransfer("user_first", "user_other"), reviewers)).toMatchObject({
+      kind: "transfer",
+      toUserId: "user_other",
+    });
+  });
+
+  it("reads the reviewers' ids with commas between, and never an anonymous or blank one", () => {
+    expect([
+      ...revenueCatSandboxUserIds({
+        REVENUECAT_SANDBOX_USER_IDS: ` ${USER}, user_second,,$RCAnonymousID:abc, `,
+      }),
+    ]).toEqual([USER, "user_second"]);
+    expect(revenueCatSandboxUserIds({}).size).toBe(0);
   });
 
   it("allows sandbox only when REVENUECAT_ALLOW_SANDBOX is exactly true", () => {

@@ -6,7 +6,9 @@ import {
   WEB_DELETE,
 } from "@flump/copy/accountData";
 import { fireEvent, screen } from "@testing-library/react-native";
+import { Linking, Platform } from "react-native";
 import type { ReauthResult } from "../../auth/session";
+import { STORE_SUBSCRIPTIONS_URL } from "../../components/PlanAction/PlanAction";
 import { CountryContext } from "../../country/ukRules";
 import type { DeleteOutcome } from "../../data/deleteAccount";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
@@ -38,6 +40,28 @@ describe("DeleteAccount", () => {
     expect(confirmButton()).toBeDisabled();
     await fireEvent.press(confirmButton());
     expect(app.accountData.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ios", "Manage or cancel your plan in the App Store", STORE_SUBSCRIPTIONS_URL.ios],
+    ["android", "Manage or cancel your plan in Google Play", STORE_SUBSCRIPTIONS_URL.android],
+  ] as const)(
+    "on %s warns that a store plan is cancelled in the store, and opens it",
+    async (os, name, url) => {
+      jest.replaceProperty(Platform, "OS", os);
+      const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+      await renderWithSession(<DeleteAccount />, fakeApp());
+      expect(screen.getByText(WEB_DELETE.storePlan)).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("link", { name }));
+      expect(open).toHaveBeenCalledWith(url);
+      jest.restoreAllMocks();
+    },
+  );
+
+  it("says nothing about store plans while Flump Plus is closed", async () => {
+    await renderWithSession(<DeleteAccount plusOpen={false} />, fakeApp());
+    expect(screen.queryByText(WEB_DELETE.storePlan)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("names no tax records outside the UK", async () => {

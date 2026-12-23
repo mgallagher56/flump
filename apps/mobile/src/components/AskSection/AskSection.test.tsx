@@ -36,12 +36,18 @@ function mockClient(
 
 function ui(
   client: AskClient,
-  { features = OPEN, offline = false, hidden = false } = {},
+  { features = OPEN, offline = false, hidden = false, onReport = () => {} } = {},
 ): React.ReactElement {
   return (
     <ThemeProvider scheme="light">
       <HideAmountsContext.Provider value={{ hidden }}>
-        <AskSection page="budget" client={client} features={features} offline={offline} />
+        <AskSection
+          page="budget"
+          client={client}
+          features={features}
+          offline={offline}
+          onReport={onReport}
+        />
       </HideAmountsContext.Provider>
     </ThemeProvider>
   );
@@ -164,6 +170,15 @@ describe("AskSection", () => {
     expect(screen.getByTestId("ask-allowance")).toHaveTextContent(
       "Written by AI from your figures. 1 of 3 left this month.",
     );
+  });
+
+  it("hands Report this answer to the page it is on", async () => {
+    const onReport = jest.fn();
+    await show(mockClient(), { onReport });
+    const user = userEvent.setup();
+    await user.press(question(IMPROVE));
+    await user.press(screen.getByTestId("ask-report"));
+    expect(onReport).toHaveBeenCalledTimes(1);
   });
 
   it("with Hide amounts on, an answer's amounts are the mask, heard as Hidden", async () => {

@@ -123,8 +123,10 @@ export type RevenueCatAction =
     };
 
 export interface RevenueCatPlanOptions {
-  /** Whether `SANDBOX` events grant Plus (`revenueCatAllowsSandbox`). */
+  /** Whether `SANDBOX` events grant Plus to anybody (`revenueCatAllowsSandbox`). */
   allowSandbox: boolean;
+  /** The Flump users whose `SANDBOX` events count all the same (`revenueCatSandboxUserIds`). */
+  sandboxUserIds: ReadonlySet<string>;
 }
 
 /** The webhook's shared secret, or null when it is unset or blank (the route then answers 503). */
@@ -141,6 +143,23 @@ export function revenueCatWebhookAuth(env: Record<string, string | undefined>): 
  */
 export function revenueCatAllowsSandbox(env: Record<string, string | undefined>): boolean {
   return env.REVENUECAT_ALLOW_SANDBOX === "true";
+}
+
+/**
+ * The Flump user ids whose sandbox purchases count while everybody else's are ignored, from the
+ * comma-separated `REVENUECAT_SANDBOX_USER_IDS`: the accounts given to the app stores' reviewers,
+ * who buy with a test card against the live backend and turn an app down if Plus does not start.
+ * Unset: nobody. An anonymous RevenueCat id never counts.
+ */
+export function revenueCatSandboxUserIds(
+  env: Record<string, string | undefined>,
+): ReadonlySet<string> {
+  return new Set(
+    (env.REVENUECAT_SANDBOX_USER_IDS ?? "")
+      .split(",")
+      .map(flumpUserIdFrom)
+      .filter((id) => id !== null),
+  );
 }
 
 const digest = (value: string): Buffer => createHash("sha256").update(value, "utf8").digest();
@@ -218,15 +237,51 @@ function candidateUserIds(event: RevenueCatEvent): Array<string> {
  * Only App Store, Mac App Store and Play Store purchases count; RevenueCat's own Stripe, Amazon,
  * web billing and promotional grants are ignored (web Plus comes from Flump's own Stripe webhook).
  * `SANDBOX` events (test purchases, which cost nothing) count only when `allowSandbox` is set
- * (`REVENUECAT_ALLOW_SANDBOX`); otherwise they are ignored.
+ * (`REVENUECAT_ALLOW_SANDBOX`) or, one user at a time, for the store reviewers' accounts in
+ * `sandboxUserIds`; otherwise they are ignored.
  */
 export function planRevenueCatEvent(
   event: RevenueCatEvent,
   options: RevenueCatPlanOptions,
 ): RevenueCatAction {
-  if (event.environment === "SANDBOX" && !options.allowSandbox) {
+  const testPurchase = event.environment === "SANDBOX" && !options.allowSandbox;
+  if (testPurchase && options.sandboxUserIds.size === 0) {
     return ignore("sandbox_not_allowed");
   }
+  const action = planEvent(event);
+  if (action.kind === "ignore") {
+    return action;
+  }
+  // A transfer may come without its environment. One that touches a reviewer's account may be
+  // moving a free test plan, so it is held to the list too.
+  const maybeTestTransfer =
+    action.kind === "transfer" &&
+    !options.allowSandbox &&
+    event.environment !== "PRODUCTION" &&
+    [action.toUserId, ...action.fromUserIds].some((id) => options.sandboxUserIds.has(id));
+  return testPurchase || maybeTestTransfer
+    ? forSandboxUsers(action, options.sandboxUserIds)
+    : action;
+}
+
+/**
+ * A sandbox action held to the listed users, so a free test purchase never reaches anybody else's
+ * grants: a purchase only for a listed account, a transfer only when every account in it is listed.
+ */
+function forSandboxUsers(
+  action: Exclude<RevenueCatAction, { kind: "ignore" }>,
+  listed: ReadonlySet<string>,
+): RevenueCatAction {
+  if (action.kind === "transfer") {
+    return [action.toUserId, ...action.fromUserIds].every((id) => listed.has(id))
+      ? action
+      : ignore("sandbox_not_allowed");
+  }
+  const userIds = action.userIds.filter((id) => listed.has(id));
+  return userIds.length > 0 ? { ...action, userIds } : ignore("sandbox_not_allowed");
+}
+
+function planEvent(event: RevenueCatEvent): RevenueCatAction {
   if (event.type === "TRANSFER") {
     return planTransfer(event);
   }

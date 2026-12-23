@@ -6,6 +6,7 @@
 import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
+  AcceptTermsRequest,
   AccountGoalRequest,
   AddSplitCostRequest,
   AddSplitPaymentRequest,
@@ -111,6 +112,7 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /accounts/home-pair/delete": DeleteHomePairRequest,
   "PATCH /accounts/:id": UpdateAccountRequest,
   "PATCH /user-profile": UpdateProfileRequest,
+  "POST /user-profile/terms-acceptance": AcceptTermsRequest,
   "PUT /retirement-plan": UpsertRetirementPlanRequest,
   "PUT /check-in-reminders": UpdateCheckInRemindersRequest,
   "PUT /news-emails": UpdateNewsEmailsRequest,

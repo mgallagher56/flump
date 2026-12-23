@@ -36,7 +36,6 @@ interface MobilePage {
   label: string;
   icon: string;
   webRoute: string;
-  comingSoon?: boolean;
 }
 interface MobileNav {
   TABS: ReadonlyArray<MobileTab>;
@@ -51,7 +50,6 @@ type MobileEntry =
       icon: string;
       webRoute: string;
       pageKey: string;
-      comingSoon?: boolean;
     };
 interface MobileSwitches {
   moreEntries(
@@ -129,7 +127,6 @@ const mobileFor = (entries: Array<MobileEntry>) =>
             label: p.label,
             webRoute: p.webRoute,
             icon: lucideIcon(p.icon),
-            comingSoon: Boolean(p.comingSoon),
           })),
         }
       : {
@@ -138,7 +135,6 @@ const mobileFor = (entries: Array<MobileEntry>) =>
           label: entry.label,
           webRoute: entry.webRoute,
           icon: lucideIcon(entry.icon),
-          comingSoon: Boolean(entry.comingSoon),
         },
   );
 
@@ -147,12 +143,6 @@ const pageOf = (route: NavRouteItem) => ({
   label: EN[route.label ?? route.key],
   webRoute: route.route,
   icon: route.icon,
-});
-
-/** A drawer page as `pageOf`, with its "Coming soon" mark. */
-const markedPageOf = (route: NavRouteItem) => ({
-  ...pageOf(route),
-  comingSoon: Boolean(route.comingSoon),
 });
 
 /**
@@ -180,17 +170,33 @@ const routesTheAppHas = AUTH_NAV_ROUTES.map((route) =>
     : route,
 );
 
-/** Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in. */
+/**
+ * Web lists a chosen page whose area is closed, marked "Coming soon". The phone leaves it out: both
+ * app stores refuse unfinished parts (docs/audit/plans/decisions/2026-12-23-app-stores.md).
+ */
+const openOnly = (routes: Array<NavRouteItem>) =>
+  routes.flatMap((route) =>
+    route.children
+      ? [{ ...route, children: route.children.filter((c) => !c.comingSoon) }]
+      : route.comingSoon
+        ? []
+        : [route],
+  );
+
+/**
+ * Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in, less
+ * its closed pages.
+ */
 const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
-  withoutBarPages(filterNavRoutes(routesTheAppHas, enabled, facts)).map((route) =>
+  withoutBarPages(openOnly(filterNavRoutes(routesTheAppHas, enabled, facts))).map((route) =>
     route.children
       ? {
           kind: "group",
           key: route.key,
           label: EN[route.key],
-          pages: route.children.map(markedPageOf),
+          pages: route.children.map(pageOf),
         }
-      : { kind: "row", ...markedPageOf(route) },
+      : { kind: "row", ...pageOf(route) },
   );
 
 describe("the mobile More list mirrors the phone drawer", () => {
@@ -225,7 +231,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
   const EARLY_ACCESS: ReadonlyArray<FeatureKey> = ["pay", "budget", "calculators", "checkIn"];
   const FACT_CASES: ReadonlyArray<readonly [string, NavRouteFacts]> = [
     ["flags unknown", {}],
-    // Early access (rollout plan stage 1): the other chosen pages are listed "Coming soon".
+    // Early access (rollout plan stage 1): the phone leaves out the other chosen pages.
     ["early access", { features: EARLY_ACCESS }],
     // With every flag known to be on, Group expenses and Business are there too (they show only once open).
     ["every flag on", { features: FEATURE_KEYS }],

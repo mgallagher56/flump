@@ -59,6 +59,7 @@ import {
   first,
   heroBadge,
   inlineLink,
+  outsideAppOnly,
   mainContent,
   noLeftBubble,
   setupSection,
@@ -242,11 +243,14 @@ export const AiConnectionPage: FC = () => {
         <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
           {plusWithAi ? (
             <p className={access} data-testid="mcp-how-to-get-it">
-              Connect AI is part of Flump Plus.{" "}
-              <Link className={inlineLink()} to="/pricing">
-                See pricing
-              </Link>
-              .
+              Connect AI is part of Flump Plus.
+              <span className={outsideAppOnly}>
+                {" "}
+                <Link className={inlineLink()} to="/pricing">
+                  See pricing
+                </Link>
+                .
+              </span>
             </p>
           ) : (
             <p className={access} data-testid="mcp-how-to-get-it">

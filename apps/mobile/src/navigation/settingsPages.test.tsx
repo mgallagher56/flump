@@ -43,7 +43,10 @@ jest.mock("../data/features", () => ({
   ...jest.requireActual<typeof import("../data/features")>("../data/features"),
   useFeatures: () => null,
 }));
-jest.mock("../data/ask", () => ({ useAskClient: () => null }));
+jest.mock("../data/ask", () => ({
+  askFlagOn: () => false,
+  useAskClient: () => null,
+}));
 const mockReceiptClient = { status: jest.fn(), setConsent: jest.fn(), read: jest.fn() };
 jest.mock("../data/receiptReading", () => ({ useReceiptReadingClient: () => mockReceiptClient }));
 jest.mock("../components/ReceiptReadingSetting/ReceiptReadingSetting", () => ({

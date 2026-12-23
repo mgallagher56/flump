@@ -5,8 +5,11 @@ import {
   typePhraseLabel,
   WEB_DELETE,
 } from "@flump/copy/accountData";
+import { PLAN_ACTION } from "@flump/copy/plan";
+import { Linking, Platform } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
+import { STORE_SUBSCRIPTIONS_URL } from "../../components/PlanAction/PlanAction";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { useUkRules } from "../../country/ukRules";
@@ -15,6 +18,11 @@ import { useDeletionFlow } from "../../features/account-data/useAccountData";
 export interface DeleteAccountProps {
   /** Restored offline: nothing can be sent, and the page says why. */
   offline?: boolean;
+  /**
+   * Whether Flump Plus is open, so the page warns that a store plan is cancelled in the store. Left
+   * out where the flags cannot be read (in place of the Terms screen), and then it warns.
+   */
+  plusOpen?: boolean;
   /** Shown in place of the Terms screen: the way back there. */
   onCancel?: () => void;
 }
@@ -24,9 +32,10 @@ export interface DeleteAccountProps {
  * danger button, on a page of its own because the platform alert cannot hold a field. What each
  * answer leads to is `useDeletionFlow`'s.
  */
-export function DeleteAccount({ offline = false, onCancel }: DeleteAccountProps) {
+export function DeleteAccount({ offline = false, plusOpen = true, onCancel }: DeleteAccountProps) {
   const flow = useDeletionFlow("delete");
   const ukRules = useUkRules();
+  const store = Platform.OS === "ios" ? "ios" : "android";
   return (
     <Screen edges={onCancel ? undefined : ["right", "left", "bottom"]} testID="delete-account">
       <Text accessibilityRole="header" textStyle="heading.md">
@@ -40,6 +49,18 @@ export function DeleteAccount({ offline = false, onCancel }: DeleteAccountProps)
       ))}
       <Text color="secondary">{WEB_DELETE.retention}</Text>
       <Text>{WEB_DELETE.final}</Text>
+      {plusOpen ? (
+        <>
+          <Text testID="delete-account-store-plan">{WEB_DELETE.storePlan}</Text>
+          <Button
+            label={store === "ios" ? PLAN_ACTION.manageAppStore : PLAN_ACTION.manageGooglePlay}
+            variant="link"
+            accessibilityRole="link"
+            testID="delete-account-store-link"
+            onPress={() => void Linking.openURL(STORE_SUBSCRIPTIONS_URL[store])}
+          />
+        </>
+      ) : null}
       {offline ? <Text color="secondary">{DATA_PAGE.offline}</Text> : null}
       <PhraseConfirm
         phrase={DELETE_PHRASE}

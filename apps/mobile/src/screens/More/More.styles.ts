@@ -45,8 +45,6 @@ export const createStyles = (theme: Theme) =>
     tilePressed: { backgroundColor: theme.colors["surface.subtle"] },
     // The word may wrap inside its tile, never run past the border.
     tileLabel: { flexShrink: 1 },
-    // A tile's label with its "Coming soon" tag under it.
-    tileText: { flexShrink: 1, alignItems: "flex-start", gap: theme.spacing["1"] },
     // The colour theme switch under the tiles, its words lined up with the heading's.
     theme: {
       paddingHorizontal: theme.spacing["1"],

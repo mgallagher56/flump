@@ -308,6 +308,24 @@ describe("RevenueCatWebhookService", () => {
     expect(on.grantWrites()[0]?.params[0]).toBe(USER);
   });
 
+  it("writes a grant for a SANDBOX purchase by an account in REVENUECAT_SANDBOX_USER_IDS", async () => {
+    vi.stubEnv("REVENUECAT_SANDBOX_USER_IDS", USER);
+    const listed = makeDb();
+    await new RevenueCatWebhookService(listed.ds).handleWebhook(
+      body(purchase({ environment: "SANDBOX" })),
+      secret,
+    );
+    expect(listed.grantWrites()[0]?.params[0]).toBe(USER);
+
+    vi.stubEnv("REVENUECAT_SANDBOX_USER_IDS", `${USER}_other`);
+    const unlisted = makeDb();
+    await new RevenueCatWebhookService(unlisted.ds).handleWebhook(
+      body(purchase({ environment: "SANDBOX" })),
+      secret,
+    );
+    expect(unlisted.grantWrites()).toEqual([]);
+  });
+
   it("an anonymous app user id grants to the first known alias, skipping unknown ones", async () => {
     const db = makeDb();
     await new RevenueCatWebhookService(db.ds).handleWebhook(

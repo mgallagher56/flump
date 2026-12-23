@@ -36,46 +36,56 @@ const idleStore: UsePlusPurchaseResult<PlanPackage> = {
   reload: () => {},
 };
 
+const ORIGIN = "https://flump.io";
 const FREE = { plus: false, until: null, source: null, shared: false } as const;
+const onFree = { entitlements: FREE, marketingOrigin: ORIGIN };
 const UNTIL = "2027-12-20T10:00:00.000Z";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const planActionStates = {
-  notAsked: { entitlements: FREE, store: { ...idleStore, asked: false, packages: null } },
-  free: { entitlements: FREE, store: idleStore },
-  forTwoOnSale: { entitlements: FREE, store: { ...idleStore, packagesForTwo } },
+  notAsked: { ...onFree, store: { ...idleStore, asked: false, packages: null } },
+  free: { ...onFree, store: idleStore },
+  /** The areas Plus adds to are open too, so the list above the plans has every line. */
+  everythingOpen: { ...onFree, store: idleStore, connectAiOpen: true, askOpen: true },
+  forTwoOnSale: { ...onFree, store: { ...idleStore, packagesForTwo } },
   paidForByOther: {
+    marketingOrigin: ORIGIN,
     entitlements: { plus: true, until: UNTIL, source: null, shared: true },
     store: { ...idleStore, asked: false, packages: null },
   },
-  loading: { entitlements: FREE, store: { ...idleStore, packages: null, loading: true } },
+  loading: { ...onFree, store: { ...idleStore, packages: null, loading: true } },
   loadFailed: {
-    entitlements: FREE,
+    ...onFree,
     store: { ...idleStore, packages: null },
   },
-  purchaseFailed: { entitlements: FREE, store: { ...idleStore, problem: "purchaseFailed" } },
+  purchaseFailed: { ...onFree, store: { ...idleStore, problem: "purchaseFailed" } },
   appStore: {
+    marketingOrigin: ORIGIN,
     entitlements: { plus: true, until: UNTIL, source: "app_store", shared: false },
     store: idleStore,
     os: "ios",
   },
   googlePlay: {
+    marketingOrigin: ORIGIN,
     entitlements: { plus: true, until: UNTIL, source: "play", shared: false },
     store: idleStore,
     os: "android",
   },
   appStoreOnAndroid: {
+    marketingOrigin: ORIGIN,
     entitlements: { plus: true, until: UNTIL, source: "app_store", shared: false },
     store: idleStore,
     os: "android",
   },
   stripe: {
+    marketingOrigin: ORIGIN,
     entitlements: { plus: true, until: UNTIL, source: "stripe", shared: false },
     store: idleStore,
   },
   manual: {
+    marketingOrigin: ORIGIN,
     entitlements: { plus: true, until: null, source: "manual", shared: false },
     store: idleStore,
   },
-  noStore: { entitlements: FREE, store: { ...idleStore, available: false, packages: null } },
+  noStore: { ...onFree, store: { ...idleStore, available: false, packages: null } },
 } satisfies Record<string, PlanActionProps>;

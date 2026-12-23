@@ -50,7 +50,7 @@ export const PROFILE_SETTINGS_WEB_ROUTE = "/app/profile?tab=profile";
 /** Web's salary settings, where the salary behind take-home pay is added (web's "Add your salary"). */
 export const SALARY_WEB_ROUTE = "/app/profile#settings-age-and-pay";
 /** Web's Security settings, where the password is changed: the app never takes one (E12 S9). */
-export const SECURITY_SETTINGS_WEB_ROUTE = "/app/profile?tab=security";
+export const SECURITY_SETTINGS_WEB_ROUTE = "/app/profile?tab=security&app=1";
 /** Web's budget page, where a budget and its spending are added until the app has it (S10). */
 export const BUDGET_WEB_ROUTE = "/app/budget";
 /** Web's net worth history, where earlier months are added until the app can (S8). */

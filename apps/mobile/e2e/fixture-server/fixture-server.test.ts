@@ -15,6 +15,8 @@ import {
   FeatureListResponse,
   SnapshotCheckInsResponse,
   UpsertSnapshotResponse,
+  AcceptTermsResponse,
+  TermsStatusResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
 import { calculateCheckInBalance } from "@flump/finance-engine";
@@ -181,7 +183,19 @@ describe("canned /v1", () => {
       status: 403,
       code: "terms_not_accepted",
     });
-    server.setScenario({ terms: "agreed" });
+    const shown = await client.request("/user-profile/terms-acceptance", {
+      schema: TermsStatusResponse,
+    });
+    expect(shown).toMatchObject({ required: true, firstTime: true });
+    const agree = (termsVersion: string) =>
+      client.request("/user-profile/terms-acceptance", {
+        method: "POST",
+        body: { termsVersion, privacyNoticeVersion: shown.privacyNotice.version },
+        idempotencyKey: false,
+        schema: AcceptTermsResponse,
+      });
+    await expect(agree("99.9")).rejects.toMatchObject({ status: 409 });
+    await expect(agree(shown.terms.version)).resolves.toMatchObject({ recorded: true });
     await expect(
       client.request("/user-profile", { schema: UserProfileResponse }),
     ).resolves.toMatchObject({ email: expect.any(String) });

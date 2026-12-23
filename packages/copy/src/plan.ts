@@ -50,9 +50,6 @@ export function planStatusLine(entitlements: EntitlementsResponse): string | nul
 /** How often each plan is paid. */
 export type StorePlan = "monthly" | "annual";
 
-/** Web's button to Stripe's page, which the phone's Stripe line names. */
-const MANAGE_SUBSCRIPTION = "Manage subscription";
-
 /**
  * The buy and manage controls under "Your plan". Phone, except the plan names and how often each
  * is paid (`label` and `period`) and `manageSubscription`: web sells Plus through Stripe. Prices
@@ -87,12 +84,35 @@ export const PLAN_ACTION = {
   boughtInGooglePlay:
     "You bought Flump Plus through Google Play, so you manage it on an Android phone or tablet.",
   /** Web. The button that opens Stripe's page. */
-  manageSubscription: MANAGE_SUBSCRIPTION,
-  /** Plus paid through Stripe: web's button, named but not linked. */
-  stripe: `You pay for Flump Plus on the website. To cancel or change plan, use ${MANAGE_SUBSCRIPTION} in Settings there.`,
+  manageSubscription: "Manage subscription",
+  /** Plus paid through Stripe. Where it is managed and no more: no link and no price (store rules). */
+  stripe: "You pay for Flump Plus on the website, so you manage or cancel it there.",
   /** An owner grant: nothing for the phone to manage. */
   manual: "Your Flump Plus is managed on the website.",
 } as const;
+
+/** Phone. The phone's two stores, as the renewal line and the deletion warning name them. */
+export type PlanStore = "ios" | "android";
+const STORE_NAME: Readonly<Record<PlanStore, string>> = {
+  ios: "the App Store",
+  android: "Google Play",
+};
+
+/** Phone. What Plus adds, above the buy buttons: both stores want it said before anyone pays. */
+export const PLUS_ADDS = {
+  heading: "What Plus adds",
+  invoices: (free: number) =>
+    `No monthly limit on issuing invoices. On the free plan you can issue ${free} a month.`,
+  receipts: (free: number) =>
+    `No yearly limit on tax receipts. On the free plan you can attach ${free} each tax year.`,
+  connectAi: "Connect AI: connect an AI assistant to Flump.",
+  ask: (plus: number, free: number) =>
+    `Up to ${plus} AI answers a month. On the free plan you get ${free}.`,
+} as const;
+
+/** Phone. The renewal terms beside the buy buttons. */
+export const storeRenewalLine = (store: PlanStore): string =>
+  `Your plan renews every month or every year until you cancel, and ${STORE_NAME[store]} takes each payment. You can cancel at any time in ${STORE_NAME[store]}. Plus then stays on until the end of the time you have paid for. Refunds follow ${STORE_NAME[store]}'s rules.`;
 
 /** "£4.99 a month", from the store's own price string. */
 export const storePriceLine = (price: string, plan: StorePlan): string =>

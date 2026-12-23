@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert, Platform } from "react-native";
 import type { Session } from "../../auth/session";
 import type { SessionState } from "../../auth/sessionMachine";
@@ -6,7 +6,7 @@ import { SessionProvider } from "../../auth/SessionProvider";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
 import { ApiProvider } from "../../data/ApiProvider";
-import { testQueryClient } from "../../data/fakeApi";
+import { fakeApi, testQueryClient } from "../../data/fakeApi";
 import type { SignInCodes } from "../../data/signInCodes";
 import { useShell } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -70,7 +70,11 @@ jest.mock("react-native-webview", () => {
   return { WebView: View };
 });
 
-async function gate(app: ReturnType<typeof fakeSession> | null, signInCodes?: SignInCodes) {
+async function gate(
+  app: ReturnType<typeof fakeSession> | null,
+  signInCodes?: SignInCodes,
+  client: ReturnType<typeof fakeApi>["client"] | null = null,
+) {
   await render(
     <ThemeProvider scheme="light">
       <SessionProvider
@@ -86,7 +90,7 @@ async function gate(app: ReturnType<typeof fakeSession> | null, signInCodes?: Si
         }
       >
         {/* A cache emptied after the test, so none of its timers outlives it. */}
-        <ApiProvider client={null} queryClient={testQueryClient()}>
+        <ApiProvider client={client} queryClient={testQueryClient()}>
           <SessionGate>
             <ShellProbe />
           </SessionGate>
@@ -141,7 +145,7 @@ describe("SessionGate", () => {
     [{ status: "signedIn" }, "Sign out"],
     [{ status: "restoredOffline" }, "Try again"],
     [{ status: "sessionEnded" }, "Sign in"],
-    [{ status: "termsRequired" }, "Try again"],
+    [{ status: "termsRequired" }, "Sign out"],
   ])("%j shows a %s button", async (state, button) => {
     await gate(fakeSession(state));
     expect(screen.getByRole("button", { name: button })).toBeOnTheScreen();
@@ -248,11 +252,27 @@ describe("SessionGate", () => {
     });
   });
 
-  it("terms not agreed: Try again and Sign out reach the session", async () => {
+  it("terms not agreed: agreeing carries the session on, and Sign out ends it", async () => {
     const app = fakeSession({ status: "termsRequired" });
-    await gate(app);
+    const page = { version: "0.7", updated: "1 December 2026", effectiveFrom: "2026-12-01" };
+    const api = fakeApi({
+      "GET /user-profile/terms-acceptance": () => ({
+        required: true,
+        agreed: false,
+        firstTime: true,
+        terms: { ...page, path: "/terms", changed: false },
+        privacyNotice: { ...page, path: "/privacy", changed: false },
+      }),
+      "POST /user-profile/terms-acceptance": () => ({
+        termsVersion: page.version,
+        privacyNoticeVersion: page.version,
+        recorded: true,
+      }),
+    });
+    await gate(app, undefined, api.client);
     const user = userEvent.setup();
-    await user.press(screen.getByRole("button", { name: "Try again" }));
+    await user.press(await screen.findByRole("button", { name: "Agree and continue" }));
+    await waitFor(() => expect(app.session.retry).toHaveBeenCalledTimes(1));
     await user.press(screen.getByRole("button", { name: "Sign out" }));
     await act(async () => answerAlert(alert, "Sign out"));
     expect(app.session.retry).toHaveBeenCalledTimes(1);

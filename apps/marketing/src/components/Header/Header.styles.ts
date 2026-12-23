@@ -5,7 +5,11 @@ import { cva } from "@repo/ui/styled-system/css";
  * the page and the footer share one left edge at every width (design review, 22 Dec 2026).
  */
 export const headerColumn = cva({
-  base: { "& > div": { maxWidth: "calc(token(sizes.6xl) + 2 * token(spacing.4))", px: "4" } },
+  base: {
+    "& > div": { maxWidth: "calc(token(sizes.6xl) + 2 * token(spacing.4))", px: "4" },
+    // Opened from the phone app: no way on to the prices (utils/appView.ts).
+    "html[data-app-view] &": { display: "none" },
+  },
 });
 
 /**

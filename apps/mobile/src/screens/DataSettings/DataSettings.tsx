@@ -7,6 +7,7 @@ import { Button } from "../../components/Button/Button";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import { sitePage } from "../../navigation/sitePage";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountDataActions } from "../AccountDataActions/AccountDataActions";
 import { createStyles } from "./DataSettings.styles";
@@ -73,7 +74,7 @@ export function DataSettings({
               accessibilityRole="link"
               accessibilityLabel={page.title}
               label={page.title}
-              onPress={() => void Linking.openURL(`${marketingOrigin}${page.path}`)}
+              onPress={() => void Linking.openURL(sitePage(marketingOrigin, page.path))}
             />
           ))}
         </View>

@@ -1,4 +1,5 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
+import { WEB_DELETE } from "@flump/copy/accountData";
 import { Inbox, Lock, ShieldCheck } from "lucide-react";
 import { useRef } from "react";
 import type { FC } from "react";
@@ -16,19 +17,24 @@ import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs"
 import { TiltLight } from "../../components/TiltLight/TiltLight";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { isPlusOpen } from "../../utils/openAreas";
 import { mailto, SUPPORT_EMAIL } from "../../utils/site";
 import {
   addressLine,
   card,
   cardHeading,
+  deletedList,
+  deletion,
   link,
   mainContent,
   placeholderNote,
   prose,
   routes,
+  steps,
 } from "./ContactPage.styles";
 
 const SUPPORT_SUBJECT = "Flump support";
+const DELETE_SUBJECT = "Delete my Flump account";
 
 /** The hero's orbs, biggest first (the approved contact prototype). */
 const CONTACT_HERO_TONES: HeroOrbTones = ["violet", "teal", "rose", "sky"];
@@ -42,7 +48,8 @@ const contactArrives = arriveMoment("[data-arrive-item]", 14);
  * out and the security route (owner, 23 December 2026: the page looked plain). No picture
  * and no bubbles behind the text. One mailbox, one mailto link and no response-time promise.
  * Privacy requests and complaints go to the same mailbox (E19 holds any further wording). Mail
- * subjects never carry financial data.
+ * subjects never carry financial data. Under it, how to delete an account (`#delete-account`):
+ * Google Play asks for a public page that says so, and its listing links here.
  */
 export const ContactPage: FC = () => {
   const ref = useRef<HTMLDivElement>(null);
@@ -118,6 +125,40 @@ export const ContactPage: FC = () => {
               />
             </div>
           </div>
+        </MarketingBand>
+        <MarketingBand id="delete-account">
+          <section aria-labelledby="delete-account-title" className={deletion}>
+            <h2 className={cardHeading} id="delete-account-title">
+              {WEB_DELETE.heading}
+            </h2>
+            <p className={prose}>You can delete your account yourself, in the app or on the web.</p>
+            <ol className={steps}>
+              <li>Sign in to Flump and open Settings.</li>
+              <li>Open Data, then select {WEB_DELETE.trigger}.</li>
+              <li>Type DELETE to confirm.</li>
+            </ol>
+            <p className={prose}>{WEB_DELETE.listIntro}</p>
+            <ul className={deletedList}>
+              {WEB_DELETE.list(true).map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <p className={prose}>
+              {WEB_DELETE.retention} The{" "}
+              <Link className={link} to="/privacy#how-long">
+                privacy notice
+              </Link>{" "}
+              lists anything else that is kept, and for how long.
+            </p>
+            {isPlusOpen() && <p className={prose}>{WEB_DELETE.storePlan}</p>}
+            <p className={prose}>
+              If you cannot sign in,{" "}
+              <a className={link} href={mailto(SUPPORT_EMAIL, DELETE_SUBJECT)}>
+                email us
+              </a>{" "}
+              from the address you use for Flump and ask us to delete your account.
+            </p>
+          </section>
         </MarketingBand>
       </main>
 

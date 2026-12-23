@@ -7,16 +7,10 @@ import { IconTile } from "../../components/IconTile/IconTile";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { Screen } from "../../components/Screen/Screen";
-import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
 import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import { SIGN_OUT } from "../../copy/auth";
-import {
-  appVersionLine,
-  COMING_SOON_TAG,
-  MORE_SETTINGS_HEADING,
-  SEND_FEEDBACK,
-} from "../../copy/navigation";
+import { appVersionLine, MORE_SETTINGS_HEADING, SEND_FEEDBACK } from "../../copy/navigation";
 import { appVersion } from "../../device/appVersion";
 import { moreEntries, moreFooterEntries } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -107,7 +101,6 @@ export function More({
                     <ListRow
                       key={only.key}
                       label={only.label}
-                      badge={only.comingSoon ? COMING_SOON_TAG : undefined}
                       tile={{ name: only.icon, ...ROW_STAMP }}
                       testID={`more-row-${only.key}`}
                       onPress={() => onOpenPage(only.key)}
@@ -128,7 +121,6 @@ export function More({
                       <ListRow
                         key={page.key}
                         label={page.label}
-                        badge={page.comingSoon ? COMING_SOON_TAG : undefined}
                         tile={{ name: page.icon, ...ROW_STAMP }}
                         testID={`more-row-${page.key}`}
                         onPress={() => onOpenPage(page.key)}
@@ -140,7 +132,6 @@ export function More({
                   <ListRow
                     key={entry.key}
                     label={entry.label}
-                    badge={entry.comingSoon ? COMING_SOON_TAG : undefined}
                     tile={{ name: entry.icon, ...ROW_STAMP }}
                     testID={`more-row-${entry.pageKey}`}
                     onPress={() => onOpenPage(entry.pageKey)}
@@ -173,14 +164,9 @@ export function More({
                 onPress={() => onOpenPage(page.key)}
               >
                 <IconTile name={page.icon} {...ROW_STAMP} testID={`more-row-${page.key}-tile`} />
-                <View style={styles.tileText}>
-                  <Text textStyle="label.md" wholeWords style={styles.tileLabel}>
-                    {page.label}
-                  </Text>
-                  {page.comingSoon ? (
-                    <StatusBadge label={COMING_SOON_TAG} testID={`more-row-${page.key}-badge`} />
-                  ) : null}
-                </View>
+                <Text textStyle="label.md" wholeWords style={styles.tileLabel}>
+                  {page.label}
+                </Text>
               </Pressable>
             ))}
           </View>

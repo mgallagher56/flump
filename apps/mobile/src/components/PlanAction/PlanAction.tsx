@@ -1,15 +1,19 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
-import { PLAN_ACTION, storePriceLine } from "@flump/copy/plan";
+import { AI_QUESTIONS_PER_MONTH, FREE_PLAN_LIMITS } from "@flump/business-details";
+import { PLAN_ACTION, PLUS_ADDS, storePriceLine, storeRenewalLine } from "@flump/copy/plan";
 import type { StorePlan } from "@flump/copy/plan";
 import { PLUS_FOR_TWO_BUY, PLUS_FOR_TWO_CHOICE } from "@flump/copy/plusForTwo";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Ref } from "react";
 import { Linking, Platform, View } from "react-native";
+import { useUkRules } from "../../country/ukRules";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import type { UsePlusPurchaseResult } from "../../features/plus/usePlusPurchase";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { LegalLinks } from "../LegalLinks/LegalLinks";
 import { OptionList } from "../OptionList/OptionList";
 import { Text } from "../Text/Text";
 import type { TextRef } from "../Text/Text";
@@ -43,6 +47,12 @@ export interface PlanActionProps<Pkg extends PlanPackage = PlanPackage> {
   entitlements: EntitlementsResponse;
   /** The store's state and actions: `usePlusPurchase()` in the app. */
   store: UsePlusPurchaseResult<Pkg>;
+  /** The website, which holds the terms and the privacy notice linked beside the buy buttons. */
+  marketingOrigin: string;
+  /** Areas open to the person, so what Plus adds names only what they can use. */
+  connectAiOpen?: boolean;
+  /** AI answers ("Ask about this page"). */
+  askOpen?: boolean;
   /** The phone's platform; defaults to `Platform.OS`. */
   os?: string;
   testID?: string;
@@ -59,6 +69,9 @@ export interface PlanActionProps<Pkg extends PlanPackage = PlanPackage> {
 export function PlanAction<Pkg extends PlanPackage>({
   entitlements,
   store,
+  marketingOrigin,
+  connectAiOpen = false,
+  askOpen = false,
   os = Platform.OS,
   testID = "plan-action",
 }: PlanActionProps<Pkg>) {
@@ -72,8 +85,8 @@ export function PlanAction<Pkg extends PlanPackage>({
   const [localProblem, setLocalProblem] = useState<LocalProblem | null>(null);
 
   // "See plans" and "Try again" go away when pressed, so a screen reader is told of the wait and
-  // then taken to the first plan, or to the choice of how many people above it. When none load, the alert speaks for itself.
-  const firstPlan = useRef<TextRef>(null);
+  // then taken to what Plus adds, above the plans. When none load, the alert speaks for itself.
+  const plansTop = useRef<TextRef>(null);
   const waiting = useRef(false);
   useAnnounceOnIos(store.asked && store.loading ? PLAN_ACTION.loading : null);
   useEffect(() => {
@@ -81,7 +94,7 @@ export function PlanAction<Pkg extends PlanPackage>({
       waiting.current = true;
     } else if (waiting.current) {
       waiting.current = false;
-      focusScreenReader(firstPlan.current);
+      focusScreenReader(plansTop.current);
     }
   }, [store.loading]);
 
@@ -171,6 +184,13 @@ export function PlanAction<Pkg extends PlanPackage>({
         </>
       ) : (
         <View style={styles.plans}>
+          <PlusTerms
+            os={os}
+            connectAiOpen={connectAiOpen}
+            askOpen={askOpen}
+            headingRef={plansTop}
+            testID={testID}
+          />
           {forTwoOnSale ? (
             <OptionList
               label={PLUS_FOR_TWO_CHOICE.legend}
@@ -182,15 +202,12 @@ export function PlanAction<Pkg extends PlanPackage>({
               value={people}
               disabled={store.busy}
               onChange={setPeople}
-              labelRef={firstPlan}
               testID={`${testID}-people`}
             />
           ) : null}
-          {plans.map(({ plan, pkg }, index) => (
+          {plans.map(({ plan, pkg }) => (
             <View key={pkg.identifier} style={styles.plan} testID={`${testID}-${plan}`}>
-              <Text textStyle="body.lg" ref={index === 0 && !forTwoOnSale ? firstPlan : undefined}>
-                {PLAN_ACTION.plans[plan].label}
-              </Text>
+              <Text textStyle="body.lg">{PLAN_ACTION.plans[plan].label}</Text>
               <Text color="secondary" tabular testID={`${testID}-${plan}-price`}>
                 {storePriceLine(pkg.product.priceString, plan)}
               </Text>
@@ -202,6 +219,7 @@ export function PlanAction<Pkg extends PlanPackage>({
               />
             </View>
           ))}
+          <LegalLinks marketingOrigin={marketingOrigin} />
         </View>
       )}
       {problem ? <InlineAlert message={problem} testID={`${testID}-problem`} /> : null}
@@ -223,6 +241,50 @@ export function PlanAction<Pkg extends PlanPackage>({
         disabled={store.busy && buying !== null}
         onPress={() => void restore()}
       />
+    </View>
+  );
+}
+
+/**
+ * What Plus adds (as web's Plus page) and how it renews, above the plans: both stores refuse a buy
+ * button without them.
+ */
+function PlusTerms({
+  os,
+  connectAiOpen,
+  askOpen,
+  headingRef,
+  testID,
+}: {
+  os: string;
+  connectAiOpen: boolean;
+  askOpen: boolean;
+  headingRef: Ref<TextRef>;
+  testID: string;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const ukRules = useUkRules();
+  const adds = [
+    PLUS_ADDS.invoices(FREE_PLAN_LIMITS.invoicesPerMonth),
+    // Receipts belong to Self Assessment, which is only for the UK.
+    ...(ukRules ? [PLUS_ADDS.receipts(FREE_PLAN_LIMITS.receiptsPerTaxYear)] : []),
+    ...(connectAiOpen ? [PLUS_ADDS.connectAi] : []),
+    ...(askOpen ? [PLUS_ADDS.ask(AI_QUESTIONS_PER_MONTH.plus, AI_QUESTIONS_PER_MONTH.free)] : []),
+  ];
+  return (
+    <View style={styles.plan} testID={`${testID}-adds`}>
+      <Text accessibilityRole="header" textStyle="label.md" ref={headingRef}>
+        {PLUS_ADDS.heading}
+      </Text>
+      {adds.map((line) => (
+        <Text key={line} textStyle="body.sm" color="secondary" tabular>
+          {line}
+        </Text>
+      ))}
+      <Text textStyle="body.sm" testID={`${testID}-renewal`}>
+        {storeRenewalLine(os === "ios" ? "ios" : "android")}
+      </Text>
     </View>
   );
 }

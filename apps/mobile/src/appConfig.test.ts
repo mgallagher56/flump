@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "@flump/copy/accountData";
 import { dark, light } from "@flump/tokens/native";
@@ -10,6 +10,7 @@ import config, {
   FACE_ID_PERMISSION,
   FONTS,
   PHOTOS_PERMISSION,
+  PRIVACY_ACCESSED_API_TYPES,
   homeWidgetsOn,
   openLinksOnce,
   ICON_BACKGROUND,
@@ -34,6 +35,36 @@ const excludeParts = (file: string, name: string) =>
 /** The Android files behind the pictures in the phone's widget list. */
 const PICTURES = resolve(__dirname, "../assets/android-widgets");
 
+/** Every installed package once: bun links them all here, those the app gets through others too. */
+const PACKAGES = resolve(__dirname, "../../../node_modules/.bun/node_modules");
+
+/** What each native library's own `PrivacyInfo.xcprivacy` says it calls, and why. */
+function libraryPrivacyManifests() {
+  const packages = readdirSync(PACKAGES).flatMap((name) =>
+    name === "@expo" || name === "@react-native"
+      ? readdirSync(join(PACKAGES, name)).map((inner) => join(name, inner))
+      : /^(expo|react-native)/.test(name)
+        ? [name]
+        : [],
+  );
+  const files = packages.flatMap((name) =>
+    readdirSync(join(PACKAGES, name), { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith("PrivacyInfo.xcprivacy") && !path.includes("node_modules"))
+      .map((path) => join(name, path)),
+  );
+  return files.map((file) => {
+    const xml = readFileSync(join(PACKAGES, file), "utf8");
+    const types = [...xml.matchAll(/<dict>(?:(?!<dict>)[\s\S])*?<\/dict>/g)].flatMap(([entry]) => {
+      const type = /<string>(NSPrivacyAccessedAPICategory\w+)<\/string>/.exec(entry)?.[1];
+      const reasons = [...entry.matchAll(/<string>([0-9A-Z]{4}\.\d)<\/string>/g)].flatMap(
+        ([, r]) => r ?? [],
+      );
+      return type ? [[type, reasons] as const] : [];
+    });
+    return { file, types };
+  });
+}
+
 const options = (name: string) =>
   (config.plugins ?? []).find((plugin) => Array.isArray(plugin) && plugin[0] === name)?.[1];
 
@@ -55,6 +86,38 @@ describe("app.config (E12 S9)", () => {
       microphonePermission: false,
     });
     expect([CAMERA_PERMISSION, PHOTOS_PERMISSION].join(" ")).not.toMatch(/—|!|&/);
+  });
+
+  it("answers Apple's encryption question once, for every build", () => {
+    expect(config.ios?.infoPlist).toEqual({ ITSAppUsesNonExemptEncryption: false });
+  });
+
+  it("never asks Android to draw over other apps", () => {
+    expect(config.android?.blockedPermissions).toEqual(["android.permission.SYSTEM_ALERT_WINDOW"]);
+  });
+
+  it("gives Apple every reason a library in the app gives for its system calls", () => {
+    const declared = new Map(
+      PRIVACY_ACCESSED_API_TYPES.map((entry) => [
+        entry.NSPrivacyAccessedAPIType,
+        entry.NSPrivacyAccessedAPITypeReasons,
+      ]),
+    );
+    expect(config.ios?.privacyManifests).toEqual({
+      NSPrivacyAccessedAPITypes: PRIVACY_ACCESSED_API_TYPES,
+    });
+    const manifests = libraryPrivacyManifests();
+    // Expo's own file and storage modules at the least: an empty search would prove nothing.
+    expect(manifests.length).toBeGreaterThan(5);
+    for (const { file, types } of manifests) {
+      for (const [type, reasons] of types) {
+        expect({
+          file,
+          type,
+          missing: reasons.filter((r) => !declared.get(type)?.includes(r)),
+        }).toEqual({ file, type, missing: [] });
+      }
+    }
   });
 
   it("the sentence says what Face ID does and claims nothing more", () => {
