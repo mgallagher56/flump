@@ -23,13 +23,13 @@ async function shareASet(page: Page, read: Promise<Response>): Promise<void> {
     return;
   }
   await expect(page.getByTestId("token-needs-data")).toBeVisible();
-  await page.getByRole("switch", { name: /^Budget/ }).check();
   const saved = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === "/api/ai-data-access" &&
       response.request().method() === "PUT",
   );
-  await page.getByTestId("ai-data-access-save").click();
+  // The switch saves by itself.
+  await page.getByRole("switch", { name: /^Budget/ }).check();
   expect((await saved).status()).toBe(200);
 }
 

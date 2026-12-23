@@ -33,6 +33,12 @@ describe("<InvitationLinkPanel />", () => {
         "Make a link and give it to the other person yourself. Flump sends nothing.",
       ),
     ).toBeDefined();
+    // Said before the link is made: what the other person will see (fix 14.2).
+    expect(
+      screen.getByText(
+        "The other person will see your name. They see none of your figures until you choose what to share, and you see none of theirs until they do.",
+      ),
+    ).toBeDefined();
     expect(screen.queryByRole("button", { name: "Cancel link" })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Make a link" }));

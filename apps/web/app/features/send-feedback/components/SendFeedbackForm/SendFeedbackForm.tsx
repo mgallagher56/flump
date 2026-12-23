@@ -8,7 +8,6 @@ import {
   sendFeedbackMessage,
   sendFeedbackSent,
   sendFeedbackSentText,
-  sendFeedbackSmallPrint,
 } from "./SendFeedbackForm.styles";
 
 export type SendFeedbackStatus = "editing" | "sending" | "sent" | "failed";
@@ -27,8 +26,8 @@ export interface SendFeedbackFormProps {
 }
 
 /**
- * The "Send feedback" form: what it is about, the message, and a note to leave out account
- * numbers and amounts. Only these two fields are typed; the dialog adds the page's source key.
+ * The "Send feedback" form: what it is about, the message, and under it, together, a note to leave
+ * out account numbers and amounts and what else is sent. Only these two fields are typed; the dialog adds the page's source key.
  * A failed send keeps what was typed.
  *
  * Focus never drops to the page: a refused check moves it to the first field with an error, the
@@ -119,7 +118,7 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
       </FormField>
       <FormField
         error={messageError}
-        hint={FEEDBACK.privacyHint}
+        hint={`${FEEDBACK.privacyHint} ${FEEDBACK.smallPrintWeb}`}
         label={FEEDBACK.messageLabel}
         required
       >
@@ -140,7 +139,6 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
           />
         )}
       </FormField>
-      <p className={sendFeedbackSmallPrint()}>{FEEDBACK.smallPrintWeb}</p>
       {status === "failed" ? (
         <InlineAlert tone="danger">{error ?? FEEDBACK.failed}</InlineAlert>
       ) : null}

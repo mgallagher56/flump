@@ -138,7 +138,7 @@ describe("<DataTab />", () => {
     render(<DataTab />);
     expect(screen.getByRole("heading", { name: "Delete your financial data" })).toBeDefined();
     const trigger = screen.getByTestId("reset-financial-data-trigger");
-    expect(trigger.textContent).toBe("Delete all data");
+    expect(trigger.textContent).toBe("Delete financial data");
     expect(trigger.getAttribute("data-variant")).toBe("dangerSubtle");
     expect(screen.getByTestId("delete-account-trigger").getAttribute("data-variant")).toBe(
       "dangerSubtle",
@@ -157,7 +157,7 @@ describe("<DataTab />", () => {
     expect(screen.getByText("Delete all your financial data?", { selector: "h2" })).toBeDefined();
 
     const confirmBtn = screen.getByRole("button", {
-      name: "Delete all data",
+      name: "Delete financial data",
     }) as HTMLButtonElement;
     expect(confirmBtn.disabled).toBe(true);
 
@@ -180,7 +180,7 @@ describe("<DataTab />", () => {
     render(<DataTab />);
     fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));
     fireEvent.change(screen.getByLabelText(/to confirm/i), { target: { value: "RESET" } });
-    const confirmBtn = screen.getByRole("button", { name: "Delete all data" });
+    const confirmBtn = screen.getByRole("button", { name: "Delete financial data" });
     fireEvent.click(confirmBtn);
     fireEvent.click(confirmBtn);
     expect(mockResetFinancialData).toHaveBeenCalledTimes(1);
@@ -193,7 +193,7 @@ describe("<DataTab />", () => {
     render(<DataTab />);
     fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));
     fireEvent.change(screen.getByLabelText(/to confirm/i), { target: { value: "RESET" } });
-    fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete financial data" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(
       "We could not delete your financial data. Nothing has changed. Try again.",
@@ -210,7 +210,7 @@ describe("<DataTab />", () => {
   const confirmReset = () => {
     fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));
     fireEvent.change(screen.getByLabelText(/to confirm/i), { target: { value: "RESET" } });
-    fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete financial data" }));
   };
 
   it("clears this browser's stored user data after a successful reset (CS-3, AI-11)", async () => {
@@ -241,7 +241,7 @@ describe("<DataTab />", () => {
     render(<DataTab />);
     fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));
     fireEvent.change(screen.getByLabelText(/to confirm/i), { target: { value: "RESET" } });
-    fireEvent.click(screen.getByRole("button", { name: "Delete all data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete financial data" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
       "For your security, sign in again, then try again.",
     );
@@ -260,7 +260,7 @@ describe("<DataTab />", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("orders Download, Privacy, Delete financial data, Delete account in the DOM, the order the D3 grid shows at every width", () => {
+  it("orders Download, Privacy, Delete financial data, Delete account in the DOM, the order the grid shows at every width", () => {
     render(<DataTab />);
     const tab = screen.getByTestId("settings-data-tab");
     const sections = Array.from(tab.children).filter((el) => el.tagName === "SECTION");
@@ -278,17 +278,11 @@ describe("<DataTab />", () => {
     expect(visualOrder(390, domOrder)).toEqual(domOrder);
     expect(visualOrder(1000, domOrder)).toEqual(domOrder);
     expect(tab.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
-    expect(tab.className).toContain('grid-template-areas_"export_privacy"_"reset_delete"');
-    expect(tab.className).toContain("bd-t-c_border.strong");
-    // The destructive pair sits apart below a strong divider at every width (D3), so neither
-    // delete action sits beside the download button.
+    expect(tab.className).toContain(
+      'grid-template-areas_"export_privacy"_"reset_privacy"_"delete_privacy"',
+    );
+    // Neither delete action sits beside the download button: they follow it in their own cards.
     const classes = tab.className.split(" ");
-    expect(classes.filter((c) => c.endsWith("bd-t-c_border.strong")).length).toBe(1);
-    expect(
-      classes.some(
-        (c) => c.includes("settings-reset-data") && c.includes("delete-account-section"),
-      ),
-    ).toBe(true);
     expect(classes.some((c) => c.endsWith("ai_start"))).toBe(true);
     // The tab places its own sections only: it no longer reaches into their tiles or cards.
     expect(classes.some((c) => c.includes("[data-card]") || c.includes("[data-tile-tone]"))).toBe(
@@ -296,39 +290,22 @@ describe("<DataTab />", () => {
     );
   });
 
-  it("draws every section compact through its own prop, the download and delete cards sized to their buttons", () => {
+  it("draws every section as the other tabs do: tile and header rule, and one card (14.8)", () => {
     render(<DataTab />);
-    const ids = [
+    for (const id of [
       "export-data-section",
       "settings-privacy-choices",
       "settings-reset-data",
       "delete-account-section",
-    ];
-    for (const id of ids) {
+    ]) {
       const section = document.getElementById(id);
-      const classes = section.className.split(" ");
-      // No header rule and no tile, a smaller heading: the prototype's 1.125rem (18px) at every
-      // width (prototype r4 section 10), on heading.md's own 1.3 line height.
-      expect(classes.some((c) => c.includes("-header") && c.endsWith("bd-b-w_0"))).toBe(true);
-      expect(classes.some((c) => c.includes("[data-tile-tone]") && c.endsWith("d_none"))).toBe(
-        true,
+      expect(section.className).not.toContain("bd-b-w_0");
+      expect(section.className).not.toContain("d_none");
+      expect(section.querySelectorAll("[data-card]")).toHaveLength(1);
+      expect(section.querySelector<HTMLElement>("[data-card]").className).not.toContain(
+        "w_fit-content",
       );
-      expect(
-        classes.some((c) => c.includes("-header") && c.includes("h2") && c.endsWith("fs_lg")),
-      ).toBe(true);
-      const card = section.querySelector<HTMLElement>("[data-card]");
-      expect(card.className).toContain("py_3.5");
-      expect(card.className).toContain("px_4");
-      // Full width: a card, not a frame around a button.
-      expect(card.className).not.toContain("w_fit-content");
     }
-  });
-
-  it("leaves the sections as they are elsewhere: compact is off unless asked for", () => {
-    render(<DeleteAccountSection onConfirm={vi.fn()} status="idle" />);
-    const section = document.getElementById("delete-account-section");
-    expect(section.className).not.toContain("bd-b-w_0");
-    expect(section.querySelector<HTMLElement>("[data-card]").className).not.toContain("py_3.5");
   });
 
   it("keeps the hooks the terms screen's styles read (W3)", () => {

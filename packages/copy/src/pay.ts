@@ -161,8 +161,8 @@ export const PAY_CHANGE = {
   payBeforeTax: "Pay before tax",
 } as const;
 
-/** "Your pension contribution (% of salary)". */
-export const pensionContributionLabel = (unit: string) => `Your pension contribution (${unit})`;
+/** Web: "Your contribution (% of salary)", on one line beside "Employer contribution". */
+export const pensionContributionLabel = (unit: string) => `Your contribution (${unit})`;
 
 /** The pay details fields: the phone's sheet, and where web edits each. */
 export const PAY_DETAILS = {
@@ -183,8 +183,8 @@ export const PAY_DETAILS = {
   employmentType: "Employment type",
   taxRegion: "Where do you pay tax?",
   studentLoan: "Student loan plan",
-  /** Phone: web's label follows the unit chosen (`pensionContributionLabel`). */
-  pension: pensionContributionLabel("% of salary"),
+  /** Phone, where it stands alone: web's sits beside the employer's (`pensionContributionLabel`). */
+  pension: "Your pension contribution (% of salary)",
   method: PENSION_DETAILS.method,
   methodSacrifice: PENSION_DETAILS.methodSacrifice,
   methodNoSacrifice: PENSION_DETAILS.methodNone,

@@ -64,7 +64,7 @@ describe("plan words", () => {
 describe("receiptPlusNote", () => {
   it("says how many receipts were attached", () => {
     expect(receiptPlusNote(5)).toBe(
-      "We saved the record without the receipt. You have attached 5 receipts this tax year, the most on Flump. Flump Plus has no limit.",
+      "We saved the record without the receipt. You have attached 5 receipts this tax year, the most on the free plan. Flump Plus has no limit.",
     );
   });
 });

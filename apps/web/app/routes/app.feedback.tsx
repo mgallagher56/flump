@@ -13,11 +13,14 @@ import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { FeedbackInbox } from "~/features/send-feedback/components/FeedbackInbox/FeedbackInbox";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
-import { ifMatchFromForm } from "~/services/conflict";
+import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 
 export const meta: MetaFunction = () => [{ title: "Feedback | Flump" }];
+
+/** A 412 on a save means the page shows old notes: reload them, so the next save can go through. */
+export const shouldRevalidate = revalidateOnConflict;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -43,7 +46,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
 };
 
 export type FeedbackInboxActionData =
-  | { intent: "status" | "links" | "delete"; success: true }
+  | { intent: "update" | "delete"; success: true }
   | { success: false; error: string };
 
 /** The request did not name a note or a change this page makes: nothing was sent to the API. */
@@ -72,20 +75,15 @@ export const action = async (args: ActionFunctionArgs) => {
   }
   const id = encodeURIComponent(rawId);
   try {
-    if (intent === "status" || intent === "links") {
-      const parsed = UpdateFeedbackReportRequest.safeParse(
-        intent === "status"
-          ? { status: form.get("status") }
-          : {
-              githubIssueUrl: linkValue(form.get("githubIssueUrl")),
-              trelloCardUrl: linkValue(form.get("trelloCardUrl")),
-            },
-      );
+    if (intent === "update") {
+      const parsed = UpdateFeedbackReportRequest.safeParse({
+        status: form.get("status"),
+        githubIssueUrl: linkValue(form.get("githubIssueUrl")),
+        trelloCardUrl: linkValue(form.get("trelloCardUrl")),
+      });
       if (!parsed.success) {
         return fail(
-          intent === "status"
-            ? "We could not save the status. Nothing has changed. Try again."
-            : "We could not save the links. Nothing has changed. Check them and try again.",
+          "We could not save the status and links. Nothing has changed. Check them and try again.",
         );
       }
       await backendFetch(`/beta/admin/feedback/${id}`, {

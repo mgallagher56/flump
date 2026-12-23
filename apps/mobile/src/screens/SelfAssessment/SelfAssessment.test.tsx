@@ -812,7 +812,7 @@ describe("SelfAssessment", () => {
         [
           "the Plus note",
           () => fail("client", 403, "plus_required"),
-          "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.",
+          "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on the free plan. Flump Plus has no limit.",
         ],
       ])(
         "after %s the notice is announced to a screen reader and the page scrolls up to it",

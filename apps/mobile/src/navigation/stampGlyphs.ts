@@ -29,6 +29,7 @@ import {
   house,
   inbox,
   info,
+  keyRound,
   landmark,
   layers,
   lightbulb,
@@ -116,4 +117,5 @@ export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   lightbulb,
   "list-checks": listChecks,
   sprout,
+  "key-round": keyRound,
 };

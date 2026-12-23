@@ -783,7 +783,7 @@
 | `plus-entitlement` | `mobile.mobile-settings-security.plan-action` | mobile/mobile-settings-security | `/settings/security` |
 | `plus-entitlement` | `web.plus-return.confirming` | web/plus-return | `/app/plus/return` |
 | `plus-entitlement` | `web.plus.plus-offer` | web/plus | `/app/plus` |
-| `plus-entitlement` | `web.settings.security-plan` | web/settings | `/app/settings` |
+| `plus-entitlement` | `web.settings.plan` | web/settings | `/app/settings` |
 | `property-kind` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `property-kind` | `mobile.mobile-account-edit.edit-account-form` | mobile/mobile-account-edit | `/accounts/:id/edit` |
 | `quick-actions` | `web.settings.quick-actions` | web/settings | `/app/settings` |

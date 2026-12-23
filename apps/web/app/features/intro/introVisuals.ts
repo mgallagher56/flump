@@ -5,7 +5,15 @@ import type {
   TourAreaKey,
 } from "@flump/api-contract";
 import { SECTION_SWITCH_COPY, tourAreaCopy } from "@flump/copy/intro";
-import { Briefcase, CreditCard, FileText, House, Landmark, TrendingUp } from "@flump/icons/web";
+import {
+  Briefcase,
+  CreditCard,
+  FileText,
+  House,
+  KeyRound,
+  Landmark,
+  TrendingUp,
+} from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
 import type { DocumentScene, IconTileDomain } from "@repo/ui";
 
@@ -17,7 +25,7 @@ export interface IntroTile {
 
 /**
  * The stamps of the intro design (Marc, 16 Dec 2026): take-home pay, net worth (Budget and
- * Accounts), debts, pension, tax and mortgage. Landlord uses the mortgage stamp for now.
+ * Accounts), debts, pension, tax and mortgage. Landlord has a key, so it is not taken for Property (owner, 22 Dec 2026).
  */
 const TILES = {
   takeHomePay: { icon: Briefcase, domain: "pay" },
@@ -26,6 +34,7 @@ const TILES = {
   pension: { icon: Landmark, domain: "pension" },
   tax: { icon: FileText, domain: "tax" },
   mortgage: { icon: House, domain: "mortgage" },
+  landlord: { icon: KeyRound, domain: "mortgage" },
 } as const satisfies Record<string, IntroTile>;
 
 /** Each tour area's example picture and stamp. */
@@ -45,7 +54,7 @@ export const SECTION_SWITCH_TILE: Readonly<Record<SettingsSwitchKey, IntroTile>>
   pension: TILES.pension,
   tax: TILES.tax,
   mortgage: TILES.mortgage,
-  landlord: TILES.mortgage,
+  landlord: TILES.landlord,
   invoicing: TILES.takeHomePay,
 };
 

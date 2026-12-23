@@ -46,12 +46,12 @@ export const Default: Story = {
     );
     await userEvent.type(canvas.getByLabelText(/GitHub issue link/), "https://example.com");
     await expect(
-      canvas.getByRole("combobox", { name: "Status Bug note, 11 Dec 2026" }),
+      canvas.getByRole("combobox", { name: "Status for “Something is not working”, 11 Dec 2026" }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "Delete Bug note, 11 Dec 2026" }),
+      canvas.getByRole("button", { name: "Delete for “Something is not working”, 11 Dec 2026" }),
     ).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: /^Save links/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Save/ }));
     await expect(
       canvas.getByText("Enter a link like https://github.com/owner/repo/issues/12"),
     ).toBeInTheDocument();

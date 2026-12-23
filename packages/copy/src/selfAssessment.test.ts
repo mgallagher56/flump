@@ -163,7 +163,7 @@ describe("Self Assessment sentences", () => {
 
   it("the phone's Plus note for receipts holds the free allowance", () => {
     expect(RECEIPT.plusNote).toBe(
-      "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.",
+      "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on the free plan. Flump Plus has no limit.",
     );
   });
 });

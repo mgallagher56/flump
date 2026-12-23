@@ -59,17 +59,33 @@ describe("<FeatureFlagCard />", () => {
   });
 
   it("names the area, its state and whether it is the default", () => {
-    const { rerender } = render(<FeatureFlagCard today={TODAY} feature={UNSAVED} />);
+    const { rerender } = render(
+      <FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={UNSAVED} />,
+    );
     expect(screen.getByRole("heading", { name: /Budget/ })).toBeTruthy();
     expect(screen.getByText("This is the default (Off). You have not set it.")).toBeTruthy();
     expect(screen.getByText("1 of 7 steps recorded.")).toBeTruthy();
-    rerender(<FeatureFlagCard today={TODAY} feature={SAVED} />);
+    rerender(<FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={SAVED} />);
     expect(screen.getByText("The default is Off. You set this on 15 Dec 2026.")).toBeTruthy();
     expect(stateSelect()).toHaveProperty("value", "testers");
   });
 
+  it("closed, is one line: the name, the state and the steps recorded, opened by its name", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <FeatureFlagCard feature={SAVED} open={false} today={TODAY} onOpenChange={onOpenChange} />,
+    );
+    const toggle = screen.getByRole("button", { name: "Budget" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByTestId("rollout-budget-header-summary").textContent).toMatch(
+      /^\d of 7 steps recorded\.$/,
+    );
+    fireEvent.click(toggle);
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
   it("sends a saved area's version with the new state", () => {
-    render(<FeatureFlagCard today={TODAY} feature={SAVED} />);
+    render(<FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={SAVED} />);
     fireEvent.change(stateSelect(), { target: { value: "on" } });
     fireEvent.click(saveButton());
     expect(router.submit).toHaveBeenCalledWith(
@@ -79,7 +95,7 @@ describe("<FeatureFlagCard />", () => {
   });
 
   it("sends no version for an area with no saved state", () => {
-    render(<FeatureFlagCard today={TODAY} feature={UNSAVED} />);
+    render(<FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={UNSAVED} />);
     fireEvent.change(stateSelect(), { target: { value: "testers" } });
     fireEvent.click(saveButton());
     expect(router.submit).toHaveBeenCalledWith(
@@ -89,7 +105,7 @@ describe("<FeatureFlagCard />", () => {
   });
 
   it("names the missing steps only when moving up, and still lets the state be saved", () => {
-    render(<FeatureFlagCard today={TODAY} feature={SAVED} />);
+    render(<FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={SAVED} />);
     expect(screen.queryByText(/^Not recorded yet/)).toBeNull();
     fireEvent.change(stateSelect(), { target: { value: "off" } });
     expect(screen.queryByText(/^Not recorded yet/)).toBeNull();
@@ -118,14 +134,14 @@ describe("<FeatureFlagCard />", () => {
         step,
       })),
     };
-    render(<FeatureFlagCard today={TODAY} feature={full} />);
+    render(<FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={full} />);
     fireEvent.change(stateSelect(), { target: { value: "on" } });
     expect(screen.queryByText(/^Not recorded yet/)).toBeNull();
     expect(screen.getByText("7 of 7 steps recorded.")).toBeTruthy();
   });
 
   it("does not send the state it already has", () => {
-    render(<FeatureFlagCard today={TODAY} feature={SAVED} />);
+    render(<FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={SAVED} />);
     expect(saveButton()).toHaveProperty("disabled", true);
     fireEvent.change(stateSelect(), { target: { value: "on" } });
     fireEvent.change(stateSelect(), { target: { value: "testers" } });
@@ -136,15 +152,17 @@ describe("<FeatureFlagCard />", () => {
     const conflict =
       "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.";
     router.data.set("state", { success: false, error: conflict });
-    const { rerender } = render(<FeatureFlagCard today={TODAY} feature={SAVED} />);
+    const { rerender } = render(
+      <FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={SAVED} />,
+    );
     expect(screen.getByText(conflict)).toBeTruthy();
     router.data.set("state", { success: false });
-    rerender(<FeatureFlagCard today={TODAY} feature={{ ...SAVED }} />);
+    rerender(<FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={{ ...SAVED }} />);
     expect(screen.getByText(STATE_SAVE_ERROR)).toBeTruthy();
   });
 
   it("records a step and deletes a record through the rollout action", () => {
-    render(<FeatureFlagCard today={TODAY} feature={SAVED} />);
+    render(<FeatureFlagCard open today={TODAY} onOpenChange={vi.fn()} feature={SAVED} />);
     fireEvent.change(screen.getByLabelText(/^Checked by/), { target: { value: "Marc" } });
     fireEvent.click(screen.getByRole("button", { name: "Record step" }));
     expect(router.submit).toHaveBeenCalledWith(

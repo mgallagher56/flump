@@ -282,6 +282,38 @@ describe("<SettingsPage />", () => {
     expect(within(page).getByRole("button", { name: "Leave household" })).toBeDefined();
   });
 
+  it("has a Plan tab only while there is a plan to show (14.3)", async () => {
+    const { unmount } = render(<SettingsPage initialProfile={profile} />);
+    expect(screen.queryByRole("tab", { name: "Plan" })).toBeNull();
+    unmount();
+    // Null: the plus area is on and the plan could not be read; the tab says so.
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/app/settings",
+          element: <SettingsPage initialProfile={profile} plan={null} />,
+        },
+      ],
+      { initialEntries: ["/app/settings?tab=plan"] },
+    );
+    render(<RouterProvider router={router} />);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "General",
+      "Security",
+      "Plan",
+      "Connect AI",
+      "Data",
+    ]);
+    expect(screen.getByRole("tab", { name: "Plan" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("settings-plan-tab")).toBeDefined();
+  });
+
+  it("knows ?tab=plan only while the plan tab is there", () => {
+    expect(parseSettingsTab("?tab=plan")).toBeNull();
+    expect(parseSettingsTab("?tab=plan", { planAvailable: false })).toBeNull();
+    expect(parseSettingsTab("?tab=plan", { planAvailable: true })).toBe("plan");
+  });
+
   it("knows ?tab=household only when the tab is available", () => {
     expect(parseSettingsTab("?tab=household")).toBeNull();
     expect(parseSettingsTab("?tab=household", { householdAvailable: false })).toBeNull();

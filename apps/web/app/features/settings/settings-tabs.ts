@@ -1,24 +1,31 @@
 import { SETTINGS } from "@flump/copy/settings";
-const SETTINGS_TABS = ["general", "security", "connect-ai", "data", "household"] as const;
+
+const SETTINGS_TABS = ["general", "security", "plan", "connect-ai", "data", "household"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
-const BASE_TAB_ITEMS: ReadonlyArray<{ value: SettingsTab; label: string }> = [
+/** The tabs that are there for some people only. */
+export interface OptionalSettingsTabs {
+  /**
+   * The settings loader's GET /household succeeded (E34 C3). The web holds no flag of its own, so a
+   * 404 or any failure means no tab.
+   */
+  householdAvailable?: boolean;
+  /** The `plus` area is on for this person, so there is a plan to show. */
+  planAvailable?: boolean;
+}
+
+/** The tabs to show, in order. */
+export const settingsTabItems = ({
+  householdAvailable = false,
+  planAvailable = false,
+}: OptionalSettingsTabs = {}): ReadonlyArray<{ value: SettingsTab; label: string }> => [
   { value: "general", label: "General" },
   { value: "security", label: SETTINGS.security },
+  ...(planAvailable ? [{ value: "plan" as const, label: "Plan" }] : []),
   { value: "connect-ai", label: SETTINGS.connectAi },
   { value: "data", label: SETTINGS.data },
+  ...(householdAvailable ? [{ value: "household" as const, label: "Household" }] : []),
 ];
-
-/**
- * The tabs to show. Household (E34 C3) is added only when the settings loader's GET /household
- * succeeded; the web holds no flag of its own, so a 404 or any failure means no tab.
- */
-export const settingsTabItems = (
-  householdAvailable: boolean,
-): ReadonlyArray<{ value: SettingsTab; label: string }> =>
-  householdAvailable
-    ? [...BASE_TAB_ITEMS, { value: "household", label: "Household" }]
-    : BASE_TAB_ITEMS;
 
 /**
  * Every `?tab=` name that opens a Settings tab, old names included, so existing links and
@@ -30,6 +37,7 @@ const TAB_NAMES = {
   general: "general",
   security: "security",
   profile_security: "security",
+  plan: "plan",
   "connect-ai": "connect-ai",
   ai_connections: "connect-ai",
   data: "data",
@@ -43,15 +51,18 @@ const settingsTabFromName = (name: string | null): SettingsTab | null =>
   name !== null && isTabName(name) ? TAB_NAMES[name] : null;
 
 /**
- * The settings tab named by `?tab=`, or null for anything unknown. `household` is known only when
- * the tab is available; otherwise it is treated like any unknown name.
+ * The settings tab named by `?tab=`, or null for anything unknown. `household` and `plan` are
+ * known only when the tab is available; otherwise they are treated like any unknown name.
  */
 export const parseSettingsTab = (
   search: string,
-  options: { householdAvailable?: boolean } = {},
+  options: OptionalSettingsTabs = {},
 ): SettingsTab | null => {
   const tab = settingsTabFromName(new URLSearchParams(search).get("tab"));
   if (tab === "household" && options.householdAvailable !== true) {
+    return null;
+  }
+  if (tab === "plan" && options.planAvailable !== true) {
     return null;
   }
   return tab;

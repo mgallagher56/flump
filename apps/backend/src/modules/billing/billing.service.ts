@@ -114,7 +114,7 @@ export class BillingService {
     const session = await stripe.createPortalSession({
       customerId,
       configurationId: portalConfigId,
-      returnUrl: `${origin}/app/settings`,
+      returnUrl: `${origin}/app/settings?tab=plan`,
     });
     return { url: session.url };
   }

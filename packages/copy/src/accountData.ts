@@ -60,7 +60,7 @@ export const WEB_RESET = {
   /** Outside the UK, records added before a move go too, named without UK tax words. */
   description: (ukRules: boolean) =>
     `This deletes your accounts and balances, budget entries and ${ukRules ? "tax" : "other"} records. You then set up Flump again.`,
-  trigger: "Delete all data",
+  trigger: "Delete financial data",
   confirmTitle: "Delete all your financial data?",
   listIntro: "This deletes the following for good:",
   list: (ukRules: boolean): ReadonlyArray<string> => [
@@ -70,7 +70,7 @@ export const WEB_RESET = {
     "Your property, salary and savings details",
   ],
   final: "This cannot be undone. Your sign-in stays, and you set up Flump again.",
-  confirm: "Delete all data",
+  confirm: "Delete financial data",
   pending: "Deleting",
   success: "All financial data deleted",
   recentLogin: RECENT_LOGIN,

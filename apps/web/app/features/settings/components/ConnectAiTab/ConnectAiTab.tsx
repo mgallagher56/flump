@@ -75,10 +75,6 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
     <div className={tabStack()} id="settings-connect-ai-tab" data-testid="settings-connect-ai-tab">
       <AiDataAccessCard
         access={access}
-        // Starts again from each saved version (a save, or a reload after a stale save). The prefix
-        // keeps this key apart from the token card's: two siblings both keyed "loading" made React
-        // keep the stale card beside the new one.
-        key={access ? `access-v${access.version}` : `access-${dataAccess.status}`}
         offeredSets={offeredSets}
         status={dataAccess.status}
         onReload={dataAccess.reload}

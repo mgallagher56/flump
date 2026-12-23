@@ -66,7 +66,7 @@ export interface SiteFooterProps {
   /** Compact footer: name of the links' navigation landmark. */
   linksLabel?: string;
   /** Compact footer: show `bottom` from this width only (where it fits after the links). */
-  bottomFrom?: "always" | "lg";
+  bottomFrom?: "always" | "xl";
   /** Router link slot for in-site links, so the ui package needs no router. */
   renderLink?: SiteFooterRenderLink;
   className?: string;

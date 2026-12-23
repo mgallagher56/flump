@@ -73,7 +73,7 @@ describe("<FinishSummary />", () => {
   it("enables Finish when income and region are present", () => {
     const { onFinish } = setup({ grossSalary: 45_000, taxRegion: "ENGLAND" });
     const finish = screen.getByRole("button", {
-      name: /finish and open dashboard/i,
+      name: /finish and open home/i,
     }) as HTMLButtonElement;
     expect(finish.disabled).toBe(false);
     fireEvent.click(finish);
@@ -116,7 +116,7 @@ describe("<FinishSummary />", () => {
   it("names what is missing, links back and disables Finish", () => {
     const { onEdit } = setup({});
     const finish = screen.getByRole("button", {
-      name: /finish and open dashboard/i,
+      name: /finish and open home/i,
     }) as HTMLButtonElement;
     const hint = screen.getByTestId("finish-income-hint");
     expect(finish.disabled).toBe(true);
@@ -178,7 +178,7 @@ describe("<FinishSummary />", () => {
     setup({ grossSalary: 45_000, taxRegion: "ENGLAND" }, { saveState: "partial" });
     const note = screen.getByTestId("onboarding-saved-note").textContent ?? "";
     expect(note).toBe(
-      'Some of your details are saved. Select "Finish and open dashboard" again to save the rest.',
+      'Some of your details are saved. Select "Finish and open Home" again to save the rest.',
     );
     expect(note).not.toMatch(/nothing is saved/i);
   });
@@ -197,7 +197,7 @@ describe("<FinishSummary />", () => {
     );
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("Could not save");
-    const finish = screen.getByRole("button", { name: /finish and open dashboard/i });
+    const finish = screen.getByRole("button", { name: /finish and open home/i });
     expect(finish.getAttribute("aria-describedby")).toBe(
       "onboarding-finish-error onboarding-saved-note",
     );
@@ -315,7 +315,7 @@ describe("<FinishSummary /> outside the UK", () => {
     expect(rowValue("Cash savings")).toBe("£900");
     expect(container.textContent).not.toMatch(/student loan|ISA|where you pay tax/i);
     const finish = screen.getByRole<HTMLButtonElement>("button", {
-      name: /finish and open dashboard/i,
+      name: /finish and open home/i,
     });
     expect(finish.disabled).toBe(false);
   });

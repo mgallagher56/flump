@@ -24,7 +24,7 @@ describe("web-only setup words", () => {
       "We could not save your details. They are still in this browser tab. Check your connection and try again.",
     );
     expect(REVIEW.savedNotes.webUnconfirmed).toBe(
-      'We could not confirm your details were saved. They are still in this browser tab. Select "Finish and open dashboard" again.',
+      'We could not confirm your details were saved. They are still in this browser tab. Select "Finish and open Home" again.',
     );
   });
 });

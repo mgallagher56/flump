@@ -129,7 +129,13 @@ export const InvitationLinkPanel: FC<InvitationLinkPanelProps> = ({
             </div>
           </>
         ) : (
-          <div className={linkActions()}>{makeButton("Make a link")}</div>
+          <>
+            <p className={linkNote()}>
+              The other person will see your name. They see none of your figures until you choose
+              what to share, and you see none of theirs until they do.
+            </p>
+            <div className={linkActions()}>{makeButton("Make a link")}</div>
+          </>
         )}
         {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
       </Card>

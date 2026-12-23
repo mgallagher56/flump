@@ -34,7 +34,7 @@ Web application (apps/web)
 ├── /                               # Signed in: Home dashboard. Signed out: redirects to the marketing site
 ├── /app                            # Redirects signed-in users to /app/welcome or /app/onboarding (if unfinished) or /, signed-out to /login
 ├── /app/welcome                    # Intro tour shown once before setup (areas, then section switches)
-├── /app/onboarding                 # 4-step setup flow (Income, Housing, Savings, Review)
+├── /app/onboarding                 # 4-step setup flow (You and income, Housing and spending, Savings and debt, Review)
 ├── /app/accounts                   # Accounts list (what you own, what you owe, net worth) and monthly check-in sheet
 ├── /app/accounts/:account          # Single account details, quick balance update, goals, and monthly history
 ├── /app/accounts/history           # Net worth history across months and monthly check-in sheet
@@ -56,8 +56,8 @@ Web application (apps/web)
 ├── /app/feedback                   # Beta admin feedback inbox: notes from Send feedback, status, GitHub issue and Trello card links (404 to others)
 ├── /app/features                   # Beta admin rollout page: each area's state (Off, Testers, On) and its review gate records (404 to others)
 ├── /app/profile                    # Profile: your details, age and pay, tax basis and Partner mode; old ?tab= links 301 to /app/settings
-├── /app/settings                   # Settings (General, Security, Connect AI, Data tabs, plus Household when the household switch is on)
-├── /app/plus, /app/plus/return     # Flump Plus: what it adds, the three ways to pay and Checkout; the page Stripe returns to (plus rollout flag)
+├── /app/settings                   # Settings (General, Security, Connect AI, Data tabs, plus Plan while the plus area is on and Household when the household switch is on)
+├── /app/plus, /app/plus/return     # Flump Plus: what it adds, the two ways to pay and Checkout; the page Stripe returns to (plus rollout flag)
 ├── /terms-acceptance               # Agree to the terms of use before using the app, and again when they change
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
@@ -324,7 +324,7 @@ Signed in, the childcare calculator's button is "Add to budget", which opens a f
 Component: `learn._index.tsx` (`LearnIndex`). Status: Usable.
 
 Money guides: the twelve guides as equal tiles (`LEARN_INDEX_TITLE` "Money guides", `LearnGrid`; an odd last tile sits centred) and the guidance line.
-Linked from the account menu, the phone drawer, the signed-out footer and the marketing footer.
+Linked from the account menu, the phone drawer, the signed-in footer (from 768px, where UK rules apply), the signed-out footer and the marketing footer.
 
 #### `/learn/:slug`
 
@@ -363,7 +363,8 @@ Signed-in redirects, when `onboardingCompleted === false`, to `/app/welcome` unt
 
 Component: `app.onboarding.tsx` (`OnboardingFlow`). Status: Usable.
 
-Focused 4-step setup flow (`Income`, `Housing`, `Savings`, `Review`) with no app navigation (`FOCUSED_SHELL_HANDLE`).
+Focused 4-step setup flow (`You and income`, `Housing and spending`, `Savings and debt`, `Review`; one name for each step everywhere) with no app navigation (`FOCUSED_SHELL_HANDLE`).
+A step left with nothing entered shows as Skipped, by Next as by Skip. On a phone each step has a slim band with its icon in place of the example picture. "Finish and open Home" is the button; "Finish and add common budget items" is a link beside it.
 Hydrates only fields carried by an onboarding seed (reading the onboarding seed cookie first, with `localStorage` fallback), supports "Save and exit", and writes profile settings, accounts, budget rows, and enabled pages before redirecting to `/`.
 Redirects back to `/` once completed.
 
@@ -571,20 +572,20 @@ Creates single-use `/invite/:token` links, cancels unused links, and lists or re
 
 Component: `app.feedback.tsx` (`FeedbackInbox`). Status: Usable.
 
-Beta admin feedback inbox (`BETA_ADMIN_USER_IDS` only; non-admins get HTTP 404), linked from Settings, Security.
-Lists notes sent with Send feedback, newest first, with a status filter (opens on New), the sender's sign-in email, page key, platform and app version.
-Sets the status (New, Accepted, Dismissed), saves a GitHub issue link and a Trello card link (each change sends `If-Match`), deletes a note (the retention purge also deletes notes 12 months after they are sent), and shows each note as sent beside a "Public summary" field the owner writes (kept in the page only, not stored).
+Beta admin feedback inbox (`BETA_ADMIN_USER_IDS` only; non-admins get HTTP 404), linked from Settings, Security ("Feedback and rollout").
+Lists notes sent with Send feedback, newest first, with a status filter (opens on New), the sender's sign-in email, the page's name, platform and app version.
+One Save sets the status (New, Accepted, Dismissed), the GitHub issue link and the Trello card link together (it sends `If-Match`), deletes a note (the retention purge also deletes notes 12 months after they are sent), and shows each note as sent beside a "Public summary" field the owner writes (kept in the page only, not stored).
 "Make GitHub issue" is off until a summary is written, then opens a prefilled new issue on GitHub in a new tab with the kind and that summary only, never the sender or their words.
 
 #### `/app/features`
 
-Component: `app.features.tsx` (`FeatureFlagCard`). Status: Usable.
+Component: `app.features.tsx` (`FeatureFlagList`, `FeatureFlagCard`). Status: Usable.
 
 Beta admin rollout page (`BETA_ADMIN_USER_IDS` only; non-admins get HTTP 404; under no rollout flag).
-One section per area in `FEATURE_KEYS` order: its name, state (Off, Testers or On), whether that is the default, and a state control that sends If-Match (a 412 says it changed elsewhere and reloads).
+One closed row per area in `FEATURE_KEYS` order, one open at a time: its name, state (Off, Testers or On), whether that is the default, and a state control that sends If-Match (a 412 says it changed elsewhere and reloads).
 The review checklist shows the seven gate steps with their records (who, date, link, note, Delete) and a form records a step.
 The gate is advisory: moving up with steps missing is allowed and the page names them.
-Linked from Settings, Security ("Manage rollout").
+Linked from Settings, Security ("Feedback and rollout").
 
 #### `/app/profile`
 
@@ -598,11 +599,12 @@ Old settings links (`?tab=security`, `data`, `household`, `ai_connections`, `pro
 
 Component: `app.settings.tsx` (`SettingsPage`). Status: Usable.
 
-Settings page ("Settings") with a link back to Profile and four tabs (`?tab=general`, `security`, `connect-ai`, `data`; the old `ai_connections` and `profile_security` names still work), plus a fifth, `Household`, only when the backend's household switch is on (share individual accounts via per-account switches in "What I share", off by default with pensions included, share your retirement estimate off by default, compare your income for the Child Benefit charge off by default (with both members' switches on, the backend tells each only who has the higher saved income, worked out at most once every 30 days, shown in the pay rise calculator at `/tools/uk-pay-rise-take-home-calculator` when signed in), plus the joint-accounts summary with one other person):
+Settings page ("Settings") with a link back to Profile and four tabs (`?tab=general`, `security`, `connect-ai`, `data`; the old `ai_connections` and `profile_security` names still work), plus `Plan` (`?tab=plan`) while the `plus` rollout flag is on and `Household` only when the backend's household switch is on (share individual accounts via per-account switches in "What I share", off by default with pensions included, share your retirement estimate off by default, compare your income for the Child Benefit charge off by default (with both members' switches on, the backend tells each only who has the higher saved income, worked out at most once every 30 days, shown in the pay rise calculator at `/tools/uk-pay-rise-take-home-calculator` when signed in), plus the joint-accounts summary with one other person; the page says what the other person will see before a link is made):
 
-- **General**: Phone tabs (`PhoneTabsSetting`, anchor `#settings-phone-tabs`: the three tabs between Home and More on the phone bar, saved as `phoneTabs`; a page already used swaps places, switched-off pages are marked and give way on the bar, and Use the default tabs goes back to Accounts, Budget and Income), Sections you use (the section switches: Cards and loans, Pension and retirement (UK only; Retirement follows it), Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing), net worth choices (`NetWorthChoices`, anchor `#net-worth`: property less its mortgage, the student loan and pensions, each shown once the person has such an account; pensions are left out until turned on), monthly check-in day (`CheckInDaySetting`) and Motion (reduce motion).
-- **Security**: Account email, password reset email, the plan (`PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails), and links to `/app/invites`, `/app/feedback` and `/app/features` (for admins).
-- **Connect AI**: `McpConnectionCard` ("Connect AI") for managing scoped `flump_pat_*` tokens (read only unless "Let this connection propose changes for you to review" is turned on, which adds `write:stage`) and viewing connection steps, the summary export, plus a link to `/app/imports` (when a staging token exists).
+- **General**: Sections you use (the section switches: Cards and loans, Pension and retirement (UK only; Retirement follows it), Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing), net worth choices (`NetWorthChoices`, anchor `#net-worth`: property less its mortgage, the student loan and pensions, each shown once the person has such an account; pensions are left out until turned on), monthly check-in day (`CheckInDaySetting`), Motion (reduce motion), then, last, as they matter on a phone: Phone tabs (`PhoneTabsSetting`, anchor `#settings-phone-tabs`: the three tabs between Home and More on the phone bar, saved as `phoneTabs`; a page already used swaps places, switched-off pages are marked and give way on the bar, and Use the default tabs goes back to Accounts, Budget and Income) and quick actions.
+- **Security**: Account email, password reset email, and for beta admins only a link to `/app/invites` and a "Feedback and rollout" section linking `/app/feedback` and `/app/features`.
+- **Plan**: `PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails.
+- **Connect AI**: "What AI can use" (`AiDataAccessCard`: a switch for each kind of data, each saved as it changes; the line above says nothing is shared only while every switch is off), `McpConnectionCard` ("Connect AI") for managing scoped `flump_pat_*` tokens (read only unless "Let this connection propose changes for you to review" is turned on, which adds `write:stage`) and viewing connection steps, the summary export, plus a link to `/app/imports` (when a staging token exists).
 - **Data**: JSON export (`/account/export`), permanent financial data reset (type `RESET`), and permanent account deletion (the delete-account and household intents post to this route).
 
 #### `/app/plus`
@@ -612,7 +614,7 @@ Component: `app.plus._index.tsx` (`PlusPage`). Status: Usable.
 Flump Plus page ("Flump Plus"), only while the `plus` rollout flag is on (the area gate answers "Coming soon" otherwise).
 Facts about what Plus adds (Connect AI; banks are left off until bank connection opens to buyers, owner 16 Dec 2026; no monthly invoice limit, no yearly receipt limit, left out outside the UK) and that everything else, export and deletion included, stays free.
 Two options (monthly £4.99, annual £44.99; no lifetime option, owner 22 Dec 2026; prices in `features/plus/plusPlans.ts`).
-Choosing one shows its signed key terms (`features/plus/plusCopy.ts`) above "Continue to payment", which stays off until the required tick box is ticked (the tick clears when the option changes) and opens Stripe Checkout.
+"Continue to payment" always shows and stays off until an option is chosen and its required tick box is ticked; choosing one shows its signed key terms (`features/plus/plusCopy.ts`) above it (the tick clears when the option changes) and opens Stripe Checkout.
 `already_plus` says so with a link to Settings; someone with Plus is told so instead.
 Its action (`intent=checkout` or `portal`) also opens the customer portal for Settings.
 
@@ -621,7 +623,7 @@ Its action (`intent=checkout` or `portal`) also opens the customer portal for Se
 Component: `app.plus.return.tsx` (`PlusReturn`). Status: Usable.
 
 Where Stripe Checkout returns ("Confirming your payment").
-Reads the entitlement every 2 seconds for up to 30 seconds, then says "You have Flump Plus" with a link to the app, or calmly that the payment can take a few minutes and Settings shows the plan later.
+Reads the entitlement every 2 seconds for up to 30 seconds, then says "You have Flump Plus", or calmly that the payment can take a few minutes and Settings shows the plan later. "Go to Home" and "Go to Settings" show throughout.
 
 #### `/account/export`
 
@@ -935,6 +937,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   A proposed edit of one of those answers is refused, and the local AI connection is sent none of them.
   The saved answers are kept.
 - **Send feedback (`SendFeedbackDialog`; on the phone `SendFeedback`)**: "Send feedback" in the avatar menu and the app footer opens a dialog (what it is about: bug, problem or idea; the message; a note to leave out account numbers and amounts).
+  Once sent, the dialog's title is "Feedback sent" and it thanks the person; opening it again starts a new note.
   It posts to the `/app/send-feedback` resource route, which sends `POST /feedback` with the page key, app version and platform `web` and one Idempotency-Key per draft.
   The mobile app's More row opens the same form at `/feedback` and sends platform `ios` or `android` with the source `mobile.more`.
   The owner reads notes at `/app/feedback`.

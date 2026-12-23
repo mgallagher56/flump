@@ -39,11 +39,6 @@ export const sendFeedbackMessage = cva({
   },
 });
 
-/** What is sent besides the message: small print under the field. */
-export const sendFeedbackSmallPrint = cva({
-  base: { textStyle: "body.sm", color: "text.secondary", margin: "0" },
-});
-
 export const sendFeedbackSent = cva({
   base: { display: "flex", flexDirection: "column", gap: "4" },
 });

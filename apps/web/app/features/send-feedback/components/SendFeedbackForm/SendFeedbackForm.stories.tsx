@@ -43,7 +43,7 @@ export const Sent: Story = {
   args: { status: "sent" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("status")).toHaveTextContent(/^Feedback sent/);
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Thank you for taking the time/);
     await expect(canvas.getByRole("button", { name: "Close" })).toHaveFocus();
   },
 };

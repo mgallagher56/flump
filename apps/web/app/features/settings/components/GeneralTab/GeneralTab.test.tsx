@@ -30,15 +30,15 @@ describe("<GeneralTab />", () => {
     mockUpdateProfile.mockResolvedValue(undefined);
   });
 
-  it("holds Phone tabs, Quick actions, Sections you use, the net worth choices, the check-in day and Motion, in that order", () => {
+  it("holds Sections you use, the net worth choices, the check-in day and Motion, then the two for phones, in that order", () => {
     render(<GeneralTab profile={DEFAULT_PROFILE} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "Phone tabs",
-      "Quick actions",
       "Sections you use",
       "What counts in your net worth",
       "Monthly check-in",
       "Motion",
+      "Phone tabs",
+      "Quick actions",
     ]);
     // The anchors other pages link to stay as they were.
     expect(document.getElementById("net-worth")).not.toBeNull();

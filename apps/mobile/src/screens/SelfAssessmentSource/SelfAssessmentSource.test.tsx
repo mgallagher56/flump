@@ -322,7 +322,7 @@ describe("SelfAssessmentSource", () => {
     await user().press(screen.getByTestId("tax-record-form-save"));
     await act(async () => jest.advanceTimersByTimeAsync(0));
     const words =
-      "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.";
+      "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on the free plan. Flump Plus has no limit.";
     expect(screen.getByTestId("self-assessment-source-receipt-notice")).toHaveTextContent(words);
     expect(announce.mock.calls.filter(([said]) => said === words)).toHaveLength(1);
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });

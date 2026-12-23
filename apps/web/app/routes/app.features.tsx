@@ -13,7 +13,7 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, useLoaderData } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
-import { FeatureFlagCard } from "~/features/rollout-admin/components/FeatureFlagCard/FeatureFlagCard";
+import { FeatureFlagList } from "~/features/rollout-admin/components/FeatureFlagList/FeatureFlagList";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
@@ -144,9 +144,7 @@ const RolloutRoute = (): ReactElement => {
         description="Switch each area of Flump off, on for testers or on for everyone. Only you see this page."
         title="Rollout"
       />
-      {features.map((feature) => (
-        <FeatureFlagCard feature={feature} key={feature.key} today={today} />
-      ))}
+      <FeatureFlagList features={features} today={today} />
     </PageBody>
   );
 };

@@ -328,8 +328,6 @@ export function ConnectAi({
       testID="connect-ai"
     >
       <AiDataAccessSection
-        // Starts again from each saved version (a save, or a reload after a stale save).
-        key={access ? `v${access.version}` : dataAccess.status}
         access={access}
         status={dataAccess.status}
         offeredSets={offeredSets}

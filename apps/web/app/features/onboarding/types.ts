@@ -9,7 +9,6 @@ export {
   STEP_IDS,
   STEP_LABELS,
   type StepId,
-  STEPPER_LABELS,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
 } from "@flump/finance-engine/onboarding";

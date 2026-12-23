@@ -74,7 +74,11 @@ export function SendFeedbackForm({
   if (status === "sent") {
     return (
       <View style={styles.base} testID={`${testID}-sent`}>
-        <InlineAlert tone="info" message={FEEDBACK.sent} testID={`${testID}-sent-text`} />
+        <InlineAlert
+          tone="info"
+          message={`${FEEDBACK.sentTitle}. ${FEEDBACK.sent}`}
+          testID={`${testID}-sent-text`}
+        />
         <View style={styles.actions}>
           <Button label={FEEDBACK.close} testID={`${testID}-close`} onPress={onClose} />
         </View>

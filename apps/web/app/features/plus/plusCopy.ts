@@ -25,7 +25,7 @@ export type PlusPromptKind = (typeof PLUS_PROMPT_KINDS)[number];
 export const PLUS_PROMPT_MESSAGE: Readonly<Record<PlusPromptKind, string>> = {
   bankSync: "Connecting a bank is part of Flump Plus.",
   connectAi: "Connecting an AI assistant is part of Flump Plus.",
-  invoices: `You have issued ${FREE_INVOICES_PER_MONTH} invoices this month, the most on Flump. Flump Plus has no limit.`,
+  invoices: `You have issued ${FREE_INVOICES_PER_MONTH} invoices this month, the most on the free plan. Flump Plus has no limit.`,
   receipts: receiptPlusNote(FREE_RECEIPTS_PER_TAX_YEAR),
 };
 
@@ -34,4 +34,4 @@ export const PLUS_PROMPT_LINK = "See Flump Plus";
 
 /** The Plus page and the Settings tab that holds the plan section. */
 export const PLUS_PAGE_PATH = "/app/plus";
-export const PLAN_SETTINGS_PATH = "/app/settings?tab=security";
+export const PLAN_SETTINGS_PATH = "/app/settings?tab=plan";

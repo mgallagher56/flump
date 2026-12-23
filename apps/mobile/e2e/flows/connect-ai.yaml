@@ -56,15 +56,6 @@ appId: app.flump.mobile
     timeout: 10000
 - tapOn:
     id: "ai-data-set-budget"
-- scrollUntilVisible:
-    element:
-      id: "ai-data-access-save"
-    direction: DOWN
-    centerElement: true
-    speed: 10
-    timeout: 15000
-- tapOn:
-    id: "ai-data-access-save"
 # "Saved", and later "Disconnected", stays at the foot of the page, over whatever is there, and a
 # tap on a button under it does nothing: each button is brought to the middle first.
 - scrollUntilVisible:

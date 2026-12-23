@@ -32,6 +32,15 @@ export const plusNote = cva({
   },
 });
 
+/** The button, and under it why it is off. */
+export const checkoutAction = cva({
+  base: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "2" },
+});
+
+export const checkoutWhy = cva({
+  base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
+});
+
 /** A plan's price beside its name. */
 export const price = cva({
   base: { fontVariantNumeric: "tabular-nums" },

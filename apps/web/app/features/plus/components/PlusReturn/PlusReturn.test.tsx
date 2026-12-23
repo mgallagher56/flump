@@ -10,18 +10,21 @@ const withFeatures = (features: RolloutFeatures, ui: ReactElement) =>
   render(<RolloutFeaturesContext.Provider value={features}>{ui}</RolloutFeaturesContext.Provider>);
 
 describe("<PlusReturn />", () => {
-  it("while checking, says the payment is being confirmed with no links yet", () => {
+  it("while checking, says the payment is being confirmed, with the ways on already there", () => {
     withFeatures(["plus"], <PlusReturn status="checking" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Confirming your payment");
     expect(screen.getByRole("status").textContent).toBe("This usually takes a few seconds.");
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/app");
+    expect(screen.getByRole("link", { name: "Go to Settings" }).getAttribute("href")).toBe(
+      "/app/settings?tab=plan",
+    );
   });
 
-  it("once Plus shows, says they have it and links back to the app", () => {
+  it("once Plus shows, says they have it and links to Home and Settings", () => {
     withFeatures(["plus"], <PlusReturn status="plus" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("You have Flump Plus");
-    expect(screen.getByRole("link", { name: "Go to the app" }).getAttribute("href")).toBe("/app");
-    expect(screen.queryByRole("link", { name: "Go to Settings" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/app");
+    expect(screen.getByRole("link", { name: "Go to Settings" })).toBeDefined();
   });
 
   it("after the limit, says calmly that it can take a few minutes and links to Settings", () => {
@@ -32,7 +35,7 @@ describe("<PlusReturn />", () => {
     );
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("link", { name: "Go to Settings" }).getAttribute("href")).toBe(
-      "/app/settings?tab=security",
+      "/app/settings?tab=plan",
     );
   });
 

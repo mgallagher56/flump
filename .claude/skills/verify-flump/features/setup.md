@@ -7,7 +7,7 @@ A user with nothing saved is sent to setup ("Set up Flump"), a focused flow with
 - `setup-redirect` a user who has not finished setup lands on `/app/onboarding` from `/`.
 - `setup-steps` income, housing (renting) and a skipped savings step reach the review.
 - `setup-review` the review shows the answers as typed and a take-home estimate.
-- `setup-finish` `Finish and open dashboard` saves and lands on the dashboard.
+- `setup-finish` `Finish and open Home` saves and lands on the dashboard.
 
 ## How to get to it (user POV)
 
@@ -25,7 +25,7 @@ Preconditions:
 - **Housing.** In region `Housing and spending`: check radio `Renting` (exact), fill textbox `/^Monthly rent/` with `900` and `/^Other monthly spending/` with `600`, choose `Next`.
 - **Savings.** In region `Savings and debt`, choose button `Skip this step`.
 - **Review.** Heading `Review what will be saved` shows, with definitions `£36,000`, `Renting`, `£900 a month` and `£600 a month`, and text starting `Monthly take-home pay (estimate)`.
-- **Finish.** Choose button `Finish and open dashboard`. Text `Details saved` (exact) shows, the URL is `/`, and the `Net worth` group shows `Not set`.
+- **Finish.** Choose button `Finish and open Home`. Text `Details saved` (exact) shows, the URL is `/`, and the `Net worth` group shows `Not set`.
 - **Saved.** Reload `/`: it stays on the dashboard. `api("/budget-entries")` has a `living` line of 600, a `housing` line with `linkKind` `housing` and an income line. Open `/app/budget`: the button whose name starts `Housing` shows `£900` and the one starting `Living` shows `£600`.
 
 ## Gotchas

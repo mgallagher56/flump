@@ -30,7 +30,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({ initialProfile, user }) => {
     <PageBody className={profilePageRoot()} id="profile-page" data-testid="profile-page">
       <PageHeader
         title={SETTINGS.profile}
-        description="Your details and the facts Flump uses to work out your figures."
+        description="Your details and the facts Flump uses to work out your figures. Each change saves as you make it."
         actions={
           <ButtonLink
             data-testid="profile-settings-link"

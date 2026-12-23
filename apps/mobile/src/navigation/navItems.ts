@@ -66,7 +66,8 @@ export type StampIconName =
   | "trash-2"
   | "lightbulb"
   | "list-checks"
-  | "sprout";
+  | "sprout"
+  | "key-round";
 
 /**
  * A direction glyph (spec 3.5): these stay lucide's line shapes, as on web (`directionShapes.ts`).

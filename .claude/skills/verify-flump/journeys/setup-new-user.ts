@@ -72,7 +72,7 @@ await journey("setup-new-user", async ({ page, step, api, save }) => {
     });
 
     await step("finish and open the dashboard", async () => {
-      await page.getByRole("button", { name: "Finish and open dashboard" }).click();
+      await page.getByRole("button", { name: "Finish and open Home" }).click();
       await expect(page.getByText("Details saved", { exact: true })).toBeVisible();
       await expect(page).toHaveURL(/\/$/);
       await expect(page.getByRole("heading", { level: 1, name: "Your money" })).toBeVisible();

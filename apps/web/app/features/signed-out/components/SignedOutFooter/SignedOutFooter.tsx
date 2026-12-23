@@ -13,18 +13,24 @@ const renderLink: SiteFooterRenderLink = (link, className, children) => (
   </RouterLink>
 );
 
+export interface SignedOutFooterProps {
+  /** Puts the footer on the page's column. */
+  className?: string;
+}
+
 /**
  * Footer for the public calculator and money guide pages: the shared `SiteFooter` with the app's links. One "All
  * calculators" link and no per-tool links, the same rule as the marketing footer. While the beta
  * is invite-only it offers "Sign in" and no "Sign up".
  */
-export const SignedOutFooter: FC = () => {
+export const SignedOutFooter: FC<SignedOutFooterProps> = ({ className }) => {
   const inviteOnly = useInviteOnly();
   const marketingOrigin = useMarketingOrigin();
   return (
     <SiteFooter
       blurb="UK debt, mortgage, student loan and tax calculators, and money guides."
       bottom={companyLine(new Date().getFullYear())}
+      className={className}
       columns={[
         {
           heading: "Calculators and guides",

@@ -31,11 +31,12 @@ export const GO_TO_DATA_ACCESS = "Go to What AI can use";
 export const AI_DATA_ACCESS = {
   title: "What AI can use",
   description: "Choose what an AI assistant can read. Nothing is shared until you turn it on.",
+  /** In place of `description` once any data is on. */
+  descriptionSharing: "An AI assistant you connect can read what is on here.",
   dataSetsLabel: "Data AI can read",
   detailsLabel: "Show names and details",
   detailsHint:
     "Off by default. While it is off, AI sees generic labels in place of names and your own descriptions.",
-  save: "Save",
   saved: "Saved",
   saveFailed: "Your choices could not be saved. Try again in a moment.",
   conflict: "These settings changed somewhere else. Reload to see them.",

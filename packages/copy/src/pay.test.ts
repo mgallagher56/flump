@@ -26,7 +26,7 @@ describe("the Income page's words", () => {
     expect(missingFactsPrompt("employment type and pension method")).toBe(
       "Add your employment type and pension method to see an estimate of your take-home pay.",
     );
-    expect(pensionContributionLabel("£ a month")).toBe("Your pension contribution (£ a month)");
+    expect(pensionContributionLabel("£ a month")).toBe("Your contribution (£ a month)");
     expect(PAY_DETAILS.pension).toBe("Your pension contribution (% of salary)");
   });
 

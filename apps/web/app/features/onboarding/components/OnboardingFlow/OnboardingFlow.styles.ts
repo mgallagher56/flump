@@ -1,7 +1,6 @@
 import { sva } from "@repo/ui/styled-system/css";
 
 const WIDE_ONBOARDING = "@media (min-width: 70rem)";
-const NARROW_PHONE = "@media (max-width: 22.5rem)";
 
 const stepEnterAnimation = (animationName: "slideUp" | "settleUp") =>
   ({
@@ -29,6 +28,7 @@ export const onboardingFlowRecipe = sva({
     "artCaption",
     "artStepCount",
     "artStepTitle",
+    "artTile",
     "artPicture",
     "inner",
     "progressCard",
@@ -70,7 +70,7 @@ export const onboardingFlowRecipe = sva({
       width: "100%",
       maxWidth: "760px",
       height: "auto",
-      padding: "4",
+      padding: { base: "3", md: "4" },
       marginBottom: "3",
       borderRadius: "tray",
       // Never clip the 280px document picture below 70rem (STYLE-GUIDE 8.3); orbs clip inside artOrbs.
@@ -79,9 +79,6 @@ export const onboardingFlowRecipe = sva({
       backgroundColor: "surface.cardTranslucent",
       backgroundImage:
         "var(--grain-standard, none), radial-gradient(110% 110% at 10% 0%, token(colors.surface.wash.strong), transparent 62%)",
-      [NARROW_PHONE]: {
-        paddingInline: "0",
-      },
       [WIDE_ONBOARDING]: {
         position: "sticky",
         top: "12",
@@ -169,16 +166,19 @@ export const onboardingFlowRecipe = sva({
       color: "text.primary",
       maxWidth: "14ch",
     },
+    // The picture cannot be drawn small (its words must stay readable, STYLE-GUIDE 8.3), so a phone
+    // shows the step's stamp on a slim band and the step starts near the top of the screen.
+    artTile: {
+      position: "relative",
+      display: { base: "flex", md: "none" },
+      justifyContent: "flex-end",
+    },
     artPicture: {
       position: "relative",
-      display: "block",
+      display: { base: "none", md: "block" },
       width: "min(280px, 100%)",
       marginLeft: "auto",
       rotate: "-2deg",
-      [NARROW_PHONE]: {
-        width: "280px",
-        marginInline: "auto",
-      },
       [WIDE_ONBOARDING]: {
         position: "absolute",
         left: "50%",

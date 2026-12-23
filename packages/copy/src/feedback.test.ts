@@ -23,6 +23,7 @@ describe("feedback words", () => {
       FEEDBACK.sending,
       FEEDBACK.cancel,
       FEEDBACK.close,
+      FEEDBACK.sentTitle,
       FEEDBACK.sent,
       FEEDBACK.failed,
       FEEDBACK.invalid,
@@ -38,7 +39,8 @@ describe("feedback words", () => {
       "Sending…",
       "Cancel",
       "Close",
-      "Feedback sent. Thank you for taking the time.",
+      "Feedback sent",
+      "Thank you for taking the time. We read every note. We may email you if we need to know more, but we cannot reply to them all.",
       "We could not send your feedback. Your message is still here. Try again.",
       "Write a message of up to 4,000 characters and choose what it is about.",
     ]);

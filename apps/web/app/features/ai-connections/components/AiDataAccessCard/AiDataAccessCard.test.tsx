@@ -2,9 +2,12 @@ import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataAccessResponse } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { OutsideUk } from "~/testUtils/outsideUk";
+import type { AiDataAccessChoice } from "../../useAiDataAccess";
 import { AiDataAccessCard } from "./AiDataAccessCard";
+import type { AiDataAccessCardProps } from "./AiDataAccessCard";
 
 const NOTHING: AiDataAccessResponse = {
   dataSets: [],
@@ -13,14 +16,59 @@ const NOTHING: AiDataAccessResponse = {
   updatedAt: null,
 };
 
+/** Holds what is saved, as the tab's hook does: a save that goes through becomes the saved choice. */
+const SavingCard = ({ access, onSave, ...props }: AiDataAccessCardProps) => {
+  const [saved, setSaved] = useState(access);
+  return (
+    <AiDataAccessCard
+      {...props}
+      access={saved}
+      onSave={async (choice) => {
+        await onSave(choice);
+        setSaved((prev) => ({
+          dataSets: [...choice.dataSets],
+          showPersonalDetails: choice.showPersonalDetails,
+          version: (prev?.version ?? 0) + 1,
+          updatedAt: null,
+        }));
+      }}
+    />
+  );
+};
+
+const ELSEWHERE: AiDataAccessResponse = {
+  dataSets: ["accounts"],
+  showPersonalDetails: false,
+  version: 1,
+  updatedAt: null,
+};
+
+/** A save that fails and reads back a choice made somewhere else. */
+const ReadBackCard = () => {
+  const [access, setAccess] = useState(NOTHING);
+  return (
+    <AiDataAccessCard
+      access={access}
+      offeredSets={AI_DATA_SETS}
+      status="ready"
+      onReload={vi.fn()}
+      onSave={async () => {
+        await Promise.resolve();
+        setAccess(ELSEWHERE);
+        throw new Error("Your choices could not be saved. Try again in a moment.");
+      }}
+    />
+  );
+};
+
 const renderCard = (
-  props: Partial<Parameters<typeof AiDataAccessCard>[0]> = {},
+  props: Partial<AiDataAccessCardProps> = {},
   onSave = vi.fn().mockResolvedValue(undefined),
 ) => {
   const onReload = vi.fn();
   render(
     <ToastProvider>
-      <AiDataAccessCard
+      <SavingCard
         access={NOTHING}
         offeredSets={AI_DATA_SETS}
         status="ready"
@@ -51,7 +99,21 @@ describe("<AiDataAccessCard />", () => {
       ),
     ).toBeDefined();
     expect(detailsSwitch().checked).toBe(false);
-    expect(screen.getByTestId<HTMLButtonElement>("ai-data-access-save").disabled).toBe(true);
+    // Each switch saves by itself: there is no Save button (14.7).
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("says nothing is shared until something is, then says what is on can be read (14.6)", async () => {
+    renderCard();
+    const none = "Choose what an AI assistant can read. Nothing is shared until you turn it on.";
+    const some = "An AI assistant you connect can read what is on here.";
+    expect(screen.getByText(none)).toBeDefined();
+    fireEvent.click(byId("ai-data-set-budget"));
+    expect(await screen.findByText(some)).toBeDefined();
+    expect(screen.queryByText(none)).toBeNull();
+    fireEvent.click(byId("ai-data-set-budget"));
+    expect(await screen.findByText(none)).toBeDefined();
+    expect((await screen.findAllByText("Saved")).length).toBeGreaterThan(0);
   });
 
   it("names the tax code in the UK and not outside it", () => {
@@ -85,45 +147,77 @@ describe("<AiDataAccessCard />", () => {
     expect(detailsSwitch().checked).toBe(true);
   });
 
-  it("saves the whole choice in settings order and says Saved", async () => {
-    const { onSave } = renderCard();
-    fireEvent.click(byId("ai-data-set-workLog"));
+  it("saves each switch as it is turned, with the whole choice in settings order, and says Saved", async () => {
+    const { onSave } = renderCard({
+      access: { dataSets: ["workLog"], showPersonalDetails: false, version: 1, updatedAt: null },
+    });
     fireEvent.click(byId("ai-data-set-accounts"));
-    fireEvent.click(screen.getByTestId("ai-data-access-save"));
-    await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({
-        dataSets: ["accounts", "workLog"],
-        showPersonalDetails: false,
-      }),
-    );
+    // On at once, before the save comes back, and still able to hold focus.
+    expect(byId("ai-data-set-accounts").checked).toBe(true);
+    expect(byId("ai-data-set-accounts").disabled).toBe(false);
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({
+      dataSets: ["accounts", "workLog"],
+      showPersonalDetails: false,
+    });
     expect(await screen.findByText("Saved")).toBeDefined();
+    expect(byId("ai-data-set-accounts").checked).toBe(true);
   });
 
-  it("turning a set off again leaves nothing to save", () => {
-    renderCard();
+  it("sends one save at a time, then only the latest choice", async () => {
+    const first = Promise.withResolvers<void>();
+    const onSave = vi
+      .fn<(choice: AiDataAccessChoice) => Promise<void>>()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValue(undefined);
+    renderCard({}, onSave);
     fireEvent.click(byId("ai-data-set-budget"));
-    expect(screen.getByTestId<HTMLButtonElement>("ai-data-access-save").disabled).toBe(false);
-    fireEvent.click(byId("ai-data-set-budget"));
-    expect(screen.getByTestId<HTMLButtonElement>("ai-data-access-save").disabled).toBe(true);
+    fireEvent.click(byId("ai-data-set-debt"));
+    fireEvent.click(byId("ai-data-set-accounts"));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    first.resolve();
+    expect(await screen.findByText("Saved")).toBeDefined();
+    expect(onSave.mock.calls.map(([choice]) => choice.dataSets)).toEqual([
+      ["budget"],
+      ["accounts", "budget", "debt"],
+    ]);
+    expect(byId("ai-data-set-debt").checked).toBe(true);
   });
 
-  it("offers only the sets given, and keeps a saved choice for a set not offered", async () => {
+  it("offers the sets given and any other set that is on, so it can be turned off", async () => {
     const { onSave } = renderCard({
       access: { dataSets: ["debt"], showPersonalDetails: false, version: 1, updatedAt: null },
       offeredSets: ["accounts", "profile"],
     });
     expect(
       screen.getAllByRole("switch").filter((s) => s.id.startsWith("ai-data-set-")),
-    ).toHaveLength(2);
-    expect(document.getElementById("ai-data-set-debt")).toBeNull();
+    ).toHaveLength(3);
+    expect(byId("ai-data-set-debt").checked).toBe(true);
+    expect(screen.queryByText(/Nothing is shared/)).toBeNull();
     fireEvent.click(byId("ai-data-set-profile"));
-    fireEvent.click(screen.getByTestId("ai-data-access-save"));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({
         dataSets: ["debt", "profile"],
         showPersonalDetails: false,
       }),
     );
+    fireEvent.click(byId("ai-data-set-debt"));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenLastCalledWith({
+        dataSets: ["profile"],
+        showPersonalDetails: false,
+      }),
+    );
+    await waitFor(() => expect(document.getElementById("ai-data-set-debt")).toBeNull());
+  });
+
+  it("shows what a failed save read back, and still says that it failed", async () => {
+    render(<ReadBackCard />);
+    fireEvent.click(byId("ai-data-set-budget"));
+    expect((await screen.findByTestId("ai-data-access-error")).textContent).toContain(
+      "could not be saved",
+    );
+    expect(byId("ai-data-set-accounts").checked).toBe(true);
+    expect(byId("ai-data-set-budget").checked).toBe(false);
   });
 
   it("asks before showing names and details, saying what is shared and what never is", async () => {
@@ -141,29 +235,29 @@ describe("<AiDataAccessCard />", () => {
     expect(detailsSwitch().checked).toBe(false);
     fireEvent.click(within(dialog).getByRole("button", { name: "Show names and details" }));
     await waitFor(() => expect(detailsSwitch().checked).toBe(true));
-    fireEvent.click(screen.getByTestId("ai-data-access-save"));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({ dataSets: [], showPersonalDetails: true }),
     );
   });
 
-  it("keeps names hidden when the person chooses Keep them hidden", async () => {
-    renderCard();
+  it("keeps names hidden, and saves nothing, when the person chooses Keep them hidden", async () => {
+    const { onSave } = renderCard();
     fireEvent.click(detailsSwitch());
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Keep them hidden" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(detailsSwitch().checked).toBe(false);
-    expect(screen.getByTestId<HTMLButtonElement>("ai-data-access-save").disabled).toBe(true);
+    expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("turns names and details off with no confirm", () => {
+  it("turns names and details off with no confirm", async () => {
     renderCard({
       access: { dataSets: [], showPersonalDetails: true, version: 1, updatedAt: null },
     });
     fireEvent.click(detailsSwitch());
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(detailsSwitch().checked).toBe(false);
+    expect(await screen.findByText("Saved")).toBeDefined();
   });
 
   it("says when the choices changed somewhere else, and offers Reload", async () => {
@@ -174,7 +268,6 @@ describe("<AiDataAccessCard />", () => {
         .mockRejectedValue(new Error("These settings changed somewhere else. Reload to see them.")),
     );
     fireEvent.click(byId("ai-data-set-budget"));
-    fireEvent.click(screen.getByTestId("ai-data-access-save"));
     expect((await screen.findByTestId("ai-data-access-error")).textContent).toBe(
       "These settings changed somewhere else. Reload to see them.",
     );
@@ -182,13 +275,13 @@ describe("<AiDataAccessCard />", () => {
     expect(onReload).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a fixed line for any other failed save, and no Reload", async () => {
+  it("shows a fixed line for any other failed save, puts the switch back, and offers no Reload", async () => {
     renderCard({}, vi.fn().mockRejectedValue(new Error("Internal detail")));
     fireEvent.click(byId("ai-data-set-budget"));
-    fireEvent.click(screen.getByTestId("ai-data-access-save"));
     expect((await screen.findByTestId("ai-data-access-error")).textContent).toBe(
       "Your choices could not be saved. Try again in a moment.",
     );
+    expect(byId("ai-data-set-budget").checked).toBe(false);
     expect(screen.queryByTestId("ai-data-access-reload")).toBeNull();
   });
 

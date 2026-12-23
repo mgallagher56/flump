@@ -15,12 +15,11 @@ import {
   TextInput,
   useOptionalToast,
 } from "@repo/ui";
-import { cx } from "@repo/ui/styled-system/css";
 import { useRef, useState } from "react";
 import type { ChangeEvent, FC, MouseEvent } from "react";
 import UserAvatar from "~/components/navigation/UserAvatar";
 import { AgeAndPaySection } from "~/features/settings/components/AgeAndPaySection/AgeAndPaySection";
-import { fieldGrid, sectionCard, statusText, tabGrid } from "~/features/settings/settings.styles";
+import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { TaxRegion, UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
@@ -43,7 +42,7 @@ const MULTIPLE_PLANS = "MULTIPLE";
  * link sits in the age and pay section, beside the rates.
  */
 const ELSEWHERE_LINKS = [
-  { href: "/app/self-assessment", label: "Tax and take-home pay", id: "settings-link-tax" },
+  { href: "/app/take-home", label: "Tax and take-home pay", id: "settings-link-tax" },
   { href: "/app/mortgage", label: "Your mortgage", id: "settings-link-mortgage" },
 ] as const;
 /** The fields the details, tax and Partner mode cards edit. Age and pay save in their own section. */
@@ -226,11 +225,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
   };
 
   return (
-    <div
-      className={cx(tabGrid(), profileGrid())}
-      id="profile-sections"
-      data-testid="profile-sections"
-    >
+    <div className={profileGrid()} id="profile-sections" data-testid="profile-sections">
       <PageSection
         description="Your name and profile picture."
         headingId="your-details-heading"
@@ -336,7 +331,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
       {/* The UK tax questions. The answers saved are kept for a person who moves back. */}
       {usesUkRules(profile.country) ? (
         <PageSection
-          description="Where you pay tax and your student loan plan change your take-home pay. Your salary and pension are in Your age and pay, above."
+          description="Where you pay tax and your student loan plan change your take-home pay. Your salary and pension are in Your age and pay."
           headingId="tax-basis-heading"
           icon={Landmark}
           id="settings-tax-basis"
@@ -429,7 +424,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
       ) : null}
 
       <PageSection
-        description="For money you share with a partner."
+        description="For money you share with a partner. Turn it on to say what is sole or joint, and what your share is."
         headingId="partner-mode-heading"
         icon={Users}
         id="profile-partner-mode"
@@ -440,9 +435,8 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
           <Switch
             checked={form.partnerMode}
             data-testid="partner-mode-toggle"
-            hint="Show sole or joint ownership and share fields on accounts, debts, mortgages and budget items."
             id="partner-mode-toggle"
-            label="Partner mode"
+            label="Show joint ownership and your share"
             onChange={(e) => void saveFields("partner", { partnerMode: e.target.checked })}
           />
           {errorLine("partner")}

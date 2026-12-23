@@ -52,10 +52,11 @@ describe("<OnboardingFlow />", () => {
     const current = () =>
       screen.getByRole("list", { name: /setup progress/i }).querySelector("[aria-current='step']")
         ?.textContent ?? "";
-    expect(current()).toContain("Income");
+    expect(current()).toContain("You and income");
     fireEvent.click(screen.getByRole("button", { name: /^next/i }));
-    expect(current()).toContain("Housing");
-    expect(progressItems()[0]?.getAttribute("data-state")).toBe("complete");
+    expect(current()).toContain("Housing and spending");
+    // Nothing was entered, so the step is not ticked (fix 12.1).
+    expect(progressItems()[0]?.getAttribute("data-state")).toBe("skipped");
   });
 
   it("counts each step reached by its key only, once per step", () => {
@@ -80,12 +81,17 @@ describe("<OnboardingFlow />", () => {
     expect(list.querySelector("[aria-current='step']")?.textContent).toContain("Savings");
   });
 
-  it("uses one-word stepper names and has no second row of step links", () => {
+  it("names each step in the stepper as on the step itself, and has no second row of step links", () => {
     render(<OnboardingFlow />);
     const labels = Array.from(
       screen.getByRole("list", { name: /setup progress/i }).querySelectorAll("[data-step-label]"),
     ).map((el) => el.textContent?.replace(/^Step \d of \d: /, ""));
-    expect(labels).toEqual(["Income", "Housing", "Savings", "Review"]);
+    expect(labels).toEqual([
+      "You and income",
+      "Housing and spending",
+      "Savings and debt",
+      "Review",
+    ]);
     expect(screen.queryByRole("navigation", { name: /go to a step/i })).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
   });
@@ -212,15 +218,15 @@ describe("<OnboardingFlow />", () => {
     expect(panel.querySelectorAll('[data-orb-emphasis="quiet"]')).toHaveLength(3);
 
     const expectedSteps = [
-      { step: 1, scene: "feature-pay", count: "Step 1 of 4", title: "Start with your income" },
-      { step: 2, scene: "feature-budget", count: "Step 2 of 4", title: "Where you live and spend" },
+      { step: 1, scene: "feature-pay", count: "Step 1 of 4", title: "You and income" },
+      { step: 2, scene: "feature-budget", count: "Step 2 of 4", title: "Housing and spending" },
       {
         step: 3,
         scene: "feature-savings-pension",
         count: "Step 3 of 4",
-        title: "Savings and debt, if you like",
+        title: "Savings and debt",
       },
-      { step: 4, scene: "onboarding", count: "Step 4 of 4", title: "Your first picture" },
+      { step: 4, scene: "onboarding", count: "Step 4 of 4", title: "Review" },
     ] as const;
 
     for (const item of expectedSteps) {
@@ -297,7 +303,7 @@ describe("<OnboardingFlow />", () => {
     const labels = Array.from(
       screen.getByRole("list", { name: /setup progress/i }).querySelectorAll("[data-step-label]"),
     ).map((el) => el.textContent?.replace(/^Step \d of \d: /, ""));
-    expect(labels).toEqual(["Income", "Housing", "Review"]);
+    expect(labels).toEqual(["You and income", "Housing and spending", "Review"]);
     fireEvent.click(stepButton(/Step 2 of 3: Housing/));
     // Budget's answers stay; the home's value and the mortgage wait for Mortgage.
     expect(screen.getByLabelText("Monthly mortgage payment")).toBeDefined();

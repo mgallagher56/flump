@@ -64,7 +64,7 @@ describe("<ProfilePage />", () => {
 
   it("saves Partner mode from the page", async () => {
     render(<ProfilePage initialProfile={profile} />);
-    fireEvent.click(screen.getByRole("switch", { name: "Partner mode" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Show joint ownership and your share" }));
     await waitFor(() =>
       expect(mockUpdateProfile).toHaveBeenCalledWith(
         expect.objectContaining({ partnerMode: true }),

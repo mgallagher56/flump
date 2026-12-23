@@ -63,7 +63,9 @@ describe("SendFeedback", () => {
             idempotencyKey: "feedback:key-1",
           },
         ]);
-        expect(screen.getByTestId("send-feedback-form-sent-text")).toHaveTextContent(FEEDBACK.sent);
+        expect(screen.getByTestId("send-feedback-form-sent-text")).toHaveTextContent(
+          `${FEEDBACK.sentTitle}. ${FEEDBACK.sent}`,
+        );
         await fireEvent.press(screen.getByRole("button", { name: "Close" }));
         expect(onClose).toHaveBeenCalledTimes(1);
       });

@@ -611,7 +611,6 @@ describe("ConnectAi", () => {
 
     const user = userEvent.setup();
     await user.press(screen.getByRole("switch", { name: /^Budget/ }));
-    await user.press(screen.getByTestId("ai-data-access-save"));
     await waitFor(() => expect(screen.getByTestId("generate-token-trigger")).toBeOnTheScreen());
     expect(api.calls.find((c) => c.method === "PUT")).toEqual({
       method: "PUT",

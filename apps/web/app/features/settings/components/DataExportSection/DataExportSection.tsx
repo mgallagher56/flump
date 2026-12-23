@@ -1,7 +1,6 @@
 import { WEB_EXPORT } from "@flump/copy/accountData";
 import { Download } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
-import { cx } from "@repo/ui/styled-system/css";
 import { useRef, useState } from "react";
 import type { FC } from "react";
 import {
@@ -11,8 +10,6 @@ import {
 import {
   actionRow,
   actionWords,
-  compactCard,
-  compactSection,
   sectionCard,
   statusText,
 } from "~/features/settings/settings.styles";
@@ -29,15 +26,10 @@ const MESSAGES: Partial<Record<ExportState, string>> = {
 export interface DataExportSectionProps {
   /** Injected for tests and stories; defaults to the real download. */
   download?: () => Promise<void>;
-  /** The Settings Data tab's compact look: no header rule, no tile, a smaller card. */
-  compact?: boolean;
 }
 
 /** "Download your data": fetches the export file through the web server. */
-export const DataExportSection: FC<DataExportSectionProps> = ({
-  download = defaultDownload,
-  compact = false,
-}) => {
+export const DataExportSection: FC<DataExportSectionProps> = ({ download = defaultDownload }) => {
   const [state, setState] = useState<ExportState>("idle");
   const inFlight = useRef(false);
 
@@ -66,14 +58,13 @@ export const DataExportSection: FC<DataExportSectionProps> = ({
 
   return (
     <PageSection
-      className={compact ? compactSection() : undefined}
       headingId="export-data-heading"
       icon={Download}
       id="export-data-section"
       title={WEB_EXPORT.heading}
       tone="neutral"
     >
-      <Card grain="standard" className={cx(sectionCard(), compact && compactCard())}>
+      <Card grain="standard" className={sectionCard()}>
         <div className={actionRow()}>
           <p className={actionWords()}>{WEB_EXPORT.description}</p>
           <Button

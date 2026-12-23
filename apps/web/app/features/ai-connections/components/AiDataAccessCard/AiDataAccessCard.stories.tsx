@@ -26,14 +26,11 @@ const meta: Meta<typeof AiDataAccessCard> = {
 export default meta;
 type Story = StoryObj<typeof AiDataAccessCard>;
 
-/** Everything off until the person turns it on; Save sends the whole choice. */
+/** Everything off until the person turns it on; each switch saves the whole choice. */
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const save = canvas.getByTestId("ai-data-access-save");
-    await expect(save).toBeDisabled();
     await userEvent.click(canvas.getByRole("switch", { name: /^Budget/ }));
-    await userEvent.click(save);
     await expect(args.onSave).toHaveBeenCalledWith({
       dataSets: ["budget"],
       showPersonalDetails: false,
@@ -86,7 +83,6 @@ export const ChangedElsewhere: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("switch", { name: /^Accounts and net worth/ }));
-    await userEvent.click(canvas.getByTestId("ai-data-access-save"));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "These settings changed somewhere else. Reload to see them.",
     );

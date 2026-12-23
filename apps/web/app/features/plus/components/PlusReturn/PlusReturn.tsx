@@ -44,18 +44,15 @@ export const PlusReturn: FC<PlusReturnProps> = ({ status }) => {
         <output className={returnText()} data-testid="plus-return-status" id="plus-return-status">
           {copy.text}
         </output>
-        {status === "checking" ? null : (
-          <div className={returnActions()}>
-            <Button asChild size="sm" variant={status === "plus" ? "primary" : "outline"}>
-              <a href="/app">Go to the app</a>
-            </Button>
-            {status === "timeout" ? (
-              <Button asChild size="sm" variant="outline">
-                <a href={PLAN_SETTINGS_PATH}>Go to Settings</a>
-              </Button>
-            ) : null}
-          </div>
-        )}
+        {/* Links from the start: nobody has to wait here for the payment to show. */}
+        <div className={returnActions()}>
+          <Button asChild size="sm" variant={status === "plus" ? "primary" : "outline"}>
+            <a href="/app">Go to Home</a>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <a href={PLAN_SETTINGS_PATH}>Go to Settings</a>
+          </Button>
+        </div>
       </Card>
     </PageBody>
   );

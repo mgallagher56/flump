@@ -35,9 +35,9 @@ export interface GeneralTabProps {
 }
 
 /**
- * Settings' General tab: how the app behaves for you. Phone tabs, quick actions, sections you use,
- * what counts in your net worth, the monthly check-in day and Motion. Every change saves straight
- * away.
+ * Settings' General tab: how the app behaves for you. Sections you use, what counts in your net
+ * worth, the monthly check-in day, Motion, then the two that matter only on a phone: phone tabs and
+ * quick actions. Every change saves straight away.
  */
 export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices, checkInReminders }) => {
   const { updateProfile } = useUserProfile();
@@ -47,18 +47,6 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices, chec
 
   return (
     <div className={generalStack()} id="settings-general-tab" data-testid="settings-general-tab">
-      {/* PHONE TABS: which pages the phone bar shows between Home and More, first in General. */}
-      <PhoneTabsSetting
-        enabledPages={profile.enabledPages || []}
-        phoneTabs={profile.phoneTabs ?? null}
-        onSave={(update) => updateProfile(update)}
-      />
-      {/* QUICK ACTIONS: what the phone plus button's menu offers, beside Phone tabs. */}
-      <QuickActionsSetting
-        enabledPages={profile.enabledPages || []}
-        quickActions={profile.quickActions ?? null}
-        onSave={(update) => updateProfile(update)}
-      />
       <div className={tabGrid()}>
         {/* Each switch shows while its area is open (rollout flags); none open, no section. */}
         {sectionSwitches.length > 0 && (
@@ -92,6 +80,18 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices, chec
         )}
         <MotionSetting />
       </div>
+      {/* PHONE TABS: which pages the phone bar shows between Home and More, last: they matter only on a phone. */}
+      <PhoneTabsSetting
+        enabledPages={profile.enabledPages || []}
+        phoneTabs={profile.phoneTabs ?? null}
+        onSave={(update) => updateProfile(update)}
+      />
+      {/* QUICK ACTIONS: what the phone plus button's menu offers, beside Phone tabs. */}
+      <QuickActionsSetting
+        enabledPages={profile.enabledPages || []}
+        quickActions={profile.quickActions ?? null}
+        onSave={(update) => updateProfile(update)}
+      />
     </div>
   );
 };
