@@ -16,9 +16,13 @@ fi
 unreachable='^(docs/|apps/mobile/|[^/]+\.md$|scripts/|\.github/workflows/)'
 reachable='^(docs/brand/|scripts/check-launch-placeholders\.ts$|scripts/lib/|\.github/workflows/ci-pipeline\.yml$)'
 
-if printf '%s\n' "$paths" | grep -Ev "$unreachable" | grep -q . ||
-  printf '%s\n' "$paths" | grep -Eq "$reachable"; then
-  echo "run=true"
-else
+# Counts, not `grep -q` on a pipe: that stops at its first match, which fails a writer still sending a
+# long list, and pipefail then turned "run it" into "skip it" (PR 1532, 238 files). Only two counts
+# of exactly 0 skip the suite, so a grep that fails, and prints nothing, runs it.
+beyond=$(grep -Ecv "$unreachable" <<<"$paths" || true)
+within=$(grep -Ec "$reachable" <<<"$paths" || true)
+if [ "$beyond" = 0 ] && [ "$within" = 0 ]; then
   echo "run=false"
+else
+  echo "run=true"
 fi

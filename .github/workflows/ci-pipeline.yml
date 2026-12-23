@@ -487,8 +487,9 @@ jobs:
           fi
           # --no-renames: a moved file lists its old path too.
           changed=$(git diff --name-only --no-renames "origin/$BASE_REF...HEAD")
+          # Not `grep -q`: it stops at its first match, and pipefail then reads a long list as no match.
           if printf '%s\n' "$changed" |
-            grep -Eq '^(apps/web/|apps/marketing/|packages/|apps/e2e/visual/|scripts/visual-docker\.sh$|bun\.lock$|package\.json$|turbo\.json$|\.github/workflows/ci-pipeline\.yml$)'; then
+            grep -E '^(apps/web/|apps/marketing/|packages/|apps/e2e/visual/|scripts/visual-docker\.sh$|bun\.lock$|package\.json$|turbo\.json$|\.github/workflows/ci-pipeline\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

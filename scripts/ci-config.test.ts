@@ -403,6 +403,12 @@ describe("merge gate (BE-01)", () => {
     ]) {
       expect(e2eNeeded(paths)).toBe("run=true");
     }
+    // Longer than a pipe holds: a grep that stops early once failed the one writing to it, and a PR
+    // of 238 files (1532) skipped the suite.
+    const many = Array.from({ length: 4000 }, (_, i) => `apps/web/app/features/area/Part${i}.tsx`);
+    expect(e2eNeeded(many)).toBe("run=true");
+    expect(e2eNeeded(["docs/brand/a.md", ...many.map((path) => `docs/${path}`)])).toBe("run=true");
+    expect(e2eNeeded(many.map((path) => `docs/${path}`))).toBe("run=false");
 
     const ci = readWorkflow("ci-pipeline.yml");
     const shard = ci.jobs["e2e-smoke-shard"] as Job & {
@@ -421,6 +427,24 @@ describe("merge gate (BE-01)", () => {
         continue;
       }
       expect(step.if).toContain("steps.changed.outputs.run == 'true'");
+    }
+  });
+
+  // `grep -q` and `head` stop reading early, which fails the command writing to them on a long list.
+  // Under pipefail that reads as "no match": PR 1532, 238 files, skipped the E2E suite that way.
+  test("no step or CI script with pipefail pipes into a command that stops reading early", () => {
+    const steps = workflowFiles.flatMap((file) =>
+      Object.values(readWorkflow(file).jobs).flatMap((job) =>
+        (job.steps ?? []).map((step) => step.run ?? ""),
+      ),
+    );
+    const scripts = readdirSync(resolve(repoRoot, ".github/scripts")).map((file) =>
+      readFileSync(resolve(repoRoot, ".github/scripts", file), "utf8"),
+    );
+    const withPipefail = [...steps, ...scripts].filter((run) => run.includes("pipefail"));
+    expect(withPipefail.length).toBeGreaterThan(3);
+    for (const run of withPipefail) {
+      expect(run).not.toMatch(/\|\s*(?:\\\s*)?(?:grep\s+(?:-\w+\s+)*-\w*q|head\b)/);
     }
   });
 
