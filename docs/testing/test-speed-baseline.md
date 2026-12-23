@@ -370,4 +370,6 @@ What a VM context does not separate:
 - **`instanceof` on built-ins.** An object made by Node itself can come from the outer context, so `instanceof Error` or `Array` may be false in a test, and a strict deep comparison counts its foreign prototype as a difference. The web contract test failed this way on a body from `res.json()`: it now uses `JSON.parse(await res.text())`.
 - **Timing.** A dynamic `import()` settles later than in a process of its own. A test that waits for a lazy component uses `findBy`, never a fixed number of ticks.
 
+**A run that hangs.** On 23 December 2026 one web job in CI stopped answering until its 25-minute limit and left no log; the same commit passed on a second run, and the cause is not known. In CI these three packages now also use `scripts/vitest/stuckFileReporter.ts`: when a running file starts or finishes no test for five minutes, or under 512 MB of memory is left on three checks in a row, five seconds apart, it prints the files that were running and the largest processes, and ends the run. It runs in Vitest's main process, so if that process is blocked, only the 20-minute limit on the CI step ends the run, without a file name.
+
 Turning isolation off was faster still for the backend (5 s), but specs then share modules and mocks, and up to 68 tests failed, so it was not used.

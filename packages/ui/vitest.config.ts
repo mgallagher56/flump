@@ -10,6 +10,10 @@ export default defineConfig({
     pool: "vmForks",
     vmMemoryLimit: "1200MB",
     globals: true,
+    // In CI a run that stops making progress ends itself and names the file.
+    reporters: process.env.GITHUB_ACTIONS
+      ? ["default", "github-actions", "../../scripts/vitest/stuckFileReporter.ts"]
+      : ["default"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     exclude: ["node_modules", "dist"],
     coverage: {
