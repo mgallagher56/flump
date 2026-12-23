@@ -190,11 +190,11 @@ describe("JourneyStop", () => {
     ).toBeNull();
   });
 
-  it("ends the journey on Join the waitlist, primary, with no invite request", () => {
+  it("ends the journey on Get started, primary, with no invite request", () => {
     render(tree(5));
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["Join the waitlist"]);
-    expect(links[0]?.getAttribute("href")).toMatch(/\/login$/);
+    expect(links.map((a) => a.textContent)).toEqual(["Get started"]);
+    expect(links[0]?.getAttribute("href")).toMatch(/\/signup$/);
     expect(links[0]?.getAttribute("data-variant")).toBe("primary");
   });
 

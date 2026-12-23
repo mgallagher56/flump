@@ -6,7 +6,7 @@ import {
   trackUmamiPageView,
 } from "@repo/ui/analytics";
 import type { PrivacySignals, UmamiPayload } from "@repo/ui/analytics";
-import { WAITLIST_LABEL, waitlistHref } from "./site";
+import { SIGN_UP_LABEL, signUpHref } from "./site";
 import { canonicalPath } from "./toolSlugs";
 
 /**
@@ -14,7 +14,7 @@ import { canonicalPath } from "./toolSlugs";
  * visits"). The server adds the tracker's script tag only when it is configured
  * (`server/umami.ts`) with its own page views off; this module is the site's side: the hook every
  * payload passes through, the page view (one per page, since every page is a full load) and the one
- * custom event, `waitlist`. All do nothing when the tracker is not on the page.
+ * custom event, `sign-up`. All do nothing when the tracker is not on the page.
  */
 
 /** A counted page: its canonical path (`/pricing`), or `other` for anything that is not a page. */
@@ -36,28 +36,28 @@ export function marketingBeforeSend(
   return { ...payload, title: "", referrer: referrerOrigin(payload.referrer) };
 }
 
-/** True for a "Join the waitlist" link: the waitlist's address and the waitlist's words. */
-function isWaitlistLink(target: EventTarget | null): boolean {
+/** True for a "Get started" link: the sign-up address and the button's words. */
+function isSignUpLink(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) {
     return false;
   }
   const link = target.closest("a");
   return (
     link !== null &&
-    link.getAttribute("href") === waitlistHref() &&
-    link.textContent?.trim() === WAITLIST_LABEL
+    link.getAttribute("href") === signUpHref() &&
+    link.textContent?.trim() === SIGN_UP_LABEL
   );
 }
 
 /**
- * Counts a press of any "Join the waitlist" link, with the page it was on. One listener for the
- * whole document, so every waitlist link (they all use `waitlistHref` and `WAITLIST_LABEL`) is
+ * Counts a press of any "Get started" link, with the page it was on. One listener for the
+ * whole document, so every sign-up link (they all use `signUpHref` and `SIGN_UP_LABEL`) is
  * covered without each knowing about counting. Returns the remover.
  */
-export function watchWaitlistPresses(doc: Document = document): () => void {
+export function watchSignUpPresses(doc: Document = document): () => void {
   const onClick = (event: MouseEvent) => {
-    if (isWaitlistLink(event.target)) {
-      trackUmamiEvent("waitlist", { page: pageKey(doc.location?.pathname ?? "/") });
+    if (isSignUpLink(event.target)) {
+      trackUmamiEvent("sign-up", { page: pageKey(doc.location?.pathname ?? "/") });
     }
   };
   doc.addEventListener("click", onClick, true);
@@ -65,12 +65,12 @@ export function watchWaitlistPresses(doc: Document = document): () => void {
 }
 
 /**
- * Installs the hook, then asks for this page's one view, and adds the waitlist listener. Called
+ * Installs the hook, then asks for this page's one view, and adds the sign-up listener. Called
  * once from the client entry. The hook goes first: the tracker sends nothing by itself
  * (`data-auto-track="false"`), so a page whose bundle never runs sends nothing at all.
  */
 export function startVisitCounting(win: Window = window): void {
   installUmamiBeforeSend((type, payload) => marketingBeforeSend(type, payload), win);
   trackUmamiPageView(`${win.location.origin}${win.location.pathname}`, undefined, win);
-  watchWaitlistPresses(win.document);
+  watchSignUpPresses(win.document);
 }

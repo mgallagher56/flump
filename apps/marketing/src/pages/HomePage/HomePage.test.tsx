@@ -53,7 +53,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(document.getElementById("start")?.getAttribute("data-home-section-name")).toBe(
       "Start in minutes",
     );
-    expect(hero.queryByRole("link", { name: "Join the waitlist" })).toBeNull();
+    expect(hero.queryByRole("link", { name: "Get started" })).toBeNull();
     expect(document.querySelector('a[href*="/sandbox"]')).toBeNull();
   });
 
@@ -131,15 +131,13 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).not.toMatch(/fog/i);
   });
 
-  // Invite links are shared by hand (owner, 28 Nov 2026): no invite request anywhere. The journey's
-  // last stop and the close each offer Join the waitlist as the primary button (the hero's
-  // goes to Start in minutes since 16 Dec 2026), and the close adds the sign-in line for people
-  // who have an invite link.
-  it("asks no one to request an invite: the waitlist three times, primary, and the close's sign-in line", () => {
+  // The journey's last stop, the mobile app band and the close each offer Get started as the primary button (the hero's
+  // goes to Start in minutes since 16 Dec 2026).
+  it("offers Get started three times, primary", () => {
     renderHome();
     expect(main().textContent).not.toMatch(/request an invite/i);
     expect(main().querySelector('a[href*="#beta"]')).toBeNull();
-    const previews = within(main()).getAllByRole("link", { name: "Join the waitlist" });
+    const previews = within(main()).getAllByRole("link", { name: "Get started" });
     // The journey's last stop, the mobile app band and the close.
     expect(previews.map((a) => a.getAttribute("data-variant"))).toEqual([
       "primary",
@@ -149,10 +147,9 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     // The interactive preview page was dropped (owner, 20 Dec 2026): nothing links to it.
     expect(document.querySelector('a[href^="/preview"]')).toBeNull();
     const lastStop = screen.getByRole("region", { name: "Where you stand, on one page" });
-    expect(within(lastStop).getByRole("link", { name: "Join the waitlist" })).toBeDefined();
+    expect(within(lastStop).getByRole("link", { name: "Get started" })).toBeDefined();
     const close = within(screen.getByTestId("home-final-cta"));
-    expect(close.getByRole("link", { name: "Join the waitlist" })).toBeDefined();
-    expect(close.getByTestId("invite-sign-in").textContent).toBe("Have an invite link? Sign in.");
+    expect(close.getByRole("link", { name: "Get started" })).toBeDefined();
     expect(
       close.getByRole("heading", { level: 2, name: "Ready to see where you stand?" }),
     ).toBeDefined();
@@ -175,7 +172,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     ).toBe("/features");
   });
 
-  it("lists the six journey stops in reading order as sections, the last linking to the waitlist", () => {
+  it("lists the six journey stops in reading order as sections, the last linking to sign-up", () => {
     renderHome();
     const journeyEl = main().querySelector("#journey") as HTMLElement;
     const journey = within(journeyEl);
@@ -190,12 +187,12 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
         .slice(1)
         .map((h) => h.id),
     );
-    // The first five link to their area pages; the last ends on Join the waitlist.
+    // The first five link to their area pages; the last ends on Get started.
     const lastStop = within(journey.getByRole("region", { name: "Where you stand, on one page" }));
-    expect(lastStop.getByRole("link", { name: "Join the waitlist" }).getAttribute("href")).toMatch(
-      /\/login$/,
+    expect(lastStop.getByRole("link", { name: "Get started" }).getAttribute("href")).toMatch(
+      /\/signup$/,
     );
-    expect(journey.getAllByRole("link", { name: "Join the waitlist" })).toHaveLength(1);
+    expect(journey.getAllByRole("link", { name: "Get started" })).toHaveLength(1);
   });
 
   it("starts in minutes, then offers more detail, each linked to its area", () => {

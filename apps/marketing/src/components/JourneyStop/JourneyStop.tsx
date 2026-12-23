@@ -12,7 +12,7 @@ import {
 } from "../../motion/moments/arrive";
 import { STOP_ARRIVE_EVENT } from "../../motion/moveToSection";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
+import { SIGN_UP_LABEL, signUpHref } from "../../utils/site";
 import { settleCounts } from "../CountUpFigure/countUpMoment";
 import { settleDrawnCharts } from "../DrawnLineChart/drawChartMoment";
 import { OrbDot } from "../GlassOrb/GlassOrb";
@@ -109,13 +109,13 @@ function setUpScrollingStop(kit: GsapKit, root: HTMLElement): () => void {
 /** The page's call to action, lit as the hero's (prototype 11's `LitCtas`), closing the journey. */
 const StopCtas: FC = () => (
   <div className={s.ctas}>
-    <LitCtas href={waitlistHref()} label={WAITLIST_LABEL} />
+    <LitCtas href={signUpHref()} label={SIGN_UP_LABEL} />
   </div>
 );
 
 /**
  * One stop of the journey (prototype 11's `stops/JourneyStop.tsx`): "N of 6", the title, lead, one
- * fact and a link (the last stop: Join the waitlist), beside its sample, sides swapping at
+ * fact and a link (the last stop: Get started), beside its sample, sides swapping at
  * every stop. A section in the page's stop control (`data-home-section`).
  *
  * The server render, no JavaScript and reduced motion: a plain section, everything finished and

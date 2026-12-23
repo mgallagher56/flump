@@ -85,7 +85,6 @@ export const ContactPage: FC = () => {
                     <span className={placeholderNote}>A placeholder, not monitored yet.</span>
                   )}
                 </p>
-                <p className={prose}>Access is by invite link during testing.</p>
               </SoftCard>
             </TiltLight>
             <div data-arrive-item="">

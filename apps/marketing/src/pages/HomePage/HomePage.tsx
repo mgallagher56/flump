@@ -35,7 +35,7 @@ import { useMeasuredBands } from "./useMeasuredBands";
  * none plays with reduced motion.
  *
  * The hero's call to action takes the visitor to "Start in minutes" (owner, 16 Dec 2026); the
- * journey's last stop, the mobile app band and the close offer Join the waitlist (owner, 20 Dec
+ * journey's last stop, the mobile app band and the close offer Get started (owner, 20 Dec
  * 2026, when the interactive preview was dropped).
  *
  * Fourteen bands and stops are marked `data-home-section` (the hero, the features, the journey's

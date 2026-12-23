@@ -119,14 +119,14 @@ export const mainContent = cva({
       "@media (min-width: 75rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 764px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 821px" },
     },
-    // The close, keyed by its id (16 Dec 2026), was ninth. 20 Dec 2026: the waitlist line is
-    // longer than the preview's, 477.6 at 390 and 501.2 at 1280 (measured with reduced motion).
+    // The close, keyed by its id (16 Dec 2026), was ninth. 23 Dec 2026: shorter since "Get started"
+    // is the one thing to press, 440.6 at 390 and 464.2 at 1280 (measured with reduced motion).
     "& > #get-started": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 478px" },
-      "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 462px" },
-      "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 474px" },
-      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 501px" },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 511px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 441px" },
+      "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 425px" },
+      "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 435px" },
+      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 464px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 474px" },
     },
   },
 });

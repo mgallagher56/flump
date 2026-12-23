@@ -135,12 +135,11 @@ describe("no links to old addresses (E42)", () => {
     expect(hits).toEqual([]);
   });
 
-  // Invite links are shared by hand (owner, 28 Nov 2026): no page asks for an invite or links to
-  // the contact page's old invite section. Access is by invite link during testing.
-  it("no source asks for an invite or links to the old #beta section", () => {
+  // Sign-up is open to anyone past the preview password (owner, 23 Dec 2026).
+  it("no source speaks of invites to Flump, a waitlist or the old #beta section", () => {
     const hits = sourceFiles(__dirname)
       .filter((file) =>
-        /request an invite|ask (us )?for an? (beta )?invite|for an invite|#beta\b/i.test(
+        /request an invite|ask (us )?for an? (beta )?invite|for an invite|invite link|invite-only|waitlist|#beta\b/i.test(
           withoutComments(fs.readFileSync(file, "utf8")),
         ),
       )

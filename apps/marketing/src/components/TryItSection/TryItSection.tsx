@@ -96,7 +96,7 @@ export const TryItSection: FC<TryItSectionProps> = ({ area }) => (
   <MarketingSection id="try-it" subtitle={TRY_IT.subtitle} title={TRY_IT.title}>
     {area === "pay" ? (
       <div className={tool()}>
-        <PayRiseTeaser embedded link="none" />
+        <PayRiseTeaser embedded />
       </div>
     ) : (
       <DebtAndBorrowingTools />

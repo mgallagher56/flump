@@ -2,7 +2,7 @@
  * The Flump mobile app on the marketing site (feature review, owner, 9 Dec 2026): a page of its own
  * and a band on the home page, showing the app is on Android and iOS. The app is not in the stores
  * yet: the stores' own badges show as pictures, not links, with "Coming soon to both stores" and
- * "Join the waitlist" (owner, 9 and 11 Dec 2026). The badges become links at store release. Pure
+ * "Get started" (owner, 9 and 11 Dec 2026). The badges become links at store release. Pure
  * data (no React), so the Express server can read the path.
  *
  * Every fact is a thing the app does today (functionality map, `pages/mobile`). Nothing here

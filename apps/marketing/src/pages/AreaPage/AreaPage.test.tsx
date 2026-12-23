@@ -30,8 +30,8 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
     expect(screen.getByRole("heading", { level: 1, name: area.h1 })).toBeDefined();
     expect(within(heroBlock).getByText(area.lead)).toBeDefined();
     const ctas = Array.from(heroBlock.querySelectorAll("[data-lit-ctas] a"));
-    expect(ctas.map((a) => a.textContent)).toEqual(["Join the waitlist"]);
-    expect(ctas[0]?.getAttribute("href")).toMatch(/\/login$/);
+    expect(ctas.map((a) => a.textContent)).toEqual(["Get started"]);
+    expect(ctas[0]?.getAttribute("href")).toMatch(/\/signup$/);
     expect(ctas[0]?.getAttribute("data-variant")).toBe("primary");
     expect(heroBlock.textContent).not.toMatch(/request an invite/i);
     expectPageRules(heroBlock, { projectionNotices: 0 });

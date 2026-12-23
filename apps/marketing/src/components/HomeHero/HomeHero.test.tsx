@@ -53,8 +53,7 @@ describe("HomeHero", () => {
       screen.getByText("Accounts, budget, income, savings, pension and debts in one place."),
     ).toBeDefined();
     // One primary call to action, lit (prototype 11's pointer light), to Start in minutes on the
-    // same page (owner, 16 Dec 2026), and no invite request (owner, 28 Nov 2026: invite links are
-    // shared by hand).
+    // same page (owner, 16 Dec 2026).
     const ctas = Array.from(section.querySelectorAll("[data-lit-ctas] a"));
     expect(ctas.map((a) => a.textContent)).toEqual(["Try your ballpark figures"]);
     const start = screen.getByRole("link", { name: "Try your ballpark figures" });

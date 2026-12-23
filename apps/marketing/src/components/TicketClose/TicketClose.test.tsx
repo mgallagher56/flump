@@ -3,30 +3,21 @@ import { describe, expect, it } from "vite-plus/test";
 import { TicketClose } from "./TicketClose";
 
 describe("TicketClose", () => {
-  it("is a band named by its question, with one line, the waitlist and the sign-in line", () => {
+  it("is a band named by its question, with one line and Get started", () => {
     render(<TicketClose tone="card" />);
-    const band = screen.getByRole("region", { name: "Get Flump when it opens" });
+    const band = screen.getByRole("region", { name: "Ready to see your own figures?" });
     expect(band.getAttribute("data-tone-band")).toBe("card");
     expect(screen.getByRole("heading", { level: 2 }).id).toBe("feature-cta-title");
-    expect(
-      screen.getByText("Flump is invite-only while it is tested. Join the waitlist for a place."),
-    ).toBeDefined();
+    expect(screen.getByText("Create an account and add your own figures.")).toBeDefined();
     const card = screen.getByTestId("feature-final-cta");
     expect(
       within(card)
         .getAllByRole("link")
         .map((a) => a.textContent),
-    ).toEqual(["Join the waitlist", "Sign in"]);
-    const preview = within(card).getByRole("link", { name: "Join the waitlist" });
-    expect(preview.getAttribute("href")).toMatch(/\/login$/);
+    ).toEqual(["Get started"]);
+    const preview = within(card).getByRole("link", { name: "Get started" });
+    expect(preview.getAttribute("href")).toMatch(/\/signup$/);
     expect(preview.getAttribute("data-variant")).toBe("primary");
-    expect(within(card).getByTestId("invite-sign-in").textContent).toBe(
-      "Have an invite link? Sign in.",
-    );
-    expect(within(card).getByRole("link", { name: "Sign in" }).getAttribute("href")).toMatch(
-      /\/login$/,
-    );
-    expect(within(card).queryByText(/request an invite/i)).toBeNull();
   });
 
   it("shows prototype 10's gathered stack (owner, 28 Nov 2026), its Example tags in real text, hidden from assistive technology", () => {
@@ -49,20 +40,18 @@ describe("TicketClose", () => {
 
   it("takes its own line and title id, for a page that needs them", () => {
     render(<TicketClose text="Start with your salary." titleId="pay-cta-title" tone="card" />);
-    const band = screen.getByRole("region", { name: "Get Flump when it opens" });
+    const band = screen.getByRole("region", { name: "Ready to see your own figures?" });
     expect(screen.getByRole("heading", { level: 2 }).id).toBe("pay-cta-title");
     expect(band.getAttribute("aria-labelledby")).toBe("pay-cta-title");
     expect(screen.getByText("Start with your salary.")).toBeDefined();
-    expect(
-      screen.queryByText("Flump is invite-only while it is tested. Join the waitlist for a place."),
-    ).toBeNull();
+    expect(screen.queryByText("Create an account and add your own figures.")).toBeNull();
   });
 
   it("takes the tone it is given", () => {
     render(<TicketClose tone="canvas" />);
     expect(
       screen
-        .getByRole("region", { name: "Get Flump when it opens" })
+        .getByRole("region", { name: "Ready to see your own figures?" })
         .getAttribute("data-tone-band"),
     ).toBe("canvas");
   });

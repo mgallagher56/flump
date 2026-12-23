@@ -39,7 +39,7 @@ const assertHome: Story["play"] = async ({ canvasElement }) => {
   // No invite request (owner, 28 Nov 2026): the preview at the last stop and the close; the hero's
   // call to action goes to Start in minutes (owner, 16 Dec 2026).
   await expect(main.queryByRole("link", { name: /request an invite/i })).toBeNull();
-  await expect(main.getAllByRole("link", { name: "Join the waitlist" })).toHaveLength(3);
+  await expect(main.getAllByRole("link", { name: "Get started" })).toHaveLength(3);
   await expect(main.getByRole("link", { name: "Try your ballpark figures" })).toHaveAttribute(
     "href",
     "#start",

@@ -21,9 +21,8 @@ describe("PageHero", () => {
     const band = screen.getByRole("region", { name: "Take-home pay and Self Assessment" });
     expect(within(band).getByText("Pay", { selector: "p" })).toBeDefined();
     const links = within(band).getAllByRole("link");
-    // The waitlist, the site's one ask since the interactive preview page was dropped (20 Dec 2026).
-    expect(links.map((a) => a.textContent)).toEqual(["Join the waitlist"]);
-    expect(links[0]?.getAttribute("href")).toMatch(/\/login$/);
+    expect(links.map((a) => a.textContent)).toEqual(["Get started"]);
+    expect(links[0]?.getAttribute("href")).toMatch(/\/signup$/);
     expect(links[0]?.getAttribute("data-variant")).toBe("primary");
     expect(within(band).queryByText(/request an invite/i)).toBeNull();
   });

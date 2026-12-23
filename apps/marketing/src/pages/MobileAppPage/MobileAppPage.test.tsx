@@ -31,11 +31,11 @@ describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
     );
   });
 
-  it("leads with Join the waitlist like the area pages, the store badges under it, and no store link", () => {
+  it("leads with Get started like the area pages, the store badges under it, and no store link", () => {
     renderPage();
     const hero = screen.getByTestId("mobile-app-hero");
     const badges = screen.getByTestId("mobile-app-hero-badges");
-    const cta = within(hero).getByRole("link", { name: "Join the waitlist" });
+    const cta = within(hero).getByRole("link", { name: "Get started" });
     // The call to action comes before the badges, as on the home hero.
     expect(cta.compareDocumentPosition(badges) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const stores = within(badges).getByRole("list", { name: "App stores" });
@@ -48,7 +48,7 @@ describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
     const hrefs = within(main)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href") ?? "");
-    expect(hrefs).toEqual(["https://app.example.test/login"]);
+    expect(hrefs).toEqual(["https://app.example.test/signup"]);
     expect(hrefs.join(" ")).not.toMatch(/apple\.com|play\.google/);
   });
 

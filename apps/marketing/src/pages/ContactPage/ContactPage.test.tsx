@@ -34,13 +34,12 @@ describe("ContactPage", () => {
     expectPageRules(main, { projectionNotices: 0 });
   });
 
-  it("asks no one to request an invite, says access is by invite link, and keeps pricing off the page", () => {
+  it("asks no one to request an invite and keeps pricing off the page", () => {
     renderPage();
     const main = screen.getByRole("main");
-    // Invite links are shared by hand (owner, 28 Nov 2026): nothing on the page asks for one.
     expect(within(main).queryByRole("link", { name: /request an invite/i })).toBeNull();
     expect(main.textContent).not.toMatch(/for an invite|ask for|ask here|beta invite/i);
-    expect(main.textContent).toMatch(/Access is by invite link during testing\./);
+    expect(main.textContent).not.toMatch(/invite link|waitlist/i);
     expect(main.textContent).not.toMatch(/free|Nothing is charged/i);
   });
 

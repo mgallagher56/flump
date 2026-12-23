@@ -24,7 +24,7 @@ const partsArrive = arriveMoment("[data-arrive-item]", 14);
 /**
  * The mobile app on the home page (feature review, owner, 9 Dec 2026): a glass card like its
  * neighbours, with the finished Home sample in a phone outline beside one sentence, the greyed
- * store badges with "Join the waitlist", and a link to the mobile app page. It claims no store
+ * store badges with "Get started", and a link to the mobile app page. It claims no store
  * availability until the app is released.
  */
 export const HomeMobileApp: FC = () => {

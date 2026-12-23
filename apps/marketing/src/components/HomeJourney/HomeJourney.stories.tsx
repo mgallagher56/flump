@@ -35,7 +35,7 @@ const assertJourney: Story["play"] = async ({ canvasElement }) => {
   const path = canvas.getByRole("list", { name: "The five areas, in order" });
   await expect(within(path).getAllByRole("listitem")).toHaveLength(5);
   await expect(canvas.getByText("6 of 6")).toBeVisible();
-  await expect(canvas.getByRole("link", { name: "Join the waitlist" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Get started" })).toBeVisible();
   await expect(canvas.getByTestId("home-journey").getAttribute("data-live")).toBe("off");
 };
 

@@ -24,7 +24,7 @@ Marketing site (apps/marketing)
 ├── /pricing                        # One plan ("Free during the beta") and a possible future paid plan with no price
 ├── /security                       # Six facts about what Flump can and cannot do, and the disclosure policy
 ├── /how-we-check-our-figures       # Where the rules come from, six worked examples, what the figures cover, corrections
-├── /mobile-app                     # The mobile app, coming soon to Android and iOS: store badges, Join the waitlist, what it does
+├── /mobile-app                     # The mobile app, coming soon to Android and iOS: store badges, Get started, what it does
 ├── /contact                        # Support email for questions, feedback, privacy requests and complaints
 ├── /privacy, /terms, /cookies, /accessibility  # Legal pages
 ├── /mcp, /tools, /tools/:slug      # 301 redirects to /features/ai-connection, and the web app's /tools and /tools/:slug
@@ -53,7 +53,6 @@ Web application (apps/web)
 ├── /app/business         # Business: what a small company pays for, in a year and a month (404 while the business switch is off)
 ├── /app/mortgage-estimates         # Left each month before housing, loan from a payment, 4 to 4.5x income range, and stamp duty estimates
 ├── /app/imports, /app/imports/:id  # Review, dry-run preview, commit, and undo for MCP-staged imports
-├── /app/invites                    # Beta admin page to create/cancel invite links and manage beta members (404 to others)
 ├── /app/feedback                   # Beta admin feedback inbox: notes from Send feedback, status, GitHub issue and Trello card links (404 to others)
 ├── /app/features                   # Beta admin rollout page: each area's state (Off, Testers, On) and its review gate records (404 to others)
 ├── /app/profile                    # Profile: your details, age and pay and tax basis; old ?tab= links 301 to /app/settings
@@ -68,7 +67,7 @@ Web application (apps/web)
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
 ├── /learn/help                     # Where to get help with money: UK public bodies and charities by topic
 ├── /learn, /learn/:slug            # Money guides: public guidance on everyday money, payslips, help with costs, scams, debt, renting, mortgages, savings, investing, pensions and self-employment
-├── /login, /signup, /callback, /logout, /invite, /invite/:token, /account-deleted
+├── /login, /signup, /callback, /logout, /account-deleted
 └── /app/forecast, /app/tax, /:feature, /app/tax/receipts/:id, /app/onboarding/mortgage-with-property, /app/send-feedback, /api/*, /account/export, /healthz, /ping, /robots.txt, /csp-report
 
 Mobile app (apps/mobile, Expo Router; see section 4)
@@ -87,8 +86,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 Header: the logo, **Features** (a menu of the five areas, Connect AI and "All features") and **Pricing**, then Reduce motion, the theme switch and **Sign in** (or **Go to dashboard** when the `flump_has_session` cookie is present).
 The phone menu adds **Contact**.
 Footer: Product (the five areas, Connect AI, All features, Mobile app, Pricing), Company (Security and privacy, How we check our figures, Contact, Sign in) and Legal (Privacy, Terms, Cookies and storage, Accessibility).
-Sign-up is invite-only (`SIGNUP_MODE` in `utils/site.ts`): no page offers sign-up, and the call to action is **Join the waitlist** (to the web app's sign-in page, which has the waitlist), and "Have an invite link?
-Sign in."
+The call to action is **Get started** (`signUpHref` in `utils/site.ts`), to the web app's sign-up page.
 
 #### `/`
 
@@ -101,12 +99,10 @@ Component: `HomePage`. Status: Usable.
 - **Start in minutes** (`HomeRoughFigures`, `#start`): four steps (enter ballpark figures, see where you stand, add detail when you're ready, check in once a month).
   The first two are done on the spot (`HomeWhereYouStand`): five ballpark figures in the first step, net worth, left over each month and breathing room in the second, by the app's own sums; nothing is saved or sent.
   Links to `/features/budget`.
-- **Flump on your phone** (`HomeMobileApp`): the app's real Home screen in a drawn Android phone (`AppPhone`), the official store badges (not links) with "Join the waitlist", and a link to `/mobile-app`.
+- **Flump on your phone** (`HomeMobileApp`): the app's real Home screen in a drawn Android phone (`AppPhone`), the official store badges (not links) with "Get started", and a link to `/mobile-app`.
 - **Security and privacy** (`HomeSecurity`), linking to `/security`.
 - **More detail when you want it** (`HomeMoreDetail`): Self Assessment, retirement plan, overpay or save, and joint account shares, each linking to its area page; beside the **FAQ** (`HomeFAQ`, five questions).
-- **Close** (`HomeClose`): "Join the waitlist" (the journey's last stop has it too; the interactive preview page was dropped, owner, 20 Dec 2026), then "Have an invite link?
-  Sign in."
-  (`InviteSignIn`, to the web app's `/login`).
+- **Close** (`HomeClose`): "Get started" (the journey's last stop has it too; the interactive preview page was dropped, owner, 20 Dec 2026).
 - The section control at the bottom left (`HomeStopControl`) steps through the bands; the header's "Reduce motion" stops the ambient motion.
 
 #### `/features`
@@ -179,7 +175,7 @@ Flump Plus also names the plan for two, £7.49 a month or £64.99 a year, and it
 Prices and limits come from `packages/business-details`.
 The two plans sit side by side from 768px, one above the other on a phone.
 No billing toggle and no buy button.
-The free plan card ends on "Join the waitlist" and the sign-in line for an invite link.
+The free plan card ends on "Get started".
 
 #### `/security`
 
@@ -199,14 +195,14 @@ The footer's Company column links it.
 
 Component: `MobileAppPage`. Status: Usable.
 
-The mobile app, coming soon to Android and iOS (owner, 9 Dec 2026): `HeroBand` with `StoreBadges` (the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in every page's footer, owner, 20 Dec 2026), and "Join the waitlist" to the web app's `/login`, which has the waitlist); "What the app does", six facts true today beside the app's Home, Budget and check-in screens, captured on a Pixel 8 with example figures, in a drawn Android phone that goes through them once, with a choice of screen and a pause button (`AppPhoneTour`, `PhoneFrame`); "Until the app is out", saying the website works in a phone's browser.
+The mobile app, coming soon to Android and iOS (owner, 9 Dec 2026): `HeroBand` with `StoreBadges` (the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in every page's footer, owner, 20 Dec 2026), and "Get started" to the web app's `/signup`); "What the app does", six facts true today beside the app's Home, Budget and check-in screens, captured on a Pixel 8 with example figures, in a drawn Android phone that goes through them once, with a choice of screen and a pause button (`AppPhoneTour`, `PhoneFrame`); "Until the app is out", saying the website works in a phone's browser.
 The header's Features menu and the footer's Product column link it.
 
 #### `/contact`
 
 Component: `ContactPage`. Status: Usable.
 
-Email card (`mailto:` link) for questions, feedback, privacy requests, and complaints, saying access is by invite link during testing and to leave out financial details, plus a link to `/security` for reporting a security issue.
+Email card (`mailto:` link) for questions, feedback, privacy requests, and complaints, saying to leave out financial details, plus a link to `/security` for reporting a security issue.
 
 #### `/privacy`, `/terms`, `/cookies`, `/accessibility`
 
@@ -253,7 +249,7 @@ Supports allow-listed `returnTo` paths (default `/app`).
 Component: `signup._index.tsx`. Status: Usable.
 
 Permanent 301 redirect from legacy `/signUp` casing to `/signup`.
-When the beta is invite-only (`isInviteOnly`), redirects to `/login`; otherwise initiates WorkOS AuthKit sign-up.
+Initiates WorkOS AuthKit sign-up, or opens Flump's own page while `OWN_SIGN_IN` is on.
 
 #### `/callback`
 
@@ -267,13 +263,6 @@ Component: `logout._index.tsx`. Status: Usable.
 
 POST-only sign-out that clears session cookies and redirects to the marketing site. For "Sign in again" it keeps the page in a short-lived cookie, and the way back is WorkOS, `/`, then `/login?returnTo=...`.
 GET requests redirect to `/`.
-
-#### `/invite`, `/invite/:token`
-
-Component: `invite._index.tsx`, `invite.$token.tsx`. Status: Usable.
-
-`/invite/:token` stores the invite token in a short-lived HttpOnly cookie and redirects to `/invite`.
-Signed-out visitors are sent to sign-up or login and return to redeem; signed-in users redeem the invite and enter `/app`.
 
 #### `/account-deleted`
 
@@ -331,7 +320,7 @@ Calculators: signed-out directory of the calculators (`TOOLS_INDEX_TITLE` "Calcu
 
 Component: `tools.$slug.tsx` (`ToolDetailPage`). Status: Usable.
 
-Renders one embedded `@repo/ui/calculators` tool with `ToolBreadcrumbs`, `PageHeader`, and `ToolGuide` (FAQs and guide sections), plus a "Join the waitlist" button to `/login`, where the waitlist is.
+Renders one embedded `@repo/ui/calculators` tool with `ToolBreadcrumbs`, `PageHeader`, and `ToolGuide` (FAQs and guide sections), plus a "Get started" button to `/signup`.
 Slugs match case-insensitively with 301 redirects from aliases to canonical slugs:
 
 - `uk-debt-snowball-vs-avalanche-calculator`
@@ -648,7 +637,7 @@ What the owner paid and has not had back is added up as "Owed back to you" (`bus
 Receipts count towards the same free 20 a tax year as Self Assessment ones, and share their space.
 It is a record, not the company's accounts: nothing here counts towards the budget, net worth or Self Assessment, and Flump works out no tax for it and never says what can be claimed.
 
-### 3.6 Imports, invites, settings, redirects, and system routes
+### 3.6 Imports, settings, redirects, and system routes
 
 #### `/app/imports`, `/app/imports/:id`
 
@@ -662,13 +651,6 @@ The user reviews a dry-run preview (`ChangeSetReview`, `ChangeReviewTable`), tic
 A set not saved within 7 days expires.
 A change set holds up to 5,000 changes of any kind, at most 100 of them account edits and deletes.
 Its account type changes and deletes may cover 12,000 months of balance history at most.
-
-#### `/app/invites`
-
-Component: `app.invites.tsx`. Status: Usable.
-
-Beta admin page (`BETA_ADMIN_USER_IDS` only; non-admins get HTTP 404).
-Creates single-use `/invite/:token` links, cancels unused links, and lists or removes beta members.
 
 #### `/app/feedback`
 
@@ -707,7 +689,7 @@ Settings page ("Settings") with a link back to Profile and five tabs (`?tab=gene
 - **General**: Net worth choices (`NetWorthChoices`, anchor `#net-worth`: property less its mortgage, the student loan and pensions, each shown once the person has such an account; pensions are left out until turned on), monthly check-in day (`CheckInDaySetting`), Motion (reduce motion), then, last, as they matter on a phone: Phone tabs (`PhoneTabsSetting`, anchor `#settings-phone-tabs`: the three tabs between Home and More on the phone bar, saved as `phoneTabs`; a page already used swaps places, switched-off pages are marked and give way on the bar, and Use the default tabs goes back to Accounts, Budget and Income) and quick actions.
   News by email (`NewsEmailSetting`, `GET` and `PUT /v1/news-emails`): shown only while the `mailingList` rollout area is on for the person, or they still get the emails.
 - **What you use** (`WhatYouUseTab`, also the menus' "Add or remove features" row; the phone has the same page at `flump://page/whatYouUse`): Every feature a person can switch on and off, in three groups (Your money: Cards and loans, Home and mortgage, and in the UK Pension and retirement; Work and property: Work log and invoicing, in the UK Self Assessment and Landlord and buy to let, and Business once its area is open; With other people: Group expenses once its area is open, and Partner mode); one just switched off says what is kept, and nothing is deleted. Retirement follows Pension. Partner mode is `partnerMode`, gating sole/joint ownership and share controls across accounts, debts, savings and budget while keeping already-joint items visible.
-- **Security**: Account email, password reset email, and for beta admins only a link to `/app/invites` and a "Feedback and rollout" section linking `/app/feedback` and `/app/features`.
+- **Security**: Account email, password reset email, and for admins only a "Feedback and rollout" section linking `/app/feedback` and `/app/features`.
 - **Plan**: `PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails. Under it, the plan for two (`PlusForTwoSection`: the payer makes a link to pass on, shown once and good for 7 days, sees since when the place is taken and can remove the person, who keeps Plus for 14 days; the second person sees that somebody else pays and can leave; neither is told who the other is; making a link needs the `plusForTwo` flag, the ways out do not).
 - **Connect AI**: "What AI can use" (`AiDataAccessCard`: a switch for each kind of data, each saved as it changes; the line above says nothing is shared only while every switch is off), `McpConnectionCard` ("Connect AI") for managing scoped `flump_pat_*` tokens (read only unless "Let this connection propose changes for you to review" is turned on, which adds `write:stage`) and viewing connection steps, the summary export, plus a link to `/app/imports` (when a staging token exists).
 - **Data**: JSON export (`/account/export`) or the same data as a spreadsheet (`/account/export?format=csv`, receipt files left out), permanent financial data reset (type `RESET`), and permanent account deletion (the delete-account and household intents post to this route).
@@ -798,7 +780,7 @@ Nothing is read, stored or sent.
 
 Screen: `SessionGate` and its screens.
 
-Before the tabs: Terms required, Not invited (both offer download your data and delete your account), Update required, Session ended, Sign-in unavailable, and the app lock cover (`Locked`).
+Before the tabs: Terms required (which offers download your data and delete your account), Update required, Session ended, Sign-in unavailable, and the app lock cover (`Locked`).
 A finished account deletion shows `AccountDeleted`.
 
 ### 4.2 Tabs
@@ -1085,7 +1067,6 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 - **Formatting and numbers**: `tabular-nums` and `en-GB` formatting (`@repo/format`, `useFormatCurrency()`).
 - **One home per value (E40) & functionality map (E43)**: Shared figures (net worth, savings balance, ISA allowance used, budget totals, breathing room, debt inputs, tax estimate) come from `loadWorkspacePicture` and `@flump/finance-engine` selectors; when a tax year's rates are not published, surfaces display an explicit refusal notice instead of guessing or carrying forward old figures.
   Every `apps/web`, `apps/marketing` and `apps/mobile` route is mapped in `docs/system/functionality-map/` (`bun run functionality-map` writes a readable overview) and enforced at 100% route coverage in `check:laws`.
-- **Closed-beta invite gate (`root.tsx`, `invite-gate.server.ts`)**: When `isInviteOnly` is true, `inviteGateMiddleware` checks signed-in document requests before route loaders run (skipping ungated auth, invite, sandbox, export, `/api`, and health paths), redeems any pending invite cookie, or stops with HTTP 403 (`not-invited`) so `root.tsx`'s `ErrorBoundary` renders the focused `not-invited` page (`RouteErrorState` with "Sign out" and contact email, without app chrome or data).
 - **Flump Plus billing and paywall backend (`plus` rollout flag, dark by default)**: `FEATURE_KEYS` includes `plus` (default `off`).
   The backend exposes `GET /v1/me/entitlements`, `POST /v1/billing/checkout`, `POST /v1/billing/portal`, `POST /v1/webhooks/stripe`, and the admin-only `GET` and `POST /v1/beta/admin/plus` (`BETA_ADMIN_USER_IDS` only; 404 otherwise): the POST grants or deletes a manual Plus entitlement for the caller's own account and records an audit event when changed, and both answer `enabled` (whether that grant exists) with the entitlement.
   The admin grant counts towards Plus only while the user is still in `BETA_ADMIN_USER_IDS`.

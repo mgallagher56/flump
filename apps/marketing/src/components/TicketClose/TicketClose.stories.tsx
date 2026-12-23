@@ -22,7 +22,7 @@ type Story = StoryObj<typeof TicketClose>;
 
 const assertClose: Story["play"] = async ({ canvasElement }) => {
   await expect(
-    within(canvasElement).getByRole("heading", { name: "Get Flump when it opens" }),
+    within(canvasElement).getByRole("heading", { name: "Ready to see your own figures?" }),
   ).toBeVisible();
 };
 

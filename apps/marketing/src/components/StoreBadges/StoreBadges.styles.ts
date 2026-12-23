@@ -14,7 +14,7 @@ export const root = cva({
 });
 
 /**
- * The badges with the line that explains them directly underneath, then the waitlist button: below
+ * The badges with the line that explains them directly underneath, then the sign-up button: below
  * them on a phone, beside the badges and as tall as they are from `md`.
  */
 export const badgeRow = css({
@@ -27,7 +27,7 @@ export const badgeRow = css({
 export const badgeGroup = css({ display: "grid", gap: "3" });
 
 /** The badges' own height from `md`. */
-export const waitlistButton = css({ md: { minHeight: "48px", height: "48px" } });
+export const signUpButton = css({ md: { minHeight: "48px", height: "48px" } });
 
 /**
  * The two badges side by side. Their 12px gap is at least a quarter of the badges' height (44 or

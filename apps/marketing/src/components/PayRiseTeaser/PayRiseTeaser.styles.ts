@@ -89,10 +89,6 @@ export const taperNote = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: "0" },
 });
 
-export const teaserActions = cva({
-  base: { display: "flex", flexWrap: "wrap", gap: "3" },
-});
-
 export const taperFigure = cva({
   base: { fontVariantNumeric: "tabular-nums" },
 });

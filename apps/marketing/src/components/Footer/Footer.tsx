@@ -86,7 +86,6 @@ export const Footer: FC = () => {
                   },
                 ]
               : []),
-            // No invite request: invite links are shared by hand (owner, 28 Nov 2026).
             {
               key: "signin",
               label: "Sign in",

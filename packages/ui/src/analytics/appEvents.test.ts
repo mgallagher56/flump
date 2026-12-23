@@ -43,7 +43,7 @@ describe("maskPath", () => {
   it("replaces each id segment with :id and keeps the rest", () => {
     expect(maskPath(`/app/accounts/${UUID}`)).toBe("/app/accounts/:id");
     expect(maskPath("/app/imports/17/review")).toBe("/app/imports/:id/review");
-    expect(maskPath("/invite/aB3dE5gH7jK9mN1pQ3sT5vX7zQ")).toBe("/invite/:id");
+    expect(maskPath("/household/join/aB3dE5gH7jK9mN1pQ3sT5vX7zQ")).toBe("/household/join/:id");
     expect(maskPath("/learn/understanding-mortgages")).toBe("/learn/understanding-mortgages");
     expect(maskPath("/")).toBe("/");
   });

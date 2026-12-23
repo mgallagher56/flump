@@ -2,7 +2,7 @@ import { DELTA_PANEL_COPY } from "@repo/ui";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { payRiseResult, taxYearInWords } from "./payRise";
 import { DEFAULT_SALARY_GBP, PayRiseTeaser } from "./PayRiseTeaser";
 
@@ -30,25 +30,7 @@ describe("payRiseResult", () => {
   });
 });
 
-const { persistOnboardingSeed, cta } = vi.hoisted(() => ({
-  persistOnboardingSeed: vi.fn(),
-  // Invite-only: there is no sign-up call to action (owner, 28 Nov 2026).
-  cta: { current: null as null | { href: string; label: string; external: boolean } },
-}));
-
-vi.mock("@flump/finance-engine", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@flump/finance-engine")>()),
-  persistOnboardingSeed,
-}));
-
-vi.mock("../../utils/site", () => ({ signupCta: () => cta.current }));
-
 describe("PayRiseTeaser", () => {
-  afterEach(() => {
-    persistOnboardingSeed.mockClear();
-    cta.current = null;
-  });
-
   it("starts from a typical salary, not the £100k band, and shows no taper note", () => {
     renderTeaser();
     expect(DEFAULT_SALARY_GBP).toBe(39_000);
@@ -96,28 +78,10 @@ describe("PayRiseTeaser", () => {
     expectPageRules(container, { projectionNotices: 1 });
   });
 
-  it("invite-only: links to the Income page, no invite button and nothing stored", () => {
-    renderTeaser();
-    const link = screen.getByRole("link", { name: "About income in Flump" });
-    expect(link.getAttribute("href")).toBe("/features/pay");
-    expect(document.querySelector('a[href^="/tools"]')).toBeNull();
-    expect(screen.queryByText(/request an invite/i)).toBeNull();
-    expect(persistOnboardingSeed).not.toHaveBeenCalled();
-  });
-
-  it("open sign-up: stores only the visitor's own salary as the seed", () => {
-    cta.current = { href: "https://app.example/signup", label: "Get started", external: true };
-    renderTeaser();
-    fireEvent.click(screen.getByRole("button", { name: "Start with this salary" }));
-    expect(persistOnboardingSeed).toHaveBeenCalledWith(
-      expect.objectContaining({ annualGrossSalary: DEFAULT_SALARY_GBP }),
-    );
-  });
-
-  it("on the Pay page: an h3 inside the page's own section, and no link", () => {
+  it("on the Pay page: an h3 inside the page's own section, with nothing to press through", () => {
     render(
       <MemoryRouter>
-        <PayRiseTeaser embedded link="none" />
+        <PayRiseTeaser embedded />
       </MemoryRouter>,
     );
     expect(

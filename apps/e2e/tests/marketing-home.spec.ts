@@ -306,25 +306,16 @@ async function stackPlaces(page: Page): Promise<Array<string>> {
 }
 
 test.describe("marketing home: the close's stack (owner, 28 Nov 2026)", () => {
-  test("offers Join the waitlist and, under it, the sign-in line, with no invite request", async ({
-    browser,
-  }) => {
+  test("offers one thing to press, Get started", async ({ browser }) => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     await page.goto(HOME);
     const card = page.getByTestId("home-final-cta");
     await card.scrollIntoViewIfNeeded();
-    await expect(card.getByRole("link")).toHaveText(["Join the waitlist", "Sign in"]);
-    await expect(card.getByRole("link", { name: "Join the waitlist" })).toHaveAttribute(
+    await expect(card.getByRole("link")).toHaveText(["Get started"]);
+    await expect(card.getByRole("link", { name: "Get started" })).toHaveAttribute(
       "data-variant",
       "primary",
     );
-    const line = card.getByTestId("invite-sign-in");
-    await expect(line).toHaveText("Have an invite link? Sign in.");
-    await expect(line.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /\/login$/);
-    const button = await card.getByRole("link", { name: "Join the waitlist" }).boundingBox();
-    const under = await line.boundingBox();
-    expect(button && under && under.y >= button.y + button.height).toBe(true);
-    await expect(card.getByText(/request an invite/i)).toHaveCount(0);
     await page.close();
   });
 

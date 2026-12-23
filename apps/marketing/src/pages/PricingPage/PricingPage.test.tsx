@@ -74,7 +74,7 @@ describe("PricingPage (D10 b)", () => {
     expect(container.querySelector('[data-plan="plus"]')).not.toBeNull();
   });
 
-  it("offers Join the waitlist as its one primary button, then the sign-in line, and no invite request", () => {
+  it("offers Get started as its one button", () => {
     renderPage();
     const main = screen.getByRole("main");
     const plan = htmlElement(main.querySelector('[data-plan="free"]'));
@@ -82,16 +82,11 @@ describe("PricingPage (D10 b)", () => {
       within(plan)
         .getAllByRole("link")
         .map((a) => a.textContent),
-    ).toEqual(["Join the waitlist", "Sign in"]);
-    const preview = within(plan).getByRole("link", { name: "Join the waitlist" });
-    expect(preview.getAttribute("href")).toMatch(/\/login$/);
+    ).toEqual(["Get started"]);
+    const preview = within(plan).getByRole("link", { name: "Get started" });
+    expect(preview.getAttribute("href")).toMatch(/\/signup$/);
     expect(preview.getAttribute("data-variant")).toBe("primary");
-    expect(within(plan).getByTestId("invite-sign-in").textContent).toBe(
-      "Have an invite link? Sign in.",
-    );
-    expect(main.textContent).not.toMatch(/request an invite/i);
-    expect(within(main).queryByText("Get started")).toBeNull();
-    expect(main.querySelector('a[href$="/signUp"], a[href$="/signup"]')).toBeNull();
+    expect(within(main).getAllByRole("link", { name: "Get started" })).toHaveLength(1);
     expectPageRules(main, { projectionNotices: 0 });
   });
 

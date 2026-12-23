@@ -155,13 +155,13 @@ describe("Tools Routes", () => {
     expect(hrefs.at(-1)).toBe("/tools/uk-100k-tax-trap-calculator");
   });
 
-  it.each(TOOL_SLUGS)("%s: signed in, offers no waitlist and no second footer", async (slug) => {
+  it.each(TOOL_SLUGS)("%s: signed in, offers no sign-up and no second footer", async (slug) => {
     rootData.mockReturnValue({ user: { id: "user_1" } });
     try {
       await renderTool(slug);
       const calculator = screen.getByRole("region", { name: "Calculator" });
       expect(
-        within(calculator).queryByRole("button", { name: /waitlist|save|sign up/i }),
+        within(calculator).queryByRole("button", { name: /get started|save|sign up/i }),
       ).toBeNull();
       expect(screen.queryByRole("contentinfo")).toBeNull();
     } finally {
@@ -180,9 +180,9 @@ describe("Tools Routes", () => {
     expect(screen.getAllByText(entry.description)).toHaveLength(1);
     expect(calculator.contains(screen.getByText(entry.description))).toBe(false);
     expect(within(calculator).queryAllByRole("heading", { level: 1 })).toHaveLength(0);
-    // The tool's one button is the marketing site's one call to action, Join the waitlist (owner,
-    // 20 Dec 2026), and nothing asks for an invite.
-    expect(within(calculator).getByRole("button", { name: /Join the waitlist/ })).toBeDefined();
+    // The tool's one button is the marketing site's one call to action, Get started (owner,
+    // 23 Dec 2026).
+    expect(within(calculator).getByRole("button", { name: /Get started/ })).toBeDefined();
     expect(within(calculator).queryByText(/request an invite/i)).toBeNull();
     expect(calculator.hasAttribute("aria-describedby")).toBe(false);
 
@@ -244,10 +244,8 @@ describe("Tools Routes", () => {
 
     expect(res.tool).toBeDefined();
     expect(res.tool.slug).toBe("uk-100k-tax-trap-calculator");
-    // The button goes to the waitlist on the sign-in page, not an invite request or the dropped
-    // interactive preview.
+    // The button goes to sign-up, not the dropped interactive preview.
     expect(res).not.toHaveProperty("previewHref");
-    expect(res).not.toHaveProperty("inviteHref");
 
     await expect(
       slugLoader(
@@ -424,7 +422,7 @@ describe("Childcare calculator: Add to budget", () => {
   it("signed in, hands the shown cost a month to Budget and saves nothing itself", async () => {
     withBudget();
     await renderTool(CHILDCARE);
-    expect(screen.queryByRole("button", { name: "Join the waitlist" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Get started" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add to budget" }));
     expect(navigate.mock.calls).toEqual([["/app/budget?add=1"]]);
     expect(peekChildcareHandOver()).toBe(401);
@@ -440,15 +438,15 @@ describe("Childcare calculator: Add to budget", () => {
     expect(addButton()).toBeNull();
   });
 
-  it("signed out keeps Join the waitlist; with Budget switched off there is no button", async () => {
+  it("signed out keeps Get started; with Budget switched off there is no button", async () => {
     const { unmount } = await renderTool(CHILDCARE);
     expect(addButton()).toBeNull();
-    expect(screen.getByRole("button", { name: "Join the waitlist" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Get started" })).toBeDefined();
     unmount();
     withBudget(["accounts"]);
     await renderTool(CHILDCARE);
     expect(addButton()).toBeNull();
-    expect(screen.queryByRole("button", { name: "Join the waitlist" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Get started" })).toBeNull();
   });
 
   it("with Budget not open yet, or outside the UK, it is not offered", async () => {

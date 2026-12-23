@@ -270,8 +270,7 @@ for (const corner of CORNERS) {
 }
 
 /*
- * No invite request anywhere (owner, 28 Nov 2026: invite links are shared by hand). Every page has
- * no "Request an invite" text and no link to the contact page's old `#beta` section, and the home
+ * No invite request anywhere: every page has no "Request an invite" text and no link to the contact page's old `#beta` section, and the home
  * page is checked here too since its spec is about motion and layout.
  */
 const OTHER_PATHS = [
@@ -343,7 +342,7 @@ for (const theme of ["light", "dark"] as const) {
 for (const row of PAGES) {
   test.describe(`marketing ${row.name}`, () => {
     if (row.scene === "live") {
-      test("asks no one to request an invite: the hero's one primary Join the waitlist, and the close's waitlist and sign-in line", async ({
+      test("offers Get started in the hero and the close, and nothing else", async ({
         browser,
       }) => {
         const page = await openPage(browser, row.path, {
@@ -352,20 +351,13 @@ for (const row of PAGES) {
         });
         await expectNoInviteRequest(page);
         const heroLinks = page.locator("main > :first-child [data-lit-ctas] a");
-        await expect(heroLinks).toHaveText(["Join the waitlist"]);
-        await expect(heroLinks.first()).toHaveAttribute("href", /\/login$/);
+        await expect(heroLinks).toHaveText(["Get started"]);
+        await expect(heroLinks.first()).toHaveAttribute("href", /\/signup$/);
         await expect(heroLinks.first()).toHaveAttribute("data-variant", "primary");
         // The features index has no close.
         if (row.path !== "/features") {
           const close = page.getByTestId("feature-final-cta");
-          await expect(close.getByRole("link")).toHaveText(["Join the waitlist", "Sign in"]);
-          await expect(close.getByTestId("invite-sign-in")).toHaveText(
-            "Have an invite link? Sign in.",
-          );
-          await expect(close.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-            "href",
-            /\/login$/,
-          );
+          await expect(close.getByRole("link")).toHaveText(["Get started"]);
         }
         await page.context().close();
       });
