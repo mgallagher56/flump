@@ -74,7 +74,9 @@ const AccountsContainer: FC = () => {
     latestCheckInMonth = null,
     householdView = null,
   } = useLoaderData<typeof loader>();
-  const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
+  const [chosenView, setViewMode] = useState<HouseholdViewMode>("me");
+  // The switch goes with the household, so a reload without it puts the whole page back on Me.
+  const viewMode: HouseholdViewMode = householdView ? chosenView : "me";
   const { partnerMode, enabledPages, country } = useSavedProfile();
   // Before hydration the buttons are plain links (#701): "?add=1" and "?checkIn=1" open the add
   // dialog or the check-in on arrival, then the parameter is removed so a reload does not reopen.

@@ -100,7 +100,10 @@ const DebtForm: FC<DebtFormProps> = ({
   partnerMode = false,
 }) => {
   const isEdit = debt !== undefined;
-  const [name, setName] = useState(debt?.name ?? "");
+  // What each field opened with. Saving compares with these and never with the live debt: the page
+  // reloads it behind the open form, and a field nobody touched must not undo a newer saved value.
+  const [initialName] = useState(debt?.name ?? "");
+  const [name, setName] = useState(initialName);
   // The whole amount owed, so a joint debt is edited and saved whole (decision 9 A).
   const [initialBalance] = useState<number | null>(() =>
     debt === undefined
@@ -108,9 +111,10 @@ const DebtForm: FC<DebtFormProps> = ({
       : toFieldValue(debt.wholeBalance ?? Math.abs(Number(debt.balance ?? debt.balanceGbp ?? 0))),
   );
   const [balance, setBalance] = useState<number | null>(initialBalance);
-  const [apr, setApr] = useState<number | null>(
+  const [initialApr] = useState<number | null>(() =>
     debt?.aprKnown === false ? null : toFieldValue(debt?.apr),
   );
+  const [apr, setApr] = useState<number | null>(initialApr);
   // The whole stored payment: a joint debt's row holds only the user's share of it.
   const [initialMinimum] = useState<number | null>(() =>
     debt === undefined
@@ -133,10 +137,10 @@ const DebtForm: FC<DebtFormProps> = ({
   const [sharePercent, setSharePercent] = useState<number | null>(
     initialShare ?? DEFAULT_JOINT_SHARE_PERCENT,
   );
-  const [creditLimit, setCreditLimit] = useState<number | null>(toFieldValue(debt?.creditLimitGbp));
-  const [promoZeroPercentUntil, setPromoZeroPercentUntil] = useState<string>(
-    debt?.promoAprExpiryDate ?? "",
-  );
+  const [initialCreditLimit] = useState<number | null>(() => toFieldValue(debt?.creditLimitGbp));
+  const [creditLimit, setCreditLimit] = useState<number | null>(initialCreditLimit);
+  const [initialPromoEnd] = useState(debt?.promoAprExpiryDate ?? "");
+  const [promoZeroPercentUntil, setPromoZeroPercentUntil] = useState<string>(initialPromoEnd);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -180,7 +184,7 @@ const DebtForm: FC<DebtFormProps> = ({
 
     if (debt) {
       const updates: Partial<DebtItem> & DebtOwnership = {};
-      if (name.trim() !== debt.name) {
+      if (name.trim() !== initialName) {
         updates.name = name.trim();
       }
       // Compared with the whole amount owed the field opened with, so it is sent only when changed
@@ -195,8 +199,7 @@ const DebtForm: FC<DebtFormProps> = ({
         updates.ownership = effectiveOwnership;
         updates.sharePercent = shareToSave;
       }
-      const aprWasKnown = debt.aprKnown !== false;
-      if (apr === null ? aprWasKnown : !aprWasKnown || apr !== debt.apr) {
+      if (apr !== initialApr) {
         updates.apr = apr ?? 0;
         updates.aprKnown = apr !== null;
       }
@@ -206,12 +209,10 @@ const DebtForm: FC<DebtFormProps> = ({
         updates.minimumPaymentEstimated = minimumPayment === null;
       }
       if (supportsCreditFields) {
-        const prevLimit = debt.creditLimitGbp ?? null;
-        if (creditLimit !== prevLimit) {
+        if (creditLimit !== initialCreditLimit) {
           updates.creditLimitGbp = creditLimit ?? undefined;
         }
-        const prevPromo = debt.promoAprExpiryDate ?? "";
-        if (promoZeroPercentUntil !== prevPromo) {
+        if (promoZeroPercentUntil !== initialPromoEnd) {
           updates.promoAprExpiryDate = promoZeroPercentUntil || undefined;
         }
       }

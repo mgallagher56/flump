@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { debtItemToAccountPayload } from "~/features/debt/utils/debtAccountMapping";
 import customRender from "~/testUtils/customRender";
 import { AddDebtDialog } from "./AddDebtDialog";
+import type { AddDebtDialogProps } from "./AddDebtDialog";
 
 const open = (partnerMode = false) => {
   const onAddDebt = vi.fn();
@@ -285,6 +286,57 @@ describe("AddDebtDialog in edit mode", () => {
     fill("Interest rate", "");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(onEditDebt).toHaveBeenCalledWith("d1", { apr: 0, aprKnown: false });
+  });
+
+  it("a second save after a refused one leaves alone what was saved elsewhere meanwhile", async () => {
+    const refused = "This was changed somewhere else.";
+    const onEditDebt = vi.fn(() => Promise.resolve<string | null>(refused));
+    const dialog = (live: AddDebtDialogProps["debt"]) => (
+      <AddDebtDialog
+        debt={live}
+        isOpen
+        onAddDebt={vi.fn()}
+        onClose={vi.fn()}
+        onEditDebt={onEditDebt}
+      />
+    );
+    const { rerender } = customRender(dialog({ ...debt, apr: 0, aprKnown: false }));
+    const save = () => fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fill("Name of the debt", "Holiday card");
+    save();
+    expect(await screen.findByText(refused)).toBeInstanceOf(HTMLElement);
+
+    // The page reloads the debt behind the form, with what another device saved.
+    rerender(
+      dialog({
+        ...debt,
+        apr: 24.9,
+        aprKnown: true,
+        creditLimitGbp: 5000,
+        promoAprExpiryDate: "2027-06-30",
+      }),
+    );
+    save();
+    expect(onEditDebt).toHaveBeenCalledTimes(2);
+    expect(onEditDebt).toHaveBeenLastCalledWith("d1", { name: "Holiday card" });
+  });
+
+  it("does not send back a name nobody touched when it was changed elsewhere", () => {
+    const onEditDebt = vi.fn();
+    const dialog = (live: AddDebtDialogProps["debt"]) => (
+      <AddDebtDialog
+        debt={live}
+        isOpen
+        onAddDebt={vi.fn()}
+        onClose={vi.fn()}
+        onEditDebt={onEditDebt}
+      />
+    );
+    const { rerender } = customRender(dialog(debt));
+    rerender(dialog({ ...debt, name: "Renamed card" }));
+    fill("Balance you owe", "850");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(onEditDebt).toHaveBeenCalledWith("d1", { balance: 850 });
   });
 
   it("edits the balance after the debt is added (SD-8), sending it only when changed", () => {

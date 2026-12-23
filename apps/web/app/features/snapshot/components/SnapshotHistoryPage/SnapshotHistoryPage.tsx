@@ -177,7 +177,9 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   yourYear = false,
 }) => {
   const [sheet, setSheet] = useState<CheckInMode | null>(initialSheet);
-  const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
+  const [chosenView, setViewMode] = useState<HouseholdViewMode>("me");
+  // The switch goes with the household, so a reload without it puts the whole page back on Me.
+  const viewMode: HouseholdViewMode = householdView ? chosenView : "me";
   // This month counts as recorded only once its check-in is completed (CH-3): one balance saved on
   // its own, or an account added this month, leaves the prompt in place. Unknown shows it too.
   const currentMonthRecorded = !!lastCheckInMonth && lastCheckInMonth >= currentMonth;

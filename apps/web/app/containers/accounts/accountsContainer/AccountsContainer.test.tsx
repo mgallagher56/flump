@@ -1,6 +1,7 @@
 import { PageActionsProvider, useRegisteredPageActions } from "@repo/ui";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import mockAccounts from "__mocks__/accounts";
 import type { ReactNode } from "react";
 import { vi } from "vite-plus/test";
@@ -625,6 +626,46 @@ describe("<AccountsContainer />", () => {
         const { queryByRole } = customRender(<AccountsContainer />);
         expect(queryByRole("tablist", { name: "Whose figures to show" })).toBeNull();
         expect(queryByRole("tab", { name: "Household" })).toBeNull();
+      });
+
+      test("goes back to Me, actions and closed accounts included, when a reload has no household", async () => {
+        const reloaded = (householdView: HouseholdPageViewData | null) =>
+          mocks.mockUseLoaderData.mockReturnValue(
+            loaderData({
+              accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
+              accountDetails: [],
+              closedAccounts: [
+                {
+                  id: "old",
+                  name: "Old saver",
+                  type: "Saving",
+                  balance: 0,
+                  closedOn: "2026-11-02",
+                },
+              ],
+              householdView,
+            }),
+          );
+        // A new element each time, so a rerender reads the loader again.
+        const page = () => (
+          <PageActionsProvider>
+            <AccountsContainer />
+            <Registered />
+          </PageActionsProvider>
+        );
+        reloaded({ withName: "Sam", view: null });
+        const { findByText, getByRole, queryByText, rerender } = customRender(page());
+        const registered = () =>
+          within(getByRole("list", { name: "Registered" })).queryAllByRole("button");
+        expect(await findByText("Old saver")).toBeDefined();
+        await userEvent.click(getByRole("tab", { name: "Household" }));
+        expect(registered()).toHaveLength(0);
+        expect(queryByText("Old saver")).toBeNull();
+
+        reloaded(null);
+        rerender(page());
+        expect(registered()).toHaveLength(2);
+        expect(await findByText("Old saver")).toBeDefined();
       });
 
       test("shows the Me / Household switch when householdView is given", () => {
