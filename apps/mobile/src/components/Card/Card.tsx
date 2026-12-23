@@ -28,6 +28,8 @@ export interface CardProps extends Omit<ViewProps, "style"> {
   variant?: CardVariant;
   /** The paper grain. Defaults to `standard` on the default surface and `none` on the quiet ones. */
   grain?: CardGrain;
+  /** With `padding="none"`: the rows fill a card that a grid stretches to its tallest neighbour. */
+  fillRows?: boolean;
   /** Layout only (margins, flex). Colours, radius and padding come from the props. */
   style?: StyleProp<ViewStyle>;
 }
@@ -44,6 +46,7 @@ export function Card({
   padding = "md",
   variant = "figure",
   grain = defaultGrain(surface),
+  fillRows = false,
   style,
   testID,
   ...props
@@ -79,7 +82,10 @@ export function Card({
         // A card with no padding holds edge-to-edge rows (lists of tools, accounts, records): their
         // pressed shade is clipped to the card's corners here, so the first and last rows keep the
         // rounding. The card itself stays unclipped and keeps its shadow.
-        <View testID={testID ? `${testID}-rows-clip` : undefined} style={styles.rowsClip}>
+        <View
+          testID={testID ? `${testID}-rows-clip` : undefined}
+          style={[styles.rowsClip, fillRows ? styles.rowsFill : null]}
+        >
           {children}
         </View>
       ) : (

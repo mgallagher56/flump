@@ -17,4 +17,10 @@ export const collapsibleDrawerStates = {
     children: body("Each account's change between the last two months."),
     initiallyOpen: true,
   },
+  inset: {
+    label: "Show changes by account",
+    openLabel: "Hide changes by account",
+    children: body("Each account's change between the last two months."),
+    inset: true,
+  },
 } satisfies Record<string, CollapsibleDrawerProps>;

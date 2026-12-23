@@ -12,5 +12,5 @@ export const createStyles = (theme: Theme) =>
       padding: theme.spacing["4"],
       gap: theme.spacing["3"],
     },
-    state: { gap: theme.spacing["2"], alignItems: "flex-start" },
+    state: { gap: theme.spacing["2"] },
   });

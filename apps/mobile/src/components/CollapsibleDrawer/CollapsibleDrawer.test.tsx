@@ -1,8 +1,11 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "./CollapsibleDrawer";
 import { collapsibleDrawerStates } from "./CollapsibleDrawer.states";
+
+const insetOf = (id: string) => viewStyle(screen.getByTestId(id).props.style).paddingHorizontal;
 
 describe("CollapsibleDrawer", () => {
   it("starts closed, opens and closes, and says which", async () => {
@@ -43,6 +46,19 @@ describe("CollapsibleDrawer", () => {
     expect(screen.getByText(/Each account's change/)).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Hide changes by account" }));
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("lines its control up with a card's rows when inset, and never insets the rows twice", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <CollapsibleDrawer {...collapsibleDrawerStates.inset} initiallyOpen testID="d" />
+        <CollapsibleDrawer {...collapsibleDrawerStates.closed} testID="plain" />
+      </ThemeProvider>,
+    );
+    // spacing.4, as ListRow and AccountRow.
+    expect(insetOf("d-toggle")).toBe(16);
+    expect(insetOf("d")).toBeUndefined();
+    expect(insetOf("plain-toggle")).toBeUndefined();
   });
 
   it.each(Object.entries(collapsibleDrawerStates))(

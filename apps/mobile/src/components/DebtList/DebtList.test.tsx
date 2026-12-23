@@ -1,6 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { textStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { DebtList } from "./DebtList";
@@ -73,6 +73,10 @@ describe("DebtList", () => {
 
   it("eight rows show; the rest sit behind Show all debts", async () => {
     await draw(debtListStates.long);
+    // The control starts where the rows' words do (spacing.4), not at the card's edge.
+    expect(
+      viewStyle(screen.getByTestId("debt-list-more-toggle").props.style).paddingHorizontal,
+    ).toBe(16);
     expect(screen.getAllByRole("link")).toHaveLength(8);
     expect(screen.queryByLabelText(/^Card 9,/)).toBeNull();
     await userEvent.setup().press(screen.getByText("Show all debts"));

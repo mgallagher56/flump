@@ -2,6 +2,7 @@ import { render, screen, userEvent, within } from "@testing-library/react-native
 import { Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { gridLines } from "../../testing/pageGrid";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
@@ -163,6 +164,13 @@ describe("ToolList", () => {
       await wide(839);
       expect(gridLines("tool-list")).toEqual([]);
       expect(screen.getAllByRole("link")).toHaveLength(10);
+    });
+
+    it("the whole of a stretched card is pressable: its row fills it", async () => {
+      await wide(1376);
+      for (const link of screen.getAllByRole("link")) {
+        expect(viewStyle(link.parent?.props.style).flexGrow).toBe(1);
+      }
     });
 
     it("a tool card still opens its slug", async () => {

@@ -1,6 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { textStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SavingsList } from "./SavingsList";
@@ -63,6 +63,10 @@ describe("SavingsList", () => {
 
   it("eight rows show; the rest sit behind Show all", async () => {
     await draw(savingsListStates.long);
+    // The control starts where the rows' words do (spacing.4), not at the card's edge.
+    expect(
+      viewStyle(screen.getByTestId("savings-list-more-toggle").props.style).paddingHorizontal,
+    ).toBe(16);
     expect(screen.getAllByRole("link")).toHaveLength(8);
     expect(screen.queryByLabelText(/^Saver 9,/)).toBeNull();
     await userEvent.setup().press(screen.getByText("Show all"));

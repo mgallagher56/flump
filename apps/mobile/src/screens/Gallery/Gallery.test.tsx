@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Gallery, GalleryComponent, PANELS } from "./Gallery";
 import { GALLERY } from "./galleryEntries";
@@ -65,6 +66,16 @@ describe("Gallery", () => {
     expect(button.states.map((s) => s.name)).toContain("pending");
     await show(button);
     expect(screen.getAllByText("pending")).toHaveLength(PANELS.length);
+  });
+
+  it("lays each state out at the panel's full width, as a page does", async () => {
+    const entry = entryFor("ChangeReviewRow");
+    await show(entry);
+    const [state] = entry.states;
+    const name = screen.getAllByText(state?.name ?? "")[0];
+    // A card sized by its words alone came out narrow and several times too tall.
+    expect(viewStyle(name?.parent?.props.style).gap).toBe(8);
+    expect(viewStyle(name?.parent?.props.style).alignItems).toBeUndefined();
   });
 
   it("draws a state with its own text size at that size in every panel: KpiStrip's four at 130%", async () => {

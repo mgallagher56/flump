@@ -57,11 +57,13 @@ export const createStyles = (theme: Theme) =>
     },
     /** Clips edge-to-edge rows (and their pressed shade) to the card's inner corners. */
     rowsClip: {
-      flexGrow: 1,
       overflow: "hidden",
       borderRadius: theme.radii.panel - BORDER_WIDTH,
       gap: theme.spacing["2"],
     },
+    // Only for a card stretched past its rows: in a parent that does not stretch its children, a
+    // growing child takes the height of the whole page instead, and the grain is then tiled over all of it.
+    rowsFill: { flexGrow: 1 },
     padNone: { padding: theme.spacing["0"] },
     // The web sm is 12px; lg is 20px on a phone-width screen (it grows only from md up).
     padSm: { padding: theme.spacing["3"] },

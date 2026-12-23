@@ -96,6 +96,7 @@ export function DebtList({
         {visibleOverdrawn.map(overdrawnRow)}
         {rest.length + restOverdrawn.length > 0 ? (
           <CollapsibleDrawer
+            inset
             label={LIST.showAll}
             openLabel={LIST.hideRest}
             testID={`${testID}-more`}

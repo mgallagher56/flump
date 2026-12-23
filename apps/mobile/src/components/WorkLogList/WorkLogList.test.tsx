@@ -1,6 +1,7 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { WorkLogList } from "./WorkLogList";
@@ -93,6 +94,10 @@ describe("WorkLogList", () => {
 
   it("shows first 8 rows and keeps the rest behind Show all N work log entries", async () => {
     await renderList(workLogListStates.moreThanEight);
+    // The control starts where the rows' words do (spacing.4), not at the card's edge.
+    expect(
+      viewStyle(screen.getByTestId("work-log-list-more-toggle").props.style).paddingHorizontal,
+    ).toBe(16);
     expect(screen.getByText("Entry 1")).toBeOnTheScreen();
     expect(screen.getByText("Entry 8")).toBeOnTheScreen();
     expect(screen.queryByText("Entry 9")).toBeNull();
