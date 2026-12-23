@@ -393,9 +393,17 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   // An earlier save, whose answer was lost, had landed and cannot be carried on from: the form has
   // to be opened again.
   const [savedEarlier, setSavedEarlier] = useState(false);
+  // An add whose type was changed to or from a home after a save that may have landed. The two are
+  // saved by different routes, so neither can find out about the other's.
+  const [unheard, setUnheard] = useState(false);
   // An add's earlier saves with this opening's key, none of them known to have landed.
   const [addTries, setAddTries] = useState<ReadonlyArray<FormState>>([]);
+  // Whether a save of this opening may have landed without its answer saying so.
+  const [mayHaveSaved, setMayHaveSaved] = useState(false);
   const handleNotSaved = (answer: unknown) => {
+    if (!isNotSaved(answer) || !answer.refused) {
+      setMayHaveSaved(true);
+    }
     if (isSavedEarlier(answer)) {
       setSavedEarlier(true);
     }
@@ -442,6 +450,8 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       // An answer still to come is not told in this opening, so its key stays used until it is.
       sentAdd.current = null;
       setSavedEarlier(false);
+      setUnheard(false);
+      setMayHaveSaved(false);
       setAddTries([]);
       if (start) {
         setHomeStartState(start);
@@ -539,8 +549,13 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
         unsettled: homeStartState.unsettled === true,
       })
     : homePair;
-  const saveBlocked = !nextHomePair || savedEarlier;
-  const saveErrorText = nextHomePair ? saveOutcome.error : ACCOUNT_FORM.homeConflict;
+  const saveBlocked = !nextHomePair || savedEarlier || unheard;
+  const saveErrorText =
+    unheard && !savedEarlier
+      ? ACCOUNT_FORM.saveUnheard
+      : nextHomePair
+        ? saveOutcome.error
+        : ACCOUNT_FORM.homeConflict;
 
   const onSaveHome = () => {
     const problems = homeFormProblems(homePair, home);
@@ -777,6 +792,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
 
   // Changing the type of an add: "Home or property" opens the combined form with the name kept.
   const changeType = (type: string) => {
+    if (!isEditAccount && (formInput.type === HOME_FORM_TYPE) !== (type === HOME_FORM_TYPE)) {
+      setUnheard(unheard || mayHaveSaved || saveOutcome.pending);
+    }
     if (!isEditAccount && type === HOME_FORM_TYPE && formInput.type !== HOME_FORM_TYPE) {
       const start = homeStart();
       setHomeStartState(start);

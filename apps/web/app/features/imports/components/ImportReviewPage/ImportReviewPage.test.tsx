@@ -9,7 +9,7 @@ import {
   REVERTED_BATCH,
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -120,11 +120,23 @@ describe("ImportReviewPage", () => {
     const user = userEvent.setup();
     const closed = new BackendError("not-found", "/imports/x/commit", 404);
     closed.code = "feature_disabled";
-    renderPage({ actions: makeActions({ commit: vi.fn().mockRejectedValue(closed) }) });
+    const commit = vi.fn().mockRejectedValue(closed);
+    renderPage({
+      actions: makeActions({ commit }),
+      initialPreview: {
+        ...PREVIEW,
+        accounts: PREVIEW.accounts.map((a) => (a.ref === "isa" ? { ...a, type: "Mortgage" } : a)),
+      },
+    });
     await user.click(screen.getByTestId("import-commit"));
     expect((await screen.findByTestId("import-error")).textContent).toContain(
       "mortgages are not open to you in Flump yet",
     );
+    cleanup();
+    // The same refusal with no mortgage in it (imports closed) does not blame one.
+    renderPage({ actions: makeActions({ commit }) });
+    await user.click(screen.getByTestId("import-commit"));
+    expect((await screen.findByTestId("import-error")).textContent).not.toContain("mortgage");
   });
 
   it("shows an error and stays on the review when the commit fails", async () => {

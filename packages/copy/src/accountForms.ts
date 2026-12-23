@@ -75,6 +75,9 @@ export const ACCOUNT_FORM = {
   /** An earlier save whose answer was lost had landed, and this form cannot carry on from it. */
   savedEarlier:
     "An earlier save did go through after all, so we have not saved this one. Close this form and check your accounts before you add or change anything. What you typed here will not be kept.",
+  /** The type of an add was changed to or from a home after a save whose answer was lost. */
+  saveUnheard:
+    "Your last save may have gone through before you changed the account type, so we have not saved this one. Close this form and check your accounts before you add it. What you typed here will not be kept.",
 } as const;
 
 /** What a failed save says, by the kind of failure. */

@@ -96,6 +96,10 @@ export interface ExistingAccount {
 /** `ref` to an existing account id, or null for a new account. */
 export type AccountMap = Record<string, string | null>;
 
+/** Whether an import would add a mortgage: one that no account already saved is chosen for. */
+export const addsMortgage = (accounts: ReadonlyArray<PreviewAccount>, map: AccountMap): boolean =>
+  accounts.some((a) => a.type === "Mortgage" && !map[a.ref]);
+
 /** The starting map: each staged account goes to its suggested match, or to a new account. */
 export function initialAccountMap(accounts: ReadonlyArray<PreviewAccount>): AccountMap {
   const map: AccountMap = {};

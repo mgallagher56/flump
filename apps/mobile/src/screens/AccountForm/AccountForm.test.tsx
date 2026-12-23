@@ -159,6 +159,110 @@ describe("AccountForm: add", () => {
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
+  it("an account changed to a home after a lost answer: says so and saves nothing more", async () => {
+    const api = addsUnheard();
+    const { onSaved } = await form(api, { kind: "add" });
+    await addSaver("Pot");
+    await choose("account-form-type", "Property");
+    expect(screen.getByTestId("account-form-alert")).toHaveTextContent(ACCOUNT_FORM.saveUnheard);
+    // Heard once the list of types has closed.
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockClear();
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(announce).toHaveBeenCalledWith(ACCOUNT_FORM.saveUnheard);
+    await save();
+    expect(posts(api)).toHaveLength(1);
+    // Changed back, it still cannot say which one landed.
+    await choose("home-form-type", "Saving");
+    await save();
+    expect(posts(api)).toHaveLength(1);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("a home changed to an account after a lost answer: says so and saves nothing more", async () => {
+    const api = landsUnheard();
+    await addHome(api, "Flat");
+    await choose("home-form-type", "Saving");
+    expect(screen.getByTestId("account-form-alert")).toHaveTextContent(ACCOUNT_FORM.saveUnheard);
+    await save();
+    expect(posts(api)).toHaveLength(1);
+  });
+
+  it("an account refused outright, then changed to a home: nothing was saved, so the home is", async () => {
+    const h = household();
+    const api = fakeApi(
+      routes(h, {
+        "POST /accounts": () => fail("client", 400),
+        "POST /accounts/home-pair": () => pairSaved(),
+      }),
+    );
+    const { onSaved } = await form(api, { kind: "add" });
+    await addSaver("Pot");
+    await choose("account-form-type", "Property");
+    expect(screen.queryByTestId("account-form-alert")).toBeNull();
+    await save();
+    expect(posts(api)).toHaveLength(2);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("a home refused outright, then changed to an account: the account is saved", async () => {
+    const api = fakeApi(
+      routes(household(), {
+        "POST /accounts": created,
+        "POST /accounts/home-pair": () => fail("not-found", 404, "feature_disabled"),
+      }),
+    );
+    await addHome(api, "Flat");
+    await choose("home-form-type", "Saving");
+    expect(screen.queryByTestId("account-form-alert")).toBeNull();
+    await type("account-form-balance", "500");
+    await save();
+    expect(posts(api)).toHaveLength(2);
+  });
+
+  it("a lost answer, then a refusal: the first may still have landed, so a home is not saved", async () => {
+    let sent = 0;
+    const api = fakeApi(
+      routes(household(), {
+        "POST /accounts": () => {
+          sent += 1;
+          return sent === 1 ? fail("unavailable") : fail("client", 400);
+        },
+      }),
+    );
+    await form(api, { kind: "add" });
+    await addSaver("Pot");
+    await save();
+    await choose("account-form-type", "Property");
+    expect(screen.getByTestId("account-form-alert")).toHaveTextContent(ACCOUNT_FORM.saveUnheard);
+  });
+
+  it("an add answered after another account was opened to edit: the next add is another", async () => {
+    const h = household();
+    const answer = Promise.withResolvers<unknown>();
+    const api: ReturnType<typeof fakeApi> = fakeApi(
+      routes(h, {
+        "POST /accounts": (body: unknown) =>
+          api.calls.filter((call) => call.path === "/accounts" && call.method === "POST").length > 1
+            ? created(body)
+            : answer.promise.then(() => created(body)),
+      }),
+    );
+    await form(api, { kind: "add" });
+    await addSaver("Pot");
+    await screen.unmount();
+    await form(api, { kind: "edit", id: h.idOf("Credit card") });
+    await act(async () => {
+      answer.resolve(null);
+    });
+    await screen.unmount();
+    await form(api, { kind: "add" });
+    await addSaver("Jar");
+    const [first, second] = posts(api);
+    expect(second?.idempotencyKey).not.toBe(first?.idempotencyKey);
+  });
+
   it("closed after a lost answer and opened again: says it landed, and never adds it twice", async () => {
     const api = addsUnheard();
     await form(api, { kind: "add" });

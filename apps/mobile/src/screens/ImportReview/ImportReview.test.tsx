@@ -133,6 +133,8 @@ const openBalances = async (over: RouteOptions = {}) => {
   return shown;
 };
 
+const areaClosed = () => fail("not-found", 404, "feature_disabled");
+
 describe("ImportReview, accounts and balances", () => {
   it("opens on the suggested account matches: one dry run for them, then one with them", async () => {
     const { api } = await openBalances();
@@ -219,13 +221,22 @@ describe("ImportReview, accounts and balances", () => {
 
   it("says why when the import adds a mortgage and that area is closed", async () => {
     const user = userEvent.setup();
-    await openBalances({ commit: () => fail("not-found", 404, "feature_disabled") });
+    const accounts = PREVIEW.accounts.map((a) =>
+      a.ref === "isa" ? { ...a, type: "Mortgage" } : a,
+    );
+    await openBalances({ commit: areaClosed, preview: { ...PREVIEW, accounts } });
     await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
     await waitFor(() =>
       expect(screen.getByTestId("import-error")).toHaveTextContent(
         /mortgages are not open to you in Flump yet/,
       ),
     );
+    await screen.unmount();
+    // The same refusal with no mortgage in it (imports closed) does not blame one.
+    await openBalances({ commit: areaClosed });
+    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await waitFor(() => expect(screen.getByTestId("import-error")).toBeOnTheScreen());
+    expect(screen.getByTestId("import-error")).not.toHaveTextContent(/mortgage/);
   });
 
   it("commits with no overwrite keys when nothing flagged is ticked", async () => {

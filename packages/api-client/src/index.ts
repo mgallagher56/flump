@@ -4,6 +4,7 @@ export {
   type BackendErrorKind,
   FEATURE_DISABLED_CODE,
   isAreaClosed,
+  savedNothing,
   saveRefusalOf,
   kindFromStatus,
 } from "./backend-error.js";

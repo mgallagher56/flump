@@ -57,6 +57,19 @@ export function saveRefusalOf(error: unknown): "keyUsed" | "invalid" | "changed"
   return error.status === 412 || gone ? "changed" : undefined;
 }
 
+/**
+ * Whether a failed save was refused outright, so it wrote nothing: the backend's own 4xx answer, or
+ * a body the contract refused before it was sent. Not so for a 409, which a save still running with
+ * the same key gets, nor for no answer, a 5xx or one that does not read: those may have saved.
+ */
+export function savedNothing(error: unknown): boolean {
+  if (!(error instanceof BackendError)) {
+    return error instanceof Error && error.name === "ZodError";
+  }
+  const { status = 0 } = error;
+  return status >= 400 && status < 500 && status !== 408 && status !== 409;
+}
+
 /** The error code the backend answers with (404) for a route whose rollout area is closed. */
 export const FEATURE_DISABLED_CODE = "feature_disabled";
 

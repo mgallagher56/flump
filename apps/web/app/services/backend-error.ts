@@ -9,6 +9,7 @@ export {
   BackendError,
   type BackendErrorKind,
   isAreaClosed,
+  savedNothing,
   saveRefusalOf,
   kindFromStatus,
 } from "@flump/api-client";

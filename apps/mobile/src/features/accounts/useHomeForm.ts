@@ -36,7 +36,7 @@ import * as Crypto from "expo-crypto";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useUkRules } from "../../country/ukRules";
-import { useAccountWrites } from "../../data/accountWrites";
+import { mayHaveSaved, useAccountWrites } from "../../data/accountWrites";
 import type { AccountWriteResult } from "../../data/accountWrites";
 import type { FormAccount } from "./useAccountForm";
 import { useLeaveWhileOpen } from "./useLeaveWhileOpen";
@@ -61,6 +61,8 @@ export type HomeFormMode =
       name?: string;
       /** The property's starting kind ("rental" from buy to let's add); "home" when left out. */
       subtype?: "home" | "rental";
+      /** Why this form cannot save: what the account form it replaced sent has, or may have, landed. */
+      blocked?: string | null;
     }
   | { kind: "edit"; account: FormAccount };
 
@@ -141,7 +143,13 @@ function homeStartFor(mode: HomeFormMode, accounts: ReadonlyArray<FormAccount>):
 }
 
 export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFormInput) {
-  const { onSaved, onDeleted, isLatest } = useLeaveWhileOpen(leave);
+  const { onSaved, onDeleted, isLatest } = useLeaveWhileOpen(
+    leave,
+    mode.kind === "add" ? homeAddKey : null,
+  );
+  const blocked = mode.kind === "add" ? (mode.blocked ?? null) : null;
+  // Whether a save of this opening may have landed without its answer saying so.
+  const [unheard, setUnheard] = useState(false);
   const writes = useAccountWrites();
   const editing = mode.kind === "edit";
   const [start, setStart] = useState<Start>(() => homeStartFor(mode, accounts));
@@ -153,7 +161,7 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
   const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
   // The last save was refused with 412: a row changed somewhere else since the form read it.
   const [refused, setRefused] = useState(false);
-  const [alert, setAlertState] = useState<string | null>(null);
+  const [alert, setAlertState] = useState<string | null>(blocked);
   const [alertCount, setAlertCount] = useState(0);
 
   const setAlert = useCallback((message: string | null) => {
@@ -309,8 +317,8 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
     if (busy) {
       return;
     }
-    if (start.savedEarlier) {
-      setAlert(ACCOUNT_FORM.savedEarlier);
+    if (start.savedEarlier || blocked) {
+      setAlert(blocked ?? ACCOUNT_FORM.savedEarlier);
       return;
     }
     if (!pairToSave) {
@@ -355,6 +363,9 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
       key: `${key}:home`,
     });
     setBusy(null);
+    if (mayHaveSaved(result)) {
+      setUnheard(true);
+    }
     // Told only to the form open now: one opened since keeps the key, and finds out by saving.
     if (isLatest() && (result.status === "saved" || result.status === "savedEarlier")) {
       homeAddKey.used(key);
@@ -380,6 +391,7 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
     start.state,
     start.tries,
     start.savedEarlier,
+    blocked,
     requestKey,
     writes,
     onSaved,
@@ -447,6 +459,10 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
   return {
     editing,
     form,
+    /** Why a form this one changes to cannot save: a save from here has, or may have, landed. */
+    blocks:
+      blocked ??
+      (start.savedEarlier ? ACCOUNT_FORM.savedEarlier : unheard ? ACCOUNT_FORM.saveUnheard : null),
     pair,
     choices,
     chosenId: choices?.side === "property" ? (pair.property?.id ?? "") : (pair.mortgage?.id ?? ""),

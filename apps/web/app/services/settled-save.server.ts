@@ -1,5 +1,6 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import type { SettledSave } from "@flump/finance-engine";
+import { savedNothing } from "~/services/backend-error";
 import { actionErrorResponse } from "~/services/route-error.server";
 
 /** A posted JSON object or list, or null when there is none or it does not read. */
@@ -21,6 +22,8 @@ export interface NotSaved {
   error: string;
   /** An earlier try had landed, and the form cannot carry on from it. */
   savedEarlier?: true;
+  /** Refused outright: this save wrote nothing. Left out when it may have saved. */
+  refused?: true;
 }
 
 export interface SaveNotDone {
@@ -41,5 +44,6 @@ export function notSavedOf(saved: SettledSave): SaveNotDone | null {
     };
   }
   const { data, init } = actionErrorResponse(saved.error);
-  return { notSaved: data, status: init?.status ?? 500 };
+  const notSaved: NotSaved = savedNothing(saved.error) ? { ...data, refused: true } : data;
+  return { notSaved, status: init?.status ?? 500 };
 }

@@ -30,7 +30,7 @@ import type {
 import { accountKindOptions } from "@flump/finance-engine/account-form";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { AccessibilityInfo, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -242,6 +242,22 @@ function AccountForm(props: AccountFormProps) {
     mode.kind === "add" ? (mode.estimate ? HOME_FORM_TYPE : (mode.type ?? null)) : null,
   );
   const [addName, setAddName] = useState("");
+  // A home and any other account are saved by different routes, so neither can find out whether the
+  // other's save landed: once one may have, the form it changes to saves nothing and says why.
+  const [blocked, setBlocked] = useState<string | null>(null);
+  // Read out a moment later: the list the type was chosen from is still closing.
+  useEffect(() => {
+    if (!blocked) {
+      return undefined;
+    }
+    const timer = setTimeout(() => AccessibilityInfo.announceForAccessibility(blocked), 500);
+    return () => clearTimeout(timer);
+  }, [blocked]);
+  const changeTo = (type: string, left: { name: string; blocks: string | null }) => {
+    setAddName(left.name);
+    setAddType(type);
+    setBlocked(left.blocks);
+  };
   if (mode.kind === "edit") {
     return isHomeFormAccountType(mode.account.type) ? (
       <HomeAccountForm {...props} homeMode={{ kind: "edit", account: mode.account }} />
@@ -259,11 +275,9 @@ function AccountForm(props: AccountFormProps) {
           withMortgage: addType === "Mortgage",
           name: addName,
           subtype: mode.subtype,
+          blocked,
         }}
-        onChooseType={(type, name) => {
-          setAddName(name);
-          setAddType(type);
-        }}
+        onChooseType={changeTo}
       />
     );
   }
@@ -272,10 +286,9 @@ function AccountForm(props: AccountFormProps) {
       {...props}
       // Keyed on the type chosen on the home form, so the account form opens on it.
       key={addType ?? "start"}
-      mode={{ kind: "add", type: addType ?? undefined, name: addName }}
-      onChooseHome={(name) => {
-        setAddName(name);
-        setAddType(HOME_FORM_TYPE);
+      mode={{ kind: "add", type: addType ?? undefined, name: addName, blocked }}
+      onChooseHome={(left) => {
+        changeTo(HOME_FORM_TYPE, left);
       }}
     />
   );
@@ -298,7 +311,7 @@ function TypedAccountForm({
   savesLater = false,
   header = () => null,
   onChooseHome,
-}: AccountFormProps & { onChooseHome?: (name: string) => void }) {
+}: AccountFormProps & { onChooseHome?: (left: { name: string; blocks: string | null }) => void }) {
   // Only an edit is kept to send later; an add offline still waits for the connection.
   const later = savesLater && mode.kind === "edit";
   const noSave = offline || (savesLater && !later);
@@ -396,7 +409,7 @@ function Fields({
 }: {
   form: Form;
   landlordOn: boolean;
-  onChooseHome?: (name: string) => void;
+  onChooseHome?: (left: { name: string; blocks: string | null }) => void;
 }) {
   const { form: values, fieldSet, errors, links } = form;
   const editable = form.busy === null;
@@ -442,7 +455,7 @@ function Fields({
             value={values.type}
             onChange={(type) =>
               !form.editing && type === HOME_FORM_TYPE && onChooseHome
-                ? onChooseHome(values.name)
+                ? onChooseHome({ name: values.name, blocks: form.blocks })
                 : form.setType(type)
             }
             editable={editable}
@@ -781,7 +794,7 @@ function HomeAccountForm({
   onChooseType,
 }: AccountFormProps & {
   homeMode: HomeFormMode;
-  onChooseType?: (type: string, name: string) => void;
+  onChooseType?: (type: string, left: { name: string; blocks: string | null }) => void;
 }) {
   const form = useHomeForm({
     mode: homeMode,
@@ -888,7 +901,7 @@ function HomeFields({
 }: {
   form: HomeForm;
   landlordOn: boolean;
-  onChooseType?: (type: string, name: string) => void;
+  onChooseType?: (type: string, left: { name: string; blocks: string | null }) => void;
   onDeleteMortgage?: () => void;
 }) {
   const { form: values, errors, choices } = form;
@@ -988,7 +1001,7 @@ function HomeFields({
               value={HOME_FORM_TYPE}
               onChange={(type) => {
                 if (type !== HOME_FORM_TYPE) {
-                  onChooseType(type, values.name);
+                  onChooseType(type, { name: values.name, blocks: form.blocks });
                 }
               }}
               editable={editable}

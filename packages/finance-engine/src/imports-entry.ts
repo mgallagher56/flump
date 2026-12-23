@@ -32,6 +32,7 @@ export {
   type ImportBatch,
   type ImportPreview,
   type ImportStatus,
+  addsMortgage,
   initialAccountMap,
   initialChangeSelection,
   keepReadyTicks,

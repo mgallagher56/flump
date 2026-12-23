@@ -9,7 +9,7 @@
  * After any of them the accounts, their months and the check-in months are read again, so the
  * list, the account page, Home's hero and the two-figure strip show the change at once.
  */
-import { BackendError, isAreaClosed, saveRefusalOf } from "@flump/api-client";
+import { BackendError, isAreaClosed, savedNothing, saveRefusalOf } from "@flump/api-client";
 import type { ApiClient, BackendErrorKind } from "@flump/api-client";
 import {
   AccountDto,
@@ -72,8 +72,13 @@ export type AccountWriteResult =
   /** Kept on the phone and shown, to send when Flump answers (offline, or it could not be reached). */
   | { status: "kept" }
   | { status: "conflict" }
-  | { status: "failed"; kind: BackendErrorKind | "area-closed" | "unknown" }
+  /** `refused`: outright, so nothing was written. Left out when it may have saved. */
+  | { status: "failed"; kind: BackendErrorKind | "area-closed" | "unknown"; refused?: true }
   | { status: "invalid" };
+
+/** Whether a save that did not go through may have landed all the same. */
+export const mayHaveSaved = (result: { status: string; refused?: true }): boolean =>
+  result.status === "failed" && !result.refused;
 
 /** A save of the combined home form, with the tries before it whose answer was lost. */
 interface HomeSaveInput {
@@ -318,7 +323,10 @@ async function settle(
         await invalidateAccounts(queryClient).catch(() => undefined);
         return { status: "conflict" };
       }
-      return { status: "failed", kind: isAreaClosed(error) ? "area-closed" : error.kind };
+      const kind = isAreaClosed(error) ? "area-closed" : error.kind;
+      return savedNothing(error)
+        ? { status: "failed", kind, refused: true }
+        : { status: "failed", kind };
     }
     // The contract refused the body before anything was sent.
     if (error instanceof Error && error.name === "ZodError") {

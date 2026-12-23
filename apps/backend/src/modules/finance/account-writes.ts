@@ -518,8 +518,10 @@ export async function accountCurrency(
 
 /**
  * Refuses to add a mortgage (a new account, or one turned into it) while the Mortgage area is off
- * for the person. Every way an account is created or retyped goes through `newAccountFields` or
- * `updateAccountWith`, so it is asked here once. A mortgage already saved can still be changed.
+ * for the person. Every way a person or an AI agent adds or retypes an account goes through
+ * `newAccountFields` or `updateAccountWith`, so it is asked here once. A mortgage already saved can
+ * still be changed. Bank sync writes its own rows and is left out on purpose: it is closed in
+ * production, and hiding an account the bank reports would be worse than showing it.
  * Test doubles without a TypeORM manager have no flags to read, so they skip it.
  */
 async function assertMayAddMortgage(accounts: Repository<Account>, userId: string): Promise<void> {

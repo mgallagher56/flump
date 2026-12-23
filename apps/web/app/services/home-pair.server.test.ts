@@ -139,6 +139,14 @@ describe("sendHomeIntent", () => {
     });
   });
 
+  it("says when a save was refused outright, so the form knows that it wrote nothing", async () => {
+    backendFetch.mockRejectedValueOnce(new BackendError("client", "/accounts/home-pair", 400));
+    expect(await save([])).toEqual({
+      status: 400,
+      notSaved: { success: false, error: SAVE_FAILED.client, refused: true },
+    });
+  });
+
   it("says one saved earlier when the answer is one given before this form opened", async () => {
     backendFetch.mockImplementationOnce(async (_path: string, sent: { onReplayed: () => void }) => {
       sent.onReplayed();
