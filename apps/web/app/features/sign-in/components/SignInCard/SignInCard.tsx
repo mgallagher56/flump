@@ -1,5 +1,5 @@
 import { SIGN_IN_PROVIDER_NAMES } from "@flump/api-contract";
-import { legalPage } from "@flump/business-details";
+import { legalPageLink } from "@flump/business-details";
 import { SIGN_IN_CODE, SIGN_IN_PROBLEMS, signInSentBody } from "@flump/copy/signIn";
 import type { SignInProblem } from "@flump/copy/signIn";
 import { Button, Card, controlProps, FlumpLogo, FormField, InlineAlert, TextInput } from "@repo/ui";
@@ -231,7 +231,7 @@ export const SignInCard: FC<SignInCardProps> = (props) => {
       <div className={signInLegal()}>
         {LEGAL_LINKS.map((key) => (
           <a href={legalHref(key, marketingOrigin)} key={key}>
-            {legalPage(key).title}
+            {legalPageLink(key).title}
           </a>
         ))}
       </div>
