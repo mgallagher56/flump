@@ -230,7 +230,7 @@ describe("<HouseholdTab />", () => {
       "You and Sam each see shared accounts in your own currency. Converted amounts are approximate.",
     );
     expect(screen.getAllByRole("button", { name: "Leave household" })).toHaveLength(1);
-    expect(screen.getAllByRole("switch").length).toBeGreaterThan(0);
+    expect(screen.getByText("What I share")).toBeDefined();
   });
 
   it("with one currency, shows no currency notice", async () => {

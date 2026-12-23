@@ -5,6 +5,9 @@ import { takeMigrationLock } from "../config/migration-lock";
 // that person's own trail, with no target id and no metadata. Only the CHECK changes, the same way
 // as AuditActionSessionSignedOut1795750000000: drop, add NOT VALID, validate, in one transaction,
 // which is acceptable because audit_events is small.
+//
+// Roll the code back before running down: this version writes the new actions in the same
+// transaction as the join or the leave, so under the older CHECK nobody could do either.
 const CONSTRAINT = "CHK_audit_events_action";
 const BEFORE = [
   "mcp_token.minted",

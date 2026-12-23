@@ -84,13 +84,21 @@ export function Settings({ onOpen, pane, household = false }: SettingsProps) {
   }, [windowWidth, focused]);
   const onSplit = useCallback(
     (split: boolean) => {
-      if (wasSplit.current === true && !split && picked !== null && !turnedWhileCovered.current) {
+      // Household after leaving is only the line that says so: the list, not a page with nothing on it.
+      const gone = picked === "household" && !household;
+      if (
+        wasSplit.current === true &&
+        !split &&
+        picked !== null &&
+        !gone &&
+        !turnedWhileCovered.current
+      ) {
         onOpen(picked);
       }
       turnedWhileCovered.current = false;
       wasSplit.current = split;
     },
-    [picked, onOpen],
+    [picked, onOpen, household],
   );
   return (
     <Screen

@@ -15,7 +15,12 @@ const affectedOf = (result: unknown): number =>
  * can call it without the privacy module depending on the household module. Safe to repeat: with
  * nothing to leave it deletes nothing. It writes no audit event (HouseholdService.leave
  * records the leaver's own, H6) and sends nothing (CD6, G5).
- * Run it inside a transaction that holds the person's user-data lock (shared or exclusive).
+ * Run it inside a transaction that holds the person's user-data lock (shared or exclusive); the
+ * erasure's second pass needs none, as the tombstone has already ended the person's writes.
+ *
+ * Lock order for everything that locks the household row: the user-data lock, then (HouseholdService only) the per-person
+ * household lock, then the household row, then what hangs off it (members, shares). So nothing that
+ * touches the person's accounts, and through them their shares, may come before this call.
  */
 export async function leaveHousehold(
   manager: EntityManager,

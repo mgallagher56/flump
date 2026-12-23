@@ -231,15 +231,14 @@ export class AccountDeletionService {
       async (manager) => {
         // First statement: serialise with a financial-data reset of the same user (see lockUserData).
         await lockUserData(manager, userId);
-        const removed = await this.sweep(manager, userId);
-        // E34 C3: after the registry sweep, close the person's household (the other person loses
-        // only their membership row) and remove their open invitation link; the same function as
-        // leaving. The order is safe: it all runs in this one transaction under the exclusive
-        // lockUserData, so no fenced request can join, leave or share in between. The membership and
-        // invitation tables have no foreign key to any registry table; the shares (E34 C4) went
-        // with the person's accounts in the sweep (ON DELETE CASCADE), and closing the household
-        // removes the other member's shares the same way.
+        // E34 C3: close the person's household (the other person loses only their membership row)
+        // and remove their open invitation link; the same function as leaving. Before the registry
+        // sweep, because the lockUserData above holds back this person's requests and not the other
+        // member's: leaving locks the household row and then, by cascade, the shares (E34 C4), while
+        // the sweep's delete of the accounts locks those shares. The other way round, this erasure
+        // and the other member leaving at once each held what the other waited for, and one failed.
         const household = await leaveHousehold(manager, userId);
+        const removed = await this.sweep(manager, userId);
         // Split costs: the person's groups stay for the others in them, without the person's name,
         // or go when nobody else there has an account. Before the linked sweep, which would only
         // blank the link and leave the name.
@@ -286,8 +285,8 @@ export class AccountDeletionService {
     // takes no fence (a background job) could commit while (b) ran: this second pass (also
     // run on every retry) removes it. One that commits after this pass is not caught.
     const stragglers = await this.dataSource.transaction(async (manager) => ({
-      removed: await this.sweep(manager, userId),
       household: await leaveHousehold(manager, userId),
+      removed: await this.sweep(manager, userId),
       splitCosts: await forgetSplitCosts(manager, userId),
       linked: await this.sweepLinked(manager, userId),
     }));

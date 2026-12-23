@@ -3,8 +3,8 @@
  * Household switch uses, and the pay rise calculator's Child Benefit answer (E34 C6), the same
  * `/v1` routes web's Retirement page, calculator and Settings use.
  *
- * - `GET /household`: the person's own membership, or null. Any failure is null (fail closed, as
- *   web's `loadHouseholdRetirement`): with the backend's household switch off every route here is a
+ * - `GET /household`: the person's own membership, or null. Any failure reads as none (fail closed,
+ *   as web's `loadHouseholdRetirement`), except on Settings, Household, which says so: with the backend's household switch off every route here is a
  *   404, and the screen then shows no switch at all. Not asked when the rollout flags are known and
  *   leave out "household".
  * - `GET /household/retirement`: each sharing member's figures, the combined figure and the target.
@@ -50,9 +50,8 @@ function need(api: ApiClient | null): ApiClient {
 }
 
 /**
- * `GET /household`: the person's own membership, or null when they are in none or the read failed
- * for any reason (a 404 with the backend's switch off, an outage, an answer out of step). Never
- * throws, so the screen can only ever fall back to the person's own view.
+ * `GET /household`: the person's own membership, or null when they are in none or the backend's
+ * switch is off (404). Any other failure throws: nobody can say then whether there is a household.
  */
 export async function fetchHouseholdMembership(
   api: ApiClient | null,
@@ -61,14 +60,18 @@ export async function fetchHouseholdMembership(
   try {
     const answer = await need(api).request("/household", { schema: HouseholdResponse, signal });
     return answer.household;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof BackendError && error.status === 404) {
+      return null;
+    }
+    throw error;
   }
 }
 
 /**
  * The household probe: the person's membership, or null. Sends nothing offline (`enabled: false`)
- * or when the rollout flags are known and leave out "household".
+ * or when the rollout flags are known and leave out "household". A failed read gives null too, so a
+ * screen can only fall back to the person's own view; `failed` is for the page that must say so.
  */
 export function useHouseholdMembership({
   enabled,
@@ -83,12 +86,18 @@ export function useHouseholdMembership({
     queryKey: queryKeys.household(),
     queryFn: ({ signal }) => fetchHouseholdMembership(api, signal),
     enabled: on,
+    // One try, as before a failure was told apart: the household switch must not hold up a screen.
+    retry: false,
   });
   return {
     /** Asked, and no answer yet. */
     waiting: on && query.isPending,
     /** The membership while the probe may be shown; null when not asked, not in one, or failed. */
-    membership: on ? (query.data ?? null) : null,
+    membership: on && !query.isError ? (query.data ?? null) : null,
+    /** The last read failed, so whether there is a household is not known. */
+    failed: on && query.isError,
+    /** In a household when last read, whatever a later failed read says. */
+    lastInOne: on && query.data != null,
     refetch: () => (on ? query.refetch().then(() => undefined) : Promise.resolve()),
   };
 }

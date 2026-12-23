@@ -1,5 +1,5 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { SettingsHousehold } from "./SettingsHousehold";
 
@@ -96,8 +96,74 @@ describe("SettingsHousehold", () => {
   });
 
   it("a household that cannot be read never says there is none", async () => {
-    await draw(household({ "GET /household": () => fail("unavailable", 503) }));
-    expect(await screen.findByText("There is no household to show here.")).toBeOnTheScreen();
+    let down = true;
+    await draw(
+      household({
+        "GET /household": () =>
+          down ? fail("unavailable", 503) : { household: member, invitation: null },
+      }),
+    );
+    expect(await screen.findByTestId("settings-household-error")).toHaveTextContent(
+      "We could not load your household. Try again.",
+    );
+    expect(screen.queryByText("There is no household to show here.")).toBeNull();
+    down = false;
+    await userEvent.setup().press(screen.getByTestId("settings-household-retry"));
+    expect(await screen.findByTestId("settings-household-leave")).toBeOnTheScreen();
+  });
+
+  it("no reply to a leave: says so whatever is read later, and only a confirmed leave says they have left", async () => {
+    let answers: "member" | "down" | "off" | "back" = "member";
+    const { ui, queryClient } = withApi(
+      <SettingsHousehold offline={false} />,
+      household({
+        "GET /household": () => {
+          if (answers === "down") {
+            return fail("unavailable", 503);
+          }
+          return answers === "off"
+            ? fail("not-found", 404)
+            : { household: member, invitation: null };
+        },
+        "POST /household/leave": () => {
+          if (answers === "back") {
+            return { success: true };
+          }
+          answers = "down";
+          return fail("unavailable", 503);
+        },
+      }).client,
+    );
+    await render(ui);
+    await userEvent.setup().press(await screen.findByTestId("settings-household-leave"));
+    await answer("Leave household");
+    const unconfirmed = "We could not check whether you have left. Try again.";
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-household-error")).toHaveTextContent(unconfirmed),
+    );
+    // As on coming back to the app: the read fails again, and the message stays.
+    await act(async () => queryClient.invalidateQueries());
+    expect(await screen.findByTestId("settings-household-retry")).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-household-error")).toHaveTextContent(unconfirmed);
+    // Households switched off on the server: no membership is read, which proves nothing.
+    answers = "off";
+    await act(async () => queryClient.invalidateQueries());
+    expect(screen.getByTestId("settings-household-error")).toHaveTextContent(unconfirmed);
+    expect(screen.queryByText("You have left the household.")).toBeNull();
+    // Try again sends the leave again, and the server's answer settles it.
+    answers = "back";
+    await userEvent.setup().press(screen.getByTestId("settings-household-retry"));
+    expect(await screen.findByText("You have left the household.")).toBeOnTheScreen();
+  });
+
+  it("iOS reads out that the person has left, as a live line reaches Android alone", async () => {
+    const spoken = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => {});
+    await draw();
+    await userEvent.setup().press(await screen.findByTestId("settings-household-leave"));
+    await answer("Leave household");
+    await waitFor(() => expect(spoken).toHaveBeenCalledWith("You have left the household."));
   });
 
   it("offline: asks for nothing and says it needs a connection", async () => {

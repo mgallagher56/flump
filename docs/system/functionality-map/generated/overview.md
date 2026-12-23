@@ -1547,7 +1547,7 @@
 - Route: `/settings` (auth: `required`, file: `apps/mobile/app/(app)/settings/index.tsx`)
 - Purpose:
   - Settings on a phone (E12 S9), opened by More's Settings tile, Profile's Settings link and flump://page/settings.
-  - Lists Preferences, This phone, Connect AI, Security and Data, and Household before Data for someone in a household (GET /household, online only; any failed read leaves it out).
+  - Lists Preferences, This phone, Connect AI, Security and Data, and Household before Data for someone in a household (GET /household, online only; as last read, so a later failed read keeps it).
   - Motion lives in This phone.
   - It reads nothing else from Flump.
 
@@ -1607,7 +1607,7 @@
   - Says who the household is with, and Leave household leaves at once and alone after one confirmation (POST /household/leave); the page then says the person has left, and what was read about the household is dropped from the phone.
   - It is there whatever the person's country or currency.
   - Choosing which accounts to share stays on the website, which the page says.
-  - Offline it reads nothing and says it needs a connection; a household that cannot be read is never called none.
+  - Offline it reads nothing and says it needs a connection; when the household cannot be read it says so and offers Try again, never that there is none.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |

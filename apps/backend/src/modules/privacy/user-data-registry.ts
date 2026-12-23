@@ -1737,7 +1737,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
  * membership, open invitation and shared account ids in its notes (account-export.service.ts). Beta
  * members go first: an erasure deletes the member row, then blanks the invite's link to the user.
  * The erasure closes the person's household (leaveHousehold) before this sweep, so the household
- * rows are already gone; the shares (E34 C4) went earlier still, with the accounts, by cascade.
+ * rows are already gone, and the shares (E34 C4) with them, by cascade.
  */
 export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
   table({

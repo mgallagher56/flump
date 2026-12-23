@@ -20,7 +20,7 @@ const member = {
   sharedAccountIds: null,
 };
 
-describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
+describe("fetchHouseholdMembership (E34 C7)", () => {
   it("gives the person's own membership", async () => {
     const api = fakeApi({
       "GET /household": () => ({ household: member, invitation: null }),
@@ -48,14 +48,16 @@ describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
   it.each([
     ["in no household", () => ({ household: null, invitation: null })],
     ["404, the backend's switch off", () => fail("not-found", 404)],
-    ["an outage", () => fail("unavailable", 503)],
-    ["an answer out of step", () => ({ household: { withName: 3 }, invitation: null })],
   ])("%s is null", async (_name, route) => {
     expect(await fetchHouseholdMembership(fakeApi({ "GET /household": route }).client)).toBeNull();
   });
 
-  it("no API client is null", async () => {
-    expect(await fetchHouseholdMembership(null)).toBeNull();
+  it.each([
+    ["an outage", () => fail("unavailable", 503)],
+    ["an answer out of step", () => ({ household: { withName: 3 }, invitation: null })],
+  ])("%s is a failure, never an answer of none", async (_name, route) => {
+    const { client } = fakeApi({ "GET /household": route });
+    await expect(fetchHouseholdMembership(client)).rejects.toThrow();
   });
 });
 
@@ -298,6 +300,33 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
       sharesIncomeComparison: true,
     });
     await waitFor(() => expect(result.current.sharing?.shares).toBe(true));
+  });
+});
+
+describe("useHouseholdMembership", () => {
+  it("a later failed read gives no membership, says it failed, and remembers there was one", async () => {
+    let down = false;
+    const api = fakeApi({
+      "GET /household": () =>
+        down ? fail("unavailable", 503) : { household: member, invitation: null },
+    });
+    const queryClient = testQueryClient();
+    const { result } = await renderHook(
+      () => useHouseholdMembership({ enabled: true, features: null }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <ApiProvider client={api.client} queryClient={queryClient}>
+            {children}
+          </ApiProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.membership).toEqual(member));
+    down = true;
+    await act(async () => result.current.refetch());
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    expect(result.current.membership).toBeNull();
+    expect(result.current.lastInOne).toBe(true);
   });
 });
 

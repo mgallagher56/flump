@@ -60,8 +60,12 @@ export const HOUSEHOLD_LEAVE = {
   leaving: "Leaving…",
   /** Phone, once it is done. */
   left: "You have left the household.",
-  /** Phone. Also shown when the household could not be read, so it never says there is none. */
+  /** Phone. */
   none: "There is no household to show here.",
+  /** Phone. The household could not be read, so nobody can say whether there is one. */
+  unread: "We could not load your household. Try again.",
+  /** Phone. Under `unread`, and under `unconfirmed` when the household cannot be read either. */
+  tryAgain: "Try again",
   /** Phone. */
   loading: "Loading your household…",
   /** Phone. The household is not read without a connection. */
