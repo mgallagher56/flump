@@ -1,0 +1,38 @@
+# Layers: base, money and product
+
+The detail behind section 21 of [`AGENTS.md`](../../AGENTS.md). Flump is the first product in this repo. The aim is that a second one, about money or not, can be built from the parts below it without copying them (owner, 23 December 2026: [the decision](../audit/plans/decisions/2026-12-23-reusable-base.md)).
+
+## The three layers
+
+| Layer     | What goes in it                                                                                     | May import  |
+| --------- | --------------------------------------------------------------------------------------------------- | ----------- |
+| `base`    | What any product needs: sign-in, security, billing, email, components, icons, tokens, error reports | base        |
+| `money`   | Finance parts any money product could use: the engine, the server's money modules, the calculators  | money, base |
+| `product` | Flump itself: its pages, wording, brand and legal text, and the files that list its parts           | anything    |
+
+A test for a new piece: would a task manager want it? Then it is `base`. Would a bookkeeping app want it? Then it is `money`. Otherwise it is `product`, which is the usual answer for a page.
+
+## The labels
+
+`scripts/lib/layer-map.ts` gives each folder its layer, and the longest matching path wins. A file may differ from its folder: `privacy/` is base, and the list of every table inside it is product. A label says what the code is for, even where its imports do not fit yet.
+
+A new folder directly under one of the `LABELLED_PARENTS`, a new entity and a new contract domain each need a label. Anything else takes the label of the folder it is in, so a new page or a new phone component needs nothing. A phone component that any app could use is worth labelling `base`.
+
+## The check
+
+`bun scripts/check-layers.ts` runs in `check:laws` and fails on a missing or dead label, and on a rise in either of these:
+
+- **Imports that point up** (`scripts/layer-imports-baseline.json`). `--list` names each one. Imports are followed through barrels and packages to the file that defines the name. Tests, stories, fixtures, migrations and generated files are left out.
+- **Words shared code may not use** (`scripts/layer-words-baseline.json`). In base: the product's name, a typed pound or `GBP`, `en-GB`, `Europe/London` and `HMRC`. In money: the product's name. Comments and the `@flump/` package scope do not count.
+
+Both baselines hold what was there on 23 December 2026 and may only shrink. When a change removes some, run `bun scripts/check-layers.ts --write-baseline` and commit the result. Raising one falls under section 15.
+
+## When the check stops you
+
+- **Pass it in.** Base code that needs a product's value takes it as a parameter, a prop or a setting.
+- **Register it.** Base code that needs to know each feature is given a list by the product, as `ChangeHandlersModule.forRoot` is.
+- **Move it.** A helper in a product folder that shared code wants is often shared code itself: move it, or label the file.
+
+## What stays as it is
+
+The labels that derive keys in `apps/backend/src/security`, the live cookie and storage names and the Stripe lookup keys contain the product's name. Never rename them: saved data stops opening, or people are signed out. The `@flump/` package scope stays too.
