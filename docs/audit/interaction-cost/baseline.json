@@ -181,13 +181,13 @@
       "title": "6. Update salary and pension, then model pension and mortgage changes",
       "runs": {
         "desktop-pointer": {
-          "clicks": 12,
+          "clicks": 11,
           "keystrokes": 21,
           "tabHops": 0,
           "routeChanges": 2,
-          "dialogOpens": 0,
-          "dialogCloses": 0,
-          "transitions": 2,
+          "dialogOpens": 1,
+          "dialogCloses": 1,
+          "transitions": 3,
           "syntheticClicks": 0
         },
         "phone-touch": {
@@ -205,9 +205,9 @@
           "keystrokes": 77,
           "tabHops": 55,
           "routeChanges": 2,
-          "dialogOpens": 0,
-          "dialogCloses": 0,
-          "transitions": 2,
+          "dialogOpens": 1,
+          "dialogCloses": 1,
+          "transitions": 3,
           "syntheticClicks": 0
         }
       }
