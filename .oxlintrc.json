@@ -272,7 +272,9 @@
     "flump/no-svg-without-title": "error",
     "flump/no-string-case-mismatch": "error",
     "flump/no-assign-in-expressions": "error",
-    "flump/no-script-url": "error"
+    "flump/no-script-url": "error",
+    "flump/no-weak-test": "error",
+    "flump/no-bare-skip": "error"
   },
   "overrides": [
     {

@@ -125,11 +125,15 @@ const UNSAFE_FIX: Array<RatchetRule> = [
   plain("unicorn/prefer-dom-node-append", "unicorn(prefer-dom-node-append)"),
 ];
 
+/** Our own rules with findings left from before the rule (AGENTS.md section 17, 23 Dec 2026). */
+const OWN_RULES: Array<RatchetRule> = [plain("flump/no-weak-test", "flump(no-weak-test)")];
+
 export const RATCHET_RULES: ReadonlyArray<RatchetRule> = [
   ...TYPE_AWARE,
   ...JUDGEMENT,
   ...HAND_FIX_LEFT,
   ...UNSAFE_FIX,
+  ...OWN_RULES,
 ];
 
 /** Every lintable file: the override that carries the ratcheted rules applies to all of them. */

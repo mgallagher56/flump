@@ -12,6 +12,11 @@
 //   playwright-valid-describe-callback  Biome usePlaywrightValidDescribeCallback (apps/e2e)
 //   no-assign-in-expressions            Biome noAssignInExpressions (Oxlint's no-cond-assign is narrower)
 //   no-script-url                       Biome noScriptUrl (Oxlint's jsx-no-script-url misses {"..."})
+//
+// Two hold AGENTS.md section 17 instead (tests catch faults), and never had a Biome rule:
+//
+//   no-weak-test                        a test must check a value, not only that one exists
+//   no-bare-skip                        a test is skipped on a stated condition or not at all
 
 /** The parts of an ESTree node these rules read. */
 interface Node {
@@ -618,6 +623,250 @@ const noScriptUrl: Rule = {
   },
 };
 
+const TEST_NAMES = new Set(["it", "test"]);
+const SKIPPABLE = new Set(["it", "test", "describe"]);
+/**
+ * Matchers that pass for almost any value (AGENTS.md section 17). An inline snapshot is not one:
+ * the expected value is written out in the test, where a reader checks it.
+ */
+const WEAK_MATCHERS = new Set([
+  "toBeDefined",
+  "toBeTruthy",
+  "toMatchSnapshot",
+  "toMatchFileSnapshot",
+]);
+/** The same, after `.not`. */
+const WEAK_NEGATED_MATCHERS = new Set(["toThrow", "toThrowError", "toBeUndefined"]);
+/** A helper that asserts for the test: `expectPageRules(...)`, `assertSaved(...)`, `assert.equal`. */
+const ASSERTING_HELPER = /^(?:expect|assert)[A-Z]|^assert$/;
+/**
+ * Testing Library's queries by their full names, so a repository's `findByEmail` is not one. These
+ * throw when nothing matches, so a test that calls one checks that the element is there.
+ */
+const THROWING_QUERY =
+  /^(?:get|find)(?:All)?By(?:Role|Text|LabelText|PlaceholderText|DisplayValue|AltText|Title|TestId)$/;
+/** Those, and the lookups that give null when nothing matches, which only `toBeTruthy` catches. */
+const ELEMENT_QUERY = new RegExp(
+  `${THROWING_QUERY.source}|^(?:queryBy(?:Role|Text|LabelText|PlaceholderText|DisplayValue|AltText|Title|TestId)|querySelector|getElementById)$`,
+);
+
+function isNode(value: unknown): value is Node {
+  return typeof value === "object" && value !== null && "type" in value;
+}
+
+function identifierName(node: Node | undefined): string {
+  return node?.type === "Identifier" ? String(node.name) : "";
+}
+
+/** The method name of `a.b`, or "" for anything else. */
+function propertyName(node: Node | undefined): string {
+  return node?.type === "MemberExpression" && node.computed !== true
+    ? identifierName(child(node, "property"))
+    : "";
+}
+
+/** `test.describe.skip` as `["test", "describe", "skip"]`; empty for anything but plain names. */
+function dottedNames(node: Node | undefined): Array<string> {
+  if (node?.type !== "MemberExpression") {
+    const name = identifierName(node);
+    return name ? [name] : [];
+  }
+  const before = dottedNames(child(node, "object"));
+  const name = propertyName(node);
+  return before.length && name ? [...before, name] : [];
+}
+
+/** Every node under `node`, itself included. */
+function* descendants(node: Node): Generator<Node> {
+  yield node;
+  for (const key of Object.keys(node)) {
+    if (key === "parent") {
+      continue;
+    }
+    for (const value of [node[key]].flat()) {
+      if (isNode(value)) {
+        yield* descendants(value);
+      }
+    }
+  }
+}
+
+/** What may follow `it` or `test` in a call that still declares one test. */
+const TEST_MODIFIERS = new Set(
+  "only skip fails failing concurrent sequential each for skipIf runIf".split(" "),
+);
+
+/** `it(...)`, `it.only(...)`, `it.each(rows)(...)`: not `test.beforeEach(...)`. */
+function declaresTest(callee: Node | undefined): boolean {
+  // `it.each(rows)` and it.each`table` are themselves called with the title and the test.
+  const inner = child(callee ?? { type: "" }, "callee") ?? child(callee ?? { type: "" }, "tag");
+  const [name = "", ...modifiers] = dottedNames(inner ?? callee);
+  return TEST_NAMES.has(name) && modifiers.every((m) => TEST_MODIFIERS.has(m));
+}
+
+function queriesElement(node: Node, query: RegExp, elements: ReadonlySet<string>): boolean {
+  for (const part of descendants(node)) {
+    const name = identifierName(part);
+    if (name && (query.test(name) || elements.has(name))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The names a test gives to elements it looked up: `const save = screen.getByRole(...)`. */
+function elementNames(body: Node, query: RegExp): Set<string> {
+  const names = new Set<string>();
+  for (const part of descendants(body)) {
+    const init = part.type === "VariableDeclarator" ? child(part, "init") : undefined;
+    if (init && queriesElement(init, query, names)) {
+      names.add(identifierName(child(part, "id")));
+    }
+  }
+  names.delete("");
+  return names;
+}
+
+/** The `expect(...)` call a matcher hangs off, through `.not`, `.resolves` and `.rejects`. */
+function expectCall(matcher: Node): Node | undefined {
+  let current = child(matcher, "object");
+  while (current?.type === "MemberExpression") {
+    current = child(current, "object");
+  }
+  // `expect(x)` and `expect.soft(x)`, not `price.toString()`.
+  const [root] = dottedNames(child(current ?? { type: "" }, "callee"));
+  return root === "expect" ? current : undefined;
+}
+
+function isAssertingHelper(callee: Node): boolean {
+  const names = dottedNames(callee);
+  // Supertest's `request(app).get("/x").expect(401)` asserts too.
+  return (
+    propertyName(callee) === "expect" ||
+    ASSERTING_HELPER.test(names[0] ?? "") ||
+    ASSERTING_HELPER.test(names.at(-1) ?? propertyName(callee))
+  );
+}
+
+/** Whether the test asserts something, and only with matchers almost any value passes. */
+function assertsWeakly(body: Node): boolean {
+  const present = elementNames(body, THROWING_QUERY);
+  const lookedUp = elementNames(body, ELEMENT_QUERY);
+  // Inside `expect(...)` sits the code under test, whatever its name: `expect(() => assertSafe(x))`.
+  const underTest = new Set<Node>();
+  let weak = false;
+  for (const part of descendants(body)) {
+    const callee = part.type === "CallExpression" ? child(part, "callee") : undefined;
+    if (!callee) {
+      continue;
+    }
+    if (identifierName(callee) === "expect") {
+      for (const argument of children(part, "arguments")) {
+        for (const inside of descendants(argument)) {
+          underTest.add(inside);
+        }
+      }
+    }
+    if (!underTest.has(part) && isAssertingHelper(callee)) {
+      return false;
+    }
+    const matcher = propertyName(callee);
+    const expected = /^to[A-Z]/.test(matcher) ? expectCall(callee) : undefined;
+    if (!expected) {
+      continue;
+    }
+    const negated = propertyName(child(callee, "object")) === "not";
+    const isWeak = (negated ? WEAK_NEGATED_MATCHERS : WEAK_MATCHERS).has(matcher);
+    const checksElement = children(expected, "arguments").some((a) =>
+      matcher === "toBeTruthy"
+        ? queriesElement(a, ELEMENT_QUERY, lookedUp)
+        : queriesElement(a, THROWING_QUERY, present),
+    );
+    if (!isWeak || checksElement) {
+      return false;
+    }
+    weak = true;
+  }
+  return weak;
+}
+
+const noWeakTest: Rule = {
+  meta: {
+    type: "problem",
+    docs: { description: "A test must assert a value, not only that something exists." },
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        if (!declaresTest(child(node, "callee"))) {
+          return;
+        }
+        const callback = children(node, "arguments").find((a) => FUNCTION_TYPES.has(a.type));
+        const body = callback && child(callback, "body");
+        if (!body || !assertsWeakly(body)) {
+          return;
+        }
+        context.report({
+          node: child(node, "callee") ?? node,
+          message:
+            "This test passes for almost any result: toBeDefined, toBeTruthy, not.toThrow and snapshot files are never the only assertion (AGENTS.md section 17). Assert the value, state or call you expect.",
+        });
+      },
+    };
+  },
+};
+
+/** The names of a skipping call, or none: `["test", "skip"]`, `["xit"]`. */
+function skipping(callee: Node | undefined): Array<string> {
+  const names = dottedNames(callee);
+  const [name = "", ...modifiers] = names;
+  const skips = modifiers.some((m) => m === "skip" || m === "fixme");
+  return /^x(?:it|test|describe)$/.test(name) || (SKIPPABLE.has(name) && skips) ? names : [];
+}
+
+const noBareSkip: Rule = {
+  meta: {
+    type: "problem",
+    docs: { description: "A test is skipped on a stated condition, or not at all." },
+  },
+  create(context) {
+    const report = (node: Node): void =>
+      context.report({
+        node,
+        message:
+          "A skipped test checks nothing (AGENTS.md section 17). Fix it or delete it with the reason in the PR; to skip on a condition, use skipIf(condition).",
+      });
+    return {
+      // it.skip.each`table`(...)
+      TaggedTemplateExpression(node) {
+        if (skipping(child(node, "tag")).length) {
+          report(node);
+        }
+      },
+      CallExpression(node) {
+        const names = skipping(child(node, "callee"));
+        if (!names.length) {
+          return;
+        }
+        // Only Playwright's `test.skip(condition, why)` can name a condition. There a title, a
+        // literal `true`, nothing, or a test function is a bare skip.
+        const [first, ...rest] = children(node, "arguments");
+        const statesCondition =
+          names.length === 2 &&
+          names[0] === "test" &&
+          first !== undefined &&
+          first.type !== "Literal" &&
+          !isTextExpression(first) &&
+          !(FUNCTION_TYPES.has(first.type) && !rest.length) &&
+          !rest.some((a) => FUNCTION_TYPES.has(a.type));
+        if (!statesCondition) {
+          report(node);
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "flump" },
   rules: {
@@ -629,5 +878,7 @@ export default {
     "playwright-valid-describe-callback": playwrightValidDescribeCallback,
     "no-assign-in-expressions": noAssignInExpressions,
     "no-script-url": noScriptUrl,
+    "no-weak-test": noWeakTest,
+    "no-bare-skip": noBareSkip,
   },
 };

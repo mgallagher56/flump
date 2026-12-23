@@ -235,14 +235,16 @@ describe("merge gate (BE-01)", () => {
     }
   });
 
-  test("no required check sits behind a pull_request paths filter (it would never report)", () => {
+  test("every required check reports on every pull request and again on each push", () => {
     for (const check of required.checks) {
       const pr = readWorkflow(check.workflow).on.pull_request as
-        | { paths?: unknown; "paths-ignore"?: unknown }
+        | { paths?: unknown; "paths-ignore"?: unknown; types?: Array<string> }
         | null
         | undefined;
       expect(pr?.paths).toBeUndefined();
       expect(pr?.["paths-ignore"]).toBeUndefined();
+      // With no types listed, GitHub runs on opened, reopened and synchronize (a new push).
+      expect(pr?.types ?? ["synchronize"]).toContain("synchronize");
     }
   });
 
@@ -257,6 +259,9 @@ describe("merge gate (BE-01)", () => {
       "♿ Storybook a11y (light)",
       "♿ Storybook a11y (dark)",
       "🔎 SAST (Semgrep CE)",
+      "🖼️ Story screenshots",
+      "📝 PR description",
+      "🗂️ Migration clash",
     ]) {
       expect(names).toContain(gate);
     }

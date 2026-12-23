@@ -1,6 +1,6 @@
 /**
- * The local Oxlint plugin's eight rules, each with cases that must fail and cases that must pass.
- * The cases were run through Biome 2.6.9 when the plugin was written; every rule matches Biome on
+ * The local Oxlint plugin's rules, each with cases that must fail and cases that must pass.
+ * The eight Biome rules' cases were run through Biome 2.6.9 when the plugin was written; each matches Biome on
  * them except the three "looser than Biome" cases below, where Biome rejected valid markup.
  * Fixtures are written to a temp folder and linted by `vp lint` with only the plugin enabled.
  */
@@ -21,6 +21,8 @@ const RULES = [
   "playwright-valid-describe-callback",
   "no-assign-in-expressions",
   "no-script-url",
+  "no-weak-test",
+  "no-bare-skip",
 ] as const;
 type RuleName = (typeof RULES)[number];
 
@@ -132,6 +134,86 @@ const FAILING: Record<RuleName, Array<Case>> = {
     { file: "space.tsx", source: 'export const A = () => <a href=" javascript:x">x</a>;' },
     { file: "vbscript.tsx", source: 'export const A = () => <a href="VBScript:x">x</a>;' },
     { file: "data.tsx", source: 'export const A = () => <a href="data:text/html,x">x</a>;' },
+  ],
+  "no-weak-test": [
+    { file: "defined.test.ts", source: 'it("a", () => { expect(f()).toBeDefined(); });' },
+    { file: "truthy.test.ts", source: 'test("a", () => { expect(f()).toBeTruthy(); });' },
+    { file: "throws.test.ts", source: 'it("a", () => { expect(() => f()).not.toThrow(); });' },
+    { file: "snapshot.test.ts", source: 'it("a", () => { expect(f()).toMatchSnapshot(); });' },
+    {
+      file: "resolves.test.ts",
+      source: 'it("a", async () => { await expect(f()).resolves.toBeDefined(); });',
+    },
+    {
+      file: "two-weak.test.ts",
+      source: 'it("a", () => { expect(a).toBeDefined(); expect(b).toBeTruthy(); });',
+    },
+    {
+      file: "each.test.ts",
+      source: 'it.each([1, 2])("a %s", (n) => { expect(f(n)).toBeDefined(); });',
+    },
+    {
+      file: "repository.test.ts",
+      source: 'it("a", async () => { expect(await repo.findByEmail("x")).toBeDefined(); });',
+    },
+    {
+      file: "code-under-test.test.ts",
+      source: 'it("a", () => { expect(() => assertSafe(x)).not.toThrow(); });',
+    },
+    {
+      file: "verify.test.ts",
+      source: 'it("a", () => { const t = verifyToken(x); expect(t).toBeTruthy(); });',
+    },
+    {
+      file: "other-to-method.test.ts",
+      source: 'it("a", () => { const s = f().toString(); expect(s).toBeDefined(); });',
+    },
+    {
+      file: "not-undefined.test.ts",
+      source: 'it("a", () => { expect(f()).not.toBeUndefined(); });',
+    },
+    {
+      file: "throws-error.test.ts",
+      source: 'it("a", () => { expect(() => f()).not.toThrowError(); });',
+    },
+    {
+      file: "file-snapshot.test.ts",
+      source: 'it("a", async () => { await expect(f()).toMatchFileSnapshot("a.txt"); });',
+    },
+    {
+      file: "null-is-defined.test.ts",
+      source: 'it("a", () => { expect(screen.queryByText("x")).toBeDefined(); });',
+    },
+    {
+      file: "empty-list.test.ts",
+      source:
+        'it("a", () => { const all = screen.queryAllByText("x"); expect(all).toBeTruthy(); });',
+    },
+    { file: "soft.test.ts", source: 'it("a", () => { expect.soft(f()).toBeDefined(); });' },
+    {
+      file: "short-body.test.ts",
+      source: 'it("a", () => expect(f()).toBeTruthy());',
+    },
+  ],
+  "no-bare-skip": [
+    { file: "it.test.ts", source: 'it.skip("a", () => {});' },
+    { file: "describe.test.ts", source: 'describe.skip("a", () => {});' },
+    { file: "template.test.ts", source: "test.skip(`a ${b}`, () => {});" },
+    { file: "each.test.ts", source: 'it.skip.each([1])("a", () => {});' },
+    { file: "xit.test.ts", source: 'xit("a", () => {});' },
+    { file: "xit-each.test.ts", source: 'xit.each([1])("a", () => {});' },
+    { file: "name.test.ts", source: "it.skip(NAME, () => {});" },
+    { file: "concurrent.test.ts", source: 'it.concurrent.skip("a", () => {});' },
+    { file: "nested-describe.spec.ts", source: 'test.describe.skip("a", () => {});' },
+    { file: "table.test.ts", source: 'it.skip.each`a\n${1}`("a", () => {});' },
+    { file: "xit-table.test.ts", source: 'xit.each`a\n${1}`("a", () => {});' },
+    { file: "for.test.ts", source: 'it.skip.for([1])("a", () => {});' },
+    { file: "handler.test.ts", source: "it.skip(NAME, handler);" },
+    { file: "described-name.spec.ts", source: "test.describe.skip(NAME, handler);" },
+    { file: "untitled.spec.ts", source: "test.describe.skip(() => {});" },
+    { file: "fixme.spec.ts", source: 'test.fixme("a", () => {});' },
+    { file: "always.spec.ts", source: 'test("a", () => { test.skip(true, "later"); });' },
+    { file: "empty.spec.ts", source: 'test("a", () => { test.skip(); });' },
   ],
 };
 
@@ -263,6 +345,76 @@ const PASSING: Record<RuleName, Array<Case>> = {
     { file: "other-attr.tsx", source: 'export const A = () => <div data-x="javascript:x" />;' },
     { file: "string.ts", source: 'export const u = "javascript:void(0)";' },
     { file: "variable.tsx", source: "export const A = () => <a href={url}>x</a>;" },
+  ],
+  "no-weak-test": [
+    { file: "value.test.ts", source: 'it("a", () => { expect(f()).toBe(2); });' },
+    {
+      file: "weak-and-strong.test.ts",
+      source: 'it("a", () => { expect(x).toBeDefined(); expect(x.n).toBe(2); });',
+    },
+    { file: "throws.test.ts", source: 'it("a", () => { expect(() => f()).toThrow(); });' },
+    { file: "not-defined.test.ts", source: 'it("a", () => { expect(f()).not.toBeDefined(); });' },
+    {
+      file: "query.test.ts",
+      source: 'it("a", () => { expect(screen.getByRole("button")).toBeTruthy(); });',
+    },
+    {
+      file: "query-defined.test.ts",
+      source: 'it("a", () => { expect(screen.getByRole("button")).toBeDefined(); });',
+    },
+    {
+      file: "query-null.test.ts",
+      source: 'it("a", () => { expect(screen.queryByText("x")).toBeTruthy(); });',
+    },
+    { file: "soft-value.test.ts", source: 'it("a", () => { expect.soft(f()).toBe(2); });' },
+    {
+      file: "query-name.test.ts",
+      source:
+        'it("a", () => { const save = screen.getByRole("button"); expect(save).toBeTruthy(); });',
+    },
+    {
+      file: "helper.test.ts",
+      source: 'it("a", () => { expect(x).toBeDefined(); expectSaved(x); });',
+    },
+    {
+      file: "inline-snapshot.test.ts",
+      source: "it('a', () => { expect(f()).toMatchInlineSnapshot(`2`); });",
+    },
+    { file: "helper-only.test.ts", source: 'it("a", () => { ownPage(); });' },
+    {
+      file: "assert.test.ts",
+      source: 'it("a", () => { expect(x).toBeDefined(); assert.equal(x.n, 2); });',
+    },
+    {
+      file: "bare-assert.test.ts",
+      source: 'it("a", () => { expect(x).toBeDefined(); assert(x.n === 2); });',
+    },
+    {
+      file: "supertest.spec.ts",
+      source:
+        'it("a", async () => { const res = await request(app).get("/x").expect(401); expect(res.body.m).toBeDefined(); });',
+    },
+    {
+      file: "by-id.test.ts",
+      source: 'it("a", () => { expect(document.getElementById("x")).toBeTruthy(); });',
+    },
+    {
+      file: "hook.spec.ts",
+      source: "test.beforeEach(() => { expect(process.env.URL).toBeTruthy(); });",
+    },
+    { file: "outside.test.ts", source: "function helper() { expect(x).toBeDefined(); }" },
+  ],
+  "no-bare-skip": [
+    { file: "skip-if.test.ts", source: 'it.skipIf(!db)("a", () => {});' },
+    {
+      file: "playwright.spec.ts",
+      source: 'test("a", () => { test.skip(width > 375, "phones only"); });',
+    },
+    {
+      file: "playwright-function.spec.ts",
+      source: 'test.skip(({ browserName }) => browserName === "webkit", "not on WebKit");',
+    },
+    { file: "other-skip.test.ts", source: 'reader.skip("a");' },
   ],
 };
 

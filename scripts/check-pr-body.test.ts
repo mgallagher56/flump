@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bodyLength, checkPrBody } from "./lib/pr-body";
@@ -13,6 +13,9 @@ function realPr(n: number): PrBodyInput {
   const raw = JSON.parse(readFileSync(join(FIXTURES, `pr-${n}.json`), "utf8"));
   return { title: raw.title, body: raw.body, author: raw.author };
 }
+
+/** Built here, so this file adds no suppression comment of its own. */
+const SCANNER_IGNORE = ["nosem", "grep"].join("");
 
 const GOOD = [
   "One line on what changed.",
@@ -116,11 +119,54 @@ describe("checkPrBody rules", () => {
   });
 });
 
-const run = (args: Array<string>, input: string) =>
-  spawnSync("bun", [join(import.meta.dir, "check-pr-body.ts"), ...args], {
-    input,
-    encoding: "utf8",
+describe("checkPrBody on suppressions the diff adds", () => {
+  const scanner = { file: "a.ts", name: SCANNER_IGNORE, text: `${SCANNER_IGNORE} rule.x` };
+  const lint = { file: "b.ts", name: "oxlint-disable", text: "oxlint-disable no-console" };
+  test("one the Guard changes line leaves out fails, naming the file and the rule", () => {
+    const errors = checkPrBody({ title: "t", body: GOOD, suppressions: [scanner] });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(`adds 1 ${SCANNER_IGNORE} suppression(s)`);
+    expect(errors[0]).toContain(`a.ts (${SCANNER_IGNORE} rule.x)`);
   });
+
+  test("each kind has to be named; naming one does not cover the other", () => {
+    const body = GOOD.replace(
+      "Guard changes**: None",
+      `Guard changes**: one ${SCANNER_IGNORE}, signed by the owner`,
+    );
+    expect(checkPrBody({ title: "t", body, suppressions: [scanner] })).toEqual([]);
+    expect(checkPrBody({ title: "t", body, suppressions: [scanner, lint] })).toEqual([
+      expect.stringContaining("adds 1 oxlint-disable suppression(s)"),
+    ]);
+  });
+
+  test("a list under the heading counts, and the text of another section does not", () => {
+    const list = GOOD.replace(
+      "**Guard changes**: None",
+      "## Guard changes\n\n- **oxlint-disable** in b.ts, signed by the coordinator",
+    );
+    expect(checkPrBody({ title: "t", body: list, suppressions: [lint] })).toEqual([]);
+    for (const item of ["- Reviewed by the owner: oxlint-disable", "**oxlint-disable** in b.ts"]) {
+      const body = GOOD.replace("**Guard changes**: None", `**Guard changes**:\n${item}`);
+      expect(checkPrBody({ title: "t", body, suppressions: [lint] })).toEqual([]);
+    }
+    const elsewhere = GOOD.replace("fresh opus reviewer.", "x, who saw the oxlint-disable");
+    expect(checkPrBody({ title: "t", body: elsewhere, suppressions: [lint] })).toHaveLength(1);
+  });
+});
+
+const dir = mkdtempSync(join(tmpdir(), "pr-body-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+const noDiff = join(dir, "empty.diff");
+writeFileSync(noDiff, "");
+
+/** Runs the CLI on a saved diff, so the branch the tests run on cannot change the result. */
+const run = (args: Array<string>, input: string, diff = noDiff) =>
+  spawnSync(
+    "bun",
+    [join(import.meta.dir, "check-pr-body.ts"), ...args, ...(args.length ? ["--diff", diff] : [])],
+    { input, encoding: "utf8" },
+  );
 
 describe("check-pr-body CLI", () => {
   test("stdin from gh pr view: #890 exits 1 with the length message, #927 exits 0", () => {
@@ -137,13 +183,34 @@ describe("check-pr-body CLI", () => {
   });
 
   test("the pull_request event file is read in CI", () => {
-    const dir = mkdtempSync(join(tmpdir(), "pr-body-"));
     const path = join(dir, "event.json");
     const pr = realPr(910);
     writeFileSync(path, JSON.stringify({ pull_request: { title: pr.title, body: pr.body } }));
     const res = run(["--event", path], "");
     expect(res.status).toBe(1);
     expect(res.stderr).toContain('No "Guard changes" line');
+  });
+
+  test("a suppression in the diff fails a description that says None", () => {
+    const diff = join(dir, "adds.diff");
+    writeFileSync(
+      diff,
+      ["--- a/x.ts", "+++ b/x.ts", "@@ -0,0 +1 @@", `+// ${SCANNER_IGNORE}: rule.x`].join("\n"),
+    );
+    const view = JSON.stringify({ title: "t", body: GOOD });
+    expect(run(["-"], view).status).toBe(0);
+    const res = run(["-"], view, diff);
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain(`x.ts (${SCANNER_IGNORE} rule.x)`);
+  });
+
+  test("an event whose diff cannot be read fails, never passes unchecked", () => {
+    const path = join(dir, "good.json");
+    writeFileSync(path, JSON.stringify({ pull_request: { title: "t", body: GOOD } }));
+    expect(run(["--event", path], "").status).toBe(0);
+    const res = run(["--event", path], "", join(dir, "missing.diff"));
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("suppressions are unchecked");
   });
 
   test("no input at all exits 2 with the local command", () => {

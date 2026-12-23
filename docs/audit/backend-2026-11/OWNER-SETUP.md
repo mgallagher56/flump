@@ -110,7 +110,7 @@ Settings → Branches → the rule for `main` (or Settings → Rules → Ruleset
 | Required approving reviews | 0 | A solo owner cannot review their own PR. CI is the gate (D13) |
 | Require status checks to pass before merging | On | |
 | Require branches to be up to date before merging (`strict`) | **On** | A PR behind `main` must re-run CI on the merged result. AGENTS.md section 5 assumes this |
-| Required status checks | The 14 names below, exactly | |
+| Required status checks | The names below, exactly | |
 | Do not allow bypassing the above settings (`enforce_admins`) | **On** | Admins are exempt today, so the gate can be skipped by accident |
 | Allow force pushes | Off | |
 | Allow deletions | Off | |
@@ -132,11 +132,15 @@ Required status checks. These names are copied from `.github/required-checks.jso
 | `🔑 Secret scan (gitleaks)` | Security Scan | 10 s |
 | `🔎 SAST (Semgrep CE)` | Security Scan | 1.5 to 2 min |
 | `💾 Backup and restore roundtrip` | Backup restore test (BE-03) | about 1.5 min |
+| `🖼️ Story screenshots` | CI Pipeline | 7 to 11 min; a few seconds when nothing a story renders changed |
+| `📝 PR description` | PR description | 10 to 35 s |
+| `🗂️ Migration clash` | Migration clash | up to 40 s |
 
-The jobs run in parallel, so a PR finishes in about 3 minutes. `🤖 Mobile e2e (Android)` left `required-checks.json` on 4 December 2026 (it was listed but never added to the branch rule); Android e2e runs locally with `bun run test:e2e:android`. Remove the old `♿ Storybook a11y` entries or the old Semgrep name if the picker still lists them under their previous names.
+The jobs run in parallel, so a PR takes as long as its slowest check, usually the story screenshots. `🤖 Mobile e2e (Android)` left `required-checks.json` on 4 December 2026 (it was listed but never added to the branch rule); Android e2e runs locally with `bun run test:e2e:android`. Remove the old `♿ Storybook a11y` entries or the old Semgrep name if the picker still lists them under their previous names.
 
 Not required, on purpose:
 
+- `♿ Accessibility gate`: it does not run on a docs-only or phone-only PR or on a new push, so requiring it would block those merges for good (24 Dec 2026).
 - `⚡ Vitest web` and `⚡ Vitest backend and packages`: covered by `⚡ Vitest Tests`. The E2E smoke shards (`🎭 E2E smoke (home)` and so on) are covered by `🎭 E2E smoke`. Requiring the aggregates keeps the gate stable if the shards change. Storybook runs one job per theme under the required names `♿ Storybook a11y (light)` and `(dark)` (4 Dec 2026).
 - `🖼️ Visual regression`: still bedding in (`continue-on-error`; see `apps/e2e/README.md`, "Making it required").
 - `🕷️ DAST (ZAP baseline, passive)`: scheduled only.
