@@ -40,6 +40,8 @@ import { storedBalance } from "./stored-balance";
 export interface LockedBalanceAccount {
   account: MonthWriteAccount;
   connectionId: string | null;
+  /** The day the account was closed, or null while it is open. */
+  closedOn: string | null;
   /** The balance as stored, to the penny (numeric text). */
   balance: string;
   updatedAt: Date;
@@ -72,6 +74,7 @@ async function lockBalanceAccountsIn(
       id: true,
       type: true,
       connectionId: true,
+      closedOn: true,
       balance: true,
       interestRate: true,
       monthlyContribution: true,
@@ -92,6 +95,7 @@ async function lockBalanceAccountsIn(
           monthlyContribution: row.monthlyContribution,
         },
         connectionId: row.connectionId ?? null,
+        closedOn: row.closedOn ?? null,
         balance: moneyText(row.balance),
         updatedAt: row.updatedAt,
       },
@@ -178,7 +182,7 @@ function trailsOf(
   return new Map(
     [...locked].map(([id, account]) => [
       id,
-      new BalanceTrail(account.balance, byAccount.get(id) ?? []),
+      new BalanceTrail(account.balance, byAccount.get(id) ?? [], account.closedOn !== null),
     ]),
   );
 }

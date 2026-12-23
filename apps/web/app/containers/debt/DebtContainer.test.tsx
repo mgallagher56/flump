@@ -440,7 +440,9 @@ describe("DebtContainer", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(within(dialog).getByText(/Delete Car loan\?/)).toBeDefined();
     expect(
-      within(dialog).getByText("Its history will be deleted too. This cannot be undone."),
+      within(dialog).getByText(
+        "Its history will be deleted too. This cannot be undone. To keep the history, close the account instead.",
+      ),
     ).toBeDefined();
     expect(fetcherState.submit).not.toHaveBeenCalled();
 

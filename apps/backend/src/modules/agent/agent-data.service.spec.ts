@@ -615,7 +615,16 @@ describe("AgentDataService ranged MCP reads (E17 re-plan PR B, unit)", () => {
     expect(a).not.toHaveProperty("connectionId");
     expect((accountFind.mock.calls[0] as unknown as [{ where: unknown }])[0].where).toEqual({
       userId: "u1",
+      closedOn: IsNull(),
     });
+  });
+
+  it("reads closed accounts apart, for this user only", async () => {
+    const { service, accountFind } = build();
+    await service.getClosedAccounts("u1");
+    expect(accountFind).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "u1", closedOn: Not(IsNull()) } }),
+    );
   });
 });
 

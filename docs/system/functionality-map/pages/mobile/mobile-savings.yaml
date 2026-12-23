@@ -16,6 +16,7 @@ sections:
       - account-type
       - account-child-money
       - ownership-share
+      - account-closed
     figures_shown:
       - savings-total
       - savings-interest

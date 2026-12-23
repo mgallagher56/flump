@@ -31,6 +31,7 @@ const worked = (
   ];
   return selectTaxAllowances({
     accounts: [{ name: "Cash ISA", type: "Saving", monthlyContribution: monthlyIsa }],
+    closedAccounts: [],
     facts: { employmentType: "employed", annualSalary },
     records,
     today: new Date("2026-12-22T12:00:00Z"),

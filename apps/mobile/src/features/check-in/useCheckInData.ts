@@ -50,7 +50,7 @@ export function londonToday(now: Date): LondonToday {
 }
 
 export function useCheckInData(now: () => Date = () => new Date()): CheckInDataState {
-  const { accounts, details, profile, checkIns, refetch } = useCheckInQueries();
+  const { accounts, closedAccounts, details, profile, checkIns, refetch } = useCheckInQueries();
   const all = [accounts, details, profile, checkIns];
   // Failed only with nothing to show: a background refetch that fails keeps the data on screen, and
   // a read being fetched again after "Try again" shows as loading, not as the old error.
@@ -71,14 +71,16 @@ export function useCheckInData(now: () => Date = () => new Date()): CheckInDataS
     return {
       month,
       today,
-      accounts: a,
+      // The closed ones too: the engine asks nothing about them, and the summary's change on last
+      // month still counts what they held.
+      accounts: [...a, ...closedAccounts],
       details: d,
       basis: netWorthBasisFromProfile(p),
       checkInDay: p.checkInDay ?? null,
       latestCompletedMonth: c.latestCompletedMonth,
       latestStartedMonth: c.latestStartedMonth,
     };
-  }, [a, d, p, c, today, month]);
+  }, [a, closedAccounts, d, p, c, today, month]);
 
   if (failed) {
     return { status: "error", problem: classifyApiError(failed.error), retry: refetch };

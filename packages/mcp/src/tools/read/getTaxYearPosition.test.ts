@@ -41,9 +41,14 @@ const rent = (r: Partial<TaxRecord> = {}): TaxRecord =>
     ...r,
   }) as TaxRecord;
 
-async function position(profileFacts: ProfileFacts, taxRecords: Array<TaxRecord> = []) {
+async function position(
+  profileFacts: ProfileFacts,
+  taxRecords: Array<TaxRecord> = [],
+  rows: Pick<BuildContextPackInput, "accounts" | "closedAccounts"> = {},
+) {
   const data: BuildContextPackInput = {
     ...emptyUser,
+    ...rows,
     profileFacts,
     taxRecords,
   };
@@ -239,5 +244,38 @@ describe("get_tax_year_position verification for a provisional year (ruling B)",
     } finally {
       await h.close();
     }
+  });
+});
+
+describe("get_tax_year_position with a jointly owned rental sold and closed since", () => {
+  it("still takes the person's half of its rent, as when it was open", async () => {
+    // £20,000 a year from a flat held half and half, beside a house of their own, so an unlinked
+    // record would count whole. Their half is 10,000, less the
+    // 1,000 property allowance.
+    const flat = {
+      id: "flat",
+      name: "Flat",
+      type: "Property",
+      accountSubtype: "rental",
+      balance: 0,
+      ownership: "joint",
+      sharePercent: 50,
+    } as const;
+    const house = { ...flat, id: "house", ownership: "sole", sharePercent: null } as const;
+    const record = rent({
+      amount: 20_000,
+      frequency: "annual",
+      date: "2025-05-01",
+      accountId: "flat",
+    });
+    const me = facts({ employmentType: "employed", annualSalary: 40_000 });
+    const open = await position(me, [record], { accounts: [house, flat] });
+    const closed = await position(me, [record], {
+      accounts: [house],
+      closedAccounts: [{ ...flat, closedOn: "2025-12-22" }],
+    });
+    expect(open.result.income.rentalProfitShareGbp).toBe(9000);
+    expect(closed.result.income).toEqual(open.result.income);
+    expect(closed.result.estimate).toEqual(open.result.estimate);
   });
 });

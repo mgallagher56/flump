@@ -1081,6 +1081,10 @@
                         "default": false,
                         "type": "boolean"
                       },
+                      "closedOn": {
+                        "default": null,
+                        "type": ["string", "null"]
+                      },
                       "connectionId": {
                         "anyOf": [
                           {
@@ -1350,6 +1354,7 @@
                       "studentLoanPlan",
                       "ownership",
                       "sharePercent",
+                      "closedOn",
                       "connectionId",
                       "createdAt",
                       "updatedAt",
@@ -1708,6 +1713,10 @@
                       "default": false,
                       "type": "boolean"
                     },
+                    "closedOn": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "connectionId": {
                       "anyOf": [
                         {
@@ -1898,6 +1907,7 @@
                     "studentLoanPlan",
                     "ownership",
                     "sharePercent",
+                    "closedOn",
                     "connectionId",
                     "createdAt",
                     "updatedAt"
@@ -2669,6 +2679,10 @@
                               "default": false,
                               "type": "boolean"
                             },
+                            "closedOn": {
+                              "default": null,
+                              "type": ["string", "null"]
+                            },
                             "connectionId": {
                               "anyOf": [
                                 {
@@ -2859,6 +2873,7 @@
                             "studentLoanPlan",
                             "ownership",
                             "sharePercent",
+                            "closedOn",
                             "connectionId",
                             "createdAt",
                             "updatedAt"
@@ -2910,6 +2925,10 @@
                           "childMoney": {
                             "default": false,
                             "type": "boolean"
+                          },
+                          "closedOn": {
+                            "default": null,
+                            "type": ["string", "null"]
                           },
                           "connectionId": {
                             "anyOf": [
@@ -3101,6 +3120,7 @@
                           "studentLoanPlan",
                           "ownership",
                           "sharePercent",
+                          "closedOn",
                           "connectionId",
                           "createdAt",
                           "updatedAt"
@@ -3150,6 +3170,10 @@
                             "childMoney": {
                               "default": false,
                               "type": "boolean"
+                            },
+                            "closedOn": {
+                              "default": null,
+                              "type": ["string", "null"]
                             },
                             "connectionId": {
                               "anyOf": [
@@ -3341,6 +3365,7 @@
                             "studentLoanPlan",
                             "ownership",
                             "sharePercent",
+                            "closedOn",
                             "connectionId",
                             "createdAt",
                             "updatedAt"
@@ -3849,6 +3874,10 @@
                           "default": false,
                           "type": "boolean"
                         },
+                        "closedOn": {
+                          "default": null,
+                          "type": ["string", "null"]
+                        },
                         "connectionId": {
                           "anyOf": [
                             {
@@ -4039,6 +4068,7 @@
                         "studentLoanPlan",
                         "ownership",
                         "sharePercent",
+                        "closedOn",
                         "connectionId",
                         "createdAt",
                         "updatedAt"
@@ -4085,6 +4115,10 @@
                           "default": false,
                           "type": "boolean"
                         },
+                        "closedOn": {
+                          "default": null,
+                          "type": ["string", "null"]
+                        },
                         "connectionId": {
                           "anyOf": [
                             {
@@ -4275,6 +4309,7 @@
                         "studentLoanPlan",
                         "ownership",
                         "sharePercent",
+                        "closedOn",
                         "connectionId",
                         "createdAt",
                         "updatedAt"
@@ -4566,6 +4601,10 @@
                       "default": false,
                       "type": "boolean"
                     },
+                    "closedOn": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "connectionId": {
                       "anyOf": [
                         {
@@ -4835,6 +4874,7 @@
                     "studentLoanPlan",
                     "ownership",
                     "sharePercent",
+                    "closedOn",
                     "connectionId",
                     "createdAt",
                     "updatedAt",
@@ -4995,6 +5035,9 @@
                     "type": "number"
                   },
                   "childMoney": {
+                    "type": "boolean"
+                  },
+                  "closed": {
                     "type": "boolean"
                   },
                   "creditLimit": {
@@ -5224,6 +5267,10 @@
                       "default": false,
                       "type": "boolean"
                     },
+                    "closedOn": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "connectionId": {
                       "anyOf": [
                         {
@@ -5414,6 +5461,7 @@
                     "studentLoanPlan",
                     "ownership",
                     "sharePercent",
+                    "closedOn",
                     "connectionId",
                     "createdAt",
                     "updatedAt"
@@ -27681,6 +27729,105 @@
                           },
                           "type": "array"
                         },
+                        "closedAccounts": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "balance": {
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "type": "number"
+                              },
+                              "childMoney": {
+                                "const": true,
+                                "type": "boolean"
+                              },
+                              "closedOn": {
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "fixedRateEndDate": {
+                                "type": ["string", "null"]
+                              },
+                              "id": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "interestRate": {
+                                "type": ["number", "null"]
+                              },
+                              "isCurrent": {
+                                "type": "boolean"
+                              },
+                              "monthlyContribution": {
+                                "anyOf": [
+                                  {
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "ownership": {
+                                "enum": ["sole", "joint"],
+                                "type": "string"
+                              },
+                              "promoZeroPercentUntil": {
+                                "type": ["string", "null"]
+                              },
+                              "repaymentType": {
+                                "anyOf": [
+                                  {
+                                    "enum": ["repayment", "interest-only"],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "sharePercent": {
+                                "type": ["number", "null"]
+                              },
+                              "termMonths": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "type",
+                              "balance",
+                              "interestRate",
+                              "monthlyContribution",
+                              "termMonths",
+                              "fixedRateEndDate",
+                              "currency",
+                              "isCurrent",
+                              "closedOn"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "netWorthBasis": {
                           "additionalProperties": false,
                           "properties": {
@@ -44406,6 +44553,10 @@
                                 "default": false,
                                 "type": "boolean"
                               },
+                              "closedOn": {
+                                "default": null,
+                                "type": ["string", "null"]
+                              },
                               "connectionId": {
                                 "anyOf": [
                                   {
@@ -44675,6 +44826,7 @@
                               "studentLoanPlan",
                               "ownership",
                               "sharePercent",
+                              "closedOn",
                               "connectionId",
                               "createdAt",
                               "updatedAt",

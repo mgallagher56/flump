@@ -8,7 +8,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, Repository } from "typeorm";
+import { In, IsNull, Repository } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
@@ -486,6 +486,9 @@ export class AccountIntakeService implements IAccountIntake {
           if (found.type !== type) {
             throw new BadRequestException(`${type.toLowerCase()}.accountId must be a ${type}`);
           }
+          if (found.closedOn) {
+            throw new ConflictException("This account is closed. Reopen it to change it.");
+          }
         }
       }
       // Each other mortgage is one of the caller's own, already on this property: this route
@@ -644,8 +647,10 @@ export class AccountIntakeService implements IAccountIntake {
         }
       }
       if (propertyId) {
+        // A closed mortgage is not in the form, so it is not asked for: it stays, with its history,
+        // and the foreign key clears its link.
         const onProperty = await repos.accounts.find({
-          where: { linkedAccountId: propertyId, userId },
+          where: { linkedAccountId: propertyId, userId, closedOn: IsNull() },
         });
         if (onProperty.some((m) => !mortgageIds.includes(m.id))) {
           throw new ConflictException(

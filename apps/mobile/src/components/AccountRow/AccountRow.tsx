@@ -106,7 +106,7 @@ export function AccountRow({
       <View style={styles.text} testID={testID && `${testID}-words`}>
         <Text wholeWords>{name}</Text>
         {typeLine ? (
-          <Text textStyle="body.sm" color="onCardSecondary" wholeWords>
+          <Text textStyle="body.sm" color="onCardSecondary" tabular wholeWords>
             {typeLine}
           </Text>
         ) : null}

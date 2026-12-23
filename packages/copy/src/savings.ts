@@ -74,6 +74,9 @@ export const SUMMARY = {
   /** Phone. */
   isaCaption: "From what you save each month, since 6 April",
   isaNone: "None",
+  /** An ISA was closed this tax year, so an estimate from the open ones would be too low. */
+  isaNotKnown: "Not known",
+  isaNotKnownCaption: "You closed an ISA this tax year",
   promptTitle: "Add what you save each month and your interest rates to see more here",
   promptDescription: "Select an account in the list below to add them.",
 } as const;

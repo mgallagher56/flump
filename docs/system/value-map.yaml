@@ -2364,6 +2364,45 @@ facts:
     links: []
     verdict: holds
 
+  - id: account-closed
+    name: Whether an account is closed, and the day it was closed
+    area: accounts
+    source_of_truth:
+      {
+        ref: accounts.closed_on,
+        path: apps/backend/src/entities/account.entity.ts,
+        note: "null while open. Closing sets the balance and monthly amount to 0 and records £0 for that month; earlier months stay, so past net worth does not change. A CHECK holds a closed account at a balance of 0",
+      }
+    writers:
+      - {
+          surface: account-service,
+          path: apps/backend/src/modules/finance/account-writes.ts,
+          note: "PATCH /accounts/:id with closed true or false; a closed account takes no other change",
+        }
+    readers:
+      - {
+          surface: picture,
+          path: packages/finance-engine/src/closed-accounts.ts,
+          note: "splitClosedAccounts leaves closed accounts out of today's figures; the pages that look back add them again",
+        }
+      - {
+          surface: accounts,
+          path: apps/web/app/features/accounts/components/ClosedAccounts/ClosedAccounts.tsx,
+          note: "listed under the open ones, with the day and no figure",
+        }
+      - {
+          surface: mobile-accounts,
+          path: apps/mobile/src/data/checkIn.ts,
+          note: "gives the open accounts, with the closed ones apart for history, the check-in summary and tax",
+        }
+      - {
+          surface: household-view,
+          path: apps/backend/src/modules/household/household-visibility.ts,
+          note: "a closed account is never read for the other person",
+        }
+    links: []
+    verdict: holds
+
   - id: investment-return
     name: Estimated yearly return on an investment account
     area: accounts

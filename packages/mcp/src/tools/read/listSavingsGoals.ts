@@ -43,7 +43,8 @@ export const listSavingsGoals = defineFlumpTool({
     // A debt's paid-off-by month is the Debt page's (get_debt_overview), not a savings goal.
     const typeOf = new Map(accounts.map((a) => [String(a.id ?? ""), a.type]));
     const goals = allGoals
-      .filter((g) => !isPayoffGoal(g, typeOf.get(g.accountId)))
+      // A goal on an account the user has closed is not one they are working towards.
+      .filter((g) => typeOf.has(g.accountId) && !isPayoffGoal(g, typeOf.get(g.accountId)))
       .slice(0, MAX_SAVINGS_GOAL_ROWS);
     const rows = goals.map((g) => ({
       id: shortId(key, "goal", g.id),

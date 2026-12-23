@@ -24,12 +24,19 @@ import { loader } from "./app.accounts._index";
 
 interface SavedRows {
   accounts: Array<object>;
+  closedAccounts: Array<object>;
   accountDetails: Array<object>;
   picture: object | null;
 }
 
 const snapshot = (accessToken?: string, rows: Partial<SavedRows> = {}) => {
-  const saved: SavedRows = { accounts: [], accountDetails: [], picture: null, ...rows };
+  const saved: SavedRows = {
+    accounts: [],
+    closedAccounts: [],
+    accountDetails: [],
+    picture: null,
+    ...rows,
+  };
   return { ...saved, bankConnections: [], user: null, accessToken, userProfile: null };
 };
 

@@ -13,10 +13,11 @@ import {
   UpsertSnapshotRequest,
   UpsertSnapshotResponse,
 } from "@flump/api-contract";
+import { splitClosedAccounts } from "@flump/finance-engine/check-in";
 import type { SnapshotPayload } from "@flump/finance-engine/check-in";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useApi } from "./ApiProvider";
 import { fetchProfile } from "./profile";
 import type { AppProfile } from "./profile";
@@ -64,7 +65,13 @@ function need(api: ApiClient | null): ApiClient {
 }
 
 export interface CheckInQueries {
+  /** The open accounts: what every page of today's figures reads. */
   accounts: { data?: Accounts; error: unknown; isFetching: boolean };
+  /**
+   * The accounts the person closed, for the pages that look back: £0 today, their months kept.
+   * Empty with none, and until the accounts are read.
+   */
+  closedAccounts: Accounts;
   details: { data?: AccountDetails; error: unknown; isFetching: boolean };
   /** Null: the backend answered with no profile (a person who has not set up yet). */
   profile: { data?: UserProfile | null; error: unknown; isFetching: boolean };
@@ -90,13 +97,32 @@ const accountsQuery = (api: ApiClient | null) => ({
     }),
 });
 
+const openAccounts = (rows: Accounts): Accounts => splitClosedAccounts(rows).open;
+
+/** The open accounts then the closed ones, each as `splitClosedAccounts` gives it. */
+const openThenClosed = (rows: Accounts): Accounts => {
+  const { open, closed } = splitClosedAccounts(rows);
+  return [...open, ...closed];
+};
+
 /**
- * The account list on its own, for Settings' net worth choices (E12 S9): the same cached read the
- * check-in makes. `enabled: false` (restored offline) sends nothing.
+ * The open accounts on their own, for Settings' net worth choices (E12 S9): the same cached read
+ * the check-in makes. `enabled: false` (restored offline) sends nothing.
  */
 export function useAccounts({ enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery({ ...accountsQuery(useApi()), enabled });
+  return useQuery({ ...accountsQuery(useApi()), enabled, select: openAccounts });
 }
+
+/**
+ * The closed accounts too, for the tax pages: a jointly owned rental sold and closed this year
+ * still sets the person's share of its records.
+ */
+export function useAccountsWithClosed({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ ...accountsQuery(useApi()), enabled, select: openThenClosed });
+}
+
+/** One empty list, so a page with none closed is not worked out again on every render. */
+const NO_ACCOUNTS: Accounts = [];
 
 /** The four reads the check-in and its row need, in parallel and cached under one key each. */
 export function useCheckInQueries(): CheckInQueries {
@@ -120,8 +146,11 @@ export function useCheckInQueries(): CheckInQueries {
       },
     ],
   });
+  const rows = accounts.data;
+  const split = useMemo(() => (rows ? splitClosedAccounts(rows) : null), [rows]);
   return {
-    accounts,
+    accounts: { data: split?.open, error: accounts.error, isFetching: accounts.isFetching },
+    closedAccounts: split?.closed ?? NO_ACCOUNTS,
     details,
     profile,
     checkIns,

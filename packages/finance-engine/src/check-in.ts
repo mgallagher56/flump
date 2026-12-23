@@ -1,4 +1,5 @@
 import { accountCategory, categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import { closedMonthOf, isClosedAccount } from "./closed-accounts.js";
 import type { AccountOwnership } from "./joint-share.js";
 import { projectAmortisedBalance } from "./mortgage.js";
 import { countsTowardNetWorth } from "./net-worth-basis.js";
@@ -165,6 +166,8 @@ export interface SnapshotAccountInput {
   /** The saved current balance (D22). Debts may be stored negative. */
   balance?: number | string | null;
   connectionId?: string | null;
+  /** The day the account was closed; null while it is open. */
+  closedOn?: string | null;
   /** E34: a joint account counts at `sharePercent` in net worth, as on the dashboard. */
   ownership?: AccountOwnership | string | null;
   sharePercent?: number | string | null;
@@ -238,6 +241,7 @@ function toSeriesAccounts(accounts: ReadonlyArray<SnapshotAccountInput>) {
       type: String(a.type ?? "other"),
       name: a.name ?? undefined,
       childMoney: a.childMoney,
+      closedOn: a.closedOn,
       ownership: a.ownership,
       sharePercent: a.sharePercent,
     }));
@@ -319,7 +323,8 @@ export interface CheckInRow {
  * One row per account for the check-in of `month`. The prefill is the value already recorded for
  * that month, else the latest earlier recorded value, else (for the current month only) the
  * account's current balance. A month earlier than any record starts empty, so back-filling never
- * copies today's balance into the past.
+ * copies today's balance into the past. A closed account has a row only in the months before the
+ * one it closed in.
  */
 export function buildCheckInRows(
   accounts: ReadonlyArray<SnapshotAccountInput>,
@@ -331,7 +336,10 @@ export function buildCheckInRows(
   const rows = toSnapshotRows(details);
   const target = monthToIndex(month);
   return (accounts ?? [])
-    .filter((a) => a.id)
+    .filter((a) => {
+      const closed = closedMonthOf(a);
+      return a.id && (closed === null || target < monthToIndex(closed));
+    })
     .map((a) => {
       const accountId = String(a.id).toLowerCase();
       const type = String(a.type ?? "other");
@@ -532,7 +540,10 @@ export function statementPromptFor(
   return null;
 }
 
-/** One step per manual account, ordered by how often it changes. Connected accounts are skipped. */
+/**
+ * One step per manual account, ordered by how often it changes. Connected and closed accounts are
+ * skipped.
+ */
 export function buildCheckInSteps(
   accounts: ReadonlyArray<CheckInAccountInput>,
   details: ReadonlyArray<AccountDetailInput>,
@@ -544,7 +555,7 @@ export function buildCheckInSteps(
   };
   return (accounts ?? [])
     .map((account, index) => ({ account, index }))
-    .filter(({ account }) => account.id && !account.connectionId)
+    .filter(({ account }) => account.id && !account.connectionId && !isClosedAccount(account))
     .sort(
       (a, b) =>
         rank(String(a.account.type ?? "")) - rank(String(b.account.type ?? "")) ||

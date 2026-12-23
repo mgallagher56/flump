@@ -60,6 +60,10 @@ import { ChildBenefit } from "../../components/ChildBenefit/ChildBenefit";
 import { childBenefitStates } from "../../components/ChildBenefit/ChildBenefit.states";
 import { ChildCosts } from "../../components/ChildCosts/ChildCosts";
 import { childCostsStates } from "../../components/ChildCosts/ChildCosts.states";
+import { CloseAccount } from "../../components/CloseAccount/CloseAccount";
+import { closeAccountStates } from "../../components/CloseAccount/CloseAccount.states";
+import { ClosedAccounts } from "../../components/ClosedAccounts/ClosedAccounts";
+import { closedAccountsStates } from "../../components/ClosedAccounts/ClosedAccounts.states";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { collapsibleDrawerStates } from "../../components/CollapsibleDrawer/CollapsibleDrawer.states";
 import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
@@ -866,6 +870,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BudgetEntryForm", BudgetEntryForm, budgetEntryFormStates),
   entry("BudgetEditor", BudgetEditor, budgetEditorStates),
   entry("ChildCosts", ChildCosts, childCostsStates),
+  entry("CloseAccount", CloseAccount, closeAccountStates),
+  entry("ClosedAccounts", ClosedAccounts, closedAccountsStates),
   entry("BudgetMonthField", BudgetMonthField, budgetMonthFieldStates),
   entry("BudgetDatesForm", BudgetDatesForm, budgetDatesFormStates),
   entry("DatedBudgetLines", DatedBudgetLines, datedBudgetLinesStates),

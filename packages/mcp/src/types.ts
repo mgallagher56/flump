@@ -342,8 +342,13 @@ export interface McpUserDataProvider {
     userId: string,
     options?: { anonymizeInstitutions?: boolean },
   ): Promise<McpFinancialData>;
-  /** The user's accounts in stored (creation) order, without history rows. */
+  /** The user's open accounts in stored (creation) order, without history rows. */
   getAccounts(userId: string): Promise<Array<RawAccount>>;
+  /**
+   * The accounts the user has closed, each with `closedOn`, for the tools that look back at past
+   * months. No tool of today's figures reads them.
+   */
+  getClosedAccounts(userId: string): Promise<Array<RawAccount>>;
   /** The user's saved profile facts (salary, employment type, region, ownership share). */
   getProfileFacts(userId: string): Promise<ProfileFacts>;
   /** What the user's net worth counts (their saved choices; the default when none are saved). */

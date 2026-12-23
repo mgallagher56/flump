@@ -1,4 +1,4 @@
-import { In } from "typeorm";
+import { In, IsNull } from "typeorm";
 import type { Repository } from "typeorm";
 import type { AccountDetail } from "../../entities/account-detail.entity";
 import type { Account } from "../../entities/account.entity";
@@ -7,7 +7,7 @@ import { storedBalance } from "./stored-balance";
 
 /**
  * E30 D8: the first onboarding data is the first snapshot. Writes one `source=onboarding` row per
- * account for the current Europe/London month, only where the month has no row yet, so it never
+ * open account for the current Europe/London month, only where the month has no row yet, so it never
  * replaces a value the user or a sync has already recorded. Returns the number of rows written.
  */
 export async function writeOnboardingSnapshot(
@@ -16,7 +16,7 @@ export async function writeOnboardingSnapshot(
   userId: string,
   now: Date = new Date(),
 ): Promise<number> {
-  const accounts = await accountRepo.find({ where: { userId } });
+  const accounts = await accountRepo.find({ where: { userId, closedOn: IsNull() } });
   if (accounts.length === 0) {
     return 0;
   }

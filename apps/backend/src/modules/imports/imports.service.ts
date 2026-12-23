@@ -8,7 +8,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
-import { DataSource, In } from "typeorm";
+import { DataSource, In, IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
@@ -73,6 +73,7 @@ import {
   savedMonths,
   toView,
 } from "./import-helpers";
+import type { RefAccount } from "./import-helpers";
 import {
   ACCOUNT_CHANGES_CAP,
   CHANGE_UNDO_MS,
@@ -562,11 +563,12 @@ export class ImportsService {
     const { mappedIds, ownedById } = await resolveAccountMap(m, userId, batch, accountMap);
     const existing = await readExisting(m, mappedIds, false);
 
+    // Never a closed one: a new account of the same name is not the one that was closed.
     const userAccounts = await m.find(Account, {
-      where: { userId },
+      where: { userId, closedOn: IsNull() },
       select: { id: true, name: true, type: true },
     });
-    const accountByRef = new Map<string, { id: string; type: string; connected: boolean }>();
+    const accountByRef = new Map<string, RefAccount>();
     const accounts: ImportPreviewView["accounts"] = [];
     for (const staged of batch.payload.accounts) {
       const mapped = accountMap.get(staged.ref) ?? null;
@@ -574,7 +576,12 @@ export class ImportsService {
       accountByRef.set(
         staged.ref,
         owned
-          ? { id: owned.id, type: owned.type, connected: !!owned.connectionId }
+          ? {
+              id: owned.id,
+              type: owned.type,
+              connected: !!owned.connectionId,
+              closedOn: owned.closedOn,
+            }
           : // An unmapped ref becomes a new account: nothing to compare with, never connected.
             { id: `new:${staged.ref}`, type: staged.type, connected: false },
       );
@@ -667,13 +674,18 @@ export class ImportsService {
         }
       }
 
-      const accountByRef = new Map<string, { id: string; type: string; connected: boolean }>();
+      const accountByRef = new Map<string, RefAccount>();
       const toCreate: Array<{ ref: string; account: Account }> = [];
       for (const staged of batch.payload.accounts) {
         const mapped = accountMap.get(staged.ref);
         if (mapped) {
           const a = ownedById.get(mapped) as Account;
-          accountByRef.set(staged.ref, { id: a.id, type: a.type, connected: !!a.connectionId });
+          accountByRef.set(staged.ref, {
+            id: a.id,
+            type: a.type,
+            connected: !!a.connectionId,
+            closedOn: a.closedOn,
+          });
           continue;
         }
         const latest = latestByRef.get(staged.ref);
@@ -927,7 +939,8 @@ export class ImportsService {
         await m.query(
           `UPDATE "accounts" a SET "balance" = v."balance", "updated_at" = now()
            FROM unnest($2::uuid[], $3::numeric[], $4::numeric[]) AS v("id", "balance", "written")
-           WHERE a."id" = v."id" AND a."user_id" = $1 AND a."balance" = v."written"`,
+           WHERE a."id" = v."id" AND a."user_id" = $1 AND a."closed_on" IS NULL
+             AND a."balance" = v."written"`,
           [
             userId,
             balances.map((b) => b.accountId),

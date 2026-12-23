@@ -786,3 +786,35 @@ describe("Accounts outside the UK", () => {
     expect(screen.queryByText(/Repayments come out of your pay/)).toBeNull();
   });
 });
+
+describe("Accounts with one closed", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const OLD = { name: "Old saver", type: "Saving", balance: 0, oct: 700, nov: 0 } as const;
+
+  it("lists it apart, out of the total, and opens its page", async () => {
+    const h = household([
+      { name: "Cash", type: "Saving", balance: 5320, oct: 5000 },
+      { ...OLD, closedOn: "2026-11-02" },
+    ]);
+    const { onOpenAccount } = await accounts(fakeApi(routes(h)));
+    await screen.findByTestId("accounts-hero");
+    expect(rowsIn("accounts-own")).toHaveLength(1);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByRole("button", { name: "Closed accounts" }));
+    await user.press(screen.getByRole("link", { name: "Old saver, Closed on 2 Nov 2026" }));
+    expect(onOpenAccount.mock.calls).toEqual([[h.idOf("Old saver")]]);
+  });
+
+  it("with only closed ones, the empty page still leads to them", async () => {
+    const h = household([{ ...OLD, closedOn: "2026-11-02" }]);
+    const { onOpenHistory } = await accounts(fakeApi(routes(h)));
+    expect(await screen.findByTestId("accounts-empty")).toBeOnTheScreen();
+    expect(screen.getByText("No open accounts")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Closed accounts" })).toBeOnTheScreen();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByRole("link", { name: "See how it has changed" }));
+    expect(onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+});

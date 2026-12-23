@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { UpdateAccountRequest } from "@flump/api-contract";
 import type { AccountGoalDto } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking } from "react-native";
+import { AccessibilityInfo, Alert, Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
 import { OFFLINE_EDITS } from "../../copy/offline";
@@ -921,5 +922,67 @@ describe("AccountDetail online when Flump cannot be reached (device check, 16 De
     await settle();
     expect(screen.getByTestId("account-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
     expect(kept()).toHaveLength(2);
+  });
+});
+
+describe("closing an account", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("Close account sends it, then the page is the closed one and Reopen opens it again", async () => {
+    const h = household([{ name: "Holiday saver", type: "Saving", balance: 700, oct: 650 }]);
+    const id = h.idOf("Holiday saver");
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    let closedOn: string | null = null;
+    const api = fakeApi(
+      routes(h, {
+        "GET /accounts": () =>
+          h.accounts.map((a) => ({ ...a, closedOn, balance: closedOn ? 0 : a.balance })),
+        [`PATCH /accounts/${id}`]: (body) => {
+          closedOn = UpdateAccountRequest.parse(body).closed ? "2026-11-21" : null;
+          return { id };
+        },
+      }),
+    );
+    await detail(api, id);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(await screen.findByRole("button", { name: "Close account" }));
+    const buttons = alert.mock.calls[0]?.[2] ?? [];
+    await act(async () => {
+      await buttons.find((b) => b.text === "Close account")?.onPress?.();
+    });
+    await settle();
+    expect(await screen.findByText(/Closed on 21 Nov 2026/)).toBeOnTheScreen();
+    expect(screen.getByTestId("account-closing-done")).toHaveTextContent("Account closed");
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Update balance" })).toBeNull();
+    expect(screen.queryByTestId("account-goals")).toBeNull();
+    // Its months are still here.
+    expect(screen.getByRole("button", { name: "Balance history" })).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Reopen account" }));
+    await settle();
+    expect(await screen.findByRole("button", { name: "Update balance" })).toBeOnTheScreen();
+    expect(screen.getByTestId("account-closing-done")).toHaveTextContent("Account reopened");
+    expect(api.calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([
+      { closed: true },
+      { closed: false },
+    ]);
+  });
+
+  it("an account a bank feeds is not offered closing, which Flump refuses", async () => {
+    const h = household([{ name: "Current", type: "Current", balance: 700, oct: 650 }]);
+    const api = fakeApi(
+      routes(h, {
+        "GET /accounts": () => h.accounts.map((a) => ({ ...a, connectionId: randomUUID() })),
+      }),
+    );
+    await detail(api, h.idOf("Current"));
+    expect(await screen.findByRole("button", { name: "Update balance" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Close account" })).toBeNull();
   });
 });

@@ -151,6 +151,26 @@ describe("account writes", () => {
     expect((await list(api))[0]?.balance).toBe(300);
   });
 
+  it("closes at £0 keeping the past months, refuses a change, and opens again", async () => {
+    const api = await signedIn();
+    const [first] = await list(api);
+    if (!first) {
+      throw new Error("expected an account");
+    }
+    const patch = (body: object) => api(`/v1/accounts/${first.id}`, { method: "PATCH", body });
+    const past = (rows: Awaited<ReturnType<typeof months>>) =>
+      rows.filter((r) => r.accountId === first.id && r.value !== 0).length;
+    const before = past(await months(api));
+    expect(before).toBeGreaterThan(1);
+    expect((await patch({ closed: true })).status).toBe(200);
+    const closed = (await list(api)).find((a) => a.id === first.id);
+    expect([closed?.balance, typeof closed?.closedOn]).toEqual([0, "string"]);
+    expect(past(await months(api))).toBeGreaterThanOrEqual(before - 1);
+    expect((await patch({ name: "New" })).status).toBe(409);
+    expect((await patch({ closed: false })).status).toBe(200);
+    expect((await list(api)).find((a) => a.id === first.id)?.closedOn).toBeNull();
+  });
+
   it("deletes an account with its months; a second delete is not found", async () => {
     const api = await signedIn();
     const [first] = await list(api);

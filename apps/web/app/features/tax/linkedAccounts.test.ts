@@ -99,6 +99,16 @@ describe("linkableAccountsFor", () => {
 });
 
 describe("calculatedInterestOffers", () => {
+  it("still estimates a mortgage closed since, marked as closed", () => {
+    const [offer] = calculatedInterestOffers({
+      accounts: [flat, { ...btl, closedOn: "2026-12-22" }],
+      records: [],
+      taxYear: "2026/27",
+    });
+    // 562.50 a month x 12.
+    expect(offer).toMatchObject({ accountId: "m1", amount: 6750, closed: true });
+  });
+
   it("offers interest for a buy-to-let mortgage with a rate and history", () => {
     // 150,000 held all year at 4.5%: 150,000 x 4.5% / 12 = 562.50 a month, x 12 = 6,750.00.
     const offers = calculatedInterestOffers({

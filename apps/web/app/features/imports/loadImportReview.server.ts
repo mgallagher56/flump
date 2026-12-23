@@ -3,6 +3,7 @@ import {
   ImportBatchResponse,
   ImportPreviewResponse,
 } from "@flump/api-contract";
+import { splitClosedAccounts } from "@flump/finance-engine";
 import { initialAccountMap } from "@flump/finance-engine/imports";
 import type { ExistingAccount, ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
 import type { LoaderFunctionArgs } from "react-router";
@@ -40,7 +41,12 @@ export async function loadImportReview(args: LoaderFunctionArgs): Promise<Import
       backendFetch(`/imports/${safeId}`, { accessToken, signal, schema: ImportBatchResponse }),
       backendFetchAll("/accounts", { accessToken, signal, schema: AccountListResponse }),
     ]);
-    const existingAccounts = accounts.map((a) => ({ id: a.id, name: a.name, type: a.type }));
+    // Closed accounts take no new balances, so they are not offered.
+    const existingAccounts = splitClosedAccounts(accounts).open.map((a) => ({
+      id: a.id,
+      name: a.name,
+      type: a.type,
+    }));
     if (batch.status !== "staged") {
       return { batch, initialPreview: null, existingAccounts };
     }

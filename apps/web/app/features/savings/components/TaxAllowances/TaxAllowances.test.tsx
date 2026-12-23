@@ -6,6 +6,7 @@ import { TaxAllowances } from "./TaxAllowances";
 const allowances = (interest: number) =>
   selectTaxAllowances({
     accounts: [{ name: "Cash ISA", type: "Saving", monthlyContribution: 700 }],
+    closedAccounts: [],
     facts: { employmentType: "employed", annualSalary: 30_000 },
     records: [
       {

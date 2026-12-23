@@ -10,6 +10,7 @@ import {
   selectCheckInPartDone,
   selectNetWorthTrend,
   selectTakeHome,
+  withClosedAccounts,
 } from "@flump/finance-engine";
 import type { TaxRecord as EngineTaxRecord, MissingKey } from "@flump/finance-engine";
 import type { ReactElement } from "react";
@@ -58,6 +59,7 @@ export function describeMissingTakeHome(profile: TakeHomeProfile | undefined): s
 export const loader = async (args: LoaderFunctionArgs) => {
   const {
     accounts,
+    closedAccounts,
     userProfile,
     budgetEntries,
     accountDetails,
@@ -174,7 +176,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const currentMonth = londonMonth();
   const details = Array.isArray(accountDetails) ? accountDetails : [];
   const history = buildSnapshotHistory(
-    Array.isArray(accounts) ? accounts : [],
+    // Closed accounts count in the months before they closed.
+    withClosedAccounts({ accounts, closedAccounts }),
     details,
     currentMonth,
     basis,

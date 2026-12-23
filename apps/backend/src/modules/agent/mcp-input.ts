@@ -5,7 +5,11 @@ import {
   DEFAULT_RETIREMENT_GROWTH_CASES,
   DEFAULT_RETIREMENT_INFLATION_RATE,
 } from "@flump/finance-engine";
-import type { BuildContextPackInput, RetirementSavedPlanInput } from "@flump/finance-engine";
+import type {
+  BuildContextPackInput,
+  RawAccount,
+  RetirementSavedPlanInput,
+} from "@flump/finance-engine";
 import type { VerifiedToken } from "@flump/mcp";
 
 type WireInput = McpInputResponse["input"];
@@ -24,6 +28,35 @@ const textOrNull = (value: unknown): string | null => (typeof value === "string"
 /** JSON drops undefined; the strict contract schema does not, so optional keys are left out. */
 const defined = <T extends object>(value: T): T =>
   Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+
+/** One account as the contract sends it. No connection, provider or external id. */
+const toWireAccount = (a: RawAccount): WireInput["accounts"][number] =>
+  defined({
+    id: String(a.id ?? ""),
+    name: String(a.name ?? ""),
+    type: String(a.type ?? ""),
+    // Only when marked, so the input of everyone else is as older clients know it.
+    childMoney: a.childMoney === true ? true : undefined,
+    balance: num(a.balance),
+    interestRate: numOrNull(a.interestRate),
+    monthlyContribution: numOrNull(a.monthlyContribution),
+    termMonths: numOrNull(a.termMonths),
+    fixedRateEndDate: textOrNull(a.fixedRateEndDate),
+    currency: String(a.currency ?? "GBP"),
+    isCurrent: a.isCurrent !== false,
+    // A joint account counts at the user's share, as the remote tools count it.
+    ownership: ownershipOf(a.ownership),
+    sharePercent: a.sharePercent === undefined ? undefined : numOrNull(a.sharePercent),
+    // The 0% deal end, so the payoff tools switch rate on that date as the Debt page does.
+    promoZeroPercentUntil:
+      a.promoZeroPercentUntil === undefined ? undefined : textOrNull(a.promoZeroPercentUntil),
+    // How a mortgage is repaid, so the housing figure never estimates an interest-only one
+    // as repayment (system audit leftovers, item 3: the profile's answer is no longer read).
+    repaymentType:
+      a.repaymentType === "repayment" || a.repaymentType === "interest-only"
+        ? a.repaymentType
+        : undefined,
+  });
 
 /**
  * The input for a person where the UK rules do not apply: the answers only those rules read, the
@@ -82,7 +115,12 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
   const b = input.baseline;
   // A history row is sent only for an account in this same input (defence in depth: a row
   // mislabelled with this user's id but pointing at someone else's account never leaves).
-  const owned = new Set((input.accounts ?? []).map((a) => String(a.id ?? "")));
+  const closedAccounts = (input.closedAccounts ?? []).flatMap((a) =>
+    typeof a.closedOn === "string" ? [{ ...toWireAccount(a), closedOn: a.closedOn }] : [],
+  );
+  const owned = new Set(
+    [...(input.accounts ?? []), ...closedAccounts].map((a) => String(a.id ?? "")),
+  );
   const facts = input.profileFacts;
   return {
     baseline: defined({
@@ -134,34 +172,9 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       countStudentLoan: input.netWorthBasis.countStudentLoan,
       countPension: input.netWorthBasis.countPension,
     },
-    accounts: (input.accounts ?? []).map((a) =>
-      defined({
-        id: String(a.id ?? ""),
-        name: String(a.name ?? ""),
-        type: String(a.type ?? ""),
-        // Only when marked, so the input of everyone else is as older clients know it.
-        childMoney: a.childMoney === true ? true : undefined,
-        balance: num(a.balance),
-        interestRate: numOrNull(a.interestRate),
-        monthlyContribution: numOrNull(a.monthlyContribution),
-        termMonths: numOrNull(a.termMonths),
-        fixedRateEndDate: textOrNull(a.fixedRateEndDate),
-        currency: String(a.currency ?? "GBP"),
-        isCurrent: a.isCurrent !== false,
-        // A joint account counts at the user's share, as the remote tools count it.
-        ownership: ownershipOf(a.ownership),
-        sharePercent: a.sharePercent === undefined ? undefined : numOrNull(a.sharePercent),
-        // The 0% deal end, so the payoff tools switch rate on that date as the Debt page does.
-        promoZeroPercentUntil:
-          a.promoZeroPercentUntil === undefined ? undefined : textOrNull(a.promoZeroPercentUntil),
-        // How a mortgage is repaid, so the housing figure never estimates an interest-only one
-        // as repayment (system audit leftovers, item 3: the profile's answer is no longer read).
-        repaymentType:
-          a.repaymentType === "repayment" || a.repaymentType === "interest-only"
-            ? a.repaymentType
-            : undefined,
-      }),
-    ),
+    accounts: (input.accounts ?? []).map(toWireAccount),
+    // Only when there are any, so the input of everyone else is as older clients know it.
+    ...(closedAccounts.length > 0 && { closedAccounts }),
     accountDetails: (input.accountDetails ?? [])
       .map((d) => ({
         accountId: String(d.accountId ?? d.account_id ?? ""),

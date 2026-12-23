@@ -20,6 +20,7 @@ const HERO: Ready["hero"] = {
 const home = (over: Partial<Strip>, hero: Ready["hero"] = HERO): HomeDataState => ({
   status: "ready",
   hero,
+  hasClosed: false,
   strip: {
     status: "ready",
     value: {

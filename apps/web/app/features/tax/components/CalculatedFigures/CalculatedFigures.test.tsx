@@ -73,6 +73,20 @@ describe("CalculatedFigures", () => {
     );
   });
 
+  it("offers no rate dates on a closed mortgage, which takes no changes", () => {
+    render(
+      <CalculatedFigures
+        offers={[{ ...mortgage, closed: true }]}
+        taxYear="2026/27"
+        onAdd={vi.fn()}
+        onEditRateDates={vi.fn()}
+      />,
+    );
+    const card = screen.getByTestId("calculated-figure-m1");
+    expect(within(card).queryByRole("button", { name: /rate dates/ })).toBeNull();
+    expect(card.textContent).not.toContain("set the dates of each rate");
+  });
+
   it("names the mortgage's own rate for the days the dated rates leave out", () => {
     render(
       <CalculatedFigures

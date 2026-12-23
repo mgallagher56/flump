@@ -10,6 +10,7 @@ type Snapshot = {
   taxRecords: Array<{ id: string; source: string }>;
   userProfile: { enabledPages: Array<string> | null };
   accounts: Array<{ id: string; type: string; accountSubtype: string }>;
+  closedAccounts: Array<{ id: string; type: string; accountSubtype: string; closedOn: string }>;
 };
 const loadWorkspaceSnapshot =
   vi.fn<(args: LoaderFunctionArgs, options?: { includeTax?: boolean }) => Promise<Snapshot>>();
@@ -43,6 +44,9 @@ const snapshot = (enabledPages: Array<string> | null): Snapshot => ({
   taxRecords: [{ id: "t1", source: "rental" }],
   userProfile: { enabledPages },
   accounts: [{ id: "p1", type: "Property", accountSubtype: "rental" }],
+  closedAccounts: [
+    { id: "p2", type: "Property", accountSubtype: "rental", closedOn: "2026-06-01" },
+  ],
 });
 
 describe("app.self-assessment_.$source", () => {
@@ -59,7 +63,11 @@ describe("app.self-assessment_.$source", () => {
     expect(res.data.source).toBe(source);
     expect(res.data.records).toEqual([{ id: "t1", source: "rental" }]);
     // The accounts give each rental property's share and the calculated figures (slice 7).
-    expect(res.data.accounts).toEqual([{ id: "p1", type: "Property", accountSubtype: "rental" }]);
+    // One sold since still shares out the rent it had in the year.
+    expect(res.data.accounts).toEqual([
+      { id: "p1", type: "Property", accountSubtype: "rental" },
+      { id: "p2", type: "Property", accountSubtype: "rental", closedOn: "2026-06-01" },
+    ]);
     expect(loadWorkspaceSnapshot).toHaveBeenCalledWith(expect.anything(), { includeTax: true });
   });
 

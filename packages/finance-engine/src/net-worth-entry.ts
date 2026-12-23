@@ -6,6 +6,7 @@
  */
 
 export { selectSavedNetWorthSeries } from "./check-in.js";
+export { isClosedAccount, splitClosedAccounts, withClosedAccounts } from "./closed-accounts.js";
 export {
   FIGURE_WORKING_TITLE,
   type FigureWorking,

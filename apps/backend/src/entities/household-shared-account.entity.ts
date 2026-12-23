@@ -6,7 +6,8 @@ import { Column, Entity, Index, PrimaryColumn } from "typeorm";
  * only the owner can: `userId` is the account's owner, checked against `accounts.user_id` in the
  * same statement that writes the row. Both foreign keys cascade: closing the household
  * (FK_household_shared_accounts_household) or deleting the account
- * (FK_household_shared_accounts_account) removes the share. Read only through
+ * (FK_household_shared_accounts_account) removes the share. Marking the account as closed removes it
+ * too (closeAccountWith), so a reopened account is private until shared again. Read only through
  * householdVisibleAccounts (modules/household/household-visibility.ts) and the person's own export.
  */
 @Entity("household_shared_accounts")

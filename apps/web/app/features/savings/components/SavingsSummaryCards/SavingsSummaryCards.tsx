@@ -18,6 +18,8 @@ export interface SavingsSummaryCardsProps {
   interest: SavingsInterestEstimate | null;
   /** ISA allowance used this tax year. Null or 0 reads "None this tax year". */
   isaUsed: number | null;
+  /** An ISA was closed this tax year, so what was paid in reads "Not known" and says why. */
+  isaClosedThisTaxYear?: boolean;
   /** True when an account has ISA in its name. False hides the ISA card. */
   hasIsaAccount: boolean;
   /** False outside the UK: no ISA card, and no part of the interest is called tax-free. */
@@ -44,6 +46,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   monthlySaving,
   interest,
   isaUsed,
+  isaClosedThisTaxYear,
   hasIsaAccount,
   ukRules = true,
   workings,
@@ -53,6 +56,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
     monthlySaving,
     interest,
     isaUsed,
+    isaClosedThisTaxYear,
     hasIsaAccount,
     ukRules,
     workings,
@@ -86,7 +90,14 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         id="savings-isa-used"
         key="isa"
         label={SUMMARY.isa}
-        value={card.value ?? <span className={kpiFigure()}>{SUMMARY.isaNone}</span>}
+        subtext={card.notKnown ? SUMMARY.isaNotKnownCaption : undefined}
+        value={
+          card.value ?? (
+            <span className={kpiFigure()}>
+              {card.notKnown ? SUMMARY.isaNotKnown : SUMMARY.isaNone}
+            </span>
+          )
+        }
         valueFormat={{ fractionDigits: 0 }}
         working={card.working ?? undefined}
       />

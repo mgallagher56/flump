@@ -19,6 +19,7 @@ import type { CheckInStore } from "./fixtures";
 
 export type AccountWriteError =
   | { status: 404; code: "not_found"; message: string }
+  | { status: 409; code: "conflict"; message: string }
   | { status: 412; code: "precondition_failed"; message: string };
 
 const stored = (type: string, balance: number) =>
@@ -88,6 +89,7 @@ function newAccount(body: CreateAccountRequest, iso: string): AccountWithDetails
     linkedAccountId: body.linkedAccountId ?? null,
     repaymentType: body.repaymentType ?? null,
     connectionId: null,
+    closedOn: null,
     createdAt: iso,
     updatedAt: iso,
     details: [],
@@ -155,7 +157,25 @@ export function updateAccount(
       message: "The account changed since it was read.",
     };
   }
-  const { balance, ...rest } = body;
+  const { balance, closed, ...rest } = body;
+  if (closed === true) {
+    // Closed at £0 from today, this month's row with it; the months before stay.
+    account.closedOn ??= now.toISOString().slice(0, 10);
+    account.balance = 0;
+    account.monthlyContribution = account.monthlyContribution === null ? null : 0;
+    account.updatedAt = now.toISOString();
+    writeMonth(store, userId, account, now);
+    return dto(account);
+  }
+  if (closed === false) {
+    account.closedOn = null;
+  } else if (account.closedOn) {
+    return {
+      status: 409,
+      code: "conflict",
+      message: "This account is closed. Reopen it to change it.",
+    };
+  }
   const wasOwed = isLiabilityType(account.type);
   Object.assign(account, rest, { updatedAt: now.toISOString() });
   if (body.ownership === "sole") {

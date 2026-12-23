@@ -56,7 +56,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "account-form-delete"
 - extendedWaitUntil:
-    visible: "Its balance history will be deleted too. This cannot be undone."
+    visible: "Its balance history will be deleted too. This cannot be undone. To keep the history, close the account instead."
     timeout: 10000
 - takeScreenshot: account-delete-confirm-${THEME}
 - runFlow:

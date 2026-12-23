@@ -14,6 +14,7 @@ import AccountsContainer from "./AccountsContainer";
 /** The saved rows the loader reads, plus what it passes through untouched. */
 type LoaderRows = Parameters<typeof buildWorkspacePicture>[0] & {
   bankConnections?: Array<object>;
+  closedAccounts?: Array<object>;
   bankConnectionsEnabled?: boolean;
   latestCheckInMonth?: string | null;
   householdView?: HouseholdPageViewData | null;
@@ -100,6 +101,23 @@ const Registered = () => (
 );
 
 describe("<AccountsContainer />", () => {
+  test("with only closed accounts, says none is open and leads to the history", () => {
+    mocks.mockUseLoaderData.mockReturnValue(
+      loaderData({
+        accounts: [],
+        closedAccounts: [
+          { id: "old", name: "Old saver", type: "Saving", balance: 0, closedOn: "2026-11-02" },
+        ],
+      }),
+    );
+    const { getByRole, getByText, queryByText } = customRender(<AccountsContainer />);
+    expect(getByText("No open accounts")).toBeDefined();
+    expect(queryByText("No accounts yet")).toBeNull();
+    expect(getByRole("link", { name: "See how it has changed" }).getAttribute("href")).toBe(
+      "/app/accounts/history",
+    );
+  });
+
   test("shows an empty state with one primary add button when no accounts exist", () => {
     mocks.mockUseLoaderData.mockReturnValue(loaderData({ accounts: [] }));
     const { getByText, container } = customRender(<AccountsContainer />);

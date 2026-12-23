@@ -23,6 +23,7 @@ export * from "./check-in.js";
 export * from "./check-in-day.js";
 export * from "./child-benefit.js";
 export * from "./class4-annual-maximum-note.js";
+export * from "./closed-accounts.js";
 export * from "./compliance/advice-lexicon.js";
 export * from "./countries.js";
 export * from "./debt-page.js";

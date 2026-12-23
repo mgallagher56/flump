@@ -1,3 +1,4 @@
+import { CLOSE_ACCOUNT } from "@flump/copy/accountForms";
 import { ACCOUNT, balanceDateLine as accountDateLine, heroSentences } from "@flump/copy/accounts";
 import {
   ACCOUNT_SUBTYPE_LABEL,
@@ -10,6 +11,7 @@ import {
   describeJointShareOfWhole,
   describeJointWholeValue,
   goalMonthOf,
+  isClosedAccount,
   isPayoffGoal,
   PAYOFF_GOAL_MORTGAGE_NOTE,
   payoffGoalDebtFromAccount,
@@ -18,8 +20,8 @@ import {
   selectSavingsGoals,
 } from "@flump/finance-engine";
 import type { NetWorthBasis } from "@flump/finance-engine";
-import { Button, HeroFigure, PageBody, PageHeader } from "@repo/ui";
-import { useMemo, useState } from "react";
+import { Button, focusWithoutJump, HeroFigure, LiveRegion, PageBody, PageHeader } from "@repo/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useLocation } from "react-router";
 import AccountDetails from "~/components/accounts/AccountDetails/AccountDetails";
@@ -29,6 +31,7 @@ import { isLiabilityType } from "~/containers/accounts/utils";
 import { accountListPageOf, accountWayBack } from "~/features/accounts/accountWayBack";
 import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSection/AccountGoalSection";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import { CloseAccount } from "~/features/accounts/components/CloseAccount/CloseAccount";
 import { QuickBalanceUpdate } from "~/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate";
 import { PayoffGoal } from "~/features/debt/components/PayoffGoal/PayoffGoal";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -133,6 +136,33 @@ const AccountDetailContainer: FC = () => {
   const balanceFetcher = useFetcher();
   const balanceOutcome = useFetcherOutcome(balanceFetcher);
   const { formatCurrency } = useFormatCurrency();
+  const closeFetcher = useFetcher();
+  const closeOutcome = useFetcherOutcome(closeFetcher);
+  const closedOn = account && isClosedAccount(account) ? String(account.closedOn) : null;
+  // The button pressed goes when the account closes or reopens, so focus moves to what is next: the
+  // way back, or the balance to fill in. Only after the person's own press, on the same account,
+  // and once the save has settled (until then the new button is still busy and takes no focus).
+  const pressed = useRef<{ id: string; closedOn: string | null } | null>(null);
+  const [closeSaid, setCloseSaid] = useState("");
+  useEffect(() => {
+    const press = pressed.current;
+    if (!press || closeOutcome.pending) {
+      return;
+    }
+    if (press.id !== account?.id) {
+      pressed.current = null;
+      return;
+    }
+    if (press.closedOn === closedOn) {
+      return;
+    }
+    pressed.current = null;
+    setCloseSaid(closedOn ? CLOSE_ACCOUNT.closedDone : CLOSE_ACCOUNT.reopenedDone);
+    const next = document.getElementById(closedOn ? "account-reopen" : "quick-balance-open");
+    if (next) {
+      focusWithoutJump(next);
+    }
+  }, [closedOn, account?.id, closeOutcome.pending]);
   const goalFetcher = useFetcher();
   const goalOutcome = useFetcherOutcome(goalFetcher);
   const submitGoal = (fields: Record<string, string | undefined>) => {
@@ -212,6 +242,26 @@ const AccountDetailContainer: FC = () => {
   }
 
   const isLiability = isLiabilityType(account.type);
+  const submitClosed = (intent: "close" | "reopen") => {
+    pressed.current = { id: String(account.id ?? ""), closedOn };
+    closeOutcome.begin();
+    void closeFetcher.submit(
+      { intent, accountId: String(account.id ?? ""), ...versionField(account) },
+      { method: "POST" },
+    );
+  };
+  // One control in two places: under the figure of a closed account, at the foot of an open one.
+  const closeControl = (
+    <CloseAccount
+      accountName={account.name || ACCOUNT.titleFallback}
+      closedOn={closedOn}
+      error={closeOutcome.error}
+      onClose={() => submitClosed("close")}
+      onDismiss={closeOutcome.dismiss}
+      onReopen={() => submitClosed("reopen")}
+      status={closeOutcome.status}
+    />
+  );
   // The saved balance as the Edit dialog's field shows it: a debt as the positive amount owed.
   const savedShown =
     account.balance === undefined || account.balance === null
@@ -257,37 +307,39 @@ const AccountDetailContainer: FC = () => {
       {/* One action, Edit, which holds the account's saved details and its deletion (R2-5). */}
       <PageHeader
         actions={
-          <AddEditAccountsDialogBtn
-            listPage={listPage}
-            account={{
-              id: String(account.id ?? ""),
-              name: account.name ?? "",
-              type: account.type,
-              accountSubtype: account.accountSubtype ?? null,
-              balance:
-                account.balance === undefined || account.balance === null
-                  ? undefined
-                  : Number(account.balance),
-              interestRate: account.interestRate ?? null,
-              monthlyContribution: account.monthlyContribution ?? null,
-              termMonths: account.termMonths ?? null,
-              fixedRateEndDate: account.fixedRateEndDate ?? null,
-              repaymentType: account.repaymentType ?? null,
-              linkedAccountId: account.linkedAccountId ?? null,
-              creditLimit: account.creditLimit ?? null,
-              promoZeroPercentUntil: account.promoZeroPercentUntil ?? null,
-              studentLoanPlan: account.studentLoanPlan ?? null,
-              ownership: account.ownership === "joint" ? "joint" : "sole",
-              sharePercent: account.sharePercent ?? null,
-              childMoney: account.childMoney === true,
-              isCurrent: account.isCurrent ?? null,
-              ...versionField(account, "updatedAt"),
-            }}
-            accountId={String(account.id ?? "")}
-            offersBuyToLet={offersBuyToLet(profile?.enabledPages, profile?.country)}
-            partnerMode={Boolean(profile?.partnerMode)}
-            isEditAccount
-          />
+          closedOn ? undefined : (
+            <AddEditAccountsDialogBtn
+              listPage={listPage}
+              account={{
+                id: String(account.id ?? ""),
+                name: account.name ?? "",
+                type: account.type,
+                accountSubtype: account.accountSubtype ?? null,
+                balance:
+                  account.balance === undefined || account.balance === null
+                    ? undefined
+                    : Number(account.balance),
+                interestRate: account.interestRate ?? null,
+                monthlyContribution: account.monthlyContribution ?? null,
+                termMonths: account.termMonths ?? null,
+                fixedRateEndDate: account.fixedRateEndDate ?? null,
+                repaymentType: account.repaymentType ?? null,
+                linkedAccountId: account.linkedAccountId ?? null,
+                creditLimit: account.creditLimit ?? null,
+                promoZeroPercentUntil: account.promoZeroPercentUntil ?? null,
+                studentLoanPlan: account.studentLoanPlan ?? null,
+                ownership: account.ownership === "joint" ? "joint" : "sole",
+                sharePercent: account.sharePercent ?? null,
+                childMoney: account.childMoney === true,
+                isCurrent: account.isCurrent ?? null,
+                ...versionField(account, "updatedAt"),
+              }}
+              accountId={String(account.id ?? "")}
+              offersBuyToLet={offersBuyToLet(profile?.enabledPages, profile?.country)}
+              partnerMode={Boolean(profile?.partnerMode)}
+              isEditAccount
+            />
+          )
         }
         // The type, unless the name already says it ("Residential mortgage").
         description={typeSubtitle(account.name, typeLabel)}
@@ -299,105 +351,121 @@ const AccountDetailContainer: FC = () => {
         key={String(account.id ?? "")}
         saved
         label={isLiability ? ACCOUNT_DETAIL_COPY.owedLabel : ACCOUNT_DETAIL_COPY.balanceLabel}
-        subline={heroSentences(jointLine, dateLine, notCounted) ?? undefined}
+        subline={
+          closedOn ? undefined : (heroSentences(jointLine, dateLine, notCounted) ?? undefined)
+        }
         value={current}
       />
 
-      {/* A new figure without the Edit dialog (E38 S2): the header keeps its one action. */}
-      <QuickBalanceUpdate
-        accountName={account.name ?? "Account"}
-        current={savedShown}
-        error={balanceOutcome.error}
-        hint={describeJointWholeValue(
-          { type: account.type, ownership: account.ownership, sharePercent: account.sharePercent },
-          isLiability ? "amount owed" : "balance",
-        )}
-        isLiability={isLiability}
-        onOpen={balanceOutcome.dismiss}
-        onSave={(shown) => {
-          // Stored as minus the amount owed for a debt, as the Edit dialog sends it.
-          const stored = isLiability ? (shown === 0 ? 0 : -Math.abs(shown)) : shown;
-          balanceOutcome.begin();
-          void balanceFetcher.submit(
-            {
-              intent: "update",
-              accountId: String(account.id ?? ""),
-              ...versionField(account),
-              balance: String(stored),
-            },
-            { method: "POST" },
-          );
-        }}
-        status={balanceOutcome.status}
-      />
-
-      {canAccountTakeNewGoal(account.type) ? (
-        <SavingsGoals
-          accounts={[{ id: String(account.id ?? ""), name: account.name || "Savings account" }]}
-          error={goalOutcome.error}
-          figures={savingsGoals}
-          onCreate={(values) => submitGoal(goalCreateFields(values))}
-          onOpen={goalOutcome.dismiss}
-          onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
-          onUpdate={(goal, values) => submitGoal(goalChangeFields(goal, values))}
-          pounds={roundPounds}
-          records={goals}
-          showAccount={false}
-          status={goalOutcome.status}
-        />
+      {/* A closed account takes no new figure or goal: it is read, or opened again. */}
+      {closedOn ? (
+        closeControl
       ) : (
         <>
-          {takesPayoffGoal ? (
-            <PayoffGoal
-              error={payoffSave.error}
-              goal={payoffGoal}
-              note={account.type === "Mortgage" ? PAYOFF_GOAL_MORTGAGE_NOTE : null}
-              onChange={(goal, targetDate) =>
-                submitPayoff(
-                  goalChangeFields(goal, { label: goal.label, targetAmount: null, targetDate }),
-                )
-              }
-              onOpen={payoffSave.dismiss}
-              onRemove={(goal) => submitPayoff({ intent: "delete-goal", goalId: goal.id })}
-              onSet={(targetDate) =>
-                submitPayoff(
-                  goalCreateFields({
-                    accountId: String(account.id ?? ""),
-                    label: null,
-                    targetAmount: null,
-                    targetDate,
-                  }),
-                )
-              }
-              outcome={payoffOutcome}
-              pounds={roundPounds}
-              status={payoffSave.status}
-              today={goalToday}
-            />
-          ) : null}
-          <AccountGoalSection
-            currentBalance={current}
-            earliestRecord={earliestRecord}
-            error={goalOutcome.error}
-            goals={otherGoals}
+          {/* A new figure without the Edit dialog (E38 S2): the header keeps its one action. */}
+          <QuickBalanceUpdate
+            accountName={account.name ?? "Account"}
+            current={savedShown}
+            error={balanceOutcome.error}
+            hint={describeJointWholeValue(
+              {
+                type: account.type,
+                ownership: account.ownership,
+                sharePercent: account.sharePercent,
+              },
+              isLiability ? "amount owed" : "balance",
+            )}
             isLiability={isLiability}
-            onOpen={goalOutcome.dismiss}
-            onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
-            onSave={(goal, values) => submitGoal(goalChangeFields(goal, values))}
-            status={goalOutcome.status}
+            onOpen={balanceOutcome.dismiss}
+            onSave={(shown) => {
+              // Stored as minus the amount owed for a debt, as the Edit dialog sends it.
+              const stored = isLiability ? (shown === 0 ? 0 : -Math.abs(shown)) : shown;
+              balanceOutcome.begin();
+              void balanceFetcher.submit(
+                {
+                  intent: "update",
+                  accountId: String(account.id ?? ""),
+                  ...versionField(account),
+                  balance: String(stored),
+                },
+                { method: "POST" },
+              );
+            }}
+            status={balanceOutcome.status}
           />
+
+          {canAccountTakeNewGoal(account.type) ? (
+            <SavingsGoals
+              accounts={[{ id: String(account.id ?? ""), name: account.name || "Savings account" }]}
+              error={goalOutcome.error}
+              figures={savingsGoals}
+              onCreate={(values) => submitGoal(goalCreateFields(values))}
+              onOpen={goalOutcome.dismiss}
+              onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
+              onUpdate={(goal, values) => submitGoal(goalChangeFields(goal, values))}
+              pounds={roundPounds}
+              records={goals}
+              showAccount={false}
+              status={goalOutcome.status}
+            />
+          ) : (
+            <>
+              {takesPayoffGoal ? (
+                <PayoffGoal
+                  error={payoffSave.error}
+                  goal={payoffGoal}
+                  note={account.type === "Mortgage" ? PAYOFF_GOAL_MORTGAGE_NOTE : null}
+                  onChange={(goal, targetDate) =>
+                    submitPayoff(
+                      goalChangeFields(goal, { label: goal.label, targetAmount: null, targetDate }),
+                    )
+                  }
+                  onOpen={payoffSave.dismiss}
+                  onRemove={(goal) => submitPayoff({ intent: "delete-goal", goalId: goal.id })}
+                  onSet={(targetDate) =>
+                    submitPayoff(
+                      goalCreateFields({
+                        accountId: String(account.id ?? ""),
+                        label: null,
+                        targetAmount: null,
+                        targetDate,
+                      }),
+                    )
+                  }
+                  outcome={payoffOutcome}
+                  pounds={roundPounds}
+                  status={payoffSave.status}
+                  today={goalToday}
+                />
+              ) : null}
+              <AccountGoalSection
+                currentBalance={current}
+                earliestRecord={earliestRecord}
+                error={goalOutcome.error}
+                goals={otherGoals}
+                isLiability={isLiability}
+                onOpen={goalOutcome.dismiss}
+                onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
+                onSave={(goal, values) => submitGoal(goalChangeFields(goal, values))}
+                status={goalOutcome.status}
+              />
+            </>
+          )}
         </>
       )}
 
       <AccountDetails />
 
-      {owner ? (
+      {owner && !closedOn ? (
         <Button asChild className={ownerLink()} size="sm" variant="link">
           <Link data-testid="account-owner-link" id="account-owner-link" to={owner.to}>
             {owner.label}
           </Link>
         </Button>
       ) : null}
+
+      {closedOn || account.connectionId ? null : closeControl}
+      <LiveRegion announceInitial message={closeSaid} visuallyHidden />
     </PageBody>
   );
 };

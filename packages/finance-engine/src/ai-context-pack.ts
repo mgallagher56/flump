@@ -11,6 +11,7 @@ import {
 import { formatBreathingRoomFigure } from "./breathing-room-wording.js";
 import type { BudgetLineDates } from "./budget-dates.js";
 import { selectSavedNetWorthSeries } from "./check-in.js";
+import { withClosedAccounts } from "./closed-accounts.js";
 import {
   calculateDebtSchedule,
   compareAvalancheAndSnowball,
@@ -187,6 +188,8 @@ export interface BuildContextPackInput {
   /** Its `notSet` (userProfileToSavedBaseline) names stand-in zeros the pack leaves out (AI-1). */
   baseline: SavedFinancialBaseline;
   accounts?: Array<RawAccount>;
+  /** Accounts the user closed: read by the monthly history and the tax records, never listed. */
+  closedAccounts?: Array<RawAccount>;
   accountDetails?: Array<RawAccountDetail>;
   budgetEntries?: Array<BudgetEntryItem>;
   taxRecords?: Array<TaxRecordFields>;
@@ -312,7 +315,7 @@ export function anonymiseTaxRecords<T extends TaxRecordFields>(
  */
 export function anonymiseContextPackInput(input: BuildContextPackInput): BuildContextPackInput {
   const counters: Record<string, number> = {};
-  const accounts = input.accounts?.map((acc) => {
+  const anonymiseAccount = (acc: RawAccount): RawAccount => {
     const typeKey = genericAccountLabel(acc.type, 0).replace(/ Account #0$/, "");
     counters[typeKey] = (counters[typeKey] ?? 0) + 1;
     return {
@@ -320,7 +323,10 @@ export function anonymiseContextPackInput(input: BuildContextPackInput): BuildCo
       name: genericAccountLabel(acc.type, counters[typeKey]),
       type: anonymousAccountType(acc.type),
     };
-  });
+  };
+  const accounts = input.accounts?.map(anonymiseAccount);
+  // After the open ones, so closing an account renumbers none of the labels an assistant has seen.
+  const closedAccounts = (input.closedAccounts ?? []).map(anonymiseAccount);
   const budgetEntries = input.budgetEntries
     ? anonymiseBudgetEntries(input.budgetEntries)
     : undefined;
@@ -329,6 +335,7 @@ export function anonymiseContextPackInput(input: BuildContextPackInput): BuildCo
     ...input,
     baseline: { ...input.baseline, userId: ANONYMOUS_USER_ID },
     ...(accounts ? { accounts } : {}),
+    closedAccounts,
     ...(budgetEntries ? { budgetEntries } : {}),
     ...(taxRecords ? { taxRecords } : {}),
   };
@@ -673,6 +680,7 @@ export function buildFlumpAiContextPack(
         profile: input.profileFacts ?? profileFactsFromProfile(null),
         netWorthBasis: input.netWorthBasis,
         accounts: rawAccounts,
+        closedAccounts: input.closedAccounts,
         details: rawDetails,
         budget: rawBudgetEntries.map(budgetEntryFromRow),
       },
@@ -754,7 +762,7 @@ export function buildFlumpAiContextPack(
   // History: the engine's saved-balance series (AI-6), as History and get_balance_history read
   // it, through the current month so the last point is the picture's net worth.
   const monthlyHistory = selectSavedNetWorthSeries(
-    rawAccounts,
+    withClosedAccounts({ accounts: rawAccounts, closedAccounts: input.closedAccounts }),
     rawDetails,
     getUkCalendarDate(asOf).slice(0, 7),
     input.netWorthBasis,
@@ -762,7 +770,8 @@ export function buildFlumpAiContextPack(
     .slice(-HISTORY_MONTHS)
     .map(toHistoryPoint);
 
-  // ISA allowance used (SD-3): the picture's estimate, or null when no monthly ISA saving is set.
+  // ISA allowance used (SD-3): the picture's estimate, or null when no monthly ISA saving is set or
+  // an ISA was closed this tax year.
   const isaAllowanceGbp = isaAllowanceFor(asOf);
   const isaAllowanceUsedGbp = picture.isaAllowanceUsed;
   const isaAllowance: ContextPackIsaAllowance = {
@@ -779,19 +788,21 @@ export function buildFlumpAiContextPack(
   // The rental share comes from each property's account (decision 6), the region from the
   // saved facts (decision 7), as on the Self Assessment page, and the pension method from the
   // saved facts (salary sacrifice lowers the Class 1 pay the Class 4 annual maximum assumes).
+  // A rental property sold since still sets the share of the records linked to it.
+  const taxAccounts = withClosedAccounts(input);
   const taxFacts: TaxEstimateFacts = facts
     ? {
         employmentType: facts.employmentType,
         annualSalary: facts.annualSalary,
         taxRegion: facts.taxRegion,
-        accounts: input.accounts ?? [],
+        accounts: taxAccounts,
         isSalarySacrifice: facts.isSalarySacrifice,
       }
     : {
         employmentType: baselineFigures.employmentStatus,
         annualSalary: salaryKnown ? annualSalary : null,
         taxRegion: baselineFigures.ukRegionAssumed ? null : baselineFigures.ukRegion,
-        accounts: input.accounts ?? [],
+        accounts: taxAccounts,
         isSalarySacrifice: methodKnown ? isSalarySacrifice : null,
       };
   // A self-employed person's salary is not PAYE pay (SA-1, decision 15 option A), so no salary
@@ -1227,7 +1238,7 @@ ${part(
     "isa",
     () => `- **ISA allowance used this tax year:** ${
       isa.usedGbp === null
-        ? "Not set (no monthly amount is saved into an ISA)"
+        ? "Not known (no monthly amount is saved into an ISA, or an ISA was closed this tax year)"
         : `${currencySymbol()}${isa.usedGbp.toLocaleString("en-GB")} of ${ukLimit(isa.allowanceGbp)} (an estimate from the monthly amount saved; lump sums are not counted)`
     }
 `,

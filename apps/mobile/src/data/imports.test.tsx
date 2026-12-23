@@ -129,6 +129,20 @@ describe("useImportReviewQuery", () => {
     "GET /accounts": () => EXISTING_ACCOUNTS,
   };
 
+  it("does not offer a closed account to import into", async () => {
+    const [first, ...rest] = EXISTING_ACCOUNTS;
+    const { wrapper } = setUp({
+      ...reads,
+      "GET /accounts": () => [{ ...first, closedOn: "2026-10-14" }, ...rest],
+      [`GET /imports/${BALANCES}`]: () => onTheWire(STAGED_BATCH),
+      [`POST /imports/${BALANCES}/preview`]: () => PREVIEW,
+    });
+    const { result } = await renderHook(() => useImportReviewQuery(BALANCES), { wrapper });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(rest.length).toBeGreaterThan(0);
+    expect(result.current.data?.existingAccounts).toEqual(rest);
+  });
+
   it("for an open import asks for the suggested matches, then runs the dry run with them", async () => {
     const { api, wrapper } = setUp({
       ...reads,

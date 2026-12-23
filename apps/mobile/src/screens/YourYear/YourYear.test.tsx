@@ -73,6 +73,27 @@ describe("YourYear", () => {
     expect(screen.getAllByText(/August 2025: carried forward/)).toHaveLength(1);
   });
 
+  it("still counts an account closed since in the months before it closed", async () => {
+    const h = twoYears();
+    const mortgage = h.accounts.find((a) => a.name === "Residential mortgage");
+    h.accounts = h.accounts.map((a) =>
+      a === mortgage ? { ...a, balance: 0, closedOn: "2026-10-20" } : a,
+    );
+    h.details = h.details.map((d) =>
+      d.accountId === mortgage?.id && d.year === 2026 && d.month === 10 ? { ...d, value: 0 } : d,
+    );
+    await open(h);
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("your-year-select"));
+    await user.press(await screen.findByTestId("your-year-select-option-2025"));
+    // As with the mortgage open: three steps of £2,575.
+    expect(
+      await screen.findByLabelText("Net worth change in 2025, plus £7,725, May to August 2025."),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByTestId("your-year-accounts-toggle"));
+    expect(screen.getByLabelText(/^Residential mortgage \(owed\)/)).toHaveTextContent(/£187,650/);
+  });
+
   it("opens on this year so far, changed since the last month recorded before it", async () => {
     await open(twoYears());
     // Two steps of £2,575 from August 2025's 223,675 to October 2026's 228,825.

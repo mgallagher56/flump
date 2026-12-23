@@ -1,3 +1,4 @@
+import { etagFor } from "@flump/api-contract";
 import { RouterContextProvider } from "react-router";
 import type { ActionFunctionArgs, Params } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -166,7 +167,8 @@ describe("app.accounts.$account loader", () => {
           : mortgage,
     );
     backendFetchAll.mockReset();
-    backendFetchAll.mockResolvedValue([mortgage, home]);
+    const sold = { ...home, id: "h2", name: "Old home", balance: 0, closedOn: "2026-12-22" };
+    backendFetchAll.mockResolvedValue([mortgage, sold, home]);
     expect((await run()).accounts).toEqual([mortgage, home]);
   });
 
@@ -309,6 +311,29 @@ describe("app.accounts.$account action", () => {
     const res = responseAnswer(await post({ intent: "delete", accountId: "a1", accountListPage }));
     expect(res.headers.get("Location")).toBe(to);
   });
+
+  it.each([
+    ["close", true],
+    ["reopen", false],
+  ])(
+    "sends %s as the one change, at the version shown, and stays on the page",
+    async (intent, closed) => {
+      const res = dataAnswer(
+        await post({ intent, accountId: "a1", version: "2026-12-22T10:00:00.000Z", balance: "5" }),
+      );
+      expect(res.data).toEqual({ success: true });
+      expect(backendFetch).toHaveBeenCalledTimes(1);
+      expect(backendFetch).toHaveBeenCalledWith(
+        "/accounts/a1",
+        expect.objectContaining({
+          method: "PATCH",
+          accessToken: "token",
+          ifMatch: etagFor("2026-12-22T10:00:00.000Z"),
+          body: { closed },
+        }),
+      );
+    },
+  );
 
   it("refuses an unknown intent with 400 and calls nothing", async () => {
     const res = dataAnswer(await post({ intent: "archive" }));

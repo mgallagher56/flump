@@ -13,6 +13,7 @@ import {
 import { OVER_TIME } from "@flump/copy/historyOverTime";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
 import {
+  isClosedAccount,
   formatSnapshotHistoryCsv,
   resolveNetWorthScope,
   selectDebtsOverTime,
@@ -93,7 +94,10 @@ const RETURN_FOCUS_TO = firstShownElement(["snapshot-open-check-in"]);
 const BACKFILL_RETURN_FOCUS_TO = firstShownElement(["snapshot-open-backfill"]);
 
 export interface SnapshotHistoryPageProps {
-  /** With each account's saved rate and monthly amount, for the estimate (E30 v2 V4). */
+  /**
+   * With each account's saved rate and monthly amount, for the estimate (E30 v2 V4). Closed ones
+   * too, for the months before they closed.
+   */
   accounts: ReadonlyArray<CheckInAccountInput>;
   accountDetails: ReadonlyArray<AccountDetailInput>;
   /** The current Europe/London month. */
@@ -176,7 +180,8 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   // History is recomputed under today's choices, scoped by today's accounts (net worth choices).
   const leftOut = useMemo(() => resolveNetWorthScope(accounts, basis).leftOut, [accounts, basis]);
   const basisText = useMemo(() => basisSentence(leftOut), [leftOut]);
-  const hasAccounts = accounts.length > 0;
+  // Something to check in: an open account.
+  const hasAccounts = accounts.some((a) => !isClosedAccount(a));
   const { stage, series, recordedMonths } = history;
   const latest = history.latestRecorded;
   const previous = history.previousRecorded;

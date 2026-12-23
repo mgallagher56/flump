@@ -51,7 +51,7 @@ We know these reduce risk and do not remove it. A person can still be made to sh
 
 **Household view.** A "Me / Household" switch appears for members. "Household" lists the accounts each of us has shared: name, type, whole balance, past monthly balances, whether it is marked as a child's money and who added it, with a combined net worth over those accounts. If we use different currencies, each of us sees these amounts in our own, marked approximate, with the original beside them. It is read only. A joint account counts in the combined figure at the share its owner recorded, so someone who knows the whole balance may work out that share. If we have both added the same account, it appears twice. There is no view of the other person alone. An account the other person has not shared does not appear in any form.
 
-**Stopping sharing.** I turn an account's switch off, on the website. It leaves the other person's view straight away, past balances included. Nothing is sent to them.
+**Stopping sharing.** I turn an account's switch off, on the website. It leaves the other person's view straight away, past balances included. Nothing is sent to them. The same happens if I close the account in Flump, and reopening it does not share it again.
 
 **Leaving.** In Settings, on the website or the phone, "Leave household", with one confirmation step for me and none for anyone else. The household closes, everything either of us shared leaves the other's view, and each person's own accounts stay as they are. Nothing is sent. The same happens if I delete my account.
 

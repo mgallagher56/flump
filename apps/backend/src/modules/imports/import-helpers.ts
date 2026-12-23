@@ -11,7 +11,7 @@ import {
   ImportBatch as ImportBatchEntity,
 } from "../../entities/import-batch.entity";
 import type { ImportBatch, StagedAccount, StagedBalance } from "../../entities/import-batch.entity";
-import { isRealDate, londonYearMonth } from "../snapshots/london-date";
+import { isRealDate, londonYearMonth, monthKey } from "../snapshots/london-date";
 import {
   checkSnapshotMonth,
   defaultAsOfDate,
@@ -59,7 +59,13 @@ export type ExistingCell = {
   source: string;
   importBatchId: string | null;
 };
-export type RefAccount = { id: string; type: string; connected: boolean };
+export type RefAccount = {
+  id: string;
+  type: string;
+  connected: boolean;
+  /** The day the account was closed; null or absent while it is open. */
+  closedOn?: string | null;
+};
 
 /**
  * Refuses a ref staged under an alias matched to an existing account its balances do not fit: an
@@ -107,7 +113,7 @@ export async function resolveAccountMap(
   const owned = mappedIds.length
     ? await m.find(Account, {
         where: { id: In(mappedIds), userId },
-        select: { id: true, type: true, balance: true, connectionId: true },
+        select: { id: true, type: true, balance: true, connectionId: true, closedOn: true },
       })
     : [];
   if (owned.length !== mappedIds.length) {
@@ -179,6 +185,11 @@ export function classifyRows(
       return { status: "error" };
     }
     const { year, month: mm } = month.target;
+    // A closed account takes only the months before the one it closed in, as every other write
+    // (writeSnapshotRows): the row is left out, so the rest of the import can still be saved.
+    if (account.closedOn && monthKey(month.target) >= account.closedOn.slice(0, 7)) {
+      return { status: "error" };
+    }
     const value = storedBalance(account.type, b.value);
     const prior = existing.get(cellKey(account.id, year, mm)) ?? null;
     // A bank-connected account's current month belongs to sync unless the user ticks it.

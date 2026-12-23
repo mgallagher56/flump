@@ -14,7 +14,7 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import { ConflictException } from "@nestjs/common";
-import { In } from "typeorm";
+import { In, IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import type {
@@ -112,6 +112,8 @@ export const AccountSnapshot = z.strictObject({
     // Optional: a snapshot stored before rate periods existed has none.
     ratePeriods: RatePeriods.nullable().optional(),
     isCurrent: z.boolean(),
+    // Optional: a snapshot stored before accounts could be closed has none.
+    closedOn: IsoDate.nullable().optional(),
     currency: z.string().min(1).max(8),
     studentLoanPlan: z.enum(STUDENT_LOAN_PLANS).nullable(),
     ownership: z.enum(ACCOUNT_OWNERSHIPS),
@@ -497,6 +499,7 @@ function toSnapshot(deleted: DeletedAccount): AccountSnapshot {
       fixedRateEndDate: a.fixedRateEndDate ?? null,
       ratePeriods: a.ratePeriods ?? null,
       isCurrent: a.isCurrent !== false,
+      closedOn: a.closedOn ?? null,
       currency: a.currency,
       studentLoanPlan: z
         .enum(STUDENT_LOAN_PLANS)
@@ -578,7 +581,10 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
   },
 
   async listIds(em, userId) {
-    return em.getRepository(Account).find({ where: { userId }, select: { id: true } });
+    // Not the closed ones: an agent is not shown them, and they take no change.
+    return em
+      .getRepository(Account)
+      .find({ where: { userId, closedOn: IsNull() }, select: { id: true } });
   },
 
   async loadForStage(em, userId, targetId) {
@@ -804,7 +810,8 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
       }
       if (locked && Number(locked.balance) === Number(resign.balanceAfter)) {
         await em.query(
-          `UPDATE "accounts" SET "balance" = $3::numeric WHERE "id" = $1 AND "user_id" = $2`,
+          `UPDATE "accounts" SET "balance" = $3::numeric
+            WHERE "id" = $1 AND "user_id" = $2 AND "closed_on" IS NULL`,
           [id, userId, resign.balanceBefore],
         );
       }

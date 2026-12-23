@@ -302,6 +302,16 @@ describe("Home", () => {
     expect(first).toEqual(second);
   });
 
+  it("with only closed accounts, the empty page still leads to the history", async () => {
+    const h = household([
+      { name: "Old saver", type: "Saving", balance: 0, oct: 700, nov: 0, closedOn: "2026-11-02" },
+    ]);
+    const { onOpenHistory } = await home(fakeApi(routes(h)));
+    expect(await screen.findByTestId("home-empty")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("link", { name: "See how it has changed" }));
+    expect(onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+
   it("empty accounts still offer Add an account in the app, never the website (S8)", async () => {
     const { onAddAccount } = await home(fakeApi(routes(household([]))));
     await userEvent.setup().press(await screen.findByRole("link", { name: "Add an account" }));

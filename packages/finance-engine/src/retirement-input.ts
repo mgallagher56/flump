@@ -219,6 +219,21 @@ function mapAccounts(
 }
 
 /**
+ * The closed accounts as the counted-pots history reads them: £0 now, and left out of the history
+ * when the saved plan leaves them out, as an open account is.
+ */
+export function selectClosedRetirementPots(
+  closedAccounts: ReadonlyArray<RawAccount>,
+  excludedAccountIds: ReadonlyArray<string> | null | undefined,
+): Array<RetirementPotAccountInput & { id: string }> {
+  const closedOn = new Map(closedAccounts.map((a) => [String(a.id), a.closedOn ?? null]));
+  return mapAccounts(closedAccounts, new Set((excludedAccountIds ?? []).map(String))).map((a) => ({
+    ...a,
+    closedOn: closedOn.get(a.id),
+  }));
+}
+
+/**
  * Whether the plan details form lists this account, to count or leave out: one that
  * can count towards retirement (never property, a debt, a mortgage, a student loan or a child's money),
  * and not a current account. The one rule for the form's list and for what an agent may leave out.

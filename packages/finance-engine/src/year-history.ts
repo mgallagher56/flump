@@ -1,4 +1,5 @@
 import { selectAccountChangeEffect } from "./account-balance.js";
+import { closedMonthOf } from "./closed-accounts.js";
 import type { NetWorthLeftOut } from "./net-worth-basis.js";
 import { compareRecordedMonths } from "./recorded-month-comparison.js";
 import type { RecordedMonthComparison } from "./recorded-month-comparison.js";
@@ -38,6 +39,14 @@ export interface YearAccountChange {
   effect: number;
   /** No balance was recorded for this account in the year's last recorded month. */
   carried: boolean;
+}
+
+/** What the year reads of an account, the closed ones included: their past months still count. */
+export interface YearAccountInput {
+  id?: string | number | null;
+  name?: string | null;
+  /** The day it was closed, "YYYY-MM-DD"; null or absent while it is open. */
+  closedOn?: string | null;
 }
 
 export interface YearHistory {
@@ -95,7 +104,7 @@ export function selectYearSummaries(
 /** One year's months and accounts, or null for a year with no recorded month. */
 export function selectYearHistory(
   series: ReadonlyArray<NetWorthPoint>,
-  accounts: ReadonlyArray<{ id?: string | number | null; name?: string | null }>,
+  accounts: ReadonlyArray<YearAccountInput>,
   summaries: ReadonlyArray<YearSummary>,
   year: number,
 ): YearHistory | null {
@@ -120,30 +129,42 @@ export function selectYearHistory(
 function accountChanges(
   from: NetWorthPoint,
   to: NetWorthPoint,
-  accounts: ReadonlyArray<{ id?: string | number | null; name?: string | null }>,
+  accounts: ReadonlyArray<YearAccountInput>,
 ): Array<YearAccountChange> {
   const names = new Map(accounts.map((a) => [String(a.id).toLowerCase(), a.name]));
   const before = new Map(from.accounts.map((a) => [a.accountId, a.value]));
-  return to.accounts
-    .map((a) => {
-      const previous = before.get(a.accountId) ?? null;
-      const change = Math.round((a.value - (previous ?? 0)) * 100) / 100;
-      return {
-        accountId: a.accountId,
-        name: names.get(a.accountId.toLowerCase()) || "Account",
-        isLiability: a.isLiability,
-        previous,
-        current: a.value,
-        effect: selectAccountChangeEffect(change, a.isLiability),
-        carried: a.carried,
-      };
-    })
-    .sort(
-      (x, y) =>
-        Number(x.isLiability) - Number(y.isLiability) ||
-        x.name.localeCompare(y.name, "en-GB") ||
-        x.accountId.localeCompare(y.accountId),
-    );
+  const closed = new Map(
+    accounts.map((a) => [String(a.id).toLowerCase(), closedMonthOf({ closedOn: a.closedOn })]),
+  );
+  const closedBy = (id: string, month: string): boolean => {
+    const at = closed.get(id.toLowerCase());
+    return !!at && at <= month;
+  };
+  return (
+    to.accounts
+      // Closed before the comparison starts: £0 at both ends, so it is not part of this year.
+      .filter((a) => !closedBy(a.accountId, from.month))
+      .map((a) => {
+        const previous = before.get(a.accountId) ?? null;
+        const change = Math.round((a.value - (previous ?? 0)) * 100) / 100;
+        return {
+          accountId: a.accountId,
+          name: names.get(a.accountId.toLowerCase()) || "Account",
+          isLiability: a.isLiability,
+          previous,
+          current: a.value,
+          effect: selectAccountChangeEffect(change, a.isLiability),
+          // Closed is £0 for certain, not an older balance carried on.
+          carried: a.carried && !closedBy(a.accountId, to.month),
+        };
+      })
+      .sort(
+        (x, y) =>
+          Number(x.isLiability) - Number(y.isLiability) ||
+          x.name.localeCompare(y.name, "en-GB") ||
+          x.accountId.localeCompare(y.accountId),
+      )
+  );
 }
 
 /** A bar from zero, as fractions of the plot: 0 is the bottom edge, 1 the top. */

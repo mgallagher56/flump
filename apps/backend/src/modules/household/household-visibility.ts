@@ -83,7 +83,8 @@ const toNumberOrNull = (value: string | null): number | null =>
  * sharer is still a member of that household and still owns the account, with its stored monthly
  * values. One statement: the viewer's membership, the sharer's membership and the ownership are all
  * rechecked in it, so a share left behind by someone who has just left, or a row naming another
- * person's account, is never read. Nothing is filtered by household alone (G2, G3).
+ * person's account, is never read. Nothing is filtered by household alone (G2, G3). A closed
+ * account is not read, so the other person never sees that one was closed, or when.
  */
 export async function householdVisibleAccounts(
   manager: EntityManager,
@@ -116,7 +117,7 @@ export async function householdVisibleAccounts(
          JOIN "household_members" m
            ON m."household_id" = s."household_id" AND m."user_id" = s."user_id"
          JOIN "accounts" a
-           ON a."id" = s."account_id" AND a."user_id" = s."user_id"
+           ON a."id" = s."account_id" AND a."user_id" = s."user_id" AND a."closed_on" IS NULL
        ) ON s."household_id" = v."household_id"
        WHERE v."user_id" = $1
        ORDER BY a."id"`,

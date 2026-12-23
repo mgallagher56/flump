@@ -106,6 +106,67 @@ describe("selectSnapshotForecast", () => {
     });
   });
 
+  it("keeps a closed account in the estimate, and says so", () => {
+    // £1,000 moved from the saver to the current account as the saver closed in February.
+    const moved = [
+      row("sav", "2026-01", 1000),
+      row("cur", "2026-01", 500),
+      row("sav", "2026-02", 0),
+      row("cur", "2026-02", 1500),
+      row("cur", "2026-03", 1500),
+    ];
+    const closed = { id: "sav", type: "Saving", monthlyContribution: 0, closedOn: "2026-02-10" };
+    const result = forecast([closed, CURRENT], moved);
+    // Estimate 1,000 + 500 every month; recorded 1,500 every month: nothing gained or lost.
+    expect(result?.months.map((m) => [m.projected, m.recorded, m.difference])).toEqual([
+      [1500, 1500, 0],
+      [1500, 1500, 0],
+      [1500, 1500, 0],
+    ]);
+    const words = (accounts: ReadonlyArray<CheckInAccountInput>) =>
+      JSON.stringify(forecast(accounts, moved)).match(/[^"]*closed stay[^"]*/g)?.[0];
+    expect(words([closed, CURRENT])).toBe(
+      "1 account you have closed stays in the estimate, as its money may now be in another account.",
+    );
+    expect(words([closed, { ...CURRENT, closedOn: "2026-03-10" }])).toBe(
+      "2 accounts you have closed stay in the estimate, as their money may now be in other accounts.",
+    );
+    expect(words([SAVING, CURRENT])).toBeUndefined();
+  });
+
+  it("keeps a closed debt as it started, and says why", () => {
+    const loan = { id: "loan", type: "Loan", interestRate: 5, monthlyContribution: 0 };
+    const rows = ["2026-01", "2026-02"].flatMap((month, i) => [
+      row("loan", month, i === 0 ? -500 : 0),
+      row("card", month, i === 0 ? -200 : 0),
+    ]);
+    const card = { ...loan, id: "card", type: "Credit Card" };
+    const closedOn = "2026-02-10";
+    const result = forecast([{ ...loan, closedOn }, card], rows);
+    // 500 + 200 owed throughout the estimate; both recorded as cleared in February.
+    expect(result?.months.map((m) => [m.projected, m.recorded])).toEqual([
+      [-700, -700],
+      [-700, 0],
+    ]);
+    expect(JSON.stringify(result)).toContain(
+      "1 debt you have closed stays in the estimate at what you owed when it started, as its payment is no longer saved.",
+    );
+    expect(JSON.stringify(result)).not.toContain("may now be in another account");
+    expect(
+      JSON.stringify(
+        forecast(
+          [
+            { ...loan, closedOn },
+            { ...card, closedOn },
+          ],
+          rows,
+        ),
+      ),
+    ).toContain(
+      "2 debts you have closed stay in the estimate at what you owed when it started, as their payments are no longer saved.",
+    );
+  });
+
   it("compounds an annual rate monthly, as the savings interest helper does", () => {
     // An AER of (1.01^12 - 1) is exactly 1% a month: 1,000, 1,010, 1,020.10.
     const aer = (1.01 ** 12 - 1) * 100;

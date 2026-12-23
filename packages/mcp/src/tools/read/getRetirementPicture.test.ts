@@ -21,7 +21,7 @@ const birthYear = new Date().getUTCFullYear() - 60;
 const PLAN = {
   retirementAge: 60,
   planToAge: 80,
-  target: { kind: "typed", yearlyAmount: 20_000 },
+  target: { kind: "typed" as const, yearlyAmount: 20_000 },
   housingOverride: null,
   statePensionAge: 67,
   statePensionAnnualForecastGbp: 11_000,
@@ -37,7 +37,7 @@ const saver: BuildContextPackInput = {
   ...emptyUser,
   birthYear,
   accounts: [{ id: "pen", name: "Work pension", type: "Pension", balance: 100_000 }],
-  retirementPlan: PLAN as never,
+  retirementPlan: PLAN,
 };
 
 async function picture(data: BuildContextPackInput) {
@@ -147,7 +147,7 @@ describe("get_retirement_picture: the saved plan", () => {
   });
 
   it("uses the current age, and says so, when the saved retirement age has passed", async () => {
-    const e = await picture({ ...saver, retirementPlan: { ...PLAN, retirementAge: 55 } as never });
+    const e = await picture({ ...saver, retirementPlan: { ...PLAN, retirementAge: 55 } });
     // Age 60 now, so a saved retirement age of 55 is raised to 60.
     expect(e.result.retirementAge).toBe(60);
     const adjusted = e.assumptions.find((a) => a.field === "retirementAge");
@@ -161,6 +161,30 @@ const monthsAgo = (back: number) => {
   const d = new Date();
   const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1));
   return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1 };
+};
+
+const closedPotTotals = async (plan: BuildContextPackInput["retirementPlan"]) => {
+  const e = await picture({
+    ...saver,
+    accounts: [{ id: "pen", name: "Work pension", type: "Pension", balance: 1500 }],
+    closedAccounts: [
+      {
+        id: "old",
+        name: "Old pension",
+        type: "Pension",
+        balance: 0,
+        closedOn: new Date().toISOString().slice(0, 10),
+      },
+    ],
+    retirementPlan: plan,
+    accountDetails: [
+      { accountId: "pen", ...monthsAgo(1), value: 1000 },
+      { accountId: "old", ...monthsAgo(1), value: 400 },
+      { accountId: "pen", ...monthsAgo(0), value: 1500 },
+      { accountId: "old", ...monthsAgo(0), value: 0 },
+    ],
+  });
+  return e.result.monthlySeries.map((p) => p.totalCountedGbp);
 };
 
 describe("get_retirement_picture: monthly series", () => {
@@ -185,6 +209,12 @@ describe("get_retirement_picture: monthly series", () => {
     // Three months recorded: 11,000, 12,000, 13,000. The first has nothing before it.
     expect(s.map((p) => p.totalCountedGbp)).toEqual([11_000, 12_000, 13_000]);
     expect(s.map((p) => p.changeFromPreviousGbp)).toEqual([null, 1000, 1000]);
+  });
+
+  it("counts a closed pot in its past months, unless the plan leaves it out", async () => {
+    // Last month 1,000 + 400, this month 1,500 + 0.
+    expect(await closedPotTotals(saver.retirementPlan)).toEqual([1400, 1500]);
+    expect(await closedPotTotals({ ...PLAN, excludedAccountIds: ["old"] })).toEqual([1000, 1500]);
   });
 
   it("keeps only the latest 12 months", async () => {
@@ -230,7 +260,7 @@ describe("runRetirementPlan: rates when the plan cannot run", () => {
 
   it("falls back to the reference band when the saved plan has no rates", async () => {
     const run = await runRetirementPlan(
-      ctxFor({ ...noBirthYear, retirementPlan: { ...PLAN, growthRates: null } as never }),
+      ctxFor({ ...noBirthYear, retirementPlan: { ...PLAN, growthRates: null } }),
     );
     // Decision RD4: 2%, 5% and 8% until the user changes them.
     expect(run.figures.assumptions.growthRates).toEqual({

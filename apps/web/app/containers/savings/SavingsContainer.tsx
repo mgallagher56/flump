@@ -65,6 +65,7 @@ type Tool = "forecast" | "deposit";
 interface SavingsLoaderWorkings {
   savingsBalanceWorking?: FigureWorking | null;
   isaAllowanceWorking?: FigureWorking | null;
+  isaClosedThisTaxYear?: boolean;
   /** Breathing room from the loader's picture, as Budget shows it (owner answer 2C). */
   breathingRoomMonths?: number | null;
   goals?: Array<AccountGoalDto>;
@@ -82,6 +83,7 @@ const SavingsContainer: FC = () => {
   const {
     savingsBalanceWorking = null,
     isaAllowanceWorking = null,
+    isaClosedThisTaxYear = false,
     breathingRoomMonths = null,
     goals: goalRecords = NO_GOALS,
     taxAllowances = null,
@@ -132,6 +134,7 @@ const SavingsContainer: FC = () => {
         savingsBalanceWorking,
         isaAllowanceUsed,
         isaAllowanceWorking,
+        isaClosedThisTaxYear,
         ukRules,
       }),
     [
@@ -142,6 +145,7 @@ const SavingsContainer: FC = () => {
       isaAllowanceUsed,
       savingsBalanceWorking,
       isaAllowanceWorking,
+      isaClosedThisTaxYear,
     ],
   );
 
@@ -245,6 +249,7 @@ const SavingsContainer: FC = () => {
                 // The allowances panel has the ISA figure while it shows: one figure, one place.
                 hasIsaAccount={saved.hasIsaAccount && !shownAllowances}
                 isaUsed={saved.isaUsed}
+                isaClosedThisTaxYear={saved.isaClosedThisTaxYear}
                 ukRules={ukRules}
                 monthlySaving={saved.monthly}
                 totalSavingsBalance={saved.total}

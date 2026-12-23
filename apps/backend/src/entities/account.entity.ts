@@ -43,6 +43,9 @@ import { numericTransformer } from "./numeric.transformer";
   "CHK_accounts_junior_isa_child_money",
   `"account_subtype" IS DISTINCT FROM 'junior_isa' OR "child_money"`,
 )
+// A closed account holds nothing (AddAccountClosedOn1798477000000), so no total of today can be wrong
+// with one in it.
+@Check("CHK_accounts_closed_zero", `"closed_on" IS NULL OR "balance" = 0`)
 @Check(
   "CHK_accounts_share_percent",
   `"share_percent" IS NULL OR ("share_percent" >= 1 AND "share_percent" <= 100)`,
@@ -149,6 +152,13 @@ export class Account {
 
   @Column({ name: "is_current", type: "boolean", default: true, nullable: true })
   isCurrent: boolean;
+
+  /**
+   * The day the person closed the account (London); null while it is open. A closed account keeps
+   * its recorded months, so past net worth stays as it was, and is left out of today's accounts.
+   */
+  @Column({ name: "closed_on", type: "date", nullable: true })
+  closedOn: string | null;
 
   @Column({ default: "GBP" })
   currency: string;

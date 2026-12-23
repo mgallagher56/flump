@@ -1,4 +1,4 @@
-import { ACCOUNT_FORM, saveFailedMessage } from "@flump/copy/accountForms";
+import { ACCOUNT_FORM, CLOSE_ACCOUNT, saveFailedMessage } from "@flump/copy/accountForms";
 import {
   ACCOUNT,
   accountChartSummary,
@@ -40,6 +40,7 @@ import type { ReactNode } from "react";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
+import { CloseAccount } from "../../components/CloseAccount/CloseAccount";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
 import { DataList } from "../../components/DataList/DataList";
@@ -105,6 +106,8 @@ export interface AccountDetailProps {
  * One account's page (E12 S6, plan 9.9), as web's: the balance or amount owed with the line that
  * dates it, a joint account's whole beside the share, then its balance history with the chart, its
  * summary and every month. "Edit" opens the edit form; the quick update saves a new balance here.
+ * An account the person closed shows £0, when it closed and its months, and can be opened again:
+ * it takes no new figure or goal.
  */
 export function AccountDetail({
   id,
@@ -243,10 +246,12 @@ function Loaded({
   onEdit: () => void;
   onOpenOwnerPage: AccountDetailProps["onOpenOwnerPage"];
 }) {
-  const { account, hero, owed } = detail;
+  const { account, closedOn, hero, owed } = detail;
   const writes = useAccountWrites();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // Closed or opened again on this visit: said here, as the button moves on the page.
+  const [closing, setClosing] = useState<{ message: string; count: number } | null>(null);
   // Saved figures shown offline (E12 S7): no quick update and no Edit, since both write; the
   // notice above already says changes need a connection. Read softly: tests render no shell.
   // Since 11 December 2026 both stay offline when edits are kept on the phone to send later.
@@ -276,7 +281,26 @@ function Loaded({
   const jointHistory = describeJointWholeHistory(share, wholeOf);
   const chartSummary = accountChartSummary(detail.firstMonth, detail.change, detail.endCarried);
   const lastPoint = detail.series.at(-1);
-  const owner = ownerLink(account.type);
+  const owner = closedOn ? null : ownerLink(account.type);
+  // One control in two places: under the figure of a closed account, at the foot of an open one.
+  const closeControl = (
+    <CloseAccount
+      accountName={detail.name}
+      closedOn={closedOn}
+      // A change still waiting on this phone is sent first: closing would make it out of date.
+      offered={!shellOffline && !notSent}
+      onSetClosed={async (closed) => {
+        const result = await writes.setClosed(account.id, closed, account.updatedAt);
+        if (result.status === "saved") {
+          setClosing((last) => ({
+            message: closed ? CLOSE_ACCOUNT.closedDone : CLOSE_ACCOUNT.reopenedDone,
+            count: (last?.count ?? 0) + 1,
+          }));
+        }
+        return result;
+      }}
+    />
+  );
   return (
     <>
       {typeSubtitle ? (
@@ -285,7 +309,7 @@ function Loaded({
         </Text>
       ) : null}
       {/* Edit under the title, as the prototype's account page. */}
-      {offline ? null : (
+      {offline || closedOn ? null : (
         <Button
           label={ACCOUNT_FORM.edit}
           variant="outline"
@@ -297,7 +321,7 @@ function Loaded({
       <HeroFigure
         label={owed ? ACCOUNT.owedLabel : ACCOUNT.balanceLabel}
         value={hero.balance}
-        caption={subline}
+        caption={closedOn ? undefined : subline}
         testID="account-detail-hero"
       />
       {notSent ? (
@@ -305,37 +329,44 @@ function Loaded({
           {OFFLINE_EDITS.notSent}
         </Text>
       ) : null}
+      {closing ? (
+        <Toast key={closing.count} message={closing.message} testID="account-closing-done" />
+      ) : null}
       {kept && notSent ? (
         <Toast key={kept.count} message={kept.message} testID="account-kept" />
       ) : null}
       {/* Offline it offers no way in; left open when the connection drops, it keeps what was typed. */}
-      <QuickBalanceUpdate
-        offline={offline}
-        startsOpen={updating}
-        accountName={detail.name}
-        owed={owed}
-        current={savedShown === "" ? null : Number(savedShown)}
-        hint={describeJointWholeValue(share, wholeOf)}
-        // The edit form's own check of a typed amount, so both say the same.
-        check={(value, text) => {
-          const problem = amountProblem(value, text);
-          return problem ? amountProblemMessage(problem, owed) : null;
-        }}
-        version={account.updatedAt}
-        onSave={async (shown, version) => {
-          // Stored as minus the amount owed for a debt, as the edit form sends it.
-          const balance = Number(accountBalanceStored(account.type, String(shown)));
-          const result = await writes.update(account.id, { balance }, version);
-          // Kept on this phone closes it too; the page says it is kept (`keptHere`).
-          if (result.status === "saved" || result.status === "kept") {
-            return null;
-          }
-          if (result.status === "conflict") {
-            return ACCOUNT_FORM.conflict;
-          }
-          return saveFailedMessage(result.status === "failed" ? result.kind : "client");
-        }}
-      />
+      {closedOn ? (
+        closeControl
+      ) : (
+        <QuickBalanceUpdate
+          offline={offline}
+          startsOpen={updating}
+          accountName={detail.name}
+          owed={owed}
+          current={savedShown === "" ? null : Number(savedShown)}
+          hint={describeJointWholeValue(share, wholeOf)}
+          // The edit form's own check of a typed amount, so both say the same.
+          check={(value, text) => {
+            const problem = amountProblem(value, text);
+            return problem ? amountProblemMessage(problem, owed) : null;
+          }}
+          version={account.updatedAt}
+          onSave={async (shown, version) => {
+            // Stored as minus the amount owed for a debt, as the edit form sends it.
+            const balance = Number(accountBalanceStored(account.type, String(shown)));
+            const result = await writes.update(account.id, { balance }, version);
+            // Kept on this phone closes it too; the page says it is kept (`keptHere`).
+            if (result.status === "saved" || result.status === "kept") {
+              return null;
+            }
+            if (result.status === "conflict") {
+              return ACCOUNT_FORM.conflict;
+            }
+            return saveFailedMessage(result.status === "failed" ? result.kind : "client");
+          }}
+        />
+      )}
       {detail.hasMonths ? (
         // With history recorded the section is supplementary (collapsible sections spec): closed to
         // how many months are recorded, remembered on this phone, as web's.
@@ -401,20 +432,22 @@ function Loaded({
           />
         </>
       )}
-      <AccountGoals
-        detail={detail}
-        now={now}
-        accountId={account.id}
-        accountName={detail.name}
-        type={account.type}
-        owed={owed}
-        // Goals are not kept offline (their names stay off the phone): they still need a connection.
-        offline={shellOffline}
-        check={(value, text) => {
-          const problem = amountProblem(value, text);
-          return problem ? amountProblemMessage(problem, false) : null;
-        }}
-      />
+      {closedOn ? null : (
+        <AccountGoals
+          detail={detail}
+          now={now}
+          accountId={account.id}
+          accountName={detail.name}
+          type={account.type}
+          owed={owed}
+          // Goals are not kept offline (their names stay off the phone): they still need a connection.
+          offline={shellOffline}
+          check={(value, text) => {
+            const problem = amountProblem(value, text);
+            return problem ? amountProblemMessage(problem, false) : null;
+          }}
+        />
+      )}
       {owner ? (
         <Button
           label={owner.label}
@@ -427,6 +460,7 @@ function Loaded({
       <Text textStyle="body.sm" color="secondary" testID="account-on-website">
         {ACCOUNT.onWebsite}
       </Text>
+      {closedOn || account.connectionId ? null : closeControl}
     </>
   );
 }

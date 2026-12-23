@@ -28,7 +28,7 @@ export type SavingsDataState =
 
 export function useSavingsData(now: () => Date = () => new Date()): SavingsDataState {
   const checkIn = useCheckInData(now);
-  const { accounts, details } = useCheckInQueries();
+  const { accounts, closedAccounts, details } = useCheckInQueries();
   // The date the ISA months, the tax year and the London month are read from, once per screen.
   const [today] = useState(now);
   const [currentMonth] = useState(() => londonToday(today).month);
@@ -40,9 +40,16 @@ export function useSavingsData(now: () => Date = () => new Date()): SavingsDataS
   const page = useMemo(
     () =>
       ready
-        ? selectSavingsPageFromRows({ accounts: a, details: d, today, currentMonth, ukRules })
+        ? selectSavingsPageFromRows({
+            accounts: a,
+            closedAccounts,
+            details: d,
+            today,
+            currentMonth,
+            ukRules,
+          })
         : null,
-    [ready, a, d, today, currentMonth, ukRules],
+    [ready, a, closedAccounts, d, today, currentMonth, ukRules],
   );
   if (checkIn.status !== "ready") {
     return checkIn;

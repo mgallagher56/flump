@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  closedAdultIsaThisTaxYear,
   estimateIsaUsed,
   isAdultIsaAccount,
   isaAllowanceFor,
@@ -105,5 +106,28 @@ describe("ISA allowance edges", () => {
         new Date(2019, 5, 1),
       ),
     ).toThrow(/Unsupported UK tax year/);
+  });
+});
+
+const closed = (closedOn: string | null, name = "Cash ISA") => [{ name, closedOn }];
+
+describe("closedAdultIsaThisTaxYear", () => {
+  it("counts from 6 April of the tax year the date is in", () => {
+    const december = new Date(2026, 11, 22);
+    expect(closedAdultIsaThisTaxYear(closed("2026-04-05"), december)).toBe(false);
+    expect(closedAdultIsaThisTaxYear(closed("2026-04-06"), december)).toBe(true);
+    // 5 April is still the year before; 6 April starts the next.
+    expect(closedAdultIsaThisTaxYear(closed("2026-12-22"), new Date(2027, 3, 5))).toBe(true);
+    expect(closedAdultIsaThisTaxYear(closed("2026-12-22"), new Date(2027, 3, 6))).toBe(false);
+    // January to March belong to the year that began the April before.
+    expect(closedAdultIsaThisTaxYear(closed("2026-04-06"), new Date(2027, 2, 31))).toBe(true);
+    expect(closedAdultIsaThisTaxYear(closed("2026-05-01"), new Date(2026, 4, 1))).toBe(true);
+  });
+
+  it("ignores an open account, a Junior ISA and an account that is no ISA", () => {
+    const today = new Date(2026, 11, 22);
+    expect(closedAdultIsaThisTaxYear(closed(null), today)).toBe(false);
+    expect(closedAdultIsaThisTaxYear(closed("2026-12-01", "Junior ISA"), today)).toBe(false);
+    expect(closedAdultIsaThisTaxYear(closed("2026-12-01", "Holiday saver"), today)).toBe(false);
   });
 });

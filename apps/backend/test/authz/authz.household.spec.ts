@@ -21,6 +21,7 @@ import {
   vi,
 } from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
+import { HouseholdSharedAccount } from "../../src/entities/household-shared-account.entity";
 import { UserProfile } from "../../src/entities/user-profile.entity";
 import { HouseholdService } from "../../src/modules/household/household.service";
 import {
@@ -255,6 +256,24 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     );
   const shareAccount = (token: string, accountId: string, shared = true) =>
     h.call("post", "/household/shared-accounts", token, { accountId, shared });
+  /** Resolves once a query naming `text` waits for a lock another transaction holds. */
+  const waitForBlockedQuery = async (text: string) => {
+    for (let i = 0; i < 500; i++) {
+      const [row] = await h.dataSource.query<Array<{ n: number }>>(
+        `SELECT count(*)::int AS n FROM pg_stat_activity
+         WHERE datname = current_database() AND pid <> pg_backend_pid()
+           AND wait_event_type = 'Lock' AND position($1 in query) > 0`,
+        [text],
+      );
+      if ((row?.n ?? 0) > 0) {
+        return;
+      }
+      await new Promise((r) => {
+        setTimeout(r, 10);
+      });
+    }
+    throw new Error(`no query naming ${text} waited for a lock`);
+  };
   const view = (token: string) => h.call("get", "/household/view", token);
   const addMonth = (accountId: string, userId: string, month: number, value: number) =>
     h.dataSource.query(
@@ -1120,6 +1139,93 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect(outside.status).toBe(404);
       expect(outside.body.code).toBe("household_not_found");
       ran("GET /household/view");
+    });
+
+    it("closing an account stops its sharing, and it stays private once reopened", async () => {
+      const saver = await addAccount(USER_A, {
+        name: "A joint saver",
+        type: "Saving",
+        balance: 700,
+        ownership: "joint",
+      });
+      await addMonth(saver.id, USER_A, 10, 650);
+      await joinAandB();
+      await shareAccount(h.tokens.a, saver.id);
+      const seen = async () => Number((await view(h.tokens.b)).body.accounts.length);
+      expect(await seen()).toBe(1);
+
+      const setClosed = (token: string, closed: boolean) =>
+        h.call("patch", `/accounts/${saver.id}`, token, { closed });
+      expect((await setClosed(h.tokens.b, true)).status).toBe(404);
+      expect(await seen()).toBe(1);
+      expect((await setClosed(h.tokens.a, true)).status).toBe(200);
+      expect(await seen()).toBe(0);
+      // Neither that it was closed nor when is said.
+      const forB = JSON.stringify((await view(h.tokens.b)).body);
+      expect(forB).not.toMatch(/closed|A joint saver/i);
+      // A closed account cannot be shared.
+      const refused = await shareAccount(h.tokens.a, saver.id);
+      expect(refused.status).toBe(404);
+      expect(refused.body.code).toBe("not_found");
+      expect((await setClosed(h.tokens.a, false)).status).toBe(200);
+      // Not in the view until its owner shares it again.
+      expect(await seen()).toBe(0);
+      expect((await shareAccount(h.tokens.a, saver.id)).status).toBe(200);
+      expect(await seen()).toBe(1);
+    });
+
+    it("an account shared while it is being closed is not left shared", async () => {
+      const saver = await addAccount(USER_A, { name: "A saver", type: "Saving", balance: 700 });
+      await joinAandB();
+      const closing = h.dataSource.createQueryRunner();
+      await closing.connect();
+      try {
+        await closing.startTransaction();
+        await closing.query(
+          `UPDATE accounts SET closed_on = '2026-12-01', balance = 0 WHERE id = $1`,
+          [saver.id],
+        );
+        // A request is only sent once it is awaited, so `then` starts it here.
+        const sharing = shareAccount(h.tokens.a, saver.id).then((res) => res.status);
+        await waitForBlockedQuery("household_shared_accounts");
+        await closing.commitTransaction();
+        expect(await sharing).toBe(404);
+      } finally {
+        if (closing.isTransactionActive) {
+          await closing.rollbackTransaction();
+        }
+        await closing.release();
+      }
+      expect(await h.dataSource.getRepository(HouseholdSharedAccount).count()).toBe(0);
+    });
+
+    it("an account closed while it is being shared is not left shared", async () => {
+      const saver = await addAccount(USER_A, { name: "A saver", type: "Saving", balance: 700 });
+      await joinAandB();
+      const sharing = h.dataSource.createQueryRunner();
+      await sharing.connect();
+      try {
+        // What a share holds until it commits: the account's row, and its own new row.
+        await sharing.startTransaction();
+        await sharing.query(`SELECT 1 FROM accounts WHERE id = $1 FOR SHARE`, [saver.id]);
+        await sharing.query(
+          `INSERT INTO household_shared_accounts (household_id, account_id, user_id)
+           SELECT household_id, $1, user_id FROM household_members WHERE user_id = $2`,
+          [saver.id, USER_A],
+        );
+        const closing = h
+          .call("patch", `/accounts/${saver.id}`, h.tokens.a, { closed: true })
+          .then((res) => res.status);
+        await waitForBlockedQuery("Account_id");
+        await sharing.commitTransaction();
+        expect(await closing).toBe(200);
+      } finally {
+        if (sharing.isTransactionActive) {
+          await sharing.rollbackTransaction();
+        }
+        await sharing.release();
+      }
+      expect(await h.dataSource.getRepository(HouseholdSharedAccount).count()).toBe(0);
     });
 
     it("the view rechecks membership and ownership: a share row cannot leak another's account", async () => {

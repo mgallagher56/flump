@@ -40,6 +40,7 @@ sections:
       - rental-share-for-tax
       - pension-rates
       - student-loan-plan
+      - account-closed
     figures_shown:
       - estimated-tax
 
@@ -59,6 +60,7 @@ sections:
     component: apps/web/app/features/tax/components/PaymentsOnAccountCard/PaymentsOnAccountCard.tsx
     facts_read:
       - tax-records
+      - account-closed
     figures_shown:
       - estimated-tax
 

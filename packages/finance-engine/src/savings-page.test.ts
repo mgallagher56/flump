@@ -79,6 +79,68 @@ describe("which accounts count", () => {
   });
 });
 
+const isaAccount = (over: Partial<RawAccount>): RawAccount => ({
+  id: "isa",
+  name: "Cash ISA",
+  type: "Saving",
+  balance: 1000,
+  monthlyContribution: 100,
+  ...over,
+});
+const pageWith = (closedAccounts: Array<RawAccount>) =>
+  selectSavingsPageFromRows({
+    accounts: [isaAccount({})],
+    closedAccounts,
+    details: [],
+    today: new Date(2026, 11, 22),
+    currentMonth: "2026-12",
+  });
+const isaCard = (closedAccounts: Array<RawAccount>) =>
+  pageWith(closedAccounts).strip.find((card) => card.key === "isa");
+
+describe("an ISA closed this tax year", () => {
+  it("reads not known, with no working, as what went into it still counts", () => {
+    expect(isaCard([isaAccount({ id: "old", balance: 0, closedOn: "2026-11-02" })])).toEqual({
+      key: "isa",
+      value: null,
+      notKnown: true,
+      working: null,
+    });
+  });
+
+  it("still reads not known when it was the only ISA", () => {
+    const page = selectSavingsPageFromRows({
+      accounts: [{ id: "s", name: "Saver", type: "Saving", balance: 500, monthlyContribution: 50 }],
+      closedAccounts: [isaAccount({ balance: 0, closedOn: "2026-11-02" })],
+      details: [],
+      today: new Date(2026, 11, 22),
+      currentMonth: "2026-12",
+    });
+    expect(page.strip.find((card) => card.key === "isa")).toMatchObject({ notKnown: true });
+  });
+
+  it("keeps the estimate when the ISA closed in an earlier tax year", () => {
+    // £100 a month for the 9 months started since 6 April.
+    expect(isaCard([isaAccount({ id: "old", balance: 0, closedOn: "2026-04-05" })])).toMatchObject({
+      value: 900,
+      notKnown: false,
+    });
+  });
+
+  it("never shows an amount beside not known", () => {
+    expect(
+      selectSavingsStrip({
+        monthlySaving: 100,
+        interest: null,
+        isaUsed: 800,
+        isaClosedThisTaxYear: true,
+        hasIsaAccount: true,
+        workings: { isa: WORKING },
+      }).at(-1),
+    ).toEqual({ key: "isa", value: null, notKnown: true, working: null });
+  });
+});
+
 describe("the strip", () => {
   it("a real figure is finite and above 0", () => {
     expect(
@@ -126,7 +188,7 @@ describe("the strip", () => {
         subtext: "An estimate, before tax. ISA interest is tax-free.",
         working: w,
       },
-      { key: "isa", value: 800, working: w },
+      { key: "isa", value: 800, notKnown: false, working: w },
     ]);
   });
 
@@ -154,7 +216,7 @@ describe("the strip", () => {
       selectSavingsStrip({ monthlySaving: 100, interest: null, isaUsed: 0, hasIsaAccount: true }),
     ).toEqual([
       { key: "monthly", value: 100, working: null },
-      { key: "isa", value: null, working: null },
+      { key: "isa", value: null, notKnown: false, working: null },
     ]);
     expect(
       selectSavingsStrip({

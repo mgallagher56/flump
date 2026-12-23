@@ -19,6 +19,7 @@ import {
 import type { AccountOwnership } from "@flump/finance-engine";
 import { DEFAULT_CURRENCY } from "@flump/format";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import { IsNull } from "typeorm";
 import type { EntityManager, InsertResult, Repository } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
@@ -29,6 +30,8 @@ import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
+import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { HouseholdSharedAccount } from "../../entities/household-shared-account.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { londonDate } from "../snapshots/london-date";
 import { debtBecomesAsset, resignHistoryForType, storedBalance } from "../snapshots/stored-balance";
@@ -81,7 +84,10 @@ export interface CreateAccountDto {
   externalAccountId?: string | null;
 }
 
-export type UpdateAccountDto = Partial<CreateAccountDto>;
+export interface UpdateAccountDto extends Partial<CreateAccountDto> {
+  /** True closes the account and keeps its history; false opens a closed one again. */
+  closed?: boolean;
+}
 
 const MIN_TERM_MONTHS = 1;
 const MAX_TERM_MONTHS = 600;
@@ -287,7 +293,7 @@ export async function assertLinkTarget(
           where: { id: linkedAccountId, userId },
           lock: { mode: "pessimistic_read" },
         });
-  if (target?.type !== "Property") {
+  if (target?.type !== "Property" || target.closedOn) {
     throw new BadRequestException("linkedAccountId must be one of your Property accounts");
   }
 }
@@ -351,6 +357,7 @@ export function toAccountResponse(account: Account): Account {
     fixedRateEndDate: account.fixedRateEndDate ?? null,
     ratePeriods: account.ratePeriods ?? null,
     isCurrent: account.isCurrent !== false,
+    closedOn: account.closedOn ?? null,
     currency: account.currency,
     studentLoanPlan: account.studentLoanPlan ?? null,
     ownership: account.ownership === "joint" ? "joint" : "sole",
@@ -577,6 +584,68 @@ export function upsertCurrentMonthHistory(
   );
 }
 
+/**
+ * What a request asks of the account's open or closed state, checked against the locked row. A
+ * closed account takes no change but being opened again, so its £0 and its last month stay true. A
+ * bank-connected one cannot be closed: the next sync would write a balance to it.
+ */
+function closingOf(account: Account, body: UpdateAccountDto): "close" | "reopen" | null {
+  if (body.closed !== undefined && typeof body.closed !== "boolean") {
+    throw new BadRequestException("closed must be true or false");
+  }
+  if (account.closedOn) {
+    if (body.closed !== false) {
+      throw new ConflictException({
+        code: "conflict",
+        message: "This account is closed. Reopen it to change it.",
+      });
+    }
+    return "reopen";
+  }
+  if (body.closed !== true) {
+    return null;
+  }
+  if (Object.entries(body).some(([key, value]) => key !== "closed" && value !== undefined)) {
+    throw new BadRequestException("closed must be the only change when it is true");
+  }
+  if (account.connectionId) {
+    throw new ConflictException({
+      code: "conflict",
+      message: "This account is connected to a bank, so it cannot be closed here.",
+    });
+  }
+  return "close";
+}
+
+/**
+ * Closes the locked account (owner, 22 Dec 2026): £0 from today, recorded as this month's value,
+ * with every earlier month as it was. Its monthly amount stops. A budget line that read it becomes
+ * a plain £0 line, as nothing is paid into the account or towards it any more. It stops being
+ * shared with the household too, so one opened again is private until its owner shares it again.
+ */
+async function closeAccountWith(
+  { accounts, details }: AccountWriteRepositories,
+  account: Account,
+): Promise<Account> {
+  account.closedOn = londonDate();
+  account.balance = 0;
+  if (account.monthlyContribution !== null) {
+    account.monthlyContribution = 0;
+  }
+  const saved = await accounts.save(account);
+  await upsertCurrentMonthHistory(details, account.userId, account.id, 0);
+  await accounts.manager
+    .getRepository(BudgetEntry)
+    .update(
+      { userId: account.userId, linkAccountId: account.id },
+      { linkKind: null, linkAccountId: null, amount: 0 },
+    );
+  await accounts.manager
+    .getRepository(HouseholdSharedAccount)
+    .delete({ userId: account.userId, accountId: account.id });
+  return saved;
+}
+
 /** `updateAccount`'s work on a transaction's repositories, shared with `saveHomePair`. */
 export async function updateAccountWith(
   { accounts, details }: AccountWriteRepositories,
@@ -604,6 +673,16 @@ export async function updateAccountWith(
   });
   if (!account) {
     throw new NotFoundException("Account not found");
+  }
+
+  const closing = closingOf(account, body);
+  if (closing === "close") {
+    const closed = await closeAccountWith({ accounts, details }, account);
+    const stored = await accounts.findOne({ where: { id, userId } });
+    return toAccountResponse(stored ?? closed);
+  }
+  if (closing === "reopen") {
+    account.closedOn = null;
   }
 
   // A bank account kept in its own currency may be sent back as it is.
@@ -837,9 +916,10 @@ export async function accountDeleteRefusal(
     return "bank_connected";
   }
   if (account.type === "Property") {
+    // A closed mortgage does not hold it back: it stays, and the foreign key clears its link.
     const linked = await em
       .getRepository(Account)
-      .exists({ where: { userId, linkedAccountId: account.id } });
+      .exists({ where: { userId, linkedAccountId: account.id, closedOn: IsNull() } });
     if (linked) {
       return "has_mortgage";
     }
@@ -1011,6 +1091,8 @@ export interface AccountRestore {
     /** Absent in a snapshot taken before rate periods existed: none to put back. */
     ratePeriods?: ReadonlyArray<{ startDate: string; endDate: string; ratePct: number }> | null;
     isCurrent: boolean;
+    /** Absent in a snapshot taken before accounts could be closed: open. */
+    closedOn?: string | null;
     currency: string;
     studentLoanPlan: string | null;
     ownership: "sole" | "joint";
@@ -1089,9 +1171,9 @@ export async function restoreAccountIn(
        "interest_rate", "monthly_contribution", "credit_limit", "promo_zero_percent_until",
        "term_months", "fixed_rate_end_date", "is_current", "currency", "student_loan_plan",
        "ownership", "share_percent", "linked_account_id", "repayment_type", "connection_id",
-       "external_account_id", "created_at", "updated_at", "rate_periods", "child_money")
+       "external_account_id", "created_at", "updated_at", "rate_periods", "child_money", "closed_on")
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19,
-       NULL, NULL, $20, now(), $21::jsonb, $22)`,
+       NULL, NULL, $20, now(), $21::jsonb, $22, $23::date)`,
     [
       a.id,
       userId,
@@ -1115,6 +1197,7 @@ export async function restoreAccountIn(
       a.createdAt,
       a.ratePeriods && a.ratePeriods.length > 0 ? JSON.stringify(a.ratePeriods) : null,
       a.childMoney === true,
+      a.closedOn ?? null,
     ],
   );
   if (restore.details.length > 0) {

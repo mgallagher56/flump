@@ -365,6 +365,24 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     }
   });
 
+  it("never suggests a closed account for a new one of the same name", async () => {
+    const saver = { name: "Old saver", type: "Saving", balance: 5 };
+    const created = await h.call("post", "/accounts", h.tokens.a, saver);
+    const oldId = parseBody(CreateAccountResponse, created.body).id;
+    const res = await stage(h.tokens.a, {
+      idempotencyKey: key(),
+      accounts: [{ ref: "s", name: saver.name, type: saver.type }],
+      balances: [{ accountRef: "s", month: "2020-01", value: 10 }],
+    });
+    const batchId = parseBody(ImportBatchResponse, res.body).batchId;
+    const before = await preview(h.tokens.a, batchId);
+    expect(before.body.accounts).toMatchObject([{ suggestedAccountId: oldId }]);
+    const closed = await h.call("patch", `/accounts/${oldId}`, h.tokens.a, { closed: true });
+    expect(closed.status).toBe(200);
+    const after = await preview(h.tokens.a, batchId);
+    expect(after.body.accounts).toMatchObject([{ suggestedAccountId: null }]);
+  });
+
   it("preview classifies each row as commit would, writes nothing, and matches the commit", async () => {
     await h.call("put", "/snapshots/2020-01", h.tokens.a, {
       values: [{ accountId: accountA, value: 50 }],

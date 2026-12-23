@@ -186,20 +186,23 @@ const hasPgCode = (err: unknown, code: string): boolean =>
 const isUniqueViolation = (err: unknown): boolean => hasPgCode(err, PG_UNIQUE_VIOLATION);
 
 /**
- * Shares one account. The INSERT itself checks that the account is the caller's own
- * (`a.user_id = $1`) and that the caller is a member of the household it names, so no row for
- * another person's account can be written. `owned` says whether the id is the caller's account at
- * all; sharing an account already shared changes nothing.
+ * Shares one account. `own` reads the caller's own open account (`a.user_id = $1`) and the INSERT
+ * writes only what it found, for a household the caller is a member of, so no row for another
+ * person's account can be written. A closed account is not found: closing one stops its sharing.
+ * The account is held (FOR SHARE) until this commits, so one being closed at the same moment is
+ * either seen as closed here, or is closed after this and takes this share away. Sharing an
+ * account already shared changes nothing.
  */
 const SHARE_ACCOUNT_SQL = `
   WITH own AS (
-    SELECT a."id" FROM "accounts" a WHERE a."id" = $2 AND a."user_id" = $1
+    SELECT a."id", a."user_id" FROM "accounts" a
+    WHERE a."id" = $2 AND a."user_id" = $1 AND a."closed_on" IS NULL
+    FOR SHARE OF a
   ), ins AS (
     INSERT INTO "household_shared_accounts" ("household_id", "account_id", "user_id")
-    SELECT v."household_id", a."id", a."user_id"
-    FROM "accounts" a
-    JOIN "household_members" v ON v."user_id" = a."user_id" AND v."household_id" = $3
-    WHERE a."id" = $2 AND a."user_id" = $1
+    SELECT v."household_id", own."id", own."user_id"
+    FROM own
+    JOIN "household_members" v ON v."user_id" = own."user_id" AND v."household_id" = $3
     ON CONFLICT ("household_id", "account_id") DO NOTHING
     RETURNING 1
   )

@@ -424,6 +424,7 @@ Component: `AccountsContainer`. Status: Usable.
 
 - **Grouped accounts list**: `AccountsGroupList` showing what you own, what you owe, children's savings when an account is marked as a child's money (own total, in no figure of the person's own), and total net worth from the shared picture (`loadWorkspacePicture`), with Home's trend bars (`NetWorthTrendBars`) beside the figure: net worth at the recorded months and today, each value on hover, tap or focus, shown from the first check-in.
 - **Account management**: Add, edit, and delete accounts via `AddEditAccountsDialog` (balances, rates, joint ownership share % gated by Partner mode while keeping already-joint items visible, and one combined "Home or property" form for a home and its mortgage: the two rows stay apart in the list, either opens the same form, and saving or deleting both goes through `POST /accounts/home-pair` and `POST /accounts/home-pair/delete` in one transaction).
+- **Closed accounts** (`ClosedAccounts`): under the open ones, shut to how many there are, each with the day it closed and no figure. Closed accounts are in no total of today, form, goal or check-in question.
 - **Monthly check-in**: Opens `CheckInSheet` (`?checkIn=1`) to record month-end balances across accounts and view the **"Month in brief"** summary (`CheckInSummary`).
 - **Me / Household switch** (E34 C4, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdAccountsView` (`GET /household/view` only, grouping shared accounts into what is owned and what is owed, with shared pensions shown side by side, never merged). When the two people use different currencies, each sees it in their own, converted at today's rate, with the original amounts, the rate and its date.
 
@@ -433,12 +434,13 @@ Component: `AccountDetailContainer`. Status: Usable.
 
 - **Account hero**: Current balance (`HeroFigure`) with last-recorded or calculated month note (`balanceDateLine`), joint whole-value note when relevant, and net worth inclusion line.
 - **Quick balance update and goal**: Inline balance entry (`QuickBalanceUpdate`) and the account's goals (`SavingsGoals` on a savings or investment account: add, change, remove, progress, estimated time and savings with it spent; `PayoffGoal` on a card, loan or mortgage: a paid-off-by month and the monthly payment it takes against the saved payment, with a note on overpayment limits for a mortgage; `AccountGoalSection` keeps goals saved earlier on other types), alongside full account details (`AccountDetails`: balance history, collapsible and closed to how many months are recorded once there is history), edit dialog, and delete flow.
+- **Close account** (`CloseAccount`, not on a bank-connected account): asks first, then the balance, the monthly amount and any linked budget line go to £0 and today becomes its closing date. Every month before it stays, so past net worth does not change. It also stops being shared with the household, and a reopened account stays private until its owner shares it again. The page then shows the closing date, the balance history and **Reopen account**, which starts again from £0. A closed mortgage does not stop its property being deleted: it stays, unlinked.
 
 #### `/app/accounts/history`
 
 Component: `SnapshotHistoryPage`. Status: Usable.
 
-Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`.
+Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`. An account closed since keeps its months up to the one it closed in.
 Under the chart, one "Show details" holds the changes by account, what you own and owe over time, and recorded net worth against the estimate.
 For household members when the household switch is on, `HouseholdViewSwitch` toggles to `HouseholdHistoryView`, showing the monthly balance series built from `GET /household/view` shared accounts only. Two currencies are converted to the viewer's at today's rate for every month.
 
@@ -450,6 +452,7 @@ Component: `YourYearPage`. Closed until the `yourYear` rollout flag is on; the o
 - The change in net worth over the year, from the last month recorded before it to the last recorded in it, with its working. It always shows.
 - Net worth by month, where the money is held and debts over time, from three recorded months: Net worth history's own charts over one year's months. What you own and owe is one small line chart for each kind of account or debt, on its own scale, with its latest and first amounts; a dot marks each month with a check-in when some have none.
 - **Show each account**: each account at the start and end of the year, and its effect on net worth.
+- Closed accounts count in the months before they closed. One is listed for the year it closed in, down to £0, and in no year after.
 - Your years side by side: from three recorded years a bar for each with its amount above it, in order (two are given in words), with a table of net worth, change and last month recorded.
 - **Choose what shows here** hides or shows each part. The choice is on the profile, so the phone app shows the same parts.
 
@@ -524,8 +527,8 @@ Authenticated resource route streaming uploaded tax receipt PDFs and images (enc
 
 Component: `SavingsContainer`. Status: Usable.
 
-- **Saved summary**: Total savings balance, monthly contributions, average AER, ISA allowance used (`isaAllowanceUsed` from the shared picture), interest earned over the next year (`SavingsSummaryCards`), then one quiet line with Breathing room as Budget shows it (the picture's `monthsOfCover` with the saved choices) linking to Budget's "How long your money lasts" (`/app/budget#breathing-room`, which opens that section; `BreathingRoomLine`, owner, 21 December 2026; hidden while Budget is turned off or its rollout area is closed), `SavingsAccountsList` (a second list, "Children's savings", holds accounts marked as a child's money, Junior ISAs included, outside every figure above) and `SavingsGoals` ("Your goals": add a goal on a savings account, its progress, estimated time to reach it and savings with it spent).
-- **Your tax allowances** (`TaxAllowances`, 22 December 2026): behind the `allowances` switch (off by default, UK only), after the account lists and before the goals. One row each for the ISA allowance (monthly saving since 6 April), the Personal Savings Allowance and the dividend allowance (the Self Assessment estimate's own split, for the whole tax year), with what is and is not counted, the working and the unverified notice. A figure that cannot be worked out says why, never £0. It states what is used and never what is left; capital gains is a line saying Flump does not record them. While it shows, it replaces the ISA card in the summary. The phone's Savings screen shows the same; offline, the two rows from tax records say they could not be loaded.
+- **Saved summary**: Total savings balance, monthly contributions, average AER, ISA allowance used (`isaAllowanceUsed` from the shared picture; "Not known" in a tax year an ISA was closed in), interest earned over the next year (`SavingsSummaryCards`), then one quiet line with Breathing room as Budget shows it (the picture's `monthsOfCover` with the saved choices) linking to Budget's "How long your money lasts" (`/app/budget#breathing-room`, which opens that section; `BreathingRoomLine`, owner, 21 December 2026; hidden while Budget is turned off or its rollout area is closed), `SavingsAccountsList` (a second list, "Children's savings", holds accounts marked as a child's money, Junior ISAs included, outside every figure above) and `SavingsGoals` ("Your goals": add a goal on a savings account, its progress, estimated time to reach it and savings with it spent).
+- **Your tax allowances** (`TaxAllowances`, 22 December 2026): behind the `allowances` switch (off by default, UK only), after the account lists and before the goals. One row each for the ISA allowance (monthly saving since 6 April), the Personal Savings Allowance and the dividend allowance (the Self Assessment estimate's own split, for the whole tax year), with what is and is not counted, the working and the unverified notice. A figure that cannot be worked out says why, never £0: with an adult ISA closed this tax year, the ISA row says what was paid in is not known. It states what is used and never what is left; capital gains is a line saying Flump does not record them. While it shows, it replaces the ISA card in the summary. The phone's Savings screen shows the same; offline, the two rows from tax records say they could not be loaded.
 - **Scenario zone**: Collapsible `ScenarioZone` with `Tabs` for **How it could grow** (`SavingsForecast`, with axis lines on its chart) and **Time to a target** (`DepositTimeline`: interest added monthly at the accounts' rate weighted by balance, up to 50 years).
   Each result card has an info button.
 
@@ -827,6 +830,7 @@ Screen: `AccountDetail`, `AccountForm`.
 
 One account's balance, joint whole and share, balance history chart and every month, with a quick balance update; add, edit and delete with web's fields and rules (a mortgage can add the home's value with it).
 A savings or investment account's goals, with add, change and remove; goals saved earlier on other types can be changed or removed.
+**Close account** and **Reopen account** as on web, with a connection only, and the Accounts tab lists the closed ones under the open ones.
 
 #### `/accounts/history`
 

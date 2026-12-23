@@ -1,4 +1,5 @@
 import {
+  withClosedAccounts,
   DEFAULT_NET_WORTH_BASIS,
   loadFinancialPicture,
   profileFactsFromProfile,
@@ -91,7 +92,8 @@ const DEFAULT_PLAN_DETAILS: McpEditableDetails["retirementPlan"] = {
 export function inMemoryPictureSource(data: BuildContextPackInput): PictureRowSource {
   return {
     profile: async () => profileFromFacts(data.profileFacts, data.netWorthBasis),
-    accounts: async () => [...(data.accounts ?? [])],
+    // The loader splits the closed ones off again, as it does for the saved rows.
+    accounts: async () => withClosedAccounts(data),
     accountDetails: async () => [...(data.accountDetails ?? [])],
     budgetEntries: async () => [...(data.budgetEntries ?? [])],
     // The picture reads only the tax fields the pack input carries; receipts are never present.
@@ -111,7 +113,9 @@ export async function withFinancialPicture(
 }
 
 function rowsOf(data: BuildContextPackInput): Array<AccountSnapshotRow> {
-  const owned = new Set((data.accounts ?? []).map((a) => String(a.id)));
+  const owned = new Set(
+    [...(data.accounts ?? []), ...(data.closedAccounts ?? [])].map((a) => String(a.id)),
+  );
   const out: Array<AccountSnapshotRow> = [];
   for (const d of data.accountDetails ?? []) {
     const accountId = String(d.accountId ?? d.account_id ?? "");
@@ -150,6 +154,9 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
   return {
     async getAccounts(userId) {
       return (await load(userId)).accounts ?? [];
+    },
+    async getClosedAccounts(userId) {
+      return (await load(userId)).closedAccounts ?? [];
     },
     async getProfileFacts(userId) {
       return (await load(userId)).profileFacts ?? profileFactsFromProfile(null);

@@ -36,6 +36,7 @@ const worked = (
 ) =>
   selectTaxAllowances({
     accounts: [],
+    closedAccounts: [],
     facts: { employmentType: "employed", annualSalary },
     records,
     today: TODAY,
@@ -76,6 +77,11 @@ describe("the rows", () => {
     expect(row(worked(null, []), "isa")).toEqual([
       "Not worked out",
       "No monthly saving is set on an adult ISA.",
+    ]);
+    const closedAccounts = [{ ...isa(0)[0]!, closedOn: "2026-10-14" }];
+    expect(row(worked(null, [], { accounts: isa(700), closedAccounts }), "isa")).toEqual([
+      "Not worked out",
+      "You closed an ISA this tax year, so what you paid in is not known.",
     ]);
   });
 

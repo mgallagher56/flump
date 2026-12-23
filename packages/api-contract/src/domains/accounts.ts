@@ -226,6 +226,12 @@ export const UpdateAccountRequest = z.strictObject({
   linkedAccountId: Uuid.nullish(),
   repaymentType: MortgageRepaymentType.nullish(),
   externalAccountId: z.string().max(255).nullish(),
+  /**
+   * True closes the account: it keeps its recorded months, its balance and monthly amount become
+   * £0 from today, and it is left out of today's accounts. False opens a closed one again, at £0
+   * unless a balance is sent with it. A closed account takes no other change (409).
+   */
+  closed: z.boolean().optional(),
 });
 
 /**
@@ -260,7 +266,12 @@ export const CreateMortgageWithPropertyRequest = z.strictObject({
 export const HomePairSide = z.strictObject({
   accountId: Uuid.optional(),
   expectedUpdatedAt: IsoDateTime.optional(),
-  fields: UpdateAccountRequest.omit({ type: true, linkedAccountId: true, externalAccountId: true }),
+  fields: UpdateAccountRequest.omit({
+    type: true,
+    linkedAccountId: true,
+    externalAccountId: true,
+    closed: true,
+  }),
 });
 
 /**
@@ -381,6 +392,11 @@ const accountShape = {
   linkedAccountId: Uuid.nullish(),
   /** Mortgage accounts: how it is repaid, or null when not set. */
   repaymentType: MortgageRepaymentType.nullish(),
+  /**
+   * The day the person closed the account, or null while it is open. Defaults to null, which is
+   * true of a response from a backend without the column.
+   */
+  closedOn: IsoDate.nullable().default(null),
   connectionId: Uuid.nullable(),
   createdAt: IsoDateTime,
   /** The resource version: `If-Match: "<updatedAt>"` makes an update conditional (BE-09). */

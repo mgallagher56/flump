@@ -207,6 +207,43 @@ describe("useAccountWrites", () => {
   });
 });
 
+describe("useAccountWrites setClosed", () => {
+  it.each([true, false])("closed %s is sent alone, at the version read", async (closed) => {
+    const id = randomUUID();
+    const { api, queryClient, wrapper } = setUp({ [`PATCH /accounts/${id}`]: () => saved(id) });
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useAccountWrites(), { wrapper });
+    await expect(result.current.setClosed(id, closed, "2026-12-22T10:00:00.000Z")).resolves.toEqual(
+      { status: "saved" },
+    );
+    expect(api.calls).toEqual([
+      {
+        method: "PATCH",
+        path: `/accounts/${id}`,
+        body: { closed },
+        ifMatch: '"2026-12-22T10:00:00.000Z"',
+      },
+    ]);
+    // The budget too: closing takes a line linked to the account to nothing.
+    expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
+      queryKeys.budgetEntries(),
+      queryKeys.accounts(),
+      queryKeys.accountDetails(),
+      queryKeys.checkIns(),
+    ]);
+  });
+
+  it("with Flump out of reach it fails, and is not kept to send later", async () => {
+    const id = randomUUID();
+    const { wrapper } = setUp({ [`PATCH /accounts/${id}`]: () => fail("unavailable") });
+    const { result } = await renderHook(() => useAccountWrites(), { wrapper });
+    await expect(result.current.setClosed(id, true, null)).resolves.toEqual({
+      status: "failed",
+      kind: "unavailable",
+    });
+  });
+});
+
 describe("useAccountWrites create", () => {
   it("an add that lands says the new account's id", async () => {
     const id = randomUUID();

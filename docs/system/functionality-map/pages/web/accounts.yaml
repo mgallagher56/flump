@@ -3,7 +3,9 @@ app: web
 route: /app/accounts
 title: Your accounts
 auth: required
-purpose: View net worth across all saved accounts, with Home's trend bars of net worth at the recorded months (and today) beside the figure from the first check-in, grouped into what you own, what you owe and what is not counted, add new accounts, open individual account pages or net worth history, and run the monthly check-in.
+purpose: |-
+  View net worth across all saved accounts, with Home's trend bars of net worth at the recorded months (and today) beside the figure from the first check-in, grouped into what you own, what you owe and what is not counted, add new accounts, open individual account pages or net worth history, and run the monthly check-in.
+  Accounts you closed are listed under the open ones with the day they closed, in no total of today.
 route_file: apps/web/app/routes/app.accounts._index.tsx
 
 sections:
@@ -36,6 +38,13 @@ sections:
       - total-debts
       - account-groups
       - account-shown-balance
+
+  - id: closed-accounts
+    component: apps/web/app/features/accounts/components/ClosedAccounts/ClosedAccounts.tsx
+    facts_read:
+      - account-name
+      - account-type
+      - account-closed
 
   - id: empty-state
     component: apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx

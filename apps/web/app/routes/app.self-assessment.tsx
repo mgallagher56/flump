@@ -1,3 +1,4 @@
+import { withClosedAccounts } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
@@ -18,9 +19,12 @@ export const meta: MetaFunction = () => [{ title: "Self Assessment | Flump" }];
 export const shouldRevalidate = revalidateOnConflict;
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { taxRecords, userProfile, accounts, user } = await loadWorkspaceSnapshot(args, {
+  const workspace = await loadWorkspaceSnapshot(args, {
     includeTax: true,
   });
+  const { taxRecords, userProfile, user } = workspace;
+  // An account closed since (a property sold, say) still names and shares out the year's records.
+  const accounts = withClosedAccounts(workspace);
   // Making Tax Digital notice (E28): worked out here, on the Europe/London date, so server and
   // browser agree.
   const mtdPosition = mtdNoticePosition({

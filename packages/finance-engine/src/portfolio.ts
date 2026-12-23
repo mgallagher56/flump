@@ -55,6 +55,8 @@ export interface RawAccount {
   fixedRateEndDate?: string | null;
   currency?: string;
   isCurrent?: boolean;
+  /** The day the account was closed, "YYYY-MM-DD"; null while it is open. */
+  closedOn?: string | null;
   ownership?: AccountOwnership | string | null;
   sharePercent?: number | string | null;
   [key: string]: any;

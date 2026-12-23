@@ -4,10 +4,16 @@ import type { Mock } from "vite-plus/test";
 
 type Row = Record<string, unknown>;
 
-const matchesValue = (actual: unknown, expected: unknown): boolean =>
-  expected instanceof FindOperator && expected.type === "in"
-    ? (expected.value as Array<unknown>).includes(actual)
-    : actual === expected;
+const matchesValue = (actual: unknown, expected: unknown): boolean => {
+  if (expected instanceof FindOperator && expected.type === "in") {
+    return (expected.value as Array<unknown>).includes(actual);
+  }
+  // A row saved without the column reads as null, as in the database.
+  if (expected instanceof FindOperator && expected.type === "isNull") {
+    return actual === null || actual === undefined;
+  }
+  return actual === expected;
+};
 
 const matches = (row: Row, where: Row | undefined) =>
   !where || Object.entries(where).every(([key, value]) => matchesValue(row[key], value));

@@ -83,6 +83,7 @@ const ACCOUNT_COLUMNS = {
   fixedRateEndDate: true,
   currency: true,
   isCurrent: true,
+  closedOn: true,
   ownership: true,
   sharePercent: true,
   repaymentType: true,
@@ -353,9 +354,19 @@ export class AgentDataService implements McpUserDataProvider {
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
   // Each one filters by the caller's user id in SQL; none loads the whole history to filter here.
 
-  async getAccounts(userId: string): Promise<Array<RawAccount>> {
+  getAccounts(userId: string): Promise<Array<RawAccount>> {
+    return this.readAccounts({ userId, closedOn: IsNull() });
+  }
+
+  getClosedAccounts(userId: string): Promise<Array<RawAccount>> {
+    return this.readAccounts({ userId, closedOn: Not(IsNull()) });
+  }
+
+  private async readAccounts(
+    where: FindOptionsWhere<Account> & { userId: string },
+  ): Promise<Array<RawAccount>> {
     const accounts = await this.accountRepository.find({
-      where: { userId },
+      where,
       select: ACCOUNT_COLUMNS,
       order: { createdAt: "ASC" },
     });
@@ -372,6 +383,7 @@ export class AgentDataService implements McpUserDataProvider {
       fixedRateEndDate: a.fixedRateEndDate,
       currency: a.currency,
       isCurrent: a.isCurrent !== false,
+      closedOn: a.closedOn ?? null,
       // E34: a joint account counts at the user's share in every MCP figure.
       ownership: a.ownership,
       sharePercent: a.sharePercent,
@@ -411,7 +423,7 @@ export class AgentDataService implements McpUserDataProvider {
       await this.accountDetailRepository.query(
         `SELECT d."id", d."account_id" AS "accountId", d."year", d."month", d."value", d."source",
                 d."updated_at" AS "updatedAt", COUNT(*) OVER () AS "total"
-           ${ownedDetails(`${accounts} AND ${MONTH_INDEX} BETWEEN $2 AND $3`)}
+           ${ownedDetails(`${accounts} AND a."closed_on" IS NULL AND ${MONTH_INDEX} BETWEEN $2 AND $3`)}
           ORDER BY d."year", d."month", d."account_id"
           LIMIT $4`,
         params,
@@ -677,7 +689,7 @@ export class AgentDataService implements McpUserDataProvider {
   }
 
   async getDataCoverage(userId: string): Promise<Array<AccountCoverage>> {
-    const owned = `SELECT d."account_id", ${MONTH_INDEX} AS idx, d."source" ${ownedDetails()}`;
+    const owned = `SELECT d."account_id", ${MONTH_INDEX} AS idx, d."source" ${ownedDetails(' AND a."closed_on" IS NULL')}`;
     const summary = parseRows(
       "agent.data-coverage.summary",
       RawCoverageRow,
@@ -913,7 +925,7 @@ export class AgentDataService implements McpUserDataProvider {
     // The one assembler reads the profile, accounts, history, budget and tax records (each
     // query filtered by userId) and builds the picture the read tools report.
     const loaded = await this.financialPicture.load(userId);
-    const { accounts, accountDetails, budgetEntries, taxRecords } = loaded.rows;
+    const { accounts, closedAccounts, accountDetails, budgetEntries, taxRecords } = loaded.rows;
     const profile = loaded.rows.profile ?? {};
     const baseline = userProfileToSavedBaseline(profile, userId);
 
@@ -930,6 +942,7 @@ export class AgentDataService implements McpUserDataProvider {
       profileFacts: profileFactsFromProfile(profile),
       netWorthBasis: netWorthBasisFromProfile(profile),
       accounts,
+      ...(closedAccounts.length > 0 && { closedAccounts }),
       accountDetails,
       // The engine's one row mapper, as the web loaders use. Notes are never read into this
       // input: every path from here goes to an AI (the MCP tools, GET /mcp/input and the context

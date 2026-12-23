@@ -9,11 +9,12 @@ import {
   UserProfileResponse,
   WorkspaceResponse,
 } from "@flump/api-contract";
-import { loadFinancialPicture } from "@flump/finance-engine";
+import { loadFinancialPicture, splitClosedAccounts } from "@flump/finance-engine";
 import type {
   FinancialPicture,
   LoadedFinancialPicture,
   PictureRowSource,
+  RawAccount,
 } from "@flump/finance-engine";
 import type { LoaderFunctionArgs } from "react-router";
 import { apiConfig } from "~/config.server";
@@ -339,7 +340,13 @@ export interface WorkspaceSnapshot {
   user: any;
   /** Server-only. Must never be returned from a loader (it would be serialised into the page). */
   accessToken?: string;
+  /** The open accounts: what every list and figure of today reads. */
   accounts: Array<any>;
+  /**
+   * The ones the user closed, at £0. Only a page that looks back (net worth history, a tax year)
+   * adds them to `accounts`. Their months are in `accountDetails` with the rest.
+   */
+  closedAccounts: Array<RawAccount>;
   accountDetails: Array<any>;
   userProfile: any | null;
   budgetEntries: Array<any>;
@@ -460,6 +467,7 @@ export async function loadWorkspaceSnapshot(
       user: null,
       accessToken,
       accounts: [],
+      closedAccounts: [],
       accountDetails: [],
       userProfile: null,
       budgetEntries: [],
@@ -503,12 +511,14 @@ export async function loadWorkspaceSnapshot(
 
   // Every account read carries its monthly history (M24): no separate /account-details call.
   const accountDetails = accounts.flatMap((a) => a.details || []);
+  const { open, closed } = splitClosedAccounts(accounts);
   const checkInMonths = await checkIns;
 
   return {
     user,
     accessToken,
-    accounts,
+    accounts: open,
+    closedAccounts: closed,
     accountDetails,
     userProfile,
     budgetEntries,
@@ -636,6 +646,7 @@ export async function loadWorkspacePicture(
       user: null,
       accessToken,
       accounts: [],
+      closedAccounts: [],
       accountDetails: [],
       userProfile: null,
       budgetEntries: [],
@@ -673,6 +684,7 @@ export async function loadWorkspacePicture(
     user,
     accessToken,
     accounts: loaded.rows.accounts,
+    closedAccounts: loaded.rows.closedAccounts,
     accountDetails: loaded.rows.accountDetails,
     userProfile: loaded.rows.profile,
     budgetEntries: loaded.rows.budgetEntries,

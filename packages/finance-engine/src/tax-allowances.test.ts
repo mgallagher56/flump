@@ -30,6 +30,7 @@ const dividends = (amount: number) => record({ amount, category: "dividend_incom
 const allowances = (over: Partial<TaxAllowancesInput> = {}) =>
   selectTaxAllowances({
     accounts: [],
+    closedAccounts: [],
     facts: { employmentType: "employed", annualSalary: 30_000 },
     records: [],
     today: TODAY,
@@ -94,8 +95,25 @@ describe("the ISA allowance", () => {
 
   it("is unknown, never £0, with no monthly saving on an adult ISA", () => {
     for (const accounts of [[], [{ ...cash, monthlyContribution: 0 }]]) {
-      expect(allowances({ accounts }).isa).toMatchObject({ used: null, paidIn: null });
+      expect(allowances({ accounts }).isa).toMatchObject({
+        used: null,
+        paidIn: null,
+        closedThisTaxYear: false,
+      });
     }
+  });
+
+  it("is unknown for the tax year an adult ISA was closed in, and only that one", () => {
+    const old = { ...cash, id: "o", monthlyContribution: 0 };
+    const closedOn = (day: string) =>
+      allowances({ accounts: [cash], closedAccounts: [{ ...old, closedOn: day }] }).isa;
+    expect(closedOn("2026-10-14")).toMatchObject({
+      used: null,
+      paidIn: null,
+      closedThisTaxYear: true,
+    });
+    // 400 x 9 = 3,600 from the open one: the old one was closed the day before 6 April.
+    expect(closedOn("2026-04-05")).toMatchObject({ used: 3600, closedThisTaxYear: false });
   });
 });
 
@@ -216,6 +234,31 @@ describe("what cannot be worked out", () => {
     expect(savingsInterest).toEqual({ status: "missing", missing: ["annualSalary"] });
     // Nothing recorded comes first: a salary would not give this row a figure.
     expect(other).toEqual({ status: "noRecords" });
+  });
+
+  it("still counts the person's share of a joint rental closed since", () => {
+    const flat = {
+      id: "flat",
+      name: "Flat",
+      type: "Property",
+      accountSubtype: "rental",
+      ownership: "joint",
+      sharePercent: 50,
+      closedOn: "2026-10-14",
+    };
+    const rent = record({
+      source: "rental",
+      category: "rental_income",
+      amount: 8000,
+      accountId: "flat",
+    });
+    const shown = allowances({
+      closedAccounts: [flat],
+      facts: { employmentType: "employed", annualSalary: 45_000 },
+      records: [rent, interest(600)],
+    });
+    // Half of 8,000 is 4,000, so 49,600 in all: basic rate. The full 8,000 would pass 50,270.
+    expect(figures(shown.savingsInterest)).toEqual([1000, 600, 0]);
   });
 
   it("names the income a self-employed person has not recorded", () => {
