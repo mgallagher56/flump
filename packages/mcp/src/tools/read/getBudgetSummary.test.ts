@@ -147,3 +147,58 @@ describe("get_budget_summary", () => {
     expect(e.result.notes[1]).toContain("rent of £951 a month");
   });
 });
+
+const budgetLine = (id: string, over: object = {}) => ({
+  id,
+  category: "expenses",
+  name: id,
+  amount: 100,
+  frequency: "monthly",
+  isIncome: false,
+  isEssential: true,
+  ...over,
+});
+
+const aboutOthers = (notes: Array<string>) => notes.filter((n) => /list_budget_entries/.test(n));
+
+const summaryForLines = async (budgetEntries: Array<ReturnType<typeof budgetLine>>) => {
+  const h = await connectTestClient({ ...emptyUser, budgetEntries });
+  try {
+    return await callResult(getBudgetSummaryResult, h, "get_budget_summary");
+  } finally {
+    await h.close();
+  }
+};
+
+const whyMissing = async (entries: Array<ReturnType<typeof budgetLine>>) =>
+  (await summaryForLines(entries)).missing.find((m) => m.field === "budgetEntries")?.why;
+
+describe("get_budget_summary with entries of other months", () => {
+  // Ended long ago, so in no month these tests can run in.
+  const ended = { endMonth: "2020-01" };
+
+  it("counts them in words, and says nothing when there are none", async () => {
+    const none = await summaryForLines([budgetLine("now")]);
+    expect(aboutOthers(none.result.notes)).toEqual([]);
+    expect(none.result.notes).toHaveLength(1);
+    const one = await summaryForLines([budgetLine("now"), budgetLine("old", ended)]);
+    expect(one.result.essentialMonthlyGbp).toBe(100);
+    expect(aboutOthers(one.result.notes)[0]).toMatch(
+      /^1 budget entry is .*: it has not started yet or has ended\./,
+    );
+    const two = await summaryForLines([
+      budgetLine("now"),
+      budgetLine("old", ended),
+      budgetLine("older", ended),
+    ]);
+    expect(aboutOthers(two.result.notes)[0]).toMatch(
+      /^2 budget entries are .*: they have not started yet or have ended\./,
+    );
+  });
+
+  it("tells a budget with nothing this month from one with nothing in it", async () => {
+    expect(await whyMissing([])).toMatch(/No budget entries are recorded/);
+    expect(await whyMissing([budgetLine("old", ended)])).toMatch(/counts this month/);
+    expect(await whyMissing([budgetLine("now")])).toBeUndefined();
+  });
+});

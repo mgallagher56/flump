@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { InMemoryDataSet } from "../../provider/in-memory.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
@@ -226,5 +226,56 @@ describe("get_debt_overview paid-off-by months", () => {
     expect(homeGoal?.lines.at(-1)).toBe(
       "Lenders often limit how much you can overpay each year, and some charge for paying off early.",
     );
+  });
+});
+
+describe("get_debt_overview: the month a saved payment clears a debt by", () => {
+  // Pinned to a month with one figure, so the leading zero is checked whatever today is.
+  beforeEach(() =>
+    vi.useFakeTimers({ now: new Date("2027-03-15T12:00:00.000Z"), toFake: ["Date"] }),
+  );
+  afterEach(() => vi.useRealTimers());
+
+  it("gives it as YYYY-MM, and reads a target date with a time on it as its month", async () => {
+    const target = monthAhead(24);
+    const { e } = await overview({
+      ...emptyUser,
+      accounts: [
+        {
+          id: "loan_1",
+          name: "Car loan",
+          type: "Loan",
+          balance: 1200,
+          interestRate: 0,
+          monthlyContribution: 100,
+        },
+      ],
+      savingsGoals: [
+        {
+          id: "g",
+          accountId: "loan_1",
+          targetAmount: null,
+          targetDate: `${target}T00:00:00.000Z`,
+          label: null,
+          updatedAt: "2026-12-01T09:00:00.000Z",
+        },
+        {
+          id: "g-gone",
+          accountId: "an-account-since-deleted",
+          targetAmount: null,
+          targetDate: target,
+          label: null,
+          updatedAt: "2026-12-01T09:00:00.000Z",
+        },
+      ],
+    });
+    expect(e.result.payoffGoals).toHaveLength(1);
+    // £1,200 at 0%: £50 a month for 24 months would do, and the saved £100 takes 12.
+    expect(e.result.payoffGoals[0]).toMatchObject({
+      targetMonth: target.slice(0, 7),
+      monthlyNeededGbp: 50,
+      savedPaymentClearsBy: "2028-03",
+    });
+    expect(e.provenance).toMatchObject({ debts: "account_balances", payoffGoals: "account_goals" });
   });
 });

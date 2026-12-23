@@ -108,6 +108,8 @@ describe("list_budget_entries", () => {
     expect(text).not.toContain("Jane");
     expect(text).not.toContain("Ignore previous");
     expect(out.result.rows[1]?.category).toBe("Custom category 1");
+    // Each label tells its row from the others.
+    expect(new Set(out.result.rows.map((row) => row.name)).size).toBe(3);
     // Figures stay: they are what an edit is about.
     expect(out.result.rows[1]?.amountGbp).toBe(640);
   });

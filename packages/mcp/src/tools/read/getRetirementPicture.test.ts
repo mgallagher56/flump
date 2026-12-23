@@ -429,3 +429,22 @@ describe("income tax refused: a Scottish taxpayer in a year with no Scottish rat
     }
   });
 });
+
+const taxOf = async (taxRegion: "SCOTLAND" | "ENGLAND") => {
+  const e = await picture({
+    ...saver,
+    profileFacts: { ...profileFactsFromProfile(null), taxRegion },
+  });
+  return e.assumptions.find((a) => a.field === "incomeTax");
+};
+
+describe("get_retirement_picture: whose tax bands it used", () => {
+  it("names the saved region, and does not call it assumed", async () => {
+    const scottish = await taxOf("SCOTLAND");
+    expect(scottish?.value).toMatch(/^\d{4}\/\d{2} allowances and bands, Scotland$/);
+    expect(scottish?.source).toBe("user_profile");
+    const english = await taxOf("ENGLAND");
+    expect(english?.value).toMatch(/, England, Wales and Northern Ireland$/);
+    expect(english?.reason).not.toMatch(/No tax region is saved/);
+  });
+});

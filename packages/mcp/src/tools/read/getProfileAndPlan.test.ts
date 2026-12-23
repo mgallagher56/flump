@@ -209,6 +209,18 @@ describe("get_profile_and_plan", () => {
     expect(out.result.profile?.housingStatus).toBeNull();
   });
 
+  it("answers for a person who has not said which student loan they have", async () => {
+    const details = data.editableDetails;
+    if (!details?.profile) {
+      throw new Error("fixture has a profile");
+    }
+    const out = await call({
+      ...data,
+      editableDetails: { ...details, profile: { ...details.profile, studentLoanPlans: null } },
+    });
+    expect(out.result.profile?.studentLoanPlans).toBeNull();
+  });
+
   it("never sends the profile's mortgage type: nothing reads it, the mortgage account holds it", async () => {
     const out = await call(data);
     expect(Object.keys(out.result.profile ?? {})).not.toContain("mortgageType");
