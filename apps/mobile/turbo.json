@@ -5,8 +5,6 @@
     "typegen": {
       "outputs": [".expo/types/**", "expo-env.d.ts"]
     },
-    // The app compiles these web component files by path (tsconfig.json, jest.config.js,
-    // OrbGroup.styles.ts), so its type check and its export must not outlive a change to one.
     "check-types": {
       "dependsOn": ["$TURBO_EXTENDS$", "typegen"],
       "inputs": [
@@ -28,10 +26,6 @@
         "$TURBO_ROOT$/packages/ui/src/tools/toolCatalog.ts"
       ]
     },
-    // The tests read these parts of the web components, which this app may not depend on
-    // (illustration-data.laws.test.ts in packages/ui), and three repo files. Without them a change
-    // there replays a cached pass. The Mobile checks job in ci-pipeline.yml must run for the same
-    // files; scripts/test-inputs.test.ts checks both lists.
     "test": {
       "dependsOn": ["$TURBO_EXTENDS$", "typegen"],
       "inputs": [
