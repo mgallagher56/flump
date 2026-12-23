@@ -9,7 +9,7 @@ import {
 } from "./accountData.js";
 import { setDeviceNoun } from "./device.js";
 import type { DeviceNoun } from "./device.js";
-import * as settings from "./settings.js";
+import { CHECK_IN_REMINDER, HIDE_AMOUNTS, PHONE, VISIT_COUNT } from "./settings.js";
 
 afterEach(() => setDeviceNoun("phone"));
 
@@ -25,12 +25,7 @@ describe("words that name the device in the person's hand", () => {
     expect(EXPORT.shared).toBe(`Flump has removed its copy of the file from this ${noun}.`);
     expect(APP_LOCK.noScreenLock).toBe(`Set a screen lock on this ${noun} to use app lock.`);
     expect(LOCKED.noScreenLock).toContain(`This ${noun} no longer has a screen lock`);
-    for (const words of [
-      settings.PHONE,
-      settings.HIDE_AMOUNTS,
-      settings.CHECK_IN_REMINDER,
-      settings.VISIT_COUNT,
-    ]) {
+    for (const words of [PHONE, HIDE_AMOUNTS, CHECK_IN_REMINDER, VISIT_COUNT]) {
       expect(said(words)).toContain(noun);
       expect(said(words)).not.toMatch(/\b(this|your) phone\b/i);
     }
