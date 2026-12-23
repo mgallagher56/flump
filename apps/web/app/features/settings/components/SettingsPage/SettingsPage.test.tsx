@@ -220,7 +220,6 @@ describe("<SettingsPage />", () => {
             <SettingsPage
               household={{
                 state: { household: null, invitation: null },
-                jointSummary: null,
                 shareableAccounts: null,
               }}
               initialProfile={profile}
@@ -262,7 +261,6 @@ describe("<SettingsPage />", () => {
                   },
                   invitation: null,
                 },
-                jointSummary: [],
                 shareableAccounts: [],
               }}
               initialProfile={profile}

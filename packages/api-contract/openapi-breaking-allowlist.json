@@ -273,5 +273,15 @@
     "kind": "narrowed-request-type",
     "where": "POST /v1/billing/checkout request body.plan",
     "reason": "Owner decision (22 December 2026, \"drop it\"): Flump Plus has no lifetime option, only monthly and annual, so a checkout naming it gets a 400. Nothing was ever sold: the plus rollout key has never been on for everyone. The web app is the only caller and stops offering it in the same change; the phone app buys through the stores. Signed by the thread under the owner's standing sign-off."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/household/joint-summary",
+    "reason": "Owner decision of 22 December 2026 (household privacy assessment, fixes on the same card as H7): the summary of every account marked joint is removed, because accounts are now shared one by one. Households have never been on: HOUSEHOLD_LAUNCH_CONDITIONS_MET is false and production refuses to boot with the switch on, so the route answered 404 for everyone. Only the web app's server loader called it, and that call is removed in the same change; the mobile app, the MCP server and the web proxy allow-list never did. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/household/sharing",
+    "reason": "Owner decision of 22 December 2026 (household privacy assessment, fixes on the same card as H7): the switch that shared every account marked joint at once is removed, with the summary it fed. Households have never been on, so the route answered 404 for everyone, and its only caller, the web settings action, is removed in the same change. GET /household still sends sharesJointSummary, always false, so an older client still reads the answer. Signed by the independent Fable decider on 23 December 2026."
   }
 ]

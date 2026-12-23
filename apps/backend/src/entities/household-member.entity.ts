@@ -22,7 +22,10 @@ export class HouseholdMember {
   @Column({ type: "smallint" })
   slot: number;
 
-  /** Whether this person shows their joint accounts in the household summary. Off by default (G2). */
+  /**
+   * Retired (owner, 22 December 2026): it shared every joint account at once. Always false, never
+   * written or read. The column stays so a backend from before the change still runs beside this one.
+   */
   @Column({ name: "shares_joint_summary", type: "boolean", default: false })
   sharesJointSummary: boolean;
 

@@ -91,14 +91,7 @@ const ROUTES: Array<RouteCase> = [
     path: "/household/invitations/accept",
     body: { token: unknownToken() },
   },
-  {
-    key: "POST /household/sharing",
-    method: "post",
-    path: "/household/sharing",
-    body: { sharesJointSummary: true },
-  },
   { key: "POST /household/leave", method: "post", path: "/household/leave", body: {} },
-  { key: "GET /household/joint-summary", method: "get", path: "/household/joint-summary" },
   {
     key: "POST /household/shared-accounts",
     method: "post",
@@ -144,6 +137,9 @@ const rpcText = (res: request.Response): string => {
         ?.slice(5) ?? "{}");
   return raw;
 };
+
+/** A person's own household row on the security history: it names nobody and holds no detail. */
+const entry = (action: string) => ({ action, actor_type: "user", target_id: null, metadata: {} });
 
 const comparable = (res: request.Response, path: string) => ({
   status: res.status,
@@ -227,9 +223,6 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     expect(res.status).toBe(200);
     return res.body;
   };
-  const summary = (token: string) => h.call("get", "/household/joint-summary", token);
-  const share = (token: string, sharesJointSummary: boolean) =>
-    h.call("post", "/household/sharing", token, { sharesJointSummary });
   /** A and B in one household (A invited, B accepted). */
   const joinAandB = async () => {
     const link = await createLink(h.tokens.a);
@@ -384,7 +377,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       await joinAandB();
       off();
       expect((await h.call("get", "/household", h.tokens.a)).status).toBe(404);
-      expect((await summary(h.tokens.b)).status).toBe(404);
+      expect((await view(h.tokens.b)).status).toBe(404);
       expect((await h.call("post", "/household/leave", h.tokens.b, {})).status).toBe(404);
       expect(await tables()).toEqual({ households: 1, members: 2, invitations: 0 });
       on();
@@ -403,10 +396,9 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         status: 404,
       });
       await expect(service.get(USER_A)).rejects.toMatchObject({ status: 404 });
-      await expect(service.updateSharing(USER_A, true)).rejects.toMatchObject({ status: 404 });
       await expect(service.leave(USER_A)).rejects.toMatchObject({ status: 404 });
       await expect(service.cancelInvitation(USER_A)).rejects.toMatchObject({ status: 404 });
-      await expect(service.jointSummary(USER_A)).rejects.toMatchObject({ status: 404 });
+      await expect(service.view(USER_A)).rejects.toMatchObject({ status: 404 });
       await expect(service.updateSharedAccount(USER_A, MISSING_ID, true)).rejects.toMatchObject({
         status: 404,
       });
@@ -526,7 +518,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       ran("POST /household/invitations/preview");
     });
 
-    it("accepting binds the household to the accepting account, both sharing off (G2)", async () => {
+    it("accepting binds the household to the accepting account, all sharing off (G2)", async () => {
       await addAccount(USER_A, { name: "A joint", ownership: "joint" });
       await addAccount(USER_B, { name: "B joint", ownership: "joint" });
       await joinAandB();
@@ -570,9 +562,9 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect(state.household.sharesRetirementEstimate).toBe(false);
         expect(state.household.sharesIncomeComparison).toBe(false);
         expect(state.invitation).toBeNull();
-        const s = await summary(token);
-        expect(s.status).toBe(200);
-        expect(s.body).toEqual({ items: [], conversion: null });
+        const shown = await view(token);
+        expect(shown.status).toBe(200);
+        expect(shown.body.accounts).toEqual([]);
       }
       ran("POST /household/invitations/accept");
     });
@@ -650,39 +642,6 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect(b.conversion?.rates).toEqual([{ currency: "GBP", rate: 1.25 }]);
       });
 
-      it("the joint summary is converted too, and only a listed account needs a rate", async () => {
-        await poundsAndEuros();
-        await addAccount(USER_B, {
-          name: "Bills",
-          balance: 1000,
-          currency: "EUR",
-          ownership: "joint",
-        });
-        // An ISA cannot be joint, so it is not listed, and there is no rate for its currency.
-        await addAccount(USER_B, {
-          name: "ISA",
-          type: "Saving",
-          accountSubtype: "cash_isa",
-          currency: "USD",
-          ownership: "joint",
-        });
-        expect((await share(h.tokens.b, true)).status).toBe(200);
-        const a = await summary(h.tokens.a);
-        expect(a.body.items).toEqual([
-          {
-            name: "Bills",
-            type: "Current",
-            wholeBalance: 800,
-            addedBy: "other",
-            original: { amount: 1000, currency: "EUR" },
-          },
-        ]);
-        expect(a.body.conversion.rates).toEqual([{ currency: "EUR", rate: 0.8 }]);
-        const b = await summary(h.tokens.b);
-        expect(b.body.items[0]).toMatchObject({ wholeBalance: 1000, original: null });
-        expect(b.body.conversion).toBeNull();
-      });
-
       it("converts a debt, and an account its owner keeps in the other person's currency", async () => {
         await poundsAndEuros();
         const loan = await addAccount(USER_B, {
@@ -713,15 +672,12 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         await setRates(rateDay, { EUR: 1 });
         await poundsAndEuros();
         const mine = await addAccount(USER_A, { name: "Mine", ownership: "joint" });
-        expect((await share(h.tokens.a, true)).status).toBe(200);
         expect((await shareAccount(h.tokens.a, mine.id)).status).toBe(200);
-        for (const read of [view, summary]) {
-          const res = await read(h.tokens.b);
-          expect(res.status).toBe(503);
-          expect(res.body).toMatchObject(NO_RATES);
-          // Everything is in pounds already, so the other person needs no rate.
-          expect((await read(h.tokens.a)).status).toBe(200);
-        }
+        const res = await view(h.tokens.b);
+        expect(res.status).toBe(503);
+        expect(res.body).toMatchObject(NO_RATES);
+        // Everything is in pounds already, so the other person needs no rate.
+        expect((await view(h.tokens.a)).status).toBe(200);
         // Each person's state names only their own shared accounts.
         expect((await getHousehold(h.tokens.a)).household.sharedAccountIds).toEqual([mine.id]);
         expect((await getHousehold(h.tokens.b)).household.sharedAccountIds).toEqual([]);
@@ -962,13 +918,6 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         }),
       );
       expectProbeRejected(
-        await h.call("post", "/household/sharing", h.tokens.b, {
-          sharesJointSummary: true,
-          id: "x",
-          userId: USER_A,
-        }),
-      );
-      expectProbeRejected(
         await h.call("post", "/household/leave", h.tokens.b, { id: "x", userId: USER_A }),
       );
       expectProbeRejected(
@@ -982,135 +931,48 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect(await tables()).toEqual({ households: 0, members: 0, invitations: 0 });
     });
 
-    it("sharing is the caller's own choice only: B cannot change A's (G6)", async () => {
+    it("no switch shares several accounts at once: its routes are gone (owner, 22 December 2026)", async () => {
+      await addAccount(USER_A, { name: "A joint", ownership: "joint" });
       await joinAandB();
-      const res = await share(h.tokens.b, true);
-      expect(res.status).toBe(200);
-      expect(res.body).toEqual({ sharesJointSummary: true });
-      const rows: Array<{ user_id: string; shares_joint_summary: boolean }> =
-        await h.dataSource.query(
-          `SELECT user_id, shares_joint_summary FROM household_members ORDER BY slot`,
-        );
-      expect(rows).toEqual([
-        { user_id: USER_A, shares_joint_summary: false },
-        { user_id: USER_B, shares_joint_summary: true },
-      ]);
-      expect((await share(h.tokens.b, false)).body).toEqual({ sharesJointSummary: false });
-      const outside = await share((await thirdPerson()).token, true);
-      expect(outside.status).toBe(404);
-      expect(outside.body.code).toBe("household_not_found");
-      ran("POST /household/sharing");
+      // As if the retired switch had been on: it opens nothing, and is reported off.
+      await h.dataSource.query(`UPDATE household_members SET shares_joint_summary = true`);
+      for (const [method, path] of [
+        ["post", "/household/sharing"],
+        ["get", "/household/joint-summary"],
+      ] as const) {
+        const body = method === "post" ? { sharesJointSummary: true } : undefined;
+        const res = await h.call(method, path, h.tokens.a, body);
+        const unknown = await h.call(method, unknownTwin(path), h.tokens.a, body);
+        expect(res.status, path).toBe(404);
+        expect(comparable(res, path)).toEqual(comparable(unknown, unknownTwin(path)));
+      }
+      for (const token of [h.tokens.a, h.tokens.b]) {
+        expect((await getHousehold(token)).household.sharesJointSummary).toBe(false);
+        expect((await view(token)).body.accounts).toEqual([]);
+      }
     });
 
-    it("the summary: shared joint accounts of both, whole balances, no ISA or sole account", async () => {
-      await addAccount(USER_A, {
-        name: "House bills",
-        type: "Current",
-        balance: 1234.56,
-        ownership: "joint",
-        sharePercent: 30,
-      });
-      await addAccount(USER_A, { name: "A sole", type: "Saving", balance: 999 });
-      await addAccount(USER_A, {
-        name: "A rainy day",
-        type: "Saving",
-        balance: 50,
-        ownership: "joint",
-        accountSubtype: "cash_isa",
-      });
-      await addAccount(USER_B, {
-        name: "Car loan",
-        type: "Loan",
-        balance: -4000,
-        ownership: "joint",
-      });
-      await joinAandB();
-      await share(h.tokens.a, true);
-      await share(h.tokens.b, true);
-      const fromB = await summary(h.tokens.b);
-      // Whole balance 1,234.56, not 30% of it; ordered by name ("Car loan" < "House bills").
-      expect(fromB.body).toEqual({
-        items: [
-          { name: "Car loan", type: "Loan", wholeBalance: -4000, addedBy: "you", original: null },
-          {
-            name: "House bills",
-            type: "Current",
-            wholeBalance: 1234.56,
-            addedBy: "other",
-            original: null,
-          },
-        ],
-        conversion: null,
-      });
-      const fromA = await summary(h.tokens.a);
-      expect(fromA.body.items.map((i: { addedBy: string }) => i.addedBy)).toEqual(["other", "you"]);
-      const outside = await summary((await thirdPerson()).token);
-      expect(outside.status).toBe(404);
-      expect(sansRequestId(outside.body)).toEqual({
-        code: "household_not_found",
-        message: "You are not in a household.",
-      });
-      ran("GET /household/joint-summary");
-    });
-
-    it("the summary decrypts names stored encrypted, still ordered by name (E36 H4)", async () => {
+    it("the view decrypts names stored encrypted, still ordered by name (E36 H4)", async () => {
       vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
       vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
       vi.stubEnv("NAME_ENCRYPTION_KEY", "h".repeat(40));
       try {
-        await addAccount(USER_A, { name: "Zebra bills", ownership: "joint", balance: 10 });
-        await addAccount(USER_B, { name: "Allotment", ownership: "joint", balance: 20 });
+        const zebra = await addAccount(USER_A, { name: "Zebra bills", balance: 10 });
+        const allotment = await addAccount(USER_B, { name: "Allotment", balance: 20 });
         const stored: Array<{ name: string }> = await h.dataSource.query(
           `SELECT name FROM accounts WHERE user_id IN ($1, $2)`,
           [USER_A, USER_B],
         );
         expect(stored.map((r) => r.name.startsWith("v1:"))).toEqual([true, true]);
         await joinAandB();
-        await share(h.tokens.a, true);
-        await share(h.tokens.b, true);
-        expect((await summary(h.tokens.a)).body).toEqual({
-          items: [
-            {
-              name: "Allotment",
-              type: "Current",
-              wholeBalance: 20,
-              addedBy: "other",
-              original: null,
-            },
-            {
-              name: "Zebra bills",
-              type: "Current",
-              wholeBalance: 10,
-              addedBy: "you",
-              original: null,
-            },
-          ],
-          conversion: null,
-        });
+        await shareAccount(h.tokens.a, zebra.id);
+        await shareAccount(h.tokens.b, allotment.id);
+        expect((await view(h.tokens.a)).body.accounts.map((a: { name: string }) => a.name)).toEqual(
+          ["Allotment", "Zebra bills"],
+        );
       } finally {
         vi.unstubAllEnvs();
       }
-    });
-
-    it("not sharing with joint accounts reads the same as sharing with none (G3)", async () => {
-      await addAccount(USER_B, { name: "B bills", ownership: "joint", balance: 70 });
-      const aJoint = await addAccount(USER_A, { name: "A bills", ownership: "joint", balance: 30 });
-      await joinAandB();
-      await share(h.tokens.b, true);
-      // A has a joint account and does not share.
-      const notSharing = await summary(h.tokens.b);
-      // A shares and has no joint account.
-      await h.dataSource.getRepository(Account).delete({ id: aJoint.id });
-      await share(h.tokens.a, true);
-      const sharingNone = await summary(h.tokens.b);
-      expect(notSharing.status).toBe(200);
-      expect(notSharing.body).toEqual(sharingNone.body);
-      expect(notSharing.body).toEqual({
-        items: [
-          { name: "B bills", type: "Current", wholeBalance: 70, addedBy: "you", original: null },
-        ],
-        conversion: null,
-      });
     });
 
     it("POST /household/shared-accounts: the caller's own account is shared, off by default (G2)", async () => {
@@ -1181,9 +1043,6 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       await addMonth(bShared.id, USER_B, 11, -40);
       await addMonth(bSecret.id, USER_B, 11, 777.77);
       await joinAandB();
-      // C3's summary switch on for both does not put anything into the view.
-      await share(h.tokens.a, true);
-      await share(h.tokens.b, true);
       expect((await view(h.tokens.a)).body.accounts).toEqual([]);
       await shareAccount(h.tokens.a, aShared.id);
       await shareAccount(h.tokens.b, bShared.id);
@@ -1333,12 +1192,12 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     });
 
     it("leaving: at once and alone, nothing of the other changes, no call out (G4, G5, G7)", async () => {
-      await addAccount(USER_A, { name: "A bills", ownership: "joint" });
+      const aBills = await addAccount(USER_A, { name: "A bills", ownership: "joint" });
       await addAccount(USER_B, { name: "B bills", ownership: "joint" });
       const c = await thirdPerson();
       const neverJoined = await getHousehold(c.token);
       await joinAandB();
-      await share(h.tokens.a, true);
+      await shareAccount(h.tokens.a, aBills.id);
       const aBefore = await accountsOf(USER_A);
       const bBefore = await accountsOf(USER_B);
       const auditBefore = await h.dataSource.query(
@@ -1354,7 +1213,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect(await tables()).toEqual({ households: 0, members: 0, invitations: 0 });
       // The other person's view equals someone who never joined.
       expect(await getHousehold(h.tokens.a)).toEqual(neverJoined);
-      expect((await summary(h.tokens.a)).status).toBe(404);
+      expect((await view(h.tokens.a)).status).toBe(404);
       // Nothing of theirs changed, and nothing was written about it for them.
       expect(await accountsOf(USER_A)).toEqual(aBefore);
       expect(await accountsOf(USER_B)).toEqual(bBefore);
@@ -1377,18 +1236,13 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
            WHERE user_id = $1 AND action LIKE 'household.%' ORDER BY created_at, action`,
           [userId],
         );
-      const entry = (action: string) => ({
-        action,
-        actor_type: "user",
-        target_id: null,
-        metadata: {},
-      });
+      const mine = await addAccount(USER_A, { name: "A bills" });
       // A invites and B accepts, so only B acted.
       await joinAandB();
       expect(await trail(USER_B)).toEqual([entry("household.joined")]);
       expect(await trail(USER_A)).toEqual([]);
       // Sharing is not recorded, for either.
-      await share(h.tokens.a, true);
+      await shareAccount(h.tokens.a, mine.id);
       expect(await trail(USER_A)).toEqual([]);
       await h.call("post", "/household/leave", h.tokens.a, {});
       expect(await trail(USER_A)).toEqual([entry("household.left")]);
@@ -1419,11 +1273,11 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
 
     it("erasing one person closes the household; the other's data is untouched (G7)", async () => {
       const inviter = await thirdPerson();
-      await addAccount(USER_B, { name: "B bills", ownership: "joint" });
+      const bBills = await addAccount(USER_B, { name: "B bills", ownership: "joint" });
       await addAccount(inviter.id, { name: "C bills", ownership: "joint" });
       const link = await createLink(inviter.token);
       expect((await accept(h.tokens.b, link.token)).status).toBe(200);
-      await share(h.tokens.b, true);
+      await shareAccount(h.tokens.b, bBills.id);
       const bBefore = await accountsOf(USER_B);
       // Erasure runs whatever the switch says.
       off();
@@ -1438,18 +1292,16 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     });
 
     it("the export notes the person's own membership and link, never the other's", async () => {
-      await addAccount(USER_A, { name: "Only A has this", ownership: "joint" });
+      const onlyA = await addAccount(USER_A, { name: "Only A has this", ownership: "joint" });
       await joinAandB();
-      await share(h.tokens.a, true);
+      await shareAccount(h.tokens.a, onlyA.id);
       off();
       const res = await h.call("get", "/user-profile/export", h.tokens.b).buffer(true);
       expect(res.status).toBe(200);
       const text = res.text;
       const doc = parseBody(AccountExportDocument, JSON.parse(text));
       const today = new Date().toISOString().slice(0, 10);
-      expect(doc.notes).toContain(
-        `Household: you joined a household on ${today}. You do not show your accounts in its summary.`,
-      );
+      expect(doc.notes).toContain(`Household: you joined a household on ${today}.`);
       expect(text).not.toContain(USER_A);
       expect(text).not.toContain("Only A has this");
     });
@@ -1855,11 +1707,20 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
 
     it("B's AI connection reads none of A's shared joint accounts", async () => {
       const marker = `A shared ${randomBytes(4).toString("hex")}`;
-      await addAccount(USER_A, { name: marker, ownership: "joint", balance: 4321.09 });
-      await addAccount(USER_B, { name: "B own joint", ownership: "joint", balance: 10 });
+      const theirs = await addAccount(USER_A, {
+        name: marker,
+        ownership: "joint",
+        balance: 4321.09,
+      });
+      const own = await addAccount(USER_B, {
+        name: "B own joint",
+        ownership: "joint",
+        balance: 10,
+      });
       await joinAandB();
-      await share(h.tokens.a, true);
-      await share(h.tokens.b, true);
+      await shareAccount(h.tokens.a, theirs.id);
+      await shareAccount(h.tokens.b, own.id);
+      expect((await view(h.tokens.b)).body.accounts).toHaveLength(2);
       const pat = await mint(h.tokens.b);
       for (const name of ["list_accounts", "get_financial_snapshot"]) {
         const res = await mcpCall(pat, {

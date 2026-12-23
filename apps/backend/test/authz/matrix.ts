@@ -315,9 +315,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "DELETE /household/invitations": household,
   "POST /household/invitations/preview": household,
   "POST /household/invitations/accept": household,
-  "POST /household/sharing": household,
   "POST /household/leave": household,
-  "GET /household/joint-summary": household,
   // E34 C4: the caller's own account only (another person's id is the missing-id 404), and the
   // household view of shared accounts.
   "POST /household/shared-accounts": household,

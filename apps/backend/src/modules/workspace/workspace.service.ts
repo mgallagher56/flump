@@ -18,7 +18,7 @@ import { TaxService, toTaxRecordResponse } from "../tax/tax.service";
  *   same order and page size (`resolvePage` with no query), and carries that route's next cursor:
  *   a user over a page size gets the rest from the list route, never a short list.
  * - Every read filters by the caller's id in SQL: the caller's own rows only, as the list routes
- *   (a household member's rows reach only the joint summary, `modules/household`).
+ *   (a household member's rows reach only the household's own routes, `modules/household`).
  * - Names are decrypted by the name encryption subscriber, which runs on every load.
  */
 /** The workspace before serialisation (dates as Date); the wire shape is `WorkspaceResponse`. */

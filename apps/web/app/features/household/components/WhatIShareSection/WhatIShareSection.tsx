@@ -21,15 +21,10 @@ import {
   shareStack,
 } from "./WhatIShareSection.styles";
 
-export const SHARE_SWITCH_LABEL =
-  "Show the accounts I have marked joint in the household summary: name, type and whole balance.";
-
 const PENSION_SEPARATE_NOTE =
   "Pensions are always individual. Shared pensions appear side by side in the household view, never merged.";
 
 export interface WhatIShareSectionProps {
-  /** The person's own choice for the C3 joint summary. Off by default. */
-  sharesJointSummary: boolean;
   /** The person's own choice for sharing their C6 retirement estimate. Off by default. */
   sharesRetirementEstimate?: boolean;
   /** The person's own choice for the C6 income comparison (Child Benefit charge). Off by default. */
@@ -38,7 +33,6 @@ export interface WhatIShareSectionProps {
   currenciesDiffer?: boolean;
   /** The person's own accounts with their C4 share switch state. Null when unreadable. */
   accounts?: ReadonlyArray<HouseholdShareableAccount> | null;
-  pending: boolean;
   /** True while a per-account share change is being saved. */
   accountPending?: boolean;
   /** True while the retirement sharing switch is being saved. */
@@ -46,7 +40,6 @@ export interface WhatIShareSectionProps {
   /** True while the income comparison switch is being saved. */
   incomeComparisonPending?: boolean;
   error: string | null;
-  onChange: (sharesJointSummary: boolean) => void;
   onAccountShareChange?: (accountId: string, shared: boolean) => void;
   onRetirementShareChange?: (shares: boolean) => void;
   onIncomeComparisonChange?: (shares: boolean) => void;
@@ -54,22 +47,20 @@ export interface WhatIShareSectionProps {
 
 /**
  * What I share (E34 C3, C4 and C6): the person's own accounts (each with a share switch, off by
- * default, pensions included), the retirement estimate switch and the income comparison switch for
- * the Child Benefit charge (both off by default), and the joint-summary switch. Only the owner can share (G2); stopping sharing takes effect at once with
- * no notice to the other person (G5).
+ * default, pensions included), the retirement estimate switch and the income comparison
+ * switch for the Child Benefit charge (both off by default). No switch shares several accounts at
+ * once: each is its own choice (owner, 22 December 2026). Only the owner can share (G2); stopping takes effect at once
+ * with no notice to the other person (G5).
  */
 export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
-  sharesJointSummary,
   sharesRetirementEstimate = false,
   sharesIncomeComparison = false,
   currenciesDiffer = false,
   accounts,
-  pending,
   accountPending = false,
   retirementPending = false,
   incomeComparisonPending = false,
   error,
-  onChange,
   onAccountShareChange,
   onRetirementShareChange,
   onIncomeComparisonChange,
@@ -169,20 +160,6 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
             />
           </div>
         ) : null}
-
-        <div
-          className={
-            showRetirement || showComparison || accounts !== undefined ? shareDivider() : undefined
-          }
-        >
-          <Switch
-            checked={sharesJointSummary}
-            disabled={pending}
-            id="household-share-joint-summary"
-            label={SHARE_SWITCH_LABEL}
-            onChange={(event) => onChange(event.currentTarget.checked)}
-          />
-        </div>
 
         {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
       </Card>

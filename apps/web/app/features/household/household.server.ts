@@ -4,7 +4,6 @@ import {
   CreateHouseholdInvitationResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
-  HouseholdJointSummaryResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
   HouseholdViewResponse,
@@ -14,7 +13,6 @@ import {
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountResponse,
-  UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
 import { data } from "react-router";
 import { apiConfig } from "~/config.server";
@@ -106,9 +104,9 @@ const toShareableAccounts = (
 
 /**
  * The settings loader's household probe. Null for a 404 (the switch is off) and for any other
- * failure too, so the tab never appears unless the backend answered (fail closed). The joint
- * summary and per-account share state are read only for someone in a household; if either fails
- * the tab still shows, without it.
+ * failure too, so the tab never appears unless the backend answered (fail closed). The
+ * per-account share state is read only for someone in a household; if that fails the tab still
+ * shows, without it.
  */
 export async function loadHouseholdSettings(
   accessToken: string,
@@ -122,46 +120,18 @@ export async function loadHouseholdSettings(
     return null;
   }
   if (!state.household) {
-    return { state, jointSummary: null, shareableAccounts: null };
+    return { state, shareableAccounts: null };
   }
-  const { sharedAccountIds } = state.household;
-  const [summary, sharedIds] = await Promise.all([
-    readJointSummary(accessToken, signal),
-    // From the person's own state, so they can always stop sharing, even with no exchange rate to
-    // work the household out with. A backend from before that field says it through the view.
-    sharedAccountIds ?? ownSharedIdsFromView(accessToken, signal),
-  ]);
+  // From the person's own state, so they can always stop sharing, even with no exchange rate to
+  // work the household out with. A backend from before that field says it through the view.
+  const sharedIds =
+    state.household.sharedAccountIds ?? (await ownSharedIdsFromView(accessToken, signal));
   return {
     state,
-    jointSummary: summary.items,
-    jointSummaryConversion: summary.conversion,
-    ratesUnavailable: summary.ratesUnavailable,
     shareableAccounts:
       sharedIds && ownAccounts ? toShareableAccounts(ownAccounts, new Set(sharedIds)) : null,
   };
 }
-
-/** The joint summary, and whether a missing exchange rate is why there is none. */
-const readJointSummary = (
-  accessToken: string,
-  signal?: AbortSignal,
-): Promise<{
-  items: HouseholdJointSummaryResponse["items"] | null;
-  conversion: HouseholdJointSummaryResponse["conversion"];
-  ratesUnavailable: boolean;
-}> =>
-  backendFetch("/household/joint-summary", {
-    accessToken,
-    signal,
-    schema: HouseholdJointSummaryResponse,
-  }).then(
-    ({ items, conversion }) => ({ items, conversion, ratesUnavailable: false }),
-    (error: unknown) => ({
-      items: null,
-      conversion: null,
-      ratesUnavailable: isRatesUnavailable(error),
-    }),
-  );
 
 /** The person's own shared accounts as the household view lists them; null when unreadable. */
 const ownSharedIdsFromView = (
@@ -384,14 +354,9 @@ export async function householdAction(
         yearlyGbp: saved.yearlyGbp,
       });
     }
-    const saved = await backendFetch("/household/sharing", {
-      accessToken,
-      method: "POST",
-      body: { sharesJointSummary: form.get("sharesJointSummary") === "true" },
-      idempotencyKey: false,
-      schema: UpdateHouseholdSharingResponse,
-    });
-    return data<HouseholdActionData>({ intent, sharesJointSummary: saved.sharesJointSummary });
+    // Every intent has its own branch above: a new one without a branch fails the type check here.
+    const unhandled: never = intent;
+    throw new Error(`Unhandled household intent: ${String(unhandled)}`);
   } catch (error) {
     if (isAlreadyInHousehold(error)) {
       return data<HouseholdActionData>(

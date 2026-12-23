@@ -5,7 +5,6 @@ import type {
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdInvitationTokenRequest,
-  HouseholdJointSummaryResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
   HouseholdViewResponse,
@@ -17,8 +16,6 @@ import type {
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
-  UpdateHouseholdSharingRequest,
-  UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
 import { Body, Controller, Delete, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
@@ -78,25 +75,10 @@ export class HouseholdController {
     return this.households.acceptInvitation(req.user.id, body?.token);
   }
 
-  @Post("sharing")
-  @HttpCode(200)
-  updateSharing(
-    @Req() req: AuthenticatedRequest,
-    @Body() body: UpdateHouseholdSharingRequest,
-  ): Promise<UpdateHouseholdSharingResponse> {
-    return this.households.updateSharing(req.user.id, body?.sharesJointSummary === true);
-  }
-
   @Post("leave")
   @HttpCode(200)
   leave(@Req() req: AuthenticatedRequest): Promise<HouseholdDoneResponse> {
     return this.households.leave(req.user.id);
-  }
-
-  @Get("joint-summary")
-  @HttpCode(200)
-  jointSummary(@Req() req: AuthenticatedRequest): Promise<HouseholdJointSummaryResponse> {
-    return this.households.jointSummary(req.user.id);
   }
 
   /**

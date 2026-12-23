@@ -1,5 +1,6 @@
 import type { HouseholdViewAccount } from "@flump/api-contract";
 import { ACCOUNT } from "@flump/copy/accounts";
+import { HOUSEHOLD_ACCOUNT_SHARING } from "@flump/copy/household";
 import { accountCategory } from "@flump/finance-engine";
 import { Users } from "@flump/icons/web";
 import {
@@ -21,7 +22,6 @@ import { ConvertedFrom } from "../ConvertedFrom/ConvertedFrom";
 import { HouseholdConversionNote } from "../HouseholdConversionNote/HouseholdConversionNote";
 import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import { HouseholdPensionsSideBySide } from "../HouseholdPensionsSideBySide/HouseholdPensionsSideBySide";
-import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
 import {
   accountBalances,
   accountFigure,
@@ -93,7 +93,9 @@ export const HouseholdDashboardView: FC<HouseholdDashboardViewProps> = ({ data }
     <div className={householdViewStack()} data-testid="household-dashboard-view">
       <HeroFigure
         label="Household net worth"
-        subline={hasJoint ? DUPLICATE_NOTE : "From shared accounts only."}
+        subline={
+          hasJoint ? HOUSEHOLD_ACCOUNT_SHARING.sameAccountTwice : "From shared accounts only."
+        }
         value={netWorth.netWorth}
       />
 

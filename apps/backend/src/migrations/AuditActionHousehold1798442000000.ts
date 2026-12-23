@@ -37,6 +37,9 @@ const inList = (actions: Array<string>) =>
 export const AUDIT_ACTION_HOUSEHOLD_DOWN_REFUSAL =
   "audit_events contains household.joined or household.left rows; export or archive them before reverting";
 
+const isFoundRow = (row: unknown): boolean =>
+  typeof row === "object" && row !== null && "found" in row && row.found === true;
+
 async function replaceCheck(queryRunner: QueryRunner, expr: string): Promise<void> {
   await queryRunner.query(`ALTER TABLE "audit_events" DROP CONSTRAINT IF EXISTS "${CONSTRAINT}"`);
   await queryRunner.query(
@@ -57,10 +60,10 @@ export class AuditActionHousehold1798442000000 implements MigrationInterface {
     await takeMigrationLock(queryRunner);
     // The audit trail is append-only: reverting never deletes or rewrites a row. While any
     // household row exists the older CHECK cannot hold, so the revert is refused unchanged.
-    const rows: Array<{ found: boolean }> = await queryRunner.query(
+    const rows: unknown = await queryRunner.query(
       `SELECT EXISTS (SELECT 1 FROM "audit_events" WHERE ${inList(ADDED)}) AS "found"`,
     );
-    if (rows[0]?.found) {
+    if (Array.isArray(rows) && rows.some(isFoundRow)) {
       throw new Error(AUDIT_ACTION_HOUSEHOLD_DOWN_REFUSAL);
     }
     await replaceCheck(queryRunner, inList(BEFORE));

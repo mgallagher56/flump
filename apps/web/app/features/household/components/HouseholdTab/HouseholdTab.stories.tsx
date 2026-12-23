@@ -10,7 +10,7 @@ const meta: Meta<typeof HouseholdTab> = {
     data: {
       state: {
         household: {
-          sharesJointSummary: true,
+          sharesJointSummary: false,
           withName: "Sam",
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
@@ -19,22 +19,6 @@ const meta: Meta<typeof HouseholdTab> = {
         },
         invitation: null,
       },
-      jointSummary: [
-        {
-          name: "Bills account",
-          type: "Current",
-          wholeBalance: 1234.5,
-          addedBy: "you",
-          original: null,
-        },
-        {
-          name: "Holiday pot",
-          type: "Saving",
-          wholeBalance: 860,
-          addedBy: "other",
-          original: null,
-        },
-      ],
       shareableAccounts: [
         {
           id: "acc-1",
@@ -77,7 +61,7 @@ export const TwoCurrencies: Story = {
     data: {
       state: {
         household: {
-          sharesJointSummary: true,
+          sharesJointSummary: false,
           withName: "Sam",
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
@@ -86,7 +70,6 @@ export const TwoCurrencies: Story = {
         },
         invitation: null,
       },
-      jointSummary: null,
       shareableAccounts: null,
     },
   },
@@ -98,7 +81,6 @@ export const NotInAHousehold: Story = {
   args: {
     data: {
       state: { household: null, invitation: null },
-      jointSummary: null,
       shareableAccounts: null,
     },
   },

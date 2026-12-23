@@ -1,4 +1,5 @@
 import { carriedSentences } from "@flump/copy/historyOverTime";
+import { HOUSEHOLD_ACCOUNT_SHARING } from "@flump/copy/household";
 import { ChartLine } from "@flump/icons/web";
 import { Button, EmptyState, HeroFigure, InlineAlert, PageSection } from "@repo/ui";
 import { useMemo } from "react";
@@ -14,7 +15,6 @@ import type { HouseholdPageViewData } from "../../household";
 import { buildHouseholdHistory } from "../../householdHistory";
 import { HouseholdConversionNote } from "../HouseholdConversionNote/HouseholdConversionNote";
 import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
-import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
 import { historyNote, historyViewStack } from "./HouseholdHistoryView.styles";
 
 export interface HouseholdHistoryViewProps {
@@ -126,7 +126,9 @@ export const HouseholdHistoryView: FC<HouseholdHistoryViewProps> = ({ data }) =>
 
       <HouseholdConversionNote conversion={data.view.conversion} history />
 
-      {hasJoint ? <p className={historyNote()}>{DUPLICATE_NOTE}</p> : null}
+      {hasJoint ? (
+        <p className={historyNote()}>{HOUSEHOLD_ACCOUNT_SHARING.sameAccountTwice}</p>
+      ) : null}
     </div>
   );
 };

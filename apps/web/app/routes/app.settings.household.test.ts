@@ -32,7 +32,6 @@ const IN_HOUSEHOLD = {
   invitation: null,
 };
 const NOT_IN_ONE = { household: null, invitation: null };
-const ITEMS = [{ name: "Bills", type: "Current", wholeBalance: 1200, addedBy: "you" }];
 
 /** Answers by endpoint; a value that is an Error is thrown. */
 const answer = (byEndpoint: Record<string, object>) =>
@@ -68,7 +67,7 @@ describe("settings loader: the household probe (fail closed)", () => {
   it("with the switch off (404), gives no household data, so no tab, and reads nothing else", async () => {
     answer({ "/household": new BackendError("not-found", "/household", 404) });
     expect(await runLoader()).toBeNull();
-    expect(calledEndpoints()).not.toContain("/household/joint-summary");
+    expect(calledEndpoints()).not.toContain("/household/view");
   });
 
   it.each([
@@ -80,21 +79,18 @@ describe("settings loader: the household probe (fail closed)", () => {
     expect(await runLoader()).toBeNull();
   });
 
-  it("not in a household, passes the state and reads no summary", async () => {
+  it("not in a household, passes the state and reads no view", async () => {
     answer({ "/household": NOT_IN_ONE });
     expect(await runLoader()).toEqual({
       state: NOT_IN_ONE,
-      jointSummary: null,
       shareableAccounts: null,
     });
-    expect(calledEndpoints()).not.toContain("/household/joint-summary");
     expect(calledEndpoints()).not.toContain("/household/view");
   });
 
-  it("in a household, passes the state, joint summary and shareable accounts", async () => {
+  it("in a household, passes the state and shareable accounts", async () => {
     answer({
       "/household": IN_HOUSEHOLD,
-      "/household/joint-summary": { items: ITEMS, conversion: null },
       "/household/view": {
         accounts: [],
         netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
@@ -102,24 +98,17 @@ describe("settings loader: the household probe (fail closed)", () => {
     });
     expect(await runLoader()).toEqual({
       state: IN_HOUSEHOLD,
-      jointSummary: ITEMS,
-      jointSummaryConversion: null,
-      ratesUnavailable: false,
       shareableAccounts: [],
     });
   });
 
-  it("in a household whose summary and view fail, still has the tab, without them", async () => {
+  it("in a household whose view fails, still has the tab, without the accounts", async () => {
     answer({
       "/household": IN_HOUSEHOLD,
-      "/household/joint-summary": new BackendError("server", "/household/joint-summary", 500),
       "/household/view": new BackendError("server", "/household/view", 500),
     });
     expect(await runLoader()).toEqual({
       state: IN_HOUSEHOLD,
-      jointSummary: null,
-      jointSummaryConversion: null,
-      ratesUnavailable: false,
       shareableAccounts: null,
     });
   });
@@ -204,20 +193,6 @@ describe("settings action: household intents", () => {
     expect(result.data).toEqual({ intent: "household-leave", success: true });
     const [endpoint, opts] = backendFetch.mock.calls[0];
     expect([endpoint, opts?.method, opts?.body]).toEqual(["/household/leave", "POST", {}]);
-  });
-
-  it.each([
-    ["true", true],
-    ["false", false],
-  ])("saves sharing %s as %s", async (sent, expected) => {
-    backendFetch.mockResolvedValue({ sharesJointSummary: expected });
-    const result = await runAction({ intent: "household-sharing", sharesJointSummary: sent });
-    expect(result.data).toEqual({ intent: "household-sharing", sharesJointSummary: expected });
-    const [endpoint, opts] = backendFetch.mock.calls[0];
-    expect([endpoint, opts?.body]).toEqual([
-      "/household/sharing",
-      { sharesJointSummary: expected },
-    ]);
   });
 
   it.each([

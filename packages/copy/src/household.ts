@@ -50,8 +50,7 @@ export const HOUSEHOLD_CURRENCY = {
 
 /** Who the household is with, and leaving it: web's Settings Household tab and the phone's page. */
 export const HOUSEHOLD_LEAVE = {
-  withLine: (otherName: string | null) =>
-    `You share a household with ${otherPerson(otherName)}.`,
+  withLine: (otherName: string | null) => `You share a household with ${otherPerson(otherName)}.`,
   line: "Leave now. Nothing of yours is deleted. Flump does not tell the other person.",
   button: "Leave household",
   dialogTitle: "Leave the household?",
@@ -75,7 +74,7 @@ export const HOUSEHOLD_LEAVE = {
   unconfirmed: "We could not check whether you have left. Try again.",
 } as const;
 
-/** Web. The join page, before anything is joined. */
+/** Web. The join page, before anything is joined; `leaveAnyTime` is by the invitation button too. */
 export const HOUSEHOLD_JOIN = {
   nothingShared:
     "You will see the name of the other person, and they will see yours. Joining shares none of your figures: you choose what to share afterwards.",
@@ -84,10 +83,13 @@ export const HOUSEHOLD_JOIN = {
   directLink: "Only accept a link given to you directly.",
 } as const;
 
-/** Web. Under "Your accounts" in What I share, above the account switches. */
+/** Web. Sharing single accounts: What I share in Settings, and the household view. */
 export const HOUSEHOLD_ACCOUNT_SHARING = {
+  /** Under "Your accounts" in What I share, above the account switches. */
   pastBalances:
     "Sharing an account also shares its saved monthly balances, including those from before you joined.",
+  /** Under the household's figures when a shared account is joint. */
+  sameAccountTwice: "If you have both added the same account, it appears twice.",
 } as const;
 
 /** One converted currency: how much of the person's own one unit of it buys. */

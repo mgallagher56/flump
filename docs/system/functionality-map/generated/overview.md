@@ -582,8 +582,6 @@
 | `household-membership` | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx` | - | - |
 | `household-invitation` | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx` | - | - |
 | `household-what-i-share` | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share` | - |
-| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx` | - | `household-joint-summary` |
-| `household-conversion-note` | `apps/web/app/features/household/components/HouseholdConversionNote/HouseholdConversionNote.tsx` | - | - |
 | `household-leave` | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | - | - |
 
 ### split-costs: Group expenses

@@ -1,7 +1,5 @@
 import type {
   AccountOwnership,
-  HouseholdConversion,
-  HouseholdJointSummaryItem,
   HouseholdResponse,
   HouseholdRetirementResponse,
   HouseholdViewAccount,
@@ -31,12 +29,6 @@ export interface HouseholdShareableAccount {
 /** What the settings loader hands the Household tab. Null in the loader means no tab at all. */
 export interface HouseholdSettingsData {
   state: HouseholdResponse;
-  /** The read-only joint summary; null when the person is in no household or it could not be read. */
-  jointSummary: Array<HouseholdJointSummaryItem> | null;
-  /** How the summary's converted balances were converted; null when none was. */
-  jointSummaryConversion?: HouseholdConversion | null;
-  /** The summary needs an exchange rate and there is no recent one. */
-  ratesUnavailable?: boolean;
   /** The person's own accounts with their share state; null when not in one or unreadable. */
   shareableAccounts: Array<HouseholdShareableAccount> | null;
 }
@@ -73,7 +65,6 @@ export type HouseholdViewMode = "me" | "household";
 export const HOUSEHOLD_INTENT = {
   createLink: "household-create-link",
   cancelLink: "household-cancel-link",
-  sharing: "household-sharing",
   shareAccount: "household-share-account",
   retirementSharing: "household-retirement-sharing",
   retirementTarget: "household-retirement-target",
@@ -88,7 +79,6 @@ export const isHouseholdIntent = (value: unknown): value is HouseholdIntent =>
 export type HouseholdActionData =
   | { intent: typeof HOUSEHOLD_INTENT.createLink; link: string; expiresAt: string }
   | { intent: typeof HOUSEHOLD_INTENT.cancelLink | typeof HOUSEHOLD_INTENT.leave; success: true }
-  | { intent: typeof HOUSEHOLD_INTENT.sharing; sharesJointSummary: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.shareAccount; accountId: string; shared: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.retirementSharing; sharesRetirementEstimate: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.retirementTarget; yearlyGbp: number | null }
