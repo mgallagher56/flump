@@ -1,6 +1,6 @@
 import { STUDENT_LOAN_PENSION } from "@flump/copy/studentLoanPension";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "@storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { StudentLoanPensionCalculator } from "./StudentLoanPensionCalculator";
 
 const meta: Meta<typeof StudentLoanPensionCalculator> = {
@@ -26,6 +26,12 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole("switch", { name: STUDENT_LOAN_PENSION.alsoPostgrad }));
     // The postgraduate loan's 6% falls too: 1,200 / 0.57 = 2,105.26.
     await expect(await canvas.findByText("£2,105")).toBeInTheDocument();
+    // The new row fades in; the accessibility check reads its colours once the fade ends.
+    const finite = () =>
+      canvasElement
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await waitFor(() => expect(finite()).toHaveLength(0), { timeout: 3000 });
   },
 };
 
