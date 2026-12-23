@@ -6,6 +6,8 @@ import {
   fetchHouseholdHigherIncome,
   fetchHouseholdMembership,
   useHouseholdChildBenefit,
+  useHouseholdMembership,
+  useLeaveHousehold,
 } from "./household";
 import { queryKeys } from "./queryKeys";
 
@@ -296,5 +298,70 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
       sharesIncomeComparison: true,
     });
     await waitFor(() => expect(result.current.sharing?.shares).toBe(true));
+  });
+});
+
+describe("useLeaveHousehold (E34)", () => {
+  async function leaving(over: Parameters<typeof fakeApi>[0] = {}) {
+    let inOne = true;
+    const api = fakeApi({
+      "GET /household": () => ({ household: inOne ? member : null, invitation: null }),
+      "POST /household/leave": () => {
+        inOne = false;
+        return { success: true };
+      },
+      ...over,
+    });
+    const queryClient = testQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <ApiProvider client={api.client} queryClient={queryClient}>
+        {children}
+      </ApiProvider>
+    );
+    const { result } = await renderHook(
+      () => ({
+        probe: useHouseholdMembership({ enabled: true, features: null }),
+        leaving: useLeaveHousehold(),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.probe.membership).toEqual(member));
+    queryClient.setQueryData(queryKeys.householdRetirement(), { members: [] });
+    queryClient.setQueryData(queryKeys.householdHigherIncome(), "you");
+    await act(async () => result.current.leaving.leave());
+    return { result, queryClient };
+  }
+
+  it("leaves, and drops everything read about the household", async () => {
+    const { result, queryClient } = await leaving();
+    await waitFor(() => expect(result.current.leaving.left).toBe(true));
+    expect(result.current.probe.membership).toBeNull();
+    expect(queryClient.getQueryData(queryKeys.householdRetirement())).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.householdHigherIncome())).toBeUndefined();
+  });
+
+  it("a leave that lands but loses its reply shows as left", async () => {
+    let inOne = true;
+    const { result } = await leaving({
+      "GET /household": () => ({ household: inOne ? member : null, invitation: null }),
+      "POST /household/leave": () => {
+        inOne = false;
+        return fail("unavailable", 503);
+      },
+    });
+    await waitFor(() => expect(result.current.leaving.left).toBe(true));
+    expect(result.current.probe.membership).toBeNull();
+  });
+
+  it.each([
+    ["refused", 404, "failed"],
+    ["no reply", 503, "unconfirmed"],
+  ] as const)("%s: still in the household, and says so", async (_name, status, failure) => {
+    const { result } = await leaving({
+      "POST /household/leave": () => fail("unavailable", status),
+    });
+    await waitFor(() => expect(result.current.leaving.failure).toBe(failure));
+    expect(result.current.leaving.left).toBe(false);
+    expect(result.current.probe.membership).toEqual(member);
   });
 });

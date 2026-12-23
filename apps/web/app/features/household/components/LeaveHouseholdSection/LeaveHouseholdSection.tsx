@@ -1,10 +1,8 @@
+import { HOUSEHOLD_LEAVE } from "@flump/copy/household";
 import { Button, ConfirmDialog } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { leaveRoot, leaveText } from "./LeaveHouseholdSection.styles";
-
-export const LEAVE_LINE =
-  "Leave now. Nothing of yours is deleted. Flump does not tell the other person.";
 
 export interface LeaveHouseholdSectionProps {
   pending: boolean;
@@ -25,23 +23,23 @@ export const LeaveHouseholdSection: FC<LeaveHouseholdSectionProps> = ({
   const [open, setOpen] = useState(false);
   return (
     <div className={leaveRoot()} id="household-leave" data-testid="household-leave">
-      <p className={leaveText()}>{LEAVE_LINE}</p>
+      <p className={leaveText()}>{HOUSEHOLD_LEAVE.line}</p>
       <div>
         <Button size="sm" type="button" variant="outline" onClick={() => setOpen(true)}>
-          Leave household
+          {HOUSEHOLD_LEAVE.button}
         </Button>
       </div>
       <ConfirmDialog
-        cancelLabel="Stay"
-        confirmLabel="Leave household"
-        description="You leave straight away. Nothing of yours is deleted, and Flump does not tell the other person."
+        cancelLabel={HOUSEHOLD_LEAVE.stay}
+        confirmLabel={HOUSEHOLD_LEAVE.button}
+        description={HOUSEHOLD_LEAVE.dialogDescription}
         error={error}
         id="household-leave-dialog"
         open={open}
         pending={pending}
-        pendingLabel="Leaving…"
+        pendingLabel={HOUSEHOLD_LEAVE.leaving}
         scope="single"
-        title="Leave the household?"
+        title={HOUSEHOLD_LEAVE.dialogTitle}
         onConfirm={onConfirm}
         onOpenChange={setOpen}
       />

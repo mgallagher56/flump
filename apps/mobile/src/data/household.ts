@@ -11,6 +11,7 @@
  * - `POST /household/income-comparison-sharing`: the person's own comparison switch, sent whole.
  * - `POST /household/retirement-sharing` and `POST /household/retirement-target`: single values sent
  *   whole, so no `If-Match` (as the contract says). Each write reads the household retirement again.
+ * - `POST /household/leave`: the person leaves at once, alone.
  * - `GET /household/child-benefit-charge`: whose saved income is higher, one of three words or null.
  *   Any failure is null too, and the calculator is then as it is for one person.
  *
@@ -22,6 +23,7 @@ import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
   HouseholdChildBenefitChargeResponse,
+  HouseholdDoneResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
   UpdateHouseholdIncomeComparisonSharingRequest,
@@ -332,4 +334,46 @@ export function useHouseholdRetirementTarget() {
       }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.householdRetirement() }),
   });
+}
+
+/**
+ * Leaves the household (`POST /household/leave`): at once and alone, and the same answer when there
+ * is nothing to leave. Once it is done, the membership is null and everything read about the
+ * household is dropped from the phone.
+ *
+ * As with the sharing switches, a leave with no reply may still have landed, so the membership is
+ * read again before anything is called a failure: none means the person has left.
+ */
+export function useLeaveHousehold() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const client = need(api);
+      try {
+        await client.request("/household/leave", { method: "POST", schema: HouseholdDoneResponse });
+      } catch (error) {
+        const now = await client
+          .request("/household", { schema: HouseholdResponse })
+          .catch(() => null);
+        if (!now || now.household) {
+          throw error;
+        }
+      }
+      await writeAnswer<HouseholdMembershipDto | null>(queryClient, queryKeys.household(), null);
+      queryClient.removeQueries({ queryKey: queryKeys.householdRetirement() });
+      queryClient.removeQueries({ queryKey: queryKeys.householdHigherIncome() });
+    },
+  });
+  const failure: SharingFailure | null = mutation.isError
+    ? isRefusal(mutation.error)
+      ? "failed"
+      : "unconfirmed"
+    : null;
+  return {
+    leave: () => mutation.mutate(),
+    pending: mutation.isPending,
+    left: mutation.isSuccess,
+    failure,
+  };
 }

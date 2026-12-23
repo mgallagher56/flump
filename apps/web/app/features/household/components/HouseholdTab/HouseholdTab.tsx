@@ -1,4 +1,4 @@
-import { HOUSEHOLD_CURRENCY } from "@flump/copy/household";
+import { HOUSEHOLD_CURRENCY, HOUSEHOLD_LEAVE } from "@flump/copy/household";
 import { Users } from "@flump/icons/web";
 import { Card, InlineAlert, PageSection } from "@repo/ui";
 import type { FC } from "react";
@@ -77,9 +77,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
         <PageSection icon={Users} id="household-membership" title="Your household" tone="neutral">
           <Card grain="standard" className={householdCard()}>
             <p className={householdStatus()} id="household-with" data-testid="household-with">
-              {household.withName
-                ? `You share a household with ${household.withName}.`
-                : "You share a household with the other person."}
+              {HOUSEHOLD_LEAVE.withLine(household.withName)}
             </p>
             {household.currenciesDiffer ? (
               <InlineAlert

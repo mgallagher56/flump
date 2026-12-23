@@ -27,6 +27,10 @@ export const AUDIT_ACTIONS = [
   "mcp_connection.revoked",
   "mcp_connection.approved",
   "mcp_connection.proposals_changed",
+  // E34 (H6): on the trail of the person who joined or left only. No target id and no metadata, so
+  // neither names the household or the other person. Sharing choices are not recorded.
+  "household.joined",
+  "household.left",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

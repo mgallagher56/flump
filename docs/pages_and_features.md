@@ -289,7 +289,7 @@ Someone who does not agree can download their data (when there is something to e
 
 Component: `household.join._index.tsx`, `household.join.$token.tsx`. Status: Behind a switch.
 
-`/household/join/:token` keeps the invitation in a cookie and redirects to `/household/join`, which says joining shares nothing and accepts the invitation (two people who use different currencies can join, and nothing is said about currency), then opens `/app/settings?tab=household`.
+`/household/join/:token` keeps the invitation in a cookie and redirects to `/household/join`, which says joining shares nothing and that either person can stop sharing or leave at any time without Flump telling the other, and accepts the invitation (two people who use different currencies can join, and nothing is said about currency), then opens `/app/settings?tab=household`.
 The ordinary 404 while the backend's household switch is off.
 
 ### 3.2 Signed-out calculator routes in `apps/web`
@@ -968,7 +968,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Narrowing while a page opened from a pane (delete your account, delete your financial data, Connect AI) is on top leaves that page on top, and Back goes to the list.
   Phones and windows under 840 keep the list that opens each page.
   Wider charts are planned.
-- **Not on the phone yet**: linked and joint budget entries, imports review, households and the AI connection's setup page open the website or are not offered.
+- **Not on the phone yet**: linked and joint budget entries, imports review, inviting to a household, choosing which accounts to share with it, and the AI connection's setup page open the website or are not offered.
 
 ---
 

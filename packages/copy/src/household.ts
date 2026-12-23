@@ -6,7 +6,7 @@ import { currencyWords, formatCurrency, formatDate } from "@flump/format";
  * Household view on Retirement and the "Share my retirement estimate" switch. Words only one app
  * shows say "Web." or "Phone." on their line.
  *
- * The phone has no Settings household tab, so the person's own sharing switch sits in the
+ * The phone's Settings, Household page has no sharing switches, so the person's own sits in the
  * Household view, in place of web's "Manage what you share" link: the lines that name Settings are
  * web's own. Nothing ever says whether the other person has a plan (G3), and the other person's
  * card never names a reason tied to where they live (their tax region).
@@ -46,6 +46,48 @@ export const HOUSEHOLD_CURRENCY = {
   /** Web. After the converted figures on net worth history. */
   historyRate:
     "Every month uses the same day's rates, so changes between months do not come from exchange rates.",
+} as const;
+
+/** Who the household is with, and leaving it: web's Settings Household tab and the phone's page. */
+export const HOUSEHOLD_LEAVE = {
+  withLine: (otherName: string | null) =>
+    `You share a household with ${otherPerson(otherName)}.`,
+  line: "Leave now. Nothing of yours is deleted. Flump does not tell the other person.",
+  button: "Leave household",
+  dialogTitle: "Leave the household?",
+  dialogDescription:
+    "You leave straight away. Nothing of yours is deleted, and Flump does not tell the other person.",
+  stay: "Stay",
+  leaving: "Leaving…",
+  /** Phone, once it is done. */
+  left: "You have left the household.",
+  /** Phone. Also shown when the household could not be read, so it never says there is none. */
+  none: "There is no household to show here.",
+  /** Phone. */
+  loading: "Loading your household…",
+  /** Phone. The household is not read without a connection. */
+  offline: "Connect to the internet to see or leave your household.",
+  /** Phone. */
+  shareOnWebsite: "To choose which accounts you share, open Settings on the Flump website.",
+  /** Phone. The server refused, so the person is still in the household. */
+  failed: "We could not take you out of the household. Try again.",
+  /** Phone. No reply came, so nobody can say; the server gives the same answer to a second try. */
+  unconfirmed: "We could not check whether you have left. Try again.",
+} as const;
+
+/** Web. The join page, before anything is joined. */
+export const HOUSEHOLD_JOIN = {
+  nothingShared:
+    "You will see the name of the other person, and they will see yours. Joining shares none of your figures: you choose what to share afterwards.",
+  leaveAnyTime:
+    "Either of you can stop sharing or leave at any time. Flump does not tell the other person.",
+  directLink: "Only accept a link given to you directly.",
+} as const;
+
+/** Web. Under "Your accounts" in What I share, above the account switches. */
+export const HOUSEHOLD_ACCOUNT_SHARING = {
+  pastBalances:
+    "Sharing an account also shares its saved monthly balances, including those from before you joined.",
 } as const;
 
 /** One converted currency: how much of the person's own one unit of it buys. */

@@ -1549,9 +1549,9 @@
 - Route: `/settings` (auth: `required`, file: `apps/mobile/app/(app)/settings/index.tsx`)
 - Purpose:
   - Settings on a phone (E12 S9), opened by More's Settings tile, Profile's Settings link and flump://page/settings.
-  - Lists Preferences, This phone, Connect AI, Security and Data.
+  - Lists Preferences, This phone, Connect AI, Security and Data, and Household before Data for someone in a household (GET /household, online only; any failed read leaves it out).
   - Motion lives in This phone.
-  - It reads nothing from Flump.
+  - It reads nothing else from Flump.
 
 | Section | Component                                       | Facts read | Figures |
 | ------- | ----------------------------------------------- | ---------- | ------- |
@@ -1600,6 +1600,20 @@
 | --- | --- | --- | --- |
 | `figures-switch` | `apps/mobile/src/screens/SettingsWidgets/SettingsWidgets.tsx` | - | - |
 | `previews` | `apps/mobile/src/components/WidgetPreview/WidgetPreview.tsx` | `work-timer`, `check-in-day`, `enabled-pages-and-widgets` | `months-of-cover`, `net-worth`, `left-over`, `savings-goal-progress` |
+
+### mobile-settings-household: Household
+
+- Route: `/settings/household` (auth: `required`, file: `apps/mobile/app/(app)/settings/household.tsx`)
+- Purpose:
+  - The top of web's Settings Household tab on a phone (E34), listed in Settings only for someone in a household, so only while the backend's household switch is on.
+  - Says who the household is with, and Leave household leaves at once and alone after one confirmation (POST /household/leave); the page then says the person has left, and what was read about the household is dropped from the phone.
+  - It is there whatever the person's country or currency.
+  - Choosing which accounts to share stays on the website, which the page says.
+  - Offline it reads nothing and says it needs a connection; a household that cannot be read is never called none.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `leave` | `apps/mobile/src/screens/SettingsHousehold/SettingsHousehold.tsx` | - | - |
 
 ### mobile-settings-phone: This phone
 

@@ -1370,6 +1370,45 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       ran("POST /household/leave");
     });
 
+    it("joining and leaving go on that person's own trail only, naming nobody (H6)", async () => {
+      const trail = (userId: string) =>
+        h.dataSource.query(
+          `SELECT "action", "actor_type", "target_id", "metadata" FROM audit_events
+           WHERE user_id = $1 AND action LIKE 'household.%' ORDER BY created_at, action`,
+          [userId],
+        );
+      const entry = (action: string) => ({
+        action,
+        actor_type: "user",
+        target_id: null,
+        metadata: {},
+      });
+      // A invites and B accepts, so only B acted.
+      await joinAandB();
+      expect(await trail(USER_B)).toEqual([entry("household.joined")]);
+      expect(await trail(USER_A)).toEqual([]);
+      // Sharing is not recorded, for either.
+      await share(h.tokens.a, true);
+      expect(await trail(USER_A)).toEqual([]);
+      await h.call("post", "/household/leave", h.tokens.a, {});
+      expect(await trail(USER_A)).toEqual([entry("household.left")]);
+      expect(await trail(USER_B)).toEqual([entry("household.joined")]);
+      // Nothing left to leave: the same answer and no second row, for either.
+      await h.call("post", "/household/leave", h.tokens.a, {});
+      await h.call("post", "/household/leave", h.tokens.b, {});
+      expect(await trail(USER_A)).toEqual([entry("household.left")]);
+      expect(await trail(USER_B)).toEqual([entry("household.joined")]);
+    });
+
+    it("a refused join leaves no trail (H6)", async () => {
+      await h.call("post", "/household/invitations/accept", h.tokens.b, { token: "x".repeat(43) });
+      expect(
+        await h.dataSource.query(
+          `SELECT count(*)::int AS n FROM audit_events WHERE action LIKE 'household.%'`,
+        ),
+      ).toEqual([{ n: 0 }]);
+    });
+
     it("B leaving cannot remove A's link, and A's leaving removes only A's own", async () => {
       const link = await createLink(h.tokens.a);
       const bLink = await createLink(h.tokens.b);

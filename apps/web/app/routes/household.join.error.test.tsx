@@ -37,3 +37,18 @@ describe("household join outcome rendering", () => {
     },
   );
 });
+
+describe("household join page, before joining", () => {
+  it("says nothing is shared, that either person can stop or leave, and that Flump tells nobody", () => {
+    loaderData.value = { outcome: "ready" };
+    render(<HouseholdJoinRoute />);
+    expect(screen.getByRole("button", { name: "Join household" })).toBeDefined();
+    for (const line of [
+      "You will see the name of the other person, and they will see yours. Joining shares none of your figures: you choose what to share afterwards.",
+      "Either of you can stop sharing or leave at any time. Flump does not tell the other person.",
+      "Only accept a link given to you directly.",
+    ]) {
+      expect(screen.getByText(line)).toBeDefined();
+    }
+  });
+});

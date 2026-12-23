@@ -58,6 +58,32 @@ describe("<WhatIShareSection />", () => {
     expect(onRetirementShareChange).toHaveBeenCalledWith(true);
   });
 
+  it("says by the account switches that past monthly balances are shared too", () => {
+    render(
+      <WhatIShareSection
+        accounts={[
+          {
+            id: "a1",
+            name: "Bills",
+            type: "Current",
+            ownership: "sole",
+            balance: 10,
+            shared: false,
+          },
+        ]}
+        error={null}
+        pending={false}
+        sharesJointSummary={false}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Sharing an account also shares its saved monthly balances, including those from before you joined.",
+      ),
+    ).toBeDefined();
+  });
+
   it("shows retirement estimate switch on when shared, and turning it off sends false", () => {
     const { onRetirementShareChange, retirementToggle } = renderSection(false, {
       sharesRetirementEstimate: true,

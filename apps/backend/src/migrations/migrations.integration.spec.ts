@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
+import { AUDIT_ACTIONS } from "../entities/audit-event.entity";
 import type { ImportPayload } from "../entities/import-batch.entity";
 import {
   DROPPED_PROFILE_COLUMNS,
@@ -79,6 +80,10 @@ import {
   MCP_OAUTH_APPROVAL_DOWN_REFUSAL,
 } from "./ApproveMcpOAuthConnections1797950000000";
 import { AuditActionChangeSet1795800000000 } from "./AuditActionChangeSet1795800000000";
+import {
+  AUDIT_ACTION_HOUSEHOLD_DOWN_REFUSAL,
+  AuditActionHousehold1798442000000,
+} from "./AuditActionHousehold1798442000000";
 import {
   AuditActionManualEntitlement1797500000000,
   MANUAL_ENTITLEMENT_DOWN_REFUSAL,
@@ -6170,6 +6175,59 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
     });
   });
+  describe("AuditActionHousehold1798442000000 (E34, decision H6)", () => {
+    const NAME = "AuditActionHousehold1798442000000";
+    const undoLaterMigrations = async (): Promise<void> => {
+      while ((await applied()).at(-1) !== NAME) {
+        await ds.undoLastMigration();
+      }
+    };
+
+    it("up allows joining and leaving, keeps the earlier actions, and still rejects others", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      await insertAction("household.joined");
+      await insertAction("household.left");
+      await insertAction("mcp_connection.proposals_changed");
+      await expect(insertAction("household.shared")).rejects.toThrow(/CHK_audit_events_action/);
+    });
+
+    it("the check up writes lists every action the app may record", async () => {
+      await ds.runMigrations();
+      const check = await actionCheck();
+      for (const action of AUDIT_ACTIONS) {
+        expect(check).toContain(`'${action}'`);
+      }
+    });
+
+    it("down restores the previous check", async () => {
+      await ds.runMigrations();
+      await undoLaterMigrations();
+      await ds.undoLastMigration();
+      expect(await actionCheck()).not.toContain("household.");
+      expect(await actionCheck()).toContain("mcp_connection.proposals_changed");
+    });
+
+    it.each(["household.joined", "household.left"])(
+      "down is refused while a %s row exists, and changes nothing",
+      async (action) => {
+        await ds.runMigrations();
+        await insertAction(action);
+        await undoLaterMigrations();
+        await expect(ds.undoLastMigration()).rejects.toThrow(AUDIT_ACTION_HOUSEHOLD_DOWN_REFUSAL);
+        expect(await applied()).toContain(NAME);
+        expect(await actionCheck()).toContain(action);
+      },
+    );
+
+    it("up is idempotent", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AuditActionHousehold1798442000000())).resolves.toBe(
+        undefined,
+      );
+    });
+  });
+
   describe("AddHouseholdIncomeComparison1797990000000 (E34 C6, Child Benefit charge for two)", () => {
     const NAME = "AddHouseholdIncomeComparison1797990000000";
 
