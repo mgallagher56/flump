@@ -53,9 +53,8 @@ export function FlumpLogo({ size = "md", label, testID }: FlumpLogoProps) {
             <Stop offset="1" stopColor={paint.teal} stopOpacity={0} />
           </RadialGradient>
           {LOGO_ART.orbs.flatMap((orb, i) => {
-            const { body, rim, sheen } = orbLayout(orb);
+            const { body, sheen } = orbLayout(orb);
             const tone = paint[orb.tone];
-            const light = paint[orb.light];
             return [
               <RadialGradient
                 key={`body-${i}`}
@@ -66,16 +65,6 @@ export function FlumpLogo({ size = "md", label, testID }: FlumpLogoProps) {
                 <Stop offset="0" stopColor={tone} stopOpacity={opacity.core} />
                 <Stop offset="0.62" stopColor={tone} stopOpacity={opacity.mid} />
                 <Stop offset="1" stopColor={tone} stopOpacity={1} />
-              </RadialGradient>,
-              <RadialGradient
-                key={`rim-${i}`}
-                id={`${uid}-${i}-rim`}
-                gradientUnits="userSpaceOnUse"
-                {...rim}
-              >
-                <Stop offset="0" stopColor={light} stopOpacity={0.95} />
-                <Stop offset="0.55" stopColor={light} stopOpacity={0.35} />
-                <Stop offset="1" stopColor={light} stopOpacity={0} />
               </RadialGradient>,
               <RadialGradient
                 key={`sheen-${i}`}
@@ -105,7 +94,6 @@ export function FlumpLogo({ size = "md", label, testID }: FlumpLogoProps) {
             <G key={orb.tone}>
               <Circle {...circle} fill={paint.backing} opacity={opacity.backing} />
               <Circle {...circle} fill={`url(#${uid}-${i}-body)`} />
-              <Circle {...circle} fill={`url(#${uid}-${i}-rim)`} />
               <Circle {...circle} fill={`url(#${uid}-${i}-sheen)`} />
               {orb.glint ? (
                 <Ellipse

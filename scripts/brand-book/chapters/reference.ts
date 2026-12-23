@@ -57,8 +57,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
   const logoEntries: ReadonlyArray<readonly [ColorKey, string]> = [
     ["logo.teal", "Main front bubble body and dark floor pool"],
     ["logo.sky", "Middle right bubble body"],
-    ["logo.violet", "Upper back bubble body and rim light on sky and teal"],
-    ["logo.rose", "Rim light on the upper violet bubble"],
+    ["logo.violet", "Upper back bubble body"],
     ["logo.glint", "Top sheen and crisp specular glint in both themes"],
     ["logo.backing", "Glass backing behind each bubble tint"],
     ["logo.shadow", "Floor shadow beneath the three bubbles"],

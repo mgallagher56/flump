@@ -45,7 +45,7 @@ export const FlumpLogo: FC<FlumpLogoProps> = ({ size = "md", label, id }) => {
           <stop className={logoStop.teal} offset="1" stopOpacity="0" />
         </radialGradient>
         {LOGO_ORBS.map((orb, i) => {
-          const { body, rim, sheen } = orbLayout(orb);
+          const { body, sheen } = orbLayout(orb);
           return [
             <radialGradient
               key="body"
@@ -58,18 +58,6 @@ export const FlumpLogo: FC<FlumpLogoProps> = ({ size = "md", label, id }) => {
               <stop className={cx(logoStop[orb.tone], logoOpacity.core)} offset="0" />
               <stop className={cx(logoStop[orb.tone], logoOpacity.mid)} offset="0.62" />
               <stop className={logoStop[orb.tone]} offset="1" />
-            </radialGradient>,
-            <radialGradient
-              key="rim"
-              id={`${uid}-${i}-rim`}
-              gradientUnits="userSpaceOnUse"
-              cx={rim.cx}
-              cy={rim.cy}
-              r={rim.r}
-            >
-              <stop className={logoStop[orb.light]} offset="0" stopOpacity="0.95" />
-              <stop className={logoStop[orb.light]} offset="0.55" stopOpacity="0.35" />
-              <stop className={logoStop[orb.light]} offset="1" stopOpacity="0" />
             </radialGradient>,
             <radialGradient
               key="sheen"
@@ -98,7 +86,6 @@ export const FlumpLogo: FC<FlumpLogoProps> = ({ size = "md", label, id }) => {
           <g key={`${orb.cx}-${orb.cy}`} data-tone={orb.tone}>
             <circle className={logoClasses.backing} {...circle} />
             <circle {...circle} fill={`url(#${uid}-${i}-body)`} />
-            <circle {...circle} fill={`url(#${uid}-${i}-rim)`} />
             <circle {...circle} fill={`url(#${uid}-${i}-sheen)`} />
             {orb.glint ? <ellipse className={logoClasses.glint} {...glint} /> : null}
           </g>

@@ -1,7 +1,7 @@
 import { colorVar } from "../tokens";
 import type { BrandTokens } from "../tokens";
 
-const toneColor = (tone: "teal" | "sky" | "violet" | "rose") => colorVar(`logo.${tone}`);
+const toneColor = (tone: "teal" | "sky" | "violet") => colorVar(`logo.${tone}`);
 
 export function renderLogoConstructionDiagram(tokens: BrandTokens): string {
   const { orbs, floor, floorLayout } = tokens.logo;
@@ -86,13 +86,13 @@ export function renderLogoConstructionDiagram(tokens: BrandTokens): string {
   const narrowRows = [
     {
       label: "Smallest bubble, violet",
-      note: "Top back layer, rose edge light",
+      note: "Top back layer, no glint",
       col: toneColor("violet"),
     },
-    { label: "Middle bubble, sky", note: "Middle layer, violet edge light", col: toneColor("sky") },
+    { label: "Middle bubble, sky", note: "Middle layer, one glint", col: toneColor("sky") },
     {
       label: "Largest bubble, teal",
-      note: "Front layer, violet edge light",
+      note: "Front layer, one glint",
       col: toneColor("teal"),
     },
     {
@@ -132,11 +132,11 @@ export function renderLogoConstructionDiagram(tokens: BrandTokens): string {
 
       <polyline points="${smallStartX},${smallStartY} 288,130 212,130" fill="none" stroke="${leaderStroke}" stroke-width="1.15"/>
       <text x="202" y="126" text-anchor="end" fill="${inkPrimary}" font-family="var(--font-body)" font-size="13" font-weight="600">Smallest bubble, violet</text>
-      <text x="202" y="143" text-anchor="end" fill="${inkMuted}" font-family="var(--font-body)" font-size="11.5">Back layer, rose edge light</text>
+      <text x="202" y="143" text-anchor="end" fill="${inkMuted}" font-family="var(--font-body)" font-size="11.5">Back layer, no glint</text>
 
       <line x1="${largeStartX}" y1="${largeStartY}" x2="212" y2="${largeStartY}" stroke="${leaderStroke}" stroke-width="1.15"/>
       <text x="202" y="${Number(largeStartY) - 4}" text-anchor="end" fill="${inkPrimary}" font-family="var(--font-body)" font-size="13" font-weight="600">Largest bubble, teal</text>
-      <text x="202" y="${Number(largeStartY) + 13}" text-anchor="end" fill="${inkMuted}" font-family="var(--font-body)" font-size="11.5">Front layer, violet edge light</text>
+      <text x="202" y="${Number(largeStartY) + 13}" text-anchor="end" fill="${inkMuted}" font-family="var(--font-body)" font-size="11.5">Front layer, one glint</text>
 
       <polyline points="${shadowLeftX},${shadowLeftY} 276,304 212,304" fill="none" stroke="${leaderStroke}" stroke-width="1.15"/>
       <text x="202" y="300" text-anchor="end" fill="${inkPrimary}" font-family="var(--font-body)" font-size="13" font-weight="600">Shared floor shadow</text>
@@ -148,7 +148,7 @@ export function renderLogoConstructionDiagram(tokens: BrandTokens): string {
 
       <line x1="${midStartX}" y1="${midStartY}" x2="550" y2="${midStartY}" stroke="${leaderStroke}" stroke-width="1.15"/>
       <text x="558" y="${Number(midStartY) - 4}" text-anchor="start" fill="${inkPrimary}" font-family="var(--font-body)" font-size="13" font-weight="600">Middle bubble, sky</text>
-      <text x="558" y="${Number(midStartY) + 13}" text-anchor="start" fill="${inkMuted}" font-family="var(--font-body)" font-size="11.5">Middle layer, violet edge light</text>
+      <text x="558" y="${Number(midStartY) + 13}" text-anchor="start" fill="${inkMuted}" font-family="var(--font-body)" font-size="11.5">Middle layer, one glint</text>
 
       <line x1="${ox + markBox}" y1="284" x2="550" y2="284" stroke="${leaderStroke}" stroke-width="1.15"/>
       <text x="558" y="280" text-anchor="start" fill="${inkPrimary}" font-family="var(--font-body)" font-size="13" font-weight="600">Square mark frame</text>

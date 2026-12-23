@@ -71,30 +71,29 @@ describe("FlumpLogo", () => {
       </ThemeProvider>,
     );
     const circles = svgNodes("RNSVGCircle");
-    // Four layers per bubble: the backing, the tint, the second light and the sheen.
-    expect(circles).toHaveLength(4 * LOGO_ART.orbs.length);
+    // Three layers per bubble: the backing, the tint and the sheen.
+    expect(circles).toHaveLength(3 * LOGO_ART.orbs.length);
     const backings = circles.filter((c) => c.props.fill?.type === 0);
     expect(backings).toHaveLength(LOGO_ART.orbs.length);
     for (const b of backings) {
       expect(b.props.fill?.payload).toBe(asInt(set.colors["logo.backing"]));
     }
     const gradients = svgNodes("RNSVGRadialGradient");
-    expect(gradients).toHaveLength(2 + 3 * LOGO_ART.orbs.length);
-    // Each bubble's tint is its own tone at three opacities, lit by its second colour.
+    expect(gradients).toHaveLength(2 + 2 * LOGO_ART.orbs.length);
+    // Each bubble's tint is its own tone at three opacities, under the off-white sheen.
     LOGO_ART.orbs.forEach((orb, i) => {
-      const body = gradients[2 + i * 3]?.props.gradient ?? [];
-      const rim = gradients[3 + i * 3]?.props.gradient ?? [];
+      const body = gradients[2 + i * 2]?.props.gradient ?? [];
+      const sheen = gradients[3 + i * 2]?.props.gradient ?? [];
       const tone = asInt(set.colors[`logo.${orb.tone}`]);
-      const lit = asInt(set.colors[`logo.${orb.light}`]);
+      const glint = asInt(set.colors["logo.glint"]);
       expect([body[1], body[3], body[5]].map((c) => (c ?? 0) & 0xff_ff_ff)).toEqual([
         tone & 0xff_ff_ff,
         tone & 0xff_ff_ff,
         tone & 0xff_ff_ff,
       ]);
-      expect([rim[1], rim[3], rim[5]].map((c) => (c ?? 0) & 0xff_ff_ff)).toEqual([
-        lit & 0xff_ff_ff,
-        lit & 0xff_ff_ff,
-        lit & 0xff_ff_ff,
+      expect([sheen[1], sheen[3]].map((c) => (c ?? 0) & 0xff_ff_ff)).toEqual([
+        glint & 0xff_ff_ff,
+        glint & 0xff_ff_ff,
       ]);
     });
   });
@@ -139,7 +138,7 @@ describe("FlumpLogo", () => {
     expect(art).toContain(`LOGO_VIEWBOX = "${LOGO_ART.viewBox}"`);
     for (const o of LOGO_ART.orbs) {
       expect(art).toContain(
-        `{ cx: ${o.cx}, cy: ${o.cy}, r: ${o.r}, tone: "${o.tone}", light: "${o.light}", glint: ${o.glint} }`,
+        `{ cx: ${o.cx}, cy: ${o.cy}, r: ${o.r}, tone: "${o.tone}", glint: ${o.glint} }`,
       );
     }
     const { cx, cy, rx } = LOGO_ART.floor;

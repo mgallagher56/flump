@@ -41,7 +41,6 @@ export type ColorKey =
   | "chart.wealth"
   | "logo.backing"
   | "logo.glint"
-  | "logo.rose"
   | "logo.shadow"
   | "logo.sky"
   | "logo.teal"
@@ -230,7 +229,6 @@ export const light: NativeTheme = {
     "chart.wealth": "#64885c",
     "logo.backing": "#f8fcfa",
     "logo.glint": "#f8fcfa",
-    "logo.rose": "#b03f6a",
     "logo.shadow": "#0f2a2a",
     "logo.sky": "#2f7fa0",
     "logo.teal": "#0b6b5d",
@@ -426,7 +424,6 @@ export const dark: NativeTheme = {
     "chart.wealth": "#9ad0a0",
     "logo.backing": "#14171c",
     "logo.glint": "#f8fcfa",
-    "logo.rose": "#e58aa2",
     "logo.shadow": "#05070a",
     "logo.sky": "#6db5d6",
     "logo.teal": "#6fd0ba",

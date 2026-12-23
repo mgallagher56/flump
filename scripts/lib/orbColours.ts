@@ -129,7 +129,7 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
   {
     path: "packages/ui/src/primitives/FlumpLogo/",
     reason:
-      "the logo K2 (owner, 27 Nov 2026): three glass bubbles, violet lit by rose, sky and teal lit by violet; an orb-like element in the logo.* tokens",
+      "the logo K2 (owner, 27 Nov 2026): three glass bubbles, one of them violet; an orb-like element in the logo.* tokens",
   },
   {
     path: "apps/mobile/src/components/FlumpLogo/",

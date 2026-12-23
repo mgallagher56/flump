@@ -25,7 +25,6 @@ export const logoStop = {
   teal: css({ stopColor: "token(colors.logo.teal)" }),
   sky: css({ stopColor: "token(colors.logo.sky)" }),
   violet: css({ stopColor: "token(colors.logo.violet)" }),
-  rose: css({ stopColor: "token(colors.logo.rose)" }),
   glint: css({ stopColor: "token(colors.logo.glint)" }),
   shadow: css({ stopColor: "token(colors.logo.shadow)" }),
 };
