@@ -27,9 +27,11 @@
       "measuredOn": "2026-11-19"
     },
     "packages/api-client": {
-      "floor": 89,
-      "measured": 90.93,
-      "measuredOn": "2026-11-19"
+      "floor": 90,
+      "measured": 91.55,
+      "measuredOn": "2026-12-23",
+      "measuredCommit": "d0b5bd996",
+      "signedOffBy": "coordinator"
     },
     "packages/business-details": {
       "floor": 96,
@@ -54,10 +56,10 @@
       "signedOffBy": "coordinator"
     },
     "packages/ui": {
-      "floor": 78,
-      "measured": 79.51,
-      "measuredOn": "2026-11-21",
-      "measuredCommit": "e392c74bd",
+      "floor": 89,
+      "measured": 90.89,
+      "measuredOn": "2026-12-23",
+      "measuredCommit": "42e5907c0",
       "signedOffBy": "coordinator"
     }
   }
