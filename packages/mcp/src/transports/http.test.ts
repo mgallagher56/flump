@@ -1944,7 +1944,7 @@ describe("HttpMcpHandler: a web body over the size limit that does not declare i
   });
 });
 
-/** Refuses at a step of the sign-in: a guess fails as it is identified, the rest once limited. */
+/** Refuses at a step of the sign-in: a bad or expired token as it is identified, the rest once limited. */
 const handlerThat = (
   refuse: () => Promise<never>,
   over: Partial<HttpTransportOptions> = {},
@@ -2018,7 +2018,7 @@ describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
           throw new AuthenticationError("expired", { genuine });
         },
         {},
-        genuine ? "resolve" : "identify",
+        "identify",
       );
       expect((await handler.handleWebRequest(webPost("{}"))).status).toBe(401);
       expect(limiter.forgive).toHaveBeenCalledTimes(genuine ? 1 : 0);
