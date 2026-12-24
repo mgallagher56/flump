@@ -154,6 +154,7 @@ export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
             atStart ? "Previous section" : `Previous section: ${nameOf(stops, current - 1)}`
           }
           className={button({ next: false })}
+          data-moves-page=""
           disabled={atStart}
           onClick={() => go(current - 1)}
           type="button"
@@ -186,6 +187,7 @@ export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
         <button
           aria-label={atEnd ? "Next section" : `Next section: ${nameOf(stops, current + 1)}`}
           className={button({ next: true })}
+          data-moves-page=""
           disabled={atEnd}
           onClick={() => go(current + 1)}
           type="button"
