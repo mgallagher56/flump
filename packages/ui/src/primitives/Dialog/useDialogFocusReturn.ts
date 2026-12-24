@@ -59,7 +59,7 @@ export const focusWithoutJump = (element: HTMLElement) => {
   }
 };
 
-/** Opener is gone (for example it unmounted): land on the main landmark rather than `body`. */
+/** Opener is gone or disabled (for example it unmounted): land on the main landmark rather than `body`. */
 const focusMainLandmark = () => {
   const main = document.querySelector<HTMLElement>("main");
   if (!main) {
@@ -100,6 +100,10 @@ export const useDialogFocusReturn = (returnFocusTo?: () => HTMLElement | null) =
       event.preventDefault();
       if (target?.isConnected) {
         focusWithoutJump(target);
+        // An opener disabled by the save it started refuses focus, and may go once that is done.
+        if (document.activeElement !== target) {
+          focusMainLandmark();
+        }
         return;
       }
       // Opened with nothing focused (for example from a URL): the page names its own control.
