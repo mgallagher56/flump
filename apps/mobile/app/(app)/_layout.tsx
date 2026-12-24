@@ -10,6 +10,7 @@ import { CHECK_IN } from "../../src/copy/checkIn";
 import { CountryProvider } from "../../src/data/CountryProvider";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
 import { useDateReminderSync } from "../../src/features/reminders/useDateReminderSync";
+import { useTabsForLinks } from "../../src/navigation/linkedTab";
 import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
 import { usePhoneTabs } from "../../src/navigation/phoneTabs";
 import { useSharedGroupWithoutAccount } from "../../src/navigation/sharedGroupPages";
@@ -51,6 +52,7 @@ function WidgetFiguresBridge() {
  */
 function SignedInStack() {
   const { features, profile } = usePhoneTabs();
+  useTabsForLinks();
   const screenOptions = useSignedInStackOptions(features, profile.data);
   return (
     <Stack screenOptions={screenOptions}>
