@@ -13,6 +13,7 @@ import {
   BUDGET_SLICE_TONE,
   CHOSEN_THICKNESS,
   createStyles,
+  MAX_GROWTH,
   RING_GAP,
   RING_RADIUS,
   RING_SIZE,
@@ -35,8 +36,8 @@ export interface BudgetRingProps {
 
 /**
  * Web's `BudgetRing`: going out split by category. The list under it is its key and holds every
- * figure in words, so a screen reader reads the middle only. It grows with the text until
- * large text, where the words go under it.
+ * figure in words, so a screen reader reads the middle only. It grows a little with the
+ * text, and at large text the words go under it.
  */
 export function BudgetRing({
   slices,
@@ -50,7 +51,7 @@ export function BudgetRing({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const below = useLargeText();
   const textScale = useTextScale();
-  const scale = below ? 1 : Math.max(1, textScale);
+  const scale = below ? 1 : Math.min(Math.max(1, textScale), MAX_GROWTH);
   const side = RING_SIZE * scale;
   const slice = slices.find(({ key }) => key === chosen);
   const amount = slice ? slice.monthly : goingOut;
@@ -108,6 +109,7 @@ export function BudgetRing({
         >
           <Pressable
             accessible={false}
+            hitSlop={12}
             accessibilityLabel={CATEGORIES.title}
             style={styles.touch}
             testID={`${testID}-touch`}

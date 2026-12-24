@@ -151,7 +151,8 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
   const inOther = (category: string | null) =>
     other?.rows.some((row) => row.category === category) ?? false;
 
-  const [pressed, setPressed] = useState<BudgetGroupKey | null>(null);
+  const [press, setPress] = useState<{ key: BudgetGroupKey; open: string | null } | null>(null);
+  const pressed = press?.open === openCategory ? press.key : null;
   const [otherOpened, setOtherOpened] = useState(false);
   const otherOpen = otherOpened || inOther(openCategory);
   const openKey =
@@ -163,12 +164,12 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
   const chosen = pressed ?? openKey ?? (other && otherOpen ? "other" : null);
 
   const toggleRow = (category: string) => {
-    setPressed(null);
+    setPress(null);
     setOtherOpened(inOther(category));
     onToggleCategory(category);
   };
   const toggleOther = () => {
-    setPressed(null);
+    setPress(null);
     setOtherOpened(!otherOpen);
     if (openCategory && (inOther(openCategory) || !otherOpen)) {
       onToggleCategory(openCategory);
@@ -375,7 +376,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
                 goingOut={goingOut}
                 nameFor={nameFor}
                 slices={slices}
-                onChoose={(key) => setPressed((was) => (was === key ? null : key))}
+                onChoose={(key) => setPress(pressed === key ? null : { key, open: openCategory })}
               />
             </div>
             {list}

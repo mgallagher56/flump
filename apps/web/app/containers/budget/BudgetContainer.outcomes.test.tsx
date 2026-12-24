@@ -663,6 +663,19 @@ describe("BudgetContainer: what the person gets", () => {
       expect(document.activeElement?.textContent).toContain(name);
     });
 
+    it("Keep my own figure goes to the Other row when the category is inside it, closed", () => {
+      load(
+        [housing, row({ id: "b-pets", name: "Vet", category: "pets" }), loanPayment("gifts")],
+        {},
+        [carLoan],
+      );
+      render(<BudgetContainer />);
+      const runFrames = holdFrames();
+      press("Keep my own figure");
+      runFrames();
+      expect(document.activeElement).toBe(screen.getByTestId("budget-group-other"));
+    });
+
     it("Link goes to the Debt row, with or without somewhere to say Saved", async () => {
       load([housing, loanPayment("bills")], {}, [carLoan]);
       vi.mocked(apiFetch).mockResolvedValueOnce(

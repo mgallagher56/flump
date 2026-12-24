@@ -56,14 +56,14 @@ Use **only** these 7 semantic token namespaces (`packages/tokens/src/index.ts`, 
 
 ### New colour keys (E15)
 
-| Key                        | Use                                                                    |
-| :------------------------- | :--------------------------------------------------------------------- |
-| `surface.scrim`            | Modal and drawer backdrop only. Never a text surface.                  |
-| `chart.series6`..`series8` | Extra series colours. Pair with a marker, dash or direct label.        |
-| `chart.other`              | Everything else in a split. Never an account or a category of its own. |
-| `chart.projection`         | Forecast line. Always dashed.                                          |
-| `chart.band`               | Confidence-band fill behind lines. Never a line.                       |
-| `chart.baseline`           | Reference lines (targets, zero line, prior year).                      |
+| Key                        | Use                                                             |
+| :------------------------- | :-------------------------------------------------------------- |
+| `surface.scrim`            | Modal and drawer backdrop only. Never a text surface.           |
+| `chart.series6`..`series8` | Extra series colours. Pair with a marker, dash or direct label. |
+| `chart.other`              | Everything else in a split, such as Budget's Other slice.       |
+| `chart.projection`         | Forecast line. Always dashed.                                   |
+| `chart.band`               | Confidence-band fill behind lines. Never a line.                |
+| `chart.baseline`           | Reference lines (targets, zero line, prior year).               |
 
 Full values and measured contrast are in `docs/design/e15/tokens.md`.
 

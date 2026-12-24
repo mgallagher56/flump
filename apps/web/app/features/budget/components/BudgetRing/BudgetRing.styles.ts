@@ -9,7 +9,13 @@ export const budgetRing = sva({
       aspectRatio: "square",
       mx: "auto",
     },
-    svg: { display: "block", width: "100%", height: "100%", transform: "rotate(-90deg)" },
+    svg: {
+      display: "block",
+      width: "100%",
+      height: "100%",
+      overflow: "visible",
+      transform: "rotate(-90deg)",
+    },
     slice: { fill: "none", stroke: "var(--stamp-ink)", pointerEvents: "none" },
     hit: { fill: "none", stroke: "transparent", pointerEvents: "stroke", cursor: "pointer" },
     middle: {
