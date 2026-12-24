@@ -125,7 +125,6 @@ export function MortgageSectionPage() {
           onOpenOverpayOrSave={openOverpayOrSave}
           onOpenEstimates={openMortgageEstimates}
           onAddMortgage={(kind) => MORTGAGE_LINKS.addAccount(ADD_ACCOUNT_TYPE.mortgage, kind)}
-          onEditMortgage={MORTGAGE_LINKS.editAccount}
           onOpenAccounts={() => openTab("/accounts")}
           openRateChange={tool === RATE_CHANGE_TOOL}
           onRateChangeOpened={forgetTool}

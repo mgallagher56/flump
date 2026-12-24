@@ -518,7 +518,6 @@ export const lowerValue = (payment: number, change: number, same: boolean) =>
 export const COST = {
   title: "What your mortgage costs",
   description: "Estimates to the end of the term, if your rate stays the same.",
-  show: "Show cost details",
   totalInterest: "Total interest (estimate)",
   totalPaid: "Total to pay (estimate)",
   loanAtEnd: "Loan to repay at the end of the term",

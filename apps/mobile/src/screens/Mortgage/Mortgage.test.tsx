@@ -2,7 +2,7 @@ import type { AccountListResponse } from "@flump/api-contract";
 import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/copy/intro";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { Linking, StyleSheet } from "react-native";
+import { Linking, StyleSheet, Platform } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useAccountWrites } from "../../data/accountWrites";
@@ -47,7 +47,6 @@ async function mortgage(
     onRateChangeOpened: jest.fn(),
     onSignOut: jest.fn(),
     onAddMortgage: jest.fn(),
-    onEditMortgage: jest.fn(),
     onOpenAccounts: jest.fn(),
     onOpenOverpayOrSave: jest.fn(),
     onOpenEstimates: jest.fn(),
@@ -91,6 +90,37 @@ function treeText(): string {
     }
     return value;
   });
+}
+
+const inForm = (id: string) => screen.getByTestId(`mortgage-edit-${id}`);
+const retype = async (id: string, text: string) => {
+  await user().clear(inForm(id));
+  await user().type(inForm(id), text);
+};
+const saveForm = async () => {
+  await user().press(inForm("save"));
+  await settle();
+};
+const openEdit = async () => {
+  await screen.findByLabelText(OWNER_HERO);
+  await user().press(screen.getByTestId("mortgage-details-edit"));
+};
+const sentBy = (api: Api) =>
+  api.calls.filter((c) => c.method !== "GET").map((c) => [`${c.method} ${c.path}`, c.body]);
+
+function storing(h: ReturnType<typeof ownerHousehold>, extra: Parameters<typeof routes>[1] = {}) {
+  let accounts = h.accounts;
+  const patches = Object.fromEntries(
+    h.accounts.map((a) => [
+      `PATCH /accounts/${a.id}`,
+      (body: unknown) => {
+        const next = savedFrom(accounts.find((row) => row.id === a.id) ?? a, body);
+        accounts = accounts.map((row) => (row.id === a.id ? next : row));
+        return next;
+      },
+    ]),
+  );
+  return fakeApi(routes(h, { "GET /accounts": () => accounts, ...patches, ...extra }));
 }
 
 const openZone = async () => {
@@ -363,8 +393,9 @@ describe("Mortgage", () => {
         "mortgage-over-time",
         "mortgage-fixed-rate",
         "mortgage-details",
-        "mortgage-what-if-zone",
         "mortgage-cost",
+        "mortgage-notice",
+        "mortgage-what-if-zone",
       ];
       expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
       // The title is the header's page title (AppHeader), not repeated in the page.
@@ -404,7 +435,7 @@ describe("Mortgage", () => {
 
     it("partial: at most two plain figures, the one prompt and Add mortgage details", async () => {
       const h = withMortgage({ termMonths: null });
-      const props = await mortgage(fakeApi(routes(h)));
+      await mortgage(fakeApi(routes(h)));
       // No term: the balance and the rate are saved; the payment needs the years left too.
       expect(await screen.findByLabelText("Remaining balance, £186,000")).toBeOnTheScreen();
       expect(screen.getByLabelText("Interest rate, 4.5%")).toBeOnTheScreen();
@@ -416,7 +447,8 @@ describe("Mortgage", () => {
       expect(screen.queryByTestId("mortgage-hero")).toBeNull();
       expect(screen.queryByTestId("mortgage-what-if-zone")).toBeNull();
       await user().press(screen.getByRole("button", { name: "Add mortgage details" }));
-      expect(props.onEditMortgage).toHaveBeenCalledWith(h.idOf("Residential mortgage"));
+      expect(inForm("balance")).toHaveDisplayValue("186,000");
+      expect(inForm("years")).toHaveDisplayValue("");
     });
 
     it("no home value: Add your home's value opens the mortgage's own form, not Accounts", async () => {
@@ -426,43 +458,67 @@ describe("Mortgage", () => {
             .filter((a) => a.type !== "Property")
             .map((a) => (a.type === "Mortgage" ? { ...a, linkedAccountId: null } : a)),
       });
-      const props = await mortgage(fakeApi(routes(h)));
+      const api = fakeApi(
+        routes(h, {
+          "POST /accounts/home-pair": () => ({ property: { id: SECOND_ID }, mortgage: null }),
+        }),
+      );
+      const props = await mortgage(api);
       await user().press(await screen.findByTestId("mortgage-add-value"));
-      expect(props.onEditMortgage).toHaveBeenCalledWith(h.idOf("Residential mortgage"));
       expect(props.onOpenAccounts).not.toHaveBeenCalled();
+      await user().type(inForm("home-value"), "325000");
+      await saveForm();
+      const [[path, body] = []] = sentBy(api);
+      expect(path).toBe("POST /accounts/home-pair");
+      expect(body).toMatchObject({
+        property: {
+          fields: { name: "Home (your estimate)", balance: 325_000, accountSubtype: "home" },
+        },
+        mortgage: { accountId: h.idOf("Residential mortgage") },
+      });
+      expect(await screen.findByText("Saved home value")).toBeOnTheScreen();
     });
 
-    it("two possible homes: Choose your home opens the mortgage's form", async () => {
-      const props = await mortgage(
-        fakeApi(routes(ownerHousehold({ accounts: withTwoPossibleHomes }))),
-      );
+    it("two possible homes: Choose your home asks which, and saves the one chosen", async () => {
+      const h = ownerHousehold({ accounts: withTwoPossibleHomes });
+      const api = storing(h);
+      await mortgage(api);
       await user().press(await screen.findByRole("button", { name: "Choose your home" }));
-      expect(props.onEditMortgage).toHaveBeenCalled();
+      expect(screen.queryByTestId("mortgage-edit-home-value")).toBeNull();
+      await user().press(inForm("property"));
+      await user().press(inForm(`property-option-${SECOND_ID}`));
+      await saveForm();
+      expect(sentBy(api)).toEqual([
+        [`PATCH /accounts/${h.idOf("Residential mortgage")}`, { linkedAccountId: SECOND_ID }],
+      ]);
+      expect(await screen.findByText("Saved property")).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Choose your home" })).toBeNull();
     });
 
-    it("two possible homes, but the mortgage is saved on a rental: no button, as the form offers no choice", async () => {
-      await mortgage(
-        fakeApi(
-          routes(
-            ownerHousehold({
-              accounts: (rows) => {
-                const homes = withTwoPossibleHomes(rows);
-                const home = homes.find((a) => a.type === "Property");
-                return [
-                  ...homes.map((a) =>
-                    a.type === "Mortgage" ? { ...a, linkedAccountId: FLAT_ID } : a,
-                  ),
-                  ...(home
-                    ? [{ ...home, id: FLAT_ID, name: "Flat", accountSubtype: "rental" as const }]
-                    : []),
-                ];
-              },
-            }),
-          ),
-        ),
-      );
-      await screen.findByTestId("mortgage-hero");
-      expect(screen.queryByRole("button", { name: "Choose your home" })).toBeNull();
+    it("two possible homes and the mortgage saved on a rental: the choice moves it to the home", async () => {
+      const h = ownerHousehold({
+        accounts: (rows) => {
+          const homes = withTwoPossibleHomes(rows);
+          return homes.flatMap((a) => {
+            if (a.type === "Mortgage") {
+              return [{ ...a, linkedAccountId: FLAT_ID }];
+            }
+            return a.name === "Cottage"
+              ? [a, { ...a, id: FLAT_ID, name: "Flat", accountSubtype: "rental" as const }]
+              : [a];
+          });
+        },
+      });
+      const api = storing(h);
+      await mortgage(api);
+      await user().press(await screen.findByRole("button", { name: "Choose your home" }));
+      await user().press(inForm("property"));
+      expect(screen.queryByTestId(`mortgage-edit-property-option-${FLAT_ID}`)).toBeNull();
+      await user().press(inForm(`property-option-${SECOND_ID}`));
+      await saveForm();
+      expect(sentBy(api)).toEqual([
+        [`PATCH /accounts/${h.idOf("Residential mortgage")}`, { linkedAccountId: SECOND_ID }],
+      ]);
     });
 
     it("a joint mortgage's payment says it is the whole loan", async () => {
@@ -695,6 +751,14 @@ describe("Mortgage", () => {
       expect(screen.queryByText("Reset to saved figures")).toBeNull();
     });
 
+    it("buy to let: the guidance note shows before the what-if is opened, and no cost section", async () => {
+      await mortgage(fakeApi(routes(landlord())));
+      await openBtl();
+      expect(screen.getByTestId("mortgage-notice")).toBeOnTheScreen();
+      expect(screen.getByTestId("mortgage-what-if-zone-toggle")).toBeCollapsed();
+      expect(screen.queryByTestId("mortgage-cost")).toBeNull();
+    });
+
     it("buy to let has no pension comparison", async () => {
       await mortgage(fakeApi(routes(landlord())));
       await openBtl();
@@ -749,14 +813,14 @@ describe("Mortgage", () => {
       expect(api.calls.length).toBe(sent);
     });
 
-    it("Overpay or save, Mortgage estimates and the cost details", async () => {
+    it("Mortgage estimates opens, and the costs show with nothing pressed", async () => {
       const props = await mortgage(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
       await u.press(screen.getByRole("link", { name: "Mortgage estimates" }));
       expect(props.onOpenEstimates).toHaveBeenCalledTimes(1);
       expect(Linking.openURL).not.toHaveBeenCalled();
-      await u.press(screen.getByText("Show cost details"));
+      expect(screen.getByRole("header", { name: "What your mortgage costs" })).toBeOnTheScreen();
       // The engine's cost over 218 months at 4.5%: 1,250.47 x 218 = 272,602 paid, 86,602 interest.
       expect(screen.getByLabelText("Total interest (estimate), £86,602")).toBeOnTheScreen();
       expect(screen.getByLabelText("Total to pay (estimate), £272,602")).toBeOnTheScreen();
@@ -772,13 +836,161 @@ describe("Mortgage", () => {
       expect(props.onOpenOverpayOrSave).toHaveBeenCalledTimes(1);
       expect(Linking.openURL).not.toHaveBeenCalled();
     });
+  });
 
-    it("Edit in Your details opens S8's form for the mortgage", async () => {
+  describe("Edit", () => {
+    it("opens the mortgage's short form, and sends only what changed", async () => {
       const h = ownerHousehold();
-      const props = await mortgage(fakeApi(routes(h)));
-      await screen.findByLabelText(OWNER_HERO);
-      await user().press(screen.getByTestId("mortgage-details-edit"));
-      expect(props.onEditMortgage).toHaveBeenCalledWith(h.idOf("Residential mortgage"));
+      const api = storing(h);
+      await mortgage(api);
+      expect(screen.queryByTestId("mortgage-edit")).toBeNull();
+      await openEdit();
+      expect(screen.getByRole("header", { name: "Edit your mortgage details" })).toBeOnTheScreen();
+      await retype("balance", "184000");
+      await retype("rate", "4.2");
+      await saveForm();
+      expect(sentBy(api)).toEqual([
+        [
+          `PATCH /accounts/${h.idOf("Residential mortgage")}`,
+          { balance: -184_000, interestRate: 4.2 },
+        ],
+      ]);
+      expect(await screen.findByText("Saved balance and interest rate")).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-edit")).toBeNull();
+      expect(screen.getByLabelText("Remaining balance, £184,000")).toBeOnTheScreen();
+    });
+
+    it("saves the home's value on the home, after the mortgage", async () => {
+      const h = ownerHousehold();
+      const api = storing(h);
+      await mortgage(api);
+      await openEdit();
+      await retype("payment", "1300");
+      await retype("home-value", "320000");
+      await saveForm();
+      expect(sentBy(api)).toEqual([
+        [`PATCH /accounts/${h.idOf("Residential mortgage")}`, { monthlyContribution: 1300 }],
+        [`PATCH /accounts/${h.idOf("Home")}`, { balance: 320_000 }],
+      ]);
+      expect(await screen.findByText("Saved monthly payment and home value")).toBeOnTheScreen();
+    });
+
+    it("an emptied balance, rate and home value stay as saved; an emptied payment is cleared", async () => {
+      const h = ownerHousehold();
+      const api = storing(h);
+      await mortgage(api);
+      await openEdit();
+      for (const id of ["balance", "rate", "years", "months", "home-value", "payment"]) {
+        await user().clear(inForm(id));
+      }
+      await saveForm();
+      expect(sentBy(api)).toEqual([
+        [`PATCH /accounts/${h.idOf("Residential mortgage")}`, { monthlyContribution: null }],
+      ]);
+    });
+
+    it("nothing changed: sends nothing and says so", async () => {
+      const api = storing(ownerHousehold());
+      await mortgage(api);
+      await openEdit();
+      await saveForm();
+      expect(sentBy(api)).toEqual([]);
+      expect(await screen.findByText("No changes to save")).toBeOnTheScreen();
+    });
+
+    it("the home's value fails: says the mortgage was saved, and tries only the value again", async () => {
+      const h = ownerHousehold();
+      const home = h.idOf("Home");
+      let down = true;
+      const api = storing(h, {
+        [`PATCH /accounts/${home}`]: (body: unknown) =>
+          down
+            ? fail("server", 500)
+            : h.accounts.filter((a) => a.id === home).map((a) => savedFrom(a, body))[0],
+      });
+      await mortgage(api);
+      await openEdit();
+      await retype("balance", "184000");
+      await retype("home-value", "320000");
+      await saveForm();
+      expect(inForm("alert")).toHaveTextContent(
+        "We saved your mortgage details but could not save your home value. Try again.",
+      );
+      down = false;
+      await saveForm();
+      expect(sentBy(api)).toEqual([
+        [`PATCH /accounts/${h.idOf("Residential mortgage")}`, { balance: -184_000 }],
+        [`PATCH /accounts/${home}`, { balance: 320_000 }],
+        [`PATCH /accounts/${home}`, { balance: 320_000 }],
+      ]);
+      expect(screen.queryByTestId("mortgage-edit")).toBeNull();
+    });
+
+    it("a refused save keeps what was typed", async () => {
+      const h = ownerHousehold();
+      await mortgage(
+        storing(h, {
+          [`PATCH /accounts/${h.idOf("Residential mortgage")}`]: () => fail("server", 500),
+        }),
+      );
+      await openEdit();
+      await retype("balance", "184000");
+      await saveForm();
+      expect(inForm("alert")).toBeOnTheScreen();
+      expect(inForm("balance")).toHaveDisplayValue("184,000");
+    });
+
+    it("another mortgage chosen in the form: its own figures, and the page follows", async () => {
+      const api = storing(ownerWithSecondMortgage());
+      await mortgage(api);
+      await openEdit();
+      await retype("balance", "1");
+      await user().press(inForm("account"));
+      await user().press(inForm(`account-option-${SECOND_ID}`));
+      expect(inForm("balance")).toHaveDisplayValue("30,000");
+      expect(inForm("payment")).toHaveDisplayValue("400");
+      await user().press(inForm("cancel"));
+      expect(
+        await screen.findByLabelText("Monthly payment, £400, Repayment mortgage"),
+      ).toBeOnTheScreen();
+      expect(sentBy(api)).toEqual([]);
+    });
+
+    it("another mortgage chosen in the form starts clean: Back closes it without asking", async () => {
+      await mortgage(storing(ownerWithSecondMortgage()));
+      await openEdit();
+      const os = jest.replaceProperty(Platform, "OS", "android");
+      await fireEvent.changeText(inForm("balance"), "1");
+      await fireEvent(screen.getByTestId("mortgage-edit-sheet"), "requestClose");
+      expect(screen.getByText("Discard your changes?")).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("button", { name: "Keep editing" }));
+      await fireEvent.press(inForm("account"));
+      await fireEvent.press(inForm(`account-option-${SECOND_ID}`));
+      expect(inForm("balance")).toHaveDisplayValue("30,000");
+      await fireEvent(screen.getByTestId("mortgage-edit-sheet"), "requestClose");
+      os.restore();
+      expect(screen.queryByText("Discard your changes?")).toBeNull();
+      expect(screen.queryByTestId("mortgage-edit")).toBeNull();
+    });
+
+    it("the mortgage removed elsewhere while the form is open: it closes and says why", async () => {
+      const h = ownerWithSecondMortgage();
+      let accounts = h.accounts;
+      const api = fakeApi(routes(h, { "GET /accounts": () => accounts }));
+      await mortgage(api);
+      await openEdit();
+      await retype("balance", "184000");
+      accounts = h.accounts.filter((a) => a.id !== h.idOf("Residential mortgage"));
+      await act(async () => {
+        await refreshControl()?.onRefresh();
+      });
+      expect(
+        await screen.findByText(
+          "We closed the form for this mortgage. It was removed or changed somewhere else, so your changes were not saved.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-edit")).toBeNull();
+      expect(sentBy(api)).toEqual([]);
     });
   });
 
@@ -865,13 +1077,29 @@ describe("Mortgage", () => {
           ];
         },
       });
-      const props = await mortgage(fakeApi(routes(h, { "GET /tax-records": () => [] })));
+      const api = fakeApi(
+        routes(h, {
+          "GET /tax-records": () => [],
+          "POST /accounts/home-pair": () => ({ property: { id: FLAT_ID }, mortgage: null }),
+        }),
+      );
+      const props = await mortgage(api);
       await openBtl();
       expect(await screen.findByText("No rental property saved yet")).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: "Edit on Accounts" })).toBeNull();
       await user().press(screen.getByRole("button", { name: "Add the property you let" }));
       // The mortgage's form adds its property, linked and let: Accounts is not opened.
-      expect(props.onEditMortgage).toHaveBeenCalledWith(BTL_ID);
+      await user().type(inForm("home-value"), "230000");
+      await saveForm();
+      const [[path, body] = []] = sentBy(api);
+      expect(path).toBe("POST /accounts/home-pair");
+      expect(body).toMatchObject({
+        property: {
+          fields: { name: "Buy-to-let property", balance: 230_000, accountSubtype: "rental" },
+        },
+        mortgage: { accountId: BTL_ID },
+      });
+      expect(await screen.findByText("Saved property value")).toBeOnTheScreen();
       expect(props.onOpenAccounts).not.toHaveBeenCalled();
     });
 
@@ -962,7 +1190,6 @@ describe("Mortgage", () => {
     it("Your details two across and the costs three across from 840, as web's lists from sm", async () => {
       await mortgage(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
-      await user().press(screen.getByRole("button", { name: "Show cost details" }));
       for (const width of [839, 840]) {
         await layOutScreen("mortgage", width);
         // Under 840 one under another, as on a phone.
@@ -1032,7 +1259,6 @@ describe("Mortgage after an edit kept on this phone (review 16 December 2026)", 
                 <Mortgage
                   onSignOut={jest.fn()}
                   onAddMortgage={jest.fn()}
-                  onEditMortgage={jest.fn()}
                   onOpenAccounts={jest.fn()}
                   onOpenOverpayOrSave={jest.fn()}
                   onOpenEstimates={jest.fn()}
@@ -1068,6 +1294,49 @@ describe("Mortgage after an edit kept on this phone (review 16 December 2026)", 
     await settle();
     expect(phone.saved()).toHaveLength(1);
     expect(screen.queryByTestId("mortgage-kept")).toBeNull();
+  });
+
+  it("a save from the page's own form that is kept: the form closes and the page says it was kept", async () => {
+    const h = ownerHousehold();
+    const id = h.idOf("Residential mortgage");
+    const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => fail("unavailable") }));
+    const phone = memoryOutboxDevice();
+    const queryClient = testQueryClient();
+    await render(
+      withApi(
+        <ThemeProvider scheme="light">
+          <OutboxProvider
+            device={phone.device}
+            api={api.client}
+            queryClient={queryClient}
+            offline={false}
+          >
+            <FocusedScreen>
+              <Mortgage
+                onSignOut={jest.fn()}
+                onAddMortgage={jest.fn()}
+                onOpenAccounts={jest.fn()}
+                onOpenOverpayOrSave={jest.fn()}
+                onOpenEstimates={jest.fn()}
+                marketingOrigin="https://m.test.invalid"
+                links={LINKS}
+                now={NOW}
+              />
+            </FocusedScreen>
+          </OutboxProvider>
+        </ThemeProvider>,
+        api.client,
+        queryClient,
+      ).ui,
+    );
+    await settle();
+    await user().press(screen.getByTestId("mortgage-details-edit"));
+    await retype("rate", "4.2");
+    await saveForm();
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.queryByTestId("mortgage-edit")).toBeNull();
+    expect(screen.getByTestId("mortgage-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(screen.queryByTestId("mortgage-saved-fields")).toBeNull();
   });
 });
 

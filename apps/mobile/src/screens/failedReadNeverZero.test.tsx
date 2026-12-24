@@ -248,7 +248,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenOverpayOrSave={noop}
         onOpenEstimates={noop}
         onAddMortgage={noop}
-        onEditMortgage={noop}
         onOpenAccounts={noop}
         now={NOW}
       />

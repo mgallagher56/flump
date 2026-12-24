@@ -6,9 +6,11 @@ auth: required
 purpose: |-
   Your mortgage when shown as a tab in the phone bottom bar, or opened from the row of Debt and borrowing pages while Debt is on the bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Edit on Accounts, once a rental property is saved).
   Behind the overpayBesidePension switch (off by default, UK only, residential only), a third what-if shows the same amount less take-home pay each month overpaid on the mortgage beside paid into a pension, with no difference or winner; nothing in it is saved.
-  A home value is added through the mortgage form in place, and so is a buy to let mortgage's first rental property ("Add the property you let").
+  Edit opens a short form over the page: the mortgage's own figures, its property's value and its repayment type. The whole account form, with delete, is on Accounts.
+  "What your mortgage costs" (a home's mortgage only) and the guidance note show without opening anything.
+  A home value is added through that form, and so is a buy to let mortgage's first rental property ("Add the property you let").
   Adding from the Buy to let tab starts the form on a rental.
-  With more than one property the mortgage could be on, its own form asks which, and every page then reads that one as the home.
+  With more than one property the mortgage could be on, or a home's mortgage saved on a rental, that form asks which, and every page then reads that one as the home.
 route_file: apps/mobile/app/(app)/(tabs)/mortgage.tsx
 
 sections:
@@ -62,6 +64,19 @@ sections:
       - ownership-share
     figures_shown:
       - home-equity
+
+  - id: edit-form
+    component: apps/mobile/src/components/MortgageEditForm/MortgageEditForm.tsx
+    facts_read:
+      - account-name
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - mortgage-term-and-fix-end
+      - repayment-type
+      - mortgage-property-link
+      - home-value
+      - ownership-share
 
   - id: recorded-history
     component: apps/mobile/src/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx

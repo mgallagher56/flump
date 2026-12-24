@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import {
   ADD_DETAILS,
   accountOption,
@@ -6,6 +7,7 @@ import {
   emptyWords,
   equityBarShareNote,
   FIGURES,
+  FORM_CLOSED,
   FIXED_RATE,
   interestLegend,
   interestShare,
@@ -14,6 +16,7 @@ import {
   MORTGAGE,
   partialLabel,
   partialPrompt,
+  savedFieldsLine,
   savedLine,
   ZONE,
   zoneAnnouncement,
@@ -43,7 +46,7 @@ import {
   getUkTaxYearContext,
   selectBtlPropertyYields,
 } from "@flump/finance-engine/self-assessment";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
@@ -51,7 +54,6 @@ import { AccountLineChart } from "../../components/AccountLineChart/AccountLineC
 import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
@@ -62,15 +64,20 @@ import {
   besidePensionInputsChanged,
 } from "../../components/MortgageBesidePension/MortgageBesidePension";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
+import { MortgageEditForm } from "../../components/MortgageEditForm/MortgageEditForm";
 import { MortgageEquityBar } from "../../components/MortgageEquityBar/MortgageEquityBar";
 import { MortgageRecordedHistory } from "../../components/MortgageRecordedHistory/MortgageRecordedHistory";
 import { MortgageWhatIf } from "../../components/MortgageWhatIf/MortgageWhatIf";
 import type { MortgageTool } from "../../components/MortgageWhatIf/MortgageWhatIf";
 import { OptionList } from "../../components/OptionList/OptionList";
+import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
+import type { ScreenHandle } from "../../components/Screen/Screen";
+import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
 import { SelectField } from "../../components/SelectField/SelectField";
+import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
@@ -78,15 +85,20 @@ import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useUkRules } from "../../country/ukRules";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useFeatures } from "../../data/features";
+import { useOutboxContext } from "../../data/OutboxProvider";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import type { FormAccount } from "../../features/accounts/useAccountForm";
 import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
+import { openMortgageEdit } from "../../features/mortgage/mortgageEditModel";
 import { useMortgageData } from "../../features/mortgage/useMortgageData";
 import type { MortgageDataState } from "../../features/mortgage/useMortgageData";
+import { useSaveMortgageEdit } from "../../features/mortgage/useSaveMortgageEdit";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { factGridStyles } from "../../theme/factGrid";
+import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -125,8 +137,6 @@ export interface MortgageProps {
    * let tab, as web's add form starts.
    */
   onAddMortgage: (kind: "home" | "rental") => void;
-  /** Opens S8's account form for this mortgage; delete sits inside it. */
-  onEditMortgage: (id: string) => void;
   /** Opens Accounts: buy to let's "Edit on Accounts" once it has properties. */
   onOpenAccounts: () => void;
   /**
@@ -147,8 +157,9 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
  * prototype's order: the line under the header's title, "Mortgage estimates", the Residential and Buy to let
  * tabs (only with both), a picker above the hero (only with two or more of a kind), then the empty,
  * partial or complete state. Complete: the hero, the strip of three, the fixed rate line, "Your
- * details", the what-if closed under them and "Show cost details". Edits go through S8's account
- * form. Every figure comes from the engine; a renter's screen is the neutral "No mortgage added".
+ * details", "What your mortgage costs" (a home's only), the guidance note and the what-if closed
+ * under them. Edit opens the mortgage's own short form in a sheet, as web's dialog. Every figure
+ * comes from the engine; a renter's screen is the neutral "No mortgage added".
  */
 export function Mortgage({
   onSignOut,
@@ -157,7 +168,6 @@ export function Mortgage({
   onOpenOverpayOrSave,
   onOpenEstimates,
   onAddMortgage,
-  onEditMortgage,
   onOpenAccounts,
   openRateChange = false,
   onRateChangeOpened,
@@ -175,8 +185,12 @@ export function Mortgage({
   // Choosing another mortgage remounts the zone: the request so far counts as handled.
   const setChoice = (next: MortgageChoice) => {
     setRateChangeHandled(rateChangeAsked);
+    setEditing(null);
+    setSaved(null);
     setChoiceState(next);
   };
+  const [editing, setEditing] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ message: string; count: number } | null>(null);
   const [rateChangeRequest, setRateChangeRequest] = useState(false);
   if (openRateChange !== rateChangeRequest) {
     setRateChangeRequest(openRateChange);
@@ -212,11 +226,28 @@ export function Mortgage({
     return <NotSetUp edges={EDGES} />;
   }
   const page = data.status === "ready" ? data.page : null;
+  const edit = (id: string) => {
+    if (page) {
+      setChoice({ category: page.category, accountId: id });
+    }
+    setEditing(id);
+  };
+  const editingRemoved = page !== null && editing !== null && editing !== page.selectedAccountId;
   return (
     <Screen edges={EDGES} column="wide" testID="mortgage" onRefresh={refreshAll}>
       {/* The title is the header's page title. With no mortgage the empty state explains, as web's. */}
       {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
       {kept ? <Toast key={kept.count} message={kept.message} testID="mortgage-kept" /> : null}
+      {saved ? (
+        <Toast key={saved.count} message={saved.message} testID="mortgage-saved-fields" />
+      ) : null}
+      {editingRemoved ? (
+        <Toast
+          tone="notice"
+          message={`${FORM_CLOSED.title}. ${FORM_CLOSED.description}`}
+          testID="mortgage-form-closed"
+        />
+      ) : null}
       {/* The sections' first-visit intros (web's): Home and mortgage, then Landlord and buy to
           let while that switch is on. The landlord one adds a buy to let mortgage, on the Buy to
           let tab when the page already holds one. */}
@@ -292,11 +323,107 @@ export function Mortgage({
         links={links}
         onOpenOverpayOrSave={onOpenOverpayOrSave}
         onAddMortgage={onAddMortgage}
-        onEditMortgage={onEditMortgage}
+        onEditMortgage={edit}
         onOpenAccounts={onOpenAccounts}
         rateChangeAsked={rateChangeAsked}
         rateChangeHandled={rateChangeHandled}
         today={now}
+      />
+      {data.status === "ready" ? (
+        <EditSheet
+          page={data.page}
+          row={data.account}
+          choices={data.choices}
+          visible={editing !== null && !editingRemoved}
+          onSelect={edit}
+          onClose={() => setEditing(null)}
+          onSaved={(fields, waits) => {
+            setEditing(null);
+            setSaved((was) =>
+              waits ? null : { message: savedFieldsLine(fields), count: (was?.count ?? 0) + 1 },
+            );
+          }}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+interface EditSheetProps {
+  page: MortgagePageFromRows;
+  choices: ReadonlyArray<{ id: string; name: string | null; balance: number }>;
+  onSelect: (id: string) => void;
+  onClose: () => void;
+  onSaved: (fields: ReadonlyArray<string>, waits: boolean) => void;
+}
+
+function EditSheet({
+  visible,
+  row,
+  ...content
+}: EditSheetProps & { visible: boolean; row: FormAccount | null }) {
+  const { chosen, system } = useMotionPreference();
+  const [saving, setSaving] = useState(false);
+  return (
+    <SheetModal
+      visible={visible}
+      form={row?.id}
+      animationType={chosen || system ? "none" : "slide"}
+      presentationStyle="pageSheet"
+      onRequestClose={saving ? undefined : content.onClose}
+    >
+      {visible && row ? (
+        <EditSheetContent {...content} key={row.id} row={row} onSaving={setSaving} />
+      ) : null}
+    </SheetModal>
+  );
+}
+
+function EditSheetContent({
+  page,
+  choices,
+  row,
+  onSelect,
+  onClose,
+  onSaved,
+  onSaving,
+}: EditSheetProps & { row: FormAccount; onSaving: (saving: boolean) => void }) {
+  const save = useSaveMortgageEdit();
+  const offline = useContext(ShellContext)?.offline ?? false;
+  const keepsEdits = useOutboxContext() !== null;
+  const scroll = useRef<ScreenHandle>(null);
+  return (
+    <Screen testID="mortgage-edit-sheet" keyboardAware sheet ref={scroll}>
+      <MortgageEditForm
+        isBtl={page.isBtl}
+        accounts={choices.map((c) => ({ value: c.id, label: accountOption(c.name, c.balance) }))}
+        accountId={row.id}
+        onSelectAccount={onSelect}
+        saved={openMortgageEdit(page, row)}
+        mortgageType={page.mortgageType}
+        properties={
+          page.propertyChoice.status === "ambiguous"
+            ? page.propertyChoice.accounts.flatMap((p) =>
+                p.id ? [{ id: p.id, name: p.name || ACCOUNT_FORM.propertyFallback }] : [],
+              )
+            : null
+        }
+        homeSharePercent={page.homeSharePercent}
+        mortgageSharePercent={page.mortgageSharePercent}
+        offline={offline && !keepsEdits}
+        savesLater={offline && keepsEdits}
+        onSave={async (opened, edit) => {
+          onSaving(true);
+          const result = await save(page, row, opened, edit);
+          onSaving(false);
+          if (result.status === "saved") {
+            onSaved(result.fields, result.kept);
+            return null;
+          }
+          return result;
+        }}
+        onAlert={() => scroll.current?.scrollToTop()}
+        onCancel={onClose}
       />
     </Screen>
   );
@@ -444,13 +571,8 @@ function Ready({
   const equity = page.homeEquity;
   const equityParts = equity ? homeEquityParts(equity) : null;
   const jointNote = page.jointBalance ? FIGURES.jointBalance : null;
-  // Nothing to choose when another mortgage is already on each property it could be, or this one is
-  // saved on a rental: its form then shows that pair and offers no other property.
-  const linkedId = page.selectedMortgageRow?.linkedAccountId;
   const canChooseProperty =
-    page.propertyChoice.status === "ambiguous" &&
-    page.propertyChoice.accounts.length > 0 &&
-    !page.rentalProperties.some((property) => property.id === linkedId);
+    page.propertyChoice.status === "ambiguous" && page.propertyChoice.accounts.length > 0;
   return (
     <>
       {page.heroIsPayment ? (
@@ -594,10 +716,11 @@ function Ready({
             />
             {/* Web's "Your recorded balances", closed, after Your details (E30 v2 V3). */}
             {history ? <MortgageRecordedHistory history={history} /> : null}
+            {page.isBtl ? null : <CostDetails page={page} />}
+            <ProjectionNotice testID="mortgage-notice" />
           </>
         }
       />
-      {page.isBtl ? null : <CostDetails page={page} />}
     </>
   );
 }
@@ -860,13 +983,13 @@ const row = (label: string, value: number, testID: string, cell: StyleProp<ViewS
 );
 
 /**
- * Web's `MortgageTracker` behind "Show cost details": the saved figures only. On a wide page the
- * costs sit three across, as web's cost list from `sm` (24 across); anywhere else one under
- * another, as before.
+ * Web's "What your mortgage costs": the saved figures only. On a wide page the costs sit three
+ * across, as web's cost list from `sm` (24 across); anywhere else one under another.
  */
 function CostDetails({ page }: { page: MortgagePageFromRows }) {
   const theme = useTheme();
   const { wide } = usePageLayout();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const grid = useMemo(() => factGridStyles(theme, 3, "3", "6"), [theme]);
   const cell = wide ? grid.cell : undefined;
   const interestOnly = page.mortgageType === "interest-only";
@@ -877,27 +1000,35 @@ function CostDetails({ page }: { page: MortgagePageFromRows }) {
     page.mortgageType,
   );
   return (
-    <CollapsibleDrawer label={COST.show} openLabel={COST.show} testID="mortgage-cost">
-      {cost === null ? (
-        <Text color="secondary">{COST.empty}</Text>
-      ) : (
-        <View testID="mortgage-cost-details">
-          <View style={wide ? grid.grid : undefined} testID="mortgage-cost-list">
-            {row(COST.totalInterest, cost.totalInterest, "mortgage-cost-interest", cell)}
-            {row(COST.totalPaid, cost.totalPaid, "mortgage-cost-total", cell)}
-            {interestOnly
-              ? row(COST.loanAtEnd, page.loanAmount, "mortgage-cost-loan-at-end", cell)
-              : null}
+    <View style={styles.cost} testID="mortgage-cost">
+      <SectionHeader
+        title={COST.title}
+        description={COST.description}
+        tile={{ name: "coins", tone: "teal" }}
+        testID="mortgage-cost-header"
+      />
+      <Card variant="glass">
+        {cost === null ? (
+          <Text color="secondary">{COST.empty}</Text>
+        ) : (
+          <View testID="mortgage-cost-details">
+            <View style={wide ? grid.grid : undefined} testID="mortgage-cost-list">
+              {row(COST.totalInterest, cost.totalInterest, "mortgage-cost-interest", cell)}
+              {row(COST.totalPaid, cost.totalPaid, "mortgage-cost-total", cell)}
+              {interestOnly
+                ? row(COST.loanAtEnd, page.loanAmount, "mortgage-cost-loan-at-end", cell)
+                : null}
+            </View>
+            <Text tabular>{interestShare(cost.interestPercentage)}</Text>
+            <Text textStyle="body.sm" color="secondary" tabular>
+              {loanLegend(interestOnly, page.loanAmount)}
+            </Text>
+            <Text textStyle="body.sm" color="secondary" tabular>
+              {interestLegend(cost.totalInterest)}
+            </Text>
           </View>
-          <Text tabular>{interestShare(cost.interestPercentage)}</Text>
-          <Text textStyle="body.sm" color="secondary" tabular>
-            {loanLegend(interestOnly, page.loanAmount)}
-          </Text>
-          <Text textStyle="body.sm" color="secondary" tabular>
-            {interestLegend(cost.totalInterest)}
-          </Text>
-        </View>
-      )}
-    </CollapsibleDrawer>
+        )}
+      </Card>
+    </View>
   );
 }

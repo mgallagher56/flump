@@ -2642,13 +2642,13 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
   });
 
-  it("an account's edit form opened from Mortgage keeps Mortgage current, marked by its opener", async () => {
+  it("Edit on Mortgage opens its own form there, with Mortgage still current", async () => {
     data = ownerHousehold();
     const { router } = await openApp("/page/mortgage");
     await screen.findByTestId("mortgage");
     await userEvent.setup().press(await screen.findByRole("button", { name: /^Edit/ }));
-    expect(router.getPathname()).toBe(`/accounts/${data.idOf("Residential mortgage")}/edit`);
-    expect(router.getSearchParams()).toMatchObject({ opener: "mortgage" });
+    expect(screen.getByRole("header", { name: "Edit your mortgage details" })).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/mortgage");
     expect(screen.getByTestId("sidebar-row-mortgage")).toBeSelected();
     expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
   });
