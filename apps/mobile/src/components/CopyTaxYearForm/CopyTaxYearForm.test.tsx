@@ -33,6 +33,16 @@ describe("CopyTaxYearForm", () => {
     ]);
   });
 
+  it("offers to end the earlier records only when copying to a later year", async () => {
+    await draw(copyTaxYearFormStates.twoRecords);
+    expect(
+      screen.getByText("End the earlier records on 31 March 2026, so nothing counts twice"),
+    ).toBeOnTheScreen();
+    await press("to");
+    await press("to-option-2025/26");
+    expect(screen.queryByTestId("copy-tax-year-end-earlier")).toBeNull();
+  });
+
   it("shows the saved amount with its pence", async () => {
     await draw(copyTaxYearFormStates.twoRecords);
     expect(screen.getByText("Amount in 2025/26: £240.50")).toBeOnTheScreen();
@@ -85,12 +95,17 @@ describe("CopyTaxYearForm", () => {
 
   it("starts again from the records of the year picked, dropping what was typed", async () => {
     await draw(copyTaxYearFormStates.twoRecords);
+    await press("to");
+    await press("to-option-2027/28");
     await press("tick-rent");
     await press("from");
     await press("from-option-2026/27");
     // A yearly record counts once, in the year it is dated, so only the rent carries into 2026/27.
     expect(screen.getByTestId("copy-tax-year-count")).toHaveTextContent(/^1 of 1 /);
     expect(screen.getByText("Amount in 2026/27: £1,000.00")).toBeOnTheScreen();
+    await press("to");
+    await press("to-option-2026/27");
+    expect(screen.getByText("No records in 2026/27 match these choices.")).toBeOnTheScreen();
   });
 
   it("sends nothing while saving or offline", async () => {

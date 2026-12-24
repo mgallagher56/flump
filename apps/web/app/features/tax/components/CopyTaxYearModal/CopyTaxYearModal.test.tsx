@@ -119,6 +119,46 @@ describe("<CopyTaxYearModal />", () => {
     );
   });
 
+  test.each([
+    ["2025/26", "2025-04-06", "2025-03-31"],
+    // Two years on: the earlier record keeps counting in the year between.
+    ["2026/27", "2026-04-06", "2026-03-31"],
+  ])("copying a running record to %s leaves no month uncounted", (target, start, end) => {
+    mockSubmit.mockClear();
+    const records = [{ ...mockRecords[0], date: "2025-02-10" }];
+    customRender(
+      <CopyTaxYearModal {...defaultProps} records={records} initialTargetYear={target} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy records" }));
+    const sent = mockSubmit.mock.calls[0][0];
+    expect(JSON.parse(sent.records)[0]).toMatchObject({ date: start, endDate: null });
+    expect(JSON.parse(sent.capPreviousRecordIds)).toEqual([{ id: "rec-1", endDate: end }]);
+  });
+
+  test("copying into an earlier year ends the copy there and leaves the original alone", () => {
+    mockSubmit.mockClear();
+    const records = [
+      { ...mockRecords[0], date: "2025-06-10" },
+      { ...mockRecords[0], id: "rec-2", name: "Already counted", date: "2023-06-10" },
+    ];
+    customRender(
+      <CopyTaxYearModal
+        {...defaultProps}
+        records={records}
+        initialSourceYear="2025/26"
+        initialTargetYear="2024/25"
+      />,
+    );
+    expect(screen.queryByDisplayValue("Already counted")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /^End the earlier records/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Copy records" }));
+    const sent = mockSubmit.mock.calls[0][0];
+    const copies = JSON.parse(sent.records);
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).toMatchObject({ date: "2024-06-10", endDate: "2025-03-31" });
+    expect(JSON.parse(sent.capPreviousRecordIds)).toEqual([]);
+  });
+
   test("keeps Copy records on with nothing ticked, and says what to do on press (RC-12)", () => {
     mockSubmit.mockClear();
     customRender(<CopyTaxYearModal {...defaultProps} />);

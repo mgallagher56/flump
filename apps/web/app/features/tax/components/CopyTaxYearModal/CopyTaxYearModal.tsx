@@ -4,6 +4,7 @@ import {
   COPY_SOURCE_OPTIONS,
   COPY_TAX_YEAR,
   copyRecordName,
+  endEarlierRecords,
   newAmountFor,
   newNameFor,
   nothingToCopy,
@@ -87,6 +88,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
   const [targetYear, setTargetYear] = useState<string>(defaultTarget);
   const [sectionFilter, setSectionFilter] = useState<TaxSource | "all">(initialSourceSection);
   const [recurringOnly, setRecurringOnly] = useState<boolean>(true);
+  const copiesForward = targetYear > sourceYear;
   const [capPreviousOpenEnded, setCapPreviousOpenEnded] = useState<boolean>(true);
 
   // Sync initial props when opened
@@ -118,10 +120,11 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
     () =>
       copyTaxYearCandidates(records, {
         sourceYear,
+        targetYear,
         source: sectionFilter,
         regularOnly: recurringOnly,
       }),
-    [records, sourceYear, sectionFilter, recurringOnly],
+    [records, sourceYear, targetYear, sectionFilter, recurringOnly],
   );
 
   // Editable row state map: recordId -> its new name and amount
@@ -129,8 +132,8 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
   // Reset row states when candidate records or target year change
   useEffect(() => {
-    setRowStates(copyTaxYearRows(candidateRecords, targetYear));
-  }, [candidateRecords, targetYear]);
+    setRowStates(copyTaxYearRows(candidateRecords, sourceYear, targetYear));
+  }, [candidateRecords, sourceYear, targetYear]);
 
   // Adjust all selected items by percentage
   const handleApplyPercentage = (pct: number) => {
@@ -318,11 +321,13 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             ))}
           </div>
 
-          <Checkbox
-            checked={capPreviousOpenEnded}
-            label={COPY_TAX_YEAR.endEarlier}
-            onChange={(e) => setCapPreviousOpenEnded(e.target.checked)}
-          />
+          {copiesForward ? (
+            <Checkbox
+              checked={capPreviousOpenEnded}
+              label={endEarlierRecords(targetYear)}
+              onChange={(e) => setCapPreviousOpenEnded(e.target.checked)}
+            />
+          ) : null}
         </div>
 
         <section

@@ -135,6 +135,70 @@ describe("buildCopiedRecordForTaxYear", () => {
     );
   });
 
+  it("carries a monthly record that runs on straight into the next year", () => {
+    // From February 2025: 2,000 x 2 months = 4,000 in 2024/25, then 24,000 in each full year. The
+    // earlier record ends on 31 March 2025, so the copy has to count from April 2025.
+    const rent = record({ amount: 2000, frequency: "monthly", date: "2025-02-10", endDate: null });
+    const copy = { ...rent, ...buildCopiedRecordForTaxYear(rent, "2025/26") };
+    const ended = { ...rent, endDate: "2025-03-31" };
+    expect(copy.date).toBe("2025-04-06");
+    expect(copy.endDate).toBeNull();
+    expect(getRecordAnnualTotalForTaxYear(ended, "2024/25")).toBe(4000);
+    expect(getRecordAnnualTotalForTaxYear(ended, "2025/26")).toBe(0);
+    expect(getRecordAnnualTotalForTaxYear(copy, "2025/26")).toBe(24_000);
+  });
+
+  it("copies from a year a monthly record only runs through", () => {
+    const rent = record({ frequency: "monthly", date: "2023-06-10", endDate: null });
+    const copy = buildCopiedRecordForTaxYear(rent, "2026/27", undefined, "2025/26");
+    expect(copy.date).toBe("2026-04-06");
+    expect(copy.notes).toBe("Copied from 2025/26");
+  });
+
+  it("keeps a known end date that is still ahead, and moves one that has passed", () => {
+    const rent = record({ frequency: "monthly", date: "2024-06-10", endDate: "2026-12-31" });
+    expect(buildCopiedRecordForTaxYear(rent, "2025/26").endDate).toBe("2026-12-31");
+    // Counted in all of 2024/25 to its last month, and ended before 2027/28: a full year, no more.
+    expect(buildCopiedRecordForTaxYear(rent, "2027/28").endDate).toBe("2028-03-31");
+    // Ran April to October 2025 in 2025/26, so the copy runs April to October 2026.
+    const ended = record({ frequency: "monthly", date: "2023-06-10", endDate: "2025-10-31" });
+    const copy = buildCopiedRecordForTaxYear(ended, "2026/27", undefined, "2025/26");
+    expect([copy.date, copy.endDate]).toEqual(["2026-04-06", "2026-10-31"]);
+  });
+
+  it.each(["2026-03-31", "2026-04-03"])("carries on a monthly record ended on %s", (endDate) => {
+    // From June 2025 at 2,000: June to March is 10 months, 20,000. The copy is a full year, 24,000.
+    const rent = record({ amount: 2000, frequency: "monthly", date: "2025-06-10", endDate });
+    const copy = { ...rent, ...buildCopiedRecordForTaxYear(rent, "2026/27") };
+    expect([copy.date, copy.endDate]).toEqual(["2026-04-06", "2027-03-31"]);
+    expect(getRecordAnnualTotalForTaxYear(rent, "2025/26")).toBe(20_000);
+    expect(getRecordAnnualTotalForTaxYear(copy, "2026/27")).toBe(24_000);
+    const beforeItEnded = buildCopiedRecordForTaxYear({ ...rent, endDate: null }, "2026/27");
+    expect(beforeItEnded.date).toBe(copy.date);
+  });
+
+  it("moves a monthly record that ended before March by whole years", () => {
+    // June 2025 to February 2026 is 9 months, and so is the copy: 18,000.
+    const rent = record({
+      amount: 2000,
+      frequency: "monthly",
+      date: "2025-06-10",
+      endDate: "2026-02-28",
+    });
+    const copy = { ...rent, ...buildCopiedRecordForTaxYear(rent, "2026/27") };
+    expect([copy.date, copy.endDate]).toEqual(["2026-06-10", "2027-02-28"]);
+    expect(getRecordAnnualTotalForTaxYear(copy, "2026/27")).toBe(18_000);
+  });
+
+  it("never ends a copy to an earlier year before it starts", () => {
+    // 3 April counts as March: one month, 2,000, in 2024/25 and nothing in the year after.
+    const rent = record({ amount: 2000, frequency: "monthly", date: "2026-04-03", endDate: null });
+    const copy = { ...rent, ...buildCopiedRecordForTaxYear(rent, "2024/25") };
+    expect([copy.date, copy.endDate]).toEqual(["2025-04-03", "2025-04-05"]);
+    expect(getRecordAnnualTotalForTaxYear(copy, "2024/25")).toBe(2000);
+    expect(getRecordAnnualTotalForTaxYear(copy, "2025/26")).toBe(0);
+  });
+
   it("keeps the record's notes after the copied-from line", () => {
     const copy = buildCopiedRecordForTaxYear(record({ notes: "First flat" }), "2025/26");
     expect(copy.notes).toBe("Copied from 2024/25: First flat");

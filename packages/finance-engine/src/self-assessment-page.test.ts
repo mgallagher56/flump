@@ -75,9 +75,9 @@ describe("tax years", () => {
   it("offers the current year and each supported year with records, oldest first", () => {
     // 2019 is before the first supported year (2020/21), so it is left out.
     const records = [
-      rec({ date: "2024-07-01" }),
-      rec({ date: "2019-05-01" }),
-      rec({ date: "2025-04-05" }),
+      rec({ date: "2024-07-01", frequency: "one-off" }),
+      rec({ date: "2019-05-01", frequency: "one-off" }),
+      rec({ date: "2025-04-05", frequency: "one-off" }),
     ];
     expect(availableTaxYears(records, "2026/27")).toEqual(["2024/25", "2026/27"]);
   });
@@ -106,6 +106,38 @@ describe("tax years", () => {
     });
     expect(source.years).toEqual([...earlier, "2027/28"]);
     expect(source.taxYear).toBe("2020/21");
+  });
+
+  it("offers every year a monthly record runs on into, up to the current one", () => {
+    // From 10 February 2025 with no end: 2024/25, 2025/26 and 2026/27, never 2027/28.
+    const open = rec({ date: "2025-02-10" });
+    expect(availableTaxYears([open], "2026/27")).toEqual(["2024/25", "2025/26", "2026/27"]);
+    // Ended on 30 June 2025: in 2025/26 for April to June, and not after.
+    expect(availableTaxYears([{ ...open, endDate: "2025-06-30" }], "2026/27")).toEqual([
+      "2024/25",
+      "2025/26",
+      "2026/27",
+    ]);
+    // Ended on 31 March 2025, the last month of 2024/25.
+    expect(availableTaxYears([{ ...open, endDate: "2025-03-31" }], "2026/27")).toEqual([
+      "2024/25",
+      "2026/27",
+    ]);
+    // 3 April 2025 is still 2024/25; 2019 is before the first supported year, 2020/21.
+    expect(availableTaxYears([rec({ date: "2025-04-03" })], "2025/26")).toEqual([
+      "2024/25",
+      "2025/26",
+    ]);
+    expect(availableTaxYears([rec({ date: "2019-05-01" })], "2022/23")).toEqual([
+      "2020/21",
+      "2021/22",
+      "2022/23",
+    ]);
+  });
+
+  it("offers one year for a figure given once a year, whatever its end date", () => {
+    const yearly = rec({ date: "2024-07-01", frequency: "annual", endDate: "2026-07-01" });
+    expect(availableTaxYears([yearly], "2026/27")).toEqual(["2024/25", "2026/27"]);
   });
 
   it("shows the chosen year on offer, else the current year, else the latest", () => {

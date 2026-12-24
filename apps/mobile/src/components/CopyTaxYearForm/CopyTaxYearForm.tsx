@@ -10,6 +10,7 @@ import {
   COPY_SOURCE_OPTIONS,
   COPY_TAX_YEAR,
   copyRecordName,
+  endEarlierRecords,
   newAmountFor,
   newNameFor,
   nothingToCopy,
@@ -100,17 +101,19 @@ export function CopyTaxYearForm({
   const [targetYear, setTargetYear] = useState(taxYear);
   const [source, setSource] = useState<TaxSource | "all">("all");
   const [regularOnly, setRegularOnly] = useState(true);
-  const [endEarlier, setEndEarlier] = useState(true);
+  const [endTicked, setEndTicked] = useState(true);
+  const copiesForward = targetYear > sourceYear;
+  const endEarlier = copiesForward && endTicked;
   const [edits, setEdits] = useState<Readonly<Record<string, Row>>>({});
   const [tried, setTried] = useState(false);
 
   const candidates = useMemo(
-    () => copyTaxYearCandidates(records, { sourceYear, source, regularOnly }),
-    [records, sourceYear, source, regularOnly],
+    () => copyTaxYearCandidates(records, { sourceYear, targetYear, source, regularOnly }),
+    [records, sourceYear, targetYear, source, regularOnly],
   );
   const starting = useMemo(
-    () => copyTaxYearRows(candidates.records, targetYear),
-    [candidates.records, targetYear],
+    () => copyTaxYearRows(candidates.records, sourceYear, targetYear),
+    [candidates.records, sourceYear, targetYear],
   );
   const offered = candidates.records.flatMap((record) => {
     const row: Row | undefined = edits[record.id] ?? starting[record.id];
@@ -228,13 +231,15 @@ export function CopyTaxYearForm({
         disabled={saving}
         testID={`${testID}-regular`}
       />
-      <TickBox
-        label={COPY_TAX_YEAR.endEarlier}
-        checked={endEarlier}
-        onChange={setEndEarlier}
-        disabled={saving}
-        testID={`${testID}-end-earlier`}
-      />
+      {copiesForward ? (
+        <TickBox
+          label={endEarlierRecords(targetYear)}
+          checked={endTicked}
+          onChange={setEndTicked}
+          disabled={saving}
+          testID={`${testID}-end-earlier`}
+        />
+      ) : null}
       <Text accessibilityRole="header" textStyle="heading.sm">
         {COPY_TAX_YEAR.records}
       </Text>
