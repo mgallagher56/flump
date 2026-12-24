@@ -660,6 +660,10 @@ Lists staged, saved, undone, and expired imports and change sets created via MCP
 A waiting import can be discarded (`POST /imports/:id/discard`, signed-in sessions only): nothing from it is saved, what it holds is cleared, and parts still to come are refused.
 Each row says what the import holds or saved beside its status, for example "12 monthly balances" beside "Undone".
 While it waits, and once it is saved, a balances import also names its accounts and months ("Easy saver, December 2026"); the names go when it expires or is undone.
+While one waits, Home, the menu and Settings (Connect AI) say so and lead here.
+A balances import has one row an account (`AccountsReviewTable`), which opens to its months: the person matches it to an account in Flump, renames a new one, or leaves out an account or a month. Balances that would replace a saved one are listed apart (`FlaggedBalances`) and start unticked.
+In a change set, plain new records of one kind are summed up in a row that opens to a tick for each; edits, deletes, possible duplicates and the kinds with more at stake are always listed one by one ([decision](audit/plans/decisions/2026-12-24-import-review-groups.md)).
+The save bar stays in view, says what will be saved and why a save failed (`ReviewSaveArea`); Discard is at the top of the page. A saved import says what it saved and leads to the next one waiting (`SavedImport`).
 The account matching also shows the interest rate, monthly contribution, term, fixed-rate end and repayment type a new account will be saved with.
 A change set proposes adds, edits and deletes of ten kinds: work log entries, Self Assessment records, budget entries, draft invoices (never issued, sent or marked paid), invoicing settings (edit only), accounts (edit and delete; a bank-connected account cannot be deleted or have its bank-set fields changed), month-end balances (for a bank-connected account, this month only), savings goals, the retirement plan (edit only) and the profile's financial details (edit only; never the name, email or picture).
 The user reviews a dry-run preview (`ChangeSetReview`, `ChangeReviewTable`), ticks and saves rows (any delete needs the delete warning confirmed, `DeleteChangesDialog`; a change to the business name, email, address or VAT number starts unticked and needs the business details warning, `BusinessDetailsDialog`), or undoes a saved set within 30 days, which puts back only records not changed since and keeps later changes.
@@ -808,7 +812,7 @@ A finished account deletion shows `AccountDeleted`.
 
 Screen: `Home`.
 
-The monthly check-in row when one is due, the rates notice when one is due and the setup checklist, then the net worth hero with its change and trend bars, a link to net worth history, a link to Your accounts and a pencil that changes what counts in net worth in place.
+One notice (an import waiting for review, or with none the monthly check-in row when one is due), the rates notice when one is due and the setup checklist, then the net worth hero with its change and trend bars, a link to net worth history, a link to Your accounts and a pencil that changes what counts in net worth in place.
 The same section cards as the website follow (Budget, Cards and loans, Savings, Pension, Mortgage and Self Assessment), shown, hidden and reordered in "Choose what shows here", with the choice shared with the website.
 The Log work row (opening Work log and invoicing at its add sheet) comes last, for anyone self-employed or with Self Assessment on.
 A new account goes to onboarding first.
@@ -921,7 +925,7 @@ Opened from Mortgage and Savings; no More row, as on web.
 
 Screen: `ConnectAi`.
 
-Connect AI: list, create (shown once, with the same off-by-default choice to let the connection propose changes) and revoke AI connection tokens, the setup steps, the Imports link when staging is on (it opens the website), and copying a summary for an AI assistant.
+Connect AI: list, create (shown once, with the same off-by-default choice to let the connection propose changes) and revoke AI connection tokens, the setup steps, the Imports section, first on the screen while an import waits (it opens the phone's own list), and copying a summary for an AI assistant.
 Never cached offline.
 
 #### `/feedback`
@@ -1035,7 +1039,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Narrowing while a page opened from a pane (delete your account, delete your financial data, Connect AI) is on top leaves that page on top, and Back goes to the list.
   Phones and windows under 840 keep the list that opens each page.
   Wider charts are planned.
-- **Not on the phone yet**: linked and joint budget entries, imports review, inviting to a household, choosing which accounts to share with it, and the AI connection's setup page open the website or are not offered.
+- **Not on the phone yet**: linked and joint budget entries, inviting to a household, choosing which accounts to share with it, and the AI connection's setup page open the website or are not offered.
 
 ---
 

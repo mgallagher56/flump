@@ -4,9 +4,10 @@ route: /app/imports
 title: Imports
 auth: required
 purpose: |-
-  View balance imports and change sets prepared for review (by an AI connection allowed to propose changes, with stage_import or stage_changes) as staged, saved, undone, or expired, and open any one to review or revisit it.
+  View balance imports and change sets prepared for review (by an AI connection allowed to propose changes, with stage_import or stage_changes) as staged, saved, undone, discarded or expired, and open any one to review or revisit it.
+  One still waiting can be discarded, once confirmed, without saving any of it.
   Each balances import names its accounts and months while it waits and once saved.
-  Reached from Settings, Security tab, Imports.
+  Reached from Settings, Connect AI, and while one waits from Home and the menu, which say how many wait.
 route_file: apps/web/app/routes/app.imports._index.tsx
 
 sections:
@@ -18,3 +19,6 @@ sections:
 
   - id: imports-list
     component: apps/web/app/features/imports/components/ImportsListPage/ImportsListPage.tsx
+
+  - id: discard
+    component: apps/web/app/features/imports/components/DiscardImport/DiscardImport.tsx
