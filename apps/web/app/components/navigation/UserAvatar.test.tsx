@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import UserAvatar from "./UserAvatar";
 
@@ -34,5 +34,14 @@ describe("<UserAvatar />", () => {
     render(<UserAvatar profile={{ firstName: null, avatarUrl: null }} user={null} />);
     const fallback = screen.getByTestId("user-avatar-fallback");
     expect(fallback.textContent).toBe("U");
+  });
+
+  it("shows the initials when a picture does not load, and tries the next one", () => {
+    const profile = { firstName: "Jane", lastName: "Doe" };
+    const { rerender } = render(<UserAvatar profile={{ ...profile, avatarUrl: "/one.png" }} />);
+    fireEvent.error(screen.getByTestId("user-avatar-image"));
+    expect(screen.getByTestId("user-avatar-fallback").textContent).toBe("JD");
+    rerender(<UserAvatar profile={{ ...profile, avatarUrl: "/two.png" }} />);
+    expect(screen.getByTestId("user-avatar-image").getAttribute("src")).toBe("/two.png");
   });
 });

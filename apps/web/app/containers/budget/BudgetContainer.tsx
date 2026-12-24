@@ -48,6 +48,7 @@ import {
   PageHeader,
   TaxRatesStatusBanner,
   useOptionalToast,
+  useWhenChanged,
 } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -218,12 +219,10 @@ const BudgetContainer: FC = () => {
   // The one category whose entries are open in the list (E16 PR 5: rows open their entries).
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [entries, setEntries] = useState<Array<BudgetEntry>>(budgetEntries);
+  useWhenChanged(budgetEntries, () => setEntries(budgetEntries));
   // Each write reloads saved data (audit slice 8, L63): the hero, the Dashboard and the next page
   // read the saved lines, and the list follows the reloaded rows.
   const revalidator = useRevalidator();
-  useEffect(() => {
-    setEntries(budgetEntries);
-  }, [budgetEntries]);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const {
     Late: CategoryForm,

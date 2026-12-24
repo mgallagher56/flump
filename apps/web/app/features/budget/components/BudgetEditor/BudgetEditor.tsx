@@ -44,6 +44,7 @@ import {
   Switch,
   TextInput,
   useOptionalToast,
+  useFollowed,
 } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
@@ -241,8 +242,8 @@ const EntryRow: FC<EntryRowProps> = ({
     { amount: toAmount(entry.amount), amountChanges: entry.amountChanges },
     month,
   );
-  const [name, setName] = useState(entry.name);
-  const [amount, setAmount] = useState<number | null>(saved);
+  const [name, setName] = useFollowed(entry.name);
+  const [amount, setAmount] = useFollowed<number | null>(saved);
   const [pendingEssential, setPendingEssential] = useState(false);
   const [choosingOnce, setChoosingOnce] = useState(false);
   const seenJoint = useSeenJoint(entry.ownership === "joint");
@@ -251,10 +252,8 @@ const EntryRow: FC<EntryRowProps> = ({
 
   // A saved change (or a reload after a conflict) shows the saved value. A failed save leaves the
   // entry as it was, so what was typed stays for another try.
-  useEffect(() => setName(entry.name), [entry.name]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     amountRef.current = saved;
-    setAmount(saved);
   }, [saved]);
 
   const saveName = () => {
@@ -492,12 +491,11 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
   const ukRules = useUkRules();
   const notSet = isNotSetEntry(entry);
   const saved: number | null = notSet ? null : toAmount(entry.amount);
-  const [amount, setAmount] = useState<number | null>(saved);
+  const [amount, setAmount] = useFollowed<number | null>(saved);
   const amountRef = useRef<number | null>(saved);
   const [unlinking, setUnlinking] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     amountRef.current = saved;
-    setAmount(saved);
   }, [saved]);
 
   const storedRowId = entry.linkedRowId;

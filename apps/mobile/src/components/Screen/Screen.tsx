@@ -630,11 +630,9 @@ export function Screen({
   const readerOn = useScreenReaderOn();
   const overlay = floating ?? ownOverlay;
   const [overlayHeight, setOverlayHeight] = useState(0);
-  useEffect(() => {
-    if (!overlay) {
-      setOverlayHeight(0);
-    }
-  }, [overlay]);
+  if (!overlay && overlayHeight !== 0) {
+    setOverlayHeight(0);
+  }
   const overlayRoom = overlay ? overlayHeight : 0;
   // The quick actions plus floats over the bottom of a tab or stacked page: room below the content
   // lets the last row scroll clear of it. A sheet is its own window, with no plus over it.

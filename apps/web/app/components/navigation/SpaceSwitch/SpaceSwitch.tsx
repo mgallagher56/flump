@@ -8,12 +8,12 @@ import {
   IconTile,
   Tooltip,
   useEventListener,
+  useHydrated,
 } from "@repo/ui";
 import { Check, ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { useHydrated } from "~/hooks/useHydrated";
 import { useSpaces } from "~/hooks/useSpaces";
 import type { Spaces } from "~/hooks/useSpaces";
 import { BUSINESS_ROUTE } from "../navConfig";

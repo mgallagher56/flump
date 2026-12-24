@@ -1,6 +1,6 @@
+import { useHydrated } from "@repo/ui";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useHydrated } from "~/hooks/useHydrated";
 import { changeAccessPath } from "./viewAccess";
 import {
   dropViewAccessDraft,

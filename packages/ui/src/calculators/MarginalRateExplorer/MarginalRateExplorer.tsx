@@ -21,9 +21,10 @@ import {
 } from "@flump/finance-engine/calculators";
 import type { PayRisePensionMethod, PayRiseValues } from "@flump/finance-engine/calculators";
 import { ArrowRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { useWhenChanged } from "../../hooks/useFollowed";
 import { SimulatorSplitLayout } from "../../patterns/SimulatorSplitLayout/SimulatorSplitLayout";
 import {
   asAtTaxYear,
@@ -166,14 +167,14 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
   // Once opened, the extra pension slider stays mounted when dragged to £0 (so focus is kept). It
   // closes again when the value returns to 0 from outside, such as a scenario reset.
   const [pensionOpen, setPensionOpen] = useState(extraPension > 0);
-  const zeroFromSlider = useRef(false);
-  useEffect(() => {
+  const [zeroFromSlider, setZeroFromSlider] = useState(false);
+  useWhenChanged(extraPension, () => {
     if (extraPension > 0) {
       setPensionOpen(true);
-    } else if (!zeroFromSlider.current) {
+    } else if (!zeroFromSlider) {
       setPensionOpen(false);
     }
-  }, [extraPension]);
+  });
 
   const selectedPlans = parseStudentLoanPlans(studentLoans);
   // A chosen plan with no published threshold for the year is left out, and the result says so
@@ -332,7 +333,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
               step={PAY_RISE_LIMITS.extraPension.step}
               value={extraPension}
               onChange={(v) => {
-                zeroFromSlider.current = v === 0;
+                setZeroFromSlider(v === 0);
                 set("extraPension", v);
               }}
             />
@@ -342,7 +343,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
               type="button"
               variant="secondary"
               onClick={() => {
-                zeroFromSlider.current = false;
+                setZeroFromSlider(false);
                 setPensionOpen(true);
                 if (extraPension === 0) {
                   set("extraPension", PAY_RISE_EXTRA_PENSION_START);

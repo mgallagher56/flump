@@ -6,7 +6,7 @@ import {
   legacyReachedLine,
 } from "@flump/copy/savingsGoals";
 import { Button, InlineAlert, useFocusWhen } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { FC } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import { GoalForm } from "~/features/savings/components/GoalForm/GoalForm";
@@ -59,13 +59,11 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
   const [lastAction, setLastAction] = useState<"change" | "remove" | null>(null);
   const pending = status === "pending";
 
-  useEffect(() => {
-    if (status === "succeeded" && lastAction) {
-      setEditingId(null);
-      setStatusNote(lastAction === "change" ? GOALS.changed : GOALS.removed);
-      setLastAction(null);
-    }
-  }, [status, lastAction]);
+  if (status === "succeeded" && lastAction) {
+    setEditingId(null);
+    setStatusNote(lastAction === "change" ? GOALS.changed : GOALS.removed);
+    setLastAction(null);
+  }
 
   // After a save the form is gone, so focus moves to the line that says what happened (A3).
   const statusRef = useRef<HTMLOutputElement>(null);

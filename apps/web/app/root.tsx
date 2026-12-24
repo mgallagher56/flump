@@ -9,6 +9,7 @@ import {
   useThemePreference,
   VisuallyHidden,
   usePageArrival,
+  useHydrated,
 } from "@repo/ui";
 import { css, cx } from "@repo/ui/styled-system/css";
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef } from "react";
@@ -53,7 +54,6 @@ import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBou
 import { useIsFocusedShell, useIsPlainShell } from "./features/onboarding/focusedShell";
 import { useCountPageViews } from "./hooks/useCountPageViews";
 import { ExampleContext, useExample } from "./hooks/useExample";
-import { useHydrated } from "./hooks/useHydrated";
 import { RolloutFeaturesContext, useRolloutFeatures } from "./hooks/useRolloutFeatures";
 import { RefusedRootDataContext, refusedRootDataFrom, useRootData } from "./hooks/useRootData";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";

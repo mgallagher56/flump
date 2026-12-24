@@ -9,9 +9,10 @@ import {
   PageSection,
   Select,
   useOptionalToast,
+  useFollowed,
 } from "@repo/ui";
 import type { SelectOption } from "@repo/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ChangeEvent, FC, ReactNode } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { dayField } from "./CheckInDaySetting.styles";
@@ -56,13 +57,9 @@ export interface CheckInDaySettingProps {
  */
 export const CheckInDaySetting: FC<CheckInDaySettingProps> = ({ checkInDay, onSave, reminder }) => {
   const toast = useOptionalToast()?.toast;
-  const [value, setValue] = useState(checkInDay ?? 1);
+  const [value, setValue] = useFollowed(checkInDay ?? 1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setValue(checkInDay ?? 1);
-  }, [checkInDay]);
 
   const change = async (e: ChangeEvent<HTMLSelectElement>) => {
     if (saving) {

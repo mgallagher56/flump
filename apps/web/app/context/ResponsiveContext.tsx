@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useHydrated } from "@repo/ui";
+import { createContext, useCallback, useContext, useState } from "react";
 import type { FC, ReactNode } from "react";
 import useIsMobile from "~/hooks/useIsMobile";
 
@@ -23,8 +24,7 @@ export const ResponsiveProvider: FC<{
   serverIsMobile?: boolean;
 }> = ({ children, initialIsMobile, serverIsMobile }) => {
   const detectedIsMobile = useIsMobile();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   const viewportIsMobile =
     !mounted && serverIsMobile !== undefined ? serverIsMobile : detectedIsMobile;
   const isMobile = initialIsMobile !== undefined ? initialIsMobile : viewportIsMobile;

@@ -1,4 +1,5 @@
 import { VIEW_ACCESS_FORM } from "@flump/copy/viewAccess";
+import { useHydrated } from "@repo/ui";
 import type { ReactElement } from "react";
 import type {
   ActionFunctionArgs,
@@ -21,7 +22,6 @@ import {
   viewAccessToken,
 } from "~/features/view-access/viewAccess.server";
 import { keepViewAccessDraft } from "~/features/view-access/viewAccessDraft";
-import { useHydrated } from "~/hooks/useHydrated";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { throwRouteError } from "~/services/route-error.server";
 

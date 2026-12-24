@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
+import { useHydrated } from "../../hooks/useHydrated";
 import { focusWithoutJump } from "../../primitives/Dialog/useDialogFocusReturn";
 import { Icon } from "../../primitives/Icon/Icon";
 import {
@@ -128,7 +129,7 @@ export const NavDrawer: FC<NavDrawerProps> = ({
   id = "mobile-nav-drawer",
   side = "right",
 }) => {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const closeRef = useRef<HTMLButtonElement>(null);
   // State, not a ref: the panel mounts a render after `isOpen`, and focus must wait for it.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
@@ -137,10 +138,6 @@ export const NavDrawer: FC<NavDrawerProps> = ({
   // (which would pull focus back to the close button).
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Remember the opener once per open (the portal remount must not overwrite it) and return to it.
   useEffect(() => {
@@ -215,7 +212,7 @@ export const NavDrawer: FC<NavDrawerProps> = ({
     </Presence>
   );
 
-  if (mounted && typeof document !== "undefined") {
+  if (mounted) {
     return createPortal(content, document.body);
   }
 
