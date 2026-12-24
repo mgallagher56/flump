@@ -1,9 +1,68 @@
 diff --git a/dist/client.js b/dist/client.js
-index c0c541c3a29c412eb98e5e9128e1633150ccbd91..cc0d14c24159657c2164c3f3b99484e60015a44a 100644
+index c0c541c3a29c412eb98e5e9128e1633150ccbd91..6e51500b425fe5d71b52c57c61f95f19438312ed 100644
 --- a/dist/client.js
 +++ b/dist/client.js
-@@ -438,7 +438,7 @@ function createClient() {
- 		deserialize: (e) => parse(e, reviveUndefined),
+@@ -379,6 +379,35 @@ function createClient() {
+ 		waitForConnection
+ 	};
+ 	let onMessage;
++	// what a dropped socket would lose: calls not answered yet, by id, and events
++	// made while no socket is open. Both are sent again when the socket is back;
++	// the server runs a call it already has only once
++	const unanswered = new Map();
++	const unsentEvents = [];
++	function post(message) {
++		const data = stringifyMessage(message);
++		const isOpen = ctx.ws.readyState === ctx.ws.OPEN;
++		if (message.t === "q" && message.i) {
++			unanswered.set(message.i, data);
++		} else if (message.t === "q" && !isOpen) {
++			unsentEvents.push(data);
++		}
++		if (isOpen) {
++			ctx.ws.send(data);
++		}
++	}
++	function stringifyMessage(message) {
++		return stringify(message, (_, v) => {
++			if (v instanceof Error) {
++				return {
++					name: v.name,
++					message: v.message,
++					stack: v.stack
++				};
++			}
++			return replaceUndefined(v);
++		});
++	}
+ 	ctx.rpc = createBirpc({
+ 		async onCancel(reason) {
+ 			await Promise.all(onCancelCallbacks.map((fn) => fn(reason)));
+@@ -423,22 +452,19 @@ function createClient() {
+ 			};
+ 		}
+ 	}, {
+-		post: (msg) => ctx.ws.send(msg),
++		post,
+ 		on: (fn) => onMessage = fn,
+-		serialize: (e) => stringify(e, (_, v) => {
+-			if (v instanceof Error) {
+-				return {
+-					name: v.name,
+-					message: v.message,
+-					stack: v.stack
+-				};
++		serialize: (e) => e,
++		deserialize: (e) => {
++			const message = parse(e, reviveUndefined);
++			if (message.t === "s") {
++				unanswered.delete(message.i);
+ 			}
+-			return replaceUndefined(v);
+-		}),
+-		deserialize: (e) => parse(e, reviveUndefined),
++			return message;
++		},
  		timeout: -1
  	});
 -	let openPromise;
@@ -11,7 +70,7 @@ index c0c541c3a29c412eb98e5e9128e1633150ccbd91..cc0d14c24159657c2164c3f3b99484e6
  	function reconnect(reset = false) {
  		if (reset) {
  			tries = reconnectTries;
-@@ -447,19 +447,13 @@ function createClient() {
+@@ -447,19 +473,15 @@ function createClient() {
  		registerWS();
  	}
  	function registerWS() {
@@ -25,18 +84,27 @@ index c0c541c3a29c412eb98e5e9128e1633150ccbd91..cc0d14c24159657c2164c3f3b99484e6
 -			// still have a listener even if it's already open to update tries
 -			ctx.ws.addEventListener("open", () => {
 -				tries = reconnectTries;
--				resolve();
 +		ctx.ws.addEventListener("open", () => {
 +			tries = reconnectTries;
++			unanswered.forEach((data) => ctx.ws.send(data));
++			unsentEvents.splice(0).forEach((data) => ctx.ws.send(data));
 +			pendingConnections.forEach((timeout, resolve) => {
- 				clearTimeout(timeout);
-+				resolve();
++				clearTimeout$1(timeout);
+ 				resolve();
+-				clearTimeout(timeout);
  			});
 +			pendingConnections.clear();
  		});
  		ctx.ws.addEventListener("message", (v) => {
  			onMessage(v.data);
-@@ -472,8 +466,19 @@ function createClient() {
+@@ -467,13 +489,25 @@ function createClient() {
+ 		ctx.ws.addEventListener("close", () => {
+ 			tries -= 1;
+ 			if (tries > 0) {
+-				setTimeout(reconnect, reconnectInterval);
++				// the page's own timer: a story with fake timers on would hold this one for ever
++				setTimeout$1(reconnect, reconnectInterval);
+ 			}
  		});
  	}
  	registerWS();
@@ -44,11 +112,11 @@ index c0c541c3a29c412eb98e5e9128e1633150ccbd91..cc0d14c24159657c2164c3f3b99484e6
 +	// after the socket drops or after a reconnect succeeds
  	function waitForConnection() {
 -		return openPromise;
-+		if (ctx.ws.readyState === WebSocket.OPEN) {
++		if (ctx.ws.readyState === ctx.ws.OPEN) {
 +			return Promise.resolve();
 +		}
 +		return new Promise((resolve, reject) => {
-+			const timeout = setTimeout(() => {
++			const timeout = setTimeout$1(() => {
 +				pendingConnections.delete(resolve);
 +				reject(new Error(`Cannot connect to the server in ${connectTimeout / 1e3} seconds`));
 +			}, connectTimeout);
@@ -57,3 +125,127 @@ index c0c541c3a29c412eb98e5e9128e1633150ccbd91..cc0d14c24159657c2164c3f3b99484e6
  	}
  	return ctx;
  }
+diff --git a/dist/index.js b/dist/index.js
+index 9bf09b868df8b466a0aa941b936c421a2d5ac760..d266b230e858935a4233165b3e06a889ad9769fe 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -3005,9 +3005,54 @@ function resolveHeartbeatInterval(vitest) {
+ 	}
+ 	return interval;
+ }
++// how long a page that lost its socket has to come back: it tries for 20 s
++const RECONNECT_WINDOW = 6e4;
++// The calls of one page and their answers. A page whose socket dropped connects again
++// and repeats the calls it has no answer to: a call already here is not run twice,
++// and its answer goes to the socket the page has now.
++function createCallLog() {
++	const calls = new Map();
++	let socket;
++	let expiry;
++	return {
++		closeCode: undefined,
++		// true when the page had a socket before
++		connect(ws) {
++			const isBack = socket !== undefined;
++			clearTimeout(expiry);
++			socket = ws;
++			return isBack;
++		},
++		disconnect(ws, code, onExpired) {
++			this.closeCode = code;
++			if (socket === ws) {
++				expiry = setTimeout(onExpired, RECONNECT_WINDOW).unref();
++			}
++		},
++		isNew(id) {
++			if (!calls.has(id)) {
++				calls.set(id, undefined);
++				return true;
++			}
++			const answer = calls.get(id);
++			if (answer !== undefined) {
++				socket.send(answer);
++			}
++			return false;
++		},
++		answer(id, data) {
++			calls.set(id, data);
++			if (socket.readyState === socket.OPEN) {
++				socket.send(data);
++			}
++		}
++	};
++}
+ function setupBrowserRpc(globalServer, defaultMockerRegistry, factoryExportResolvers) {
+ 	const vite = globalServer.vite;
+ 	const vitest = globalServer.vitest;
++	// one per tester page, kept when its socket drops: see createCallLog
++	const callLogs = new Map();
+ 	const wss = new WebSocketServer({
+ 		noServer: true,
+ 		// Emit one message per event loop, allowing the server to fairly distribute
+@@ -3065,7 +3110,15 @@ function setupBrowserRpc(globalServer, defaultMockerRegistry, factoryExportResol
+ 				return;
+ 			}
+ 			wss.emit("connection", ws, request);
+-			const { rpc, offCancel } = setupClient(project, rpcId, ws, { sessionId });
++			const callLog = callLogs.get(rpcId) ?? createCallLog();
++			callLogs.set(rpcId, callLog);
++			if (callLog.connect(ws)) {
++				vitest.logger.warn(`[vitest] The connection of a ${type} page dropped (code ${callLog.closeCode}) and is back. Its unanswered calls are sent again.`);
++			}
++			const { rpc, offCancel } = setupClient(project, rpcId, ws, {
++				sessionId,
++				callLog
++			});
+ 			const state = project.browser.state;
+ 			const clients = type === "tester" ? state.testers : state.orchestrators;
+ 			clients.set(rpcId, rpc);
+@@ -3092,12 +3145,16 @@ function setupBrowserRpc(globalServer, defaultMockerRegistry, factoryExportResol
+ 				missedPongs++;
+ 				ws.ping();
+ 			}, heartbeatInterval).unref() : undefined;
+-			ws.on("close", () => {
++			ws.on("close", (code) => {
+ 				debug?.("[%s] Browser API disconnected from %s", rpcId, type);
+ 				clearInterval(heartbeat);
+ 				offCancel();
+-				clients.delete(rpcId);
+-				globalServer.removeCDPHandler(rpcId);
++				// the page can be back on a new socket before the old one closes
++				if (clients.get(rpcId) === rpc) {
++					clients.delete(rpcId);
++					globalServer.removeCDPHandler(rpcId);
++				}
++				callLog.disconnect(ws, code, () => callLogs.delete(rpcId));
+ 				if (type === "orchestrator") {
+ 					sessions.destroySession(sessionId);
+ 				}
+@@ -3337,11 +3394,23 @@ function setupBrowserRpc(globalServer, defaultMockerRegistry, factoryExportResol
+ 				cdp[type](event, listenerId);
+ 			}
+ 		}, {
+-			post: (msg) => ws.send(msg),
+-			on: (fn) => ws.on("message", fn),
++			post: (message) => {
++				const data = stringify(message, stringifyReplace);
++				if (message.t === "s") {
++					options.callLog.answer(message.i, data);
++				} else {
++					ws.send(data);
++				}
++			},
++			on: (fn) => ws.on("message", (data) => {
++				const message = parse(data, reviveUndefined);
++				if (message.t !== "q" || !message.i || options.callLog.isNew(message.i)) {
++					fn(message);
++				}
++			}),
+ 			eventNames: ["onCancel", "cdpEvent"],
+-			serialize: (data) => stringify(data, stringifyReplace),
+-			deserialize: (data) => parse(data, reviveUndefined),
++			serialize: (message) => message,
++			deserialize: (message) => message,
+ 			timeout: -1
+ 		});
+ 		const offCancel = vitest.onCancel((reason) => rpc.onCancel(reason));
