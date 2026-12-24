@@ -910,7 +910,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     expect(Number((await rowFor(accountA, THIS_MONTH))?.value)).toBe(500);
   });
 
-  it("connected values and a connected account's current month are skipped unless ticked", async () => {
+  it("a bank's recorded month cannot be replaced, ticked or not; a connected account's current month needs a tick", async () => {
     await h.dataSource.query(
       `UPDATE "accounts" SET "connection_id" = uuid_generate_v4() WHERE "id" = $1`,
       [accountA],
@@ -933,8 +933,8 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     });
     const one = await stage(h.tokens.a, body());
     const res = await commit(h.tokens.a, one.body.batchId, { accountMap: { isa: accountA } });
-    expect(res.body.skippedManual.sort()).toEqual([`isa:2020-01`, `isa:${THIS_MONTH}`].sort());
-    expect(res.body.counts).toMatchObject({ new: 0, overwrite: 0, skipped: 2 });
+    expect(res.body.skippedManual).toEqual([`isa:${THIS_MONTH}`]);
+    expect(res.body.counts).toMatchObject({ new: 0, overwrite: 0, skipped: 1, errors: 1 });
     expect(await rowFor(accountA, "2020-01")).toMatchObject({ source: "connected" });
     expect(await rowFor(accountA, THIS_MONTH)).toBeNull();
 
@@ -943,8 +943,11 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
       accountMap: { isa: accountA },
       overwriteManual: ["isa:2020-01", `isa:${THIS_MONTH}`],
     });
-    expect(ticked.body.counts).toMatchObject({ new: 1, overwrite: 1, skipped: 0 });
-    expect(await rowFor(accountA, "2020-01")).toMatchObject({ source: "agent" });
+    expect(ticked.body.counts).toMatchObject({ new: 1, overwrite: 0, skipped: 0, errors: 1 });
+    const kept = await rowFor(accountA, "2020-01");
+    expect(kept).toMatchObject({ source: "connected" });
+    expect(Number(kept?.value)).toBe(10);
+    expect(await rowFor(accountA, THIS_MONTH)).toMatchObject({ source: "agent" });
   });
 
   it("overwrites an earlier batch's agent row without a tick, and revert gives it back", async () => {
