@@ -297,40 +297,36 @@ export function CopyTaxYearForm({
                     testID={`${testID}-tick-${record.id}`}
                   />
                   <Text textStyle="body.sm" color="secondary" tabular>
-                    {`${amountIn(sourceYear)}: ${formatPounds(Number(record.amount) || 0)}`}
+                    {`${amountIn(sourceYear)}: ${formatPounds(Number(record.amount) || 0, 2)}`}
                   </Text>
                   {row.selected ? (
-                    <View style={styles.pair}>
-                      <View style={styles.half}>
-                        <FormField
-                          label={RECORD_FORM.name}
-                          error={tried && problem === "name" ? PROBLEM.name : null}
-                        >
-                          <TextField
-                            value={row.name}
-                            onChangeText={(name) => change({ name })}
-                            accessibilityLabel={newNameFor(record.name)}
-                            autoComplete="off"
-                            editable={!saving}
-                            testID={`${testID}-name-${record.id}`}
-                          />
-                        </FormField>
-                      </View>
-                      <View style={styles.half}>
-                        <FormField
-                          label={amountIn(targetYear)}
-                          error={tried && problem === "amount" ? PROBLEM.amount : null}
-                        >
-                          <CurrencyInput
-                            value={row.amount}
-                            onValueChange={(amount) => change({ amount })}
-                            accessibilityLabel={newAmountFor(record.name)}
-                            editable={!saving}
-                            testID={`${testID}-amount-${record.id}`}
-                          />
-                        </FormField>
-                      </View>
-                    </View>
+                    <>
+                      <FormField
+                        label={RECORD_FORM.name}
+                        error={tried && problem === "name" ? PROBLEM.name : null}
+                      >
+                        <TextField
+                          value={row.name}
+                          onChangeText={(name) => change({ name })}
+                          accessibilityLabel={newNameFor(record.name)}
+                          autoComplete="off"
+                          editable={!saving}
+                          testID={`${testID}-name-${record.id}`}
+                        />
+                      </FormField>
+                      <FormField
+                        label={amountIn(targetYear)}
+                        error={tried && problem === "amount" ? PROBLEM.amount : null}
+                      >
+                        <CurrencyInput
+                          value={row.amount}
+                          onValueChange={(amount) => change({ amount })}
+                          accessibilityLabel={newAmountFor(record.name)}
+                          editable={!saving}
+                          testID={`${testID}-amount-${record.id}`}
+                        />
+                      </FormField>
+                    </>
                   ) : null}
                 </View>
               </Card>

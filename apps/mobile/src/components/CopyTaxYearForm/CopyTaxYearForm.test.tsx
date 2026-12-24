@@ -33,6 +33,11 @@ describe("CopyTaxYearForm", () => {
     ]);
   });
 
+  it("shows the saved amount with its pence", async () => {
+    await draw(copyTaxYearFormStates.twoRecords);
+    expect(screen.getByText("Amount in 2025/26: £240.50")).toBeOnTheScreen();
+  });
+
   it("changes every selected amount from the saved one, and leaves the rest", async () => {
     const onCopy = jest.fn();
     await draw({ ...copyTaxYearFormStates.twoRecords, onCopy });
@@ -85,7 +90,7 @@ describe("CopyTaxYearForm", () => {
     await press("from-option-2026/27");
     // A yearly record counts once, in the year it is dated, so only the rent carries into 2026/27.
     expect(screen.getByTestId("copy-tax-year-count")).toHaveTextContent(/^1 of 1 /);
-    expect(screen.getByText("Amount in 2026/27: £1,000")).toBeOnTheScreen();
+    expect(screen.getByText("Amount in 2026/27: £1,000.00")).toBeOnTheScreen();
   });
 
   it("sends nothing while saving or offline", async () => {
