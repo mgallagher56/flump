@@ -35,6 +35,7 @@ interface Unanswered {
   typed: Map<string, UnansweredTypedAdd>;
   copy: UnansweredCopy | null;
   copied: Set<string>;
+  beforeEdits: Map<string, AppTaxRecord>;
 }
 
 const byClient = new WeakMap<QueryClient, Unanswered>();
@@ -45,6 +46,7 @@ export const unansweredOf = (client: QueryClient): Unanswered => {
     typed: new Map(),
     copy: null,
     copied: new Set(),
+    beforeEdits: new Map(),
   };
   byClient.set(client, held);
   return held;
@@ -94,6 +96,9 @@ export const valuesOf = (r: Compared) =>
 
 export const triedAs = (r: Compared) => JSON.stringify([valuesOf(r), r.accountId ?? null]);
 
+export const beforeEdits = (unanswered: Unanswered, rows: Rows): Array<AppTaxRecord> =>
+  rows.map((row) => unanswered.beforeEdits.get(row.id) ?? row);
+
 export const landedTypedAdd = (held: UnansweredTypedAdd, rows: Rows) =>
   rows.find((row) => !held.idsBefore.has(row.id) && held.tried.has(triedAs(row)));
 
@@ -115,7 +120,7 @@ export function leftToCopy(
 ): { left: CopyTaxYearRequest; unsure: boolean; landedIds: Array<string> } {
   const landed = new Map<string, Array<string>>();
   const landedIds: Array<string> = [];
-  const added = rows.filter(
+  const added = beforeEdits(unanswered, rows).filter(
     (row) => !held.idsBefore.has(row.id) && !unanswered.adds.has(figureOf(row)),
   );
   const isUnexplained = (row: AppTaxRecord) => !isTypedAdd(unanswered, row);

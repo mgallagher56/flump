@@ -42,6 +42,7 @@ import type { ReadyReceipt } from "./receiptFiles";
 import { uploadReceiptTo } from "./receiptUpload";
 import type { ReceiptUploadProblem } from "./receiptUpload";
 import {
+  beforeEdits,
   explainNewRecords,
   idsOf,
   isTypedAdd,
@@ -379,13 +380,13 @@ export function useTaxRecordWrites(): TaxRecordWrites {
     ): Promise<TaxRecordSaved> => {
       const stillSignedIn = samePersonSignedIn(queryClient);
       const unanswered = unansweredOf(queryClient);
-      const { copied } = unanswered;
       const current = queryClient
         .getQueryData<Array<AppTaxRecord>>(key)
         ?.find((row) => row.id === id);
       try {
-        const wasCopied = current && copied.has(valuesOf(current));
-        const wasTyped = current && isTypedAdd(unanswered, current);
+        if (current && !unanswered.beforeEdits.has(id)) {
+          unanswered.beforeEdits.set(id, current);
+        }
         const saved = await updateTaxRecord(
           api,
           id,
@@ -393,12 +394,6 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           current,
           options?.clearReceipt ?? false,
         );
-        if (wasCopied) {
-          copied.add(valuesOf(saved));
-        }
-        if (wasTyped) {
-          explainNewRecords(unanswered, [id]);
-        }
         await setRows(stillSignedIn, (rows) => rows.map((row) => (row.id === id ? saved : row)));
         return { result: "saved", id };
       } catch (error) {
@@ -449,7 +444,9 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const changed = [...held.keys.keys()].some((tried) => tried !== body);
       unanswered.typed.set(form, held);
       try {
-        const landed = changed ? landedTypedAdd(held, await readAgainOrFail()) : undefined;
+        const landed = changed
+          ? landedTypedAdd(held, beforeEdits(unanswered, await readAgainOrFail()))
+          : undefined;
         held.keys.set(body, addKey);
         held.tried.add(triedAs(values));
         if (landed) {
@@ -495,7 +492,8 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const held = adds.get(figure);
       try {
         if (held) {
-          const landed = (await readAgainOrFail()).find(
+          const rows = await readAgainOrFail();
+          const landed = beforeEdits(unanswered, rows).find(
             (row) =>
               !held.idsBefore.has(row.id) &&
               (held.tried.has(triedAs(row)) || !isTypedAdd(unanswered, row)) &&
@@ -508,7 +506,8 @@ export function useTaxRecordWrites(): TaxRecordWrites {
             if (landed.accountId === values.accountId) {
               explainNewRecords(unanswered, [landed.id]);
             }
-            return figureOf(landed) === figure && Number(landed.amount) === values.amount
+            const now = rows.find((row) => row.id === landed.id) ?? landed;
+            return figureOf(now) === figure && Number(now.amount) === values.amount
               ? { result: "saved", id: landed.id }
               : { result: "failed", alreadyAdded: true };
           }

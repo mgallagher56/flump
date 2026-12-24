@@ -2,6 +2,7 @@ import {
   BulkCreateTaxRecordsRequest,
   CreateTaxRecordRequest,
   MAX_BULK_TAX_RECORDS,
+  UpdateTaxRecordRequest,
 } from "@flump/api-contract";
 import { QueryObserver } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react-native";
@@ -397,6 +398,118 @@ describe("an add whose answer was lost", () => {
       await adding;
     });
     expect(rows()).toBeUndefined();
+  });
+});
+
+async function withServer() {
+  const server = { list: [RECORD], answer: "save" as "save" | "refuse" | "lose" | "lose-all" };
+  const make = (records: ReadonlyArray<CreateTaxRecordRequest>) => {
+    if (server.answer === "refuse") {
+      return fail("unavailable", 503);
+    }
+    const made = records.map((r, i) => ({
+      ...RECORD,
+      ...r,
+      amount: Number(r.amount),
+      id: `00000000-0000-4000-8000-${String(server.list.length + i).padStart(12, "0")}`,
+    }));
+    server.list = [...server.list, ...made];
+    return server.answer === "save" ? made : fail("unavailable", 504);
+  };
+  const patch = (id: string) => (body: unknown) => {
+    server.list = server.list.map((r) =>
+      r.id === id ? { ...r, ...UpdateTaxRecordRequest.parse(body) } : r,
+    );
+    return server.list.find((r) => r.id === id);
+  };
+  const FIRST = "00000000-0000-4000-8000-000000000001";
+  const { writes, queryClient } = await setUp({
+    "POST /tax-records": (body) => {
+      const made = make([CreateTaxRecordRequest.parse(body)]);
+      return Array.isArray(made) ? made[0] : made;
+    },
+    "POST /tax-records/bulk": (body) => make(BulkCreateTaxRecordsRequest.parse(body).records),
+    [`PATCH /tax-records/${FIRST}`]: patch(FIRST),
+  });
+  const observer = new QueryObserver(queryClient, {
+    queryKey: queryKeys.taxRecords(),
+    queryFn: () =>
+      server.answer === "lose-all" ? Promise.reject(new Error("offline")) : server.list,
+    retry: false,
+    staleTime: Infinity,
+  });
+  const stop = observer.subscribe(() => undefined);
+  return { server, writes, observer, stop, FIRST };
+}
+
+describe("a record that landed unseen, then was edited here before the retry", () => {
+  const ACCOUNT = "00000000-0000-4000-8000-0000000000fe";
+  const FIGURE = { ...VALUES, name: "Interest", date: "2026-04-06", accountId: ACCOUNT };
+  const COPY = {
+    ...copyOf("Loan"),
+    source: FIGURE.source,
+    type: FIGURE.type,
+    category: FIGURE.category,
+  };
+  const request = { records: [COPY], capPreviousRecordIds: [] };
+
+  it.each(["copy", "figure"])(
+    "a copy linked to the figure's account, %s pressed first",
+    async (first) => {
+      const { server, writes, observer, stop, FIRST } = await withServer();
+      const results: Array<unknown> = [];
+      await act(async () => {
+        server.answer = "refuse";
+        await writes.add(FIGURE);
+        server.answer = "lose-all";
+        await writes.copyYear(request, CHOICE);
+        server.answer = "save";
+        await observer.refetch();
+        await writes.update(FIRST, {
+          ...VALUES,
+          ...COPY,
+          endDate: "",
+          notes: "",
+          accountId: ACCOUNT,
+        });
+        const copy = () => writes.copyYear(request, CHOICE);
+        const figure = () => writes.add(FIGURE);
+        for (const press of first === "copy" ? [copy, figure] : [figure, copy]) {
+          results.push(await press());
+        }
+      });
+      stop();
+      expect(results).toEqual([
+        expect.objectContaining({ result: "saved" }),
+        expect.objectContaining({ result: "saved" }),
+      ]);
+      expect(server.list.map((r) => r.name)).toEqual([RECORD.name, "Loan", "Interest"]);
+    },
+  );
+
+  it.each([
+    ["renamed and unlinked", { name: "Bank", accountId: null }],
+    ["moved to another date", { date: "2026-05-06" }],
+  ])("a figure that was %s", async (_, change) => {
+    const { server, writes, observer, stop, FIRST } = await withServer();
+    const results: Array<unknown> = [];
+    await act(async () => {
+      server.answer = "refuse";
+      await writes.copyYear(request, CHOICE);
+      server.answer = "lose";
+      await writes.add(FIGURE);
+      server.answer = "save";
+      await observer.refetch();
+      await writes.update(FIRST, { ...FIGURE, ...change });
+      results.push(await writes.copyYear(request, CHOICE), await writes.add(FIGURE));
+    });
+    stop();
+    expect(results).toEqual([
+      { result: "saved", done: 1 },
+      { result: "failed", alreadyAdded: true },
+    ]);
+    expect(server.list).toHaveLength(3);
+    expect(server.list[1]).toMatchObject(change);
   });
 });
 
