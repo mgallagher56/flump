@@ -108,6 +108,10 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     exercised.add("POST /imports/:id/revert");
     return h.call("post", `/imports/${id}/revert`, token, {});
   };
+  const discard = (token: string | undefined, id: string) => {
+    exercised.add("POST /imports/:id/discard");
+    return h.call("post", `/imports/${id}/discard`, token, {});
+  };
 
   beforeAll(async () => {
     h = await bootAuthzHarness();
@@ -144,11 +148,12 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
       expect((await preview(token, MISSING_ID)).status).toBe(401);
       expect((await commit(token, MISSING_ID)).status).toBe(401);
       expect((await revert(token, MISSING_ID)).status).toBe(401);
+      expect((await discard(token, MISSING_ID)).status).toBe(401);
     }
     expect(await batches().count()).toBe(0);
   });
 
-  it("a minted MCP token gets 401 on the list, preview, commit and revert of its owner's batch", async () => {
+  it("a minted MCP token gets 401 on the list, preview, commit, revert and discard of its owner's batch", async () => {
     const minted = await h.call("post", "/mcp-tokens", h.tokens.a, {
       name: "agent",
       expiryDays: 30,
@@ -163,6 +168,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     expect((await preview(pat, batchId)).status).toBe(401);
     expect((await commit(pat, batchId)).status).toBe(401);
     expect((await revert(pat, batchId)).status).toBe(401);
+    expect((await discard(pat, batchId)).status).toBe(401);
     // Refused before the batch is touched: still staged, nothing written live.
     expect((await batches().findOneByOrFail({ id: batchId })).status).toBe("staged");
     expect(await details().count()).toBe(0);
@@ -247,6 +253,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
       [await preview(h.tokens.b, id), await preview(h.tokens.b, MISSING_ID)],
       [await commit(h.tokens.b, id), await commit(h.tokens.b, MISSING_ID)],
       [await revert(h.tokens.b, id), await revert(h.tokens.b, MISSING_ID)],
+      [await discard(h.tokens.b, id), await discard(h.tokens.b, MISSING_ID)],
       [
         await stage(h.tokens.b, simple({ batchId: id })),
         await stage(h.tokens.b, simple({ batchId: MISSING_ID })),

@@ -8,6 +8,7 @@ import {
   CHANGE_STAGED_BATCH,
   COMMITTED_BATCH,
   PREVIEW,
+  DISCARDED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
@@ -34,6 +35,7 @@ const meta: Meta<typeof ChangeSetReview> = {
       previewChanges: fn(async () => CHANGE_PREVIEW),
       commitChanges: fn(async () => CHANGE_COMMITTED_BATCH),
       revert: fn(async () => CHANGE_REVERTED_BATCH),
+      discard: fn(async () => DISCARDED_BATCH),
     },
   },
 };
@@ -90,6 +92,7 @@ export const ChangedSinceOpened: Story = {
         throw conflict();
       }),
       revert: fn(async () => CHANGE_REVERTED_BATCH),
+      discard: fn(async () => DISCARDED_BATCH),
     },
   },
   play: async ({ canvasElement }) => {

@@ -881,6 +881,39 @@ export class ImportsService {
   }
 
   /**
+   * The person drops an open set without saving it: its names and values are cleared as expiry
+   * clears them, and parts still to come are refused. Doing it again changes nothing.
+   */
+  async discard(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {
+    return this.dataSource.transaction(async (m) => {
+      await lockUser(m, userId);
+      await expireStale(m, userId, now);
+      const batch = await findOwned(m, userId, id, true);
+      if (!batch) {
+        throw new NotFoundException(NOT_FOUND);
+      }
+      if (batch.status === "expired") {
+        return toView(batch, now);
+      }
+      if (batch.status !== "staged") {
+        throw new ConflictException("Import is not open");
+      }
+      await m.query(
+        `UPDATE "import_batches" SET ${BLANK_STAGED_PAYLOAD_SQL} WHERE "id" = $1 AND "user_id" = $2`,
+        [batch.id, userId],
+      );
+      await m.query(
+        `UPDATE "import_batches"
+         SET "status" = 'expired', "updated_at" = now(),
+             "payload" = jsonb_set("payload", '{discardedAt}', to_jsonb($3::text))
+         WHERE "id" = $1 AND "user_id" = $2`,
+        [batch.id, userId, now.toISOString()],
+      );
+      return toView(await m.findOneByOrFail(ImportBatchEntity, { id: batch.id }), now);
+    });
+  }
+
+  /**
    * Batch-level undo. Only rows still owned by the batch (stamped with it, source `agent` and
    * the value it wrote) are touched: a row with a prior value gets it back, a row the batch
    * created is removed. A current-month balance goes back only with its row. Accounts the batch

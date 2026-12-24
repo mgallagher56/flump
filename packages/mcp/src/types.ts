@@ -512,6 +512,8 @@ export interface McpImportBatch {
   /** Rows in the batch (accounts plus balances, across chunks). */
   rows: number;
   stillArriving: boolean;
+  /** The user discarded the batch in Flump; its status is then `expired`. */
+  discarded: boolean;
   counts: {
     staged: number;
     new: number | null;

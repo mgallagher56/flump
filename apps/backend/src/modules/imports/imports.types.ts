@@ -174,6 +174,8 @@ export interface ImportBatchView {
   expiresAt: string;
   committedAt: string | null;
   revertedAt: string | null;
+  /** Set when the person discarded the import. */
+  discardedAt: string | null;
 }
 
 /** GET /imports, the session-only list: the batch and what it is about (never sent to MCP). */

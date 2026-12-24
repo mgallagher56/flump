@@ -45,11 +45,13 @@ export interface ImportActions {
   ) => Promise<ImportBatch>;
   /** Batch-level undo, then reloads the route's data. */
   revert: () => Promise<ImportBatch>;
+  /** Drops an open import without saving any of it, then reloads the route's data. */
+  discard: () => Promise<ImportBatch>;
 }
 
 /**
  * Calls the import routes through the same-origin `/api` proxy, so they run under the user's web
- * session (an MCP token can stage but never commit or revert). Failures throw `BackendError`.
+ * session (an MCP token can stage but never commit, revert or discard). Failures throw `BackendError`.
  */
 export function useImportActions(batchId: string): ImportActions {
   const revalidator = useRevalidator();
@@ -97,6 +99,16 @@ export function useImportActions(batchId: string): ImportActions {
       },
       revert: async () => {
         const done = await apiFetch(`/imports/${id}/revert`, {
+          method: "POST",
+          schema: ImportBatchResponse,
+          body: {},
+          timeoutMs: 60_000,
+        });
+        void revalidator.revalidate();
+        return done;
+      },
+      discard: async () => {
+        const done = await apiFetch(`/imports/${id}/discard`, {
           method: "POST",
           schema: ImportBatchResponse,
           body: {},

@@ -82,4 +82,10 @@ export class ImportsController {
   async revert(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
     return this.imports.revert(req.user.id, id);
   }
+
+  @Post("imports/:id/discard")
+  @HttpCode(200)
+  async discard(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
+    return this.imports.discard(req.user.id, id);
+  }
 }

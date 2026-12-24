@@ -370,6 +370,7 @@ export function toView(
     expiresAt: batch.expiresAt.toISOString(),
     committedAt: batch.committedAt?.toISOString() ?? null,
     revertedAt: batch.revertedAt?.toISOString() ?? null,
+    discardedAt: batch.payload.discardedAt ?? null,
   };
 }
 

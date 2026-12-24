@@ -78,7 +78,7 @@ function resolveNestedIds(
  * rate limit (one shared per-user budget with the REST route and both staging tools; a replayed
  * key is not charged), then ImportsService. Change sets (`stage_changes`) get the same checks and
  * the same budget, and their short ids are resolved here over the user's own records only. It has
- * no commit, revert or delete: those need a web session, and only the user saves a change set.
+ * no commit, revert, discard or delete: those need a web session, and only the user saves a change set.
  */
 @Injectable()
 export class McpImportsAdapter implements McpImportProvider {
@@ -359,6 +359,7 @@ function toMcpBatch(view: ImportBatchView): McpImportBatch {
     reviewUrl: importReviewUrl(view.batchId),
     rows: view.rows,
     stillArriving: view.stillArriving,
+    discarded: view.discardedAt !== null,
     counts: {
       staged: view.counts.staged,
       new: view.counts.new,

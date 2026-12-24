@@ -656,6 +656,7 @@ It is a record, not the company's accounts: nothing here counts towards the budg
 Component: `ImportsListPage`, `ImportReviewPage`. Status: Usable.
 
 Lists staged, saved, undone, and expired imports and change sets created via MCP (`stage_import`, `stage_changes`).
+A waiting import can be discarded (`POST /imports/:id/discard`, signed-in sessions only): nothing from it is saved, what it holds is cleared, and parts still to come are refused.
 Each row says what the import holds or saved beside its status, for example "12 monthly balances" beside "Undone".
 While it waits, and once it is saved, a balances import also names its accounts and months ("Easy saver, December 2026"); the names go when it expires or is undone.
 The account matching also shows the interest rate, monthly contribution, term, fixed-rate end and repayment type a new account will be saved with.

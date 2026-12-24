@@ -453,7 +453,7 @@ export function contractBody(method: string, path: string) {
   if (/^\/imports\/[^/]+\/preview$/.test(p)) {
     return importPreviewFixture;
   }
-  if (/^\/imports\/[^/]+(\/commit|\/revert)?$/.test(p)) {
+  if (/^\/imports\/[^/]+(\/commit|\/revert|\/discard)?$/.test(p)) {
     return importBatchFixture;
   }
   if (p === "/mcp-tokens") {

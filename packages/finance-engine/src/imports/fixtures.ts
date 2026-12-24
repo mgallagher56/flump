@@ -139,6 +139,11 @@ export const REVERTED_BATCH: ImportBatch = {
 
 export const EXPIRED_BATCH: ImportBatch = { ...base, status: "expired" };
 
+export const DISCARDED_BATCH: ImportBatch = {
+  ...EXPIRED_BATCH,
+  discardedAt: "2026-11-13T10:05:00.000Z",
+};
+
 export const BATCH_LIST: Array<ImportBatch> = [
   {
     ...STAGED_BATCH,

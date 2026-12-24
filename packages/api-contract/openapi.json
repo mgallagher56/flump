@@ -18394,6 +18394,10 @@
                       "createdAt": {
                         "type": "string"
                       },
+                      "discardedAt": {
+                        "default": null,
+                        "type": ["string", "null"]
+                      },
                       "expiresAt": {
                         "type": "string"
                       },
@@ -18533,6 +18537,7 @@
                       "expiresAt",
                       "committedAt",
                       "revertedAt",
+                      "discardedAt",
                       "holds"
                     ],
                     "type": "object"
@@ -18948,6 +18953,10 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "discardedAt": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "expiresAt": {
                       "type": "string"
                     },
@@ -19051,7 +19060,8 @@
                     "createdAt",
                     "expiresAt",
                     "committedAt",
-                    "revertedAt"
+                    "revertedAt",
+                    "discardedAt"
                   ],
                   "type": "object"
                 }
@@ -19388,6 +19398,10 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "discardedAt": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "expiresAt": {
                       "type": "string"
                     },
@@ -19491,7 +19505,8 @@
                     "createdAt",
                     "expiresAt",
                     "committedAt",
-                    "revertedAt"
+                    "revertedAt",
+                    "discardedAt"
                   ],
                   "type": "object"
                 }
@@ -19859,6 +19874,10 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "discardedAt": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "expiresAt": {
                       "type": "string"
                     },
@@ -19962,7 +19981,465 @@
                     "createdAt",
                     "expiresAt",
                     "committedAt",
-                    "revertedAt"
+                    "revertedAt",
+                    "discardedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`not_found`: no such resource for this user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`conflict`: the import batch is not in a state that allows this."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["imports"]
+      }
+    },
+    "/v1/imports/{id}/discard": {
+      "post": {
+        "operationId": "imports.discard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "batchId": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "changeErrors": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "invalid_fields",
+                              "unknown_field",
+                              "missing_target",
+                              "target_not_found",
+                              "stale_target",
+                              "duplicate_ref",
+                              "duplicate_target",
+                              "locked",
+                              "no_change",
+                              "kind_not_available",
+                              "fields_on_delete",
+                              "has_receipt",
+                              "references_staged_add",
+                              "entry_linked",
+                              "bank_connected",
+                              "has_mortgage",
+                              "home_pair_type",
+                              "month_recorded",
+                              "deleted_in_set",
+                              "bank_month_locked",
+                              "retyped_in_set",
+                              "too_large_to_undo",
+                              "account_not_countable",
+                              "separate_change"
+                            ],
+                            "type": "string"
+                          },
+                          "field": {
+                            "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                            "type": "string"
+                          },
+                          "ref": {
+                            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["ref", "code"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "committedAt": {
+                      "type": ["string", "null"]
+                    },
+                    "counts": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "changes": {
+                          "additionalProperties": false,
+                          "default": {
+                            "add": 0,
+                            "conflicts": null,
+                            "delete": 0,
+                            "edit": 0,
+                            "saved": null,
+                            "skipped": null
+                          },
+                          "properties": {
+                            "add": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "conflicts": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "delete": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "edit": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "saved": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "skipped": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["add", "edit", "delete", "saved", "skipped", "conflicts"],
+                          "type": "object"
+                        },
+                        "errors": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "new": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "overwrite": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "skipped": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "staged": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "unchanged": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "staged",
+                        "new",
+                        "overwrite",
+                        "unchanged",
+                        "skipped",
+                        "errors",
+                        "changes"
+                      ],
+                      "type": "object"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "discardedAt": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "default": "import",
+                      "enum": ["import", "changes"],
+                      "type": "string"
+                    },
+                    "revert": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kept": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "removed": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "restored": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["restored", "removed", "kept"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "revertedAt": {
+                      "type": ["string", "null"]
+                    },
+                    "rows": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "skippedManual": {
+                      "items": {
+                        "pattern": "^[A-Za-z0-9_.-]{1,64}:\\d{4}-(0[1-9]|1[0-2])$",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "status": {
+                      "enum": ["staged", "committed", "reverted", "expired"],
+                      "type": "string"
+                    },
+                    "stillArriving": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "validationErrors": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "future_month",
+                              "too_early",
+                              "bad_month",
+                              "bad_value",
+                              "unknown_account_ref"
+                            ],
+                            "type": "string"
+                          },
+                          "month": {
+                            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                            "type": "string"
+                          },
+                          "ref": {
+                            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["ref", "code"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "batchId",
+                    "status",
+                    "mode",
+                    "counts",
+                    "rows",
+                    "stillArriving",
+                    "validationErrors",
+                    "changeErrors",
+                    "skippedManual",
+                    "revert",
+                    "createdAt",
+                    "expiresAt",
+                    "committedAt",
+                    "revertedAt",
+                    "discardedAt"
                   ],
                   "type": "object"
                 }
@@ -20841,6 +21318,10 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "discardedAt": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "expiresAt": {
                       "type": "string"
                     },
@@ -20944,7 +21425,8 @@
                     "createdAt",
                     "expiresAt",
                     "committedAt",
-                    "revertedAt"
+                    "revertedAt",
+                    "discardedAt"
                   ],
                   "type": "object"
                 }

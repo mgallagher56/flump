@@ -7,7 +7,7 @@
  *
  * Reads: `GET /imports` (every page, following `X-Next-Cursor` as the tax records do) and one
  * import with its first dry run and the accounts it can map to. Writes: `POST /imports/:id/preview`,
- * `/commit` and `/revert`, each body parsed by the contract's strict request schema before it is
+ * `/commit`, `/revert` and `/discard`, each body parsed by the contract's strict request schema before it is
  * sent. After a commit or an undo every read the change can touch is read again: accounts, balances,
  * the budget, tax records, the work log, invoices, retirement and the profile, as web's
  * revalidation does.
@@ -21,6 +21,7 @@ import type { ApiClient, ContractSchema } from "@flump/api-client";
 import {
   AccountWithDetailsDto,
   CommitImportRequest,
+  DiscardImportRequest,
   ImportBatchResponse,
   ImportPreviewResponse,
   PreviewImportRequest,
@@ -241,6 +242,9 @@ export const arrivalRefusal = (error: unknown) =>
     ? (REFUSALS.find((code) => code === error.code) ?? null)
     : null;
 
+/** The status each write leaves the batch in. */
+const STATUS_AFTER = { commit: "committed", revert: "reverted", discard: "expired" } as const;
+
 export interface ImportActions {
   /** Dry run of the commit for this account map. Writes nothing. */
   preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
@@ -264,6 +268,8 @@ export interface ImportActions {
   ) => Promise<ImportBatch>;
   /** Batch-level undo, then reads again what it can have changed. */
   revert: () => Promise<ImportBatch>;
+  /** Drops an open import without saving any of it, then reads the list again. */
+  discard: () => Promise<ImportBatch>;
 }
 
 /**
@@ -327,7 +333,7 @@ export function useImportActions(batchId: string): ImportActions {
       }
       return done(batch);
     };
-    const send = async (path: "commit" | "revert", body: unknown) => {
+    const send = async (path: keyof typeof STATUS_AFTER, body: unknown) => {
       const client = need(writeApi);
       let batch: ImportBatch;
       try {
@@ -337,7 +343,7 @@ export function useImportActions(batchId: string): ImportActions {
           schema: BatchRow,
         });
       } catch (error) {
-        return landed(error, path === "commit" ? "committed" : "reverted");
+        return landed(error, STATUS_AFTER[path]);
       }
       return done(batch);
     };
@@ -360,6 +366,7 @@ export function useImportActions(batchId: string): ImportActions {
           }),
         ),
       revert: async () => send("revert", RevertImportRequest.parse({})),
+      discard: async () => send("discard", DiscardImportRequest.parse({})),
     };
   }, [api, writeApi, batchId, queryClient]);
 }

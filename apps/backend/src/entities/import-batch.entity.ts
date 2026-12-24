@@ -74,6 +74,8 @@ export interface ImportPayload {
   chunkKeys: Array<string>;
   /** Set while the sender has said more parts follow: when the set stops waiting for them. */
   moreUntil?: string;
+  /** Set when the person discarded the set; its status is then `expired`. */
+  discardedAt?: string;
   /** Absent on rows written before change sets: those are all `import`. A batch is one mode. */
   mode?: ImportMode;
   changes?: Array<StagedChange>;

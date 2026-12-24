@@ -128,6 +128,22 @@ describe("useImportActions", () => {
     expect(revalidate).not.toHaveBeenCalled();
   });
 
+  it("discards, then reloads; a failure is thrown and nothing reloads", async () => {
+    apiFetch.mockResolvedValueOnce({ status: "expired" });
+    const { result } = renderHook(() => useImportActions(ID));
+    await result.current.discard();
+    expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/discard`, {
+      method: "POST",
+      schema: ImportBatchResponse,
+      body: {},
+      timeoutMs: 60_000,
+    });
+    expect(revalidate).toHaveBeenCalledTimes(1);
+    apiFetch.mockRejectedValueOnce(new Error("nope"));
+    await expect(result.current.discard()).rejects.toThrow("nope");
+    expect(revalidate).toHaveBeenCalledTimes(1);
+  });
+
   it("reverts, then reloads; a failure is thrown and nothing reloads", async () => {
     apiFetch.mockResolvedValueOnce({ status: "reverted" });
     const { result } = renderHook(() => useImportActions(ID));

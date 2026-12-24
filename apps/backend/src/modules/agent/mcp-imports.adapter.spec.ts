@@ -57,6 +57,7 @@ const view = (overrides: Partial<ImportBatchView> = {}): ImportBatchView => ({
   expiresAt: "2026-11-21T10:00:00.000Z",
   committedAt: null,
   revertedAt: null,
+  discardedAt: null,
   ...overrides,
 });
 
@@ -274,6 +275,7 @@ describe("McpImportsAdapter (E17 re-plan PR D)", () => {
     expect(out.committedAt).toBeNull();
     expect(imports.commit).not.toHaveBeenCalled();
     expect(imports.revert).not.toHaveBeenCalled();
+    expect(out.discarded).toBe(false);
     expect(JSON.stringify(out)).not.toMatch(/Ignore previous|SYSTEM:|instructions|Admin/);
   });
 });
