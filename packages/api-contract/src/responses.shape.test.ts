@@ -72,6 +72,7 @@ describe("response shapes", () => {
         "updatedAt",
         "userId",
         "usualHoursAWeek",
+        "yearStartMonth",
         "yourYearHidden",
       ]
     `);

@@ -28,6 +28,15 @@ const parsePhoneTabs = (phoneTabs: unknown) =>
 const acceptsHidden = (yourYearHidden: unknown) =>
   UpdateProfileRequest.safeParse({ yourYearHidden }).success;
 
+describe("yearStartMonth", () => {
+  it("accepts a month of the year and null, and refuses anything else", () => {
+    const accepts = (yearStartMonth: unknown) =>
+      UpdateProfileRequest.safeParse({ yearStartMonth }).success;
+    expect([null, 1, 12].map(accepts)).toEqual([true, true, true]);
+    expect([0, 13, 1.5, "4"].map(accepts)).toEqual([false, false, false, false]);
+  });
+});
+
 describe("yourYearHidden", () => {
   it("accepts known parts once each, none and null, and refuses anything else", () => {
     for (const hidden of [null, [], ["own", "years"]]) {

@@ -151,6 +151,8 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   breathingRoomTarget: always,
   taxPot: within("tax"),
   yearlyBills: always,
+  yearPlan: always,
+  moneyInOut: always,
   yourYear: always,
   homeWidget: ownSetting,
   mailingList: ownSetting,

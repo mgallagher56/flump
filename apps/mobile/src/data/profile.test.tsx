@@ -126,6 +126,7 @@ describe("the profile pick", () => {
     expect(AppProfile.parse({ quickActions: null })).toEqual({ quickActions: null });
     expect(AppProfile.parse({ quickActions: ["checkIn"] })).toEqual({ quickActions: ["checkIn"] });
     expect(AppProfile.parse({ yourYearHidden: ["own"] })).toEqual({ yourYearHidden: ["own"] });
+    expect(AppProfile.parse({ yearStartMonth: 4 })).toEqual({ yearStartMonth: 4 });
   });
 
   it("refuses a field of the wrong type, so a broken answer is out of step", () => {

@@ -36,6 +36,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   helpSignposts: "off",
   homeWidget: "off",
   mailingList: "off",
+  moneyInOut: "off",
   overpayBesidePension: "off",
   parentalLeave: "off",
   plus: "off",
@@ -49,6 +50,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   splitCosts: "off",
   taxPot: "off",
   yearlyBills: "off",
+  yearPlan: "off",
   yourYear: "off",
 };
 

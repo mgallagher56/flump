@@ -391,6 +391,13 @@ export class UserProfile {
   yourYearHidden: Array<string> | null;
 
   /**
+   * Year plan (owner, 22 Dec 2026): the month (1 to 12) the person's year starts. Null = the next
+   * 12 months. Shared by web and phone.
+   */
+  @Column({ name: "year_start_month", type: "smallint", nullable: true })
+  yearStartMonth: number | null;
+
+  /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
    * are due for erasure). Written by LastActiveInterceptor; new rows start at now().
    */

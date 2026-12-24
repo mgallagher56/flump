@@ -70,6 +70,7 @@ describe("normalizeProfile", () => {
       quickActions: null,
       introsSeen: [],
       yourYearHidden: null,
+      yearStartMonth: null,
       customBudgetCategories: [],
       partnerMode: false,
       hasResetFinancialData: false,

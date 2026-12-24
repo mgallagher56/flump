@@ -78,6 +78,8 @@ export interface YearPlanEnding {
 
 export interface YearPlan {
   bills: YearPlanBills;
+  /** False: left over is not known, and no month counts as short. */
+  hasIncome: boolean;
   months: Array<YearPlanMonth>;
   /** The months added up, each rounded to the penny first. */
   totals: Figure<YearPlanFigures>;
@@ -97,6 +99,8 @@ export interface YearPlanInput {
   /** The Savings page total (`selectSavingsTotals`), as it is today. Null when it is not known. */
   savings: number | null;
   bills?: YearPlanBills;
+  /** Whether the budget has money in at all. Worked out from the lines when left out. */
+  hasIncome?: boolean;
 }
 
 /** What a year plan reads from the saved rows. */
@@ -251,6 +255,7 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
     const none = figureUnknown<never>(["budget"], "not-set");
     return {
       bills,
+      hasIncome: input.hasIncome ?? false,
       months: months.map((month) => ({
         month,
         timing: timingOf(month, thisMonth),
@@ -274,9 +279,9 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
       rows: bills === "spread" ? running : running.map((row) => landedRow(row, month)),
     };
   });
-  const hasIncome = counted.some((m) =>
-    m.rows.some((row) => row.isIncome && budgetRowMonthly(row) > 0),
-  );
+  const hasIncome =
+    input.hasIncome ??
+    counted.some((m) => m.rows.some((row) => row.isIncome && budgetRowMonthly(row) > 0));
 
   let kept: number | null = 0;
   let savingsLeft = input.savings === null ? null : Math.max(0, input.savings);
@@ -336,6 +341,7 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
   const totals = addFigures(planned.map((m) => m.figures));
   return {
     bills,
+    hasIncome,
     months: planned,
     totals,
     lines: isFigureKnown(totals) ? addLines(rows, planned) : [],

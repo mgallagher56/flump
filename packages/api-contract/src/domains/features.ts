@@ -46,6 +46,7 @@ export const FEATURE_KEYS = [
   "helpSignposts",
   "homeWidget",
   "mailingList",
+  "moneyInOut",
   "overpayBesidePension",
   "parentalLeave",
   "plus",
@@ -59,6 +60,7 @@ export const FEATURE_KEYS = [
   "splitCosts",
   "taxPot",
   "yearlyBills",
+  "yearPlan",
   "yourYear",
 ] as const;
 
@@ -99,6 +101,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   helpSignposts: "Help with living costs",
   homeWidget: "Home screen widget",
   mailingList: "News by email",
+  moneyInOut: "Money in and out",
   overpayBesidePension: "Overpay beside a pension",
   parentalLeave: "Parental leave pay",
   plus: "Flump Plus",
@@ -112,6 +115,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   splitCosts: "Group expenses",
   taxPot: "Tax pot",
   yearlyBills: "Yearly and one-off bills",
+  yearPlan: "Year plan",
   yourYear: "Your year",
 };
 

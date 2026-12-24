@@ -268,6 +268,11 @@ describe("selectYearPlan", () => {
       saved: 0,
       leftOver: null,
     });
+    expect(spending.hasIncome).toBe(false);
+    // Told that there is usually money in, as when a plan tries a year without it.
+    const stopped = plan([line({ id: "rent", amount: 500 })], { hasIncome: true });
+    expect(leftOvers(stopped)[0]).toBe(-500);
+    expect(stopped.shortMonths).toBe(12);
     // Pay that stops after March leaves later months short by the rent, not unknown.
     const stops = plan([
       line({ id: "pay", amount: 900, isIncome: true, endMonth: "2027-03" }),

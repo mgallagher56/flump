@@ -61,6 +61,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     ["phoneTabs", ["budget", "debt", "tax"]],
     ["quickActions", []],
     ["yourYearHidden", ["years"]],
+    ["yearStartMonth", 4],
     ["checkInDay", 3],
     ["childBenefitChildren", 2],
     ["breathingRoomTargetMonths", 6],
@@ -114,6 +115,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
       "phoneTabs",
       "quickActions",
       "taxPotAccountId",
+      "yearStartMonth",
       "yourYearHidden",
     ]);
     for (const key of refused) {

@@ -76,6 +76,7 @@ import {
   PLUS_FOR_TWO_DOWN_REFUSAL,
 } from "./AddPlusForTwo1798475400000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
+import { AddProfileYearStartMonth1798600000000 } from "./AddProfileYearStartMonth1798600000000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import {
   AddReceiptReads1798431000000,
@@ -2247,6 +2248,51 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await targetColumn()).toEqual([]);
       await runUpInTransaction(new AddBreathingRoomTarget1798472000000());
       expect(await targetColumn()).toEqual([{ is_nullable: "YES" }]);
+    });
+  });
+
+  const yearStartColumn = async (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT is_nullable FROM information_schema.columns
+        WHERE table_name = 'user_profiles' AND column_name = 'year_start_month'`,
+    );
+
+  const saveYearStart = async (userId: string, month: number): Promise<void> => {
+    await ds.query("INSERT INTO user_profiles (user_id, year_start_month) VALUES ($1, $2)", [
+      userId,
+      month,
+    ]);
+  };
+
+  describe("AddProfileYearStartMonth1798600000000 (the month the person's year starts)", () => {
+    it("leaves existing profiles with none, and keeps the twelve months only", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddProfileYearStartMonth1798600000000());
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
+      await runUpInTransaction(new AddProfileYearStartMonth1798600000000());
+      await saveYearStart("january", 1);
+      await saveYearStart("december", 12);
+      expect(
+        await ds.query(
+          "SELECT user_id, year_start_month AS month FROM user_profiles ORDER BY user_id",
+        ),
+      ).toEqual([
+        { user_id: "december", month: 12 },
+        { user_id: "existing", month: null },
+        { user_id: "january", month: 1 },
+      ]);
+      await expect(saveYearStart("zero", 0)).rejects.toThrow(/CHK_user_profiles_year_start_month/);
+      await expect(saveYearStart("over", 13)).rejects.toThrow(/CHK_user_profiles_year_start_month/);
+    });
+
+    it("down drops the column, and up is idempotent before and after", async () => {
+      await ds.runMigrations();
+      await runUpInTransaction(new AddProfileYearStartMonth1798600000000());
+      expect(await yearStartColumn()).toEqual([{ is_nullable: "YES" }]);
+      await runMigrationDown(new AddProfileYearStartMonth1798600000000());
+      expect(await yearStartColumn()).toEqual([]);
+      await runUpInTransaction(new AddProfileYearStartMonth1798600000000());
+      expect(await yearStartColumn()).toEqual([{ is_nullable: "YES" }]);
     });
   });
 
