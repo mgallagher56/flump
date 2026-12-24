@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  setUpWorkerDatabase,
-  workerDatabaseName,
-  workerDatabaseUrl,
-  workerId,
-} from "./perWorkerDatabase";
+import { setUpWorkerDatabase, workerDatabaseName, workerDatabaseUrl } from "./perWorkerDatabase";
 
 describe("per-worker test database", () => {
   it("names the worker's database after the base one and the worker id", () => {
@@ -24,13 +19,6 @@ describe("per-worker test database", () => {
   it("refuses names it would have to quote, and worker ids that are not numbers", () => {
     expect(() => workerDatabaseName('x"; DROP', "1")).toThrow("letters, digits");
     expect(() => workerDatabaseName("flump_ci_test", "1; DROP")).toThrow("whole number");
-  });
-
-  it("tells the workers of a mutation run apart, whose Vitest pool ids all start at 1", () => {
-    expect(workerId({ VITEST_POOL_ID: "2" })).toBe("2");
-    expect(workerId({ VITEST_POOL_ID: "1", STRYKER_MUTATOR_WORKER: "0" })).toBe("1001");
-    expect(workerId({ VITEST_POOL_ID: "2", STRYKER_MUTATOR_WORKER: "12" })).toBe("13002");
-    expect(workerId({ STRYKER_MUTATOR_WORKER: "0" })).toBeUndefined();
   });
 
   it("does nothing without a database URL", async () => {

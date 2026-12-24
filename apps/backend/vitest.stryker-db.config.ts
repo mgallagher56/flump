@@ -1,4 +1,5 @@
 import { defineConfig } from "vite-plus";
+import { ensureDatabase } from "./test/support/perWorkerDatabase";
 import base from "./vitest.config";
 
 /**
@@ -30,14 +31,35 @@ const withoutRouteCheck = {
   },
 };
 
-export default defineConfig({
-  plugins: [withoutRouteCheck],
-  test: {
-    ...root,
-    ...dbTest,
-    include: include.filter((file) => !file.startsWith("src/migrations/")),
-    runner: "./test/support/mutation-db.runner.mts",
-    setupFiles: ["./test/support/database-clock.setup.mts", ...[dbTest.setupFiles ?? []].flat()],
-    env: { ...root.env, ...dbTest.env, REQUIRE_DB_TESTS: "1" },
-  },
+/**
+ * Stryker runs each of its workers as a Vitest of its own, all with the same worker ids and the same
+ * global set-up, so each gets a base database of its own to derive the others from.
+ */
+async function useOwnBaseDatabase(): Promise<void> {
+  const { STRYKER_MUTATOR_WORKER: worker, TEST_DATABASE_URL: shared } = process.env;
+  if (!worker || !shared) {
+    return;
+  }
+  const own = new URL(shared);
+  if (own.pathname.endsWith(`_s${worker}`)) {
+    return;
+  }
+  own.pathname += `_s${worker}`;
+  await ensureDatabase(shared, own.pathname.slice(1));
+  process.env.TEST_DATABASE_URL = own.toString();
+}
+
+export default defineConfig(async () => {
+  await useOwnBaseDatabase();
+  return {
+    plugins: [withoutRouteCheck],
+    test: {
+      ...root,
+      ...dbTest,
+      include: include.filter((file) => !file.startsWith("src/migrations/")),
+      runner: "./test/support/mutation-db.runner.mts",
+      setupFiles: ["./test/support/database-clock.setup.mts", ...[dbTest.setupFiles ?? []].flat()],
+      env: { ...root.env, ...dbTest.env, REQUIRE_DB_TESTS: "1" },
+    },
+  };
 });
