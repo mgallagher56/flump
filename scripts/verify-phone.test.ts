@@ -214,6 +214,33 @@ test("down stops the run's own processes, puts the simulator back and frees its 
   expect(entries("cache/flump/e2e-claims")).toEqual(["ports-1"]);
 });
 
+test("down stops the test runner an interrupted drive left on its simulator, and no other", async () => {
+  const runner = (device: string) => {
+    const script = join(dir, `xcodebuild test-without-building ${device}`);
+    writeFileSync(script, "sleep 60 & wait");
+    return Bun.spawn(["bash", script]);
+  };
+  const own = Bun.spawn(["sleep", "60"]);
+  const [left, other] = [runner(DEVICE), runner("66666666-2222-3333-4444-555555555555")];
+  try {
+    const holder = `${own.pid} ${startOf(own.pid)}`;
+    recordRun(holder);
+    claim(`ios-${DEVICE}`, holder);
+    expect((await verifyPhone(["down"])).code).toBe(0);
+    await left.exited;
+    expect(left.signalCode).toBe("SIGTERM");
+    expect(other.exitCode).toBe(null);
+    expect(other.signalCode).toBe(null);
+  } finally {
+    for (const { pid } of [left, other]) {
+      Bun.spawnSync(["pkill", "-P", String(pid)]);
+    }
+    left.kill();
+    other.kill();
+    own.kill();
+  }
+});
+
 test("down cleans up after an up that was killed while it was building", async () => {
   const proc = start(["up", "ios"], { FAKE_BUILD: "hang" });
   while (!calls().includes("bunx turbo")) {

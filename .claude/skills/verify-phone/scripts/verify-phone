@@ -483,6 +483,17 @@ ours() {
   [ -n "$holder" ] && { [ "$holder" = "${METRO_IS:-}" ] || [ "$holder" = "${UP_IS:-}" ]; }
 }
 
+# A drive that was interrupted leaves Maestro and its xcodebuild behind, and xcodebuild starts the
+# simulator again after it is shut down. Only called for a device this run holds, so any there are its.
+stop_drives() {
+  local i drives="(maestro.* --device $DEVICE |xcodebuild test-without-building .*$DEVICE)"
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    pkill -TERM -f -- "$drives" 2>/dev/null || return 0
+    sleep 0.5
+  done
+  pkill -KILL -f -- "$drives" 2>/dev/null || true
+}
+
 # Stops exactly what this run started, by what it wrote down. Fails, and keeps that record, if the
 # database could not be removed.
 stop_run() {
@@ -491,6 +502,7 @@ stop_run() {
   stop OUTSIDE
   if [ -n "${BOOTED:-}" ] && [ "$PLATFORM" = ios ]; then
     if ours "ios-$DEVICE"; then
+      stop_drives
       if [ -n "${SETTINGS_KEPT:-}" ]; then
         put_back_setting -g RCT_jsLocation "$OLD_JS_LOCATION"
         put_back_setting "$APP_ID" RCT_jsLocation "$OLD_APP_JS_LOCATION"
@@ -502,6 +514,7 @@ stop_run() {
       log "left $DEVICE_NAME alone: this run no longer holds it"
     fi
   elif running EMULATOR; then
+    stop_drives
     adb -s "$DEVICE" emu kill >/dev/null 2>&1 || true
     stop EMULATOR
   fi
