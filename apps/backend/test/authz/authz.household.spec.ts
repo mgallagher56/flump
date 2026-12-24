@@ -6,6 +6,7 @@ import {
   CreateMcpTokenResponse,
   HOUSEHOLD_INVITATION_TTL_HOURS,
   HouseholdBudgetResponse,
+  HouseholdResponse,
   HouseholdViewResponse,
 } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/finance-engine";
@@ -100,6 +101,12 @@ const ROUTES: Array<RouteCase> = [
     method: "post",
     path: "/household/shared-accounts",
     body: { accountId: MISSING_ID, shared: true },
+  },
+  {
+    key: "POST /household/shared-accounts/past-balances",
+    method: "post",
+    path: "/household/shared-accounts/past-balances",
+    body: { accountId: MISSING_ID, includesPast: true },
   },
   { key: "GET /household/view", method: "get", path: "/household/view" },
   {
@@ -265,6 +272,21 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     );
   const shareAccount = (token: string, accountId: string, shared = true) =>
     h.call("post", "/household/shared-accounts", token, { accountId, shared });
+  const setPast = (token: string, accountId: string, includesPast: boolean) =>
+    h.call("post", "/household/shared-accounts/past-balances", token, { accountId, includesPast });
+  /** The saved months the household view gives this person, and its net worth over them. */
+  const sharedMonths = async (token: string) => {
+    const body = parseBody(HouseholdViewResponse, (await view(token)).body);
+    return {
+      values: body.accounts.flatMap((a) => a.history.map((m) => m.value)),
+      netWorth: body.netWorthHistory.map((m) => m.netWorth),
+    };
+  };
+  /** Shares an account with all its saved months, for the figures worked out over them. */
+  const shareWithPast = async (token: string, accountId: string) => {
+    expect((await shareAccount(token, accountId)).status).toBe(200);
+    expect((await setPast(token, accountId, true)).status).toBe(200);
+  };
   /** Resolves once a query naming `text` waits for a lock another transaction holds. */
   const waitForBlockedQuery = async (text: string) => {
     for (let i = 0; i < 500; i++) {
@@ -596,6 +618,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect(Object.keys(state).sort()).toEqual(["household", "invitation"]);
         expect(Object.keys(state.household).sort()).toEqual([
           "currenciesDiffer",
+          "pastBalancesAccountIds",
           "sharedAccountIds",
           "sharesIncomeComparison",
           "sharesJointSummary",
@@ -656,8 +679,8 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         });
         await addMonth(pounds.id, USER_A, 5, 40);
         await addMonth(euros.id, USER_B, 5, 500);
-        expect((await shareAccount(h.tokens.a, pounds.id)).status).toBe(200);
-        expect((await shareAccount(h.tokens.b, euros.id)).status).toBe(200);
+        await shareWithPast(h.tokens.a, pounds.id);
+        await shareWithPast(h.tokens.b, euros.id);
 
         const a = parseBody(HouseholdViewResponse, (await view(h.tokens.a)).body);
         expect(a.accounts.map((x) => [x.name, x.wholeBalance, x.myShare, x.original])).toEqual([
@@ -1108,6 +1131,126 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       ran("POST /household/shared-accounts");
     });
 
+    it("sharing starts from the month it is shared: earlier months show only once their owner includes them", async () => {
+      const mine = await addAccount(USER_A, { name: "A saver", balance: 300 });
+      await addMonth(mine.id, USER_A, 1, 100);
+      // This London month and the one before it, worked out by the database the server asks.
+      await h.dataSource.query(
+        `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+         SELECT $1, $2, extract(year FROM d)::int, extract(month FROM d)::int, v, d, 'manual'
+         FROM (SELECT date_trunc('month', now() AT TIME ZONE 'Europe/London')::date AS m) t,
+              LATERAL (VALUES ((m - interval '1 month')::date, 200), (m, 300)) AS x(d, v)
+         ON CONFLICT DO NOTHING`,
+        [mine.id, USER_A],
+      );
+      await joinAandB();
+      const both = async () => {
+        const [a, b] = [await sharedMonths(h.tokens.a), await sharedMonths(h.tokens.b)];
+        expect(a).toEqual(b);
+        return a;
+      };
+      const past = async () =>
+        parseBody(HouseholdResponse, await getHousehold(h.tokens.a)).household
+          ?.pastBalancesAccountIds;
+
+      // Nothing to include before it is shared, and asking does not share it.
+      expect((await setPast(h.tokens.a, mine.id, true)).status).toBe(404);
+      expect(await shares()).toEqual([]);
+
+      await shareAccount(h.tokens.a, mine.id);
+      expect(await both()).toEqual({ values: [300], netWorth: [300] });
+      expect(await past()).toEqual([]);
+
+      const on = await setPast(h.tokens.a, mine.id, true);
+      expect(on.status).toBe(200);
+      expect(on.body).toEqual({ accountId: mine.id, includesPast: true });
+      expect((await both()).values).toEqual([100, 200, 300]);
+      expect(await past()).toEqual([mine.id]);
+      // The other person is never told which of someone's accounts include their past.
+      expect((await getHousehold(h.tokens.b)).household.pastBalancesAccountIds).toEqual([]);
+      // Sharing it again while it is shared changes neither choice.
+      await shareAccount(h.tokens.a, mine.id);
+      expect((await both()).values).toEqual([100, 200, 300]);
+
+      // Off again, and stopping then sharing afresh starts without the past.
+      expect((await setPast(h.tokens.a, mine.id, false)).status).toBe(200);
+      expect((await both()).values).toEqual([300]);
+      await setPast(h.tokens.a, mine.id, true);
+      await shareAccount(h.tokens.a, mine.id, false);
+      await shareAccount(h.tokens.a, mine.id);
+      expect((await both()).values).toEqual([300]);
+      expect(await past()).toEqual([]);
+    });
+
+    it("an account shared in an earlier month shows from that month on", async () => {
+      const mine = await addAccount(USER_A, { name: "A saver", balance: 300 });
+      await addMonth(mine.id, USER_A, 8, 80);
+      await addMonth(mine.id, USER_A, 9, 90);
+      await addMonth(mine.id, USER_A, 10, 100);
+      await joinAandB();
+      await shareAccount(h.tokens.a, mine.id);
+      await h.dataSource.query(
+        `UPDATE household_shared_accounts SET shares_from = '2026-09-01' WHERE account_id = $1`,
+        [mine.id],
+      );
+      const body = parseBody(HouseholdViewResponse, (await view(h.tokens.b)).body);
+      expect(body.accounts[0]?.history.map((m) => m.month)).toEqual([9, 10]);
+    });
+
+    it("another person's shared account, a missing id and someone in no household: one 404, nothing changed", async () => {
+      const bAccount = await addAccount(USER_B, { name: "B savings" });
+      await joinAandB();
+      await shareAccount(h.tokens.b, bAccount.id);
+      const missing = await setPast(h.tokens.a, MISSING_ID, true);
+      expect(missing.status).toBe(404);
+      const outsider = await thirdPerson();
+      for (const token of [h.tokens.a, outsider.token]) {
+        for (const on of [true, false]) {
+          const res = await setPast(token, bAccount.id, on);
+          expect(res.status).toBe(404);
+          expect(sansRequestId(res.body)).toEqual(sansRequestId(missing.body));
+        }
+      }
+      expect((await getHousehold(h.tokens.b)).household.pastBalancesAccountIds).toEqual([]);
+      ran("POST /household/shared-accounts/past-balances");
+    });
+
+    it("an old sign-in cannot start sharing or joining, and can always stop and leave", async () => {
+      const mine = await addAccount(USER_B, { name: "B saver" });
+      await joinAandB();
+      await shareAccount(h.tokens.b, mine.id);
+      // `stale` is B, signed in an hour ago.
+      const starts: Array<[string, object]> = [
+        ["/household/invitations", {}],
+        ["/household/invitations/accept", { token: unknownToken() }],
+        ["/household/shared-accounts", { accountId: mine.id, shared: true }],
+        ["/household/shared-accounts/past-balances", { accountId: mine.id, includesPast: true }],
+        ["/household/shared-budget-lines", { line: "housing", shared: true }],
+        ["/household/retirement-sharing", { shares: true }],
+        ["/household/income-comparison-sharing", { shares: true }],
+      ];
+      for (const [path, body] of starts) {
+        const res = await h.call("post", path, h.tokens.stale, body);
+        expect([path, res.status, res.body.code]).toEqual([path, 403, "recent_login_required"]);
+      }
+      const stops: typeof starts = [
+        ["/household/shared-accounts/past-balances", { accountId: mine.id, includesPast: false }],
+        ["/household/shared-budget-lines", { line: "housing", shared: false }],
+        ["/household/retirement-sharing", { shares: false }],
+        ["/household/income-comparison-sharing", { shares: false }],
+        ["/household/shared-accounts", { accountId: mine.id, shared: false }],
+      ];
+      for (const [path, body] of stops) {
+        expect([path, (await h.call("post", path, h.tokens.stale, body)).status]).toEqual([
+          path,
+          200,
+        ]);
+      }
+      expect(await shares()).toEqual([]);
+      expect((await h.call("post", "/household/leave", h.tokens.stale, {})).status).toBe(200);
+      expect(await tables()).toEqual({ households: 0, members: 0, invitations: 0 });
+    });
+
     it("GET /household/view: only shared accounts, never an unshared one (G3)", async () => {
       const aShared = await addAccount(USER_A, { name: "A shared", type: "Current", balance: 100 });
       const aSecret = await addAccount(USER_A, {
@@ -1132,8 +1275,8 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       await addMonth(bSecret.id, USER_B, 11, 777.77);
       await joinAandB();
       expect((await view(h.tokens.a)).body.accounts).toEqual([]);
-      await shareAccount(h.tokens.a, aShared.id);
-      await shareAccount(h.tokens.b, bShared.id);
+      await shareWithPast(h.tokens.a, aShared.id);
+      await shareWithPast(h.tokens.b, bShared.id);
       const fromA = await view(h.tokens.a);
       expect(fromA.status).toBe(200);
       expect(fromA.body).toEqual({

@@ -55,6 +55,7 @@ import {
 } from "./AddBudgetEntryLinkKind1795440000000";
 import { AddChildBenefitChildren1798400000000 } from "./AddChildBenefitChildren1798400000000";
 import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeComparison1797990000000";
+import { AddHouseholdSharedAccountPast1798595000000 } from "./AddHouseholdSharedAccountPast1798595000000";
 import { AddHouseholdSharedBudget1798481000000 } from "./AddHouseholdSharedBudget1798481000000";
 import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
@@ -408,6 +409,29 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   };
 
   // Undoes migrations newest first until `name` itself has been undone.
+  const shareOneAccount = async () => {
+    const household = await newHousehold();
+    const [account] = await ds.query<Array<{ id: string }>>(
+      `INSERT INTO "accounts" ("user_id", "name", "type", "balance")
+       VALUES ('user_past_1', 'Saver', 'Saving', 1) RETURNING "id"`,
+    );
+    await ds.query(
+      `INSERT INTO "household_shared_accounts" ("household_id", "account_id", "user_id")
+       VALUES ($1, $2, 'user_past_1')`,
+      [household, account?.id],
+    );
+  };
+  const clearSharedAccount = async () => {
+    await ds.query(`DELETE FROM "accounts" WHERE "user_id" = 'user_past_1'`);
+    await ds.query(`DELETE FROM "households"`);
+  };
+  const sharedAccountPast = () =>
+    ds.query(
+      `SELECT "includes_past",
+              "shares_from" = date_trunc('month', now() AT TIME ZONE 'Europe/London')::date AS "this_month"
+       FROM "household_shared_accounts"`,
+    );
+
   const undoThrough = async (name: string): Promise<void> => {
     while ((await applied()).includes(name)) {
       await ds.undoLastMigration();
@@ -6746,6 +6770,41 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ).toEqual([{ plan: "annual" }]);
       await clearPlus();
       await ds.runMigrations();
+    });
+  });
+
+  describe("AddHouseholdSharedAccountPast1798595000000 (past balances stay private)", () => {
+    const NAME = "AddHouseholdSharedAccountPast1798595000000";
+    it("an account already shared keeps its past private, from this month", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await shareOneAccount();
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      expect(await sharedAccountPast()).toEqual([{ includes_past: false, this_month: true }]);
+      await clearSharedAccount();
+    });
+
+    it("down is refused while an account is shared, and changes nothing; with none it drops both", async () => {
+      await ds.runMigrations();
+      await shareOneAccount();
+      await expect(undoThrough(NAME)).rejects.toThrow(
+        "household_shared_accounts has rows; reverting would share balances their owners kept private",
+      );
+      expect(await sharedAccountPast()).toHaveLength(1);
+      await clearSharedAccount();
+      await undoThrough(NAME);
+      expect(
+        await ds.query(
+          `SELECT "column_name" FROM information_schema.columns
+           WHERE "table_name" = 'household_shared_accounts'
+             AND "column_name" IN ('shares_from', 'includes_past')`,
+        ),
+      ).toEqual([]);
+      await ds.runMigrations();
+      await expect(
+        runUpInTransaction(new AddHouseholdSharedAccountPast1798595000000()),
+      ).resolves.toBe(undefined);
     });
   });
 

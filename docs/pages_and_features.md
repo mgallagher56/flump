@@ -300,7 +300,7 @@ A link that is too old, or was used before a later choice, says so. While the `m
 
 Component: `household.join._index.tsx`, `household.join.$token.tsx`. Status: Behind a switch.
 
-`/household/join/:token` keeps the invitation in a cookie and redirects to `/household/join`, which says joining shares nothing and that either person can stop sharing or leave at any time without Flump telling the other, and accepts the invitation (two people who use different currencies can join, and nothing is said about currency), then opens `/app/settings?tab=household`.
+`/household/join/:token` keeps the invitation in a cookie and redirects to `/household/join`, which says joining shares nothing and that either person can stop sharing or leave at any time without Flump telling the other, and accepts the invitation (two people who use different currencies can join, and nothing is said about currency), then opens `/app/settings?tab=household`. Accepting needs a sign-in from the last 15 minutes: an older one gets "Sign in again", which comes back here with the invitation kept.
 The ordinary 404 while the backend's household switch is off.
 
 #### `/plus/join`, `/plus/join/:token`
@@ -721,7 +721,7 @@ Old settings links (`?tab=security`, `data`, `household`, `ai_connections`, `pro
 
 Component: `app.settings.tsx` (`SettingsPage`). Status: Usable.
 
-Settings page ("Settings") with a link back to Profile and five tabs (`?tab=general`, `what-you-use`, `security`, `connect-ai`, `data`; the old `ai_connections` and `profile_security` names still work), plus `Plan` (`?tab=plan`) while the `plus` rollout flag is on and `Household` only when the backend's household switch is on (share individual accounts via per-account switches in "What I share", off by default with pensions included, share your own budget lines one by one (`BudgetLineSwitches`, off by default, never income), share your retirement estimate off by default, compare your income for the Child Benefit charge off by default (with both members' switches on, the backend tells each only who has the higher saved income, worked out at most once every 30 days, shown in the pay rise calculator at `/tools/uk-pay-rise-take-home-calculator` when signed in), all with one other person; the page says what the other person will see before a link is made):
+Settings page ("Settings") with a link back to Profile and five tabs (`?tab=general`, `what-you-use`, `security`, `connect-ai`, `data`; the old `ai_connections` and `profile_security` names still work), plus `Plan` (`?tab=plan`) while the `plus` rollout flag is on and `Household` only when the backend's household switch is on (share individual accounts via per-account switches in "What I share", off by default with pensions included, from the month each is shared, with a second switch under a shared account to include its past balances, off at first, share your own budget lines one by one (`BudgetLineSwitches`, off by default, never income), share your retirement estimate off by default, compare your income for the Child Benefit charge off by default (with both members' switches on, the backend tells each only who has the higher saved income, worked out at most once every 30 days, shown in the pay rise calculator at `/tools/uk-pay-rise-take-home-calculator` when signed in), all with one other person; making a link and turning any of these on need a sign-in from the last 15 minutes, offered as "Sign in again", and turning them off never does; the page says what the other person will see before a link is made):
 
 - **General**: Net worth choices (`NetWorthChoices`, anchor `#net-worth`: property less its mortgage, the student loan and pensions, each shown once the person has such an account; pensions are left out until turned on), monthly check-in day (`CheckInDaySetting`), Motion (reduce motion), then, last, as they matter on a phone: Phone tabs (`PhoneTabsSetting`, anchor `#settings-phone-tabs`: the three tabs between Home and More on the phone bar, saved as `phoneTabs`; a page already used swaps places, switched-off pages are marked and give way on the bar, and Use the default tabs goes back to Accounts, Budget and Income) and quick actions.
   News by email (`NewsEmailSetting`, `GET` and `PUT /v1/news-emails`): shown only while the `mailingList` rollout area is on for the person, or they still get the emails.
@@ -967,7 +967,7 @@ The childcare calculator's "Add to budget" opens Budget's add sheet filled in, t
 
 Screen: `Settings`, `SettingsProfile`, `SettingsPhone`, `SettingsWidgets`, `SettingsSecurity`, `SettingsPlan`, `DataSettings`, `ResetFinancialData`, `DeleteAccount`.
 
-Profile (picture, chosen from the phone's photos or deleted while online and shown on More, name, year of birth, and sign-in email with **Change email** on its own page, `ChangeEmail`), Preferences (net worth switches, check-in day, date reminders while their area is on, phone tabs, quick actions), What you use (every feature a person can switch on and off, in web's three groups), This phone (theme, **Hide amounts**, **App lock**), Security (account email; Change password opens the website), Plan (only while the `plus` area is on: **Your plan**, Flump or Flump Plus and the date it runs to, and the plan for two under it (`PlusForTwoSection`: make and share a link, remove the other person, leave, or paste a link somebody gave you; buying for two is in "See plans"; new plans and links need `plusForTwo`)), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, and Leave household).
+Profile (picture, chosen from the phone's photos or deleted while online and shown on More, name, year of birth, and sign-in email with **Change email** on its own page, `ChangeEmail`), Preferences (net worth switches, check-in day, date reminders while their area is on, phone tabs, quick actions), What you use (every feature a person can switch on and off, in web's three groups), This phone (theme, **Hide amounts**, and a note that **App lock** is always on), Security (account email; Change password opens the website), Plan (only while the `plus` area is on: **Your plan**, Flump or Flump Plus and the date it runs to, and the plan for two under it (`PlusForTwoSection`: make and share a link, remove the other person, leave, or paste a link somebody gave you; buying for two is in "See plans"; new plans and links need `plusForTwo`)), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, Leave household, and the accounts they share, each with Stop sharing).
 
 **Date reminders** (Preferences; `dateReminders` rollout area, Off by default; phone only): notifications made on the phone itself, at 9am or later, before a date already saved in Flump.
 Each kind has its own switch, off until turned on, and a time before (1 or 2 weeks, 1, 3 or 6 months; 1 month to start with): when a fixed mortgage rate ends, when a card's 0% deal ends, and the Self Assessment payment dates of 31 January and 31 July (UK only, while the Self Assessment section is on).
@@ -988,7 +988,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 - **Figure widgets** (23 December 2026): four more home screen widgets, closed and built in as Quick add is.
   One figure (breathing room, net worth, left over or short each month, or what you owe), Work timer (since when it has run), Savings goal (saved towards one goal) and Overview (two figures, the next check-in and two quick actions).
   Figures are off until switched on in Settings, This phone, Home screen, which also holds each widget's choices and a preview.
-  While App lock or Hide amounts is on they say "Hidden", written the moment either goes on; Overview keeps its check-in date and buttons.
+  While Hide amounts is on they say "Hidden", written the moment it goes on; Overview keeps its check-in date and buttons.
   A goal's name and a client's name each have their own switch, off at first.
   They show the pages' own figures with the day they were read ("Updated 22 Dec"), renewed whenever the signed-in app reads them; Start and Stop on the timer open the Work log.
   Sign-out, session end, deletion and a financial reset put every widget back to "Off" and forget the choices.
@@ -999,9 +999,12 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   At large text sizes words stop growing where they would no longer fit, and the timer keeps its time and button over its name and note, and Android's Overview leaves out the next check-in; the smallest sizes can still cut a long figure.
   On Android the colours follow the phone's light or dark theme when Flump is opened or left, or within about an hour.
   Tried on simulators, 23 December 2026; not yet on a real phone.
-- **App lock**: locks the app with the phone's own unlock on a cold start and after 60 seconds away, and covers it in the app switcher.
+- **App lock**: always on for everyone signed in, with no switch, as in a bank's app (23 December 2026).
+  It asks for the phone's own unlock (face, fingerprint or passcode) by itself on a cold start and after 60 seconds away, and covers the app in the app switcher.
+  A sign-in typed just now opens without asking again.
+  A phone with no screen lock cannot open Flump: it says to set one, looks again when the person comes back, and offers Try again and Sign out.
   On iOS the switcher snapshot is always covered.
-  On Android, screenshots and the recents card are blocked while app lock or Hide amounts is on.
+  On Android, screenshots and the recents card are blocked while someone is signed in.
 - **Offline reading**: restored without a connection, most pages show the saved figures with their age. Self Assessment, Connect AI and onboarding need a connection.
 - **Offline edits** (11 December 2026): offline, changes to budget entries (add and change), accounts (the quick balance update and the edit form), pay and profile details (Income, Profile and the Pension details form), the retirement plan (only the fields changed), work log entries (add and change, the list itself kept for offline reading) and the monthly check-in (each month's answers kept as one change, each account's balance merged on its own) are kept sealed on the phone, marked "Not sent yet" (on Income, Pension and Retirement under the hero), and sent in the order made once Flump answers.
   The same happens online when Flump cannot be reached though the network is up (no answer, a timeout, or a 502, 503 or 504 from the gateway): the save is kept, not refused, and sent once Flump answers a read again; an add goes again under its first key and a change with its If-Match, so neither is saved twice.
@@ -1057,7 +1060,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Narrowing while a page opened from a pane (delete your account, delete your financial data, Connect AI) is on top leaves that page on top, and Back goes to the list.
   Phones and windows under 840 keep the list that opens each page.
   Wider charts are planned.
-- **Not on the phone yet**: inviting to a household, choosing which accounts to share with it, and the AI connection's setup page open the website or are not offered.
+- **Not on the phone yet**: inviting to a household, starting to share an account with it or including its past balances (stopping is on the phone), and the AI connection's setup page open the website or are not offered.
 
 ---
 

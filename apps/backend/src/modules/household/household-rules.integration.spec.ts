@@ -140,6 +140,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           sharesIncomeComparison: false,
           currenciesDiffer: false,
           sharedAccountIds: [],
+          pastBalancesAccountIds: [],
         },
         invitation: null,
       });
@@ -158,6 +159,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         sharesIncomeComparison: false,
         currenciesDiffer: false,
         sharedAccountIds: [low, mid, high],
+        pastBalancesAccountIds: [],
       });
       expect((await service.get(PARTNER)).household).toEqual({
         sharesJointSummary: false,
@@ -166,6 +168,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         sharesIncomeComparison: true,
         currenciesDiffer: false,
         sharedAccountIds: [theirs],
+        pastBalancesAccountIds: [],
       });
     });
 

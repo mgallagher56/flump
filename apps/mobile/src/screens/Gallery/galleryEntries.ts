@@ -444,6 +444,8 @@ import { SharedGroupDetails } from "../../components/SharedGroupDetails/SharedGr
 import { sharedGroupDetailsStates } from "../../components/SharedGroupDetails/SharedGroupDetails.states";
 import { SharedGroupOffer } from "../../components/SharedGroupOffer/SharedGroupOffer";
 import { sharedGroupOfferStates } from "../../components/SharedGroupOffer/SharedGroupOffer.states";
+import { SharingFailureNote } from "../../components/SharingFailureNote/SharingFailureNote";
+import { sharingFailureNoteStates } from "../../components/SharingFailureNote/SharingFailureNote.states";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import type { SheetModalProps } from "../../components/SheetModal/SheetModal";
 import { sheetModalStates } from "../../components/SheetModal/SheetModal.states";
@@ -1076,6 +1078,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DateReminderRow", DateReminderRow, dateReminderRowStates),
   entry("HouseholdBudget", HouseholdBudget, householdBudgetStates),
   entry("HouseholdRetirement", HouseholdRetirement, householdRetirementStates),
+  entry("SharingFailureNote", SharingFailureNote, sharingFailureNoteStates),
   entry("IncomeComparisonSharing", IncomeComparisonSharing, incomeComparisonSharingStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
   entry("PlanSection", PlanSection, planSectionStates),

@@ -64,11 +64,37 @@ export const HOUSEHOLD_LEAVE = {
   /** Phone. The household is not read without a connection. */
   offline: "Connect to the internet to see or leave your household.",
   /** Phone. */
-  shareOnWebsite: "To choose which accounts you share, open Settings on the Flump website.",
+  shareOnWebsite: "To share another account, open Settings on the Flump website.",
   /** Phone. The server refused, so the person is still in the household. */
   failed: "We could not take you out of the household. Try again.",
   /** Phone. No reply came, so nobody can say; the server gives the same answer to a second try. */
   unconfirmed: "We could not check whether you have left. Try again.",
+} as const;
+
+/** Phone. Settings, Household: the person's own shared accounts, each of which they can stop sharing. */
+export const HOUSEHOLD_STOP_SHARING = {
+  title: "Accounts you share",
+  description:
+    "You can stop sharing any of these. It takes effect straight away, and Flump does not tell the other person.",
+  none: "You do not share any accounts.",
+  button: "Stop sharing",
+  /** The button read out on its own. */
+  buttonFor: (name: string) => `Stop sharing ${name}`,
+  stopping: "Stopping…",
+  /**
+   * A shared account whose name this phone has not read: still listed, as stopping never waits for a
+   * name. Numbered, so that two of them can be told apart.
+   */
+  unnamed: (number: number) => `Account ${number}`,
+  stopped: (name: string) => `You have stopped sharing ${name}.`,
+  /** Above the list, while the names are on their way. */
+  loading: "Loading the names of these accounts…",
+  /** The names could not be read. */
+  unread: "We could not load the names of these accounts. You can still stop sharing them.",
+  /** The server refused, so it is still shared. */
+  failed: (name: string) => `We could not stop sharing ${name}. Try again.`,
+  /** No reply came, so nobody can say. */
+  unconfirmed: (name: string) => `We could not check whether you still share ${name}. Try again.`,
 } as const;
 
 /** Web. The join page, before anything is joined; `leaveAnyTime` is by the invitation button too. */
@@ -84,7 +110,12 @@ export const HOUSEHOLD_JOIN = {
 export const HOUSEHOLD_ACCOUNT_SHARING = {
   /** Under "Your accounts" in What I share, above the account switches. */
   pastBalances:
-    "Sharing an account also shares its saved monthly balances, including those from before you joined.",
+    "Sharing an account shares its balance now, and its monthly balances from the month you share it. Earlier months stay private unless you include them.",
+  /** The second switch, under an account that is shared. Off each time sharing starts. */
+  includePast: "Include past balances",
+  includePastHint: "Also shows its monthly balances from before you shared it.",
+  /** What the second switch is called when read out on its own. */
+  includePastFor: (name: string) => `Include past balances of ${name}`,
   /** Under the household's figures when a shared account is joint. */
   sameAccountTwice: "If you have both added the same account, it appears twice.",
 } as const;
@@ -222,6 +253,8 @@ export const HOUSEHOLD_SHARING = {
   failed: "We could not change this. Nothing has changed. Try again.",
   /** Phone. The save got no clear answer, so it may or may not have landed. */
   unconfirmed: "We could not check whether this changed. Try again.",
+  /** Phone. Signed in again after a choice was refused; nothing is shared until they choose again. */
+  signedInAgain: "You signed in again. Make your choice again to share this.",
 } as const;
 
 const COMPARISON_HINT =

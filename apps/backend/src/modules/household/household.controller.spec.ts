@@ -6,19 +6,43 @@ import type {
   UpdateHouseholdSharedBudgetLineRequest,
 } from "@flump/api-contract";
 import { RequestMethod } from "@nestjs/common";
-import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
+import {
+  GUARDS_METADATA,
+  HTTP_CODE_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from "@nestjs/common/constants";
+import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { RecentLoginGuard } from "../../auth/recent-login";
 import { HouseholdController } from "./household.controller";
 import type { HouseholdService } from "./household.service";
 
 const ACCOUNT = "22222222-2222-4222-8222-222222222222";
-const req: AuthenticatedRequest = Object.assign(Object.create(null), {
-  user: { id: "user_caller" },
-});
+/** The caller, who signed in this many minutes ago, or with a token that does not say when. */
+const signedIn = (minutesAgo: number | null): AuthenticatedRequest => {
+  const request: AuthenticatedRequest = Object.assign(Object.create(null), {
+    user: {
+      id: "user_caller",
+      authTime: minutesAgo === null ? undefined : Date.now() / 1000 - minutesAgo * 60,
+    },
+  });
+  return request;
+};
+const req = signedIn(0);
 
 const controllerWith = () => {
   const mocks = {
+    createInvitation: vi.fn(async () => ({ token: "t", expiresAt: "2026-12-25T00:00:00.000Z" })),
+    cancelInvitation: vi.fn(async () => ({ success: true })),
+    previewInvitation: vi.fn(async () => ({ shares: [] })),
+    acceptInvitation: vi.fn(async () => ({ status: "joined" })),
+    leave: vi.fn(async () => ({ success: true })),
+    updateSharedAccountPast: vi.fn(async (_u: string, accountId: unknown, past: unknown) => ({
+      accountId,
+      includesPast: past,
+    })),
     updateSharedAccount: vi.fn(async (_u: string, accountId: unknown, shared: unknown) => ({
       accountId,
       shared,
@@ -222,5 +246,112 @@ describe("HouseholdController the shared budget (E34 C5)", () => {
     const { controller, service } = controllerWith();
     await controller.budget(req);
     expect(service.budget).toHaveBeenCalledWith("user_caller");
+  });
+});
+
+/**
+ * The two that count towards a small allowance are refused by a guard: Nest runs guards before the
+ * limits are counted, so being asked to sign in again never uses up a try.
+ */
+const passGuards = (name: "createInvitation" | "acceptInvitation", r: AuthenticatedRequest) => {
+  const guards: unknown = Reflect.getMetadata(GUARDS_METADATA, HouseholdController.prototype[name]);
+  expect(guards).toEqual([RecentLoginGuard]);
+  new RecentLoginGuard().canActivate(new ExecutionContextHost([r]));
+};
+
+describe("HouseholdController: starting to share needs a recent sign-in, stopping never does", () => {
+  const TOKEN = { token: "a".repeat(43) };
+  type Mocks = ReturnType<typeof controllerWith>["service"];
+  /** The refusal is thrown at once, so each call is async to give it as a rejection. */
+  const STARTS: Array<
+    [keyof Mocks, (c: HouseholdController, r: AuthenticatedRequest) => Promise<object>]
+  > = [
+    [
+      "createInvitation",
+      async (c, r) => {
+        passGuards("createInvitation", r);
+        return c.createInvitation(r);
+      },
+    ],
+    [
+      "acceptInvitation",
+      async (c, r) => {
+        passGuards("acceptInvitation", r);
+        return c.acceptInvitation(r, TOKEN);
+      },
+    ],
+    [
+      "updateSharedAccount",
+      async (c, r) => c.updateSharedAccount(r, { accountId: ACCOUNT, shared: true }),
+    ],
+    [
+      "updateSharedAccountPast",
+      async (c, r) => c.updateSharedAccountPast(r, { accountId: ACCOUNT, includesPast: true }),
+    ],
+    [
+      "updateSharedBudgetLine",
+      async (c, r) => c.updateSharedBudgetLine(r, { line: ACCOUNT, shared: true }),
+    ],
+    ["updateRetirementSharing", async (c, r) => c.updateRetirementSharing(r, { shares: true })],
+    [
+      "updateIncomeComparisonSharing",
+      async (c, r) => c.updateIncomeComparisonSharing(r, { shares: true }),
+    ],
+  ];
+  const STOPS: typeof STARTS = [
+    ["cancelInvitation", async (c, r) => c.cancelInvitation(r)],
+    ["previewInvitation", async (c, r) => c.previewInvitation(r, TOKEN)],
+    ["leave", async (c, r) => c.leave(r)],
+    [
+      "updateSharedAccount",
+      async (c, r) => c.updateSharedAccount(r, { accountId: ACCOUNT, shared: false }),
+    ],
+    [
+      "updateSharedAccountPast",
+      async (c, r) => c.updateSharedAccountPast(r, { accountId: ACCOUNT, includesPast: false }),
+    ],
+    [
+      "updateSharedBudgetLine",
+      async (c, r) => c.updateSharedBudgetLine(r, { line: ACCOUNT, shared: false }),
+    ],
+    ["updateRetirementSharing", async (c, r) => c.updateRetirementSharing(r, { shares: false })],
+    [
+      "updateIncomeComparisonSharing",
+      async (c, r) => c.updateIncomeComparisonSharing(r, { shares: false }),
+    ],
+  ];
+
+  it.each(STARTS)(
+    "%s on: 403 after 16 minutes or with no sign-in time, nothing done",
+    async (name, call) => {
+      for (const old of [signedIn(16), signedIn(null)]) {
+        const { controller, service } = controllerWith();
+        await expect(call(controller, old)).rejects.toMatchObject({
+          status: 403,
+          response: { error: "recent_login_required" },
+        });
+        expect(service[name]).not.toHaveBeenCalled();
+      }
+      const { controller, service } = controllerWith();
+      await call(controller, signedIn(14));
+      expect(service[name]).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(STOPS)("%s off, cancel, look or leave: never asks", async (name, call) => {
+    const { controller, service } = controllerWith();
+    await call(controller, signedIn(null));
+    expect(service[name]).toHaveBeenCalledTimes(1);
+  });
+
+  it("POST /household/shared-accounts/past-balances answers 200 for the caller, the body passed on as sent", async () => {
+    expect(route("updateSharedAccountPast")).toEqual({
+      path: "shared-accounts/past-balances",
+      method: RequestMethod.POST,
+      code: 200,
+    });
+    const { controller, service } = controllerWith();
+    await controller.updateSharedAccountPast(req, { accountId: ACCOUNT, includesPast: true });
+    expect(service.updateSharedAccountPast).toHaveBeenCalledWith("user_caller", ACCOUNT, true);
   });
 });

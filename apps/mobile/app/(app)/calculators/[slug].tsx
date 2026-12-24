@@ -1,5 +1,6 @@
 import { usesUkRules } from "@flump/api-contract";
 import { Stack, useLocalSearchParams } from "expo-router";
+import { IncomeComparisonSharing } from "../../../src/components/IncomeComparisonSharing/IncomeComparisonSharing";
 import { useUkRules } from "../../../src/country/ukRules";
 import { useHouseholdChildBenefit } from "../../../src/data/household";
 import { useProfile } from "../../../src/data/profile";
@@ -64,7 +65,7 @@ export default function CalculatorRoute() {
         slug={tool.slug}
         guide={webLink(shell, toolWebRoute(tool.slug))}
         householdHigherIncome={household.higherIncome}
-        incomeComparison={sharing}
+        incomeComparison={sharing ? <IncomeComparisonSharing {...sharing} /> : null}
         onAddToBudget={canAddToBudget ? addChildcare : undefined}
       />
     </>

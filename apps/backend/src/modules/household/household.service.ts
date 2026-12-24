@@ -9,6 +9,7 @@ import {
   UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
+  UpdateHouseholdSharedAccountPastRequest,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedBudgetLineRequest,
   Uuid,
@@ -27,6 +28,7 @@ import type {
   UpdateHouseholdIncomeComparisonSharingResponse,
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetResponse,
+  UpdateHouseholdSharedAccountPastResponse,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharedBudgetLineResponse,
 } from "@flump/api-contract";
@@ -201,6 +203,7 @@ const ExpiresRow = z.object({ expires_at: z.date() });
 const NameRow = z.object({ name: z.string().nullable() });
 const InviterRow = z.object({ inviter_user_id: z.string() });
 const IdRow = z.object({ id: z.string() });
+const SharedAccountRow = z.object({ id: z.string(), includes_past: z.boolean() });
 const OwnedRow = z.object({ owned: z.boolean() });
 
 const PG_UNIQUE_VIOLATION = "23505";
@@ -217,8 +220,9 @@ const isUniqueViolation = (err: unknown): boolean => hasPgCode(err, PG_UNIQUE_VI
  * writes only what it found, for a household the caller is a member of, so no row for another
  * person's account can be written. A closed account is not found: closing one stops its sharing.
  * The account is held (FOR SHARE) until this commits, so one being closed at the same moment is
- * either seen as closed here, or is closed after this and takes this share away. Sharing an
- * account already shared changes nothing.
+ * either seen as closed here, or is closed after this and takes this share away. Only balances from
+ * this London month on are shared: `includes_past` starts off. Sharing an account already shared
+ * changes nothing, the month it began and the choice about past balances included.
  */
 const SHARE_ACCOUNT_SQL = `
   WITH own AS (
@@ -226,14 +230,31 @@ const SHARE_ACCOUNT_SQL = `
     WHERE a."id" = $2 AND a."user_id" = $1 AND a."closed_on" IS NULL
     FOR SHARE OF a
   ), ins AS (
-    INSERT INTO "household_shared_accounts" ("household_id", "account_id", "user_id")
-    SELECT v."household_id", own."id", own."user_id"
+    INSERT INTO "household_shared_accounts"
+      ("household_id", "account_id", "user_id", "shares_from", "includes_past")
+    SELECT v."household_id", own."id", own."user_id",
+           date_trunc('month', now() AT TIME ZONE 'Europe/London')::date, false
     FROM own
     JOIN "household_members" v ON v."user_id" = own."user_id" AND v."household_id" = $3
     ON CONFLICT ("household_id", "account_id") DO NOTHING
     RETURNING 1
   )
   SELECT EXISTS (SELECT 1 FROM own) AS "owned"`;
+
+/**
+ * Changes whether one shared account shows its balances from before the sharing began. Only an
+ * existing share of the caller's own account in the household they are in: it never makes one.
+ */
+const SHARE_PAST_BALANCES_SQL = `
+  WITH upd AS (
+    UPDATE "household_shared_accounts" s SET "includes_past" = $3
+    FROM "accounts" a, "household_members" v
+    WHERE s."account_id" = $2 AND s."user_id" = $1
+      AND a."id" = s."account_id" AND a."user_id" = s."user_id"
+      AND v."user_id" = s."user_id" AND v."household_id" = s."household_id"
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM upd) AS "owned"`;
 
 /** Stops sharing one account: only the caller's own share of their own account is deleted. */
 const UNSHARE_ACCOUNT_SQL = `
@@ -407,9 +428,9 @@ export class HouseholdService {
       );
       const shared = parseRows(
         "household.get.shared-accounts",
-        IdRow,
+        SharedAccountRow,
         await this.dataSource.query(
-          `SELECT s."account_id" AS "id"
+          `SELECT s."account_id" AS "id", s."includes_past"
            FROM "household_shared_accounts" s
            JOIN "accounts" a ON a."id" = s."account_id" AND a."user_id" = s."user_id"
            WHERE s."household_id" = $1 AND s."user_id" = $2
@@ -424,6 +445,7 @@ export class HouseholdService {
         sharesIncomeComparison: member.shares_income_comparison === true,
         currenciesDiffer: await isMixedCurrencyHousehold(this.dataSource, userId),
         sharedAccountIds: shared.map((row) => row.id),
+        pastBalancesAccountIds: shared.flatMap((row) => (row.includes_past ? [row.id] : [])),
       };
     }
     const invitation = invitations[0];
@@ -722,6 +744,44 @@ export class HouseholdService {
       throw accountNotFound();
     }
     return { accountId: id, shared };
+  }
+
+  /**
+   * Show, or stop showing, one shared account's balances from before the sharing began (owner, 23
+   * December 2026). An account the caller does not share, another person's and one that does not
+   * exist are the same 404, and so is everything when the caller is in no household: there is then
+   * no share to change. Nothing is logged or told to the other member (G4).
+   */
+  async updateSharedAccountPast(
+    userId: string,
+    accountId: unknown,
+    includesPastInput: unknown,
+  ): Promise<UpdateHouseholdSharedAccountPastResponse> {
+    this.assertEnabled();
+    const includesPast = parseBodyField(
+      UpdateHouseholdSharedAccountPastRequest.shape.includesPast,
+      includesPastInput,
+      "includesPast",
+    );
+    const parsedId = Uuid.safeParse(accountId);
+    if (!parsedId.success) {
+      throw accountNotFound();
+    }
+    const id = parsedId.data;
+    const rows = await this.dataSource.transaction(async (m) => {
+      await lockUserDataShared(m, userId);
+      // One at a time with sharing and leaving: an "off" never answers before an earlier "on".
+      await this.lockHouseholdState(m, [userId]);
+      return parseRows(
+        "household.shared-accounts.past-balances",
+        OwnedRow,
+        await m.query(SHARE_PAST_BALANCES_SQL, [userId, id, includesPast]),
+      );
+    });
+    if (rows[0]?.owned !== true) {
+      throw accountNotFound();
+    }
+    return { accountId: id, includesPast };
   }
 
   /**

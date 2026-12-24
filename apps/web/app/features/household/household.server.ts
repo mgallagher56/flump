@@ -13,11 +13,13 @@ import {
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
+  UpdateHouseholdSharedAccountPastResponse,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharedBudgetLineResponse,
 } from "@flump/api-contract";
 import { data } from "react-router";
 import { apiConfig } from "~/config.server";
+import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { expectedOrigin } from "~/security/csrf.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { backendFetch } from "~/services/backend-client.server";
@@ -42,6 +44,10 @@ export const isBackendStatus = (error: unknown, status: number, code?: string): 
 
 export const isAlreadyInHousehold = (error: unknown): boolean =>
   isBackendStatus(error, 409, "already_in_household");
+
+/** The last sign-in is too old to start sharing. No other 403 carries this code. */
+export const isRecentLoginRequired = (error: unknown): boolean =>
+  isBackendStatus(error, 403, "recent_login_required");
 
 /** Household figures refused: an amount needs converting and there is no recent rate. */
 const isRatesUnavailable = (error: unknown): boolean =>
@@ -88,6 +94,7 @@ export interface OwnAccountRow {
 const toShareableAccounts = (
   ownAccounts: ReadonlyArray<OwnAccountRow>,
   sharedIds: ReadonlySet<string>,
+  pastIds: ReadonlySet<string>,
 ): Array<HouseholdShareableAccount> =>
   ownAccounts
     .map((account) => {
@@ -101,6 +108,7 @@ const toShareableAccounts = (
         balance: Number(account.balance ?? 0),
         currency: account.currency ?? null,
         shared: sharedIds.has(account.id),
+        includesPast: pastIds.has(account.id),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
@@ -125,7 +133,7 @@ export async function loadHouseholdSettings(
   if (!state.household) {
     return { state, shareableAccounts: null, shareableBudgetLines: null };
   }
-  const { sharedAccountIds } = state.household;
+  const { sharedAccountIds, pastBalancesAccountIds } = state.household;
   const [sharedIds, shareableBudgetLines] = await Promise.all([
     // From the person's own state, so they can always stop sharing, even with no exchange rate to
     // work the household out with. A backend from before that field says it through the view.
@@ -135,7 +143,9 @@ export async function loadHouseholdSettings(
   return {
     state,
     shareableAccounts:
-      sharedIds && ownAccounts ? toShareableAccounts(ownAccounts, new Set(sharedIds)) : null,
+      sharedIds && ownAccounts
+        ? toShareableAccounts(ownAccounts, new Set(sharedIds), new Set(pastBalancesAccountIds))
+        : null,
     shareableBudgetLines,
   };
 }
@@ -390,6 +400,23 @@ export async function householdAction(
         shared: saved.shared,
       });
     }
+    if (intent === HOUSEHOLD_INTENT.includePastBalances) {
+      const saved = await backendFetch("/household/shared-accounts/past-balances", {
+        accessToken,
+        method: "POST",
+        body: {
+          accountId: String(form.get("accountId") ?? ""),
+          includesPast: form.get("includesPast") === "true",
+        },
+        idempotencyKey: false,
+        schema: UpdateHouseholdSharedAccountPastResponse,
+      });
+      return data<HouseholdActionData>({
+        intent,
+        accountId: saved.accountId,
+        includesPast: saved.includesPast,
+      });
+    }
     if (intent === HOUSEHOLD_INTENT.shareBudgetLine) {
       const saved = await backendFetch("/household/shared-budget-lines", {
         accessToken,
@@ -452,6 +479,12 @@ export async function householdAction(
       return data<HouseholdActionData>(
         { success: false, error: ALREADY_IN_HOUSEHOLD_MESSAGE },
         { status: 409 },
+      );
+    }
+    if (isRecentLoginRequired(error)) {
+      return data<HouseholdActionData>(
+        { success: false, error: RECENT_LOGIN_MESSAGE, signInAgain: true },
+        { status: 403 },
       );
     }
     return actionErrorResponse(error);

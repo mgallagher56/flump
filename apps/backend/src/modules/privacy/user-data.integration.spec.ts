@@ -1530,11 +1530,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
     // E34 C4: the ids of the person's own shared accounts, and never the partner's or B's.
     const [ownShared] = await ds.query(
-      `SELECT account_id FROM household_shared_accounts WHERE user_id = $1`,
+      `SELECT account_id, to_char(shares_from, 'YYYY-MM') AS shares_from
+       FROM household_shared_accounts WHERE user_id = $1`,
       [USER_A],
     );
     expect(doc.notes).toContain(
-      `Household sharing: you share these accounts of yours with your household, by account id: ${ownShared.account_id}.`,
+      `Household sharing: you share these accounts of yours with your household, by account id: ${ownShared.account_id} (balances from ${ownShared.shares_from}).`,
     );
     const [bShared] = await ds.query(
       `SELECT account_id FROM household_shared_accounts WHERE user_id = $1`,
@@ -1614,6 +1615,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(exported.map((e) => e.userId)).toEqual([USER_A]);
     expect(doc.auditEvents.map((e) => (e as { action?: string }).action)).toContain(
       "user.exported",
+    );
+
+    // Including the past balances is their own choice too, so a later copy says so.
+    await ds.query(`UPDATE household_shared_accounts SET includes_past = true WHERE user_id = $1`, [
+      USER_A,
+    ]);
+    const later = AccountExportDocument.parse(JSON.parse(await exportFor(USER_A)));
+    expect(later.notes).toContain(
+      `Household sharing: you share these accounts of yours with your household, by account id: ${ownShared.account_id} (past balances included).`,
     );
   });
 

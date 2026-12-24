@@ -13,20 +13,20 @@ import type { FigureView, FigureWidget } from "./figureResting";
 
 /**
  * Whether the home screen widgets may show figures, and the one way a figure reaches them (F4;
- * owner, 23 December 2026: "Off at first, hidden with App lock").
+ * owner, 23 December 2026: "Off at first"). They were also hidden while App lock was on; it is always
+ * on since the same day, so the switch and Hide amounts decide.
  *
  * A widget shows on a home screen nobody has unlocked Flump for, and the phone keeps its words
- * unsealed. So this listens to App lock and Hide amounts itself, not through a page: the moment
- * either goes on, "Hidden" is written over the figures, whatever is on screen. Rules it keeps:
+ * unsealed. So this listens to Hide amounts itself, not through a page: the moment it goes on, "Hidden" is written over the figures, whatever is on screen. Rules it keeps:
  * - Off until switched on. A choice that cannot be read counts as off.
- * - Hidden unless both App lock and Hide amounts are known to be off. While either is still being
+ * - Hidden unless Hide amounts is known to be off. While it is still being
  *   read at launch nothing is written, so an unlocked widget does not flash "Hidden".
  * - The figures live in memory only while they may show, and are asked for again after.
  * - Off for the phone while its rollout area is closed (`setOpen`), whatever was chosen.
  * - `clear` (every wipe, and a launch with nobody signed in) forgets the choices and the figures.
  */
 
-/** A device switch as `AppLock` and `HideAmounts` share it. */
+/** `HideAmounts`, as far as this needs it. */
 interface Guard {
   getPhase: () => string;
   subscribe: (listener: () => void) => () => void;
@@ -67,7 +67,6 @@ export interface WidgetFiguresDeps {
   store: SecureStoreLike;
   accessible: number;
   hideAmounts: Guard;
-  appLock?: Guard;
   /** Hands one widget its words. May throw. */
   show: (widget: FigureWidget, view: FigureView) => void;
 }
@@ -113,7 +112,6 @@ const WIDGETS: ReadonlyArray<FigureWidget> = ["oneFigure", "workTimer", "savings
 
 export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
   const options = { keychainAccessible: deps.accessible };
-  const guards = [deps.hideAmounts, ...(deps.appLock ? [deps.appLock] : [])];
   let ready = false;
   let unreadable = false;
   /** What shows may hold what was just turned off: the next write does not wait for new figures. */
@@ -131,13 +129,11 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
     if (!choices.figures || !open) {
       return "off";
     }
-    return guards.every((guard) => guard.getPhase() === "off") ? "open" : "hidden";
+    return deps.hideAmounts.getPhase() === "off" ? "open" : "hidden";
   }
 
   /** Still being read at launch, with nothing yet saying to hide. */
-  const undecided = () =>
-    guards.some((guard) => guard.getPhase() === "checking") &&
-    guards.every((guard) => ["checking", "off"].includes(guard.getPhase()));
+  const undecided = () => deps.hideAmounts.getPhase() === "checking";
 
   /** Each widget whose words changed: iOS counts updates, so an unchanged one sends nothing. */
   function write() {
@@ -171,7 +167,7 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
     }
     // Open with no figures yet: they are on their way, and what shows was allowed when written.
     const waiting = gate === "open" && money === null && !overwrite;
-    // Something to take off never waits for the guards: on the terms screen nothing reads them.
+    // Something to take off never waits for Hide amounts: on the terms screen nothing reads them.
     const early = gate !== "off" && undecided() && !overwrite;
     if ((ready || unreadable) && !early && !waiting) {
       write();
@@ -179,9 +175,7 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
     }
   }
 
-  for (const guard of guards) {
-    guard.subscribe(update);
-  }
+  deps.hideAmounts.subscribe(update);
 
   /**
    * One at a time and in order, so a quick on and off ends off. A choice that cannot be stored must

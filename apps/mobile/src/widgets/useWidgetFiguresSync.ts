@@ -56,7 +56,7 @@ export function useWidgetFiguresState(figures: WidgetFigures | undefined): Widge
 }
 
 /**
- * Reads the saved choices whoever is signed in, so turning App lock on hides the figures offline
+ * Reads the saved choices whoever is signed in, so turning Hide amounts on hides the figures offline
  * too, and follows the rollout flag. True while the figures are worth reading: signed in, the area
  * open and figures on. Flags not read yet leave the widgets as they were.
  */

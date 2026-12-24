@@ -166,16 +166,10 @@ export const ACCOUNT_DELETED_CLOSE = "Close";
 /** Phone. App lock. A screen gate on this phone: never called encryption or account protection. */
 export const APP_LOCK = {
   label: "App lock",
-  hint: "Asks for your face, fingerprint or passcode when you open Flump, and after a minute away.",
-  get noScreenLock() {
-    return `Set a screen lock on ${thisDevice()} to use app lock.`;
-  },
-  /** Android only: FLAG_SECURE is set while app lock is on. */
-  screenshotsOff: "Screenshots of Flump are off while app lock is on.",
-  failed: "We could not change app lock. Try again.",
-  promptUnlock: "Unlock Flump",
-  promptTurnOn: "Turn on app lock",
-  promptTurnOff: "Turn off app lock",
+  body: "Always on. Flump asks for your face, fingerprint or passcode when you open it, and after a minute away.",
+  /** Android only: FLAG_SECURE is set while someone is signed in. */
+  screenshotsOff: "Screenshots of Flump are off.",
+  prompt: "Unlock Flump",
 } as const;
 
 /** Phone. The cover while the app is locked. It shows no figures. */
@@ -183,10 +177,12 @@ export const LOCKED = {
   heading: "Flump is locked",
   body: "Confirm it is you with your face, fingerprint or passcode to carry on.",
   unlock: "Unlock",
+  noScreenLockHeading: "Set a screen lock to open Flump",
   get noScreenLock() {
-    return `${thisDeviceStart()} no longer has a screen lock, so Flump cannot open. Sign out, then sign in again.`;
+    return `Flump only opens on a device with a screen lock, such as a face, fingerprint or passcode. Set one in the settings of ${thisDevice()}, then try again. You can still use the Flump website.`;
   },
+  tryAgain: "Try again",
 } as const;
 
 /** The iOS Face ID permission sentence (`app.config.ts`). */
-export const FACE_ID_PERMISSION = "Flump uses Face ID to open the app when you turn on app lock.";
+export const FACE_ID_PERMISSION = "Flump uses Face ID to check it is you when you open the app.";

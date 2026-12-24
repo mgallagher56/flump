@@ -12,6 +12,8 @@
  * - `POST /household/retirement-sharing` and `POST /household/retirement-target`: single values sent
  *   whole, so no `If-Match` (as the contract says). Each write reads the household retirement again.
  * - `POST /household/leave`: the person leaves at once, alone.
+ * - `POST /household/shared-accounts`: one of the person's own accounts stops being shared. Starting
+ *   to share one stays on the website.
  * - `GET /household/child-benefit-charge`: whose saved income is higher, one of three words or null.
  *   Any failure is null too, and the calculator is then as it is for one person.
  * - `GET /household/budget`: the shared costs, shared breathing room and the person's own lines (E34
@@ -35,6 +37,8 @@ import {
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
+  UpdateHouseholdSharedAccountRequest,
+  UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharedBudgetLineRequest,
   UpdateHouseholdSharedBudgetLineResponse,
 } from "@flump/api-contract";
@@ -136,8 +140,13 @@ export async function fetchHouseholdHigherIncome(
   }
 }
 
-/** "failed": the server refused the change. "unconfirmed": it may still land, so nobody can say. */
-export type SharingFailure = "failed" | "unconfirmed";
+/**
+ * "failed": the server refused the change. "signInAgain": it refused because starting to share needs
+ * a recent sign-in. "unconfirmed": it may still land, so nobody can say.
+ */
+export type SharingFailure = "failed" | "signInAgain" | "unconfirmed";
+/** What went wrong with a step that never needs a recent sign-in: leaving, or stopping. */
+type StopFailure = Exclude<SharingFailure, "signInAgain">;
 
 /** The server read the request and turned it down (a 4xx), so nothing was saved. */
 const isRefusal = (error: unknown) =>
@@ -145,6 +154,13 @@ const isRefusal = (error: unknown) =>
   error.status !== undefined &&
   error.status >= 400 &&
   error.status < 500;
+
+const stopFailure = (error: unknown): StopFailure => (isRefusal(error) ? "failed" : "unconfirmed");
+
+const sharingFailure = (error: unknown): SharingFailure =>
+  error instanceof BackendError && error.status === 403 && error.code === "recent_login_required"
+    ? "signInAgain"
+    : stopFailure(error);
 
 /**
  * Saves one of the person's own sharing switches and puts the answer in the probe's membership.
@@ -211,7 +227,7 @@ function useSharingChoice({
   });
   let failure: SharingFailure | null = null;
   if (mutation.isError && mutation.variables !== current) {
-    failure = isRefusal(mutation.error) ? "failed" : "unconfirmed";
+    failure = sharingFailure(mutation.error);
   }
   return { change: mutation.mutate, pending: mutation.isPending, failure };
 }
@@ -388,16 +404,76 @@ export function useLeaveHousehold() {
       queryClient.removeQueries({ queryKey: queryKeys.householdBudget() });
     },
   });
-  const failure: SharingFailure | null = mutation.isError
-    ? isRefusal(mutation.error)
-      ? "failed"
-      : "unconfirmed"
-    : null;
+  const failure = mutation.isError ? stopFailure(mutation.error) : null;
   return {
     leave: () => mutation.mutate(),
     pending: mutation.isPending,
     left: mutation.isSuccess,
     failure,
+  };
+}
+
+/**
+ * Stops sharing one of the person's own accounts (`POST /household/shared-accounts`, `shared:
+ * false`). It takes effect at once and never asks them to sign in again.
+ *
+ * As `useSharingChoice`: a stop with no reply may still have landed, so the membership is read again
+ * before anything is called a failure, and a failure stands only while the account reads as shared.
+ */
+export function useStopSharingAccount(sharedIds: ReadonlyArray<string>) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (accountId: string) => {
+      const client = need(api);
+      try {
+        await client.request("/household/shared-accounts", {
+          method: "POST",
+          body: UpdateHouseholdSharedAccountRequest.parse({ accountId, shared: false }),
+          schema: UpdateHouseholdSharedAccountResponse,
+        });
+        await writeAnswer<HouseholdMembershipDto | null>(
+          queryClient,
+          queryKeys.household(),
+          (was) =>
+            was?.sharedAccountIds
+              ? { ...was, sharedAccountIds: was.sharedAccountIds.filter((id) => id !== accountId) }
+              : was,
+        );
+      } catch (error) {
+        const now = await client
+          .request("/household", { schema: HouseholdResponse })
+          .catch(() => null);
+        if (!now) {
+          throw error;
+        }
+        const { household } = now;
+        await writeAnswer<HouseholdMembershipDto | null>(
+          queryClient,
+          queryKeys.household(),
+          household,
+        );
+        // No household: nothing is shared any more. A list not sent proves nothing.
+        if (household && household.sharedAccountIds?.includes(accountId) !== false) {
+          throw error;
+        }
+      }
+    },
+    // Shared breathing room counts the shared accounts.
+    onSuccess: () => queryClient.removeQueries({ queryKey: queryKeys.householdBudget() }),
+  });
+  const accountId = mutation.variables ?? null;
+  return {
+    stop: (id: string) => mutation.mutate(id),
+    /** The account being stopped now. */
+    stopping: mutation.isPending ? accountId : null,
+    /** The account last stopped, unless it has been shared again since. */
+    stopped:
+      mutation.isSuccess && accountId !== null && !sharedIds.includes(accountId) ? accountId : null,
+    failure:
+      mutation.isError && accountId !== null && sharedIds.includes(accountId)
+        ? { accountId, kind: stopFailure(mutation.error) }
+        : null,
   };
 }
 
@@ -463,7 +539,7 @@ export function useHouseholdBudgetLineSharing(yours: HouseholdBudgetResponse["yo
     choice &&
     yours.find((own) => own.line === choice.line)?.shared !== choice.shared
   ) {
-    failure = isRefusal(mutation.error) ? "failed" : "unconfirmed";
+    failure = sharingFailure(mutation.error);
   }
   return {
     change: (line: string, shared: boolean) => mutation.mutate({ line, shared }),

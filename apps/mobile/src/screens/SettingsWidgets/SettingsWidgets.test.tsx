@@ -84,9 +84,7 @@ describe("SettingsWidgets (F4)", () => {
       expect.stringContaining("About 4.5 months"),
     );
     await act(async () => hideAmounts.set("on"));
-    expect(screen.getByTestId("widget-hidden-rule")).toHaveTextContent(
-      /App lock or Hide amounts is on/,
-    );
+    expect(screen.getByTestId("widget-hidden-rule")).toHaveTextContent(/^Hide amounts is on/);
     expect(screen.getByTestId("widget-oneFigure-preview").props.accessibilityLabel).toEqual(
       expect.stringContaining("Hidden"),
     );

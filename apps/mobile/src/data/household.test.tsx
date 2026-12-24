@@ -18,6 +18,7 @@ const member = {
   sharesIncomeComparison: false,
   currenciesDiffer: false,
   sharedAccountIds: null,
+  pastBalancesAccountIds: [],
 };
 
 describe("fetchHouseholdMembership (E34 C7)", () => {
@@ -42,6 +43,7 @@ describe("fetchHouseholdMembership (E34 C7)", () => {
       sharesIncomeComparison: false,
       currenciesDiffer: false,
       sharedAccountIds: null,
+      pastBalancesAccountIds: [],
     });
   });
 

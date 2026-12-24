@@ -583,7 +583,11 @@ const HouseholdMemberRow = z.object({
 });
 const POUNDS = () => moneyFormat(2);
 const HouseholdInvitationRow = z.object({ expires_at: z.date() });
-const HouseholdSharedAccountRow = z.object({ account_id: z.string() });
+const HouseholdSharedAccountRow = z.object({
+  account_id: z.string(),
+  shares_from: z.string(),
+  includes_past: z.boolean(),
+});
 const HouseholdSharedBudgetEntryRow = z.object({ budget_entry_id: z.string() });
 
 /**
@@ -747,13 +751,19 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
     "export.household-shared-accounts",
     HouseholdSharedAccountRow,
     await manager.query(
-      `SELECT "account_id" FROM "household_shared_accounts" WHERE "user_id" = $1 ORDER BY "account_id"`,
+      `SELECT "account_id", to_char("shares_from", 'YYYY-MM') AS "shares_from", "includes_past"
+       FROM "household_shared_accounts" WHERE "user_id" = $1 ORDER BY "account_id"`,
       [userId],
     ),
   );
   if (shared.length > 0) {
     notes.push(
-      `Household sharing: you share these accounts of yours with your household, by account id: ${shared.map((s) => s.account_id).join(", ")}.`,
+      `Household sharing: you share these accounts of yours with your household, by account id: ${shared
+        .map(
+          (s) =>
+            `${s.account_id} (${s.includes_past ? "past balances included" : `balances from ${s.shares_from}`})`,
+        )
+        .join(", ")}.`,
     );
   }
   const lines = parseRows(

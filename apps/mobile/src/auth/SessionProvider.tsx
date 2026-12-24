@@ -43,7 +43,7 @@ export interface AppSession {
   /** A tax record receipt's phone side: pickers, shrinking, the 30 s upload client and the viewer. */
   receipts?: ReceiptDevice;
   pictures?: PictureDevice;
-  /** The optional app lock on this phone (E12 S9); absent where the build has no lock module. */
+  /** The app lock on this phone (E12 S9); absent in the end-to-end build. */
   appLock?: AppLock;
   /** Hide amounts on this phone (E12 S18), read by `HideAmountsProvider` inside `app/(app)`. */
   hideAmounts?: HideAmounts;

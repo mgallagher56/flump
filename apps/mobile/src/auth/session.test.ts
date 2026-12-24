@@ -122,6 +122,14 @@ describe("signing in with an emailed code", () => {
     expect(h.browser).not.toHaveBeenCalled();
   });
 
+  it("counts as confirming who you are, so the app lock does not ask again", async () => {
+    const h = harness();
+    const signedInNow = jest.fn(async () => {});
+    const session = await signedOutSession({ ...h, deps: { ...h.deps, signedInNow } });
+    await session.signInWithTokens(signedIn());
+    expect(signedInNow).toHaveBeenCalledTimes(1);
+  });
+
   it("changes nothing while someone is signed in", async () => {
     const h = harness({ stored: "r_0" });
     const session = createSession(h.deps);

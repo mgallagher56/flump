@@ -17,6 +17,7 @@ import {
   UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
+  UpdateHouseholdSharedAccountPastRequest,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharedBudgetLineRequest,
@@ -101,6 +102,7 @@ describe("household contract (E34 C3)", () => {
         "POST household/invitations/accept",
         "POST household/leave",
         "POST household/shared-accounts",
+        "POST household/shared-accounts/past-balances",
         "GET household/view",
         "POST household/retirement-sharing",
         "POST household/retirement-target",
@@ -142,6 +144,20 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
     expect(
       UpdateHouseholdSharedAccountResponse.safeParse({ accountId, shared: false }).success,
     ).toBe(true);
+  });
+
+  it("past balances are a choice of their own, for one account", () => {
+    const body = { accountId, includesPast: true };
+    expect(UpdateHouseholdSharedAccountPastRequest.parse(body)).toEqual(body);
+    for (const wrong of [
+      { accountId },
+      { accountId, includesPast: "true" },
+      { accountId, includesPast: true, shared: true },
+      { accountId, includesPast: true, userId: "u" },
+    ]) {
+      expect(UpdateHouseholdSharedAccountPastRequest.safeParse(wrong).success).toBe(false);
+    }
+    expect(flagOf(routes.household.updateSharedAccountPast)).toBeUndefined();
   });
 
   it("the share route carries no flag; the view carries the household flag", () => {

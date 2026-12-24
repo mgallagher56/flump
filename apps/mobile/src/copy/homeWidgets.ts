@@ -36,7 +36,7 @@ export const FIGURE_WIDGETS_COPY = {
 
 /** What the widgets say in place of a figure. */
 export const WIDGET_STATES_COPY = {
-  /** App lock or Hide amounts is on. */
+  /** Hide amounts is on. */
   hidden: "Hidden",
   hiddenFoot: "Open Flump to see it",
   /** Figures on widgets are off, or nobody is signed in. */
@@ -76,10 +76,9 @@ export const WIDGET_SETTINGS_COPY = {
   showHint:
     "Anyone who can see your phone's home screen can read these figures without opening Flump. Your phone keeps them outside Flump's encrypted storage, and they may be in your phone's backups.",
   stays:
-    "These figures change only when you open Flump. To clear them, turn this off, sign out, or turn on App lock or Hide amounts.",
-  hiddenNow: "App lock or Hide amounts is on, so your home screen says Hidden in place of figures.",
-  hiddenRule:
-    "Your home screen says Hidden in place of figures while App lock or Hide amounts is on.",
+    "These figures change only when you open Flump. To clear them, turn this off, sign out, or turn on Hide amounts.",
+  hiddenNow: "Hide amounts is on, so your home screen says Hidden in place of figures.",
+  hiddenRule: "Your home screen says Hidden in place of figures while Hide amounts is on.",
   add: "To add one of these, press and hold an empty part of your home screen, then look for Flump.",
   figure: "Figure",
   goal: "Goal",

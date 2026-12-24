@@ -1936,8 +1936,8 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     userColumn: "userId",
     erasure: "delete-rows",
     export: {
-      via: "the export's notes: the ids of the person's own accounts they share with their household",
-      columns: ["accountId"],
+      via: "the export's notes: the ids of the person's own accounts they share with their household, the month each sharing began and whether past balances are shared",
+      columns: ["accountId", "sharesFrom", "includesPast"],
       excluded: {
         householdId:
           "an internal id that would only link the person to the other member, never exported",
@@ -1951,8 +1951,8 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     },
     valueMap: {
       noUserFacts:
-        "which of the person's own accounts they share with their household, not a fact about the person's money",
-      columns: ["householdId", "accountId", "userId"],
+        "which of the person's own accounts they share with their household and from when, not a fact about the person's money",
+      columns: ["householdId", "accountId", "userId", "sharesFrom", "includesPast"],
     },
   }),
   // Erasing the payer takes the row, so the second person's Plus ends with it. Their account and

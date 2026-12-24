@@ -31,7 +31,7 @@ describe("Locked", () => {
     expect(screen.queryByText(/£|\d/)).toBeNull();
   });
 
-  it("with the phone's screen lock removed: says why, and offers only Sign out", async () => {
+  it("with the phone's screen lock removed: says why, with no Unlock, and still offers Sign out", async () => {
     await show({ phase: "noScreenLock" });
     expect(screen.getByText(LOCKED.noScreenLock)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: LOCKED.unlock })).toBeNull();

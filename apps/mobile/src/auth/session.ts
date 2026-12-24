@@ -76,7 +76,7 @@ export interface SessionDeps {
    */
   beforeFirstRestore?(): Promise<void>;
   /**
-   * Clears what else the device keeps for this person (the app lock flag, export files; E12 S9).
+   * Clears what else the device keeps for this person (the open app lock, export files; E12 S9).
    * Runs after the tokens are cleared on sign-out, session end and deletion. Never the theme.
    */
   wipeDevice?(): Promise<void>;
@@ -111,6 +111,16 @@ export interface SessionDeps {
    * opened the app just now is kept. Must not throw.
    */
   clearSplitLink?(starting: boolean): void;
+  /**
+   * The person has just typed their sign-in, so the app lock opens without asking again. Never for a
+   * restored session. Must not throw.
+   */
+  signedInNow?(): Promise<void>;
+  /**
+   * "Sign in again" starts; the answer is called when it is over, with whether the same person signed
+   * in. The app lock holds until then. Must not throw.
+   */
+  signInAgainStarted?(): (confirmed: boolean) => void;
 }
 
 export interface Session {
@@ -237,9 +247,9 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   /**
-   * The session leaves signedIn (or restoredOffline) before the wipe, which switches the app lock
-   * off and allows screen capture: done the other way round, the gate would mount the signed-in
-   * shell, unlocked and capturable, until the event came.
+   * The session leaves signedIn (or restoredOffline) before the wipe, which clears the app lock
+   * and allows screen capture: done the other way round, the gate would mount the signed-in
+   * shell, capturable, until the event came.
    */
   async function endSession() {
     deps.clearSplitLink?.(starting);
@@ -434,6 +444,7 @@ export function createSession(deps: SessionDeps): Session {
       if (!(await adopt(exchanged, startedAt))) {
         return;
       }
+      await deps.signedInNow?.();
       await settle();
     } catch {
       // The secure store or the browser failed. Leave nothing half signed in.
@@ -452,6 +463,7 @@ export function createSession(deps: SessionDeps): Session {
     const startedAt = epoch;
     try {
       if (await adopt(result, startedAt)) {
+        await deps.signedInNow?.();
         await settle();
       }
     } catch {
@@ -548,7 +560,7 @@ export function createSession(deps: SessionDeps): Session {
     }
     deps.clearSplitLink?.(false);
     await clearDevice();
-    // Out of signedIn before the wipe switches the lock off, as in `endSession`.
+    // Out of signedIn before the wipe clears the lock, as in `endSession`.
     dispatch({ type: "ACCOUNT_DELETED" });
     await deps.clearSignInPass?.();
     await wipeRest();
@@ -561,8 +573,11 @@ export function createSession(deps: SessionDeps): Session {
       return Promise.resolve("failed");
     }
     if (!reauthenticating) {
-      reauthenticating = runReauthentication().finally(() => {
+      const ended = deps.signInAgainStarted?.();
+      reauthenticating = runReauthentication().then((result) => {
         reauthenticating = null;
+        ended?.(result === "confirmed");
+        return result;
       });
     }
     return reauthenticating;

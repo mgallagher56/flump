@@ -50,6 +50,7 @@ import {
   UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
+  UpdateHouseholdSharedAccountRequest,
   UpdateProfileRequest,
   UpdateWorkLogEntryRequest,
   UpsertRetirementPlanRequest,
@@ -164,6 +165,7 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /plus-sharing/leave": PlusSharingEmptyRequest,
   "POST /household/income-comparison-sharing": UpdateHouseholdIncomeComparisonSharingRequest,
   "POST /household/retirement-sharing": UpdateHouseholdRetirementSharingRequest,
+  "POST /household/shared-accounts": UpdateHouseholdSharedAccountRequest,
   "POST /household/retirement-target": UpdateHouseholdRetirementTargetRequest,
 };
 

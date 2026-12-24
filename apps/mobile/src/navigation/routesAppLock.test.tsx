@@ -18,7 +18,6 @@ import { closeOpenSheets, sheetGone, sheetUp } from "../components/SheetModal/op
 import { Text } from "../components/Text/Text";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
-import { DEVICE_LOCK_KEY } from "../device/storageKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { fakeApp } from "../testing/fakeAppSession";
 import type { FakeApp } from "../testing/fakeAppSession";
@@ -32,6 +31,7 @@ import { linkedPath } from "./nativeIntent";
  */
 let appStateListeners: Array<(next: AppStateStatus) => void> = [];
 let clock = 1_000_000;
+let confirms = false;
 
 async function appState(next: AppStateStatus) {
   await act(async () => {
@@ -41,22 +41,15 @@ async function appState(next: AppStateStatus) {
   });
 }
 
-function lockOn(): AppLock {
-  const values = new Map([[DEVICE_LOCK_KEY, "on"]]);
+function testLock(): AppLock {
   return createAppLock({
     auth: {
       getEnrolledLevelAsync: async () => 3,
-      authenticateAsync: async () => ({ success: true }),
+      // The prompt that comes by itself is cancelled, so each test sees the lock and presses Unlock.
+      authenticateAsync: async () => ({ success: confirms }),
     },
-    store: {
-      getItemAsync: async (key: string) => values.get(key) ?? null,
-      setItemAsync: async (key: string, value: string) => void values.set(key, value),
-      deleteItemAsync: async (key: string) => void values.delete(key),
-    },
-    accessible: 0,
     now: () => clock,
-    isExempt: () => false,
-    prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+    prompt: "u",
   });
 }
 
@@ -75,7 +68,7 @@ function Root() {
 }
 
 async function openLocked(initialUrl: string, person = household()) {
-  const app = fakeApp({ status: "signedIn" }, { appLock: lockOn() });
+  const app = fakeApp({ status: "signedIn" }, { appLock: testLock() });
   current = { app, api: fakeApi(routes(person)) };
   const router = await renderRouter(
     {
@@ -112,14 +105,17 @@ async function openLocked(initialUrl: string, person = household()) {
     },
     { initialUrl },
   );
-  // A cold start with the lock on: locked, then Unlock.
+  // A cold start: locked, then Unlock.
   expect(await screen.findByText(LOCKED.heading)).toBeOnTheScreen();
-  await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+  await unlock();
   return { app, router };
 }
 
-const unlock = () =>
-  act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+async function unlock() {
+  confirms = true;
+  await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+  confirms = false;
+}
 
 /** Home for someone who has not seen the tour, which goes straight to it. */
 async function openNew() {
@@ -153,7 +149,7 @@ async function timedLockThenUnlock() {
   clock += LOCK_AFTER_MS;
   await appState("active");
   expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
-  await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+  await unlock();
 }
 
 // A phone's window: Jest's own (750 wide) is a tablet's, which has the sidebar, not the tab bar
@@ -206,7 +202,7 @@ describe("app lock with the signed-in routes", () => {
     await appState("inactive");
     await appState("active");
     expect(router.getPathname()).toBe("/settings/phone");
-    expect(screen.getByRole("switch", { name: "App lock" })).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-app-lock")).toBeOnTheScreen();
   });
 
   it("unlocking after a timed lock comes back to the page the person was on", async () => {
@@ -215,10 +211,10 @@ describe("app lock with the signed-in routes", () => {
     clock += LOCK_AFTER_MS;
     await appState("active");
     expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
-    expect(screen.queryByRole("switch", { name: "App lock" })).toBeNull();
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+    expect(screen.queryByTestId("settings-app-lock")).toBeNull();
+    await unlock();
     expect(router.getPathname()).toBe("/settings/phone");
-    expect(screen.getByRole("switch", { name: "App lock" })).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-app-lock")).toBeOnTheScreen();
   });
 
   it("a page opened from More comes back on its stack: Back goes to Settings, then More with the tab bar", async () => {
@@ -229,7 +225,7 @@ describe("app lock with the signed-in routes", () => {
     expect(router.getPathname()).toBe("/settings/phone");
     await timedLockThenUnlock();
     expect(router.getPathname()).toBe("/settings/phone");
-    expect(screen.getByRole("switch", { name: "App lock" })).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-app-lock")).toBeOnTheScreen();
     // The device check: Profile came back alone, with no Back, and system Back left the app.
     expect(appRouter.canGoBack()).toBe(true);
     await act(async () => appRouter.back());
@@ -335,7 +331,7 @@ describe("app lock with the signed-in routes", () => {
     clock += LOCK_AFTER_MS;
     await appState("active");
     await act(async () => {
-      await app.app.appLock?.clear();
+      app.app.appLock?.clear();
       app.set({ status: "signedOut", notice: null });
     });
     await act(async () => app.set({ status: "signedIn" }));

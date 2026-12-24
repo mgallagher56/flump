@@ -14,9 +14,6 @@ export const THEME_KEY = "flump.theme";
  */
 export const MOTION_KEY = "flump.motion";
 
-/** "on" while app lock is switched on. Cleared on sign-out, session end and deletion. */
-export const DEVICE_LOCK_KEY = "flump.device-lock";
-
 /**
  * "on" while Hide amounts is switched on (E12 S18): Home and the Accounts list draw a mask in place
  * of every amount. Only the exact value "on" counts; a flag that cannot be read hides for that run.

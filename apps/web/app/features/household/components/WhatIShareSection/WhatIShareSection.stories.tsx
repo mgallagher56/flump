@@ -1,3 +1,4 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
@@ -10,7 +11,7 @@ const meta: Meta<typeof WhatIShareSection> = {
   args: {
     sharesRetirementEstimate: false,
     sharesIncomeComparison: false,
-    error: null,
+    failure: null,
     onRetirementShareChange: fn(),
     onIncomeComparisonChange: fn(),
   },
@@ -51,6 +52,7 @@ export const WithAccounts: Story = {
         balance: 1450.25,
         currency: "GBP",
         shared: true,
+        includesPast: false,
       },
       {
         id: "acc-2",
@@ -60,6 +62,7 @@ export const WithAccounts: Story = {
         balance: 42_500,
         currency: "GBP",
         shared: false,
+        includesPast: false,
       },
     ],
     onAccountShareChange: fn(),
@@ -74,6 +77,48 @@ export const WithAccounts: Story = {
 };
 
 export const WithAccountsDark: Story = { ...WithAccounts, globals: { theme: "dark" } };
+
+/** Both choices for an account are on: shared, with its earlier months. */
+export const WithPastBalances: Story = {
+  args: {
+    accounts: [
+      {
+        id: "acc-1",
+        name: "Bills account",
+        type: "Current",
+        ownership: "joint",
+        balance: 1450.25,
+        currency: "GBP",
+        shared: true,
+        includesPast: true,
+      },
+    ],
+    onAccountShareChange: fn(),
+    onAccountPastChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const past = within(canvasElement).getByRole("switch", {
+      name: "Include past balances of Bills account",
+    });
+    await expect(past).toBeChecked();
+    await userEvent.click(past);
+    await expect(args.onAccountPastChange).toHaveBeenCalledWith("acc-1", false);
+  },
+};
+
+export const WithPastBalancesDark: Story = { ...WithPastBalances, globals: { theme: "dark" } };
+
+/** Refused because the last sign-in is too old. */
+export const SignInAgain: Story = {
+  args: { ...WithAccounts.args, failure: { message: RECENT_LOGIN, signInAgain: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("alert")).toHaveTextContent(RECENT_LOGIN);
+    await expect(canvas.getByRole("button", { name: "Sign in again" })).toBeEnabled();
+  },
+};
+
+export const SignInAgainDark: Story = { ...SignInAgain, globals: { theme: "dark" } };
 
 export const WithBudgetLines: Story = {
   args: {

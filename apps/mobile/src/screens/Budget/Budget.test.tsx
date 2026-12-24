@@ -3018,6 +3018,7 @@ describe("the shared budget: the Me / Household switch (E34 C5)", () => {
 
   it.each([
     ["refused", 400, HOUSEHOLD_SHARING.failed],
+    ["from an old sign-in", 403, "For your security, sign in again, then try again."],
     ["with no clear answer", 503, HOUSEHOLD_SHARING.unconfirmed],
   ] as const)("a save %s keeps the saved choice and says so", async (_name, status, words) => {
     const api = fakeApi(
@@ -3025,7 +3026,11 @@ describe("the shared budget: the Me / Household switch (E34 C5)", () => {
         "GET /household": () => householdOf(),
         "GET /household/budget": () => withGym(true),
         "POST /household/shared-budget-lines": () =>
-          fail(status === 400 ? "client" : "unavailable", status),
+          fail(
+            status === 503 ? "unavailable" : "client",
+            status,
+            status === 403 ? "recent_login_required" : undefined,
+          ),
       }),
     );
     await budget(api);

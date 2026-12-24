@@ -266,6 +266,7 @@ describe("<SettingsPage />", () => {
                     sharesIncomeComparison: false,
                     currenciesDiffer: false,
                     sharedAccountIds: null,
+                    pastBalancesAccountIds: [],
                   },
                   invitation: null,
                 },

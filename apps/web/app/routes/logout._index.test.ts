@@ -83,6 +83,8 @@ describe("logout action", () => {
     ["/app/settings?tab=data", "%2Fapp%2Fsettings%3Ftab%3Ddata"],
     ["/terms-acceptance", "%2Fterms-acceptance"],
     ["/account-deleted?state=pending", "%2Faccount-deleted%3Fstate%3Dpending"],
+    ["/app/settings?tab=household", "%2Fapp%2Fsettings%3Ftab%3Dhousehold"],
+    ["/household/join", "%2Fhousehold%2Fjoin"],
   ])("signs out of WorkOS to the bare app address, keeping %s in a cookie", async (next, kept) => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
     const body = new URLSearchParams({ next });

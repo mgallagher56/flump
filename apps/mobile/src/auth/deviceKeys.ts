@@ -1,6 +1,6 @@
 /**
  * The secure store keys besides the refresh token (E12 S9) that the iOS reinstall wipe
- * (`reinstall.ts`) clears together: the theme and motion choices, the app lock flag, since S7 the
+ * (`reinstall.ts`) clears together: the theme and motion choices, since S7 the
  * offline cache's key (and since 11 December 2026 the waiting edits' key), since S18 the hide
  * amounts flag, since the collapsible sections the remembered open sections, the mark that
  * RevenueCat knows the person, this phone's sign-in pass, and the Group expenses link last opened. Sign-out keeps
@@ -15,7 +15,6 @@ import {
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
   DATE_REMINDERS_KEY,
-  DEVICE_LOCK_KEY,
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
   OFFLINE_CACHE_KEY,
@@ -42,7 +41,6 @@ export function deviceKeys(
       for (const key of [
         THEME_KEY,
         MOTION_KEY,
-        DEVICE_LOCK_KEY,
         OFFLINE_CACHE_KEY,
         OUTBOX_KEY,
         HIDE_AMOUNTS_KEY,

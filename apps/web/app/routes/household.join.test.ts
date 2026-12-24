@@ -69,7 +69,10 @@ const args = (method: "GET" | "POST", cookie?: string) =>
     }),
   );
 
-type DataResult = { data: { outcome: string }; init: { headers: Record<string, string> } };
+type DataResult = {
+  data: { outcome: string };
+  init: { status?: number; headers: Record<string, string> };
+};
 /** The plain header record a data answer was given; throws for any other headers shape. */
 const headerRecord = (init: ResponseInit | null): Record<string, string> => {
   const headers = init?.headers;
@@ -85,7 +88,10 @@ const dataResult = (
   if (answer instanceof Response) {
     throw new Error("expected data, got a Response");
   }
-  return { data: answer.data, init: { headers: headerRecord(answer.init) } };
+  return {
+    data: answer.data,
+    init: { status: answer.init?.status, headers: headerRecord(answer.init) },
+  };
 };
 /** The Response an action answered with; throws when it answered with data instead. */
 const responseOf = (answer: unknown): Response => {
@@ -339,6 +345,21 @@ describe("/household/join", () => {
     const result = dataResult(await joinAction(args("POST", COOKIE)));
     expect(result.data.outcome).toBe("unusable");
     expect(result.init.headers["Set-Cookie"]).toContain("Max-Age=0");
+  });
+
+  it("an old sign-in asks the person to sign in again, and the link is kept for when they come back", async () => {
+    backend({
+      household: NOT_IN_ONE,
+      "household/invitations/accept": {
+        status: 403,
+        body: { code: "recent_login_required", message: "For your security, sign in again." },
+      },
+    });
+    const result = dataResult(await joinAction(args("POST", COOKIE)));
+    expect(result.data.outcome).toBe("signInAgain");
+    // Answered as a refusal, so the page does not check the link again and use up another try.
+    expect(result.init.status).toBe(403);
+    expect(result.init.headers["Set-Cookie"]).toBeUndefined();
   });
 
   it("too many tries asks the person to wait and keeps the cookie", async () => {
