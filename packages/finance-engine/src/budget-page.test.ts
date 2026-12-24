@@ -579,8 +579,7 @@ describe("linkedAccountFor and linkedBudgetSource", () => {
 });
 
 describe("the overview from the rows", () => {
-  it("left over: 3,000 - 1,000 - 500 - 200 = 1,300; going out 1,000 + 500 = 1,500; saved 200; safe to spend 1,800", () => {
-    // Safe to spend: 3,000 - (essentials 1,000 + savings 200) - debt 0 = 1,800 a month.
+  it("left over: 3,000 - 1,000 - 500 - 200 = 1,300; going out 1,000 + 500 = 1,500; saved 200", () => {
     expect(page([SALARY, RENT, DINING, ISA]).overview).toEqual({
       hasIncome: true,
       income: 3000,
@@ -589,24 +588,16 @@ describe("the overview from the rows", () => {
       isShort: false,
       goingOut: 1500,
       saved: 200,
-      safeToSpendMonthly: 1800,
-      salaryMissing: false,
       leavesOut: null,
       prompt: null,
-      subline: "safeToSpend",
       supportingUnknown: false,
       showsEquation: true,
     });
   });
 
-  it("short: 1,500 - 1,700 = -200, shown as 200; safe to spend 1,500 - 1,200 = 300", () => {
+  it("short: 1,500 - 1,700 = -200, shown as 200", () => {
     const o = page([{ ...SALARY, amount: 1500 }, RENT, DINING, ISA]).overview;
-    expect([o.surplus, o.heroFigure, o.isShort, o.safeToSpendMonthly]).toEqual([
-      -200,
-      200,
-      true,
-      300,
-    ]);
+    expect([o.surplus, o.heroFigure, o.isShort]).toEqual([-200, 200, true]);
   });
 
   it("exactly spent: 1,700 - 1,700 = 0 is left over, not short", () => {
@@ -614,19 +605,16 @@ describe("the overview from the rows", () => {
     expect([o.surplus, o.heroFigure, o.isShort]).toEqual([0, 0, false]);
   });
 
-  it("income only: the whole 3,000 is left over, going out 0, and essentials are asked for", () => {
+  it("income only: the whole 3,000 is left over, going out 0", () => {
     const o = page([SALARY]).overview;
     expect(o).toMatchObject({
       heroFigure: 3000,
       goingOut: 0,
-      safeToSpendMonthly: null,
-      salaryMissing: false,
-      subline: "addEssentials",
       showsEquation: true,
     });
   });
 
-  it("no income: 0 - 1,000 = -1,000 but no headline figure and not short; going out 1,000; the salary is asked for", () => {
+  it("no income: 0 - 1,000 = -1,000 but no headline figure and not short; going out 1,000", () => {
     const o = page([RENT]).overview;
     expect(o).toMatchObject({
       hasIncome: false,
@@ -635,8 +623,6 @@ describe("the overview from the rows", () => {
       heroFigure: null,
       isShort: false,
       goingOut: 1000,
-      salaryMissing: true,
-      subline: "addSalary",
       supportingUnknown: false,
       showsEquation: true,
     });
@@ -653,13 +639,12 @@ describe("the overview from the rows", () => {
     });
   });
 
-  it("take-home not set: the prompt, no subline, never £0", () => {
+  it("take-home not set: the prompt, never £0", () => {
     const o = page([LINKED_PAY, RENT]).overview;
     expect(o).toMatchObject({
       heroFigure: null,
       goingOut: null,
       prompt: { kind: "takeHomeNotSet" },
-      subline: null,
       supportingUnknown: false,
       showsEquation: false,
     });
@@ -698,7 +683,6 @@ describe("the overview from the rows", () => {
 
   it("reads the picture's figures directly: a refusal with no notice, or no not-set line, is not a refusal", () => {
     const unknownBudget = figureUnknown(["annualSalary"], "not-set");
-    const safe = figureUnknown(["budget"], "not-set");
     const refusedNoNotice: Figure<TakeHome> = {
       status: "unknown",
       missing: [],
@@ -707,7 +691,6 @@ describe("the overview from the rows", () => {
     expect(
       selectBudgetOverview({
         budget: unknownBudget,
-        safeToSpend: safe,
         budgetRows: [{ linked: "take_home", notSet: true }],
         takeHome: refusedNoNotice,
       }).prompt,
@@ -715,7 +698,6 @@ describe("the overview from the rows", () => {
     expect(
       selectBudgetOverview({
         budget: unknownBudget,
-        safeToSpend: safe,
         budgetRows: [{ linked: "take_home" }],
         takeHome: figureRefused({ notice: "Not published." }),
       }).prompt,
@@ -723,13 +705,11 @@ describe("the overview from the rows", () => {
     expect(
       selectBudgetOverview({
         budget: unknownBudget,
-        safeToSpend: safe,
         budgetRows: [{ linked: "take_home", notSet: true }],
         takeHome: figureUnknown(["annualSalary"], "not-set"),
       }).prompt,
     ).toEqual({ kind: "takeHomeNotSet" });
-    const bare = selectBudgetOverview({ budget: unknownBudget, safeToSpend: safe });
-    expect([bare.prompt, bare.salaryMissing, bare.subline]).toEqual([null, false, "addEssentials"]);
+    expect(selectBudgetOverview({ budget: unknownBudget }).prompt).toBeNull();
   });
 
   it("an empty assumptions list leaves nothing out", () => {
@@ -749,10 +729,7 @@ describe("the overview from the rows", () => {
       "assumption",
       [],
     );
-    expect(
-      selectBudgetOverview({ budget, safeToSpend: figureUnknown(["budgetEssentials"], "not-set") })
-        .leavesOut,
-    ).toBeNull();
+    expect(selectBudgetOverview({ budget }).leavesOut).toBeNull();
   });
 });
 
@@ -787,8 +764,8 @@ describe("what breathing room counts", () => {
       ["Stocks ISA", 9000],
       ["Joint current", 0],
     ]);
-    // Spending above £0, not income: Rent, Energy, Streaming, Loan, the 0.01 row = 5; counted:
-    // Rent (housing), Energy (essential), Loan (debt) = 3.
+    // Spending above £0, not income: Rent, Energy, Streaming, Loan, the 0.01 row;
+    // counted: Rent (housing), Energy (essential), Loan (debt).
     expect(basis.spending.map((s) => [s.entry, s.monthly, s.fixedReason, s.counted])).toEqual([
       [home, 950, "housing", true],
       [energy, 100, null, true],
@@ -796,7 +773,6 @@ describe("what breathing room counts", () => {
       [loan, 200, "debt", true],
       [tiny, 0.01, null, false],
     ]);
-    expect(basis.counted).toBe(3);
     // Money in above £0 a month: the salary. The £20 row is not marked as income.
     expect(basis.income.map((s) => [s.entry, s.monthly])).toEqual([[entries[0], 3000]]);
   });
@@ -1201,17 +1177,13 @@ describe("edges the mutation run asked for", () => {
       "assumption",
       ["First note.", "Second note."],
     );
-    expect(
-      selectBudgetOverview({ budget, safeToSpend: figureUnknown(["budgetEssentials"], "not-set") })
-        .leavesOut,
-    ).toBe("First note. Second note.");
+    expect(selectBudgetOverview({ budget }).leavesOut).toBe("First note. Second note.");
   });
 
   it("only a rates-not-published take-home is a refusal, whatever notice another reason carries", () => {
     expect(
       selectBudgetOverview({
         budget: figureUnknown(["annualSalary"], "not-set"),
-        safeToSpend: figureUnknown(["budget"], "not-set"),
         budgetRows: [{ linked: "take_home", notSet: true }],
         takeHome: { status: "unknown", missing: [], reason: "unsupported-year", notice: "Other." },
       }).prompt,
@@ -1287,21 +1259,6 @@ describe("isBudgetEmpty (E12 S10: web's empty state rule, moved so the phone rea
   });
 });
 
-describe("selectBudgetOverview outside the UK", () => {
-  it("asks for the typed take-home instead of a salary", () => {
-    const missing = {
-      budget: figureUnknown(["monthlyTakeHome"], "not-set"),
-      safeToSpend: figureUnknown(["annualSalary"], "not-set"),
-      takeHome: figureUnknown(["monthlyTakeHome"], "not-set"),
-    };
-    const linked = [{ linked: "take_home", notSet: true }] as const;
-    expect(selectBudgetOverview({ ...missing, budgetRows: linked }).prompt).toEqual({
-      kind: "typedTakeHomeNotSet",
-    });
-    expect(selectBudgetOverview(missing).subline).toBe("addTakeHome");
-  });
-});
-
 describe("the offers the page makes", () => {
   const isa = {
     id: "isa",
@@ -1334,5 +1291,18 @@ describe("the offers the page makes", () => {
     ]);
     const changing = { ...saving, amountChanges: [{ month: "2027-04", amount: 250 }] };
     expect(offersFor([changing]).accountLinkOffers).toEqual([]);
+  });
+});
+
+describe("selectBudgetOverview outside the UK", () => {
+  it("asks for the typed take-home instead of a salary", () => {
+    const missing = {
+      budget: figureUnknown(["monthlyTakeHome"], "not-set"),
+      takeHome: figureUnknown(["monthlyTakeHome"], "not-set"),
+    };
+    const linked = [{ linked: "take_home", notSet: true }] as const;
+    expect(selectBudgetOverview({ ...missing, budgetRows: linked }).prompt).toEqual({
+      kind: "typedTakeHomeNotSet",
+    });
   });
 });

@@ -24,6 +24,7 @@ describe("BudgetEditor", () => {
       "Housing",
       "Bills",
       "Savings",
+      "Pets",
     ]);
     expect(screen.getByRole("button", { name: "Add income" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Add to housing" })).toBeOnTheScreen();
@@ -41,24 +42,56 @@ describe("BudgetEditor", () => {
     expect(onAdd).toHaveBeenCalledWith("savings");
   });
 
-  it("a joint or linked entry is read only: one link to the website", async () => {
+  it("a joint entry opens its form too, and says whose it is", async () => {
     const onEdit = jest.fn();
-    const onOpenWebsite = jest.fn();
-    await draw({ ...budgetEditorStates.renter, onEdit, onOpenWebsite });
-    const shared = screen.getByRole("link", {
-      name: "Shared energy, £1,200 a year, Change it on the website",
-    });
-    await userEvent.setup().press(shared);
-    expect(onOpenWebsite).toHaveBeenCalledTimes(1);
-    expect(onEdit).not.toHaveBeenCalled();
+    await draw({ ...budgetEditorStates.renter, onEdit });
+    expect(screen.getByText("Joint, 50%")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("budget-editor-row-shared"));
+    expect(onEdit).toHaveBeenCalledWith("shared");
   });
 
   it("a linked line that is not set reads Not set, never £0", async () => {
     await draw(budgetEditorStates.linkedNotSet);
-    expect(
-      screen.getByRole("link", { name: "Take-home pay, Not set, Change it on the website" }),
-    ).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Take-home pay, Not set" })).toBeOnTheScreen();
     expect(screen.queryByText("£0")).toBeNull();
+  });
+
+  it("an entry's offer is its own button, named with the entry", async () => {
+    const onUse = jest.fn(async () => undefined);
+    const onEdit = jest.fn();
+    await draw({
+      ...budgetEditorStates.renter,
+      onEdit,
+      sections: budgetEditorStates.renter.sections.map((section) => ({
+        ...section,
+        rows: section.rows.map((row) =>
+          "offer" in row ? { ...row, offer: { ...row.offer, onUse } } : row,
+        ),
+      })),
+    });
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "Link Monthly saving to Easy access savings" }));
+    expect(onUse).toHaveBeenCalledTimes(1);
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it("Add category opens the form, and only an empty category of their own can be removed", async () => {
+    const onAddCategory = jest.fn();
+    const onRemove = jest.fn(async () => undefined);
+    await draw({
+      ...budgetEditorStates.renter,
+      onAddCategory,
+      sections: budgetEditorStates.renter.sections.map((section) =>
+        "onRemove" in section ? { ...section, onRemove } : section,
+      ),
+    });
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Add category" }));
+    expect(onAddCategory).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("button", { name: /^Remove / })).toHaveLength(1);
+    await user.press(screen.getByRole("button", { name: "Remove pets" }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
   });
 
   it("Finish editing calls back", async () => {
@@ -103,17 +136,16 @@ describe("BudgetEditor", () => {
           category: "expenses",
           rows: [
             // Hand-worked: 12.34 has 34 pence -> £12.34; 12.5 has 50 pence -> £12.50.
-            { id: "coffee", name: "Coffee", amount: 12.34, frequency: "monthly", editable: true },
+            { id: "coffee", name: "Coffee", amount: 12.34, frequency: "monthly" },
             {
               id: "streaming",
               name: "Streaming",
               amount: 12.5,
               frequency: "monthly",
-              editable: true,
             },
             // Whole pounds stay whole: 12 -> £12; 12.999 rounds to 1300 pence -> £13.
-            { id: "club", name: "Club", amount: 12, frequency: "monthly", editable: true },
-            { id: "pass", name: "Pass", amount: 12.999, frequency: "monthly", editable: true },
+            { id: "club", name: "Club", amount: 12, frequency: "monthly" },
+            { id: "pass", name: "Pass", amount: 12.999, frequency: "monthly" },
           ],
         },
       ],

@@ -20,6 +20,8 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetDatesForm } from "../BudgetDatesForm/BudgetDatesForm";
 import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { EntryOwnershipField, isShareValid } from "../EntryOwnershipField/EntryOwnershipField";
+import type { EntryOwnership } from "../EntryOwnershipField/EntryOwnershipField";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { OptionList } from "../OptionList/OptionList";
@@ -41,6 +43,8 @@ export interface EntryValues {
   frequency: Frequency;
   category: string;
   isEssential: boolean;
+  /** Whose it is, and the share a joint entry counts at. Left out where the form does not ask. */
+  ownership?: EntryOwnership;
 }
 
 /** A form that passed its checks: a name and an amount. */
@@ -182,7 +186,8 @@ export function BudgetEntryForm({
           : null;
   const amountOk = values.amount !== null && amountProblem === null;
   const amountError = tried || amountTried ? amountProblem : null;
-  const invalid = nameError !== null || amountError !== null;
+  const shareOk = values.ownership === undefined || isShareValid(values.ownership);
+  const invalid = nameError !== null || amountError !== null || (tried && !shareOk);
   const options = categories.map((c) => ({ value: c, label: categoryLabel(c) }));
 
   const title = mode === "add" ? addToLabel(initial.category) : EDITOR.editTitle;
@@ -222,7 +227,7 @@ export function BudgetEntryForm({
     onTry?.();
     setTried(true);
     const name = values.name.trim();
-    if (name === "" || values.amount === null || !amountOk) {
+    if (name === "" || values.amount === null || !amountOk || !shareOk) {
       onInvalid?.();
       return;
     }
@@ -320,6 +325,15 @@ export function BudgetEntryForm({
           testID={`${testID}-essential`}
         />
       )}
+      {values.ownership ? (
+        <EntryOwnershipField
+          value={values.ownership}
+          onChange={(ownership) => set("ownership", ownership)}
+          tried={tried}
+          disabled={saving}
+          testID={`${testID}-ownership`}
+        />
+      ) : null}
       {canSetDates || datesText ? (
         <View style={styles.dates} testID={`${testID}-dates`}>
           <Text textStyle="label.md">{DATES.heading}</Text>

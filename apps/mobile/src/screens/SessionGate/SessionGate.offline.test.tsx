@@ -569,11 +569,9 @@ async function budgetPage(status: "restoredOffline" | "signedIn") {
               <Budget
                 onSignOut={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
-                links={{
-                  budget: SITE,
-                }}
                 onOpenAccounts={jest.fn()}
                 onOpenMortgage={jest.fn()}
+                onOpenAccount={jest.fn()}
                 onAddSalary={jest.fn()}
                 onOpenGuide={jest.fn()}
                 now={NOW}
@@ -586,44 +584,33 @@ async function budgetPage(status: "restoredOffline" | "signedIn") {
   );
   // The renter by hand (plan 9.8b): 2,085 in; 1,615 + 195 = 1,810 going out (spending only, owner
   // answer 3B); 150 saved; 125 left over.
-  expect(await screen.findByLabelText(/^Left over each month, £125, /)).toBeOnTheScreen();
+  expect(await screen.findByLabelText(/^Left over, £125$/)).toBeOnTheScreen();
   return api;
 }
 
 describe("the Budget from saved figures (E12 S10)", () => {
-  it("offline: the saved figures with their age, and no Edit budget, editor or way into it", async () => {
+  it("offline: the saved figures with their age, and nothing that would save", async () => {
     const api = await budgetPage("restoredOffline");
     expect(screen.getByTestId("saved-figures-notice")).toBeOnTheScreen();
     expect(screen.getByText(/£2,085/)).toBeOnTheScreen();
     expect(screen.getByText(/£1,810/)).toBeOnTheScreen();
-    expect(
-      screen.getByLabelText("Saved each month, £150, Savings in your budget"),
-    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("Saved, £150")).toBeOnTheScreen();
     expect(screen.queryByTestId("budget-categories-edit")).toBeNull();
     expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "How long your money lasts" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Show what counts" }));
-    await settle();
-    // The Essential switch lives in Edit budget only (choice D), which offline does not open.
-    expect(screen.queryAllByRole("switch", { name: "Eating out" })).toHaveLength(0);
-    expect(
-      screen.queryByRole("button", { name: "Change what is essential in Edit budget" }),
-    ).toBeNull();
+    // What the figure counts, saved figures and links all write, so none is offered.
+    expect(screen.queryByRole("button", { name: "Edit breathing room" })).toBeNull();
+    expect(screen.queryByTestId("budget-link-notice")).toBeNull();
     // The what-if zone stays: it sends nothing.
     expect(screen.getByTestId("runway")).toBeOnTheScreen();
     expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
   });
 
-  it("online: Edit budget and the way into it from what Breathing room counts are there", async () => {
+  it("online: Edit budget and what Breathing room counts are there", async () => {
     await budgetPage("signedIn");
     expect(screen.queryByTestId("saved-figures-notice")).toBeNull();
     expect(screen.getByTestId("budget-categories-edit")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "How long your money lasts" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Show what counts" }));
-    await settle();
-    expect(
-      screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
-    ).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Edit breathing room" })).toBeOnTheScreen();
   });
 });
 
@@ -751,11 +738,9 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
                 <Budget
                   onSignOut={jest.fn()}
                   marketingOrigin="https://m.test.invalid"
-                  links={{
-                    budget: SITE,
-                  }}
                   onOpenAccounts={jest.fn()}
                   onOpenMortgage={jest.fn()}
+                  onOpenAccount={jest.fn()}
                   onAddSalary={jest.fn()}
                   onOpenGuide={jest.fn()}
                   now={NOW}
@@ -766,7 +751,7 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
         </SessionProvider>
       </ThemeProvider>,
     );
-    expect(await screen.findByLabelText(/^Left over each month, £125, /)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Left over, £125$/)).toBeOnTheScreen();
     return { app, net, store, post };
   }
 
@@ -782,7 +767,7 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
       `${SAVED_FIGURES.lastUpdated("just now")} ${SAVED_FIGURES.changes}`,
     );
     // The figures stay on screen; the ways in to editing go.
-    expect(screen.getByLabelText(/^Left over each month, £125, /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Left over, £125$/)).toBeOnTheScreen();
     expect(screen.queryByTestId("budget-categories-edit")).toBeNull();
   });
 

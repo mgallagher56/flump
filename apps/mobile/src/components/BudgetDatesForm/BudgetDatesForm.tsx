@@ -36,6 +36,8 @@ export interface BudgetDatesFormProps {
   checkAmount?: (value: number | null, text: string) => string | null;
   /** A press refused for a field: the screen brings the top of the form into view. */
   onInvalid?: () => void;
+  /** False on a line linked to a saved figure: its amount changes where it is saved. */
+  allowChanges?: boolean;
   /** Defaults to "budget-dates-form". */
   testID?: string;
 }
@@ -58,6 +60,7 @@ export function BudgetDatesForm({
   onCancel,
   checkAmount,
   onInvalid,
+  allowChanges = true,
   testID = "budget-dates-form",
 }: BudgetDatesFormProps) {
   const theme = useTheme();
@@ -142,63 +145,71 @@ export function BudgetDatesForm({
         onChange={setEndMonth}
         testID={`${testID}-end`}
       />
-      <Text accessibilityRole="header" textStyle="heading.sm">
-        {DATES.changes}
-      </Text>
-      {drafts.map((draft, index) => {
-        const { key, month, amount } = draft;
-        const id = `${testID}-change-${key}`;
-        return (
-          <View key={key} style={styles.change} testID={id}>
-            <Text textStyle="label.md">{DATES.changeNumber(index + 1)}</Text>
-            <BudgetMonthField
-              label={DATES.from}
-              name={DATES.inChange(index + 1, DATES.from)}
-              error={shown(key) ? monthError(key) : null}
-              emptyLabel={DATES.chooseMonth}
-              today={today}
-              value={month}
-              onChange={(next) => edit(key, { month: next })}
-              testID={`${id}-from`}
-            />
-            <FormField label={DATES.newAmount} error={shown(key) ? amountError(draft) : null}>
-              <CurrencyInput
-                value={amount}
-                onValueChange={(next, text) => edit(key, { amount: next, text })}
-                accessibilityLabel={DATES.inChange(index + 1, DATES.newAmount)}
-                testID={`${id}-amount`}
-              />
-            </FormField>
-            <Button
-              label={DATES.removeChange}
-              accessibilityLabel={DATES.inChange(index + 1, DATES.removeChange)}
-              variant="ghost"
-              size="sm"
-              style={styles.start}
-              testID={`${id}-remove`}
-              onPress={() => {
-                markEdited();
-                setDrafts((was) => was.filter((other) => other.key !== key));
-                AccessibilityInfo.announceForAccessibility(DATES.changeRemoved(index + 1));
-              }}
-            />
-          </View>
-        );
-      })}
-      <Button
-        label={DATES.addChange}
-        variant="outline"
-        size="sm"
-        style={styles.start}
-        disabled={drafts.length >= MAX_BUDGET_AMOUNT_CHANGES}
-        testID={`${testID}-add-change`}
-        onPress={() => {
-          markEdited();
-          const key = nextKey.current++;
-          setDrafts((was) => [...was, { key, month: null, amount: null, text: "" }]);
-          AccessibilityInfo.announceForAccessibility(DATES.changeAdded(drafts.length + 1));
-        }}
-      />
+      {allowChanges ? (
+        <>
+          <Text accessibilityRole="header" textStyle="heading.sm">
+            {DATES.changes}
+          </Text>
+          {drafts.map((draft, index) => {
+            const { key, month, amount } = draft;
+            const id = `${testID}-change-${key}`;
+            return (
+              <View key={key} style={styles.change} testID={id}>
+                <Text textStyle="label.md">{DATES.changeNumber(index + 1)}</Text>
+                <BudgetMonthField
+                  label={DATES.from}
+                  name={DATES.inChange(index + 1, DATES.from)}
+                  error={shown(key) ? monthError(key) : null}
+                  emptyLabel={DATES.chooseMonth}
+                  today={today}
+                  value={month}
+                  onChange={(next) => edit(key, { month: next })}
+                  testID={`${id}-from`}
+                />
+                <FormField label={DATES.newAmount} error={shown(key) ? amountError(draft) : null}>
+                  <CurrencyInput
+                    value={amount}
+                    onValueChange={(next, text) => edit(key, { amount: next, text })}
+                    accessibilityLabel={DATES.inChange(index + 1, DATES.newAmount)}
+                    testID={`${id}-amount`}
+                  />
+                </FormField>
+                <Button
+                  label={DATES.removeChange}
+                  accessibilityLabel={DATES.inChange(index + 1, DATES.removeChange)}
+                  variant="ghost"
+                  size="sm"
+                  style={styles.start}
+                  testID={`${id}-remove`}
+                  onPress={() => {
+                    markEdited();
+                    setDrafts((was) => was.filter((other) => other.key !== key));
+                    AccessibilityInfo.announceForAccessibility(DATES.changeRemoved(index + 1));
+                  }}
+                />
+              </View>
+            );
+          })}
+          <Button
+            label={DATES.addChange}
+            variant="outline"
+            size="sm"
+            style={styles.start}
+            disabled={drafts.length >= MAX_BUDGET_AMOUNT_CHANGES}
+            testID={`${testID}-add-change`}
+            onPress={() => {
+              markEdited();
+              const key = nextKey.current++;
+              setDrafts((was) => [...was, { key, month: null, amount: null, text: "" }]);
+              AccessibilityInfo.announceForAccessibility(DATES.changeAdded(drafts.length + 1));
+            }}
+          />
+        </>
+      ) : (
+        <Text textStyle="body.sm" color="secondary">
+          {DATES.linkedAmount}
+        </Text>
+      )}
       <View style={styles.actions}>
         <Button label={DATES.use} testID={`${testID}-use`} onPress={submit} />
         <Button

@@ -1,6 +1,5 @@
 /**
- * The Budget tab's choices that are not figures (E12 S10, plan 9.10b): which entries the phone may
- * edit, the editor's sections in web's order, and a new entry's Essential default. Every figure and
+ * The Budget tab's choices that are not figures (E12 S10, plan 9.10b): the editor's sections in web's order, and a new entry's Essential default. Every figure and
  * every rank comes from the engine (`@flump/finance-engine/budget`); this file picks rows, sorts by
  * the engine's order and compares names, and adds, subtracts or compares no money.
  */
@@ -10,30 +9,7 @@ import {
   isIncomeEntry,
   rankBudgetCategories,
 } from "@flump/finance-engine/budget";
-import type { AppBudgetEntry } from "../../data/budget";
 import type { BudgetPageRow } from "./useBudgetData";
-
-/**
- * The saved row behind a listed entry when the phone may edit it: the person's own sole row, not
- * linked to a saved fact. A linked line, a joint row or a row the API did not send is read-only
- * here, with its page on the website (S11, S12 bring those).
- */
-export function editableRow(
-  row: BudgetPageRow,
-  saved: ReadonlyMap<string, AppBudgetEntry>,
-): AppBudgetEntry | null {
-  if ("linked" in row && row.linked) {
-    return null;
-  }
-  const raw = saved.get(row.id);
-  if (!raw) {
-    return null;
-  }
-  if (raw.ownership === "joint" || raw.linkKind) {
-    return null;
-  }
-  return raw;
-}
 
 /** One section of the editor: income first, then the categories in the read view's order. */
 export interface EditorSection {

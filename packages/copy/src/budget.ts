@@ -36,10 +36,7 @@ const pounds = (value: number) => formatCurrency(value);
 
 export const BUDGET = {
   title: "Your budget",
-  /** Phone. */
-  subtitle: "Your income, spending and how long your money lasts.",
-  /** Web. */
-  subtitleWeb: "Monthly income and spending, and how long your savings last.",
+  subtitle: "Monthly income and spending, and how long your savings last.",
   loading: "Loading your budget",
   /** When the page's facts cannot be read (the app and Flump out of step). Phone. */
   loadErrorHeading: "We could not show your budget",
@@ -56,69 +53,30 @@ export const EMPTY = {
 
 /** The overview. */
 export const OVERVIEW = {
-  /** Phone. */
-  leftOver: "Left over each month",
-  /** Phone. */
-  short: "Short each month",
-  /** Web. */
-  leftOverWeb: "Left over",
-  /** Web. */
-  shortWeb: "Short",
+  leftOver: "Left over",
+  short: "Short",
   /** The hero's prompt with no income row. */
   emptyPrompt: "Add your income to see what is left over each month.",
   takeHomeNotSet: "Your take-home pay is not set, so what is left over is unknown.",
   housingNotSet: "Your housing payment is not set, so what is left over is unknown.",
-  /** Web. After `housingNotSet`; the phone's link says where to add it instead. */
+  /** Web. After `housingNotSet`; the phone's button opens the housing details instead. */
   housingNotSetFix: "Add it in your housing details below.",
   addSalaryInApp: "Add your salary",
   /** Outside the UK, where take-home pay is typed. */
   addTakeHome: "Add your take-home pay",
   addMortgagePayment: "Add your mortgage payment",
-  /** Phone. */
-  addTakeHomeLine:
-    "Add your take-home pay to see what you have each month after essential spending.",
-  /** Phone: the housing details are on the website for now. */
-  addHousing: "Add your housing payment on the website",
-  /** Phone. */
-  addSalaryLine: "Add your salary to see what you have each month after essential spending.",
-  /** Phone. */
-  addEssentialsLine: "Add your essential spending to see what you have after it each month.",
-  /** Phone. */
-  moneyIn: "Money in each month",
-  /** Web. */
-  moneyInWeb: "Money in",
-  /** Phone. */
-  moneyInCaption: "After tax",
-  /** Phone. */
-  goingOut: "Going out each month",
-  /** Web. */
-  goingOutWeb: "Going out",
-  /** Phone. Spending only: savings are their own figure, Saved (owner answer 3B, 21 Dec 2026). */
-  goingOutCaption: "Bills and spending",
-  /** Phone. */
-  saved: "Saved each month",
-  /** Phone. */
-  savedCaption: "Savings in your budget",
+  moneyIn: "Money in",
+  /** Spending only: savings are their own figure, Saved (owner answer 3B, 21 Dec 2026). */
+  goingOut: "Going out",
+  saved: "Saved",
   /** The one prompt when both supporting figures are unknown. */
   supportingPrompt: "Add your income and spending to see money in and going out",
 } as const;
 
-/** Phone. The name of the hero's second figure, over its line, with its workings button after it. */
-export const SAFE_TO_SPEND_LABEL = "Safe to spend";
-
-/** Phone. The safe-to-spend sub-line under its name, with the monthly figure. */
-export function safeToSpendLine(monthly: number): string {
-  return `${pounds(monthly)} a month before flexible spending, after essential spending, debt payments and savings.`;
-}
-
 /** The list of categories. */
 export const CATEGORIES = {
   title: "Where your money goes",
-  /** Phone. */
-  description:
-    "Your regular monthly spending, by category (not one-off purchases). Open one to see its entries.",
-  /** Web. */
-  descriptionWeb: "Regular spending by category",
+  description: "Regular spending by category",
   /** The page's edit action. */
   editBudget: "Edit budget",
   addCommonItems: "Add common budget items",
@@ -130,8 +88,6 @@ export const CATEGORIES = {
   goingOut: "Going out",
   /** Under the savings row. */
   savingsNote: "Not part of going out",
-  /** A linked or joint entry is changed on the website for now (S11, S12). Phone. */
-  changeOnWebsite: "Change it on the website",
 } as const;
 
 /** "Car, Gifts and Pets": the categories inside Other. */
@@ -178,8 +134,8 @@ export function linkedSourceText(source: LinkedBudgetSource | null): string | un
     : `From ${source.accountName}`;
 }
 
-/** Phone. A mortgage holder's housing row opens web's mortgage page. */
-export const MORTGAGE_PAGE = "mortgage page on the website";
+/** The page a mortgage holder's housing row opens, for `openPage`. */
+export const MORTGAGE_PAGE = "mortgage page";
 
 /** What a screen reader hears after a row that opens another page: ", open the mortgage page". */
 export const openPage = (page: string) => `open the ${page}`;
@@ -190,9 +146,6 @@ export const BREATHING_ROOM = {
   emptyPrompt: "Add your essential spending to see this.",
   /** Opens the savings accounts (the phone's Accounts tab, web's Savings page). */
   viewSavings: "View your savings accounts",
-  /** Phone. The labels beside the two workings under the source line (W5). */
-  savingsWorking: "Your savings",
-  essentialsWorking: "Essential spending",
 } as const;
 
 /**
@@ -208,37 +161,6 @@ export const MONEY_LASTS = {
 export function moneyLastsSummary(phrase: string): string {
   return `${BREATHING_ROOM.label}: ${phrase}.`;
 }
-
-/** Phone. The source line under the figure. */
-export function breathingRoomSource(liquidCash: number, monthlyEssentials: number): string {
-  return `From your savings of ${pounds(liquidCash)} and essentials of ${pounds(monthlyEssentials)} a month.`;
-}
-
-/** What Breathing room counts. Phone, but for the lines web's choices dialog shows. */
-export const BASIS = {
-  title: "What Breathing room counts",
-  closed: "Show what counts",
-  open: "Hide what counts",
-  intro:
-    "Breathing room is the money in these accounts over the spending switched on here. A switch sets whether that entry is essential in your budget.",
-  /**
-   * The intro since the Essential switch moved to Edit budget only (collapsible sections spec,
-   * choice D, 9 Dec 2026). The phone moves to it, with `editEssentials`, when its basis loses the
-   * switches.
-   */
-  introShown:
-    "Breathing room is the money in these accounts over the spending marked essential in your budget.",
-  editEssentials: "Change what is essential in Edit budget",
-  essentialCounted: "Essential, counted",
-  notEssential: "Not counted",
-  accountsHeading: "Accounts it draws on",
-  noAccounts: "No current, savings or investment accounts yet.",
-  notCounted: "Pensions are not counted.",
-  /** Opens the phone's own Accounts tab (S6). */
-  viewOrUpdate: "View or update your savings accounts",
-  spendingHeading: "Spending it covers",
-  noSpending: "No spending entries yet.",
-} as const;
 
 /** What Breathing room counts, changed from its pencil: each change is saved as it is made. */
 export const BREATHING_ROOM_CHOICES = {
@@ -268,12 +190,7 @@ export const FIXED_REASON: Record<BreathingRoomFixedReason, string> = {
   debt: "Debt payments are always counted",
 };
 
-/** The drawer subtitle: "2 accounts, 7 of 11 spending entries". */
-export function basisSubtitle(accounts: number, counted: number, spending: number): string {
-  return `${accounts} ${accounts === 1 ? "account" : "accounts"}, ${counted} of ${spending} spending entries`;
-}
-
-/** A switch's hint: "Bills, £115 a month", with the reason when the row always counts. */
+/** Phone. A switch's hint: "Bills, £115 a month", with the reason when the row always counts. */
 export function spendingHint(
   category: string,
   monthly: number,
@@ -310,14 +227,7 @@ export const RUNWAY = {
   summaryUnsaved: "Starting from your budget. Breathing room shows once it has essential spending.",
   lump: "Redundancy pay or lump sum",
   lumpHint: "Added to what you can draw on.",
-  /** Phone. */
-  cut: "Spending you would cut each month",
-  /** Web. */
-  cutWeb: "Spending reduction",
-  /** Phone, as are `accounts` and `income`. */
-  options: "Accounts and income in this illustration",
-  accounts: "Accounts to draw on",
-  income: "Income you would keep",
+  cut: "Spending reduction",
   /** Under the result: essential spending a month, less any spending reduction. */
   spendingAMonth: "Essential spending a month",
   /** The same line when some income is kept: what is left is drawn from savings. */
@@ -418,18 +328,24 @@ export function deleteTitle(name: string): string {
 }
 
 /** Phone (web marks up the figure itself). The delete confirmation body: "Rent, £950 a month, will be deleted from your budget. ..." */
-export function deleteMessage(name: string, amount: number, frequency: string): string {
-  return `${name}, ${pounds(amount)} ${perFrequency(frequency)}, ${EDITOR.deleteTail}`;
+export function deleteMessage(name: string, amount: number | null, frequency: string): string {
+  return amount === null
+    ? `${name} ${EDITOR.deleteTail}`
+    : `${name}, ${pounds(amount)} ${perFrequency(frequency)}, ${EDITOR.deleteTail}`;
 }
 
-/** An illustration switch's hint: "£8,200" for a balance, "£150 a month" for income. */
+/** Phone. A choice's hint: "£8,200" for a balance, "£150 a month" for income. */
 export function optionHint(amount: number, perMonth: boolean): string {
   return perMonth ? `${pounds(amount)} a month` : pounds(amount);
 }
 
-/** The illustration's outcome as one spoken item: its label, figure and money to draw on. */
-export function runwayResultSpoken(figure: string, pool: number): string {
-  return `${RUNWAY.result}, ${figure}, ${BREATHING_ROOM.moneyToDrawOn} ${pounds(pool)}`;
+/** Phone. The illustration's outcome as one spoken item: its label, figure and the two under it. */
+export function runwayResultSpoken(
+  figure: string,
+  pool: number,
+  monthly: { label: string; amount: number },
+): string {
+  return `${RUNWAY.result}, ${figure}, ${BREATHING_ROOM.moneyToDrawOn} ${pounds(pool)}, ${monthly.label} ${pounds(monthly.amount)}`;
 }
 
 type SavedFigure = Pick<BudgetLinkOffer, "kind" | "link" | "paymentEstimated">;
@@ -452,10 +368,13 @@ function savedFigureName(offer: SavedFigure): string {
   return SAVED_FIGURE_NAME[offer.link === "take_home" ? "take_home" : (offer.kind ?? "rent")];
 }
 
+/** The page that holds a person's pay: Profile on web, Income on the phone. */
+type PayPage = "Profile" | "Income";
+
 /** Where a saved figure comes from: nothing for the mortgage accounts' estimate. */
-function savedFigureSource(offer: SavedFigure): string {
+function savedFigureSource(offer: SavedFigure, payPage: PayPage): string {
   if (offer.link === "take_home") {
-    return " from Profile";
+    return ` from ${payPage}`;
   }
   if (offer.paymentEstimated) {
     return "";
@@ -464,10 +383,13 @@ function savedFigureSource(offer: SavedFigure): string {
 }
 
 /** "Your rent of", then the figure, then "from your housing details is not in this budget yet." */
-export function savedFigureNote(offer: SavedFigure): readonly [before: string, after: string] {
+export function savedFigureNote(
+  offer: SavedFigure,
+  payPage: PayPage = "Profile",
+): readonly [before: string, after: string] {
   return [
     `Your ${savedFigureName(offer)} of ${offer.paymentEstimated ? "about " : ""}`,
-    `${savedFigureSource(offer)} is not in this budget yet.`,
+    `${savedFigureSource(offer, payPage)} is not in this budget yet.`,
   ];
 }
 

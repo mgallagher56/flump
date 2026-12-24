@@ -68,7 +68,6 @@ export {
   type BudgetLinkableAccount,
   type BudgetOverviewFacts,
   type BudgetOverviewPrompt,
-  type BudgetOverviewSubline,
   type BudgetPage,
   type BudgetPageAccount,
   type BudgetPageEntry,

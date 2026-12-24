@@ -1,5 +1,5 @@
 # E12 S13: the Pay tab for the renting household of apps/e2e/support/personas.ts (£32,000, a 5%
-# pension by net pay, Plan 2): the hero marked "Unverified estimate", the strip of three, and the
+# pension by net pay, Plan 2): the hero marked "Estimated", the strip of three, and the
 # hero's working opened, by test id. The what-if opens and takes a £10,000 pay rise; the result
 # shows, the hero is still there and the server has saved nothing. Then "Edit pay details" saves a
 # new salary in the sheet: "Saved" and exactly one profile write. Jest covers the prompts, typed,

@@ -118,12 +118,17 @@ export function parseStripProfile(profile: unknown): StripProfile | null {
 }
 
 /**
- * The facts the Budget tab's figures are worked out from: the strip's ten, and the person's own
- * categories (`customBudgetCategories`), each optional, other fields ignored. From the same cached
+ * The facts the Budget tab's figures are worked out from: the strip's ten, the person's own
+ * categories, what Breathing room counts and whether entries can be shared, each optional, other fields ignored. From the same cached
  * profile answer, so there is still one request.
  */
 const BudgetProfile = StripProfile.extend(
-  UserProfileResponse.pick({ customBudgetCategories: true }).partial().shape,
+  UserProfileResponse.pick({
+    customBudgetCategories: true,
+    breathingRoomExcludedAccountIds: true,
+    breathingRoomKeptIncomeIds: true,
+    partnerMode: true,
+  }).partial().shape,
 ).loose();
 export type BudgetProfile = ReturnType<typeof BudgetProfile.parse>;
 
@@ -239,6 +244,10 @@ export function useBudgetWrites(): BudgetWrites {
     },
     [queryClient],
   );
+  // A save that failed may still have been stored, so the rows are read again behind the message.
+  const readAgain = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+  }, [queryClient]);
   const add = useCallback(
     async (entry: NewBudgetEntry, idempotencyKey: string): Promise<BudgetWriteResult> => {
       // Kept under the add's own key; `sentAt` when a send already left the phone, so it is
@@ -264,14 +273,19 @@ export function useBudgetWrites(): BudgetWrites {
       const sentAt = Date.now();
       try {
         const created = await createBudgetEntry(api, entry, idempotencyKey);
-        await setRows((rows) => [...rows, created]);
+        // Read again after a failed try, the row may be here already.
+        await setRows((rows) => [...rows.filter((row) => row.id !== created.id), created]);
         return "saved";
       } catch (error) {
         // Flump could not be reached (the network may be up): kept to send when it answers.
-        return outbox && cannotReach(error) ? keep(outbox.outbox, sentAt) : "failed";
+        if (outbox && cannotReach(error)) {
+          return keep(outbox.outbox, sentAt);
+        }
+        readAgain();
+        return "failed";
       }
     },
-    [api, later, outbox, setRows],
+    [api, later, outbox, readAgain, setRows],
   );
   const update = useCallback(
     async (id: string, change: BudgetEntryUpdate): Promise<BudgetWriteResult> => {
@@ -312,13 +326,14 @@ export function useBudgetWrites(): BudgetWrites {
           return keep(outbox.outbox);
         }
         if (!isConflict(error)) {
+          readAgain();
           return "failed";
         }
         await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
         return "conflict";
       }
     },
-    [api, later, outbox, queryClient, setRows],
+    [api, later, outbox, queryClient, readAgain, setRows],
   );
   const remove = useCallback(
     async (id: string): Promise<BudgetWriteResult> => {

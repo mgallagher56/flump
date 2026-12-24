@@ -13,7 +13,8 @@ import {
   groupBudgetCategories,
 } from "@flump/finance-engine/budget";
 import type { BudgetGroupKey } from "@flump/finance-engine/budget";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -64,9 +65,16 @@ export interface BudgetCategoryListProps {
   metaFor?: (category: string) => string | undefined;
   /**
    * Makes a row a link in place of opening its entries: a mortgage holder's housing row opens
-   * web's mortgage page (web's `hrefFor`).
+   * the Mortgage page (web's `hrefFor`).
    */
   linkFor?: (category: string) => (() => void) | undefined;
+  /**
+   * A quiet note under a row, outside its opened entries, so it is seen without opening the
+   * category (web's `noticeFor`): an entry that matches an account.
+   */
+  noticeFor?: (category: string) => ReactNode;
+  /** Before an opened category's entries: where the housing payment is kept (web's `HousingDetails`). */
+  introFor?: (category: string) => ReactNode;
   /** Opens the editor: "Edit budget" on the section's heading row, the page's one edit action. */
   onEditBudget?: () => void;
   /** Defaults to "budget-categories". */
@@ -124,6 +132,8 @@ export function BudgetCategoryList({
   goingOut,
   metaFor,
   linkFor,
+  noticeFor,
+  introFor,
   onEditBudget,
   testID = "budget-categories",
 }: BudgetCategoryListProps) {
@@ -243,12 +253,19 @@ export function BudgetCategoryList({
           onPress: link ?? (() => toggleRow(row.category)),
           isLink: Boolean(link),
         })}
+        {noticeFor?.(row.category)}
         {isOpen ? (
           <View style={styles.entries} testID={`${testID}-${row.category}-entries`}>
+            {introFor?.(row.category)}
             {row.entries.map((entry) => (
               <EntryLine
                 key={entry.id}
                 entry={entry}
+                share={
+                  !saved && entry.figure.kind === "amount"
+                    ? (goingOutShare(entry.figure.monthly, goingOut)?.label ?? null)
+                    : null
+                }
                 stacked={stacked}
                 styles={styles}
                 testID={testID}
@@ -307,7 +324,11 @@ export function BudgetCategoryList({
                   marked: otherOpen || pressed === "other",
                   onPress: toggleOther,
                 })}
-                {otherOpen ? group.rows.map(renderRow) : null}
+                {otherOpen
+                  ? group.rows.map(renderRow)
+                  : group.rows.map((row) => (
+                      <Fragment key={row.category}>{noticeFor?.(row.category)}</Fragment>
+                    ))}
               </View>
             ) : (
               group.rows.map(renderRow)
@@ -322,11 +343,14 @@ export function BudgetCategoryList({
 
 function EntryLine({
   entry,
+  share,
   stacked,
   styles,
   testID,
 }: {
   entry: CategoryEntry;
+  /** Its share of going out; null for savings and an unknown figure. */
+  share: string | null;
   /** Large text: the figure goes under the name. */
   stacked: boolean;
   styles: ReturnType<typeof createStyles>;
@@ -346,11 +370,21 @@ function EntryLine({
         color={entry.figure.kind === "notSet" ? "secondary" : "primary"}
       />
     );
+  const shareText = share ? (
+    <Text textStyle="body.sm" color="secondary" tabular>
+      {share}
+    </Text>
+  ) : null;
   return (
     <View
       accessible
       // A source's "·" is sight only; a screen reader hears commas.
-      accessibilityLabel={[entry.name, figure, entry.source?.replaceAll(" · ", ", ")]
+      accessibilityLabel={[
+        entry.name,
+        figure,
+        share ? shareOfGoingOut(share) : null,
+        entry.source?.replaceAll(" · ", ", "),
+      ]
         .filter(Boolean)
         .join(", ")}
       style={styles.entry}
@@ -359,12 +393,14 @@ function EntryLine({
       <View style={styles.name} testID={`${testID}-entry-${entry.id}-words`}>
         <Text wholeWords>{entry.name}</Text>
         {stacked ? amount : null}
+        {stacked ? shareText : null}
         {entry.source ? (
           <Text textStyle="body.sm" color="secondary" tabular>
             {entry.source}
           </Text>
         ) : null}
       </View>
+      {stacked ? null : shareText}
       {stacked ? null : amount}
     </View>
   );

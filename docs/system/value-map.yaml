@@ -2253,6 +2253,11 @@ facts:
           note: "Edit your rent writes the profile; the linked line reads it",
         }
       - {
+          surface: mobile-budget,
+          path: apps/mobile/src/screens/Budget/Budget.tsx,
+          note: "Edit your rent, or the linked line's form, writes the profile; the linked line reads it",
+        }
+      - {
           surface: mortgage,
           path: apps/web/app/containers/mortgage/MortgageContainer.tsx,
           note: "writes the mortgage account's payment, which the linked line reads",
@@ -2493,6 +2498,7 @@ facts:
       }
     writers:
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }
+      - { surface: mobile-budget, path: apps/mobile/src/screens/Budget/Budget.tsx }
     readers:
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }
       - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
@@ -2593,6 +2599,11 @@ facts:
           path: apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx,
           note: "the wizard adds take-home and housing lines linked",
         }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/screens/Budget/Budget.tsx,
+          note: "a saved figure or an account linked to an entry, or added as a line; Type my own figure unlinks it",
+        }
     readers:
       - {
           surface: picture,
@@ -2687,6 +2698,11 @@ facts:
       - {
           surface: budget,
           path: apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.tsx,
+        }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/screens/Budget/Budget.tsx,
+          note: "Link to an account on a matching entry",
         }
     readers:
       - {
@@ -3075,6 +3091,7 @@ facts:
           path: apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx,
         }
       - { surface: mobile-account-form, path: apps/mobile/src/screens/AccountForm/AccountForm.tsx }
+      - { surface: mobile-budget, path: apps/mobile/src/screens/Budget/Budget.tsx }
     verdict: holds
 
   - id: net-worth-choices
@@ -3120,12 +3137,17 @@ facts:
           surface: budget,
           path: apps/web/app/features/budget/components/BreathingRoomChoicesDialog,
         }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/screens/Budget/Budget.tsx,
+          note: "the pencil on How long your money lasts",
+        }
     readers:
       - { surface: picture, path: packages/finance-engine/src/breathing-room-choices.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getFinancialSnapshot.ts }
       - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     verdict: holds
-    note: "Owner, 20 Dec 2026. Null or [] is the default, the figure as it always was: every current, savings and investment account drawn on and no income kept. Read through financialPictureInputFromRows and selectBudgetPageFromRows, so web, the backend, MCP and the phone all honour it. The local AI connection builds its own picture from GET /mcp/input, which carries the choices when any are made (breathingRoomChoices). Only web's Budget page edits it; the phone reads it."
+    note: "Owner, 20 Dec 2026. Null or [] is the default, the figure as it always was: every current, savings and investment account drawn on and no income kept. Read through financialPictureInputFromRows and selectBudgetPageFromRows, so web, the backend, MCP and the phone all honour it. The local AI connection builds its own picture from GET /mcp/input, which carries the choices when any are made (breathingRoomChoices). Web's and the phone's Budget pages both edit it."
 
   - id: breathing-room-target
     name: The person's own Breathing room target, in months of essentials
@@ -4480,10 +4502,9 @@ figures:
     shown_on:
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
-      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     links: [L34, L35, L36]
     verdict: holds
-    note: "One code path. Since audit slice 5 it starts from the budget's income, the figure left over starts from: the linked take-home line, or the income lines the person typed. Web's Budget page stopped showing it on 20 Dec 2026 (owner); the phone's Budget screen still does."
+    note: "One code path. Since audit slice 5 it starts from the budget's income, the figure left over starts from: the linked take-home line, or the income lines the person typed. Web's Budget page stopped showing it on 20 Dec 2026 (owner), and the phone's on 24 Dec 2026."
 
   - id: months-of-cover
     name: Breathing room (months of cover)

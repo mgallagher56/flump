@@ -3,7 +3,15 @@ import {
   BudgetEntryResponse,
   DeleteBudgetEntryResponse,
 } from "@flump/api-contract";
-import { BUDGET, budgetDatesText, CATEGORIES, EDITOR, EMPTY, WIZARD } from "@flump/copy/budget";
+import {
+  BUDGET,
+  budgetDatesText,
+  CATEGORIES,
+  EDITOR,
+  EMPTY,
+  MORTGAGE_PAGE,
+  WIZARD,
+} from "@flump/copy/budget";
 import {
   linkedBudgetEntry,
   linkedLineToKeep,
@@ -849,7 +857,7 @@ const BudgetContainer: FC = () => {
         <PageHeader
           titleAside={<PageHelp page="budget" />}
           illustration="onboarding"
-          subtitle={BUDGET.subtitleWeb}
+          subtitle={BUDGET.subtitle}
           title={BUDGET.title}
         />
         {/* The same place as in the page's own view, so a switch by keyboard keeps the focus. */}
@@ -871,7 +879,7 @@ const BudgetContainer: FC = () => {
         pageActions={addCommonItemsAction}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="onboarding"
-        subtitle={BUDGET.subtitleWeb}
+        subtitle={BUDGET.subtitle}
         title={BUDGET.title}
       />
 
@@ -977,7 +985,7 @@ const BudgetContainer: FC = () => {
               hrefFor={(cat) =>
                 // A mortgage holder's housing row opens the mortgage page, where its details live.
                 cat === "housing" && housingStatus === "mortgage"
-                  ? { to: "/app/mortgage", page: "mortgage page" }
+                  ? { to: "/app/mortgage", page: MORTGAGE_PAGE }
                   : undefined
               }
               metaFor={(cat) => (cat === "housing" ? housingTenureLabel(housingStatus) : undefined)}

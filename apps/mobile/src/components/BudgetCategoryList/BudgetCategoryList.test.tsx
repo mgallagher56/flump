@@ -55,6 +55,28 @@ describe("BudgetCategoryList", () => {
     expect(screen.queryByRole("button", { name: "Edit budget" })).toBeNull();
   });
 
+  it("savings and a figure not set have no share of going out", async () => {
+    await draw({
+      goingOut: 1810,
+      rows: [
+        {
+          category: "savings",
+          total: 150,
+          count: 2,
+          notSet: false,
+          entries: [
+            { id: "easy", name: "Easy access", figure: { kind: "amount", monthly: 150 } },
+            { id: "isa", name: "ISA saving", figure: { kind: "notSet" } },
+          ],
+        },
+      ],
+    });
+    await userEvent.setup().press(screen.getByRole("button", { name: /^Savings/ }));
+    expect(screen.getByLabelText("Easy access, £150")).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^ISA saving, /)).toBeOnTheScreen();
+    expect(screen.queryByText(/% of|^\d+%$/)).toBeNull();
+  });
+
   it("opens one category at a time, its entries read only with their figures", async () => {
     await draw(budgetCategoryListStates.renter);
     const user = userEvent.setup();
@@ -65,12 +87,13 @@ describe("BudgetCategoryList", () => {
     expect(
       screen.getByRole("button", { name: /^Expenses, £565/ }).props.accessibilityState,
     ).toMatchObject({ expanded: true });
-    expect(screen.getByLabelText("Groceries, £250")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Travel, £120")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Groceries, £250, 14% of going out")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Travel, £120, 7% of going out")).toBeOnTheScreen();
+    // Of the £1,810 going out: 250 is 13.8%, 120 is 6.6% and, below, 115 is 6.4%.
     // Opening another closes the first.
     await user.press(screen.getByRole("button", { name: /^Bills, £295/ }));
     expect(screen.queryByText("Groceries")).toBeNull();
-    expect(screen.getByLabelText("Council tax, £115")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Council tax, £115, 6% of going out")).toBeOnTheScreen();
     // Pressing the open one closes it.
     await user.press(screen.getByRole("button", { name: /^Bills, £295/ }));
     expect(screen.queryByText("Council tax")).toBeNull();
@@ -98,7 +121,7 @@ describe("BudgetCategoryList", () => {
     const go = jest.fn();
     await draw({ ...budgetCategoryListStates.mortgageLink, linkFor: () => go });
     const link = screen.getByRole("link", {
-      name: "Housing, Mortgage, £1,250 a month, 100% of going out, open the mortgage page on the website",
+      name: "Housing, Mortgage, £1,250 a month, 100% of going out, open the mortgage page",
     });
     await userEvent.setup().press(link);
     expect(go).toHaveBeenCalledTimes(1);

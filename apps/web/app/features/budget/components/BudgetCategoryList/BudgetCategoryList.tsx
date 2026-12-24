@@ -360,7 +360,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
           </Button>
         ) : undefined
       }
-      description={CATEGORIES.descriptionWeb}
+      description={CATEGORIES.description}
       domain="budget"
       icon={ChartPie}
       pageActions={pageActions}

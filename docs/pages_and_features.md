@@ -827,8 +827,8 @@ The total of the accounts listed with Home's trend bars from the first check-in 
 
 Screen: `Budget`.
 
-Web's Budget page: left over each month with safe to spend, money in, going out (spending only) and saved each month (only with savings rows), where the money goes, breathing room with the essential switches and "Your target" (as web, behind the `breathingRoomTarget` area, off by default), the what-if zone (nothing saved or sent) and the debt help line.
-**Edit budget** adds, changes and deletes the person's own sole, unlinked entries; the setup wizard starts a first budget.
+Web's Budget page: left over, money in, going out (spending only) and saved (only with savings rows), saved figures not in the budget yet, where the money goes, breathing room with a pencil for what it counts (essential spending, accounts drawn on, income kept) and "Your target" (as web, behind the `breathingRoomTarget` area, off by default), the what-if zone (nothing saved or sent) and the debt help line.
+**Edit budget** adds, changes and deletes entries, joint and linked ones too, links an entry to a saved figure or an account, and adds or removes the person's own categories; the setup wizard starts a first budget.
 Both hold **Costs for children** (`ChildCosts`), as on web.
 **Entries with dates** (22 December 2026): as on web, an entry can have a first month, a last month and new amounts from later months, set in its form while the `budgetDates` rollout area is on.
 The page lists what changes next, the entries coming up and those that have ended (`DatedBudgetLines`), and moves on to a new month while the app stays open.
@@ -899,7 +899,7 @@ While the `taxPot` rollout flag is on (UK only), the same "Tax pot" card as the 
 
 Screen: `Savings`, `Pension`.
 
-Web's Savings page (total savings, the strip, accounts, children's savings in their own list, your goals, recorded returns, how your savings could grow and the time to a target, always in view) and Pension page (total in your pots, going in each month, details, UK pension rules, the contribution what-if for take-home pay and the pot, and the £100,000 line when it applies).
+Web's Savings page (total savings, the strip, accounts, children's savings in their own list, your goals, how your savings could grow and the time to a target, always in view) and Pension page (total in your pots, going in each month, details, UK pension rules, the contribution what-if for take-home pay and the pot, and the £100,000 line when it applies).
 
 #### `/page/retirement`
 
@@ -1012,7 +1012,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   At large text, where the hero has no room for both, the bars go back under the figure.
   A strip of three or four figures on a wide page sits in one row, as web's, unless the text is large.
   The page title, the saved figures notice and Changes to check line up with the wide column.
-  Budget, Income, Cards and loans and Savings run wide too: on Budget the Breathing room result card sits beside what it counts (as web, 448 points then the rest) and the setup wizard keeps to 720 in the middle; on Savings the goals sit two across, as web's goal list; the saved figures, lists and details stay full width as on web.
+  Budget, Income, Cards and loans and Savings run wide too: on Budget the setup wizard keeps to 720 in the middle; on Savings the goals sit two across, as web's goal list; the saved figures, lists and details stay full width as on web.
   Each page's what-if puts its inputs beside its outcome (the runway, Change your pay, Pay extra, and the savings forecast and deposit), and a typed figure, a focused field or an open drawer stays as the tablet turns across 840.
   Mortgage and Mortgage estimates run wide too (15 December 2026): Your details sit two across and the cost details three across, as web's lists; the partial state's card keeps to 720 as web's prompt; the overpayment tool puts its extra in 4 twelfths beside the outcome, and the rate change tool, the two estimate tools and the stamp duty estimate put their inputs in 5 twelfths beside the outcome (web's stamp duty panel does not split yet).
   On a phone the estimate tools still lead with the outcome above their inputs; the tool chosen, a typed figure and an open section stay as the tablet turns.
@@ -1039,7 +1039,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Narrowing while a page opened from a pane (delete your account, delete your financial data, Connect AI) is on top leaves that page on top, and Back goes to the list.
   Phones and windows under 840 keep the list that opens each page.
   Wider charts are planned.
-- **Not on the phone yet**: linked and joint budget entries, inviting to a household, choosing which accounts to share with it, and the AI connection's setup page open the website or are not offered.
+- **Not on the phone yet**: inviting to a household, choosing which accounts to share with it, and the AI connection's setup page open the website or are not offered.
 
 ---
 

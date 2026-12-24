@@ -33,7 +33,7 @@ import { leaveChildcareHandOver, peekChildcareHandOver } from "../../navigation/
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { bodyField, savedFrom } from "../../testing/bodies";
-import { stringProp } from "../../testing/hostTree";
+import { propHandler, stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageActionsProbe } from "../../testing/pageActions";
 import { layOutScreen } from "../../testing/pageWidth";
@@ -42,12 +42,7 @@ import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { viewStyle } from "../../testing/styles";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { Budget } from "./Budget";
-import type { BudgetProps, BudgetWebLinks } from "./Budget";
-
-/** The website's pages (placeholder addresses). */
-const LINKS: BudgetWebLinks = {
-  budget: { url: "https://app.test.invalid/app/budget", exact: true },
-};
+import type { BudgetProps } from "./Budget";
 
 type Api = ReturnType<typeof fakeApi>;
 
@@ -55,13 +50,17 @@ async function budget(
   api: Api,
   now: () => Date = NOW,
   extra: Partial<
-    Pick<BudgetProps, "openWizard" | "onWizardOpened" | "addRequest" | "onAddHandled">
+    Pick<
+      BudgetProps,
+      "openWizard" | "onWizardOpened" | "addRequest" | "onAddHandled" | "showRequest" | "onShown"
+    >
   > = {},
   sections: SectionOpenStore = memorySectionOpenStore(),
 ) {
   const onSignOut = jest.fn();
   const onOpenAccounts = jest.fn();
   const onOpenMortgage = jest.fn();
+  const onOpenAccount = jest.fn();
   const onAddSalary = jest.fn();
   const onOpenGuide = jest.fn();
   const probe = pageActionsProbe();
@@ -70,10 +69,10 @@ async function budget(
       onSignOut={onSignOut}
       onOpenAccounts={onOpenAccounts}
       onOpenMortgage={onOpenMortgage}
+      onOpenAccount={onOpenAccount}
       onAddSalary={onAddSalary}
       onOpenGuide={onOpenGuide}
       marketingOrigin="https://m.test.invalid"
-      links={LINKS}
       now={now}
       {...extra}
     />,
@@ -88,6 +87,7 @@ async function budget(
     onOpenAccounts,
     onOpenGuide,
     onOpenMortgage,
+    onOpenAccount,
     onAddSalary,
     queryClient,
     unmount: () => view.unmount(),
@@ -100,7 +100,7 @@ const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 /** Lets every read answer and the screen hear of it, inside act. */
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 /** The renter's left over, read out as one item. */
-const HERO = /^Left over each month, £125, /;
+const HERO = /^Left over, £125$/;
 const MONEY_LASTS = "How long your money lasts";
 /** Opens "How long your money lasts", closed by default (collapsible sections, choice B). */
 const openMoneyLasts = () => user().press(screen.getByRole("button", { name: MONEY_LASTS }));
@@ -244,13 +244,9 @@ describe("Budget", () => {
       // so going out (spending only, owner answer 3B) is 1,615 + 195 = 1,810; saved 150; left over
       // 2,085 - 1,810 - 150 = 125.
       expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
-      expect(screen.getByLabelText("Money in each month, £2,085, After tax")).toBeOnTheScreen();
-      expect(
-        screen.getByLabelText("Going out each month, £1,810, Bills and spending"),
-      ).toBeOnTheScreen();
-      expect(
-        screen.getByLabelText("Saved each month, £150, Savings in your budget"),
-      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Money in, £2,085")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Going out, £1,810")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Saved, £150")).toBeOnTheScreen();
       // The equation line is gone (owner, 3 Dec 2026): its sum is the hero's working.
       expect(screen.queryByTestId("budget-equation")).toBeNull();
       // Its working, from the same figures: 2,085 money in - 1,810 going out - 150 saved = 125.
@@ -289,14 +285,11 @@ describe("Budget", () => {
           .filter((l: string | undefined) => l?.endsWith("worked out")),
       ).toEqual([
         // W5's Budget workings, in the page's order, with Saved's (owner answer 3B).
-        "How safe to spend is worked out",
         "How left over each month is worked out",
         "How money in each month is worked out",
         "How going out each month is worked out",
         "How saved each month is worked out",
         "How breathing room is worked out",
-        "How money to draw on is worked out",
-        "How essential spending each month is worked out",
       ]);
     });
 
@@ -316,12 +309,11 @@ describe("Budget", () => {
       // The title is the header's page title (AppHeader), not repeated in the page.
       expect(screen.queryByRole("header", { name: "Your budget" })).toBeNull();
       expect(
-        screen.getByText("Your income, spending and how long your money lasts."),
+        screen.getByText("Monthly income and spending, and how long your savings last."),
       ).toBeOnTheScreen();
-      // The hero's sub-line names safe to spend first, as web's.
-      expect(screen.getByLabelText(HERO).props.accessibilityLabel).toMatch(
-        /Safe to spend, £[\d,]+ a month before flexible spending, after essential spending, debt payments and savings\.$/,
-      );
+      // No line under the figure (owner, 20 Dec 2026): safe to spend is on neither.
+      expect(screen.getByLabelText(HERO).props.accessibilityLabel).toBe("Left over, £125");
+      expect(screen.queryByText(/Safe to spend/)).toBeNull();
     });
   });
 
@@ -460,43 +452,44 @@ describe("Budget", () => {
       expect(Linking.openURL).not.toHaveBeenCalled();
     });
 
-    it("housing payment not set: web's link to the housing details on the website, for renters and mortgage holders alike", async () => {
-      for (const housingStatus of ["renting", "mortgage"] as const) {
-        jest.mocked(Linking.openURL).mockClear();
-        const h = renterHousehold([
-          { name: "Salary", category: "income", amount: 3000, isIncome: true },
-          {
-            name: "Housing",
-            category: "housing",
-            amount: 0,
-            isEssential: true,
-            linkKind: "housing",
-          },
-        ]);
-        const { onOpenMortgage, unmount } = await budget(
-          fakeApi(
-            routes(h, {
-              "GET /user-profile": () => ({
-                ...h.profile,
-                housingStatus,
-                monthlyHousingCost: null,
-              }),
-            }),
-          ),
-        );
-        expect(
-          await screen.findByText(
-            "Your housing payment is not set, so what is left over is unknown.",
-          ),
-        ).toBeOnTheScreen();
-        await user().press(
-          screen.getByRole("link", { name: "Add your housing payment on the website" }),
-        );
-        expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/budget");
-        expect(onOpenMortgage).not.toHaveBeenCalled();
-        expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
-        await unmount();
-      }
+    it("housing payment not set: a renter types it here, a mortgage holder goes to the Mortgage page", async () => {
+      const seeds = [
+        { name: "Salary", category: "income", amount: 3000, isIncome: true },
+        {
+          name: "Housing",
+          category: "housing",
+          amount: 0,
+          isEssential: true,
+          linkKind: "housing" as const,
+        },
+      ];
+      const notSet = (housingStatus: "renting" | "mortgage") => {
+        const h = renterHousehold(seeds);
+        return { ...h, profile: { ...h.profile, housingStatus, monthlyHousingCost: null } };
+      };
+      const h = notSet("renting");
+      const patch = jest.fn((body: unknown) => answered(h.profile, body));
+      const renter = await budget(fakeApi(routes(h, { "PATCH /user-profile": patch })));
+      expect(
+        await screen.findByText(
+          "Your housing payment is not set, so what is left over is unknown.",
+        ),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByTestId("budget-hero-action"));
+      await user().press(screen.getByTestId("housing-form-save"));
+      expect(patch).not.toHaveBeenCalled();
+      await user().type(screen.getByTestId("housing-form-amount"), "900");
+      await user().press(screen.getByTestId("housing-form-save"));
+      await settle();
+      expect(patch.mock.calls.map(([body]) => body)).toEqual([{ monthlyHousingCost: 900 }]);
+      expect(renter.onOpenMortgage).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+      await renter.unmount();
+
+      const owner = await budget(fakeApi(routes(notSet("mortgage"))));
+      await user().press(await screen.findByRole("link", { name: "Add your mortgage payment" }));
+      expect(owner.onOpenMortgage).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
     });
 
     it("refused: no Scottish rates for the year, so the notice in place of the figure", async () => {
@@ -538,8 +531,9 @@ describe("Budget", () => {
   });
 
   describe("states the device check could not reach", () => {
-    it("debt and savings lines linked to accounts read them, say so, and stay read only", async () => {
-      await budget(fakeApi(routes(linkedHousehold())));
+    it("debt and savings lines linked to accounts read them, say so, and open the account that keeps the figure", async () => {
+      const h = linkedHousehold();
+      const { onOpenAccount } = await budget(fakeApi(routes(h)));
       // The card's monthly payment (60) and the savings' monthly saving (150) stand in for the
       // stored £0: 2,085 - (1,555 + 60) - 195 - 150 = 125, as with the typed rows.
       expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
@@ -551,19 +545,25 @@ describe("Budget", () => {
         screen.getByLabelText(/^Easy access savings, .*From Easy access savings$/),
       ).toBeOnTheScreen();
       await u.press(screen.getByRole("button", { name: "Edit budget" }));
-      expect(
-        screen.getByRole("link", { name: /^Credit card payment, .*Change it on the website$/ }),
-      ).toBeOnTheScreen();
-      expect(
-        screen.getByRole("link", { name: /^Easy access savings, .*Change it on the website$/ }),
-      ).toBeOnTheScreen();
+      await u.press(screen.getByRole("button", { name: /^Credit card payment, £60 a month/ }));
+      expect(screen.getByLabelText("Amount a month, £60")).toBeOnTheScreen();
+      expect(screen.queryByTestId("linked-entry-form-amount")).toBeNull();
+      const sheetGone = propHandler(screen.getByTestId("budget-sheet"), "onDismiss");
+      await u.press(screen.getByRole("link", { name: "Open Credit card" }));
+      // iOS: the page opens once the sheet has gone, so that a sheet of its own is not dropped.
+      expect(onOpenAccount).not.toHaveBeenCalled();
+      await act(() => sheetGone());
+      expect(onOpenAccount).toHaveBeenCalledWith(
+        h.accounts.find((a) => a.name === "Credit card")?.id,
+      );
+      expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
     });
 
     it("a line whose account was removed is Not set with web's reason, and no figure reads £0", async () => {
       await budget(fakeApi(routes(linkedHousehold("removed"))));
       expect(await screen.findByTestId("budget-hero")).toBeOnTheScreen();
       // A linked line that is not set leaves what is left over unknown: never counted as £0.
-      expect(screen.queryByLabelText(/^Left over each month, £/)).toBeNull();
+      expect(screen.queryByLabelText(/^Left over, £/)).toBeNull();
       expect(screen.queryByLabelText(/£0\b/)).toBeNull();
       await user().press(screen.getByTestId("budget-categories-savings"));
       expect(
@@ -580,7 +580,7 @@ describe("Budget", () => {
       ]);
       await budget(fakeApi(routes(h)));
       // 2,085 - (1,960 + 200) = -75: short by £75, shown as £75 under "Short each month".
-      expect(await screen.findByLabelText(/^Short each month, £75, /)).toBeOnTheScreen();
+      expect(await screen.findByLabelText(/^Short, £75$/)).toBeOnTheScreen();
       // Its working says the same: 2,010 going out + 150 saved - 2,085 money in = 75 short.
       await user().press(screen.getByRole("button", { name: /^How short each month/ }));
       expect(screen.getByTestId("budget-hero-working-body")).toHaveTextContent(
@@ -609,17 +609,15 @@ describe("Budget", () => {
       // Nothing changed: no Reset.
       expect(screen.queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
       await u.type(screen.getByLabelText("Redundancy pay or lump sum"), "5000");
-      await u.type(screen.getByLabelText("Spending you would cut each month"), "200");
-      await u.press(
-        screen.getByRole("button", { name: "Accounts and income in this illustration" }),
-      );
-      await u.press(screen.getByRole("switch", { name: "Current account" }));
+      await u.type(screen.getByLabelText("Spending reduction"), "200");
       await settle();
+      // Essentials of £1,615 less the £200 typed.
+      expect(screen.getByTestId("runway-monthly")).toHaveTextContent("£1,415");
       // The illustration moved; nothing was sent and the saved figures stand.
       expect(screen.getByTestId("runway-outcome").props.children).not.toBe(before);
       expect(api.calls.length).toBe(sent);
       expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
-      expect(screen.getByLabelText("Money in each month, £2,085, After tax")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Money in, £2,085")).toBeOnTheScreen();
       // Reset shows once something differs, and puts everything back.
       await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
       expect(screen.getByTestId("runway-outcome").props.children).toBe(before);
@@ -713,10 +711,10 @@ describe("Budget", () => {
       for (const key of ["isPrimaryIncome", "isDefault", "contractEndDate"]) {
         expect(call?.body).not.toHaveProperty(key);
       }
-      expect(screen.getByText("Saved")).toBeOnTheScreen();
+      expect(screen.getByTestId("budget-toast")).toHaveTextContent("Saved");
       expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
       // The cached list holds the answer: 2,085 - (1,960 + 50) = 75 left over.
-      expect(screen.getByLabelText(/^Left over each month, £75, /)).toBeOnTheScreen();
+      expect(screen.getByLabelText(/^Left over, £75$/)).toBeOnTheScreen();
     });
 
     it("an income entry saved under bills stays income when moved to another spending category", async () => {
@@ -796,7 +794,7 @@ describe("Budget", () => {
       scrollTo.mockClear();
       await user().press(screen.getByRole("button", { name: "Save" }));
       await settle();
-      expect(screen.getByText("Saved")).toBeOnTheScreen();
+      expect(screen.getByTestId("budget-toast")).toHaveTextContent("Saved");
       expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
       scrollTo.mockRestore();
     });
@@ -870,7 +868,7 @@ describe("Budget", () => {
       ).toBeOnTheScreen();
       expect(screen.getByTestId("budget-entry-sheet")).toBeOnTheScreen();
       expect(reads().length).toBe(before + 1);
-      expect(screen.queryByText("Saved")).toBeNull();
+      expect(screen.queryByTestId("budget-toast")).toBeNull();
     });
 
     it("a failed save changes nothing and says so", async () => {
@@ -921,7 +919,7 @@ describe("Budget", () => {
       ]);
       expect(screen.getByText("Entry deleted")).toBeOnTheScreen();
       // 125 + 90 = 215 left over without it.
-      expect(screen.getByLabelText(/^Left over each month, £215, /)).toBeOnTheScreen();
+      expect(screen.getByLabelText(/^Left over, £215$/)).toBeOnTheScreen();
     });
 
     it("a failed delete keeps the entry and says so", async () => {
@@ -977,7 +975,7 @@ describe("Budget", () => {
         isEssential: true,
         ownership: "sole",
       });
-      expect(screen.getByText("Saved")).toBeOnTheScreen();
+      expect(screen.getByTestId("budget-toast")).toHaveTextContent("Saved");
       // Its own Idempotency-Key, from expo-crypto: the client's default needs a global crypto that
       // Hermes lacks (the device check's add never left the phone). A second add gets a new key.
       const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -1123,7 +1121,7 @@ describe("Budget", () => {
         });
         await budget(fakeApi(routes(h)));
         // 125 left over with every entry; 120 and 25 are not counted this month.
-        expect(await screen.findByLabelText(/^Left over each month, £270, /)).toBeOnTheScreen();
+        expect(await screen.findByLabelText(/^Left over, £270$/)).toBeOnTheScreen();
         expect(screen.getByLabelText("Energy, £80 to £95 a month")).toBeOnTheScreen();
         // 270 less 15 from January, then less 120.
         expect(screen.getByLabelText("Left over that month, £255")).toBeOnTheScreen();
@@ -1239,6 +1237,29 @@ describe("Budget", () => {
         os.restore();
       });
 
+      it("dates used on a linked line, and a suggested category, count as changes too", async () => {
+        const h = renterHousehold(
+          RENTER_BUDGET.map((row) =>
+            row.name === "Rent" ? { ...row, amount: 0, linkKind: "housing" as const } : row,
+          ),
+        );
+        await budget(fakeApi(routes(h)));
+        await screen.findByTestId("budget-hero");
+        await openEntry(/^Rent, £950 a month/);
+        const os = jest.replaceProperty(Platform, "OS", "android");
+        await androidTap("Add dates");
+        await androidTap("Use these dates");
+        await phoneBack();
+        expect(screen.queryByText("Discard your changes?")).toBeOnTheScreen();
+        await androidTap("Discard");
+        expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+        await androidTap("Add category");
+        await androidTap("Holidays");
+        await phoneBack();
+        expect(screen.queryByText("Discard your changes?")).toBeOnTheScreen();
+        os.restore();
+      });
+
       it("Back asks before a typed amount is thrown away, and saves nothing", async () => {
         const api = fakeApi(routes(renterHousehold()));
         await budget(api);
@@ -1268,8 +1289,8 @@ describe("Budget", () => {
         expect(screen.getByText("£50 a month from January 2027.")).toBeOnTheScreen();
         await press("Edit budget");
         expect(
-          screen.getByRole("link", {
-            name: /^Energy, £80 a month, £100 a month from January 2027\./,
+          screen.getByRole("button", {
+            name: /^Energy, £80 a month, Joint, 50%\. £100 a month from January 2027\./,
           }),
         ).toBeOnTheScreen();
       });
@@ -1280,7 +1301,7 @@ describe("Budget", () => {
           fakeApi(routes(dated({ Travel: { startMonth: "2026-12" } }))),
           () => new Date(clock),
         );
-        expect(await screen.findByLabelText(/^Left over each month, £245, /)).toBeOnTheScreen();
+        expect(await screen.findByLabelText(/^Left over, £245$/)).toBeOnTheScreen();
         clock = new Date("2026-12-01T09:00:00Z");
         // React Native's own jest setup makes this a mock: every listener hears the change.
         await act(async () => {
@@ -1356,58 +1377,6 @@ describe("Budget", () => {
         ]);
       });
     });
-
-    it("joint and linked entries are read only, with the website", async () => {
-      const base = renterHousehold([
-        {
-          name: "Take-home pay",
-          category: "income",
-          amount: 0,
-          isIncome: true,
-          linkKind: "take_home",
-        },
-        { name: "Rent", category: "housing", amount: 950, isEssential: true },
-        { name: "Shared groceries", category: "expenses", amount: 400, isEssential: true },
-      ]);
-      const h = { ...base, budgetEntries: withJoint(base.budgetEntries, "Shared groceries") };
-      const api = fakeApi(routes(h));
-      await budget(api);
-      await screen.findByTestId("budget-hero");
-      await user().press(screen.getByRole("button", { name: "Edit budget" }));
-      const joint = screen.getByRole("link", {
-        name: /^Shared groceries, .*Change it on the website$/,
-      });
-      const linked = screen.getByRole("link", {
-        name: /^Take-home pay, .*Change it on the website$/,
-      });
-      expect(linked).toBeOnTheScreen();
-      await user().press(joint);
-      expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/budget");
-      expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
-      // The own sole row is still editable.
-      expect(screen.getByRole("button", { name: /^Rent, £950 a month/ })).toBeOnTheScreen();
-      expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
-    });
-
-    it("What Breathing room counts has no switch; its button opens Edit budget", async () => {
-      const api = fakeApi(routes(renterHousehold()));
-      await budget(api);
-      await screen.findByLabelText(HERO);
-      const u = user();
-      await openMoneyLasts();
-      await u.press(screen.getByRole("button", { name: "Show what counts" }));
-      expect(
-        screen.getByLabelText(/^Eating out, Expenses, £[\d,]+ a month, Not counted$/),
-      ).toBeOnTheScreen();
-      expect(screen.queryByRole("switch", { name: "Eating out" })).toBeNull();
-      await u.press(
-        screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
-      );
-      await settle();
-      // The editor, where the Essential switch lives (choice D); nothing was sent.
-      expect(screen.queryByRole("button", { name: MONEY_LASTS })).toBeNull();
-      expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
-    });
   });
 
   it("a mortgage holder's housing row opens the app's Mortgage screen, not the website", async () => {
@@ -1425,7 +1394,7 @@ describe("Budget", () => {
   it("View your savings accounts opens the Accounts tab", async () => {
     const { onOpenAccounts } = await budget(fakeApi(routes(renterHousehold())));
     await screen.findByLabelText(HERO);
-    await openMoneyLasts();
+    await user().press(screen.getByTestId("breathing-room-working-trigger"));
     await user().press(screen.getByRole("link", { name: "View your savings accounts" }));
     expect(onOpenAccounts).toHaveBeenCalledTimes(1);
   });
@@ -1474,7 +1443,7 @@ describe("Budget", () => {
 
   describe("the person's own Breathing room target", () => {
     /** The renter's £125 and the £60 taken out of the budget. */
-    const LEFT = /^Left over each month, £185, /;
+    const LEFT = /^Left over, £185$/;
 
     it("measures it against breathing room's own figures and saves the months typed", async () => {
       const h = renterWithTarget(4);
@@ -1519,37 +1488,30 @@ describe("Budget", () => {
     ]);
     await budget(fakeApi(routes(h)));
     // 2,085 - 950 = 1,135.
-    expect(await screen.findByLabelText(/^Left over each month, £1,135, /)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Left over, £1,135$/)).toBeOnTheScreen();
     expect(RENTER_FACTS.monthlyTakeHome).toBe(2085);
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {
-    it("from 840 the result card sits beside what it counts and the runway splits; under it, today's column", async () => {
+    it("from 840 the runway splits; under it, one column", async () => {
       await budget(fakeApi(routes(renterHousehold())));
       await screen.findByLabelText(HERO);
       await openMoneyLasts();
       await openRunway();
       await layOutScreen("budget", 839);
-      expect(flow("breathing-room-row")).toBeUndefined();
       expect(flow("runway-split")).toBeUndefined();
       await layOutScreen("budget", 840);
-      expect(flow("breathing-room-row")).toBe("row");
       expect(flow("runway-split")).toBe("row");
-      // The inputs on the left, the outcome and its options on the right.
+      // The inputs on the left, the outcome and the figures under it on the right.
       expect(
         within(screen.getByTestId("runway-split-controls")).getByTestId("runway-lump"),
       ).toBeOnTheScreen();
       expect(
         within(screen.getByTestId("runway-split-results")).getByTestId("runway-outcome"),
       ).toBeOnTheScreen();
-      // The category list stays full width, outside the row.
-      expect(
-        within(screen.getByTestId("breathing-room-row")).queryByTestId("budget-categories"),
-      ).toBeNull();
-      expect(screen.getByTestId("budget-categories")).toBeOnTheScreen();
     });
 
-    it("keeps typed what-if figures and the open options as the tablet turns across 840", async () => {
+    it("keeps typed what-if figures as the tablet turns across 840", async () => {
       await budget(fakeApi(routes(renterHousehold())));
       await screen.findByLabelText(HERO);
       await layOutScreen("budget", 839);
@@ -1558,23 +1520,475 @@ describe("Budget", () => {
       const lump = screen.getByTestId("runway-lump");
       await fireEvent.changeText(lump, "5000");
       await settle();
-      await user().press(
-        screen.getByRole("button", { name: "Accounts and income in this illustration" }),
-      );
       const outcome = screen.getByTestId("runway-outcome").props.children;
       await layOutScreen("budget", 840);
       expect(flow("runway-split")).toBe("row");
       expect(screen.getByTestId("runway-lump")).toBe(lump);
       expect(lump).toHaveDisplayValue("5000");
       expect(screen.getByTestId("runway-outcome").props.children).toBe(outcome);
-      expect(
-        screen.getByRole("button", { name: "Accounts and income in this illustration" }).props
-          .accessibilityState,
-      ).toMatchObject({ expanded: true });
       await layOutScreen("budget", 839);
       expect(screen.getByTestId("runway-lump")).toBe(lump);
       expect(lump).toHaveDisplayValue("5000");
     });
+  });
+});
+
+/** The bodies a write was sent, in order. */
+const sentTo = (api: Api, method: string, path: string) =>
+  api.calls.filter((c) => c.method === method && c.path === path).map((c) => c.body);
+
+/** The household, with each entry and the profile answering a change as the server does. */
+function editable(h: ReturnType<typeof renterHousehold>, over: Parameters<typeof routes>[1] = {}) {
+  let profile: object = h.profile;
+  return fakeApi(
+    routes(h, {
+      "GET /user-profile": () => profile,
+      "PATCH /user-profile": (body: unknown) => {
+        profile = answered(profile, body);
+        return profile;
+      },
+      ...Object.fromEntries(
+        h.budgetEntries.map((row) => [
+          `PATCH /budget-entries/${row.id}`,
+          (body: unknown) => answered(row, body),
+        ]),
+      ),
+      ...over,
+    }),
+  );
+}
+const entryPath = (h: ReturnType<typeof renterHousehold>, name: string) =>
+  `/budget-entries/${h.budgetEntries.find((row) => row.name === name)?.id}`;
+/** What the closed "How long your money lasts" says. */
+const summary = () =>
+  stringProp(
+    screen.getByRole("button", { name: MONEY_LASTS, includeHiddenElements: true }),
+    "accessibilityHint",
+  );
+const withProfile = (profile: object) => {
+  const h = renterHousehold();
+  return { ...h, profile: { ...h.profile, ...profile } };
+};
+
+/** A rent of the person's own, linked to the £950 in the housing details, with partner sharing on. */
+const ownRent = () => {
+  const h = renterHousehold(
+    RENTER_BUDGET.map((row) =>
+      row.name === "Rent" ? { ...row, amount: 0, linkKind: "housing" as const } : row,
+    ),
+  );
+  return { ...h, profile: { ...h.profile, partnerMode: true } };
+};
+async function saveRent(amount: string, share: string) {
+  await user().clear(screen.getByTestId("linked-entry-form-amount"));
+  await user().type(screen.getByTestId("linked-entry-form-amount"), amount);
+  await user().clear(screen.getByTestId("linked-entry-form-ownership-share"));
+  await user().type(screen.getByTestId("linked-entry-form-ownership-share"), share);
+  await press("Save");
+  await settle();
+}
+
+describe("Budget changes that were only on the website (Marc, 24 Dec 2026)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(async () => {
+    await cleanup();
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("adds a saved figure the budget lacks as a line linked to it", async () => {
+    const h = renterHousehold();
+    const post = jest.fn((body: unknown) =>
+      answered(h.budgetEntries[0], body, { id: "6f1c2a8e-0000-4000-8000-000000000001" }),
+    );
+    await budget(editable(h, { "POST /budget-entries": post }));
+    await user().press(await screen.findByTestId("budget-link-notice-add-housing"));
+    await settle();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "housing", amount: 0, linkKind: "housing" }),
+    );
+    expect(screen.getByTestId("budget-toast")).toHaveTextContent("Saved");
+  });
+
+  it("puts a saved figure in an entry's place, offered only while choosing one", async () => {
+    const h = renterHousehold();
+    const api = editable(h);
+    await budget(api);
+    await screen.findByTestId("budget-link-notice");
+    await press("Edit budget");
+    expect(screen.queryByRole("button", { name: /in place of Rent$/ })).toBeNull();
+    await press("Finish editing");
+    await user().press(screen.getByTestId("budget-link-notice-choose"));
+    await press("Use your saved rent of £950 in place of Rent");
+    await settle();
+    expect(sentTo(api, "PATCH", entryPath(h, "Rent"))).toEqual([
+      { amount: 0, linkKind: "housing" },
+    ]);
+  });
+
+  it("links an entry to the account it matches, or keeps it as typed for this visit", async () => {
+    const h = renterHousehold();
+    const id = h.budgetEntries.find((row) => row.name === "Easy access savings")?.id;
+    const account = h.accounts.find((a) => a.name === "Easy access savings")?.id;
+    const api = editable(h);
+    const { unmount } = await budget(api);
+    await user().press(await screen.findByTestId(`account-link-${id}-link`));
+    await settle();
+    expect(sentTo(api, "PATCH", `/budget-entries/${id}`)).toEqual([
+      { amount: 0, category: "savings", linkKind: "savings", linkAccountId: account },
+    ]);
+    await unmount();
+
+    const again = editable(h);
+    await budget(again);
+    await user().press(await screen.findByTestId(`account-link-${id}-keep`));
+    expect(screen.queryByTestId(`account-link-${id}-link`)).toBeNull();
+    expect(again.calls.some((c) => c.method !== "GET")).toBe(false);
+  });
+
+  it("changes the share of a joint entry, and sends only the share", async () => {
+    const base = renterHousehold();
+    const h = { ...base, budgetEntries: withJoint(base.budgetEntries, "Groceries") };
+    const api = editable(h);
+    await budget(api);
+    await screen.findByTestId("budget-hero");
+    await openEntry(/^Groceries, £250 a month, Joint, 50%/);
+    const share = screen.getByLabelText("Your share");
+    await user().clear(share);
+    await user().type(share, "40");
+    await press("Save");
+    await settle();
+    expect(sentTo(api, "PATCH", entryPath(h, "Groceries"))).toEqual([
+      {
+        name: "Groceries",
+        frequency: "monthly",
+        category: "expenses",
+        isEssential: true,
+        ownership: "joint",
+        sharePercent: 40,
+      },
+    ]);
+  });
+
+  it("asks whose a new entry is only with partner sharing on", async () => {
+    const { unmount } = await budget(editable(renterHousehold()));
+    await screen.findByTestId("budget-hero");
+    await press("Edit budget");
+    await press("Add to bills");
+    expect(screen.queryByRole("radio", { name: "Joint" })).toBeNull();
+    await unmount();
+    await budget(editable(withProfile({ partnerMode: true })));
+    await screen.findByTestId("budget-hero");
+    await press("Edit budget");
+    await press("Add to bills");
+    expect(screen.getByRole("radio", { name: "Joint" })).toBeOnTheScreen();
+  });
+
+  it("turns a linked line into the person's own entry, starting from the figure shown", async () => {
+    const h = linkedHousehold();
+    const api = editable(h);
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Credit card payment, £60 a month/);
+    await press("Type my own figure");
+    const amount = screen.getByLabelText(/^Amount/);
+    expect(amount).toHaveDisplayValue("60");
+    await user().clear(amount);
+    await user().type(amount, "75");
+    await press("Save");
+    await settle();
+    expect(sentTo(api, "PATCH", entryPath(h, "Credit card payment"))).toEqual([
+      expect.objectContaining({ amount: 75, linkKind: null, linkAccountId: null }),
+    ]);
+  });
+
+  it("a shared rent made the person's own, with partner sharing off, is not halved again", async () => {
+    const base = renterHousehold(
+      RENTER_BUDGET.map((row) =>
+        row.name === "Rent" ? { ...row, amount: 0, linkKind: "housing" as const } : row,
+      ),
+    );
+    const h = { ...base, budgetEntries: withJoint(base.budgetEntries, "Rent") };
+    const api = editable(h);
+    await budget(api);
+    await screen.findByTestId("budget-hero");
+    // Half of the £950 saved in the housing details.
+    await openEntry(/^Rent, £475 a month/);
+    await press("Type my own figure");
+    await press("Save");
+    await settle();
+    expect(sentTo(api, "PATCH", entryPath(h, "Rent"))).toEqual([
+      expect.objectContaining({
+        amount: 475,
+        linkKind: null,
+        ownership: "sole",
+        sharePercent: null,
+      }),
+    ]);
+  });
+
+  it("asks about the figure shown when a line made the person's own is deleted", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await budget(editable(linkedHousehold()));
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Credit card payment, £60 a month/);
+    await press("Type my own figure");
+    await press("Delete entry");
+    expect(alert.mock.calls.at(-1)?.[1]).toBe(
+      "Credit card payment, £60 a month, will be deleted from your budget. This cannot be undone.",
+    );
+  });
+
+  it("a share saved but not the rent says so, stays open, and can be put back", async () => {
+    const h = ownRent();
+    const api = editable(h, { "PATCH /user-profile": () => fail("server") });
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Rent, £950 a month/);
+    await user().press(screen.getByRole("radio", { name: "Joint" }));
+    await saveRent("1000", "40");
+    expect(screen.getByTestId("linked-entry-form-error")).toHaveTextContent(
+      "Part of this was saved and part was not. Check what is shown, then try again.",
+    );
+    expect(screen.getByTestId("linked-entry-form-amount")).toHaveDisplayValue("1,000");
+    await user().press(screen.getByRole("radio", { name: "Sole (yours only)" }));
+    await press("Save");
+    await settle();
+    expect(sentTo(api, "PATCH", entryPath(h, "Rent"))).toEqual([
+      { ownership: "joint", sharePercent: 40 },
+      { ownership: "sole", sharePercent: null },
+    ]);
+  });
+
+  it("a rent never sent, as the share failed first, is not put over another device's", async () => {
+    const h = ownRent();
+    const rent = h.budgetEntries.find((row) => row.name === "Rent");
+    let tries = 0;
+    const api = editable(h, {
+      [`PATCH ${entryPath(h, "Rent")}`]: (body: unknown) =>
+        ++tries === 1 ? fail("server") : answered(rent, body),
+    });
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Rent, £950 a month/);
+    await user().press(screen.getByRole("radio", { name: "Joint" }));
+    await saveRent("1000", "40");
+    await saveRent("950", "40");
+    expect(sentTo(api, "PATCH", entryPath(h, "Rent"))).toHaveLength(2);
+    expect(sentTo(api, "PATCH", "/user-profile")).toEqual([]);
+  });
+
+  it.each([
+    ["may have been stored: linked again", 500, [{ amount: 0, linkKind: "take_home" }]],
+    ["was turned down for another device's: left alone", 412, []],
+  ] as const)("pay typed back after a Save that %s", async (_case, status, putBack) => {
+    const h = renterHousehold([
+      { name: "Pay", category: "income", amount: 0, isIncome: true, linkKind: "take_home" },
+    ]);
+    const api = editable(
+      { ...h, profile: { ...h.profile, country: "IE", monthlyTakeHome: 2085 } },
+      {
+        [`PATCH ${entryPath(h, "Pay")}`]: () => fail(status === 412 ? "client" : "server", status),
+      },
+    );
+    await budget(api);
+    await screen.findByTestId("budget-hero");
+    await openEntry(/£2,085 a month/);
+    for (const typed of ["2100", "2085"]) {
+      await user().clear(screen.getByTestId("linked-entry-form-amount"));
+      await user().type(screen.getByTestId("linked-entry-form-amount"), typed);
+      await press("Save");
+      await settle();
+    }
+    expect(sentTo(api, "PATCH", entryPath(h, "Pay"))).toEqual([
+      { amount: 2100, frequency: "monthly", linkKind: null },
+      ...putBack,
+    ]);
+  });
+
+  it("an add that landed but was reported as failed is shown once when tried again", async () => {
+    const h = renterHousehold();
+    const salary = h.budgetEntries.find((row) => row.isIncome);
+    const landed = {
+      ...salary,
+      id: "7d0f4c1e-3b52-4f0e-9a57-2f6f0d5c1a11",
+      name: "Lodger rent",
+      amount: 100,
+    };
+    let tries = 0;
+    await budget(
+      editable(h, {
+        "POST /budget-entries": () => (++tries === 1 ? fail("server", 500) : landed),
+        "GET /budget-entries": () => (tries > 0 ? [...h.budgetEntries, landed] : h.budgetEntries),
+      }),
+    );
+    await screen.findByLabelText(HERO);
+    await press("Edit budget");
+    await addIncome("Lodger rent");
+    await press("Save");
+    await settle();
+    expect(screen.getAllByRole("button", { name: /^Lodger rent, £100/ })).toHaveLength(1);
+  });
+
+  it("a shared rent shows the person's share, and the whole rent is changed under Housing", async () => {
+    const h = ownRent();
+    await budget(editable({ ...h, budgetEntries: withJoint(h.budgetEntries, "Rent") }));
+    await screen.findByTestId("budget-hero");
+    await openEntry(/^Rent, £475 a month/);
+    expect(screen.queryByTestId("linked-entry-form-amount")).toBeNull();
+    expect(screen.getByLabelText("Amount a month, £475")).toBeOnTheScreen();
+    expect(screen.getByText(/use Edit your rent under Housing/)).toBeOnTheScreen();
+    expect(screen.getByLabelText("Your share")).toHaveDisplayValue("50");
+  });
+
+  it("after a Save that failed, the amount the sheet opened with is sent when typed back", async () => {
+    const api = editable(renterHousehold(), { "PATCH /user-profile": () => fail("server") });
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    await user().press(screen.getByTestId("budget-categories-housing"));
+    await press("Edit your rent");
+    for (const typed of ["980", "950"]) {
+      await user().clear(screen.getByTestId("housing-form-amount"));
+      await user().type(screen.getByTestId("housing-form-amount"), typed);
+      await user().press(screen.getByTestId("housing-form-save"));
+      await settle();
+    }
+    expect(sentTo(api, "PATCH", "/user-profile")).toEqual([
+      { monthlyHousingCost: 980 },
+      { monthlyHousingCost: 950 },
+    ]);
+  });
+
+  it("a linked line saved unchanged sends nothing and closes", async () => {
+    const h = renterHousehold(
+      RENTER_BUDGET.map((row) =>
+        row.name === "Rent" ? { ...row, amount: 0, linkKind: "housing" as const } : row,
+      ),
+    );
+    const api = editable(h);
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Rent, £950 a month/);
+    await press("Save");
+    await settle();
+    expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+    expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
+  });
+
+  it("Edit your rent under Housing saves the housing details", async () => {
+    const api = editable(renterHousehold());
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    await user().press(screen.getByTestId("budget-categories-housing"));
+    await press("Edit your rent");
+    await user().press(screen.getByTestId("housing-form-save"));
+    await settle();
+    expect(sentTo(api, "PATCH", "/user-profile")).toEqual([]);
+    expect(screen.queryByTestId("housing-form")).toBeNull();
+    await press("Edit your rent");
+    const amount = screen.getByTestId("housing-form-amount");
+    await user().clear(amount);
+    await user().type(amount, "980");
+    await user().press(screen.getByTestId("housing-form-save"));
+    await settle();
+    expect(sentTo(api, "PATCH", "/user-profile")).toEqual([{ monthlyHousingCost: 980 }]);
+  });
+
+  it("adds a category of the person's own, and removes it while it is empty", async () => {
+    const api = editable(withProfile({ customBudgetCategories: ["pets"] }));
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    await press("Edit budget");
+    await press("Add category");
+    await user().type(screen.getByTestId("add-category-name"), "Garden");
+    await user().press(screen.getByTestId("add-category-save"));
+    await settle();
+    await press("Remove pets");
+    await settle();
+    expect(sentTo(api, "PATCH", "/user-profile")).toEqual([
+      { customBudgetCategories: ["pets", "garden"] },
+      { customBudgetCategories: ["garden"] },
+    ]);
+  });
+
+  it("a category that is not saved says so and keeps the form", async () => {
+    await budget(editable(renterHousehold(), { "PATCH /user-profile": () => fail("server") }));
+    await screen.findByLabelText(HERO);
+    await press("Edit budget");
+    await press("Add category");
+    await user().type(screen.getByTestId("add-category-name"), "Garden");
+    await user().press(screen.getByTestId("add-category-save"));
+    await settle();
+    expect(screen.getByTestId("add-category-error")).toHaveTextContent(
+      "We could not add that category. Nothing has changed. Try again.",
+    );
+    expect(screen.getByTestId("add-category-name")).toHaveDisplayValue("Garden");
+  });
+
+  it("changes what Breathing room counts, each change saved at once and the figure following", async () => {
+    const h = renterHousehold();
+    const current = h.accounts.find((a) => a.name === "Current account")?.id;
+    const salary = h.budgetEntries.find((row) => row.name === "Salary after tax")?.id;
+    const api = editable(h);
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    const before = summary();
+    await press("Edit breathing room");
+    await user().press(screen.getByRole("switch", { name: "Eating out" }));
+    await settle();
+    expect(sentTo(api, "PATCH", entryPath(h, "Eating out"))).toEqual([{ isEssential: true }]);
+    await user().press(screen.getByTestId(`breathing-room-choices-account-${current}`));
+    await settle();
+    await user().press(screen.getByTestId(`breathing-room-choices-income-${salary}`));
+    await settle();
+    expect(sentTo(api, "PATCH", "/user-profile")).toEqual([
+      { breathingRoomExcludedAccountIds: [current] },
+      { breathingRoomKeptIncomeIds: [salary] },
+    ]);
+    await press("Done");
+    expect(screen.queryByTestId("breathing-room-choices")).toBeNull();
+    expect(summary()).not.toBe(before);
+  });
+
+  it("with income kept, the estimate says what is drawn from savings", async () => {
+    const base = renterHousehold([
+      ...RENTER_BUDGET,
+      { name: "Child Benefit", category: "income", amount: 115, isIncome: true },
+    ]);
+    const benefit = base.budgetEntries.find((row) => row.name === "Child Benefit")?.id ?? "";
+    const h = { ...base, profile: { ...base.profile, breathingRoomKeptIncomeIds: [benefit] } };
+    await budget(editable(h));
+    await screen.findByTestId("budget-hero");
+    await openMoneyLasts();
+    await openRunway();
+    expect(screen.getByText("Drawn from savings a month")).toBeOnTheScreen();
+    // Essentials of £1,615 less the £115 kept.
+    expect(screen.getByTestId("runway-monthly")).toHaveTextContent("£1,500");
+  });
+
+  it("a link to Breathing room opens it, brings it into view and is taken once", async () => {
+    const onShown = jest.fn();
+    await budget(editable(renterHousehold()), NOW, { showRequest: "breathing-room", onShown });
+    await screen.findByLabelText(HERO);
+    expect(screen.getByLabelText(/^Breathing room, /)).toBeOnTheScreen();
+    expect(onShown).not.toHaveBeenCalled();
+    await fireEvent(screen.getByTestId("budget-shown-section"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 640, width: 390, height: 300 } },
+    });
+    expect(onShown).toHaveBeenCalledTimes(1);
+  });
+
+  it("an empty budget takes the request for Breathing room, so it is not kept for later", async () => {
+    const onShown = jest.fn();
+    await budget(editable(renterHousehold([])), NOW, { showRequest: "breathing-room", onShown });
+    await fireEvent(await screen.findByTestId("budget-shown-section"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 200, width: 390, height: 300 } },
+    });
+    expect(onShown).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1776,10 +2190,10 @@ describe("Budget setup wizard (S15)", () => {
         onSignOut={jest.fn()}
         onOpenAccounts={jest.fn()}
         onOpenMortgage={jest.fn()}
+        onOpenAccount={jest.fn()}
         onAddSalary={jest.fn()}
         onOpenGuide={jest.fn()}
         marketingOrigin="https://m.test.invalid"
-        links={LINKS}
         now={NOW}
         openWizard
       />,
@@ -1800,10 +2214,10 @@ describe("Budget setup wizard (S15)", () => {
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
           openWizard
           onWizardOpened={onWizardOpened}
@@ -1820,17 +2234,17 @@ describe("Budget setup wizard (S15)", () => {
     expect(onWizardOpened).toHaveBeenCalledTimes(1);
   });
 
-  it("offline: what Breathing room counts offers no way into Edit budget", async () => {
+  it("offline: what Breathing room counts cannot be changed", async () => {
     const { ui } = withApi(
       <ShellContext.Provider value={OFFLINE_SHELL}>
         <Budget
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
         />
       </ShellContext.Provider>,
@@ -1838,24 +2252,22 @@ describe("Budget setup wizard (S15)", () => {
     );
     await render(ui);
     await screen.findByLabelText(HERO);
-    await openMoneyLasts();
-    await user().press(screen.getByRole("button", { name: "Show what counts" }));
-    expect(screen.getByText("Spending it covers")).toBeOnTheScreen();
-    expect(
-      screen.queryByRole("button", { name: "Change what is essential in Edit budget" }),
-    ).toBeNull();
+    expect(screen.queryByTestId("breathing-room-edit")).toBeNull();
+    expect(screen.queryByTestId("budget-link-notice")).toBeNull();
   });
 
-  it("not set up: the wizard request is dropped", async () => {
+  it("not set up: the wizard and Breathing room requests are dropped", async () => {
     const onWizardOpened = jest.fn();
+    const onShown = jest.fn();
     const h = renterHousehold([]);
     await budget(
       fakeApi(wizardRoutes({ ...h, profile: { ...h.profile, onboardingCompleted: false } })),
       NOW,
-      { openWizard: true, onWizardOpened },
+      { openWizard: true, onWizardOpened, showRequest: "breathing-room", onShown },
     );
     await settle();
     await settle();
+    expect(onShown).toHaveBeenCalled();
     expect(onWizardOpened).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("budget-wizard")).toBeNull();
   });
@@ -1868,10 +2280,10 @@ describe("Budget setup wizard (S15)", () => {
         onSignOut={jest.fn()}
         onOpenAccounts={jest.fn()}
         onOpenMortgage={jest.fn()}
+        onOpenAccount={jest.fn()}
         onAddSalary={jest.fn()}
         onOpenGuide={jest.fn()}
         marketingOrigin="https://m.test.invalid"
-        links={LINKS}
         now={NOW}
         openWizard
         onWizardOpened={onWizardOpened}
@@ -1890,10 +2302,10 @@ describe("Budget setup wizard (S15)", () => {
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
           openWizard={false}
           onWizardOpened={onWizardOpened}
@@ -1907,10 +2319,10 @@ describe("Budget setup wizard (S15)", () => {
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
           openWizard
           onWizardOpened={onWizardOpened}
@@ -2045,10 +2457,10 @@ describe("the Add an expense quick action (?add=)", () => {
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
           addRequest={addRequest}
         />,
@@ -2071,10 +2483,10 @@ describe("the Add an expense quick action (?add=)", () => {
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
           addRequest="expense-1"
           onAddHandled={onAddHandled}
@@ -2100,13 +2512,43 @@ async function offlineBudget(api: Api, saved: ReadonlyArray<QueuedEdit> = []) {
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
         />
       </ShellContext.Provider>
+    </OutboxProvider>,
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await settle();
+  return phone;
+}
+
+/** The network is up, so the shell is online, and only a save finds Flump out of reach. */
+async function unreachableBudget(api: Api) {
+  const phone = memoryOutboxDevice();
+  const queryClient = testQueryClient();
+  const { ui } = withApi(
+    <OutboxProvider
+      device={phone.device}
+      api={api.client}
+      queryClient={queryClient}
+      offline={false}
+    >
+      <Budget
+        onSignOut={jest.fn()}
+        onOpenAccounts={jest.fn()}
+        onOpenMortgage={jest.fn()}
+        onOpenAccount={jest.fn()}
+        onAddSalary={jest.fn()}
+        onOpenGuide={jest.fn()}
+        marketingOrigin="https://m.test.invalid"
+        now={NOW}
+      />
     </OutboxProvider>,
     api.client,
     queryClient,
@@ -2123,6 +2565,20 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
   });
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it("income added on the phone is not offered to Breathing room until it has been sent", async () => {
+    await unreachableBudget(
+      fakeApi(routes(renterHousehold(), { "POST /budget-entries": () => fail("unavailable") })),
+    );
+    await press("Edit budget");
+    await addIncome("Lodger rent");
+    expect(screen.getByRole("button", { name: /^Lodger rent, £100/ })).toBeOnTheScreen();
+    await press("Finish editing");
+    await press("Edit breathing room");
+    const choices = within(screen.getByTestId("breathing-room-choices-sheet"));
+    expect(choices.getByText("Salary after tax")).toBeOnTheScreen();
+    expect(choices.queryByText("Lodger rent")).toBeNull();
   });
 
   it("an entry's change saves on the phone: nothing sent, the note and toast say so, the figures follow", async () => {
@@ -2148,7 +2604,7 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     expect(screen.getByText(OFFLINE_EDITS.kept)).toBeOnTheScreen();
     expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
     // 2,085 - (1,960 + 50) = 75 left over, as after an online save.
-    expect(screen.getByLabelText(/^Left over each month, £75, /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Left over, £75$/)).toBeOnTheScreen();
     expect(screen.getByText(OFFLINE_EDITS.notSent, { exact: false })).toBeOnTheScreen();
     const [kept] = phone.saved();
     expect(kept).toMatchObject({
@@ -2190,32 +2646,7 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     const api = fakeApi(
       routes(h, { [`PATCH /budget-entries/${rent.id}`]: () => fail("unavailable") }),
     );
-    const phone = memoryOutboxDevice();
-    const queryClient = testQueryClient();
-    // The network is up: the shell is online, and only the save finds Flump out of reach.
-    const { ui } = withApi(
-      <OutboxProvider
-        device={phone.device}
-        api={api.client}
-        queryClient={queryClient}
-        offline={false}
-      >
-        <Budget
-          onSignOut={jest.fn()}
-          onOpenAccounts={jest.fn()}
-          onOpenMortgage={jest.fn()}
-          onAddSalary={jest.fn()}
-          onOpenGuide={jest.fn()}
-          marketingOrigin="https://m.test.invalid"
-          links={LINKS}
-          now={NOW}
-        />
-      </OutboxProvider>,
-      api.client,
-      queryClient,
-    );
-    await render(ui);
-    await settle();
+    const phone = await unreachableBudget(api);
     await screen.findByLabelText(HERO);
     await openEntry(/^Rent, £950 a month/);
     const amount = screen.getByLabelText(/^Amount/);
@@ -2226,7 +2657,27 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     await settle();
     expect(phone.saved()).toHaveLength(1);
     expect(screen.getByTestId("budget-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
-    expect(screen.queryByText(EDITOR.saved)).toBeNull();
+    expect(screen.getByTestId("budget-toast")).not.toHaveTextContent(EDITOR.saved);
+  });
+
+  it("a rent changed on the phone marks the line that reads it, in the editor and on the page", async () => {
+    const h = renterHousehold(
+      RENTER_BUDGET.map((row) =>
+        row.name === "Rent" ? { ...row, amount: 0, linkKind: "housing" as const } : row,
+      ),
+    );
+    await offlineBudget(fakeApi(routes(h)));
+    await openEntry(/^Rent, £950 a month/);
+    await user().clear(screen.getByTestId("linked-entry-form-amount"));
+    await user().type(screen.getByTestId("linked-entry-form-amount"), "1000");
+    await press("Save");
+    await settle();
+    expect(
+      screen.getByRole("button", { name: /^Rent, £1,000 a month.*Not sent yet/ }),
+    ).toBeOnTheScreen();
+    await press("Finish editing");
+    await user().press(screen.getByTestId("budget-categories-housing"));
+    expect(screen.getByLabelText(/^Rent.*Not sent yet/)).toBeOnTheScreen();
   });
 
   it("an entry added offline can be deleted offline, and leaves nothing to send", async () => {
@@ -2243,7 +2694,7 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
       },
     ]);
     // 125 - 30 = 95: the waiting add counts as soon as it is made.
-    await screen.findByLabelText(/^Left over each month, £95, /);
+    await screen.findByLabelText(/^Left over, £95$/);
     await openEntry(/^Swimming, £30 a month/);
     await user().press(screen.getByRole("button", { name: "Delete entry" }));
     await confirmAlert(alert, "Delete entry");
@@ -2432,10 +2883,10 @@ describe("the shared budget: the Me / Household switch (E34 C5)", () => {
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
         />
       </ShellContext.Provider>,

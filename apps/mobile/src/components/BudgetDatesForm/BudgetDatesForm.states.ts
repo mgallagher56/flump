@@ -14,4 +14,10 @@ export const budgetDatesFormStates = {
       amountChanges: [{ month: "2027-09", amount: 700 }],
     },
   },
+  linked: {
+    ...base,
+    entryName: "Rent",
+    initial: { startMonth: "2026-09", endMonth: null, amountChanges: [] },
+    allowChanges: false,
+  },
 } satisfies Record<string, BudgetDatesFormProps>;

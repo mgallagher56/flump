@@ -2,19 +2,15 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   accountLinkNote,
   addSavedFigure,
-  HOUSING_FORM,
-  housingFormWords,
-  runwaySummaryKept,
-  savedFigureNote,
   addToLabel,
-  basisSubtitle,
-  breathingRoomSource,
   budgetChangeText,
   budgetDatesText,
   categoryLabel,
   deleteMessage,
   deleteTitle,
   entryCount,
+  HOUSING_FORM,
+  housingFormWords,
   housingTenureLabel,
   linkedSourceText,
   moneyLastsSummary,
@@ -23,9 +19,10 @@ import {
   perFrequency,
   runwayAnnouncement,
   runwayResultSpoken,
+  runwaySummaryKept,
   runwaySummaryModified,
   runwaySummarySaved,
-  safeToSpendLine,
+  savedFigureNote,
   spendingHint,
 } from "./budget.js";
 
@@ -66,33 +63,27 @@ describe("the Budget page's words", () => {
   });
 
   it("writes the sentences with figures in them", () => {
-    expect(safeToSpendLine(320)).toBe(
-      "£320 a month before flexible spending, after essential spending, debt payments and savings.",
-    );
     expect(moneyLastsSummary("about 5 months")).toBe("Breathing room: about 5 months.");
-    expect(breathingRoomSource(4500, 1675)).toBe(
-      "From your savings of £4,500 and essentials of £1,675 a month.",
-    );
     expect(runwaySummarySaved(4500, 1675)).toBe(
       "Starting from your savings of £4,500 and essentials of £1,675 a month.",
+    );
+    expect(runwaySummaryKept(4500, 475)).toBe(
+      "Starting from your savings of £4,500 and £475 a month drawn from them.",
     );
     expect(runwaySummaryModified("about 2 months")).toBe(
       "Your illustration: Breathing room, about 2 months.",
     );
     expect(runwayAnnouncement("about 2 months")).toBe("Breathing room, about 2 months");
-    expect(runwaySummaryKept(4500, 475)).toBe(
-      "Starting from your savings of £4,500 and £475 a month drawn from them.",
-    );
-    expect(runwayResultSpoken("About 2 months", 4500)).toBe(
-      "Breathing room in this illustration, About 2 months, Money to draw on £4,500",
+    expect(
+      runwayResultSpoken("About 2 months", 4500, {
+        label: "Essential spending a month",
+        amount: 1675,
+      }),
+    ).toBe(
+      "Breathing room in this illustration, About 2 months, Money to draw on £4,500, Essential spending a month £1,675",
     );
     expect(optionHint(8200, false)).toBe("£8,200");
     expect(optionHint(150, true)).toBe("£150 a month");
-  });
-
-  it("counts accounts and entries, one and several", () => {
-    expect(basisSubtitle(1, 3, 4)).toBe("1 account, 3 of 4 spending entries");
-    expect(basisSubtitle(2, 7, 11)).toBe("2 accounts, 7 of 11 spending entries");
   });
 
   it("says why a row always counts", () => {
@@ -136,6 +127,13 @@ describe("the Budget page's words", () => {
     expect(addSavedFigure(offer, "£950")).toBe(button);
   });
 
+  it("names the page that holds the person's pay on the phone", () => {
+    const offer = { link: "take_home", kind: null, paymentEstimated: false } as const;
+    expect(savedFigureNote(offer, "Income").join("£950")).toBe(
+      "Your take-home pay of £950 from Income is not in this budget yet.",
+    );
+  });
+
   it("offers to link an entry to the account it matches", () => {
     expect(accountLinkNote({ accountName: "Car loan", link: "debt" }).join("£150")).toBe(
       "This matches the monthly payment of £150 a month on Car loan. Link it and it changes when the account does.",
@@ -174,6 +172,9 @@ describe("the Budget page's words", () => {
     expect(deleteTitle("Rent")).toBe("Delete Rent?");
     expect(deleteMessage("Rent", 950, "monthly")).toBe(
       "Rent, £950 a month, will be deleted from your budget. This cannot be undone.",
+    );
+    expect(deleteMessage("Rent", null, "monthly")).toBe(
+      "Rent will be deleted from your budget. This cannot be undone.",
     );
     expect(deleteMessage("Insurance", 360, "annual")).toBe(
       "Insurance, £360 a year, will be deleted from your budget. This cannot be undone.",

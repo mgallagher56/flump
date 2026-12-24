@@ -5,7 +5,12 @@
  * once, and every figure, rank and rule comes from the engine's `selectBudgetPageFromRows`, which
  * web's Budget page calls the parts of too: the app adds, subtracts and compares no money.
  */
-import { getUkMonth, selectBudgetPageFromRows } from "@flump/finance-engine/budget";
+import {
+  breathingRoomChoicesFromProfile,
+  getUkMonth,
+  selectBudgetPageFromRows,
+} from "@flump/finance-engine/budget";
+import type { BreathingRoomChoices, BudgetLinkableAccount } from "@flump/finance-engine/budget";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { parseBudgetProfile, useBudgetEntriesQuery } from "../../data/budget";
@@ -37,6 +42,14 @@ export type BudgetDataState =
       housingStatus: string | null;
       /** The person's own categories, for the editor's sections and the category choice. */
       customCategories: ReadonlyArray<string>;
+      /** The whole rent, or what is paid towards a household, as saved; null when it is not. */
+      monthlyHousingCost: number | null;
+      /** Entries can be marked joint (a preference on the profile). */
+      partnerMode: boolean;
+      /** What Breathing room counts, as saved on the profile. */
+      choices: BreathingRoomChoices;
+      /** The accounts, to name the one a savings or debt line reads. */
+      accounts: ReadonlyArray<BudgetLinkableAccount>;
     };
 
 export function useBudgetData(now: () => Date = () => new Date()): BudgetDataState {
@@ -112,5 +125,9 @@ export function useBudgetData(now: () => Date = () => new Date()): BudgetDataSta
     customCategories: (facts.customBudgetCategories ?? []).filter(
       (c): c is string => typeof c === "string",
     ),
+    monthlyHousingCost: facts.monthlyHousingCost ?? null,
+    partnerMode: facts.partnerMode === true,
+    choices: breathingRoomChoicesFromProfile(facts),
+    accounts: page.accounts,
   };
 }
