@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   amountIn,
   copiedPart,
+  finishCopying,
   copyRecordName,
   deletedPart,
   deleteTaxYearMessage,
@@ -12,6 +13,7 @@ import {
   newNameFor,
   nothingToCopy,
   recordsCopied,
+  restNotCopied,
   recordsDeleted,
   selectedToCopy,
   YEAR_BY_YEAR_GROUPS,
@@ -113,6 +115,8 @@ describe("the sentences with counts", () => {
 
   it("says how far a part finished job got", () => {
     expect(copiedPart(200, 350)).toMatch(/^We copied 200 of 350 records\./);
+    expect(finishCopying(500, 1100)).toMatch(/^We copied 500 of 1,100 records\. To finish/);
+    expect(restNotCopied(500, 1100)).toMatch(/^We copied 500 of 1,100 records, but/);
     expect(deletedPart(3, 9)).toBe("We deleted 3 of 9 records. Try again to delete the rest.");
     expect(deleteTaxYearMessage(9, "2026/27")).toMatch(
       /^Deletes the 9 records dated in 2026\/27\./,
