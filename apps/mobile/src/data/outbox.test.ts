@@ -1252,6 +1252,28 @@ describe("pay and profile details (owner, 11 December 2026)", () => {
     expect(outbox.getState().edits).toEqual([]);
   });
 
+  it.each([
+    [{ taxPotAccountId: null, taxPotPaymentsOnAccount: true }, { taxPotAccountId: null }],
+    [
+      { taxPotAccountId: "11111111-1111-4111-8111-111111111111", taxPotPaymentsOnAccount: false },
+      { taxPotPaymentsOnAccount: false },
+    ],
+  ])("still sends the part of a tax pot change that needs no area: %j", async (body, sent) => {
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (update: unknown) => {
+        const fields = fieldValues(update);
+        return fields?.taxPotAccountId || fields?.taxPotPaymentsOnAccount
+          ? fail("not-found", 404, "feature_disabled")
+          : { ...PROFILE, ...fields, updatedAt: V2 };
+      },
+    });
+    const base = { taxPotAccountId: null, taxPotPaymentsOnAccount: true };
+    await outbox.update({ kind: "profile.update", target: "profile", body, base, version: V1 });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual(sent);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
   it("shows at once in the profile, goes with If-Match, and merges with a salary changed elsewhere", async () => {
     let first = true;
     const { outbox, api, queryClient } = setup({

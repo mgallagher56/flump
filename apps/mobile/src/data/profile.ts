@@ -444,7 +444,11 @@ export function useSaveProfile(): SaveProfile {
               kind: "profile.update",
               target: PROFILE_ROW,
               body: parsed.data,
-              base: valuesReplaced(fieldValues(current), parsed.data),
+              // A profile read before Flump had the tax pot's choice has it off, never unknown.
+              base: valuesReplaced(
+                { taxPotPaymentsOnAccount: false, ...fieldValues(current) },
+                parsed.data,
+              ),
               version: current?.updatedAt ?? null,
             });
           } catch {

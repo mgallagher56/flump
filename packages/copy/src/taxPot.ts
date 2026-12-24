@@ -196,7 +196,7 @@ function paymentsNotes(payments: NonNullable<TaxPot["payments"]>): Array<string>
   return [
     ...payments.ahead.map(
       (year) =>
-        `The payments on account towards the ${taxYearInWords(year)} tax year are in the monthly amount. That year's bill has no estimate yet and is not.`,
+        `The monthly amount counts the payments on account towards the ${taxYearInWords(year)} tax year that are still to come. That year's bill has no estimate yet and is not counted.`,
     ),
     ...payments.nothingTakenOff.map(
       (year) =>

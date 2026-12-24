@@ -91,6 +91,24 @@ describe("<TaxPotCard />", () => {
     expect(screen.getByTestId("tax-pot-covers-status").textContent).toBe("Tax pot payments saved");
   });
 
+  it("sends one save at a time, and keeps an account not saved yet through it", async () => {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    onSaveCovers.mockReturnValue(promise);
+    const { rerender } = render(card("saver"));
+    choose("current");
+    const payments = screen.getByRole("radio", { name: "Bills and payments on account" });
+    fireEvent.click(payments);
+    fireEvent.click(payments);
+    expect(onSaveCovers.mock.calls).toEqual([[true]]);
+    rerender(card("saver", { paymentsOnAccount: true }));
+    await act(async () => resolve(undefined));
+    expect(picker().value).toBe("current");
+    expect(saveButton()).not.toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Bills only" }));
+    expect(onSaveCovers.mock.calls).toEqual([[true], [false]]);
+    await act(async () => undefined);
+  });
+
   it("saves going back to the bills alone, and says when that fails", async () => {
     onSaveCovers.mockRejectedValue(new Error("no"));
     render(card("saver", { paymentsOnAccount: true }));

@@ -242,7 +242,7 @@ describe("the tax pot's words with payments on account included", () => {
     };
     expect(taxPotNotes(pot)).toEqual([
       "There is no estimate for the 2027 to 2028 tax year yet, so the monthly amount leaves that year's bill out.",
-      "The payments on account towards the 2027 to 2028 tax year are in the monthly amount. That year's bill has no estimate yet and is not.",
+      "The monthly amount counts the payments on account towards the 2027 to 2028 tax year that are still to come. That year's bill has no estimate yet and is not counted.",
       "There is no estimate for the 2024 to 2025 tax year, so no payments on account are taken off the 2025 to 2026 bill.",
       "Payments on account towards the 2026 to 2027 tax year are £400 more than its estimated bill. The £400 is not taken off any other payment here.",
       HALF,

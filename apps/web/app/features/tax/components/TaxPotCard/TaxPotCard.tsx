@@ -171,22 +171,23 @@ export const TaxPotCard: FC<TaxPotCardProps> = ({ pot, currentTaxYear, onSave, o
             value={pot.payments ? "payments" : "bills"}
             onValueChange={(value) => void saveCovers(value === "payments")}
           />
-          <p className={text()} id="tax-pot-covers-hint">
-            {TAX_POT.coversHint}
-          </p>
+          <div>
+            <p className={text()} id="tax-pot-covers-hint">
+              {TAX_POT.coversHint}
+            </p>
+            <output
+              className={text()}
+              data-testid="tax-pot-covers-status"
+              id="tax-pot-covers-status"
+            >
+              {coversResult === "saved" ? TAX_POT.coversSaved : null}
+            </output>
+          </div>
           {coversResult === "failed" ? (
             <InlineAlert data-testid="tax-pot-covers-error" id="tax-pot-covers-error" tone="danger">
               {TAX_POT.coversFailed}
             </InlineAlert>
           ) : null}
-          <output
-            className={text()}
-            data-testid="tax-pot-covers-status"
-            hidden={coversResult !== "saved"}
-            id="tax-pot-covers-status"
-          >
-            {coversResult === "saved" ? TAX_POT.coversSaved : null}
-          </output>
         </div>
         <div className={fieldStyle()}>
           {pot.choices.length === 0 ? (
