@@ -154,7 +154,6 @@ const placeholderCharts = (groups: number): 1 | 2 | 3 => (groups <= 1 ? 1 : grou
 /** The page's words: the shared ones, with web's own where they differ. */
 const HISTORY_COPY = {
   ...HISTORY,
-  addEarlierMonths: HISTORY.webAddEarlierMonths,
   startCheckIn: ACCOUNTS.startCheckIn,
   downloadSpreadsheet: OVER_TIME.downloadSpreadsheet,
 } as const;

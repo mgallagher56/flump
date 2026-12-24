@@ -26,62 +26,6 @@ export function spokenChange(change: number): string {
   return spoken(Math.round(change));
 }
 
-export const SAVE_ERROR_TOAST = {
-  title: "We could not save your balances",
-  description: "Nothing has changed. Try again.",
-} as const;
-
-/** A month that closed to typing since the page loaded: an account was closed, or its bank took over. */
-export const MONTH_REFUSED_TOAST = {
-  title: "We did not save these balances",
-  description:
-    "An account has changed since you opened this page. The latest version is now loaded. Check it and save again.",
-} as const;
-
-/**
- * The line under an account in the list form. For an earlier month (`currentMonth` given and later
- * than `month`), an account with nothing in or before it says so for that month: it may well have
- * balances in later months, so "No balance recorded yet" would not be true.
- */
-export function statusText(
-  status: "connected" | "recorded" | "notUpdated" | "noHistory",
-  month: MonthKey,
-  lastRecordedMonth: MonthKey | null,
-  currentMonth?: MonthKey,
-): string {
-  const earlierMonth = currentMonth !== undefined && month < currentMonth;
-  switch (status) {
-    case "connected":
-      return "Connected: updates from your bank";
-    case "recorded":
-      return `Recorded for ${formatMonth(month)}`;
-    case "notUpdated":
-      return lastRecordedMonth
-        ? `Not updated since ${formatMonth(lastRecordedMonth)}`
-        : "No balance recorded yet";
-    default:
-      return earlierMonth
-        ? `Nothing recorded for ${formatMonth(month)}`
-        : "No balance recorded yet";
-  }
-}
-
-/** An earlier month's figure, beside the empty field of a month that has none. */
-export function nothingRecordedText(
-  month: MonthKey,
-  earlierValue: string,
-  earlierMonth: MonthKey,
-): string {
-  return `Nothing recorded for ${formatMonth(month)}. It was ${earlierValue} in ${formatMonth(earlierMonth)}`;
-}
-
-/** After a save, when the form moves on to the next month. */
-export function savedMonthText(saved: MonthKey, shown: MonthKey): string {
-  return saved === shown
-    ? `Balances saved for ${formatMonth(saved)}.`
-    : `Balances saved for ${formatMonth(saved)}. Now showing ${formatMonth(shown)}.`;
-}
-
 /**
  * The account-by-account check-in (R2-5). The same words on a phone card and in the desktop
  * list. Nothing grades a balance or the person: "Updated", "No change" and "Calculated" are
@@ -120,11 +64,6 @@ export function keepRestLabel(count: number, all: boolean): string {
   return all
     ? `Keep all ${count} ${noun} as they are`
     : `Keep the other ${count} ${noun} as they are`;
-}
-
-/** Under the month picker when the chosen earlier month already has balances. */
-export function monthHasBalancesText(month: MonthKey): string {
-  return `${formatMonth(month)} already has balances. Saving replaces the ones shown.`;
 }
 
 /** Said once the keep is saved: "6 balances kept as they are. You can still change any of them." */

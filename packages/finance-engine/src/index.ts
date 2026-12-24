@@ -28,6 +28,7 @@ export * from "./check-in-day.js";
 export * from "./child-benefit.js";
 export * from "./class4-annual-maximum-note.js";
 export * from "./closed-accounts.js";
+export * from "./earlier-months.js";
 export * from "./compliance/advice-lexicon.js";
 export * from "./copy-tax-year.js";
 export * from "./countries.js";

@@ -1,3 +1,20 @@
+import {
+  balancesForMonth,
+  EARLIER_MONTHS,
+  earlierMonthField,
+  monthHasBalancesText,
+  nothingRecordedText,
+  readyToSaveText,
+  savedMonthText,
+  statusText,
+} from "@flump/copy/earlierMonths";
+import {
+  EARLIEST_SNAPSHOT_MONTH,
+  earlierMonthChoices,
+  latestUnrecordedMonth,
+  pickEarlierMonth,
+  userRecordedMonths,
+} from "@flump/finance-engine";
 import type { NetWorthBasis } from "@flump/finance-engine";
 import {
   Button,
@@ -18,23 +35,13 @@ import { useAlertInView } from "~/hooks/useAlertInView";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { buildCheckInSummary } from "../../checkInModel";
 import type { CheckInAccountInput } from "../../checkInModel";
-import {
-  CHECK_IN_COPY,
-  keepRestLabel,
-  keptText,
-  monthHasBalancesText,
-  nothingRecordedText,
-  savedMonthText,
-  statusText,
-} from "../../snapshotCopy";
+import { CHECK_IN_COPY, keepRestLabel, keptText } from "../../snapshotCopy";
 import {
   addMonths,
   buildCheckInRows,
   buildSnapshotPayload,
   compareMonths,
   formatMonth,
-  latestUnrecordedMonth,
-  userRecordedMonths,
 } from "../../snapshotModel";
 import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
 import { useBelowMd } from "../../useBelowMd";
@@ -106,10 +113,6 @@ export const firstShownElement = (ids: ReadonlyArray<string>) => (): HTMLElement
   }
   return ids.map((id) => document.getElementById(id)).find((el) => el !== null) ?? null;
 };
-
-/** Earliest month the backend accepts (E30 PR1 `EARLIEST_SNAPSHOT`). */
-const EARLIEST_YEAR = 2000;
-const EARLIEST_MONTH: MonthKey = `${EARLIEST_YEAR}-01`;
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
   value: String(i + 1).padStart(2, "0"),
@@ -320,11 +323,10 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
   // Months that already hold a balance for an account the user fills in: back-fill opens on the
   // latest earlier month with none, and says when the chosen month has some. The months a bank
   // fills in are left out: the sheet cannot change them.
-  const recorded = useMemo(
-    () => userRecordedMonths(accounts, accountDetails, currentMonth),
-    [accountDetails, accounts, currentMonth],
-  );
-  const openingMonth = latestUnrecordedMonth(recorded, latestPast, EARLIEST_MONTH);
+  const { recorded, openingMonth } = useMemo(() => {
+    const months = userRecordedMonths(accounts, accountDetails, currentMonth);
+    return { recorded: months, openingMonth: latestUnrecordedMonth(months, latestPast) };
+  }, [accountDetails, accounts, currentMonth, latestPast]);
   const [month, setMonth] = useState<MonthKey>(openingMonth);
   const rows = useMemo(
     () => buildCheckInRows(accounts, accountDetails, month, currentMonth, basis),
@@ -386,27 +388,17 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
   const [year, monthPart] = month.split("-") as [string, string];
   // Back-fill offers earlier months only: this year stops at last month, and in January this
   // year has none, so the Year list starts at last year.
-  const [latestYear, latestMonthPart] = latestPast.split("-") as [string, string];
-  const newestYear = Number(latestYear);
-  const yearOptions = Array.from({ length: newestYear - EARLIEST_YEAR + 1 }, (_, i) => {
-    const y = String(newestYear - i);
-    return { value: y, label: y };
-  });
-  const monthOptions =
-    year === latestYear ? MONTH_OPTIONS.filter((o) => o.value <= latestMonthPart) : MONTH_OPTIONS;
+  const choices = earlierMonthChoices(month, currentMonth);
+  const yearOptions = choices.years.map((y) => ({ value: y, label: y }));
+  const monthOptions = MONTH_OPTIONS.filter((o) => choices.months.includes(o.value));
   const monthHasBalances = recorded.has(month);
   const monthNotes = [
     justSaved && lastSaved ? savedMonthText(lastSaved, month) : null,
     monthHasBalances ? monthHasBalancesText(month) : null,
   ].filter((note) => note !== null);
   const pickMonth = (nextYear: string, nextMonth: string) => {
-    let next: MonthKey = `${nextYear}-${nextMonth}`;
-    // Back-fill is for earlier months only; clamp a pick at or after this month to last month.
-    if (compareMonths(next, latestPast) > 0) {
-      next = latestPast;
-    }
     setJustSaved(false);
-    showMonth(next);
+    showMonth(pickEarlierMonth(`${nextYear}-${nextMonth}`, currentMonth));
   };
 
   // Held open while a save is on its way, so its outcome is always said here.
@@ -444,7 +436,9 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
     setLastSaved(month);
     setJustSaved(true);
     showMonth(
-      compareMonths(next, latestPast) > 0 || compareMonths(next, EARLIEST_MONTH) < 0 ? month : next,
+      compareMonths(next, latestPast) > 0 || compareMonths(next, EARLIEST_SNAPSHOT_MONTH) < 0
+        ? month
+        : next,
     );
     // The next month's first field, once it is on the page, so entry carries on from the top.
     setTimeout(() => {
@@ -454,7 +448,7 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
 
   return (
     <Sheet
-      description="Choose a month and enter the balances you had then. Leave any account empty to skip it."
+      description={EARLIER_MONTHS.description}
       footer={
         <div className={footerRow()}>
           <Button
@@ -464,7 +458,7 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
             type="button"
             variant="ghost"
           >
-            {lastSaved === null ? "Cancel" : "Done"}
+            {lastSaved === null ? EARLIER_MONTHS.cancel : EARLIER_MONTHS.done}
           </Button>
           <Button
             id="snapshot-save"
@@ -473,7 +467,7 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
             pending={pending}
             type="button"
           >
-            Save balances
+            {EARLIER_MONTHS.save}
           </Button>
         </div>
       }
@@ -482,11 +476,11 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
       open={open}
       returnFocusTo={returnFocusTo}
       side="right"
-      title="Add an earlier month"
+      title={EARLIER_MONTHS.title}
     >
       <fieldset className={monthPicker()} disabled={pending}>
-        <legend className={checkInIntro()}>Month to record</legend>
-        <FormField label="Month">
+        <legend className={checkInIntro()}>{EARLIER_MONTHS.monthToRecord}</legend>
+        <FormField label={EARLIER_MONTHS.month}>
           {(field) => (
             <Select
               {...controlProps(field)}
@@ -496,7 +490,7 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
             />
           )}
         </FormField>
-        <FormField label="Year">
+        <FormField label={EARLIER_MONTHS.year}>
           {(field) => (
             <Select
               {...controlProps(field)}
@@ -519,11 +513,11 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
       </fieldset>
 
       {rows.length === 0 ? (
-        <p className={checkInIntro()}>Add an account first, then its balance appears here.</p>
+        <p className={checkInIntro()}>{EARLIER_MONTHS.noAccounts}</p>
       ) : (
-        <ul aria-label={`Balances for ${formatMonth(month)}`} className={accountList()}>
+        <ul aria-label={balancesForMonth(month)} className={accountList()}>
           {rows.map((row) => {
-            const label = row.isLiability ? `${row.name}: amount owed` : `${row.name}: balance`;
+            const label = earlierMonthField(row.name, row.isLiability);
             return (
               <li className={accountRow()} key={`${month}-${row.accountId}`}>
                 <div>
@@ -546,13 +540,15 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
                       values[row.accountId] !== row.prefill
                         ? `: ${formatCurrencyDecimal(row.prefill)}`
                         : ""}
-                      {row.outsideNetWorth ? ". Not counted in net worth" : ""}
+                      {row.outsideNetWorth ? `. ${EARLIER_MONTHS.outsideNetWorth}` : ""}
                     </p>
                   )}
                 </div>
                 {row.isConnected ? (
                   <p className={connectedValue()}>
-                    {row.prefill === null ? "Not set" : formatCurrencyDecimal(row.prefill)}
+                    {row.prefill === null
+                      ? EARLIER_MONTHS.notSet
+                      : formatCurrencyDecimal(row.prefill)}
                   </p>
                 ) : (
                   <CurrencyInput
@@ -573,15 +569,11 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
 
       {nothingEntered && saved === 0 ? (
         <InlineAlert {...alertProps} tone="danger">
-          Enter at least one balance to save.
+          {EARLIER_MONTHS.nothingEntered}
         </InlineAlert>
       ) : null}
       {manualCount > 0 ? (
-        <p className={summaryLine()}>
-          {skipped === 0
-            ? `${saved} of ${manualCount} balances ready to save.`
-            : `${saved} of ${manualCount} balances ready to save. Empty ones are left as they are.`}
-        </p>
+        <p className={summaryLine()}>{readyToSaveText(saved, manualCount)}</p>
       ) : null}
     </Sheet>
   );
