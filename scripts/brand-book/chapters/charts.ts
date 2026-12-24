@@ -152,7 +152,7 @@ export function renderChartsChapter(tokens: BrandTokens): string {
           <article class="card">
             <h3 class="card-title">Structure and accessibility</h3>
             <ul class="plain-list">
-              <li>Every chart pairs a plain takeaway title with a visible one-sentence summary (at most two figures) and a "Show data" table.</li>
+              <li>Every chart pairs a plain takeaway title with a visible one-sentence summary (at most two figures) and a "Show data" table. Budget's ring alone has neither, as its list says every slice's name, amount and share.</li>
               <li>Use lines for change over time, sorted horizontal bars for parts of a whole, and progress bars against a limit; cap donut charts at five slices including "Other". Budget's ring uses its category list as its key, with each row's icon in its slice's colour and the same order whatever the amounts.</li>
               <li>Label up to three series directly at the end of the line so readers never have to bounce between chart and legend.</li>
               <li>Tap or keyboard focus selects a data point with a fixed readout, and arrow keys step cleanly from point to point.</li>
