@@ -48,7 +48,7 @@ export interface YearPlanFigures {
 /** A month where more goes out than comes in, and where the difference comes from. */
 export interface YearPlanShortMonth {
   amount: number;
-  /** From what earlier months in the plan leave. Null when an earlier month is not known. */
+  /** From what the months before it leave, this month on. Null when one of them is not known. */
   fromEarlierMonths: number | null;
   /** What it needs beyond that. */
   needed: number | null;
@@ -83,7 +83,7 @@ export interface YearPlan {
   /** False: left over is not known, and no month counts as short. */
   hasIncome: boolean;
   months: Array<YearPlanMonth>;
-  /** The months added up, each rounded to the penny first. */
+  /** Each line over the year, rounded once: a yearly bill is what the person typed. */
   totals: Figure<YearPlanFigures>;
   /** Each line's total over the plan, in budget order. Empty when the totals are not known. */
   lines: Array<YearPlanLine>;
@@ -211,39 +211,53 @@ function missingFrom(figures: ReadonlyArray<Figure<unknown>>): Array<MissingKey>
   return [...new Set(figures.flatMap((f) => (isFigureKnown(f) ? [] : f.missing)))];
 }
 
-function addFigures(figures: ReadonlyArray<Figure<YearPlanFigures>>): Figure<YearPlanFigures> {
+interface CountedMonth {
+  month: BudgetMonth;
+  running: ReadonlyArray<BudgetEntryItem>;
+  /** `running` as the plan counts it: in the month a bill lands, or its monthly share. */
+  rows: ReadonlyArray<BudgetEntryItem>;
+}
+
+function addMonths(
+  counted: ReadonlyArray<CountedMonth>,
+  figures: ReadonlyArray<Figure<YearPlanFigures>>,
+  hasIncome: boolean,
+): Figure<YearPlanFigures> {
   const missing = missingFrom(figures);
   if (missing.length > 0) {
     return figureUnknown(missing, "not-set");
   }
-  const known = figures.flatMap((f) => (isFigureKnown(f) ? [f.value] : []));
+  const rows = counted.flatMap((m) => m.rows);
+  const total = (kind: YearPlanLineKind) =>
+    sumOf(rows.flatMap((row) => (lineKind(row) === kind ? [budgetRowMonthly(row)] : [])));
+  const [income, goingOut, saved] = [total("in"), total("out"), total("saved")];
   return figureKnown({
-    income: sumOf(known.map((f) => f.income)),
-    goingOut: sumOf(known.map((f) => f.goingOut)),
-    saved: sumOf(known.map((f) => f.saved)),
-    leftOver: sumKnown(known.map((f) => f.leftOver)),
+    income,
+    goingOut,
+    saved,
+    leftOver: hasIncome ? round2(income - goingOut - saved) : null,
   });
 }
 
 function addLines(
   rows: ReadonlyArray<BudgetEntryItem>,
-  months: ReadonlyArray<YearPlanMonth>,
+  counted: ReadonlyArray<CountedMonth>,
 ): Array<YearPlanLine> {
-  const totals = new Map<string, YearPlanLine>();
-  for (const { lands: _lands, ...line } of months.flatMap((m) => m.lines)) {
-    const soFar = totals.get(line.id)?.amount ?? 0;
-    totals.set(line.id, { ...line, amount: round2(soFar + line.amount) });
-  }
-  return rows.flatMap((row) => totals.get(row.id) ?? []);
+  const fromMonth = counted[0]?.month ?? "";
+  const toMonth = counted.at(-1)?.month ?? "";
+  return rows.flatMap((row) => {
+    const amount = sumOf(
+      counted.flatMap((m) => m.rows.filter(({ id }) => id === row.id).map(budgetRowMonthly)),
+    );
+    return amount === 0 ? [] : [planLine(row, amount, fromMonth, toMonth)];
+  });
 }
 
 /** Twelve months of the budget side by side: the one place the months are worked out. */
 export function selectYearPlan(input: YearPlanInput): YearPlan {
   const { lines: rows, fromMonth, thisMonth, bills = "landing" } = input;
-  const months = Array.from({ length: input.months ?? YEAR_PLAN_MONTHS }, (_, i) =>
-    addBudgetMonths(fromMonth, i),
-  );
-  const toMonth = months.at(-1) ?? fromMonth;
+  const toMonth = addBudgetMonths(fromMonth, (input.months ?? YEAR_PLAN_MONTHS) - 1);
+  const months = monthsBetween(fromMonth, toMonth);
 
   if (rows.length === 0) {
     const none = figureUnknown<never>(["budget"], "not-set");
@@ -266,7 +280,9 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
     };
   }
 
-  const counted = months.map((month) => {
+  // A later year follows on from this one: what is left over, and the savings already drawn on.
+  const run = monthsBetween(fromMonth < thisMonth ? fromMonth : thisMonth, toMonth);
+  const counted = run.map((month): CountedMonth => {
     const running = budgetLinesInMonth(rows, month);
     return {
       month,
@@ -276,7 +292,9 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
   });
   const hasIncome =
     input.hasIncome ??
-    counted.some((m) => m.rows.some((row) => row.isIncome && budgetRowMonthly(row) > 0));
+    [rows, ...counted.map((m) => m.rows)].some((lines) =>
+      lines.some((row) => row.isIncome && budgetRowMonthly(row) > 0),
+    );
 
   let kept: number | null = 0;
   let savingsLeft = input.savings === null ? null : Math.max(0, input.savings);
@@ -338,22 +356,39 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
     };
   });
 
-  const totals = addFigures(planned.map((m) => m.figures));
+  const shown = planned.filter((m) => m.month >= fromMonth);
+  const shownRows = counted.filter((m) => m.month >= fromMonth);
+  const add = (from: BudgetMonth) =>
+    addMonths(
+      shownRows.filter((m) => m.month >= from),
+      shown.filter((m) => m.month >= from).map((m) => m.figures),
+      hasIncome,
+    );
+  const totals = add(fromMonth);
+  const nextMonth = shown.find((m) => m.timing === "ahead")?.month;
   return {
     bills,
     hasIncome,
-    months: planned,
+    months: shown,
     totals,
-    lines: isFigureKnown(totals) ? addLines(rows, planned) : [],
+    lines: isFigureKnown(totals) ? addLines(rows, shownRows) : [],
     notSet: [
       ...new Set(
-        counted.flatMap((m) => m.running.filter((row) => row.notSet).map((row) => row.name)),
+        shownRows.flatMap((m) => m.running.filter((row) => row.notSet).map((row) => row.name)),
       ),
     ],
-    shortMonths: planned.filter((m) => m.short !== null).length,
-    ending: endingOf(planned),
+    shortMonths: shown.filter((m) => m.short !== null).length,
+    ending: nextMonth ? endingOf(nextMonth, shown, add(nextMonth)) : null,
   };
 }
+
+const monthsBetween = (from: BudgetMonth, to: BudgetMonth): Array<BudgetMonth> => {
+  const months = [from];
+  for (let next = addBudgetMonths(from, 1); next <= to; next = addBudgetMonths(next, 1)) {
+    months.push(next);
+  }
+  return months;
+};
 
 function timingOf(month: BudgetMonth, thisMonth: BudgetMonth): YearPlanMonth["timing"] {
   if (month === thisMonth) {
@@ -362,21 +397,27 @@ function timingOf(month: BudgetMonth, thisMonth: BudgetMonth): YearPlanMonth["ti
   return month < thisMonth ? "past" : "ahead";
 }
 
-function endingOf(months: ReadonlyArray<YearPlanMonth>): Figure<YearPlanEnding> | null {
-  const ahead = months.filter((m) => m.timing === "ahead");
-  const first = ahead[0];
-  const last = ahead.at(-1);
-  if (!first || !last) {
-    return null;
+function neededIn({ timing, figures, short }: YearPlanMonth): number | null {
+  if (short) {
+    return short.needed;
   }
-  const figures = addFigures(ahead.map((m) => m.figures));
+  return timing === "past" || (isFigureKnown(figures) && figures.value.leftOver !== null)
+    ? 0
+    : null;
+}
+
+function endingOf(
+  from: BudgetMonth,
+  months: ReadonlyArray<YearPlanMonth>,
+  figures: Figure<YearPlanFigures>,
+): Figure<YearPlanEnding> {
   return isFigureKnown(figures)
     ? figureKnown({
-        from: first.month,
-        to: last.month,
+        from,
+        to: months.at(-1)?.month ?? from,
         setAside: figures.value.saved,
         leftOver: figures.value.leftOver,
-        needed: sumKnown(months.map((m) => (m.short ? m.short.needed : 0))),
+        needed: sumKnown(months.map(neededIn)),
       })
     : figures;
 }

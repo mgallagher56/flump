@@ -1,4 +1,4 @@
-import { sva } from "@repo/ui/styled-system/css";
+import { cva, sva } from "@repo/ui/styled-system/css";
 
 export const endingLayout = sva({
   slots: ["root", "beside", "label", "figure", "text"],
@@ -24,3 +24,5 @@ export const endingLayout = sva({
     },
   },
 });
+
+export const noIncome = cva({ base: { m: "0", textStyle: "body.md", color: "text.secondary" } });

@@ -38,7 +38,7 @@ const PART_NAMES: Record<Part, string> = {
   leftOver: YEAR_PLAN.leftOver,
 };
 
-function Bar({ bar, spoken }: { bar: MoneyInOutBar; spoken: string }) {
+function Bar({ bar }: { bar: MoneyInOutBar }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const rows: Array<Array<{ part: Part; width: number }>> =
@@ -54,9 +54,8 @@ function Bar({ bar, spoken }: { bar: MoneyInOutBar; spoken: string }) {
   const drawn = rows.map((row) => row.filter(({ width }) => width > 0));
   return (
     <View
-      accessible
-      accessibilityLabel={spoken}
-      accessibilityRole="image"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={styles.stack}
       testID="money-in-out-bar"
     >
@@ -165,7 +164,7 @@ export function MoneyInOut({ plan }: MoneyInOutProps) {
         {
           id: "in",
           name: YEAR_PLAN.moneyIn,
-          total: money(value.income),
+          total: plan.hasIncome ? money(value.income) : YEAR_PLAN.notSet,
           lines: value.incomeLines,
           strong: true,
         },
@@ -202,7 +201,14 @@ export function MoneyInOut({ plan }: MoneyInOutProps) {
       <Card>
         {value ? (
           <View style={styles.stack}>
-            {value.bar && !hidden ? <Bar bar={value.bar} spoken={barText(value, digits)} /> : null}
+            {value.bar && !hidden ? (
+              <>
+                <Bar bar={value.bar} />
+                <Text textStyle="body.sm" color="secondary" tabular>
+                  {barText(value, digits)}
+                </Text>
+              </>
+            ) : null}
             <View>
               {totals.map((total, i) => (
                 <View key={total.id} style={i > 0 ? styles.divided : null}>

@@ -1,9 +1,9 @@
 import {
-  leftOverByText,
+  leftOverOverText,
   notSetText,
   setAsideText,
   shortMonthsNeed,
-  shortOverallByText,
+  shortOverText,
   YEAR_PLAN,
   yearPlanDigits,
   yearPlanMoney,
@@ -22,6 +22,7 @@ import {
   PageHeader,
   PageSection,
   ProjectionNotice,
+  VisuallyHidden,
 } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
@@ -30,7 +31,7 @@ import type { YearStart } from "../../useYearStart";
 import { MoneyInOutSection } from "../MoneyInOutSection/MoneyInOutSection";
 import { YearPlanControls } from "../YearPlanControls/YearPlanControls";
 import { YearPlanMonths } from "../YearPlanMonths/YearPlanMonths";
-import { endingLayout } from "./YearPlanPage.styles";
+import { endingLayout, noIncome } from "./YearPlanPage.styles";
 
 const BUDGET_PATH = "/app/budget";
 
@@ -55,7 +56,7 @@ const Ending: FC<{ plan: YearPlan; hasSavings: boolean }> = ({ plan, hasSavings 
       />
     );
   }
-  const { to, setAside, leftOver, needed } = ending.value;
+  const { setAside, leftOver, needed } = ending.value;
   const need = shortMonthsNeed(needed, hasSavings, digits);
   return (
     <div className={slots.root}>
@@ -70,7 +71,7 @@ const Ending: FC<{ plan: YearPlan; hasSavings: boolean }> = ({ plan, hasSavings 
       {leftOver === null ? null : (
         <Card className={slots.beside} grain="figure" padding="lg">
           <p className={slots.label}>
-            {leftOver < 0 ? shortOverallByText(to) : leftOverByText(to)}
+            {leftOver < 0 ? shortOverText(ending.value) : leftOverOverText(ending.value)}
           </p>
           <p className={slots.figure} id="year-plan-left-over">
             {yearPlanMoney(Math.abs(leftOver), digits)}
@@ -90,6 +91,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
   showsMoneyInOut,
 }) => {
   const [yearsAhead, setYearsAhead] = useState<0 | 1>(0);
+  const [moved, setMoved] = useState(false);
   const [bills, setBills] = useState<YearPlanBills>("landing");
   const plan = useMemo(
     () =>
@@ -124,17 +126,24 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
   return (
     <PageBody id="year-plan">
       {header}
+      <Ending hasSavings={facts.savings !== null} plan={plan} />
       {yearStart.error ? <InlineAlert tone="danger">{yearStart.error}</InlineAlert> : null}
       <YearPlanControls
         bills={bills}
         onBillsChange={setBills}
-        onStartChange={yearStart.onChange}
-        onYearsAheadChange={setYearsAhead}
+        onStartChange={(month) => {
+          setMoved(true);
+          yearStart.onChange(month);
+        }}
+        onYearsAheadChange={(next) => {
+          setMoved(true);
+          setYearsAhead(next);
+        }}
         startMonth={yearStart.month}
         ukRules={ukRules}
         yearsAhead={yearsAhead}
       />
-      <Ending hasSavings={facts.savings !== null} plan={plan} />
+      <VisuallyHidden aria-live="polite">{moved ? yearPlanRange(plan) : null}</VisuallyHidden>
       <PageSection
         description={yearPlanRange(plan)}
         domain="budget"
@@ -142,6 +151,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
         id="year-plan-months"
         title={YEAR_PLAN.monthsTitle}
       >
+        {plan.hasIncome ? null : <p className={noIncome()}>{YEAR_PLAN.noIncome}</p>}
         <YearPlanMonths key={plan.months[0]?.month} plan={plan} />
         <ProjectionNotice
           lead={

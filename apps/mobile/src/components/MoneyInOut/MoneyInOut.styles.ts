@@ -3,6 +3,7 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 const BAR_HEIGHT = 28;
 const SWATCH = 12;
+const PART_GAP = 2;
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -11,6 +12,7 @@ export const createStyles = (theme: Theme) =>
     bars: { gap: theme.spacing["1"] },
     bar: {
       flexDirection: "row",
+      gap: PART_GAP,
       height: BAR_HEIGHT,
       borderRadius: theme.radii.md,
       overflow: "hidden",

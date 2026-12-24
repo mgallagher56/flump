@@ -24,8 +24,11 @@ export const ShortMonthOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /March 2027/ }));
-    await expect(canvas.getByRole("region", { name: "March 2027" })).toBeDefined();
+    await expect(canvas.getByRole("region", { name: "March 2027" })).toHaveTextContent(
+      "Short by £400",
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Bills" }));
+    await expect(canvas.getByRole("row", { name: "Car insurance £600" })).toBeVisible();
   },
 };
 
@@ -58,6 +61,12 @@ export const EntryNotSet: Story = {
         line.id === "rent" ? { ...line, linked: "housing", notSet: true } : line,
       ),
     },
+  },
+};
+
+export const NoMoneyIn: Story = {
+  args: {
+    facts: { ...HOUSEHOLD_FACTS, lines: HOUSEHOLD_LINES.filter((line) => !line.isIncome) },
   },
 };
 

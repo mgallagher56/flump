@@ -77,7 +77,7 @@ describe("year plan words", () => {
 
   it("says where a short month could draw from, in order", () => {
     expect(shortMonthText(short(), 0)).toEqual([
-      "£400 left over from earlier months in this plan, if you keep it.",
+      "£400 left over from earlier months, if you keep it.",
     ]);
     const split = short({
       fromEarlierMonths: 200,
@@ -130,5 +130,7 @@ describe("year plan words", () => {
   it("shows pence everywhere once one figure has pence, so what shows adds up", () => {
     expect(yearPlanDigits({ months: [month(10), month(20)] })).toBe(0);
     expect(yearPlanDigits({ months: [month(10), month(20.5)] })).toBe(2);
+    const drawn = short({ fromEarlierMonths: 0, fromSavings: 100.5, beyondSavings: 299.5 });
+    expect(yearPlanDigits({ months: [{ ...month(10), short: drawn }] })).toBe(2);
   });
 });

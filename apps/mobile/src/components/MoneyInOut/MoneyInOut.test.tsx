@@ -36,7 +36,7 @@ describe("MoneyInOut", () => {
     // 2,150 x 12 - 25,860 - 1,800 = -1,860
     expect(screen.getByLabelText("Short over the year, £1,860")).toBeOnTheScreen();
     expect(
-      screen.getByLabelText("£25,800 comes in and £27,660 goes out or is saved."),
+      screen.getByText("£25,800 comes in and £27,660 goes out or is saved."),
     ).toBeOnTheScreen();
   });
 

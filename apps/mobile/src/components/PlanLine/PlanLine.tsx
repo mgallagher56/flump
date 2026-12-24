@@ -1,4 +1,5 @@
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
+import { YEAR_PLAN } from "@flump/copy/yearPlan";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -30,7 +31,7 @@ export function PlanLine({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
-  const hidden = useAmountsHidden();
+  const hidden = useAmountsHidden() && figure !== YEAR_PLAN.notSet;
   const weight = strong ? styles.strong : null;
   const said = [label, hidden ? HIDE_AMOUNTS.spoken : figure, note].filter(Boolean).join(", ");
   return (

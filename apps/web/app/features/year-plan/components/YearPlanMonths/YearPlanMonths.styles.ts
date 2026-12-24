@@ -6,6 +6,8 @@ const ROW_LINE = {
   borderTopColor: "border.subtle",
 } as const;
 
+const LARGE_TEXT = "@container year-months (max-width: 17rem)";
+
 const GRID_ROWS = {
   "&[data-row=income]": { gridRow: { lg: "2" } },
   "&[data-row=goingOut]": { gridRow: { lg: "3" } },
@@ -33,14 +35,21 @@ export const monthsLayout = sva({
     "amount",
     "spoken",
     "detail",
+    "key",
   ],
   base: {
-    scroll: { overflowX: "auto", minWidth: 0, position: "relative" },
+    scroll: {
+      overflowX: "auto",
+      minWidth: 0,
+      position: "relative",
+      containerType: "inline-size",
+      containerName: "year-months",
+    },
     grid: {
       display: { base: "block", lg: "grid" },
       gridTemplateColumns: { lg: "auto repeat(12, minmax(max-content, 1fr))" },
       fontVariantNumeric: "tabular-nums",
-      px: { lg: "3" },
+      px: { lg: "1.5" },
       py: { lg: "2" },
     },
     labels: { display: { base: "none", lg: "contents" } },
@@ -49,7 +58,8 @@ export const monthsLayout = sva({
       ...ROW_LINE,
       ...GRID_ROWS,
       gridColumn: "1",
-      p: "2",
+      px: "1",
+      py: "2",
       textStyle: "body.sm",
       color: "text.muted",
       whiteSpace: "nowrap",
@@ -65,11 +75,12 @@ export const monthsLayout = sva({
       gridRow: { lg: "1" },
       display: { base: "grid", lg: "block" },
       gridTemplateColumns: "minmax(5.5rem, 1fr) minmax(0, 4rem) minmax(7rem, auto)",
+      [LARGE_TEXT]: { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "2" },
       alignItems: "center",
       columnGap: "3",
       width: "100%",
       minHeight: "44px",
-      px: { base: "4", lg: "1.5" },
+      px: { base: "4", lg: "1" },
       py: "2",
       background: "transparent",
       border: "none",
@@ -108,6 +119,7 @@ export const monthsLayout = sva({
     },
     rowResult: {
       gridColumn: "3",
+      [LARGE_TEXT]: { gridColumn: "1", textAlign: "start" },
       display: { base: "block", lg: "none" },
       textAlign: "end",
       textStyle: "body.sm",
@@ -117,7 +129,7 @@ export const monthsLayout = sva({
     cell: {
       ...ROW_LINE,
       ...GRID_ROWS,
-      px: "1.5",
+      px: "1",
       py: "2",
       textStyle: "body.sm",
       textAlign: "end",
@@ -125,14 +137,23 @@ export const monthsLayout = sva({
     amount: {
       m: "0",
       whiteSpace: "nowrap",
-      "[data-short] > &": { whiteSpace: "normal", maxWidth: "5rem", marginInlineStart: "auto" },
+      "[data-short] > &": { whiteSpace: "normal", maxWidth: "3.75rem", marginInlineStart: "auto" },
     },
     spoken: { srOnly: true },
+    key: {
+      display: { base: "none", lg: "block" },
+      ...ROW_LINE,
+      m: "0",
+      px: "3",
+      py: "3",
+      textStyle: "body.sm",
+      color: "text.muted",
+    },
     detail: {
       gridRow: { lg: "6" },
       gridColumn: { lg: "1 / -1" },
       ...ROW_LINE,
-      px: { base: "4", lg: "2" },
+      px: { base: "4", lg: "1" },
       py: "4",
       color: "text.primary",
     },
@@ -142,7 +163,13 @@ export const monthsLayout = sva({
 export const monthBar = sva({
   slots: ["track", "leftOver", "short", "middle"],
   base: {
-    track: { display: { base: "block", lg: "none" }, gridColumn: "2", width: "100%", height: "3" },
+    track: {
+      display: { base: "block", lg: "none" },
+      gridColumn: "2",
+      width: "100%",
+      height: "3",
+      [LARGE_TEXT]: { gridColumn: "1" },
+    },
     leftOver: { fill: "chart.primary", _highContrast: { fill: "CanvasText" } },
     short: { fill: "chart.other", _highContrast: { fill: "GrayText" } },
     middle: { stroke: "chart.baseline", strokeWidth: "1", vectorEffect: "non-scaling-stroke" },

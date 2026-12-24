@@ -41,9 +41,7 @@ it("opens a short month to say where the difference could come from", async () =
   expect(opener("March 2027").textContent).toContain("Short by £400");
   await userEvent.click(opener("March 2027"));
   const detail = within(screen.getByRole("region", { name: "March 2027" }));
-  expect(
-    detail.getByText("£400 left over from earlier months in this plan, if you keep it."),
-  ).toBeDefined();
+  expect(detail.getByText("£400 left over from earlier months, if you keep it.")).toBeDefined();
   expect(detail.getByText("Rent")).toBeDefined();
   await userEvent.click(opener("April 2027"));
   expect(screen.queryByRole("region", { name: "March 2027" })).toBeNull();
@@ -56,6 +54,9 @@ it("spreads the bills, or moves on a year, without saving anything", async () =>
   expect(opener("March 2027").textContent).toContain("£95 left over");
   await userEvent.click(screen.getByRole("button", { name: "The year after" }));
   expect(opener("March 2028")).toBeDefined();
+  expect(document.querySelector("[aria-live=polite]")?.textContent).toBe(
+    "January to December 2028",
+  );
   expect(onStartChange).not.toHaveBeenCalled();
 });
 
@@ -116,4 +117,11 @@ it("asks for a budget first when there is none", () => {
 it("says when a choice of start could not be saved", () => {
   show({}, { yearStart: { month: null, onChange: onStartChange, error: "Not saved" } });
   expect(screen.getByText("Not saved")).toBeDefined();
+});
+
+it("says why left over is not known when no money comes in", () => {
+  show({ lines: HOUSEHOLD_LINES.filter((line) => !line.isIncome) });
+  expect(
+    screen.getByText("There is no money in on your budget, so what is left over is not known."),
+  ).toBeDefined();
 });

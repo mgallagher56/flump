@@ -30,6 +30,8 @@ const ROWS = [
 const knownLeftOver = ({ figures }: YearPlanMonth): number | null =>
   isFigureKnown(figures) ? figures.value.leftOver : null;
 
+const TIMING = { past: YEAR_PLAN.past, current: YEAR_PLAN.thisMonth, ahead: "" } as const;
+
 const LeftOverBar: FC<{ leftOver: number; largest: number }> = ({ leftOver, largest }) => {
   const width = largest === 0 ? 0 : Math.abs(leftOver) / largest;
   const slots = monthBar();
@@ -46,12 +48,16 @@ const LeftOverBar: FC<{ leftOver: number; largest: number }> = ({ leftOver, larg
   );
 };
 
-function cellText(figures: YearPlanFigures | null, key: keyof YearPlanFigures, digits: 0 | 2) {
-  const value = figures?.[key] ?? null;
-  if (value === null) {
+function cellText(
+  { figures }: YearPlanMonth,
+  key: keyof YearPlanFigures,
+  { hasIncome }: YearPlan,
+): string {
+  const value = isFigureKnown(figures) ? figures.value[key] : null;
+  if (value === null || (key === "income" && !hasIncome)) {
     return YEAR_PLAN.notSet;
   }
-  return key === "leftOver" && value < 0 ? shortBy(-value, digits) : yearPlanMoney(value, digits);
+  return key === "leftOver" && value < 0 ? shortBy(-value, 0) : yearPlanMoney(value, 0);
 }
 
 export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
@@ -59,6 +65,12 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
   const digits = yearPlanDigits(plan);
   const slots = monthsLayout();
   const largest = Math.max(...plan.months.map((month) => Math.abs(knownLeftOver(month) ?? 0)));
+  const has = (timing: YearPlanMonth["timing"]) => plan.months.some((m) => m.timing === timing);
+  const keys = [
+    has("current") ? YEAR_PLAN.thisMonthKey : "",
+    has("past") ? YEAR_PLAN.pastKey : "",
+    digits === 2 ? YEAR_PLAN.poundsKey : "",
+  ].filter(Boolean);
   return (
     <Card grain="standard" padding="none">
       <div className={slots.scroll}>
@@ -76,7 +88,10 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
               const isOpen = open === month.month;
               const detailId = `year-plan-${month.month}`;
               const leftOver = knownLeftOver(month);
+              const isShort = leftOver !== null && leftOver < 0;
               const lands = landsText(month.lines, digits);
+              const timing = TIMING[month.timing];
+              const notes = [timing, month.timing === "past" ? "" : lands].filter(Boolean);
               return (
                 <li className={slots.month} data-timing={month.timing} key={month.month}>
                   <button
@@ -91,7 +106,9 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
                       <span aria-hidden="true" className={slots.year}>
                         {month.month.slice(0, 4)}
                       </span>
-                      <span className={slots.spoken}>{budgetMonthLabel(month.month)}</span>
+                      <span className={slots.spoken}>
+                        {[budgetMonthLabel(month.month), timing].filter(Boolean).join(", ")}
+                      </span>
                     </span>
                     <span className={slots.rowName}>
                       <span>
@@ -102,31 +119,23 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
                     {leftOver === null ? null : (
                       <LeftOverBar largest={largest} leftOver={leftOver} />
                     )}
-                    <span className={slots.rowResult} data-short={month.short ? "" : undefined}>
+                    <span className={slots.rowResult} data-short={isShort ? "" : undefined}>
                       {monthResult(month, digits)}
                     </span>
-                    {month.timing === "ahead" && !lands ? null : (
-                      <span className={slots.note}>
-                        {month.timing === "past" ? YEAR_PLAN.past : lands || YEAR_PLAN.thisMonth}
-                      </span>
-                    )}
+                    {notes.length > 0 ? (
+                      <span className={slots.note}>{notes.join(". ")}</span>
+                    ) : null}
                   </button>
                   <dl className={slots.figures}>
                     {ROWS.map(({ key, label }) => (
                       <div
                         className={slots.cell}
                         data-row={key}
-                        data-short={key === "leftOver" && month.short ? "" : undefined}
+                        data-short={key === "leftOver" && isShort ? "" : undefined}
                         key={key}
                       >
                         <dt className={slots.spoken}>{label}</dt>
-                        <dd className={slots.amount}>
-                          {cellText(
-                            isFigureKnown(month.figures) ? month.figures.value : null,
-                            key,
-                            digits,
-                          )}
-                        </dd>
+                        <dd className={slots.amount}>{cellText(month, key, plan)}</dd>
                       </div>
                     ))}
                   </dl>
@@ -141,6 +150,7 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
           </ul>
         </div>
       </div>
+      {keys.length > 0 ? <p className={slots.key}>{keys.join(" ")}</p> : null}
     </Card>
   );
 };

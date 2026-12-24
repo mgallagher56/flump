@@ -1,4 +1,5 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
@@ -38,7 +39,7 @@ describe("YearPlan", () => {
     expect(
       await screen.findByLabelText(/^Where the year could end, Estimate, £1,650/),
     ).toBeOnTheScreen();
-    expect(screen.getByText("Left over by the end of October 2027")).toBeOnTheScreen();
+    expect(screen.getByText("Left over, December 2026 to October 2027")).toBeOnTheScreen();
     expect(screen.getByText("£1,375")).toBeOnTheScreen();
     expect(screen.getByLabelText("November 2026, £125 left over, This month")).toBeOnTheScreen();
     expect(await screen.findByTestId("money-in-out")).toBeOnTheScreen();
@@ -59,12 +60,29 @@ describe("YearPlan", () => {
   });
 
   it("moves to the year after and back", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
     await open();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     await user.press(await screen.findByRole("button", { name: "The year after" }));
+    expect(announce).toHaveBeenLastCalledWith("November 2027 to October 2028");
     expect(screen.getByText("November 2027 to October 2028")).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "The year before" }));
     expect(screen.getByText("November 2026 to October 2027")).toBeOnTheScreen();
+  });
+
+  it("says why left over is not known when no money comes in", async () => {
+    const h = renterHousehold();
+    await open({
+      h: {
+        ...h,
+        profile: { ...h.profile, annualSalary: null, monthlyTakeHome: null },
+        budgetEntries: h.budgetEntries.filter((row) => !row.isIncome),
+      },
+      hide: true,
+    });
+    expect(await screen.findByText(/^There is no money in on your budget/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Left over, Not set")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Money in, Not set")).toBeOnTheScreen();
   });
 
   it("leaves money in and out off while its switch is off", async () => {

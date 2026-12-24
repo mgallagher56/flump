@@ -1,9 +1,9 @@
 import {
-  leftOverByText,
+  leftOverOverText,
   notSetText,
   setAsideText,
   shortMonthsNeed,
-  shortOverallByText,
+  shortOverText,
   YEAR_PLAN,
   yearPlanDigits,
   yearPlanRange,
@@ -17,7 +17,7 @@ import {
 } from "@flump/finance-engine/budget";
 import type { YearPlan as Plan, YearPlanBills } from "@flump/finance-engine/budget";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { AccessibilityInfo, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
@@ -175,15 +175,18 @@ function Ready({ rows, offline }: { rows: Rows; offline: boolean }) {
   const [bills, setBills] = useState<YearPlanBills>("landing");
   const showsMoneyInOut = useFeatures({ enabled: !offline })?.includes("moneyInOut") === true;
   const facts = useMemo(() => yearPlanFactsFromRows(rows), [rows]);
-  const plan = useMemo(
-    () =>
-      selectYearPlan({
-        ...facts,
-        bills,
-        fromMonth: yearPlanFromMonth(start, facts.thisMonth, yearsAhead),
-      }),
-    [facts, bills, start, yearsAhead],
-  );
+  const planOf = (years: 0 | 1) =>
+    selectYearPlan({
+      ...facts,
+      bills,
+      fromMonth: yearPlanFromMonth(start, facts.thisMonth, years),
+    });
+  const plan = planOf(yearsAhead);
+  const moveYear = () => {
+    const next = yearsAhead === 0 ? 1 : 0;
+    setYearsAhead(next);
+    AccessibilityInfo.announceForAccessibility(yearPlanRange(planOf(next)));
+  };
   const linked = facts.lines.some((line) => line.linked);
   return (
     <>
@@ -225,7 +228,7 @@ function Ready({ rows, offline }: { rows: Rows; offline: boolean }) {
           label={yearsAhead === 0 ? YEAR_PLAN.yearAfter : YEAR_PLAN.yearBefore}
           variant="outline"
           style={styles.yearsAhead}
-          onPress={() => setYearsAhead(yearsAhead === 0 ? 1 : 0)}
+          onPress={moveYear}
           testID="year-plan-years-ahead"
         />
       </View>
@@ -235,6 +238,7 @@ function Ready({ rows, offline }: { rows: Rows; offline: boolean }) {
         tile={{ name: "calendar-days", tone: "rose" }}
         testID="year-plan-months-header"
       />
+      {plan.hasIncome ? null : <Text color="secondary">{YEAR_PLAN.noIncome}</Text>}
       <YearPlanMonths key={plan.months[0]?.month} plan={plan} />
       <ProjectionNotice
         lead={linked ? `${YEAR_PLAN.endingBills} ${YEAR_PLAN.linked}` : YEAR_PLAN.endingBills}
@@ -260,7 +264,7 @@ function Ending({ plan, hasSavings }: { plan: Plan; hasSavings: boolean }) {
       />
     );
   }
-  const { to, setAside, leftOver, needed } = ending.value;
+  const { setAside, leftOver, needed } = ending.value;
   const need = hidden ? "" : shortMonthsNeed(needed, hasSavings, digits);
   const short = !hidden && leftOver !== null && leftOver < 0;
   return (
@@ -277,7 +281,7 @@ function Ending({ plan, hasSavings }: { plan: Plan; hasSavings: boolean }) {
         <Card>
           <View style={styles.leftOver} testID="year-plan-left-over">
             <Text textStyle="label.md" color="secondary">
-              {short ? shortOverallByText(to) : leftOverByText(to)}
+              {short ? shortOverText(ending.value) : leftOverOverText(ending.value)}
             </Text>
             <Money value={Math.abs(leftOver)} size="lg" fractionDigits={digits} />
             <Text textStyle="body.sm" color="secondary">

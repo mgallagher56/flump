@@ -13,8 +13,6 @@ import { budgetMonthLabel } from "./budget.js";
 export const YEAR_PLAN = {
   title: "Year plan",
   description: "Your budget, twelve months at a time.",
-  /** The way in from Budget. */
-  link: "See your budget over twelve months",
   loading: "Loading your year plan",
   toBudget: "Go to Budget",
   startLabel: "When your year starts",
@@ -37,6 +35,11 @@ export const YEAR_PLAN = {
   notSet: "Not set",
   thisMonth: "This month",
   past: "From your budget as it is now",
+  /** Under the twelve columns. */
+  thisMonthKey: "The underlined month is this month.",
+  pastKey: "Grey months have gone by, and show your budget as it is now.",
+  poundsKey: "Shown to the nearest pound. Open a month for the pence.",
+  noIncome: "There is no money in on your budget, so what is left over is not known.",
   noLines: "Nothing in your budget counts in this month.",
   shortFrom: "Where the difference could come from",
   linked:
@@ -101,7 +104,15 @@ export const shortMonthName = (month: BudgetMonth): string =>
 
 /** Pence for every figure of a plan once one of them has pence, so what shows adds up. */
 export const yearPlanDigits = ({ months }: Pick<YearPlan, "months">): 0 | 2 =>
-  months.every((m) => m.lines.every((line) => Number.isInteger(line.amount))) ? 0 : 2;
+  months
+    .flatMap((m) => [
+      ...m.lines.map((line) => line.amount),
+      m.short?.fromEarlierMonths ?? 0,
+      m.short?.fromSavings ?? 0,
+    ])
+    .every(Number.isInteger)
+    ? 0
+    : 2;
 
 export const yearPlanMoney = (value: number, digits: 0 | 2): string =>
   formatCurrency(value, undefined, { fractionDigits: digits });
@@ -143,7 +154,7 @@ export function shortMonthText(
   const money = (value: number) => yearPlanMoney(value, digits);
   const earlier =
     fromEarlierMonths > 0
-      ? [`${money(fromEarlierMonths)} left over from earlier months in this plan, if you keep it.`]
+      ? [`${money(fromEarlierMonths)} left over from earlier months, if you keep it.`]
       : [];
   if (fromSavings === null || beyondSavings === null) {
     return needed > 0 ? [...earlier, `${money(needed)} more than earlier months leave.`] : earlier;
@@ -161,11 +172,11 @@ export function setAsideText({ from, to }: Pick<YearPlanEnding, "from" | "to">):
   return `Set aside by the end of ${budgetMonthLabel(to)}. This adds up the savings entries in your budget ${months}.`;
 }
 
-export const leftOverByText = (to: BudgetMonth): string =>
-  `Left over by the end of ${budgetMonthLabel(to)}`;
+export const leftOverOverText = ({ from, to }: Pick<YearPlanEnding, "from" | "to">): string =>
+  `Left over, ${monthRange(from, to)}`;
 
-export const shortOverallByText = (to: BudgetMonth): string =>
-  `Short by the end of ${budgetMonthLabel(to)}`;
+export const shortOverText = ({ from, to }: Pick<YearPlanEnding, "from" | "to">): string =>
+  `Short, ${monthRange(from, to)}`;
 
 /** One sentence on what short months need, or nothing when earlier months cover them. */
 export function shortMonthsNeed(needed: number | null, hasSavings: boolean, digits: 0 | 2): string {
@@ -207,7 +218,7 @@ export const largestText = (largest: YearPlanLine, digits: 0 | 2): string =>
 /** "42% of going out", under a group's name on a phone. */
 export const shareText = (share: string): string => `${share} of going out`;
 
-/** The bar in words, for a screen reader. */
+/** The bar in words, beside it. */
 export function barText(
   { bar, income, goingOut, saved, leftOver }: MoneyInOut,
   digits: 0 | 2,

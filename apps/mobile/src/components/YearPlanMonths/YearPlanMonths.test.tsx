@@ -33,7 +33,7 @@ describe("YearPlanMonths", () => {
     expect(screen.queryByTestId("year-plan-detail-2027-03")).toBeNull();
     await userEvent.setup().press(screen.getByTestId("year-plan-month-2027-03"));
     expect(
-      screen.getByText("£400 left over from earlier months in this plan, if you keep it."),
+      screen.getByText("£400 left over from earlier months, if you keep it."),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText("Car insurance, £600, Bills")).toBeOnTheScreen();
     expect(screen.getByLabelText("Going out, £2,650")).toBeOnTheScreen();

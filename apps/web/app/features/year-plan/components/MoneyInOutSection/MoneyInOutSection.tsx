@@ -12,7 +12,7 @@ import {
 import { isFigureKnown, selectMoneyInOut } from "@flump/finance-engine";
 import type { MoneyInOutBar, YearPlan, YearPlanLine } from "@flump/finance-engine";
 import { ArrowUpDown } from "@flump/icons/web";
-import { Card, Icon, PageSection, Table, TBody, Td, Th, THead, VisuallyHidden } from "@repo/ui";
+import { Card, Icon, PageSection, Table, TBody, Td, Th, THead } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -30,6 +30,8 @@ const PART_NAMES: Record<Part, string> = {
   saved: YEAR_PLAN.saved,
   leftOver: YEAR_PLAN.leftOver,
 };
+
+const PART_GAP = 0.006;
 
 const Bar: FC<{ bar: MoneyInOutBar }> = ({ bar }) => {
   const slots = moneyInOut();
@@ -54,8 +56,16 @@ const Bar: FC<{ bar: MoneyInOutBar }> = ({ bar }) => {
         preserveAspectRatio="none"
         viewBox={bar.kind === "parts" ? "0 0 1 1" : "0 0 1 2.2"}
       >
-        {drawn.map(({ part, ...box }) => (
-          <rect className={partFill({ part })} data-part={part} height="1" key={part} {...box} />
+        {drawn.map(({ part, x, y, width }) => (
+          <rect
+            className={partFill({ part })}
+            data-part={part}
+            height="1"
+            key={part}
+            width={x + width < 1 ? Math.max(width - PART_GAP, width / 2) : width}
+            x={x}
+            y={y}
+          />
         ))}
       </svg>
       <ul aria-hidden="true" className={slots.legend}>
@@ -145,8 +155,8 @@ export const MoneyInOutSection: FC<MoneyInOutSectionProps> = ({ plan }) => {
           <div className={slots.stack}>
             {year.value.bar ? (
               <>
-                <VisuallyHidden>{barText(year.value, digits)}</VisuallyHidden>
                 <Bar bar={year.value.bar} />
+                <p className={slots.text}>{barText(year.value, digits)}</p>
               </>
             ) : null}
             <Table appearance="soft" caption={MONEY_IN_OUT.title}>
@@ -164,7 +174,7 @@ export const MoneyInOutSection: FC<MoneyInOutSectionProps> = ({ plan }) => {
                   isTotal
                   lines={year.value.incomeLines}
                   name={YEAR_PLAN.moneyIn}
-                  total={money(year.value.income)}
+                  total={plan.hasIncome ? money(year.value.income) : YEAR_PLAN.notSet}
                 />
                 {year.value.groups.map((group) => (
                   <GroupRows
