@@ -55,7 +55,7 @@ The `broken-` configs show that the rules can fail. If any of them passes, the m
 
 Before L1, `current.cfg` with the old code (`StatusChecksLease = FALSE`) passed every rule, `StatusNeverGoesBack` included: the old bound that no lease lapses hid the bug.
 
-Read every result, pass or fail, with the pstack `/statechart` skill on `model/BankSync.tla` and the config. For a violation it gives the shortest path in plain words. Tell that path in this repo's words (`runSync`, `claim`, the CAS, `connectBank`). For a pass it draws how the syncs, the reconnect and the bank move between states. Use one sync (`Syncs = {s1}`) in a scratch copy of the config so the chart stays readable.
+Read every result, pass or fail. For a violation, take the shortest path from TLC's error trace and tell it step by step in this repo's words (`runSync`, `claim`, the CAS, `connectBank`). A person can also type `/pstack:statechart` on `model/BankSync.tla` and the config, which Claude cannot start: for a pass it draws how the syncs, the reconnect and the bank move between states. Use one sync (`Syncs = {s1}`) in a scratch copy of the config so the chart stays readable.
 
 ## Real bug or modelling error?
 

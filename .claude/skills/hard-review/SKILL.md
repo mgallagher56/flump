@@ -7,7 +7,7 @@ description: Several reviewers try to break a change or a design, and only findi
 
 Reviewers try to break a change or a design. A finding survives only when a run proves it. Report the findings. Do not apply fixes.
 
-This is this repo's copy of pstack's `interrogate` skill, version 0.15.51, by Lauren Tan, under the MIT licence in `LICENSE`. The owner approved the copy on 24 December 2026, so that Claude can start it. The steps that `interrogate` takes from pstack's other skills are written out here, so it works without the plugin.
+This is this repo's copy of pstack's `interrogate` skill, version 0.15.51, by Lauren Tan, under the [MIT licence](../../../docs/agents/pstack-licence.txt). The owner approved the copy on 24 December 2026, so that Claude can start it. The steps that `interrogate` takes from pstack's other skills are written out here, so it works without the plugin.
 
 ## Frame
 

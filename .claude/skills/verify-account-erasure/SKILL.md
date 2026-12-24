@@ -60,7 +60,7 @@ Each line says `ok` or `FAIL`. The script exits 0 only when every config gives i
 
 The `broken-` configs show that the rules can fail. If any of them passes, the model can no longer see the bug it guards against, so fix the model. Pass config names to run only those, for example `check.sh current promise`.
 
-Read every result, pass or fail, with the pstack `/statechart` skill on `model/AccountErasure.tla` and the config. For a violation it gives the shortest path in plain words. Tell that path in this repo's words (`deleteAccount`, the tombstone, the AuthGuard). For a pass it draws how erasure, requests and the reset move between states. Use one request (`Requests = {r1}`) in a scratch copy of the config so the chart stays readable.
+Read every result, pass or fail. For a violation, take the shortest path from TLC's error trace and tell it step by step in this repo's words (`deleteAccount`, the tombstone, the AuthGuard). A person can also type `/pstack:statechart` on `model/AccountErasure.tla` and the config, which Claude cannot start: for a pass it draws how erasure, requests and the reset move between states. Use one request (`Requests = {r1}`) in a scratch copy of the config so the chart stays readable.
 
 ## Real bug or modelling error?
 

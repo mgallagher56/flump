@@ -132,4 +132,4 @@ Several runs can live at once (one per agent, each with its own database and use
 
 ## Feature map
 
-`features/README.md` indexes the user-facing features with a recipe for each. Read it before driving, and keep it current with `/pstack:maintain-verification-skill`.
+`features/README.md` indexes the user-facing features with a recipe for each. Read it before driving, and keep it current with the `maintain-web-checks` skill.
