@@ -1,5 +1,11 @@
+import { recordFromCalculatedFigure } from "@flump/copy/calculatedFigures";
 import { deleteTitle, RECORD_FORM } from "@flump/copy/selfAssessment";
-import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import type {
+  CalculatedInterestOffer,
+  TaxAccount,
+  TaxRecord,
+  TaxSource,
+} from "@flump/finance-engine";
 import { ConfirmDialog } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { ReactElement } from "react";
@@ -13,7 +19,6 @@ import { TaxRecordDialog } from "../components/TaxRecordDialog/TaxRecordDialog";
 import type { TaxRecordDraft } from "../components/TaxRecordDialog/TaxRecordDialog";
 import { driveReceiptsFor, isDriveFileId } from "../driveReceipts";
 import type { DriveReceiptsConfig } from "../driveReceipts";
-import type { CalculatedInterestOffer, TaxAccount } from "../linkedAccounts";
 import { isReceiptReadingOn, receiptReadingClient } from "../receiptReading";
 import { recordAmount, selectableCategories } from "../tax-labels";
 
@@ -72,28 +77,13 @@ const receiptErrorOf = (result: unknown): string | null => {
 const firstDayOf = (taxYear: string): string =>
   `${taxYear.split("/")[0] || new Date().getFullYear().toString()}-04-06`;
 
-/**
- * The record a confirmed "Calculated" figure becomes (owner decision 5): one yearly record dated
- * the tax year's 6 April, linked to the account it was worked out from.
- */
+/** The record a confirmed "Calculated" figure becomes (owner decision 5). */
 const draftFromCalculatedOffer = (
   offer: CalculatedInterestOffer,
   taxYear: string,
 ): TaxRecordDraft => {
-  const mortgage = offer.kind === "mortgage_interest";
-  return {
-    ...emptyTaxRecordDraft(
-      mortgage ? "rental" : "savings",
-      mortgage ? "expense" : "income",
-      firstDayOf(taxYear),
-    ),
-    name: `${offer.accountName} interest (estimate)`,
-    category: offer.kind,
-    amount: offer.amount,
-    frequency: "annual",
-    notes: "Estimated from monthly balances",
-    accountId: offer.accountId,
-  };
+  const record = recordFromCalculatedFigure(offer, taxYear);
+  return { ...emptyTaxRecordDraft(record.source, record.type, record.date), ...record };
 };
 
 export interface UseTaxRecordEditorOptions {

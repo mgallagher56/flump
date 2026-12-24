@@ -12,6 +12,9 @@
  */
 import type {
   MtdIncomeTaxPosition,
+  PaymentsOnAccountReason,
+  SelfAssessmentPaymentPlanKind,
+  SelfAssessmentPaymentPlans,
   SelfAssessmentWorkingKey,
   TaperNote,
   TaxSource,
@@ -52,7 +55,7 @@ export const EMPTY = {
   description: "Such as self-employment, rent, savings interest or dividends.",
 } as const;
 
-/** The add menu: its button and items. "Copy from last year" is on the website. */
+/** The add menu: its button and items. */
 export const ADD_MENU = {
   label: "Add income or expense",
   selfEmployed: "Self-employed income",
@@ -60,8 +63,7 @@ export const ADD_MENU = {
   savings: "Savings interest or dividends",
   payeExtra: "Bonus or taxable benefit (PAYE)",
   expense: "Expense",
-  /** Phone. */
-  copyFromLastYearOnWebsite: "Copy from last year on the website",
+  copyFromLastYear: "Copy from last year",
 } as const;
 
 /** The estimated bill at the top of the page. */
@@ -213,21 +215,47 @@ export const taperSentence = (note: TaperNote | null): string | null =>
 /** The payment dates. */
 export const PAYMENT_DATES = {
   title: "Payment dates",
-  /** Phone. */
-  intro:
-    "This estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.",
   januaryWithPayment: "This year's bill plus the first payment towards next year",
-  /** Phone. */
-  januaryOnly: "One payment for this year's bill",
-  /** Web. */
   januaryOnlyNothingAhead: "One payment for this year's bill, with nothing towards next year",
   julyPayment: "Second payment on account",
-  /** Phone. */
-  noJulyTakenAtSource:
-    "No July payment, because more than 80% of your tax for the year is taken at source",
-  /** Phone. */
-  noJulyUnderThreshold: "No July payment, because the estimated bill is under £1,000",
+  /** Names the choice between the two plans for a screen reader. */
+  choice: "How the bill is paid",
 } as const;
+
+const PLAN_LABEL: Record<SelfAssessmentPaymentPlanKind, string> = {
+  paymentsOnAccount: "Payments on account",
+  allAtOnce: "All at once",
+};
+
+/** A plan's name, marked when it is the one the estimate expects. */
+export const paymentPlanLabel = (
+  plan: SelfAssessmentPaymentPlanKind,
+  expected: SelfAssessmentPaymentPlanKind,
+) => (plan === expected ? `${PLAN_LABEL[plan]} (expected)` : PLAN_LABEL[plan]);
+
+const EXPECTED_REASON: Record<PaymentsOnAccountReason, string> = {
+  due: "HMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.",
+  "bill-under-threshold":
+    "HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.",
+  "mostly-taken-at-source":
+    "HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.",
+};
+
+/**
+ * Why the estimate expects the plan it does. Under "All at once" when payments on account are
+ * expected, when HMRC asks for them, so the choice does not read as a way out of them.
+ */
+export const paymentPlanReason = (
+  shown: SelfAssessmentPaymentPlanKind,
+  { expected, reason }: Pick<SelfAssessmentPaymentPlans, "expected" | "reason">,
+) =>
+  shown === "allAtOnce" && expected === "paymentsOnAccount"
+    ? "HMRC asks for payments on account when the bill is £1,000 or more and 80% or less of your tax for the year was taken at source."
+    : EXPECTED_REASON[reason];
+
+/** The January amounts take it that nothing was paid on account towards this year. */
+export const noPaymentsMadeLine = (taxYear: string) =>
+  `Assumes you made no payments on account for ${taxYear}.`;
 
 const MONTH_NAMES = [
   "January",
@@ -373,6 +401,17 @@ export const RECORDS = {
   emptyDescription: "Add income or an expense and it will appear here.",
 } as const;
 
+/** The list's search and type filter. */
+export const RECORD_SEARCH = {
+  label: "Search records",
+  placeholder: "Filter by name or category",
+  type: "Type",
+  allTypes: "Income and expenses",
+  income: "Income",
+  expenses: "Expenses",
+  noMatch: "No records match these filters.",
+} as const;
+
 /** The list's filter for the expenses still without a receipt. */
 export const RECEIPT_FILTER = {
   label: "Receipts",
@@ -489,22 +528,8 @@ export function noticeLead(
   return parts.join(" ");
 }
 
-/** "Delete all records for 2025/26": web's tax year menu item. */
+/** "Delete all records for 2025/26". */
 export const deleteAllRecordsFor = (taxYear: string) => `Delete all records for ${taxYear}`;
-
-/**
- * Phone. Website links for what the app does not have (decisions 6 and 8): web's own names for
- * each, with "on the website".
- */
-export const WEBSITE = {
-  heading: "On the website",
-  allowanceComparison: "Compare expenses with the allowance on the website",
-  yearByYear: "Year by year on the website",
-  figuresToCheck: "Figures to check on the website",
-  deleteYear: (taxYear: string) => `${deleteAllRecordsFor(taxYear)} on the website`,
-  linkRecord: "Link this record to an account on the website",
-  linkRentalRecords: "Link rental records to their property on the website",
-} as const;
 
 /** What each source page says under its title. */
 export const SOURCE_DESCRIPTION: Record<TaxSource, string> = {
@@ -623,6 +648,8 @@ export const RECORD_FORM = {
   notes: "Notes (optional)",
   cancel: "Cancel",
   save: "Save changes",
+  /** Saves the new record and keeps the form open for the next one. */
+  addAnother: "Add and start another",
   nameMissing: "Enter a name for this record.",
   amountMissing: "Enter an amount above £0.",
   dateMissing: "Enter the date of the first payment.",
@@ -710,6 +737,9 @@ export const RECEIPT = {
 
 /** The viewer title: "Receipt for Flat rent". */
 export const receiptTitle = (name: string) => `Receipt for ${name}`;
+
+/** After "Add and start another". */
+export const addedAnotherLine = (name: string) => `${name} added. Add the next record.`;
 
 /** The delete title: "Delete Flat rent?". */
 export const deleteTitle = (name: string) => `Delete ${name || "this record"}?`;

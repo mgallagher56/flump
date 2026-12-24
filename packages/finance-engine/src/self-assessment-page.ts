@@ -454,46 +454,6 @@ export function selfAssessmentWorkings(
 // Payment dates
 // ---------------------------------------------------------------------------
 
-export interface SelfAssessmentPaymentDates {
-  /** 31 January after the tax year: the bill, plus the first payment on account when due. */
-  january: { date: string; amount: number };
-  /** 31 July after the tax year, shown either way; amount null when nothing is due then. */
-  july: { date: string; amount: number | null };
-  paymentsOnAccountDue: boolean;
-  reason: PaymentsOnAccountReason;
-}
-
-/**
- * When the estimated bill is paid, from the engine's schedule (`calculateSelfAssessmentPayments`:
- * payments on account when the bill is £1,000 or more and no more than 80% of the year's tax was
- * taken at source). The bill is rounded to the pound first. null when there is no bill or the year
- * is not supported.
- */
-export function selfAssessmentPaymentDates(
-  annualSelfAssessmentTax: number,
-  taxYear: string,
-  taxDeductedAtSource?: number,
-): SelfAssessmentPaymentDates | null {
-  const bill = Math.max(0, Math.round(annualSelfAssessmentTax));
-  if (bill <= 0 || !isSupportedUkTaxYear(taxYear)) {
-    return null;
-  }
-  const payments = calculateSelfAssessmentPayments({
-    taxYear,
-    bill,
-    taxDeductedAtSource,
-  });
-  return {
-    january: payments.january,
-    july: {
-      date: payments.january.date.replace("-01-31", "-07-31"),
-      amount: payments.paymentsOnAccountDue ? payments.paymentOnAccount : null,
-    },
-    paymentsOnAccountDue: payments.paymentsOnAccountDue,
-    reason: payments.reason,
-  };
-}
-
 /** How the bill is paid: with two payments on account towards next year, or all at once. */
 export type SelfAssessmentPaymentPlanKind = "paymentsOnAccount" | "allAtOnce";
 
@@ -700,7 +660,7 @@ export interface SelfAssessmentPage<R extends TaxRecordFields> {
   /** null when there is no estimate. */
   workings: SelfAssessmentWorkings | null;
   /** null when there is no estimate or no bill. */
-  payments: SelfAssessmentPaymentDates | null;
+  payments: SelfAssessmentPaymentPlans | null;
   sources: Array<SelfAssessmentSourceRow>;
   shareNotice: RentalShareNotice | null;
   /** The same notice for every year on offer that has one, by tax year (the tax pot reads it). */
@@ -744,7 +704,7 @@ export function selectSelfAssessmentPage<R extends TaxRecordFields>(
       ? selfAssessmentWorkings(result, facts.annualSalary, workingsTotalIncome)
       : null,
     payments: result
-      ? selfAssessmentPaymentDates(result.netAdditionalTaxToPay, taxYear, result.payeTaxDue)
+      ? selfAssessmentPaymentPlans(result.netAdditionalTaxToPay, taxYear, result.payeTaxDue)
       : null,
     sources: selfAssessmentSourceRows(records, taxYear),
     shareNotice: rentalShareNotice(accounts, records, taxYear),

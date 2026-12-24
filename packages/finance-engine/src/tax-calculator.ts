@@ -401,11 +401,14 @@ export function recordedTotalsForTaxYear(
   return { income, expenses };
 }
 
+/** A record copied to another tax year, ready to be saved as a new one. */
+export type CopiedTaxRecord = Omit<TaxRecord, "id" | "userId" | "createdAt" | "updatedAt">;
+
 export function buildCopiedRecordForTaxYear(
-  record: TaxRecord,
+  record: TaxRecordFields,
   targetTaxYear: string,
   amountOverride?: number,
-): Omit<TaxRecord, "id" | "userId" | "createdAt" | "updatedAt"> {
+): CopiedTaxRecord {
   const sourceTaxYear = getTaxYearForRecordDate(record.date);
   const sourceStartYear = Number.parseInt(sourceTaxYear.split("/")[0] || "0", 10);
   const targetStartYear = Number.parseInt(targetTaxYear.split("/")[0] || "0", 10);

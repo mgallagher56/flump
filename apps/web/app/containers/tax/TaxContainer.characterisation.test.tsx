@@ -1,8 +1,7 @@
-import type { TaxRecord } from "@flump/finance-engine";
+import type { TaxAccount, TaxRecord } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
-import type { TaxAccount } from "~/features/tax/linkedAccounts";
 
 /**
  * The Self Assessment page's years, estimate, strip, sources, workings, payment dates and rental

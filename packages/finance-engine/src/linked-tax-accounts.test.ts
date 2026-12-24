@@ -1,12 +1,12 @@
-import type { TaxRecord } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
   calculatedInterestOffers,
   linkableAccountsFor,
   linkFits,
   rateDatesOnlyMortgages,
-} from "./linkedAccounts";
-import type { TaxAccount } from "./linkedAccounts";
+} from "./linked-tax-accounts.js";
+import type { TaxAccount } from "./linked-tax-accounts.js";
+import type { TaxRecord } from "./tax-calculator.js";
 
 const flat: TaxAccount = {
   id: "p1",

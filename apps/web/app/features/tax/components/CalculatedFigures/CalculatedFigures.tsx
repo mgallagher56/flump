@@ -1,8 +1,20 @@
-import { moneyFormat } from "@flump/format";
+import {
+  CALCULATED_FIGURES,
+  calculatedFigureAmount,
+  calculatedFigureLabel,
+  calculatedFigureLines,
+  forAccount,
+  rateDatesLabel,
+  rateDatesOnlyLine,
+} from "@flump/copy/calculatedFigures";
+import type {
+  CalculatedInterestOffer,
+  RateDatesOnly,
+  RateDatesTarget,
+} from "@flump/finance-engine";
 import { CalendarDays, Calculator, House, PiggyBank, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, PageSection, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
-import type { CalculatedInterestOffer, RateDatesOnly, RateDatesTarget } from "../../linkedAccounts";
 import {
   accountName,
   actions,
@@ -39,32 +51,16 @@ export interface CalculatedFiguresProps {
   rateDatesOnly?: ReadonlyArray<RateDatesOnly>;
 }
 
-const money = () => moneyFormat(2);
-const rate = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-
-/** What a mortgage's estimate rests on: its one rate, its dated rates, or both. */
-function mortgageEstimateLine(offer: CalculatedInterestOffer): string {
-  const check = "Check it against your lender's yearly statement.";
-  const own = offer.accountRatePct === null ? null : `${rate.format(offer.accountRatePct)}%`;
-  if (!offer.usesRatePeriods) {
-    return `An estimate from this mortgage's monthly balances and its ${own ?? `${rate.format(offer.ratePct)}%`} rate. ${check}`;
-  }
-  if (offer.usesAccountRate && own !== null) {
-    return `An estimate from this mortgage's monthly balances, the rates you set for each date range and its ${own} rate on other days. ${check}`;
-  }
-  return `An estimate from this mortgage's monthly balances and the rates you set for each date range. ${check}`;
-}
-
 /** Opens a mortgage's rate dates: "Edit" once any are saved, "Set" before. */
 const RateDatesButton: FC<{
   target: RateDatesTarget;
   pending: boolean;
   onEditRateDates: (target: RateDatesTarget) => void;
 }> = ({ target, pending, onEditRateDates }) => {
-  const label = target.ratePeriods.length > 0 ? "Edit rate dates" : "Set rate dates";
+  const label = rateDatesLabel(target);
   return (
     <Button
-      aria-label={`${label}: ${target.accountName}`}
+      aria-label={forAccount(label, target.accountName)}
       disabled={pending}
       size="sm"
       type="button"
@@ -96,12 +92,12 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
   }
   return (
     <PageSection
-      description="Worked out from your accounts. Check each one before you add it."
+      description={CALCULATED_FIGURES.description}
       domain="tax"
       headingId="calculated-figures-heading"
       icon={Calculator}
       id="calculated-figures"
-      title="Figures to check"
+      title={CALCULATED_FIGURES.title}
     >
       <ul className={list()}>
         {offers.map((offer) => {
@@ -133,40 +129,27 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                       screen readers, as the figure sits on its own line. */}
                   <h3 className={title()}>
                     <span className={figureLabel()}>
-                      {mortgage
-                        ? `Estimated mortgage interest for ${taxYear}`
-                        : `Estimated savings interest for ${taxYear}`}
+                      {calculatedFigureLabel(offer.kind, taxYear)}
                       <VisuallyHidden>: </VisuallyHidden>
                     </span>
                     <span className={figure()}>
-                      {money().format(offer.amount)}
+                      {calculatedFigureAmount(offer)}
                       {!mortgage && offer.sharePercent < 100 ? (
-                        <span className={share()}> (your share)</span>
+                        <span className={share()}> {CALCULATED_FIGURES.yourShare}</span>
                       ) : null}
                     </span>
                   </h3>
                   <div className={lines()}>
-                    {mortgage ? (
-                      <>
-                        <p className={line()} id={estimateLineId}>
-                          {mortgageEstimateLine(offer)}
-                        </p>
-                        <p className={line()}>
-                          {offer.usesRatePeriods || offer.closed
-                            ? "Only interest on borrowing for the let property counts towards this estimate."
-                            : "Only interest on borrowing for the let property counts towards this estimate. If the rate changed during the year, set the dates of each rate."}
-                        </p>
-                      </>
-                    ) : (
-                      <p className={line()} id={estimateLineId}>
-                        {`An estimate from this account's monthly balances and its ${rate.format(offer.ratePct)}% rate. Interest paid once a year may count in a different tax year.`}
+                    {calculatedFigureLines(offer).map((words, i) => (
+                      <p key={words} className={line()} id={i === 0 ? estimateLineId : undefined}>
+                        {words}
                       </p>
-                    )}
+                    ))}
                   </div>
                   <div className={actions()}>
                     <Button
                       aria-describedby={estimateLineId}
-                      aria-label={`Add this estimate as a record: ${offer.accountName}`}
+                      aria-label={forAccount(CALCULATED_FIGURES.add, offer.accountName)}
                       disabled={pending}
                       size="sm"
                       type="button"
@@ -174,7 +157,7 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                       onClick={() => onAdd(offer)}
                     >
                       <Icon icon={Plus} size="sm" />
-                      Add this estimate as a record
+                      {CALCULATED_FIGURES.add}
                     </Button>
                     {mortgage && onEditRateDates && !offer.closed ? (
                       <RateDatesButton
@@ -207,11 +190,7 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                         <IconTile domain="mortgage" icon={House} size={32} />
                         <h3 className={accountName()}>{target.accountName}</h3>
                       </div>
-                      <p className={line()}>
-                        {target.reason === "recorded"
-                          ? `Mortgage interest for ${taxYear} is already recorded for this mortgage. Changing its rate dates does not change that record.`
-                          : `There is no interest estimate for ${taxYear} yet. It needs this mortgage's balance on Accounts and a rate for every day of the year.`}
-                      </p>
+                      <p className={line()}>{rateDatesOnlyLine(target.reason, taxYear)}</p>
                       <div className={actions()}>
                         <RateDatesButton
                           pending={pending}

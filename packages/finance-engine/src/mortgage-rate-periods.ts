@@ -71,3 +71,37 @@ export function ratePeriodsProblem(
   }
   return null;
 }
+
+/** A rate as typed: blank fields stay blank rather than turning into 0 or a date. */
+export interface RatePeriodDraft {
+  ratePct: number | null;
+  startDate: string;
+  endDate: string;
+}
+
+export type RatePeriodDraftProblem =
+  | "incomplete"
+  | NonNullable<ReturnType<typeof ratePeriodsProblem>>;
+
+/**
+ * The typed rates as the periods to save, earliest first, or why they cannot be saved. Wholly blank
+ * rows are dropped, so an untouched row never blocks a save.
+ */
+export function ratePeriodsFromDrafts(
+  drafts: ReadonlyArray<RatePeriodDraft>,
+): { periods: Array<MortgageRatePeriod> } | { problem: RatePeriodDraftProblem } {
+  const periods: Array<MortgageRatePeriod> = [];
+  for (const { ratePct, startDate, endDate } of drafts) {
+    if (ratePct === null && startDate === "" && endDate === "") {
+      continue;
+    }
+    if (ratePct === null || startDate === "" || endDate === "") {
+      return { problem: "incomplete" };
+    }
+    periods.push({ startDate, endDate, ratePct });
+  }
+  const problem = ratePeriodsProblem(periods);
+  return problem === null
+    ? { periods: periods.sort((a, b) => (a.startDate < b.startDate ? -1 : 1)) }
+    : { problem };
+}

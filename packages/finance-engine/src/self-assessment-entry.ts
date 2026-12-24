@@ -15,6 +15,31 @@ export {
   selectBtlPropertyYields,
 } from "./btl-yield.js";
 export {
+  bulkTaxRecordRequests,
+  copiedAmountAt,
+  copyTaxYearCandidates,
+  copyTaxYearOptions,
+  copyTaxYearRequest,
+  type CopyTaxYearRow,
+  copyTaxYearRows,
+} from "./copy-tax-year.js";
+export {
+  type CalculatedInterestOffer,
+  calculatedInterestOffers,
+  linkableAccountsFor,
+  linkFits,
+  type RateDatesOnly,
+  rateDatesOnlyMortgages,
+  type RateDatesTarget,
+  type TaxAccount,
+} from "./linked-tax-accounts.js";
+export {
+  type MortgageRatePeriod,
+  type RatePeriodDraft,
+  type RatePeriodDraftProblem,
+  ratePeriodsFromDrafts,
+} from "./mortgage-rate-periods.js";
+export {
   MTD_INCOME_TAX_GOV_UK_LINKS,
   type MtdIncomeTaxPosition,
   mtdIncomeTaxPosition,
@@ -36,7 +61,6 @@ export {
   type SelfAssessmentHeadline,
   type SelfAssessmentPage,
   type SelfAssessmentPageInput,
-  type SelfAssessmentPaymentDates,
   type SelfAssessmentSource,
   type SelfAssessmentSourceComparison,
   type SelfAssessmentSourceInput,
@@ -50,7 +74,9 @@ export {
   selfAssessmentBillDueDate,
   selfAssessmentEstimates,
   selfAssessmentHeadline,
-  selfAssessmentPaymentDates,
+  type SelfAssessmentPaymentPlanKind,
+  type SelfAssessmentPaymentPlans,
+  selfAssessmentPaymentPlans,
   selfAssessmentSourceRows,
   selfAssessmentSourceSummary,
   selfAssessmentWorkings,
@@ -64,6 +90,7 @@ export {
 } from "./self-assessment-page.js";
 export {
   getCategoriesForSource,
+  getPreviousTaxYear,
   getTaxYearForRecordDate,
   isRecordActiveInTaxYear,
   rentalSharesFromAccounts,
@@ -79,6 +106,12 @@ export type { TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
 export { estimateShareNotice, selectTaxPot, type TaxPot, type TaxPotBill } from "./tax-pot.js";
 export { getCurrentUKTaxYear } from "./tax-rules.js";
 export { SUPPORTED_UK_TAX_YEARS } from "./types.js";
+export type {
+  AllowanceComparison,
+  PaymentsOnAccountReason,
+  PropertyAllowanceExclusion,
+  TradingAllowanceExclusion,
+} from "./uk-self-assessment.js";
 export {
   getUkCalendarDate,
   getUkTaxYearContext,

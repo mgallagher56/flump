@@ -1,5 +1,15 @@
-import { ratePeriodsProblem } from "@flump/finance-engine";
-import type { MortgageRatePeriod } from "@flump/finance-engine";
+import {
+  RATE_DATES,
+  RATE_PERIOD_ERRORS,
+  rateDatesIntro,
+  rateDatesTitle,
+  rateFrom,
+  rateName,
+  rateUntil,
+  removeRate,
+} from "@flump/copy/calculatedFigures";
+import { ratePeriodsFromDrafts } from "@flump/finance-engine";
+import type { MortgageRatePeriod, RatePeriodDraft } from "@flump/finance-engine";
 import { Plus, Trash2 } from "@flump/icons/web";
 import {
   Button,
@@ -16,12 +26,8 @@ import { useState } from "react";
 import type { FC } from "react";
 import { addRow, body, intro, removeCell, row, rows } from "./RatePeriodsDialog.styles";
 
-/** One row as typed: blank fields stay blank rather than turning into 0 or a date. */
-export interface RatePeriodDraft {
+interface RateRow extends RatePeriodDraft {
   key: number;
-  ratePct: number | null;
-  startDate: string;
-  endDate: string;
 }
 
 export interface RatePeriodsDialogProps {
@@ -42,52 +48,15 @@ export interface RatePeriodsDialogProps {
   taxYear: string;
 }
 
-const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-
-/** Why the typed rows cannot be saved, in words. */
-export const RATE_PERIOD_ERRORS = {
-  incomplete: "Fill in the rate and both dates for each rate, or remove it.",
-  date: "Choose a real date for each start and end.",
-  order: "Each rate's start date must be on or before its end date.",
-  rate: "Each rate must be from 0% to 100%.",
-  overlap: "Two rates cannot cover the same day. Change the dates so they do not overlap.",
-} as const;
-
-const blankRow = (key: number): RatePeriodDraft => ({
+const blankRow = (key: number): RateRow => ({
   key,
   ratePct: null,
   startDate: "",
   endDate: "",
 });
 
-const draftsFrom = (saved: ReadonlyArray<MortgageRatePeriod>): Array<RatePeriodDraft> =>
+const draftsFrom = (saved: ReadonlyArray<MortgageRatePeriod>): Array<RateRow> =>
   saved.length > 0 ? saved.map((p, i) => ({ key: i, ...p })) : [blankRow(0)];
-
-const isBlank = (d: RatePeriodDraft) =>
-  d.ratePct === null && d.startDate === "" && d.endDate === "";
-
-/**
- * The typed rows as the periods to save, or the reason they cannot be saved. Wholly blank rows are
- * dropped, so an untouched row never blocks a save; the rest follow the one rule the backend
- * checks (`ratePeriodsProblem`).
- */
-export function periodsFromDrafts(
-  drafts: ReadonlyArray<RatePeriodDraft>,
-): { periods: Array<MortgageRatePeriod> } | { error: string } {
-  const filled = drafts.filter((d) => !isBlank(d));
-  const periods: Array<MortgageRatePeriod> = [];
-  for (const d of filled) {
-    if (d.ratePct === null || d.startDate === "" || d.endDate === "") {
-      return { error: RATE_PERIOD_ERRORS.incomplete };
-    }
-    periods.push({ startDate: d.startDate, endDate: d.endDate, ratePct: d.ratePct });
-  }
-  const problem = ratePeriodsProblem(periods);
-  if (problem !== null) {
-    return { error: RATE_PERIOD_ERRORS[problem] };
-  }
-  return { periods: periods.sort((a, b) => (a.startDate < b.startDate ? -1 : 1)) };
-}
 
 /**
  * A buy-to-let mortgage's rates between dates (owner, 20 Dec 2026, web app feedback A13), so Self
@@ -106,7 +75,7 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
   saveError = null,
   taxYear,
 }) => {
-  const [drafts, setDrafts] = useState<Array<RatePeriodDraft>>(() => draftsFrom(saved));
+  const [drafts, setDrafts] = useState<Array<RateRow>>(() => draftsFrom(saved));
   const [nextKey, setNextKey] = useState(() => Math.max(saved.length, 1));
   const [formError, setFormError] = useState<string | null>(null);
   // Each opening starts from the saved rows: typed rows from a closed dialog are dropped.
@@ -120,7 +89,7 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
     }
   }
 
-  const update = (key: number, change: Partial<RatePeriodDraft>) => {
+  const update = (key: number, change: Partial<RateRow>) => {
     setFormError(null);
     setDrafts((all) => all.map((d) => (d.key === key ? { ...d, ...change } : d)));
   };
@@ -138,21 +107,14 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
     if (pending) {
       return;
     }
-    const result = periodsFromDrafts(drafts);
-    if ("error" in result) {
-      setFormError(result.error);
+    const result = ratePeriodsFromDrafts(drafts);
+    if ("problem" in result) {
+      setFormError(RATE_PERIOD_ERRORS[result.problem]);
       return;
     }
     onSave(result.periods);
   };
 
-  // The estimate counts whole calendar months, April to March, so a mortgage with no rate of its
-  // own needs every day from 1 April to 31 March covered.
-  const firstYear = Number(taxYear.slice(0, 4));
-  const otherDays =
-    accountRatePct === null
-      ? `This mortgage has no rate saved, so cover every day from 1 April ${firstYear} to 31 March ${firstYear + 1}.`
-      : `On any other day, the estimate uses this mortgage's ${rateFormat.format(accountRatePct)}% rate.`;
   const alert = formError ?? saveError;
 
   return (
@@ -160,29 +122,27 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
       footer={
         <>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {RATE_DATES.cancel}
           </Button>
           <Button pending={pending} type="button" onClick={save}>
-            Save rate dates
+            {RATE_DATES.save}
           </Button>
         </>
       }
       id="rate-periods-dialog"
       open={open}
       size="lg"
-      title={`Rate dates: ${accountName}`}
+      title={rateDatesTitle(accountName)}
       onOpenChange={onOpenChange}
     >
       <div className={body()}>
-        <p className={intro()}>
-          {`Add each rate your lender charged and the first and last day it applied. ${otherDays}`}
-        </p>
-        <ul aria-label="Rates and their dates" className={rows()}>
+        <p className={intro()}>{rateDatesIntro(accountRatePct, taxYear)}</p>
+        <ul aria-label={RATE_DATES.list} className={rows()}>
           {drafts.map((d, i) => {
             const n = i + 1;
             return (
               <li key={d.key} className={row()} data-testid={`rate-period-${n}`}>
-                <FormField label={`Rate ${n}`}>
+                <FormField label={rateName(n)}>
                   {(field) => (
                     <PercentInput
                       {...controlProps(field)}
@@ -193,7 +153,7 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
                     />
                   )}
                 </FormField>
-                <FormField label={`Rate ${n} from`}>
+                <FormField label={rateFrom(n)}>
                   {(field) => (
                     <DatePicker
                       {...controlProps(field)}
@@ -202,7 +162,7 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
                     />
                   )}
                 </FormField>
-                <FormField label={`Rate ${n} until`}>
+                <FormField label={rateUntil(n)}>
                   {(field) => (
                     <DatePicker
                       {...controlProps(field)}
@@ -213,7 +173,7 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
                 </FormField>
                 <div className={removeCell()}>
                   <IconButton
-                    label={`Remove rate ${n}`}
+                    label={removeRate(n)}
                     size="sm"
                     variant="dangerSubtle"
                     onClick={() => remove(d.key)}
@@ -228,7 +188,7 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
         <div className={addRow()}>
           <Button size="sm" type="button" variant="secondary" onClick={add}>
             <Icon icon={Plus} size="sm" />
-            Add a rate
+            {RATE_DATES.add}
           </Button>
         </div>
         {alert ? (
