@@ -61,6 +61,30 @@ describe("when a run is ended", () => {
     expect(ended?.reason).toEndWith("\n  (none)");
   });
 
+  test("a file no event ever named is listed once every other file has ended", () => {
+    const watch = new RunWatch(0);
+    watch.planned(["done.stories.tsx", "held.stories.tsx"], 0);
+    watch.progressed("done.stories.tsx", 0);
+    watch.ended("done.stories.tsx", MINUTE);
+    expect(checkUntil(watch, 0, 15 * MINUTE)?.reason).toBe(
+      "Test run ended: no progress for 300 s. Files running, the most silent first:\n" +
+        "  (none)\n" +
+        "Files never reported as started (a stuck browser page may hold one):\n" +
+        "  held.stories.tsx",
+    );
+  });
+
+  test("a long list of files not started is cut to ten names and a count", () => {
+    const watch = new RunWatch(0);
+    watch.planned(
+      Array.from({ length: 12 }, (_, index) => `file-${index}.test.ts`),
+      0,
+    );
+    const reason = checkUntil(watch, 0, 15 * MINUTE)?.reason;
+    expect(reason).toContain("\n  file-9.test.ts\n  and 2 more");
+    expect(reason).not.toContain("file-10.test.ts");
+  });
+
   test("low memory ends the run on the third check in a row, not on a passing dip", () => {
     const watch = new RunWatch(0);
     watch.progressed("leak.test.ts", 0);

@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import type { ReportedHookContext, Reporter, TestCase, TestModule } from "vite-plus/test/node";
+import { relative } from "node:path";
+import type {
+  ReportedHookContext,
+  Reporter,
+  TestCase,
+  TestModule,
+  TestSpecification,
+} from "vite-plus/test/node";
 
 /** A single test may not take longer than this in CI, whatever limit it sets itself. */
 const DEFAULT_STUCK_AFTER_MS = 5 * 60_000;
@@ -7,6 +14,8 @@ const DEFAULT_CHECK_EVERY_MS = 5000;
 const LOW_MEMORY_BYTES = 512 * 1024 * 1024;
 /** One low sample can be a passing dip. */
 const LOW_SAMPLES_TO_END = 3;
+/** More files than this not started is a run cut short, and their names say nothing. */
+const MAX_UNSTARTED_NAMED = 10;
 
 interface RunningFile {
   startedAt: number;
@@ -16,6 +25,7 @@ interface RunningFile {
 /** When to end a run. Progress is a test, hook or file starting or finishing. */
 export class RunWatch {
   private readonly running = new Map<string, RunningFile>();
+  private readonly unstarted = new Set<string>();
   private lastChange: number;
   private lastCheck: number;
   private lowSamples = 0;
@@ -29,8 +39,17 @@ export class RunWatch {
     this.lastCheck = now;
   }
 
+  /** The files the run is to run. One that never starts is named when the run ends. */
+  planned(files: Iterable<string>, now: number): void {
+    this.lastChange = now;
+    for (const file of files) {
+      this.unstarted.add(file);
+    }
+  }
+
   progressed(file: string, now: number): void {
     this.lastChange = now;
+    this.unstarted.delete(file);
     const known = this.running.get(file);
     this.running.set(file, { startedAt: known?.startedAt ?? now, progressedAt: now });
   }
@@ -38,6 +57,7 @@ export class RunWatch {
   ended(file: string, now: number): void {
     this.lastChange = now;
     this.running.delete(file);
+    this.unstarted.delete(file);
   }
 
   /** Why the run should end now, naming the files running, the most silent first; or null. */
@@ -74,7 +94,25 @@ export class RunWatch {
     return [
       `Test run ended: ${reason}. Files running, the most silent first:`,
       ...(files.length === 0 ? ["  (none)"] : files),
+      ...this.unstartedLines(),
     ].join("\n");
+  }
+
+  /**
+   * A browser page is given a file before the file is reported as queued, so a page that stops
+   * in between holds a file no event ever named (the Storybook run of 23 December 2026).
+   */
+  private unstartedLines(): Array<string> {
+    if (this.unstarted.size === 0) {
+      return [];
+    }
+    const names = [...this.unstarted].slice(0, MAX_UNSTARTED_NAMED).map((name) => `  ${name}`);
+    const rest = this.unstarted.size - names.length;
+    return [
+      "Files never reported as started (a stuck browser page may hold one):",
+      ...names,
+      ...(rest > 0 ? [`  and ${rest} more`] : []),
+    ];
   }
 }
 
@@ -124,6 +162,14 @@ export default class StuckFileReporter implements Reporter {
         setTimeout(() => process.exit(1), 2000);
       }
     }, this.checkEveryMs).unref();
+  }
+
+  onTestRunStart(specifications: ReadonlyArray<TestSpecification>): void {
+    this.watch.planned(
+      // As Vitest makes a module's own relativeModuleId.
+      specifications.map((spec) => relative(spec.project.config.root, spec.moduleId)),
+      Date.now(),
+    );
   }
 
   private progressed(file: TestModule): void {
