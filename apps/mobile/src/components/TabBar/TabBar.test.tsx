@@ -1,4 +1,4 @@
-import { dark, light, radii } from "@flump/tokens/native";
+import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { BottomTabBarHeightCallbackContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightCallbackContext";
 import { Dimensions, StyleSheet } from "react-native";
@@ -131,7 +131,10 @@ const svgs = () => screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenEleme
 /** The ink of the tab glyph's solid form: its first part outside the mask (the cut-outs). */
 const glyphOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGPath", true)[0]?.props?.stroke;
 
-const ringOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGCircle")[1]?.props;
+const pillOf = (key: string) =>
+  flat<ViewStyle>(
+    screen.getByTestId(`tab-${key}-pill`, { includeHiddenElements: true }).props.style,
+  );
 
 it("tells the navigator its whole height, bottom safe area included, so pages above it pad only for the keyboard's overlap", async () => {
   const report = jest.fn();
@@ -147,9 +150,6 @@ it("tells the navigator its whole height, bottom safe area included, so pages ab
   });
   expect(report).toHaveBeenCalledWith(98);
 });
-
-const radius = () =>
-  flat<ViewStyle>(screen.getByRole("tab", { name: "Home" }).props.style).borderRadius;
 
 const HIDDEN = { includeHiddenElements: true } as const;
 const preview = () => screen.queryByTestId("tab-preview", HIDDEN);
@@ -188,10 +188,10 @@ describe("TabBar", () => {
     expect(screen.getByRole("tab", { name: "Income" }).props.accessibilityHint).toBe("4 of 5");
   });
 
-  it("every tab keeps the 48 point target", async () => {
+  it("every tab is at least 48 wide and 56 high", async () => {
     await renderBar();
     for (const tab of screen.getAllByRole("tab")) {
-      expect(flat<ViewStyle>(tab.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
+      expect(flat<ViewStyle>(tab.props.style)).toMatchObject({ minHeight: 56, minWidth: 48 });
     }
   });
 
@@ -208,68 +208,33 @@ describe("TabBar", () => {
     ["light", light],
     ["dark", dark],
   ] as const)(
-    "%s: the current tab is a primary.subtle pill with primary text; the rest are secondary on the card",
+    "%s: the current tab has a flat pill behind its icon alone, icon and label in primary; the rest are plain",
     async (scheme, set) => {
       await renderBar("accounts", scheme);
-      const current = screen.getByRole("tab", { name: "Accounts" });
-      const other = screen.getByRole("tab", { name: "Home" });
-      expect(flat<ViewStyle>(current.props.style).backgroundColor).toBe(
-        set.colors["primary.subtle"],
-      );
-      expect(flat<ViewStyle>(other.props.style).backgroundColor).toBeUndefined();
+      expect(pillOf("accounts")).toMatchObject({
+        width: 56,
+        height: 30,
+        backgroundColor: set.colors["primary.subtle"],
+      });
+      expect(pillOf("accounts").boxShadow).toBeUndefined();
+      expect(glyphOf("accounts")).toEqual(brush(set.colors.primary));
       expect(flat<TextStyle>(screen.getByText("Accounts").props.style).color).toBe(
         set.colors.primary,
       );
+      const tab = flat<ViewStyle>(screen.getByRole("tab", { name: "Accounts" }).props.style);
+      expect([tab.backgroundColor, tab.boxShadow]).toEqual([undefined, undefined]);
+      for (const key of ["home", "budget", "taxAndPay", "more"]) {
+        expect(pillOf(key).backgroundColor).toBeUndefined();
+        expect(glyphOf(key)).toEqual(brush(set.colors["text.secondary"]));
+      }
+      expect(hostsUnder("tab-bar", "RNSVGCircle", true)).toEqual([]);
       expect(flat<TextStyle>(screen.getByText("Home").props.style).color).toBe(
         set.colors["text.secondary"],
       );
-      // Both pairs are in the shared contrast matrix (packages/tokens/src/contrast.ts).
     },
   );
 
-  it.each([
-    // Copied from native.generated.ts: primary, text.secondary, and the navPill shadow.
-    [
-      "light",
-      "#0b6b5d",
-      "#2f4a4a",
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px rgba(11, 107, 93, 0.18), 0 2px 6px -2px rgba(15, 42, 42, 0.18)",
-    ],
-    [
-      "dark",
-      "#6fd0ba",
-      "#cdd1d7",
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(111, 208, 186, 0.18), 0 2px 6px -2px rgba(0, 0, 0, 0.18)",
-    ],
-  ] as const)(
-    "%s: every glyph sits in a 32 point stamp; the current tab's is the seal in primary %s, the rest in text.secondary %s, on the raised pill",
-    async (scheme, primary, secondary, pill) => {
-      await renderBar("accounts", scheme);
-      expect(ringOf("accounts")).toMatchObject({ stroke: brush(primary) });
-      expect(glyphOf("accounts")).toEqual(brush(primary));
-      for (const key of ["home", "budget", "taxAndPay", "more"]) {
-        expect(ringOf(key)).toMatchObject({ stroke: brush(secondary) });
-        expect(glyphOf(key)).toEqual(brush(secondary));
-      }
-      // The full stamp at 32 points (the test's text size is 1): the seal's box and its paper.
-      expect(
-        flat<ViewStyle>(
-          screen.getByTestId("tab-accounts-icon", { includeHiddenElements: true }).props.style,
-        ),
-      ).toMatchObject({ width: 32, height: 32 });
-      expect(
-        flat<ViewStyle>(screen.getByRole("tab", { name: "Accounts" }).props.style),
-      ).toMatchObject({ boxShadow: pill });
-      expect(
-        flat<ViewStyle>(screen.getByRole("tab", { name: "Home" }).props.style).boxShadow,
-      ).toBeUndefined();
-      // Only the current tab is lit from the top (gradients.tabCurrent, TokenGradient).
-      expect(screen.getByTestId("tab-accounts-face", { includeHiddenElements: true })).toBeTruthy();
-      expect(screen.queryByTestId("tab-home-face", { includeHiddenElements: true })).toBeNull();
-    },
-  );
-
-  it("the stamps are ornaments: hidden from screen readers, the label names the tab", async () => {
+  it("the icons are ornaments: hidden from screen readers, the label names the tab", async () => {
     await renderBar("accounts");
     for (const item of TABS) {
       const seal = screen.getByTestId(`tab-${item.key}-icon`, { includeHiddenElements: true });
@@ -288,7 +253,7 @@ describe("TabBar", () => {
     await renderBar("home", "light", 1);
     expect(svgs()).toHaveLength(5);
     for (const icon of svgs()) {
-      expect(flat<ViewStyle>(icon.props.style)).toMatchObject({ width: 32, height: 32 });
+      expect(flat<ViewStyle>(icon.props.style)).toMatchObject({ width: 22, height: 22 });
     }
   });
 
@@ -333,17 +298,6 @@ describe("TabBar", () => {
     const limit: unknown = screen.getByText("Budget").props.maxFontSizeMultiplier;
     expect(limit).toBeGreaterThan(1);
     expect(limit).toBeLessThan(1.5);
-  });
-
-  it("the pill's ends are fully round until a label nearly fills it", async () => {
-    phone(1, 390);
-    await renderBar();
-    await measureLabels(AT_100);
-    expect(radius()).toBe(radii.full);
-    phone(2, 390);
-    await renderBar();
-    await measureLabels(AT_100);
-    expect(radius()).toBe(radii.xl);
   });
 
   it("limits the gallery's preview the same way, on the size it draws itself", async () => {
