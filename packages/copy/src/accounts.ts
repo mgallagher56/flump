@@ -311,7 +311,6 @@ export const HISTORY = {
   emptyTitle: "No monthly balances yet",
   emptyWithAccounts:
     "Record this month's balances to start your history. You can add earlier months too.",
-  /** While the monthly check-in is not open to the person. */
   emptyNoCheckIn: "Add balances for earlier months to start your history.",
   emptyNoAccounts:
     "Add your accounts first. Their balances then become your first month of history.",

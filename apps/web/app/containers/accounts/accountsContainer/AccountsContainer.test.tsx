@@ -518,8 +518,7 @@ describe("<AccountsContainer />", () => {
       expect(queryByTestId("accounts-open-check-in")).toBeNull();
       expect(getByRole("list", { name: "Registered" }).textContent).not.toContain("check-in");
       expect(queryByRole("dialog")).toBeNull();
-      const [next] = setParams.mock.calls[0] as [URLSearchParams];
-      expect(next.has("checkIn")).toBe(false);
+      expect(setParams.mock.calls[0]?.[0]).toEqual(new URLSearchParams());
     });
 
     test("Start monthly check-in opens the check-in in place, without following the link", () => {

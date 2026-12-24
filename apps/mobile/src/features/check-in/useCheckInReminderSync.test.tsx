@@ -134,7 +134,7 @@ describe("useCheckInReminderSync", () => {
     h.profile.checkInDay = 10;
     const api = fakeApi({
       ...routes(h),
-      "GET /features": () => ({ features: ["accountsList"] }),
+      "GET /features": () => ({ features: ["accountsList", "checkIn"] }),
     });
     const app = fakeApp({ status: "signedIn" }, { checkInReminder: reminder });
     const queryClient = testQueryClient();
@@ -146,6 +146,12 @@ describe("useCheckInReminderSync", () => {
       </SessionProvider>,
     );
     await settle();
+    await settle();
+    expect(reminder.fakeNotifications.pending.size).toBe(1);
+
+    await act(async () => {
+      queryClient.setQueryData(queryKeys.features(), { features: ["accountsList"] });
+    });
     await settle();
     expect(reminder.fakeNotifications.pending.size).toBe(0);
     expect(reminder.getState().enabled).toBe(true);

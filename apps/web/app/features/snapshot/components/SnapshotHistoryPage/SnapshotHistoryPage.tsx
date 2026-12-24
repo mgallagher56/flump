@@ -127,7 +127,6 @@ export interface SnapshotHistoryPageProps {
   householdView?: HouseholdPageViewData | null;
   /** Offers the link to "Your year" (its rollout switch is on). */
   yourYear?: boolean;
-  /** Offers the monthly check-in (its rollout switch is on). Earlier months can be added either way. */
   checkInOpen?: boolean;
 }
 

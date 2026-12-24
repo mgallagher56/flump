@@ -11,7 +11,6 @@ import { CHECK_IN_REMINDER_ROUTE } from "../../device/checkInReminder";
  * - starts the store without asking permission on launch
  * - routes notification taps (live and cold-start) straight to `/check-in`
  * - keeps days 29 to 31 topped up (and notices OS permission revocations) on launch and foreground
- * - holds the reminders back while the check-in is closed to the person, keeping their choice
  *
  * A change of check-in day is not reacted to here: Settings, Preferences reschedules after the save,
  * so two schedules never race. The latest day is read from a ref when the app opens. A day changed
