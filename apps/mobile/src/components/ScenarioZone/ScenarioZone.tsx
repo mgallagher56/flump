@@ -63,6 +63,8 @@ export interface ScenarioZoneProps {
   onOpenChange?: (open: boolean) => void;
   /** The screen's own caveat, first inside the projection notice (web's `notice` lead). */
   noticeLead?: string;
+  /** Web's `showNotice`: false where the screen shows its one notice itself, open or closed. */
+  showNotice?: boolean;
   /** The control's words while closed. */
   showLabel?: string;
   /** Its words while open. Defaults to "Hide estimate". */
@@ -97,6 +99,7 @@ export function ScenarioZone({
   open: openProp,
   onOpenChange,
   noticeLead,
+  showNotice = true,
   showLabel = title,
   hideLabel = SCENARIO.hide,
   testID = "scenario-zone",
@@ -218,7 +221,7 @@ export function ScenarioZone({
             />
           ) : null}
           {footer}
-          <ProjectionNotice lead={noticeLead} testID={`${testID}-notice`} />
+          {showNotice ? <ProjectionNotice lead={noticeLead} testID={`${testID}-notice`} /> : null}
         </View>
       ) : null}
     </View>

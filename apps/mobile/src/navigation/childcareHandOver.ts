@@ -1,6 +1,6 @@
 /**
  * The childcare calculator's hand-over to Budget: its cost a month, held in memory until Budget's
- * add sheet opens and takes it, once (as `payRiseHandOver.ts`). An amount never travels in the
+ * add sheet opens and takes it, once. An amount never travels in the
  * route, since a `flump://budget` link can carry anything. Nothing is stored or sent until the
  * person saves the sheet.
  */

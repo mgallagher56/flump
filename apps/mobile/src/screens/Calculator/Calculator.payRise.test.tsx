@@ -1,4 +1,3 @@
-import type { PayRiseSaved } from "@flump/finance-engine/calculators";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
@@ -21,18 +20,7 @@ const GUIDE = `https://app.test.invalid/tools/${SLUG}`;
 const UNVERIFIED =
   "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";
 
-/** Saved pay as Pay hands it over: £52,000, England, Plan 2, 5% by salary sacrifice. */
-const SAVED: PayRiseSaved = Object.freeze({
-  salary: 52_000,
-  taxRegion: "ENGLAND",
-  studentLoanPlans: Object.freeze(["PLAN_2"]),
-  isSalarySacrifice: true,
-  pensionPercent: 5,
-  taxYear: "2026/27",
-});
-
 async function show(
-  fromPay?: PayRiseSaved,
   scheme: "light" | "dark" = "light",
   householdHigherIncome?: "you" | "other" | "equal" | null,
 ) {
@@ -42,7 +30,6 @@ async function show(
       <Calculator
         slug={SLUG}
         guide={{ url: GUIDE, exact: true }}
-        fromPay={fromPay}
         householdHigherIncome={householdHigherIncome}
       />
     </ThemeProvider>,
@@ -72,7 +59,7 @@ const deduction = (key: string) => screen.getByTestId(`pay-rise-deductions-list-
 
 /** The tool at £70,000 with a household answer, Child Benefit then switched on (E34 C6). */
 async function showWith(answer: "you" | "other" | "equal" | null | undefined) {
-  await show(undefined, "light", answer);
+  await show("light", answer);
   await retype("tool-inputs-grossPay", "70000");
   await open("pay-rise-options");
   // Before Child Benefit is on, the answer changes nothing: no charge either way, £580.
@@ -118,7 +105,6 @@ describe("Calculator: what you keep from a pay rise", () => {
     expect(screen.getByText("The rest goes to tax and other deductions.")).toBeOnTheScreen();
     expect(screen.getByTestId("pay-rise-year")).toHaveTextContent("As at tax year 2026/27");
     expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
-    expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
     // Confirmed rates: no banner, and the notice has no Unverified lead.
     expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
     expect(screen.getByTestId("projection-notice")).toHaveTextContent(/^Guidance, not advice\./);
@@ -221,131 +207,6 @@ describe("Calculator: what you keep from a pay rise", () => {
     // £580, worked out by hand above.
     expect(announce).toHaveBeenCalledTimes(1);
     expect(announce).toHaveBeenCalledWith("Take-home from the next £1,000: an estimated £580");
-  });
-
-  describe("opened from Pay (ruling 6)", () => {
-    it("starts from the saved pay, with pence where the figures have them", async () => {
-      await show(SAVED);
-      expect(screen.getByTestId("pay-rise-from-pay")).toHaveTextContent(
-        "This starts from your saved pay details. They stay as they are, whatever you change here.",
-      );
-      expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("52,000");
-      await open("pay-rise-options");
-      // 5% of £52,000 = £2,600 by salary sacrifice.
-      expect(screen.getByTestId("tool-inputs-pensionAmount")).toHaveDisplayValue("2,600");
-      expect(screen.getByTestId("pay-rise-loan-plan2")).toHaveProp("accessibilityState", {
-        checked: true,
-        busy: false,
-        disabled: false,
-      });
-      // By hand: pay after the sacrifice is 52,000 - 2,600 = 49,400, rising to 50,400. Income
-      // Tax: 870 to £50,270 at 20% = 174, 130 above at 40% = 52, so £226. NI: 870 x 8% = 69.60
-      // plus 130 x 2% = 2.60, so £72.20. Plan 2: 9% x 1,000 = £90. Take-home 1,000 - 226 -
-      // 72.20 - 90 = £611.80.
-      expect(headline()).toHaveTextContent("£611.80");
-      await open("pay-rise-deductions");
-      // One figure has pence, so every figure shows pence.
-      expect(deduction("incomeTax")).toHaveProp("accessibilityLabel", "Income Tax, £226.00");
-      expect(deduction("nationalInsurance")).toHaveProp(
-        "accessibilityLabel",
-        "National Insurance, £72.20",
-      );
-      expect(deduction("studentLoan")).toHaveProp("accessibilityLabel", "Student loan, £90.00");
-    });
-
-    it("no saved salary: web's £39,000 example and no from-Pay line", async () => {
-      await show({ ...SAVED, salary: 0 });
-      expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
-      expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
-      // By hand: £39,000 with the saved Plan 2 and no pension (none without a saved salary):
-      // tax 20% x 1,000 = 200, NI 8% x 1,000 = 80, Plan 2 9% x 1,000 = 90; 1,000 - 370 = £630.
-      expect(headline()).toHaveTextContent("£630");
-    });
-
-    it.each([Number.NaN, Number.POSITIVE_INFINITY])(
-      "a salary that is not a finite number (%s) counts as none: no from-Pay line",
-      async (salary) => {
-        await show({ ...SAVED, salary });
-        expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
-        expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
-      },
-    );
-
-    it.each([
-      // £400,000 at 10% would hold pay at £150,000 but seed £40,000 of pension from £400,000.
-      { salary: 400_000, pensionPercent: 10 },
-      { salary: 1e300, pensionPercent: 500 },
-      // 5% of £1,000,000 = £50,000: pay is past its limit and pension past £40,000.
-      { salary: 1_000_000, pensionPercent: 5 },
-      // £150,000 is inside the pay limit, but 30% (£45,000) is past the £40,000 pension limit.
-      { salary: 150_000, pensionPercent: 30 },
-      // A negative pension seed is below £0.
-      { salary: 52_000, pensionPercent: -50 },
-    ])(
-      "a seed past the input limits ($salary at $pensionPercent%) drops the hand-over: web's example and no from-Pay line",
-      async ({ salary, pensionPercent }) => {
-        await show({ ...SAVED, salary, pensionPercent });
-        expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
-        expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
-        await open("pay-rise-options");
-        // No pension (the example's method is none, so there is no amount field) and no loan.
-        expect(screen.queryByTestId("tool-inputs-pensionAmount")).toBeNull();
-        expect(screen.getByTestId("pay-rise-loan-plan2")).toHaveProp("accessibilityState", {
-          checked: false,
-          busy: false,
-          disabled: false,
-        });
-        // Web's example, £39,000 with no loan and no pension: 1,000 - 200 - 80 = £720.
-        expect(headline()).toHaveTextContent("£720");
-      },
-    );
-
-    it("seeds at the input limits are used: £150,000 at 20% seeds £30,000 of pension", async () => {
-      await show({ ...SAVED, salary: 150_000, pensionPercent: 20 });
-      expect(screen.getByTestId("pay-rise-from-pay")).toBeTruthy();
-      expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("150,000");
-      await open("pay-rise-options");
-      expect(screen.getByTestId("tool-inputs-pensionAmount")).toHaveDisplayValue("30,000");
-    });
-
-    it("changes no saved figure and sends no request while typed into", async () => {
-      const before = structuredClone(SAVED);
-      await show(SAVED);
-      await retype("tool-inputs-grossPay", "60000");
-      await open("pay-rise-options");
-      await retype("tool-inputs-pensionAmount", "0");
-      await fireEvent.press(screen.getByTestId("pay-rise-loan-plan2"));
-      // By hand, with no pension and no loan at £60,000: £580.
-      expect(headline()).toHaveTextContent("£580");
-      jest.advanceTimersByTime(2000);
-      expect(SAVED).toEqual(before);
-      expect(fetchSpy).toHaveBeenCalledTimes(0);
-    });
-
-    it("a saved plan with no threshold for the year is left out, and the line says so", async () => {
-      jest.setSystemTime(LATER);
-      await show({
-        ...SAVED,
-        salary: 39_000,
-        pensionPercent: 0,
-        studentLoanPlans: ["PLAN_1"],
-        taxYear: "2027/28",
-      });
-      expect(screen.getByTestId("pay-rise-loan-left-out")).toHaveTextContent(
-        "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
-      );
-      // By hand: Plan 1 is left out, so £39,000 is as web's example: 1,000 - 200 - 80 = £720.
-      expect(headline()).toHaveTextContent("£720");
-    });
-
-    it("Scottish saved pay in a year with no Scottish rates: the refusal line alone", async () => {
-      jest.setSystemTime(LATER);
-      await show({ ...SAVED, taxRegion: "SCOTLAND", taxYear: "2027/28" });
-      expect(screen.getByTestId("calculator-refusal")).toHaveTextContent(
-        "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.",
-      );
-      expect(screen.queryByTestId("tool-outcome")).toBeNull();
-    });
   });
 
   /**
@@ -451,7 +312,7 @@ describe("Calculator: what you keep from a pay rise", () => {
   ] as const)("no danger or warning colour in %s", async (scheme, set) => {
     for (const now of [NOW, LATER]) {
       jest.setSystemTime(now);
-      await show(undefined, scheme);
+      await show(scheme);
       const json = treeText();
       for (const token of [
         "status.danger.text",

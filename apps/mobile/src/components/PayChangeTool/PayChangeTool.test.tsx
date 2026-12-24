@@ -9,7 +9,7 @@ import { PayChangeTool } from "./PayChangeTool";
 import type { PayChangeToolProps } from "./PayChangeTool";
 import { payChangeToolStates } from "./PayChangeTool.states";
 
-const LABEL = "Change in pay a year, before tax";
+const LABEL = "Increase or decrease in pay a year, before tax";
 
 const draw = (props: PayChangeToolProps) =>
   render(
@@ -46,7 +46,7 @@ describe("PayChangeTool", () => {
   it("shows the typed change and the engine's change with its sign, read as one item", async () => {
     await draw(payChangeToolStates.starting);
     expect(screen.getByLabelText(LABEL)).toHaveDisplayValue("5,000");
-    expect(screen.getByText("For less pay, use a minus, such as -£5,000.")).toBeOnTheScreen();
+    expect(screen.queryByText(/use a minus/)).toBeNull();
     expect(screen.getByTestId("pay-change-figure")).toHaveTextContent("+£283");
     expect(
       screen.getByLabelText("Change in take-home pay, plus £283 a month").props.accessible,
@@ -56,7 +56,7 @@ describe("PayChangeTool", () => {
   it("lists what changes each month, leaving out a part that does not change", async () => {
     await draw(payChangeToolStates.starting);
     const list = within(screen.getByTestId("pay-change-parts"));
-    expect(list.getByText("What changes each month")).toBeOnTheScreen();
+    expect(list.getByText("Changes")).toBeOnTheScreen();
     const expected: ReadonlyArray<readonly [string, string]> = [
       ["Pay before tax", "+£416"],
       ["Income Tax", "+£79"],

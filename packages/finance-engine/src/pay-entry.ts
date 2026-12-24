@@ -61,6 +61,11 @@ export {
   selectPayPage,
   selectPayChange,
 } from "./pay-page.js";
+export { contributionMonthlyHint, contributionPercentHint } from "./contribution-phrases.js";
+export {
+  contributionMonthlyFromPercent,
+  contributionPercentFromMonthly,
+} from "./workplace-pension.js";
 export { type Figure, isFigureKnown } from "./picture/figure.js";
 export type { MissingKey, ProfileFacts, StoredProfile } from "./picture/input.js";
 export type { MonthlyPayParts, TakeHome } from "./picture/selectors/take-home.js";

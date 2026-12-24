@@ -88,12 +88,6 @@ export type PayPageState =
       strip: PayStrip;
       /** The hero's line when a student loan plan is left out for the year, else null. */
       loanLeftOutNotice: string | null;
-      /** The figure's other assumptions, for the details. */
-      otherAssumptions: Array<string>;
-      /** Tax, NI, pension and student loan as a share of the salary (0.21 for 21%). */
-      shareNotTakenHome: number;
-      /** The salary less the pension contribution, never below £0. */
-      payAfterPension: number;
     };
 
 export interface PayPage {
@@ -140,11 +134,7 @@ function payStrip(v: WorkedOutTakeHome): PayStrip {
   };
 }
 
-function payPageState(
-  takeHome: Figure<TakeHome>,
-  savedSalary: number,
-  taxYear: UkTaxYear,
-): PayPageState {
+function payPageState(takeHome: Figure<TakeHome>, taxYear: UkTaxYear): PayPageState {
   if (!isFigureKnown(takeHome)) {
     if (takeHome.missing.includes("monthlyTakeHome")) {
       return { kind: "noTakeHome" };
@@ -170,9 +160,6 @@ function payPageState(
     takeHome: v,
     strip: payStrip(v),
     loanLeftOutNotice: assumptions.includes(notice) ? notice : null,
-    otherAssumptions: assumptions.filter((a) => a !== notice),
-    shareNotTakenHome: savedSalary > 0 ? (savedSalary - v.annual) / savedSalary : 0,
-    payAfterPension: Math.max(0, savedSalary - v.pension),
   };
 }
 
@@ -191,7 +178,7 @@ export function selectPayPage(input: PayPageInput): PayPage {
     taxYear: input.taxYear,
     worksOutPay: facts.ukRules !== false,
     takeHome,
-    state: payPageState(takeHome, savedSalary, input.taxYear),
+    state: payPageState(takeHome, input.taxYear),
   };
 }
 

@@ -8,6 +8,7 @@ export const childBenefitStates = {
     startingIncome: 70_000,
     householdHigherIncome: null,
     taxYear: "2026/27",
+    showNotice: true,
     onSave: saved,
   },
   // Half of it is charged at £70,000.
@@ -16,6 +17,7 @@ export const childBenefitStates = {
     startingIncome: 70_000,
     householdHigherIncome: null,
     taxYear: "2026/27",
+    showNotice: true,
     onSave: saved,
   },
   noCharge: {
@@ -23,6 +25,7 @@ export const childBenefitStates = {
     startingIncome: 38_000,
     householdHigherIncome: "you",
     taxYear: "2026/27",
+    showNotice: true,
     onSave: saved,
   },
   otherMemberHigher: {
@@ -30,6 +33,7 @@ export const childBenefitStates = {
     startingIncome: 70_000,
     householdHigherIncome: "other",
     taxYear: "2026/27",
+    showNotice: true,
     onSave: saved,
   },
   offline: {
@@ -37,6 +41,7 @@ export const childBenefitStates = {
     startingIncome: 70_000,
     householdHigherIncome: null,
     taxYear: "2026/27",
+    showNotice: true,
     offline: true,
     onSave: saved,
   },

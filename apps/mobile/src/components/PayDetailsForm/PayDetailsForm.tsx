@@ -1,8 +1,11 @@
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import {
+  CONTRIBUTION_UNIT_LABEL,
+  contributionUnitItems,
   EMPLOYMENT_TYPE_OPTIONS,
   formatPlans,
   hourlyPayHint,
+  noSalaryForMonthly,
   payDayAmountHint,
   payDayAmountLabel,
   PAY_DETAILS,
@@ -12,13 +15,19 @@ import {
   STUDENT_LOAN_NOT_SET,
   STUDENT_LOAN_OPTIONS,
   TAX_REGION_OPTIONS,
+  yourPensionContributionLabel,
 } from "@flump/copy/pay";
-import type { PayEntry } from "@flump/copy/pay";
+import type { ContributionUnit, PayEntry } from "@flump/copy/pay";
+import { NOT_SET, pounds } from "@flump/copy/pension";
 import {
   amountPerPayDay,
   annualFromPayDay,
   apiPayFrequency,
   annualPayFromHourlyRate,
+  contributionMonthlyFromPercent,
+  contributionMonthlyHint,
+  contributionPercentFromMonthly,
+  contributionPercentHint,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
   MAX_PAY_DAY_AMOUNT,
@@ -196,6 +205,9 @@ export function PayDetailsForm({
   const [pensionText, setPensionText] = useState(() =>
     initial.pensionPercent === null ? "" : String(initial.pensionPercent),
   );
+  const [unitChoice, setUnitChoice] = useState<ContributionUnit>("percent");
+  // Undefined until pounds are typed: the field then shows the pounds the percentage comes to.
+  const [typedMonthly, setTypedMonthly] = useState<{ value: number | null; text: string }>();
   const [method, setMethod] = useState<Method>(() => methodChoice(initial.isSalarySacrifice));
   // The fields the person changed: only these are sent, so nothing else is overwritten.
   const [changed, setChanged] = useState<ReadonlySet<keyof PayDetailsUpdate>>(new Set());
@@ -258,10 +270,53 @@ export function PayDetailsForm({
     frequency !== "monthly" && salary !== null && salary > 0
       ? salaryPerPayDay(amountPerPayDay(salary, frequency), frequency)
       : undefined;
+  // Pounds a month are worked out from the salary this sheet would save, so a salary changed
+  // after them keeps the pounds and moves the percentage.
+  const basis = { annualSalary: hourly ? hourlyYear : byPayDay ? amountYear : salary };
+  const canUseMonthly = (basis.annualSalary ?? 0) > 0;
+  const monthlyUnit = canUseMonthly && unitChoice === "monthly";
+  const monthlyFromRate = contributionMonthlyFromPercent(pension, basis);
+  const monthlyShown = typedMonthly
+    ? typedMonthly.value
+    : monthlyFromRate === null
+      ? null
+      : Math.round(monthlyFromRate * 100) / 100;
+  const contribution =
+    monthlyUnit && typedMonthly
+      ? contributionPercentFromMonthly(typedMonthly.value, basis)
+      : pension;
+  const monthlyProblem =
+    monthlyUnit && typedMonthly ? amountProblem(typedMonthly.value, typedMonthly.text) : null;
   // PercentInput reads 0 to any size; the contract's bounds are 0 to 100.
   const pensionBad =
-    (pension === null && pensionText.trim() !== "") || (pension !== null && pension > 100);
-  const pensionError = tried && pensionBad ? PAY_DETAILS.pensionProblem : null;
+    monthlyProblem !== null ||
+    (!monthlyUnit && pension === null && pensionText.trim() !== "") ||
+    (contribution !== null && contribution > 100);
+  const pensionError =
+    tried && pensionBad
+      ? monthlyProblem
+        ? amountProblemMessage(monthlyProblem, false)
+        : monthlyUnit
+          ? PAY_DETAILS.pensionMonthlyProblem
+          : PAY_DETAILS.pensionProblem
+      : null;
+  const pensionHint =
+    contribution === null
+      ? initial.pensionPercent === null
+        ? NOT_SET
+        : undefined
+      : monthlyUnit
+        ? contributionPercentHint(contribution)
+        : contributionMonthlyHint(monthlyFromRate, pounds);
+  const pensionLabel = yourPensionContributionLabel(monthlyUnit ? "monthly" : "percent");
+  const switchUnit = (next: ContributionUnit) => {
+    if (typedMonthly) {
+      setPension(contribution);
+      setPensionText(contribution === null ? "" : String(contribution));
+      setTypedMonthly(undefined);
+    }
+    setUnitChoice(next);
+  };
 
   const planOptions = [
     { value: "", label: STUDENT_LOAN_NOT_SET },
@@ -349,8 +404,11 @@ export function PayDetailsForm({
       update.studentLoanPlans = plan === "" ? null : picked ? [picked] : [];
     }
     // A saved rate emptied is not cleared by accident: it keeps its saved value (web's rule).
-    if (changed.has("pensionPercent") && (pension !== null || initial.pensionPercent === null)) {
-      update.pensionPercent = pension;
+    if (
+      changed.has("pensionPercent") &&
+      (contribution !== null || initial.pensionPercent === null)
+    ) {
+      update.pensionPercent = contribution;
     }
     if (changed.has("isSalarySacrifice")) {
       update.isSalarySacrifice = method === "" ? null : method === "sacrifice";
@@ -509,19 +567,43 @@ export function PayDetailsForm({
             }}
             testID={`${testID}-student-loan`}
           />
-          <FormField label={PAY_DETAILS.pension} error={pensionError}>
-            <PercentInput
-              value={pension}
-              // The contract's PensionPercent keeps up to 4 decimal places.
-              decimals={4}
-              onValueChange={(value, text) => {
-                setPension(value);
-                setPensionText(text);
-                touch("pensionPercent");
-              }}
-              accessibilityLabel={PAY_DETAILS.pension}
-              testID={`${testID}-pension`}
-            />
+          <OptionList
+            label={CONTRIBUTION_UNIT_LABEL}
+            hint={canUseMonthly ? undefined : noSalaryForMonthly()}
+            options={contributionUnitItems()}
+            value={monthlyUnit ? "monthly" : "percent"}
+            disabled={!canUseMonthly}
+            variant="segmented"
+            onChange={switchUnit}
+            testID={`${testID}-pension-unit`}
+          />
+          <FormField label={pensionLabel} hint={pensionHint} error={pensionError}>
+            {monthlyUnit ? (
+              <CurrencyInput
+                key="monthly"
+                value={monthlyShown}
+                onValueChange={(value, text) => {
+                  setTypedMonthly({ value, text });
+                  touch("pensionPercent");
+                }}
+                accessibilityLabel={pensionLabel}
+                testID={`${testID}-pension-monthly`}
+              />
+            ) : (
+              <PercentInput
+                key="percent"
+                value={pension}
+                // The contract's PensionPercent keeps up to 4 decimal places.
+                decimals={4}
+                onValueChange={(value, text) => {
+                  setPension(value);
+                  setPensionText(text);
+                  touch("pensionPercent");
+                }}
+                accessibilityLabel={pensionLabel}
+                testID={`${testID}-pension`}
+              />
+            )}
           </FormField>
           <OptionList
             label={PAY_DETAILS.method}

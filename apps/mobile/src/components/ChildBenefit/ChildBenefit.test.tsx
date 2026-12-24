@@ -66,6 +66,13 @@ describe("ChildBenefit", () => {
     expect(screen.getByTestId("child-benefit-notice")).toHaveTextContent(/^Unverified estimate\./);
   });
 
+  it("leaves its notice to the page where the page has one, and carries web's stamp", async () => {
+    await show({ ...childBenefitStates.withCharge, showNotice: false });
+    expect(screen.getByTestId("child-benefit-rows")).toBeOnTheScreen();
+    expect(screen.queryByTestId("child-benefit-notice")).toBeNull();
+    expect(screen.getByTestId("child-benefit-tile", { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it("says None where there is no charge", async () => {
     await show(childBenefitStates.noCharge);
     expect(row("charge")).toHaveAccessibleName(

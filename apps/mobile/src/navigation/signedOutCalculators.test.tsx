@@ -19,7 +19,6 @@ import type { ThemePreference, ThemePreferenceStore } from "../device/themePrefe
 import { stringProp } from "../testing/hostTree";
 import { MotionProvider } from "../theme/MotionProvider/MotionProvider";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
-import { clearPayRiseHandOver, openPayRiseFromPay } from "./payRiseHandOver";
 import { TOOL_ITEMS } from "./toolItems";
 
 /**
@@ -171,7 +170,6 @@ describe("signed-out calculators (S17)", () => {
   let fetchSpy: jest.SpyInstance;
 
   beforeEach(() => {
-    clearPayRiseHandOver();
     jest.useFakeTimers({ now: NOW });
     themeWrite = jest.fn(async (_preference: ThemePreference) => {});
     motionWrite = jest.fn(async (_reduce: boolean) => {});
@@ -183,7 +181,6 @@ describe("signed-out calculators (S17)", () => {
 
   afterEach(() => {
     Reflect.deleteProperty(globalThis, "XMLHttpRequest");
-    clearPayRiseHandOver();
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
@@ -318,22 +315,6 @@ describe("signed-out calculators (S17)", () => {
     expect(screen.queryByText(/stand-in/)).toBeNull();
   });
 
-  it("signed-out pay rise tool ignores any in-memory Pay hand-over and starts from web's examples", async () => {
-    const payPage = selectPayPage({
-      profile: { annualSalary: 52_000, employmentType: "employed", taxRegion: "ENGLAND" },
-      annualSalary: 52_000,
-      taxYear: "2026/27",
-    });
-    await act(async () => {
-      openPayRiseFromPay({ push: jest.fn() }, payPage);
-    });
-    await openApp("/tools/uk-pay-rise-take-home-calculator");
-    expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
-    expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
-    // By hand: £39,000 to £40,000 in 2026/27 England: 20% IT (£200) + 8% NI (£80) = £280, £720 kept.
-    expect(screen.getByTestId("tool-outcome-headline-figure")).toHaveTextContent("£720");
-  });
-
   it.each(TOOL_ITEMS.map((t) => t.slug))(
     "%s, opened signed out and typed into in every field: no fetch or XMLHttpRequest, nothing stored",
     async (slug) => {
@@ -369,7 +350,7 @@ describe("signed-out calculators (S17)", () => {
     },
   );
 
-  it("signed-out route and helper files import no API client, session, offline cache, Pay hand-over or storage", () => {
+  it("signed-out route and helper files import no API client, session, offline cache or storage", () => {
     const mobileRoot = resolve(__dirname, "../..");
     const files = [
       ...walkSourceFiles(join(mobileRoot, "app/(signed-out)")),
@@ -385,7 +366,6 @@ describe("signed-out calculators (S17)", () => {
       "auth/session",
       "offlineCache",
       "navigation/shell",
-      "payRiseHandOver",
       "expo-secure-store",
       "device/themePreference",
       "device/motionPreference",
@@ -416,8 +396,7 @@ describe("signed-out calculators (S17)", () => {
           (f.startsWith("src/data/") && f !== "src/data/useDelayedLoading.ts") ||
           f.startsWith("src/auth/") ||
           f.startsWith("src/features/") ||
-          f === "src/navigation/shell.ts" ||
-          f === "src/navigation/payRiseHandOver.ts",
+          f === "src/navigation/shell.ts",
       ),
     ).toEqual([]);
     // The theme and Reduce motion stores are the root's (the signed-out screens change neither);

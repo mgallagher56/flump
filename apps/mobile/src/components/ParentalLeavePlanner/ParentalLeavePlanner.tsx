@@ -16,7 +16,7 @@ import {
   PARENTAL_LEAVE,
   weeksHint,
 } from "@flump/copy/parentalLeave";
-import { ZONE, zoneSummarySaved } from "@flump/copy/pay";
+import { zoneSummarySaved } from "@flump/copy/pay";
 import {
   defaultParentalLeaveChoices,
   employerPayToFinish,
@@ -98,7 +98,7 @@ export function ParentalLeavePlanner({
       isModified={changed !== null}
       onReset={() => setChanged(null)}
       announcement={changed ? leaveAnnouncement(plan, choices, employerPayToFinish(choices)) : ""}
-      noticeLead={ZONE.unverifiedBanner}
+      showNotice={false}
       result={
         <LeaveResult choices={choices} plan={plan} onOpenSavings={onOpenSavings} testID={testID} />
       }

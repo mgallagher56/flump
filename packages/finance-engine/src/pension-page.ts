@@ -12,7 +12,7 @@ import { moneyFormat } from "@flump/format";
  * no tax vector catalogue (ruling 1).
  */
 
-import { MAX_CONTRIBUTION_PERCENT } from "./contribution-phrases.js";
+import { contributionPercentText, MAX_CONTRIBUTION_PERCENT } from "./contribution-phrases.js";
 import type { FigureWorking } from "./figure-working.js";
 import { futureValue } from "./forecast.js";
 import type { ProfileFacts, StoredProfile } from "./picture/input.js";
@@ -44,13 +44,10 @@ import {
 // ---------------------------------------------------------------------------------------------
 // Formatting, en-GB, made on first use (a module-level `new` is a side effect bundlers keep)
 
-let percentFormatter: Intl.NumberFormat | undefined;
 let percentOneFormatter: Intl.NumberFormat | undefined;
 
 const wholePoundsFormat = () => moneyFormat(0);
 const pencePoundsFormat = () => moneyFormat(2);
-const percentFormat = () =>
-  (percentFormatter ??= new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }));
 const percentOneFormat = () =>
   (percentOneFormatter ??= new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }));
 
@@ -59,9 +56,6 @@ const wholePounds = (n: number): string => wholePoundsFormat().format(n);
 /** Pounds, with pence only when the amount has them: "£60,000", "£12,547.60". */
 const rulePounds = (n: number): string =>
   Number.isInteger(n) ? wholePounds(n) : pencePoundsFormat().format(n);
-
-/** A percentage to at most two places: "5", "5.13". */
-const percentText = (n: number): string => percentFormat().format(n);
 
 /** A percentage to at most one place, with the sign: "5%", "5.5%". */
 const percentOneText = (n: number): string => `${percentOneFormat().format(n)}%`;
@@ -73,6 +67,7 @@ const percentOneText = (n: number): string => `${percentOneFormat().format(n)}%`
 export {
   contributionInputMax,
   contributionMonthlyHint,
+  contributionPercentHint,
   contributionSliderHelper,
   MAX_CONTRIBUTION_PERCENT,
 } from "./contribution-phrases.js";
@@ -85,12 +80,6 @@ export {
 export const savedPensionRate = (value: number | null | undefined): number | null =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 
-/** "5% of salary", or undefined when the rate is not known. */
-export const contributionPercentHint = (percent: number | null | undefined): string | undefined =>
-  typeof percent === "number" && Number.isFinite(percent)
-    ? `${percentText(percent)}% of salary`
-    : undefined;
-
 /**
  * Where the rate is the fact being described: "5% of salary, about £175 a month", or the
  * percentage alone when the pounds are not known (no salary saved) or the rate is 0%.
@@ -100,7 +89,7 @@ export const contributionRateText = (
   monthly: number | null | undefined,
   formatPounds: (value: number) => string,
 ): string => {
-  const rate = `${percentText(percent)}% of salary`;
+  const rate = `${contributionPercentText(percent)}% of salary`;
   return percent > 0 && typeof monthly === "number" && Number.isFinite(monthly)
     ? `${rate}, about ${formatPounds(monthly)} a month`
     : rate;

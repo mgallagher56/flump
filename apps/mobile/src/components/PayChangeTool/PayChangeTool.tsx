@@ -74,7 +74,6 @@ export function PayChangeTool({
   const controls = (
     <FormField
       label={PAY_CHANGE.label}
-      hint={PAY_CHANGE.hint}
       error={unreadable.has("change") ? unreadableError("money") : null}
     >
       <CurrencyInput
@@ -113,7 +112,7 @@ export function PayChangeTool({
       </View>
       {rows.length > 0 ? (
         <DataList
-          caption={PAY_CHANGE.partsHeading}
+          caption={PAY_CHANGE.changesHeading}
           captionHeading
           rows={rows}
           testID={`${testID}-parts`}

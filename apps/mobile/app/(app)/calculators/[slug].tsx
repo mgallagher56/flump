@@ -1,15 +1,9 @@
 import { usesUkRules } from "@flump/api-contract";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
 import { useUkRules } from "../../../src/country/ukRules";
 import { useHouseholdChildBenefit } from "../../../src/data/household";
 import { useProfile } from "../../../src/data/profile";
 import { useOpenTab } from "../../../src/navigation/openTab";
-import {
-  clearPayRiseHandOver,
-  PAY_RISE_SLUG,
-  peekPayRiseHandOver,
-} from "../../../src/navigation/payRiseHandOver";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import {
   isQuickActionAvailable,
@@ -27,8 +21,8 @@ import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
  * saved income is higher in the person's household (E34 C6), as web's page does signed in, and
  * holds their own comparison switch, which web has in Settings; with no
  * answer it is as it is for one person. An unknown slug gets the not-found page
- * with one way back, to More, where the Calculators list is. Opened from Pay, the pay rise tool
- * takes the saved pay details Pay left in memory, once (ruling 6); a link's params never seed it.
+ * with one way back, to More, where the Calculators list is. A link's params never seed a
+ * tool.
  * The childcare tool alone can hand its cost to Budget's add sheet, for the person to save there.
  */
 export default function CalculatorRoute() {
@@ -36,9 +30,7 @@ export default function CalculatorRoute() {
   const openTab = useOpenTab();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const tool = findTool(slug ?? "");
-  const isPayRise = tool?.slug === PAY_RISE_SLUG;
-  // Read as it first renders, taken once it has opened: the next visit finds nothing.
-  const [fromPay] = useState(() => (isPayRise ? peekPayRiseHandOver() : undefined));
+  const isPayRise = tool?.slug === "uk-pay-rise-take-home-calculator";
   const enabled = isPayRise && !shell.offline;
   const household = useHouseholdChildBenefit({ enabled });
   // Offered under UK rules only, once the country is known, but never taken from someone already
@@ -56,11 +48,6 @@ export default function CalculatorRoute() {
   });
   const ukRules = useUkRules();
   const canAddToBudget = !shell.offline && canAddExpense && ukRules;
-  useEffect(() => {
-    if (isPayRise) {
-      clearPayRiseHandOver();
-    }
-  }, [isPayRise]);
   if (!tool) {
     return (
       <>
@@ -76,7 +63,6 @@ export default function CalculatorRoute() {
         key={tool.slug}
         slug={tool.slug}
         guide={webLink(shell, toolWebRoute(tool.slug))}
-        fromPay={fromPay}
         householdHigherIncome={household.higherIncome}
         incomeComparison={sharing}
         onAddToBudget={canAddToBudget ? addChildcare : undefined}

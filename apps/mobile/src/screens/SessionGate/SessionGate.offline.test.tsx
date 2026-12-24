@@ -645,7 +645,6 @@ async function payPage(status: "restoredOffline" | "signedIn") {
                 }}
                 onOpenPension={jest.fn()}
                 onOpenSavings={jest.fn()}
-                onOpenPayCalculator={jest.fn()}
                 now={NOW}
               />
             </OfflineReading>
@@ -660,7 +659,7 @@ async function payPage(status: "restoredOffline" | "signedIn") {
   // £2,087 a month.
   expect(
     await screen.findByLabelText(
-      "Monthly take-home pay, Unverified estimate, £2,087, After tax and deductions",
+      "Monthly take-home pay, Estimated, £2,087, After tax and deductions",
     ),
   ).toBeOnTheScreen();
   return api;

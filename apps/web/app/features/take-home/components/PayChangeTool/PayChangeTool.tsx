@@ -92,7 +92,7 @@ export const PayChangeTool: FC<PayChangeToolProps> = ({
         // found without a hint (owner, 20 December 2026: the minus hint left).
         <SliderField
           format="currency"
-          label={PAY_CHANGE.labelBothWays}
+          label={PAY_CHANGE.label}
           max={PAY_CHANGE_MAX}
           min={min}
           step={PAY_CHANGE_STEP}

@@ -8,9 +8,7 @@ import {
   PAY_PART_LABELS,
   payDayLine,
   payDayNote,
-  sharePercent,
   STRIP,
-  taxEstimateNote,
   THIRD_CARD_LABELS,
   ZONE,
   zoneAnnouncement,
@@ -49,6 +47,7 @@ import type {
   PayDetailsUpdate,
   PayDetailsValues,
 } from "../../components/PayDetailsForm/PayDetailsForm";
+import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
@@ -100,8 +99,6 @@ export interface PayProps {
   onOpenPension: () => void;
   /** Opens Savings, where goals are, from "Parental leave pay". */
   onOpenSavings: () => void;
-  /** The link under "Change your pay": the app's pay rise calculator, handed this page's saved details (S14). */
-  onOpenPayCalculator: (page: PayPage) => void;
   /** Opens the pay details sheet once (for example from Budget's "Add your salary"). */
   openDetails?: boolean;
   /**
@@ -118,7 +115,7 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
 /**
  * The Pay tab (E12 S13, plan 9.10d): web's Take-home pay page for the same profile. The prompts
  * (no salary, missing facts, a refused year), the typed take-home, or the estimate: the rates
- * sentence, the hero "Monthly take-home pay" marked "Unverified estimate" with its working, the
+ * sentence, the hero "Monthly take-home pay" marked "Estimated" with its working, the
  * strip of three with theirs, "Show details" and the pay rise what-if closed under the saved
  * figures, in web's order and words. "Edit pay details" opens the details sheet, which saves the
  * six facts the estimate needs. Every figure comes from the engine (`selectPayPage`,
@@ -130,7 +127,6 @@ export function Pay({
   links,
   onOpenPension,
   onOpenSavings,
-  onOpenPayCalculator,
   openDetails = false,
   onDetailsOpened,
   now = () => new Date(),
@@ -173,7 +169,6 @@ export function Pay({
         links={links}
         onOpenPension={onOpenPension}
         onOpenSavings={onOpenSavings}
-        onOpenPayCalculator={onOpenPayCalculator}
         openDetails={openDetails}
         onDetailsOpened={onDetailsOpened}
         onMessage={showMessages}
@@ -188,7 +183,6 @@ function Body({
   links,
   onOpenPension,
   onOpenSavings,
-  onOpenPayCalculator,
   openDetails,
   onDetailsOpened,
   onMessage,
@@ -198,7 +192,6 @@ function Body({
   links: PayWebLinks;
   onOpenPension: () => void;
   onOpenSavings: () => void;
-  onOpenPayCalculator: (page: PayPage) => void;
   openDetails: boolean;
   onDetailsOpened?: () => void;
   onMessage: () => void;
@@ -235,7 +228,6 @@ function Body({
       links={links}
       onOpenPension={onOpenPension}
       onOpenSavings={onOpenSavings}
-      onOpenPayCalculator={onOpenPayCalculator}
       openDetails={openDetails}
       onDetailsOpened={onDetailsOpened}
       onMessage={onMessage}
@@ -337,6 +329,7 @@ function ChildBenefitSection({
       householdHigherIncome={checking ? "checking" : household.higherIncome}
       onOpened={onOpened}
       taxYear={page.taxYear}
+      showNotice={page.state.kind !== "workedOut"}
       notSent={notSent}
       offline={offline}
       onSave={(childBenefitChildren) => save({ childBenefitChildren })}
@@ -349,7 +342,6 @@ function Ready({
   links,
   onOpenPension,
   onOpenSavings,
-  onOpenPayCalculator,
   openDetails,
   onDetailsOpened,
   onMessage,
@@ -358,7 +350,6 @@ function Ready({
   links: PayWebLinks;
   onOpenPension: () => void;
   onOpenSavings: () => void;
-  onOpenPayCalculator: (page: PayPage) => void;
   openDetails: boolean;
   onDetailsOpened?: () => void;
   onMessage: () => void;
@@ -499,9 +490,7 @@ function Ready({
         page={page}
         payDay={selectPayDayFigures(page.takeHome, payFrequencyFromApi(facts))}
         state={state}
-        taxYear={rates.ratesYear}
         onOpenSavings={onOpenSavings}
-        onOpenPayCalculator={onOpenPayCalculator}
         offline={shellOffline}
         notSent={notSent}
       />
@@ -578,9 +567,7 @@ function WorkedOut({
   page,
   payDay,
   state,
-  taxYear,
   onOpenSavings,
-  onOpenPayCalculator,
   offline,
   notSent,
 }: {
@@ -588,14 +575,12 @@ function WorkedOut({
   /** One pay day's figures for pay every week, 2 weeks or 4 weeks; null when monthly. */
   payDay: PayDayFigures | null;
   state: WorkedOutState;
-  taxYear: string;
   onOpenSavings: () => void;
-  onOpenPayCalculator: (page: PayPage) => void;
   offline: boolean;
   /** "Not sent yet" while a change to the pay details waits on this phone. */
   notSent: string | null;
 }) {
-  const { strip, loanLeftOutNotice, otherAssumptions, payAfterPension, shareNotTakenHome } = state;
+  const { strip, loanLeftOutNotice } = state;
   const v = state.takeHome;
   const parts = v.monthlyParts;
   const w = v.workings;
@@ -641,7 +626,7 @@ function WorkedOut({
       <HeroFigure
         label={HERO.label}
         value={parts.takeHome}
-        estimateLabel={HERO.estimateLabel}
+        estimateLabel={HERO.takeHomeEstimateLabel}
         caption={loanLeftOutNotice ?? HERO.workedOut}
         working={w.takeHome}
         status={notSent}
@@ -653,7 +638,6 @@ function WorkedOut({
             key: "pay-before-tax",
             label: STRIP.payBeforeTax,
             value: w.payBeforeTax.total ?? null,
-            caption: STRIP.payBeforeTaxCaption,
             working: w.payBeforeTax,
           },
           second,
@@ -683,37 +667,8 @@ function WorkedOut({
             ) : null}
           </>
         ) : null}
-        <DataList
-          rows={[
-            {
-              id: "share",
-              label: DETAILS.shareNotTakenHome,
-              figure: sharePercent(shareNotTakenHome),
-              note: DETAILS.shareNotTakenHomeHint,
-            },
-            {
-              id: "after-pension",
-              label: DETAILS.payAfterPension,
-              figure: formatWholePounds(payAfterPension),
-              note: DETAILS.payAfterPensionHint,
-            },
-          ]}
-          testID="pay-detail-figures"
-        />
-        <Text textStyle="body.sm" color="secondary" testID="pay-estimate-note">
-          {taxEstimateNote(taxYear)}
-        </Text>
-        {otherAssumptions.map((a) => (
-          <Text key={a} textStyle="body.sm" color="secondary">
-            {a}
-          </Text>
-        ))}
       </CollapsibleDrawer>
-      <PayRise
-        page={page}
-        savedSalary={page.savedSalary}
-        onOpenPayCalculator={() => onOpenPayCalculator(page)}
-      />
+      <PayRise page={page} savedSalary={page.savedSalary} />
       {/* Off until it has been reviewed, so unknown flags count as off here. The flag is never on
           outside the UK (UK_ONLY_FEATURES), where this page has no worked-out pay. */}
       {features?.includes("parentalLeave") ? (
@@ -723,25 +678,17 @@ function WorkedOut({
           onOpenSavings={isFeatureOn(features, "savingsGoals") ? onOpenSavings : undefined}
         />
       ) : null}
+      <ProjectionNotice lead={ZONE.unverifiedBanner} testID="pay-notice" />
     </>
   );
 }
 
 /**
  * Web's "Estimate a change" with "Change your pay", closed under the saved figures. Its input
- * lives here only: it never reaches the hero, the strip, storage or the network. The link under it
- * opens the app's pay rise calculator with this page's saved details (S14 device check), where
- * the other salaries, bonuses and pension choices are, as web links to its calculator.
+ * lives here only: it never reaches the hero, the strip, storage or the network. The page's one
+ * notice sits after it, so it shows while the zone is closed too.
  */
-function PayRise({
-  page,
-  savedSalary,
-  onOpenPayCalculator,
-}: {
-  page: PayPage;
-  savedSalary: number;
-  onOpenPayCalculator: () => void;
-}) {
+function PayRise({ page, savedSalary }: { page: PayPage; savedSalary: number }) {
   const [change, setChange] = useState<number | null>(DEFAULT_PAY_CHANGE);
   const payChange = useMemo(() => selectPayChange(page, change ?? 0), [page, change]);
   const monthly = payChange?.monthly ?? 0;
@@ -760,17 +707,7 @@ function PayRise({
       isModified={modified}
       onReset={() => setChange(DEFAULT_PAY_CHANGE)}
       announcement={modified ? zoneAnnouncement(monthly) : ""}
-      noticeLead={ZONE.unverifiedBanner}
-      footer={
-        <Button
-          label={ZONE.calculator}
-          variant="link"
-          size="sm"
-          accessibilityRole="link"
-          testID="pay-calculator-link"
-          onPress={onOpenPayCalculator}
-        />
-      }
+      showNotice={false}
       testID="pay-what-if"
     >
       <PayChangeTool

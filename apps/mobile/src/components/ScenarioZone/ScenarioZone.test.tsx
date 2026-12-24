@@ -52,6 +52,12 @@ const fieldAt = (width: number, onMount: () => void, onUnmount: () => void) => (
 );
 
 describe("ScenarioZone", () => {
+  it("leaves its notice out where the screen shows its own", async () => {
+    await draw({ ...scenarioZoneStates.open, showNotice: false });
+    expect(screen.getByTestId("scenario-zone-content")).toBeOnTheScreen();
+    expect(screen.queryByTestId("scenario-zone-notice")).toBeNull();
+  });
+
   afterEach(() => jest.restoreAllMocks());
 
   it("is labelled an illustration, starts closed with its summary, and opens to its inputs", async () => {

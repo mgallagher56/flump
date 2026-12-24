@@ -2,8 +2,7 @@
  * The pay rise tool's rules (E12 S14): what the next £1,000 of pay leaves after Income Tax, NI,
  * student loan and the Child Benefit charge. The starting values, input limits, the student loan
  * plan list, the scenario built from the typed values, the Scottish refusal, the left-out loan
- * line and the pence rule for the deductions list. Also the values the tool
- * starts from when opened from Pay (`payRiseSavedValues`). The words stay with each app's copy.
+ * line and the pence rule for the deductions list. The words stay with each app's copy.
  */
 
 import type { ToolRatesBanner } from "./calculator-tools-tax.js";
@@ -22,7 +21,6 @@ import {
   studentLoanThresholdNotPublishedNotice,
 } from "./uk-tax-year.js";
 import type { UkRefusal, UkStudentLoanPlanKey } from "./uk-tax-year.js";
-import { toStudentLoanPlanKey } from "./uk-tax.js";
 import { whatIfGrossChange, whatIfSacrificeChange } from "./uk-what-if.js";
 import type { UkWhatIfResult } from "./uk-what-if.js";
 
@@ -214,45 +212,3 @@ export const deductionRowsShown = <K extends string, R extends { key: K }>(
   rows: ReadonlyArray<R>,
   components: Readonly<Record<K, number>>,
 ): Array<R> => rows.filter(({ key }) => components[key] > 0);
-
-// ---------------------------------------------------------------------------------------------
-// Opened from Pay
-
-/** Saved details the tool starts from when opened from Pay. Read only: nothing writes back. */
-export interface PayRiseSaved {
-  /** Saved gross salary; 0 when none is saved (the tool then uses its £39,000 example). */
-  salary: number;
-  taxRegion?: string | null;
-  studentLoanPlans?: ReadonlyArray<string> | null;
-  /** Older single-plan profile field, used when `studentLoanPlans` is not answered. */
-  studentLoanPlan?: string | null;
-  isSalarySacrifice: boolean;
-  /** Pension percent the page treats as saved. */
-  pensionPercent: number;
-  taxYear: string;
-}
-
-const savedPlanString = (saved: PayRiseSaved): string => {
-  const raw = saved.studentLoanPlans ?? (saved.studentLoanPlan ? [saved.studentLoanPlan] : []);
-  return joinStudentLoanPlans(raw.map((p) => toStudentLoanPlanKey(p)));
-};
-
-/**
- * The tool's values seeded from saved details. With no saved salary the example pay and no
- * pension stand; with one, the pension pounds are the saved percentage of it, rounded to the
- * pound, by salary sacrifice or net pay as saved.
- */
-export function payRiseSavedValues(saved: PayRiseSaved, now?: Date): PayRiseValues {
-  const example = payRiseExampleValues(now);
-  const hasSalary = saved.salary > 0;
-  return {
-    ...example,
-    grossPay: hasSalary ? saved.salary : example.grossPay,
-    region: saved.taxRegion === "SCOTLAND" ? "SCOTLAND" : "ENGLAND_NI_WALES",
-    studentLoans: savedPlanString(saved),
-    pensionMethod: hasSalary ? (saved.isSalarySacrifice ? "salary-sacrifice" : "net-pay") : "none",
-    pensionAmount: hasSalary ? Math.round((saved.salary * saved.pensionPercent) / 100) : 0,
-    childBenefit: false,
-    taxYear: saved.taxYear,
-  };
-}

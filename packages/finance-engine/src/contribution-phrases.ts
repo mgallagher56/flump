@@ -3,7 +3,7 @@
  * (E12 S12, split out for S21): the what-if ceiling and the helper under a contribution input. In
  * a file of their own so the Retirement plan's narrow entry (`@flump/finance-engine/retirement`)
  * does not reach the Pension page and its take-home what-if, as `real-rate.ts` was split for the
- * Savings entry. `pension-page.ts` re-exports all four, so nothing that imported them changes.
+ * Savings entry. `pension-page.ts` re-exports them, so nothing that imported them changes.
  */
 
 /** Highest contribution the what-if inputs offer, as a percentage of pay. */
@@ -15,6 +15,20 @@ export const contributionInputMax = (savedPercent: number): number =>
 
 /** Helper text under a what-if contribution input once it has been changed. */
 const CONTRIBUTION_EDITED_TEXT = "Edited. Not saved.";
+
+let percentFormatter: Intl.NumberFormat | undefined;
+
+/** A percentage to at most two places: "5", "5.13". */
+export const contributionPercentText = (n: number): string => {
+  percentFormatter ??= new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+  return percentFormatter.format(n);
+};
+
+/** "5% of salary", or undefined when the rate is not known. */
+export const contributionPercentHint = (percent: number | null | undefined): string | undefined =>
+  typeof percent === "number" && Number.isFinite(percent)
+    ? `${contributionPercentText(percent)}% of salary`
+    : undefined;
 
 /** "About £175 a month", or undefined when the pounds are not known (no salary saved). */
 export const contributionMonthlyHint = (

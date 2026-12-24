@@ -302,7 +302,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         isModified={changeModified}
         // The page's one notice sits after the zone, so it shows while the zone is closed too.
         showNotice={false}
-        intro={ZONE.introBothWays}
+        intro={ZONE.intro}
         showLabel={ZONE.show}
         summary={
           changeModified && monthly !== 0
