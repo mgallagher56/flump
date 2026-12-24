@@ -89,6 +89,8 @@ export interface SelfAssessmentPayments {
   balancingPayment: number;
   paymentsOnAccountDue: boolean;
   reason: PaymentsOnAccountReason;
+  /** The bill from which payments on account are asked for. */
+  threshold: number;
   /** Each of the two payments on account towards the next year: half the bill, or 0. */
   paymentOnAccount: number;
   /** 31 January after the tax year: the balancing payment plus the first payment on account. */
@@ -127,6 +129,7 @@ export function calculateSelfAssessmentPayments(
     balancingPayment: bill,
     paymentsOnAccountDue: due,
     reason,
+    threshold: paymentsOnAccountThreshold,
     paymentOnAccount,
     january: { date: `${endYear + 1}-01-31`, amount: roundPence(bill + paymentOnAccount) },
     july: due ? { date: `${endYear + 1}-07-31`, amount: paymentOnAccount } : null,

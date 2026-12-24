@@ -19,6 +19,7 @@ export {
   copiedAmountAt,
   copyTaxYearCandidates,
   copyTaxYearOptions,
+  type CopyTaxYearRequest,
   copyTaxYearRequest,
   type CopyTaxYearRow,
   copyTaxYearRows,
@@ -96,6 +97,7 @@ export {
   rentalSharesFromAccounts,
   type TaxCalculationResult,
   type TaxRecord,
+  type TaxRecordFields,
   type TaxSource,
 } from "./tax-calculator.js";
 export {

@@ -342,7 +342,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                       checked={allSelected}
                       className={s.tableCheckbox()}
                       indeterminate={someSelected && !allSelected}
-                      label={<VisuallyHidden>Select all records</VisuallyHidden>}
+                      label={<VisuallyHidden>{COPY_TAX_YEAR.selectAll}</VisuallyHidden>}
                       onChange={toggleSelectAll}
                     />
                   </th>

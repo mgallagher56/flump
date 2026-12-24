@@ -233,13 +233,16 @@ export const paymentPlanLabel = (
   expected: SelfAssessmentPaymentPlanKind,
 ) => (plan === expected ? `${PLAN_LABEL[plan]} (expected)` : PLAN_LABEL[plan]);
 
-const EXPECTED_REASON: Record<PaymentsOnAccountReason, string> = {
-  due: "HMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.",
-  "bill-under-threshold":
-    "HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.",
-  "mostly-taken-at-source":
-    "HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.",
-};
+function expectedReason(reason: PaymentsOnAccountReason, threshold: string): string {
+  switch (reason) {
+    case "due":
+      return `HMRC usually asks for payments on account when the bill is ${threshold} or more, so this estimate expects them.`;
+    case "bill-under-threshold":
+      return `HMRC does not usually ask for payments on account when the bill is under ${threshold}, so this estimate expects one payment.`;
+    case "mostly-taken-at-source":
+      return "HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.";
+  }
+}
 
 /**
  * Why the estimate expects the plan it does. Under "All at once" when payments on account are
@@ -247,11 +250,15 @@ const EXPECTED_REASON: Record<PaymentsOnAccountReason, string> = {
  */
 export const paymentPlanReason = (
   shown: SelfAssessmentPaymentPlanKind,
-  { expected, reason }: Pick<SelfAssessmentPaymentPlans, "expected" | "reason">,
+  {
+    expected,
+    reason,
+    threshold,
+  }: Pick<SelfAssessmentPaymentPlans, "expected" | "reason" | "threshold">,
 ) =>
   shown === "allAtOnce" && expected === "paymentsOnAccount"
-    ? "HMRC asks for payments on account when the bill is £1,000 or more and 80% or less of your tax for the year was taken at source."
-    : EXPECTED_REASON[reason];
+    ? `HMRC asks for payments on account when the bill is ${pounds(threshold)} or more and 80% or less of your tax for the year was taken at source.`
+    : expectedReason(reason, pounds(threshold));
 
 /** The January amounts take it that nothing was paid on account towards this year. */
 export const noPaymentsMadeLine = (taxYear: string) =>

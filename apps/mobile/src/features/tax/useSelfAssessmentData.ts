@@ -37,12 +37,12 @@ import { useTaxRecordsQuery } from "../../data/taxRecords";
 import type { AppTaxRecord } from "../../data/taxRecords";
 import { useMtdNoticePositionFromRows } from "./useMtdNoticePosition";
 
-type Accounts = NonNullable<ReturnType<typeof useAccountsWithClosed>["data"]>;
+export type SelfAssessmentAccounts = NonNullable<ReturnType<typeof useAccountsWithClosed>["data"]>;
 
 /** What both pages read once their reads have answered. */
 interface Base {
   records: Array<AppTaxRecord>;
-  accounts: Accounts;
+  accounts: SelfAssessmentAccounts;
   facts: PayProfile;
   /** Which tax year's rates apply today, read once per screen (web reads it once per page). */
   rates: UkTaxYearContext;

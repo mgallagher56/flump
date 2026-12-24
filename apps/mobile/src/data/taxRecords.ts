@@ -7,11 +7,10 @@
  * of the list. Rows are a loose pick of the contract's `TaxRecordDto` (older and newer backends, as
  * S5's account reads): unknown fields ignored, and only what the engine reads a record by required.
  *
- * Writes: `POST` with an idempotency key, `PATCH /tax-records/:id` with `If-Match` and `DELETE`.
- * Each body is parsed by the contract's strict request schema before it is sent, and the body
- * builder never names `accountId`: an account link is changed on the website only (decision 6),
- * and on a `PATCH` a null `accountId` would clear it. Each answer updates the one cached list; a
- * 412 reads the list again.
+ * Writes: `POST` with an idempotency key, `PATCH /tax-records/:id` with `If-Match` and `DELETE`,
+ * and `POST /tax-records/bulk` for a year's copies. Each body is parsed by the contract's strict
+ * request schema before it is sent. The linked account is always named: an id links it and null
+ * clears it. Each answer updates the one cached list; a 412 reads the list again.
  *
  * Receipts, as web's tax action: after the record saves, a new file goes as raw bytes to
  * `PUT /tax-records/:id/receipt` (`uploadReceipt`), and a removed one is `receiptData: null` in the
@@ -21,11 +20,15 @@
 import { BackendError, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
+  BulkCreateTaxRecordsRequest,
   CreateTaxRecordRequest,
   DeleteTaxRecordResponse,
+  MAX_BULK_TAX_RECORDS,
   TaxRecordDto,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
+import { bulkTaxRecordRequests } from "@flump/finance-engine/self-assessment";
+import type { CopyTaxYearRequest } from "@flump/finance-engine/self-assessment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi, useReceiptDevice } from "./ApiProvider";
@@ -158,7 +161,7 @@ export function useRefreshTaxRecords(): () => Promise<void> {
   );
 }
 
-/** What the record form gives: web's dialog fields, less the link and the receipt (sent apart). */
+/** What the record form gives: web's dialog fields, less the receipt (sent apart). */
 export interface TaxRecordValues {
   name: string;
   source: AppTaxRecord["source"];
@@ -171,12 +174,14 @@ export interface TaxRecordValues {
   endDate: string;
   /** "" for none. */
   notes: string;
+  /** The account the record describes, or null when it is not linked. */
+  accountId: string | null;
 }
 
 /**
  * The body for a create or an update, as web's action builds it: an empty end date or note is
- * null, and a one-off carries no end date (the form hides it). Never `accountId`: a link stays as
- * it is. Never a receipt file: that goes to its own route after the record saves.
+ * null, and a one-off carries no end date (the form hides it). Never a receipt file: that goes to
+ * its own route after the record saves.
  */
 function taxRecordBody(values: TaxRecordValues) {
   return {
@@ -189,6 +194,7 @@ function taxRecordBody(values: TaxRecordValues) {
     frequency: values.frequency,
     endDate: values.frequency === "one-off" || values.endDate === "" ? null : values.endDate,
     notes: values.notes === "" ? null : values.notes,
+    accountId: values.accountId,
   };
 }
 
@@ -244,6 +250,15 @@ async function deleteTaxRecord(api: ApiClient | null, id: string): Promise<void>
   });
 }
 
+/** `POST /tax-records/bulk`: adds the copies and ends the earlier records, together. */
+async function bulkCreateTaxRecords(api: ApiClient | null, body: unknown): Promise<void> {
+  await need(api).request("/tax-records/bulk", {
+    method: "POST",
+    body: BulkCreateTaxRecordsRequest.parse(body),
+    schema: AppTaxRecordPage,
+  });
+}
+
 /**
  * How a write ended: saved (the answer is in the cached list), conflict (the record changed
  * somewhere else: nothing saved, the list read again, 412) or failed (nothing changed).
@@ -257,6 +272,12 @@ export type ReceiptUploadResult = { kind: "saved" } | ReceiptUploadProblem;
 export interface TaxRecordSaved {
   result: TaxRecordWriteResult;
   id?: string;
+}
+
+/** How a write of many records ended, and how many of them landed. */
+interface TaxRecordsWritten {
+  result: "saved" | "failed";
+  done: number;
 }
 
 const key = queryKeys.taxRecords();
@@ -273,12 +294,16 @@ export interface TaxRecordWrites {
     options?: { clearReceipt?: boolean },
   ): Promise<TaxRecordSaved>;
   remove(id: string): Promise<TaxRecordWriteResult>;
+  /** Copies a tax year's records, a few hundred at a time when there are more. */
+  copyYear(request: CopyTaxYearRequest): Promise<TaxRecordsWritten>;
+  /** Deletes the records named, stopping at the first that fails. */
+  removeAll(ids: ReadonlyArray<string>): Promise<TaxRecordsWritten>;
   /** Sends a new receipt for a saved record, replacing any it had, then removes the file. */
   uploadReceipt(id: string, file: ReadyReceipt): Promise<ReceiptUploadResult>;
 }
 
 /**
- * The three record writes. Each answer is written into the one cached list, so the bill, the
+ * The record writes. Each answer is written into the one cached list, so the bill, the
  * strip and the source page follow at once. A 412 reads the list again, so the open form starts
  * again from the fresh record and the next try sends its version.
  */
@@ -352,6 +377,45 @@ export function useTaxRecordWrites(): TaxRecordWrites {
     },
     [api, queryClient, setRows],
   );
+  const copyYear = useCallback(
+    async (request: CopyTaxYearRequest): Promise<TaxRecordsWritten> => {
+      let done = 0;
+      let result: TaxRecordsWritten["result"] = "saved";
+      try {
+        for (const body of bulkTaxRecordRequests(request, MAX_BULK_TAX_RECORDS)) {
+          await bulkCreateTaxRecords(api, body);
+          done += body.records.length;
+        }
+      } catch {
+        result = "failed";
+      }
+      // The answers hold the new records only, so the ended ones are read again with them.
+      await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+      return { result, done };
+    },
+    [api, queryClient],
+  );
+  const removeAll = useCallback(
+    async (ids: ReadonlyArray<string>): Promise<TaxRecordsWritten> => {
+      const gone = new Set<string>();
+      let result: TaxRecordsWritten["result"] = "saved";
+      for (const id of ids) {
+        try {
+          await deleteTaxRecord(api, id);
+        } catch (error) {
+          if (!(error instanceof BackendError && error.status === 404)) {
+            result = "failed";
+            break;
+          }
+        }
+        gone.add(id);
+      }
+      await setRows((rows) => rows.filter((row) => !gone.has(row.id)));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.invoices() }).catch(() => undefined);
+      return { result, done: gone.size };
+    },
+    [api, queryClient, setRows],
+  );
   const uploadReceipt = useCallback(
     async (id: string, file: ReadyReceipt): Promise<ReceiptUploadResult> => {
       // The version the record's own write just put in the cache.
@@ -373,5 +437,5 @@ export function useTaxRecordWrites(): TaxRecordWrites {
     },
     [queryClient, receipts, setRows],
   );
-  return { add, update, remove, uploadReceipt };
+  return { add, update, remove, copyYear, removeAll, uploadReceipt };
 }

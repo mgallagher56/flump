@@ -50,6 +50,48 @@ describe("TaxRecordList", () => {
     expect(screen.queryByTestId("tax-record-list-receipts")).toBeNull();
   });
 
+  describe("with more than eight records", () => {
+    const [first] = taxRecordListStates.rental.records;
+    const many = Array.from({ length: 10 }, (_, i) => ({
+      ...first!,
+      id: `r${i}`,
+      name: `Record ${i}`,
+      type: i < 7 ? ("income" as const) : ("expense" as const),
+      category: i < 7 ? "rental_income" : "repairs",
+    }));
+
+    it("finds a record by its name or category, and says when nothing matches", async () => {
+      await draw({ ...taxRecordListStates.rental, records: many });
+      const search = screen.getByTestId("tax-record-list-search");
+      await userEvent.setup().type(search, "record 9");
+      expect(screen.getByTestId("tax-record-list-r9")).toBeOnTheScreen();
+      expect(screen.queryByTestId("tax-record-list-r0")).toBeNull();
+      await userEvent.setup().clear(search);
+      await userEvent.setup().type(search, "RENTAL INCOME");
+      expect(screen.getByTestId("tax-record-list-r0")).toBeOnTheScreen();
+      expect(screen.queryByTestId("tax-record-list-r9")).toBeNull();
+      await userEvent.setup().clear(search);
+      await userEvent.setup().type(search, "yacht");
+      expect(screen.getByText("No records match these filters.")).toBeOnTheScreen();
+    });
+
+    it("shows only income or only expenses", async () => {
+      await draw({ ...taxRecordListStates.rental, records: many });
+      await userEvent.setup().press(screen.getByTestId("tax-record-list-type-expense"));
+      expect(screen.getByTestId("tax-record-list-r7")).toBeOnTheScreen();
+      expect(screen.queryByTestId("tax-record-list-r0")).toBeNull();
+      await userEvent.setup().press(screen.getByTestId("tax-record-list-type-all"));
+      expect(screen.getByTestId("tax-record-list-r0")).toBeOnTheScreen();
+    });
+  });
+
+  it("offers no search for a short list, and no type filter for one kind of record", async () => {
+    const { rental } = taxRecordListStates;
+    await draw({ ...rental, records: rental.records.filter((r) => r.type === "income") });
+    expect(screen.queryByTestId("tax-record-list-search")).toBeNull();
+    expect(screen.queryByTestId("tax-record-list-type")).toBeNull();
+  });
+
   it("shows eight records, then the rest behind Show all", async () => {
     const [first] = taxRecordListStates.rental.records;
     if (!first) {

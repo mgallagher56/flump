@@ -141,6 +141,7 @@ describe("payment plans", () => {
     expect(selfAssessmentPaymentPlans(3001, "2026/27", 0)).toEqual({
       expected: "paymentsOnAccount",
       reason: "due",
+      threshold: 1000,
       paymentsOnAccount: {
         january: { date: "2028-01-31", amount: 4501.5 },
         july: { date: "2028-07-31", amount: 1500.5 },
@@ -155,6 +156,7 @@ describe("payment plans", () => {
     expect(selfAssessmentPaymentPlans(999.4, "2026/27")).toEqual({
       expected: "allAtOnce",
       reason: "bill-under-threshold",
+      threshold: 1000,
       paymentsOnAccount: {
         january: { date: "2028-01-31", amount: 1498.5 },
         july: { date: "2028-07-31", amount: 499.5 },
@@ -172,6 +174,7 @@ describe("payment plans", () => {
     expect(selfAssessmentPaymentPlans(1000, "2026/27", 4001)).toMatchObject({
       expected: "allAtOnce",
       reason: "mostly-taken-at-source",
+      threshold: 1000,
       // Half of £1,000 is £500: January 1,000 + 500 = £1,500.
       paymentsOnAccount: { january: { amount: 1500 }, july: { amount: 500 } },
       allAtOnce: { january: { amount: 1000 } },
@@ -754,6 +757,7 @@ describe("the list page", () => {
     expect(page.payments).toEqual({
       expected: "paymentsOnAccount",
       reason: "due",
+      threshold: 1000,
       paymentsOnAccount: {
         january: { date: "2028-01-31", amount: 4068 },
         july: { date: "2028-07-31", amount: 1356 },

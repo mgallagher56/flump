@@ -5,7 +5,7 @@ import { useWorkLogReading } from "../data/invoicing";
 import { useOutboxContext } from "../data/OutboxProvider";
 import { usePlanReading } from "../data/retirementPlan";
 import { useSplitCostsReading } from "../data/splitCosts";
-import { openSelfAssessmentSource, selfAssessmentLinks } from "../features/tax/selfAssessmentLinks";
+import { openSelfAssessmentSource } from "../features/tax/openSelfAssessmentSource";
 import { Debt } from "../screens/Debt/Debt";
 import { Mortgage } from "../screens/Mortgage/Mortgage";
 import { OfflineReading } from "../screens/OfflineReading/OfflineReading";
@@ -210,7 +210,6 @@ export function SelfAssessmentSectionPage() {
     <SelfAssessment
       onSignOut={shell.signOut}
       marketingOrigin={shell.marketingOrigin}
-      links={selfAssessmentLinks(shell)}
       onOpenSource={openSelfAssessmentSource}
       onOpenPay={() => openTab("/pay")}
       onOpenAccounts={() => openTab("/accounts")}

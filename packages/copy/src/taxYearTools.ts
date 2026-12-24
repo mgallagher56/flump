@@ -133,6 +133,7 @@ export const COPY_TAX_YEAR = {
   changeBy: "Change selected amounts by",
   endEarlier: "End the earlier records with no end date on 31 March",
   records: "Records to copy",
+  selectAll: "Select all records",
   salarySkipped: "Salary records are not copied. Your salary comes from your profile.",
   unlistedSkipped:
     "Records without a category from the list are not copied. Edit them to choose one.",
@@ -140,7 +141,8 @@ export const COPY_TAX_YEAR = {
   cancel: "Cancel",
   copy: "Copy records",
   /** Phone. */
-  failed: "We could not copy those records. Nothing was copied. Try again.",
+  failed:
+    "We could not copy those records. Check your records before you try again, so none are added twice.",
 } as const;
 
 export const COPY_SOURCE_OPTIONS: ReadonlyArray<{ value: TaxSource | "all"; label: string }> = [

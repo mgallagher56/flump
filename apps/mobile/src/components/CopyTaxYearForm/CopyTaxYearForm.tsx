@@ -1,0 +1,364 @@
+import {
+  FREQUENCY_OPTIONS,
+  RECORD_FORM,
+  RECORD_TYPE,
+  SOURCE_LABEL,
+} from "@flump/copy/selfAssessment";
+import {
+  amountIn,
+  COPY_CHANGES,
+  COPY_SOURCE_OPTIONS,
+  COPY_TAX_YEAR,
+  copyRecordName,
+  newAmountFor,
+  newNameFor,
+  nothingToCopy,
+  selectedToCopy,
+} from "@flump/copy/taxYearTools";
+import {
+  copiedAmountAt,
+  copyTaxYearCandidates,
+  copyTaxYearOptions,
+  copyTaxYearRequest,
+  copyTaxYearRows,
+  getPreviousTaxYear,
+} from "@flump/finance-engine/self-assessment";
+import type {
+  CopyTaxYearRequest,
+  CopyTaxYearRow,
+  TaxRecordFields,
+  TaxSource,
+} from "@flump/finance-engine/self-assessment";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { FormField } from "../FormField/FormField";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { formatPounds } from "../Money/Money";
+import { SelectField } from "../SelectField/SelectField";
+import { Switch } from "../Switch/Switch";
+import { Text } from "../Text/Text";
+import { TextField } from "../TextField/TextField";
+import { TickBox } from "../TickBox/TickBox";
+import { createStyles } from "./CopyTaxYearForm.styles";
+
+export interface CopyTaxYearFormProps {
+  records: ReadonlyArray<TaxRecordFields>;
+  /** The tax years the page offers. */
+  years: ReadonlyArray<string>;
+  currentTaxYear: string;
+  /** The year the page shows, which the copy goes into until another is picked. */
+  taxYear: string;
+  saving?: boolean;
+  /** Why the last copy failed. */
+  error?: string | null;
+  offline?: boolean;
+  onCopy: (request: CopyTaxYearRequest, targetYear: string) => void;
+  onCancel: () => void;
+  /** Defaults to "copy-tax-year". */
+  testID?: string;
+}
+
+/** A row while it is typed in: a cleared amount is null, never £0. */
+type Row = Omit<CopyTaxYearRow, "amount"> & { amount: number | null };
+
+const rowProblem = (row: Row): "name" | "amount" | null =>
+  !row.selected
+    ? null
+    : row.name.trim() === ""
+      ? "name"
+      : row.amount === null || row.amount <= 0
+        ? "amount"
+        : null;
+
+const PROBLEM = { name: RECORD_FORM.nameMissing, amount: RECORD_FORM.amountMissing } as const;
+
+/**
+ * Web's "Copy records from another tax year": the two years, which records, a change to every
+ * amount at once, and a card for each record with its new name and amount. The website's table needs
+ * a wide page. Salary records and records with no listed category are left out, and it says so.
+ */
+export function CopyTaxYearForm({
+  records,
+  years,
+  currentTaxYear,
+  taxYear,
+  saving = false,
+  error = null,
+  offline = false,
+  onCopy,
+  onCancel,
+  testID = "copy-tax-year",
+}: CopyTaxYearFormProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [sourceYear, setSourceYear] = useState(() => getPreviousTaxYear(taxYear));
+  const [targetYear, setTargetYear] = useState(taxYear);
+  const [source, setSource] = useState<TaxSource | "all">("all");
+  const [regularOnly, setRegularOnly] = useState(true);
+  const [endEarlier, setEndEarlier] = useState(true);
+  // Only what the person changed. The rest follows the records and the years picked.
+  const [edits, setEdits] = useState<Readonly<Record<string, Row>>>({});
+  const [tried, setTried] = useState(false);
+
+  const candidates = useMemo(
+    () => copyTaxYearCandidates(records, { sourceYear, source, regularOnly }),
+    [records, sourceYear, source, regularOnly],
+  );
+  const starting = useMemo(
+    () => copyTaxYearRows(candidates.records, targetYear),
+    [candidates.records, targetYear],
+  );
+  const offered = candidates.records.flatMap((record) => {
+    const row: Row | undefined = edits[record.id] ?? starting[record.id];
+    return row ? [{ record, row, problem: rowProblem(row) }] : [];
+  });
+  const selected = offered.filter(({ row }) => row.selected);
+  const allSelected = offered.length > 0 && selected.length === offered.length;
+  const firstProblem = offered.find(({ problem }) => problem !== null);
+
+  const startAgain = () => {
+    setEdits({});
+    setTried(false);
+  };
+  const setRows = (changed: ReadonlyArray<readonly [string, Row]>) => {
+    setTried(false);
+    setEdits((all) => ({ ...all, ...Object.fromEntries(changed) }));
+  };
+  const copy = () => {
+    if (saving || offline) {
+      return;
+    }
+    const rows: Record<string, CopyTaxYearRow> = {};
+    for (const { record, row } of selected) {
+      if (row.amount !== null) {
+        rows[record.id] = { selected: true, name: row.name.trim(), amount: row.amount };
+      }
+    }
+    if (selected.length === 0 || firstProblem) {
+      setTried(true);
+      return;
+    }
+    onCopy(
+      copyTaxYearRequest({ records: candidates.records, rows, sourceYear, targetYear, endEarlier }),
+      targetYear,
+    );
+  };
+  const alert = !tried
+    ? error
+    : firstProblem?.problem
+      ? `${firstProblem.record.name}: ${PROBLEM[firstProblem.problem]}`
+      : COPY_TAX_YEAR.nothingChosen;
+
+  const yearOptions = copyTaxYearOptions({
+    years,
+    records,
+    currentTaxYear,
+    chosen: [sourceYear, targetYear],
+  }).map((year) => ({ value: year, label: year }));
+
+  return (
+    <View style={styles.base} testID={testID}>
+      <Text accessibilityRole="header" textStyle="heading.md">
+        {COPY_TAX_YEAR.title}
+      </Text>
+      <Text color="secondary">{COPY_TAX_YEAR.description}</Text>
+      {offline ? (
+        <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : null}
+      <View style={styles.pair}>
+        <View style={styles.half}>
+          <FormField label={COPY_TAX_YEAR.from}>
+            <SelectField
+              label={COPY_TAX_YEAR.from}
+              options={yearOptions}
+              value={sourceYear}
+              onChange={(year) => {
+                setSourceYear(year);
+                startAgain();
+              }}
+              testID={`${testID}-from`}
+            />
+          </FormField>
+        </View>
+        <View style={styles.half}>
+          <FormField label={COPY_TAX_YEAR.to}>
+            <SelectField
+              label={COPY_TAX_YEAR.to}
+              options={yearOptions}
+              value={targetYear}
+              onChange={(year) => {
+                setTargetYear(year);
+                startAgain();
+              }}
+              testID={`${testID}-to`}
+            />
+          </FormField>
+        </View>
+      </View>
+      <FormField label={COPY_TAX_YEAR.source}>
+        <SelectField
+          label={COPY_TAX_YEAR.source}
+          options={COPY_SOURCE_OPTIONS}
+          value={source}
+          onChange={(next) => {
+            setSource(next);
+            startAgain();
+          }}
+          testID={`${testID}-source`}
+        />
+      </FormField>
+      <Switch
+        label={COPY_TAX_YEAR.regularOnly}
+        hint={COPY_TAX_YEAR.regularOnlyHint}
+        value={regularOnly}
+        onValueChange={(next) => {
+          setRegularOnly(next);
+          startAgain();
+        }}
+        testID={`${testID}-regular`}
+      />
+      <TickBox
+        label={COPY_TAX_YEAR.endEarlier}
+        checked={endEarlier}
+        onChange={setEndEarlier}
+        testID={`${testID}-end-earlier`}
+      />
+      <Text accessibilityRole="header" textStyle="heading.sm">
+        {COPY_TAX_YEAR.records}
+      </Text>
+      {offered.length === 0 ? (
+        <Text color="secondary" testID={`${testID}-none`}>
+          {nothingToCopy(sourceYear)}
+        </Text>
+      ) : (
+        <>
+          <View style={styles.changes}>
+            <Text textStyle="body.sm" color="secondary">
+              {COPY_TAX_YEAR.changeBy}
+            </Text>
+            <View style={styles.buttons}>
+              {COPY_CHANGES.map(({ pct, label }) => (
+                <Button
+                  key={pct}
+                  label={label}
+                  accessibilityLabel={`${COPY_TAX_YEAR.changeBy} ${label}`}
+                  variant="outline"
+                  size="sm"
+                  disabled={saving}
+                  testID={`${testID}-change-${pct}`}
+                  onPress={() =>
+                    setRows(
+                      selected.map(({ record, row }) => [
+                        record.id,
+                        { ...row, amount: copiedAmountAt(record, pct) },
+                      ]),
+                    )
+                  }
+                />
+              ))}
+            </View>
+          </View>
+          <TickBox
+            label={COPY_TAX_YEAR.selectAll}
+            checked={allSelected}
+            disabled={saving}
+            onChange={(on) =>
+              setRows(offered.map(({ record, row }) => [record.id, { ...row, selected: on }]))
+            }
+            testID={`${testID}-all`}
+          />
+          {offered.map(({ record, row, problem }) => {
+            const how = FREQUENCY_OPTIONS.find((o) => o.value === record.frequency)?.label;
+            const change = (next: Partial<Row>) => setRows([[record.id, { ...row, ...next }]]);
+            return (
+              <Card key={record.id} padding="md" testID={`${testID}-row-${record.id}`}>
+                <View style={styles.row}>
+                  <TickBox
+                    label={record.name}
+                    accessibilityLabel={copyRecordName(record.name)}
+                    hint={[SOURCE_LABEL[record.source], RECORD_TYPE[record.type], how]
+                      .filter(Boolean)
+                      .join(", ")}
+                    checked={row.selected}
+                    disabled={saving}
+                    onChange={(on) => change({ selected: on })}
+                    testID={`${testID}-tick-${record.id}`}
+                  />
+                  <Text textStyle="body.sm" color="secondary" tabular>
+                    {`${amountIn(sourceYear)}: ${formatPounds(Number(record.amount) || 0)}`}
+                  </Text>
+                  {row.selected ? (
+                    <View style={styles.pair}>
+                      <View style={styles.half}>
+                        <FormField
+                          label={RECORD_FORM.name}
+                          error={tried && problem === "name" ? PROBLEM.name : null}
+                        >
+                          <TextField
+                            value={row.name}
+                            onChangeText={(name) => change({ name })}
+                            accessibilityLabel={newNameFor(record.name)}
+                            autoComplete="off"
+                            testID={`${testID}-name-${record.id}`}
+                          />
+                        </FormField>
+                      </View>
+                      <View style={styles.half}>
+                        <FormField
+                          label={amountIn(targetYear)}
+                          error={tried && problem === "amount" ? PROBLEM.amount : null}
+                        >
+                          <CurrencyInput
+                            value={row.amount}
+                            onValueChange={(amount) => change({ amount })}
+                            accessibilityLabel={newAmountFor(record.name)}
+                            testID={`${testID}-amount-${record.id}`}
+                          />
+                        </FormField>
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
+              </Card>
+            );
+          })}
+        </>
+      )}
+      {candidates.skippedSalaryCount > 0 ? (
+        <Text textStyle="body.sm" color="secondary" testID={`${testID}-salary-skipped`}>
+          {COPY_TAX_YEAR.salarySkipped}
+        </Text>
+      ) : null}
+      {candidates.skippedUnlistedCount > 0 ? (
+        <Text textStyle="body.sm" color="secondary" testID={`${testID}-unlisted-skipped`}>
+          {COPY_TAX_YEAR.unlistedSkipped}
+        </Text>
+      ) : null}
+      <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-count`}>
+        {selectedToCopy(selected.length, offered.length, targetYear)}
+      </Text>
+      {alert ? <InlineAlert message={alert} testID={`${testID}-error`} /> : null}
+      <View style={styles.actions}>
+        <Button
+          label={COPY_TAX_YEAR.copy}
+          pending={saving}
+          disabled={offline}
+          testID={`${testID}-copy`}
+          onPress={copy}
+        />
+        <Button
+          label={COPY_TAX_YEAR.cancel}
+          variant="ghost"
+          disabled={saving}
+          testID={`${testID}-cancel`}
+          onPress={onCancel}
+        />
+      </View>
+    </View>
+  );
+}

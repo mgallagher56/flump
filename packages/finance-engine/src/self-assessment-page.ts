@@ -465,6 +465,8 @@ export interface SelfAssessmentPaymentPlans {
   expected: SelfAssessmentPaymentPlanKind;
   /** Why the expected plan is the one expected. */
   reason: PaymentsOnAccountReason;
+  /** The bill from which payments on account are asked for. */
+  threshold: number;
   /**
    * The bill plus two payments on account towards next year, each half the bill: the bill and
    * the first half on 31 January, the second half on 31 July.
@@ -502,6 +504,7 @@ export function selfAssessmentPaymentPlans(
   return {
     expected: schedule.paymentsOnAccountDue ? "paymentsOnAccount" : "allAtOnce",
     reason: schedule.reason,
+    threshold: schedule.threshold,
     paymentsOnAccount: {
       january: { date: january, amount: roundPence(bill + half) },
       july: { date: january.replace("-01-31", "-07-31"), amount: half },

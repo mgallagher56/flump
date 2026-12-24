@@ -1,3 +1,4 @@
+import { MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
 import { act, render, waitFor } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { fail, fakeApi, testQueryClient, withApi } from "./fakeApi";
@@ -38,6 +39,7 @@ const VALUES: TaxRecordValues = {
   frequency: "one-off",
   endDate: "",
   notes: "",
+  accountId: null,
 };
 
 const FILE: ReadyReceipt = {
@@ -89,6 +91,87 @@ async function setUp(routes: Parameters<typeof fakeApi>[0]) {
   const rows = () => queryClient.getQueryData<Array<AppTaxRecord>>(queryKeys.taxRecords());
   return { api, uploadApi, device, writes, rows };
 }
+
+describe("copyYear", () => {
+  const copyOf = (name: string) => ({
+    name,
+    source: "rental" as const,
+    type: "income" as const,
+    category: "rental_income",
+    amount: 100,
+    date: "2026-04-06",
+    frequency: "monthly" as const,
+    endDate: null,
+    notes: null,
+    accountId: null,
+    receiptFilename: null,
+    receiptMimeType: null,
+  });
+
+  it("sends the copies and the ends together", async () => {
+    const { api, writes } = await setUp({ "POST /tax-records/bulk": () => [RECORD] });
+    const request = {
+      records: [copyOf("Rent")],
+      capPreviousRecordIds: [{ id: ID, endDate: "2026-03-31" }],
+    };
+    let result: unknown;
+    await act(async () => {
+      result = await writes.copyYear(request);
+    });
+    expect(result).toEqual({ result: "saved", done: 1 });
+    expect(api.calls.map((c) => c.body)).toEqual([request]);
+  });
+
+  it("stops at the part that fails and says how many were copied", async () => {
+    let sent = 0;
+    const { api, writes } = await setUp({
+      "POST /tax-records/bulk": () => {
+        sent += 1;
+        return sent === 1 ? [RECORD] : fail("unavailable", 503);
+      },
+    });
+    let result: unknown;
+    await act(async () => {
+      result = await writes.copyYear({
+        records: Array.from({ length: MAX_BULK_TAX_RECORDS + 1 }, (_, i) => copyOf(`Rent ${i}`)),
+        capPreviousRecordIds: [{ id: ID, endDate: "2026-03-31" }],
+      });
+    });
+    expect(result).toEqual({ result: "failed", done: MAX_BULK_TAX_RECORDS });
+    // The ends never go after a failed part, so no record ends without the one that follows it.
+    expect(api.calls).toHaveLength(2);
+  });
+});
+
+describe("removeAll", () => {
+  const OTHER = "00000000-0000-4000-8000-0000000000ff";
+
+  it("counts a record already gone as deleted", async () => {
+    const { writes, rows } = await setUp({
+      [`DELETE /tax-records/${ID}`]: () => fail("bad-response", 404),
+    });
+    let result: unknown;
+    await act(async () => {
+      result = await writes.removeAll([ID]);
+    });
+    expect(result).toEqual({ result: "saved", done: 1 });
+    expect(rows()).toEqual([]);
+  });
+
+  it("stops at the first that fails and keeps the rest", async () => {
+    const { api, writes, rows } = await setUp({
+      [`DELETE /tax-records/${OTHER}`]: () => ({ success: true }),
+      [`DELETE /tax-records/${ID}`]: () => fail("unavailable", 503),
+    });
+    let result: unknown;
+    await act(async () => {
+      result = await writes.removeAll([OTHER, ID, OTHER]);
+    });
+    expect(result).toEqual({ result: "failed", done: 1 });
+    expect(api.calls).toHaveLength(2);
+    expect(rows()?.map((r) => r.id)).toEqual([ID]);
+  });
+});
 
 describe("uploadReceipt", () => {
   it("PUTs the bytes on the 30 second client with the type, the encoded name and If-Match, and caches the answer", async () => {

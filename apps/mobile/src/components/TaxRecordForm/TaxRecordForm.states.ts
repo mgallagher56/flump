@@ -16,13 +16,29 @@ const blank = {
   frequency: "monthly",
   endDate: "",
   notes: "",
+  accountId: null,
 } as const;
+
+const accounts = [
+  { id: "flat-a", name: "Flat A", type: "Property", accountSubtype: "rental" },
+  { id: "flat-a-mortgage", name: "Flat A mortgage", type: "Mortgage" },
+  { id: "easy-access", name: "Easy access", type: "Saving" },
+] as const;
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const taxRecordFormStates = {
   /** Adding self-employed income: web's blank record on the tax year's first day. */
-  add: { mode: "add", initial: blank, onSave: noop, onCancel: noop },
-  /** Editing rent linked to a property: the link shown, never changed, and the website link. */
+  add: { mode: "add", initial: blank, onSave: noop, onSaveAndAddAnother: noop, onCancel: noop },
+  /** The next record after "Add and start another": the one before it is named above. */
+  addAnother: {
+    mode: "add",
+    initial: { ...blank, date: "2026-05-01" },
+    addedName: "Design work",
+    onSave: noop,
+    onSaveAndAddAnother: noop,
+    onCancel: noop,
+  },
+  /** Editing rent linked to a property, which can be changed. */
   editLinked: {
     mode: "edit",
     initial: {
@@ -32,9 +48,9 @@ export const taxRecordFormStates = {
       category: "rental_income",
       amount: 1500,
       notes: "Agent pays on the 6th",
+      accountId: "flat-a",
     },
-    linkedAccount: "Flat A",
-    elsewhere: [{ label: "Link this record to an account on the website", onPress: noop }],
+    accounts,
     onSave: noop,
     onCancel: noop,
     onDelete: noop,

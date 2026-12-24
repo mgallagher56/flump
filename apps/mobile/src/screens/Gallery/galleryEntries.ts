@@ -11,6 +11,8 @@ import { AiAnswersSetting } from "../../components/AiAnswersSetting/AiAnswersSet
 import { aiAnswersSettingStates } from "../../components/AiAnswersSetting/AiAnswersSetting.states";
 import { AiDataAccessSection } from "../../components/AiDataAccessSection/AiDataAccessSection";
 import { aiDataAccessSectionStates } from "../../components/AiDataAccessSection/AiDataAccessSection.states";
+import { AllowanceComparison } from "../../components/AllowanceComparison/AllowanceComparison";
+import { allowanceComparisonStates } from "../../components/AllowanceComparison/AllowanceComparison.states";
 import { AppHeader } from "../../components/AppHeader/AppHeader";
 import { appHeaderStates } from "../../components/AppHeader/AppHeader.states";
 import { AppLockSetting } from "../../components/AppLockSetting/AppLockSetting";
@@ -57,6 +59,8 @@ import { BusinessRepayForm } from "../../components/BusinessRepayForm/BusinessRe
 import { businessRepayFormStates } from "../../components/BusinessRepayForm/BusinessRepayForm.states";
 import { Button } from "../../components/Button/Button";
 import { buttonStates } from "../../components/Button/Button.states";
+import { CalculatedFigures } from "../../components/CalculatedFigures/CalculatedFigures";
+import { calculatedFiguresStates } from "../../components/CalculatedFigures/CalculatedFigures.states";
 import { Card } from "../../components/Card/Card";
 import { cardStates } from "../../components/Card/Card.states";
 import { ChangeReviewRow } from "../../components/ChangeReviewRow/ChangeReviewRow";
@@ -88,6 +92,8 @@ import type { ConfirmDialogProps } from "../../components/ConfirmDialog/ConfirmD
 import { confirmDialogStates } from "../../components/ConfirmDialog/ConfirmDialog.states";
 import { ContributionWhatIf } from "../../components/ContributionWhatIf/ContributionWhatIf";
 import { contributionWhatIfStates } from "../../components/ContributionWhatIf/ContributionWhatIf.states";
+import { CopyTaxYearForm } from "../../components/CopyTaxYearForm/CopyTaxYearForm";
+import { copyTaxYearFormStates } from "../../components/CopyTaxYearForm/CopyTaxYearForm.states";
 import { CurrencyFields } from "../../components/CurrencyFields/CurrencyFields";
 import { currencyFieldsStates } from "../../components/CurrencyFields/CurrencyFields.states";
 import { usePrice } from "../../components/CurrencyFields/usePrice";
@@ -328,6 +334,8 @@ import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBal
 import { quickBalanceUpdateStates } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate.states";
 import { RateChangeTool } from "../../components/RateChangeTool/RateChangeTool";
 import { rateChangeToolStates } from "../../components/RateChangeTool/RateChangeTool.states";
+import { RateDatesForm } from "../../components/RateDatesForm/RateDatesForm";
+import { rateDatesFormStates } from "../../components/RateDatesForm/RateDatesForm.states";
 import { ReceiptField } from "../../components/ReceiptField/ReceiptField";
 import { receiptFieldStates } from "../../components/ReceiptField/ReceiptField.states";
 import { ReceiptReader } from "../../components/ReceiptReader/ReceiptReader";
@@ -479,6 +487,8 @@ import { WorkTimerCard } from "../../components/WorkTimerCard/WorkTimerCard";
 import { workTimerCardStates } from "../../components/WorkTimerCard/WorkTimerCard.states";
 import { YearBars } from "../../components/YearBars/YearBars";
 import { yearBarsStates } from "../../components/YearBars/YearBars.states";
+import { YearByYear } from "../../components/YearByYear/YearByYear";
+import { yearByYearStates } from "../../components/YearByYear/YearByYear.states";
 import { YearPartsChooser } from "../../components/YearPartsChooser/YearPartsChooser";
 import { yearPartsChooserStates } from "../../components/YearPartsChooser/YearPartsChooser.states";
 import {
@@ -1024,6 +1034,11 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
   entry("ChildBenefit", ChildBenefit, childBenefitStates),
   entry("HoursLog", HoursLog, hoursLogStates),
+  entry("AllowanceComparison", AllowanceComparison, allowanceComparisonStates),
+  entry("CalculatedFigures", CalculatedFigures, calculatedFiguresStates),
+  entry("CopyTaxYearForm", CopyTaxYearForm, copyTaxYearFormStates),
+  entry("RateDatesForm", RateDatesForm, rateDatesFormStates),
+  entry("YearByYear", YearByYear, yearByYearStates),
   entry("TaxPotCard", TaxPotCard, taxPotCardStates),
   entry("WorkTimerCard", WorkTimerCard, workTimerCardStates),
   entry("WidgetPreview", WidgetPreview, widgetPreviewStates),

@@ -2,6 +2,7 @@ import type { ReceiptReading } from "@flump/api-contract";
 import { FIX_FIELDS } from "@flump/copy/accountForms";
 import { fillFromReceipt, receiptFilledLine, receiptSourceOf } from "@flump/copy/receiptReading";
 import {
+  addedAnotherLine,
   categoryHint,
   categoryShortLabel,
   FREQUENCY_OPTIONS,
@@ -12,9 +13,11 @@ import {
 } from "@flump/copy/selfAssessment";
 import {
   getCategoriesForSource,
+  linkableAccountsFor,
+  linkFits,
   SUPPORTED_UK_TAX_YEARS,
 } from "@flump/finance-engine/self-assessment";
-import type { TaxSource } from "@flump/finance-engine/self-assessment";
+import type { TaxAccount, TaxSource } from "@flump/finance-engine/self-assessment";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -34,6 +37,7 @@ import { ReceiptField } from "../ReceiptField/ReceiptField";
 import { useReceiptDraft } from "../ReceiptField/useReceiptDraft";
 import type { ReceiptDraftOptions } from "../ReceiptField/useReceiptDraft";
 import { ReceiptReader } from "../ReceiptReader/ReceiptReader";
+import { SelectField } from "../SelectField/SelectField";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
 import { createStyles } from "./TaxRecordForm.styles";
@@ -54,26 +58,17 @@ export interface TaxRecordDraft {
   /** "" for none. */
   endDate: string;
   notes: string;
-}
-
-/** A link to a page the app does not have (a receipt, linking an account), saying where it goes. */
-interface TaxRecordFormLink {
-  label: string;
-  accessibilityLabel?: string;
-  onPress: () => void;
-  testID?: string;
+  /** The account the record describes, or null when it is not linked. */
+  accountId: string | null;
 }
 
 export interface TaxRecordFormProps extends ReceiptDraftOptions {
   mode: "add" | "edit";
   initial: TaxRecordDraft;
-  /**
-   * The account the saved record is linked to, by name, or null. Shown read-only: the phone never
-   * changes a link (decision 6), and the save leaves it as it is.
-   */
-  linkedAccount?: string | null;
-  /** Links to the website for what the app does not do (linking an account). */
-  elsewhere?: ReadonlyArray<TaxRecordFormLink>;
+  /** The person's accounts, for the "Linked account" choice on rental and savings records. */
+  accounts?: ReadonlyArray<TaxAccount>;
+  /** The record just added with "Add and start another", said at the top of the form. */
+  addedName?: string | null;
   /**
    * Add only: the receipt reading calls, when "Fill in from receipt" is offered on a new expense
    * (the `receiptReading` flag is on). Null or missing leaves it out.
@@ -88,6 +83,8 @@ export interface TaxRecordFormProps extends ReceiptDraftOptions {
   /** The connection dropped: what was typed stays, nothing is sent, and one line says so. */
   offline?: boolean;
   onSave: (values: TaxRecordValues, receipt: ReceiptChange) => void;
+  /** Add only: saves the record and starts the next one. No button when left out. */
+  onSaveAndAddAnother?: (values: TaxRecordValues, receipt: ReceiptChange) => void;
   /** Every press of Save, before the checks: the screen clears the last save's error. */
   onTry?: () => void;
   /** A Save refused for a field: the screen brings the top of the form into view. */
@@ -98,6 +95,9 @@ export interface TaxRecordFormProps extends ReceiptDraftOptions {
   /** Defaults to "tax-record-form". */
   testID?: string;
 }
+
+/** The choice of no account; an account id is never this. */
+const NOT_LINKED = "none";
 
 /** Web's `PAYE_SALARY_CATEGORY`: a new record cannot be salary; a saved one keeps it. */
 const PAYE_SALARY_CATEGORY = "paye_salary";
@@ -121,7 +121,7 @@ const DATE_RANGE_ERROR = recordDateRangeError(Number(FIRST_START), Number(LAST_E
  * Add or edit one tax record, with web's fields and words (`TaxRecordDialog`): name, amount, how
  * often, the date (or first payment) and an end date for a regular record, the income source and
  * type, and under "Category and notes" the category with web's short names and hints, and notes.
- * A saved account link is shown, never changed. Under the notes, the receipt (optional), as web's:
+ * A rental or savings record can be linked to the account it describes. Under the notes, the receipt (optional), as web's:
  * add one from the camera, the photos or the files, see its name, replace or remove it, and view
  * the stored one. While receipts can be read, a new expense starts with its receipt, and a press
  * fills in the rest for the person to check. It saves nothing itself: the screen sends the change and passes back what went
@@ -130,8 +130,8 @@ const DATE_RANGE_ERROR = recordDateRangeError(Number(FIRST_START), Number(LAST_E
 export function TaxRecordForm({
   mode,
   initial,
-  linkedAccount = null,
-  elsewhere = [],
+  accounts = [],
+  addedName = null,
   savedReceipt,
   pickReceipt,
   discardReceipt,
@@ -141,6 +141,7 @@ export function TaxRecordForm({
   error = null,
   offline = false,
   onSave,
+  onSaveAndAddAnother,
   onTry,
   onInvalid,
   onCancel,
@@ -184,7 +185,14 @@ export function TaxRecordForm({
   const changeSourceOrType = (source: TaxSource, type: RecordType) => {
     const category = selectableCategories(source, type, keptCategory)[0]?.id ?? "";
     untouched.current = { ...untouched.current, category };
-    setDraft((d) => ({ ...d, source, type, category }));
+    setDraft((d) => ({
+      ...d,
+      source,
+      type,
+      category,
+      // A link to an account that does not fit the new source is cleared.
+      accountId: linkFits(source, d.accountId, accounts) ? d.accountId : null,
+    }));
   };
 
   // The form as it stands. Text that is not an amount or a date counts as the person's own too.
@@ -243,6 +251,12 @@ export function TaxRecordForm({
     return receiptFilledLine(result);
   };
 
+  const linkable = linkableAccountsFor(draft.source, accounts);
+  const linkedId =
+    draft.accountId !== null && linkable.some((a) => a.id === draft.accountId)
+      ? draft.accountId
+      : NOT_LINKED;
+
   const nameError = draft.name.trim() === "" ? RECORD_FORM.nameMissing : null;
   const typed = amountProblem(draft.amount, amountText);
   // Web's rule: an amount above £0. A minus or text it cannot read says so in the account forms'
@@ -266,7 +280,7 @@ export function TaxRecordForm({
   const invalid = nameError ?? amountError ?? dateError ?? endDateError ?? categoryError;
   const shown = (message: string | null) => (tried ? message : null);
 
-  const submit = () => {
+  const submit = (send: TaxRecordFormProps["onSave"]) => {
     // Save waits while an image is made smaller or a receipt is read (web's `busy`).
     if (offline || saving || receipt.preparing || readingReceipt) {
       return;
@@ -277,7 +291,7 @@ export function TaxRecordForm({
       onInvalid?.();
       return;
     }
-    onSave(
+    send(
       {
         name: draft.name.trim(),
         source: draft.source,
@@ -288,6 +302,7 @@ export function TaxRecordForm({
         frequency: draft.frequency,
         endDate: draft.frequency === "one-off" ? "" : (endIso ?? ""),
         notes: draft.notes.trim(),
+        accountId: linkedId === NOT_LINKED ? null : linkedId,
       },
       receipt.change,
     );
@@ -297,7 +312,6 @@ export function TaxRecordForm({
     ...(unlisted ? [{ value: draft.category, label: RECORD_FORM.chooseCategory }] : []),
     ...categories.map((c) => ({ value: c.id, label: categoryShortLabel(c) })),
   ];
-  const linkable = draft.source === "rental" || draft.source === "savings";
 
   // Goes first or last: see `receiptFirst`.
   const receiptPart = (
@@ -333,6 +347,14 @@ export function TaxRecordForm({
       <Text color="secondary">{RECORD_FORM.description}</Text>
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : null}
+      {addedName ? (
+        <InlineAlert
+          haptic={false}
+          tone="info"
+          message={addedAnotherLine(addedName)}
+          testID={`${testID}-added`}
+        />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {tried && invalid !== null ? (
@@ -422,30 +444,28 @@ export function TaxRecordForm({
         onChange={(type) => changeSourceOrType(draft.source, type)}
         testID={`${testID}-type`}
       />
-      {linkable && linkedAccount !== null ? (
-        <View
-          accessible
-          accessibilityLabel={`${RECORD_FORM.linkedAccount}, ${linkedAccount}`}
-          style={styles.readOnly}
-          testID={`${testID}-linked-account`}
+      {linkable.length > 0 ? (
+        <FormField
+          label={RECORD_FORM.linkedAccount}
+          hint={
+            draft.source === "rental" ? RECORD_FORM.linkedRentalHint : RECORD_FORM.linkedSavingsHint
+          }
         >
-          <Text textStyle="label.md">{RECORD_FORM.linkedAccount}</Text>
-          <Text color="secondary">{linkedAccount}</Text>
-        </View>
+          <SelectField
+            label={RECORD_FORM.linkedAccount}
+            options={[
+              { value: NOT_LINKED, label: RECORD_FORM.notLinked },
+              ...linkable.map((a) => ({
+                value: a.id,
+                label: a.name?.trim() || RECORD_FORM.unnamedAccount,
+              })),
+            ]}
+            value={linkedId}
+            onChange={(id) => set("accountId", id === NOT_LINKED ? null : id)}
+            testID={`${testID}-linked-account`}
+          />
+        </FormField>
       ) : null}
-      {elsewhere.map((link) => (
-        <Button
-          key={link.label}
-          label={link.label}
-          accessibilityLabel={link.accessibilityLabel}
-          variant="link"
-          size="sm"
-          accessibilityRole="link"
-          style={styles.link}
-          testID={link.testID}
-          onPress={link.onPress}
-        />
-      ))}
       <CollapsibleDrawer
         label={RECORD_FORM.categoryAndNotes}
         openLabel={RECORD_FORM.categoryAndNotes}
@@ -481,8 +501,17 @@ export function TaxRecordForm({
           pending={saving || receipt.preparing || readingReceipt}
           disabled={offline}
           testID={`${testID}-save`}
-          onPress={submit}
+          onPress={() => submit(onSave)}
         />
+        {mode === "add" && onSaveAndAddAnother ? (
+          <Button
+            label={RECORD_FORM.addAnother}
+            variant="outline"
+            disabled={offline || saving || receipt.preparing || readingReceipt}
+            testID={`${testID}-save-another`}
+            onPress={() => submit(onSaveAndAddAnother)}
+          />
+        ) : null}
         <Button
           label={RECORD_FORM.cancel}
           variant="ghost"

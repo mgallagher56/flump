@@ -277,8 +277,8 @@ describe("the Making Tax Digital notice", () => {
 });
 
 describe("the two ways to pay the bill", () => {
-  const due = { expected: "paymentsOnAccount", reason: "due" } as const;
-  const one = { expected: "allAtOnce", reason: "bill-under-threshold" } as const;
+  const due = { expected: "paymentsOnAccount", reason: "due", threshold: 1000 } as const;
+  const one = { expected: "allAtOnce", reason: "bill-under-threshold", threshold: 1000 } as const;
 
   it("marks the one the estimate expects", () => {
     expect(paymentPlanLabel("paymentsOnAccount", "paymentsOnAccount")).toBe(

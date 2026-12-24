@@ -24,14 +24,7 @@ import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";
 import { chooseReceiptSource } from "../../testing/receiptSource";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
-import type { SelfAssessmentLinks } from "../SelfAssessment/SelfAssessment";
 import { SelfAssessmentSource } from "./SelfAssessmentSource";
-
-const LINKS: SelfAssessmentLinks = {
-  website: (route) => ({ url: `https://app.test.invalid${route}`, exact: true }),
-  yearRoute: (year) => `/app/self-assessment?year=${year}`,
-  sourceRoute: (source, year) => `/app/self-assessment/${source}?year=${year}`,
-};
 
 interface Case {
   profile?: ReturnType<typeof profileWith>;
@@ -92,7 +85,6 @@ async function sourcePage(
             yearParam={yearParam}
             onSignOut={jest.fn()}
             marketingOrigin="https://m.test.invalid"
-            links={LINKS}
             now={NOW}
             {...props}
           />
@@ -141,10 +133,17 @@ describe("SelfAssessmentSource", () => {
     // One record: the drawer starts open (web opens up to eight).
     const list = screen.getByTestId("self-assessment-source-list");
     expect(within(list).getByText("Design work")).toBeOnTheScreen();
-    // The comparison is on the website, on this source's page and year.
-    await user().press(screen.getByTestId("self-assessment-source-allowance"));
+    // By hand: no expenses recorded beside the £1,000 trading allowance.
+    await user().press(screen.getByRole("button", { name: "Expenses and the trading allowance" }));
+    expect(screen.getByLabelText("Expenses you have recorded, £0")).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Trading allowance.*£1,000$/)).toBeOnTheScreen();
+    await user().press(
+      screen.getByRole("link", {
+        name: "Tax-free allowances on property and trading income on GOV.UK",
+      }),
+    );
     expect(Linking.openURL).toHaveBeenCalledWith(
-      "https://app.test.invalid/app/self-assessment/self-employed?year=2026-27",
+      expect.stringMatching(/^https:\/\/www\.gov\.uk\//),
     );
     // With an estimate, the page's one notice.
     expect(
@@ -154,7 +153,7 @@ describe("SelfAssessmentSource", () => {
     ).toBeOnTheScreen();
   });
 
-  it("rental, shares differ: the whole property's figures and web's notice with its link", async () => {
+  it("rental, shares differ: the whole property's figures and web's notice", async () => {
     await sourcePage(
       fakeApi(
         routesFor({
@@ -173,16 +172,13 @@ describe("SelfAssessmentSource", () => {
     expect(
       screen.getByLabelText("Expenses, £10,800, Whole property, this tax year"),
     ).toBeOnTheScreen();
+    await user().press(screen.getByRole("button", { name: "Expenses and the property allowance" }));
     expect(
       within(screen.getByTestId("self-assessment-source-notice")).getByText(
         /Your rental properties have different shares\. Link each rental record to its property so the right share is used\./,
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("link", { name: "Work log and invoicing" })).toBeNull();
-    await user().press(screen.getByTestId("self-assessment-source-share-link"));
-    expect(Linking.openURL).toHaveBeenCalledWith(
-      "https://app.test.invalid/app/self-assessment?year=2026-27",
-    );
   });
 
   it("a year with no records: web's empty state, with Add income and Add expense", async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -22,11 +22,13 @@ const at = (width: number | null) => (
 );
 
 describe("PaymentDates", () => {
-  it("with payments on account: web's line, and each date read with its amount and caption", async () => {
+  it("starts on payments on account when they are expected, each date read with its amount", async () => {
+    // A £2,712 bill: half is £1,356, so 2,712 + 1,356 = £4,068 in January and £1,356 in July.
     await draw(paymentDatesStates.withPaymentsOnAccount);
     expect(screen.getByRole("header", { name: "Payment dates" })).toBeOnTheScreen();
-    expect(screen.getByTestId("payment-dates-intro")).toHaveTextContent(
-      "This estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.",
+    expect(screen.getByRole("radio", { name: "Payments on account (expected)" })).toBeChecked();
+    expect(screen.getByTestId("payment-dates-reason")).toHaveTextContent(
+      "HMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.",
     );
     expect(
       screen.getByLabelText(
@@ -36,22 +38,33 @@ describe("PaymentDates", () => {
     expect(
       screen.getByLabelText("Due 31 July 2028, £1,356, Second payment on account"),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId("payment-dates-january-amount")).toHaveTextContent("£4,068");
+    expect(
+      screen.getByText("Assumes you made no payments on account for 2026/27."),
+    ).toBeOnTheScreen();
   });
 
-  it("under £1,000: one payment, no intro, and July says why with no figure (never £0)", async () => {
-    await draw(paymentDatesStates.underThreshold);
-    expect(screen.queryByTestId("payment-dates-intro")).toBeNull();
-    expect(
-      screen.getByLabelText("Due 31 January 2028, £640, One payment for this year's bill"),
-    ).toBeOnTheScreen();
+  it("shows the bill alone under all at once, and still says when HMRC asks for more", async () => {
+    await draw(paymentDatesStates.withPaymentsOnAccount);
+    await userEvent.press(screen.getByRole("radio", { name: "All at once" }));
     expect(
       screen.getByLabelText(
-        "Due 31 July 2028, No July payment, because the estimated bill is under £1,000",
+        "Due 31 January 2028, £2,712, One payment for this year's bill, with nothing towards next year",
       ),
     ).toBeOnTheScreen();
-    expect(screen.queryByTestId("payment-dates-july-amount")).toBeNull();
-    expect(screen.queryByText("£0")).toBeNull();
+    expect(screen.queryByTestId("payment-dates-july")).toBeNull();
+    expect(screen.getByTestId("payment-dates-reason")).toHaveTextContent(
+      /^HMRC asks for payments on account when the bill is £1,000 or more/,
+    );
+  });
+
+  it.each([
+    ["under £1,000", paymentDatesStates.underThreshold, /under £1,000/],
+    ["mostly taken at source", paymentDatesStates.takenAtSource, /more than 80%/],
+  ])("%s: expects one payment and says why", async (_name, props, why) => {
+    await draw(props);
+    expect(screen.getByRole("radio", { name: "All at once (expected)" })).toBeChecked();
+    expect(screen.queryByTestId("payment-dates-july")).toBeNull();
+    expect(screen.getByTestId("payment-dates-reason")).toHaveTextContent(why);
   });
 
   it("each due date is in tabular numerals, as the app's other dates", async () => {
@@ -60,27 +73,6 @@ describe("PaymentDates", () => {
       const date = screen.getByTestId(id);
       expect(StyleSheet.flatten(date.props.style).fontVariant).toEqual(["tabular-nums"]);
     }
-    expect(screen.getByTestId("payment-dates-july-date")).toHaveTextContent("Due 31 July 2028");
-  });
-
-  it("mostly taken at source: July gives that reason", async () => {
-    await draw(paymentDatesStates.takenAtSource);
-    expect(
-      screen.getByText(
-        "No July payment, because more than 80% of your tax for the year is taken at source",
-      ),
-    ).toBeOnTheScreen();
-  });
-
-  it("a date it cannot read is web's placeholder, never NaN", async () => {
-    await draw({
-      payments: {
-        ...paymentDatesStates.underThreshold.payments,
-        january: { date: "2028-13-31", amount: 640 },
-      },
-    });
-    expect(screen.getByText("Due Not set")).toBeOnTheScreen();
-    expect(screen.queryByText(/NaN/)).toBeNull();
   });
 
   it("the two dates side by side on a wide page, 12 apart as web's deadlines from sm; stacked elsewhere", async () => {

@@ -7,18 +7,15 @@ import {
   RECORDS,
   RENTAL_SHARE_NOTICE,
   SOURCE_DESCRIPTION,
-  SOURCE_LABEL,
   SOURCE_PAGE,
-  sourceRecordsFor,
-  WEBSITE,
 } from "@flump/copy/selfAssessment";
 import { isRecordActiveInTaxYear, taxYearToParam } from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
+import { AllowanceComparison } from "../../components/AllowanceComparison/AllowanceComparison";
 import { Button } from "../../components/Button/Button";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
@@ -43,8 +40,9 @@ import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
-import { RecordSheet, SelfAssessmentOff, WebsiteLink } from "../SelfAssessment/SelfAssessment";
-import type { RecordSheetState, SelfAssessmentLinks } from "../SelfAssessment/SelfAssessment";
+import { FiguresToCheck } from "../SelfAssessment/FiguresToCheck";
+import { RecordSheet, SelfAssessmentOff } from "../SelfAssessment/SelfAssessment";
+import type { RecordSheetState } from "../SelfAssessment/SelfAssessment";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./SelfAssessmentSource.styles";
 
@@ -57,7 +55,6 @@ export interface SelfAssessmentSourceProps {
   yearParam: string | null | undefined;
   onSignOut: () => void;
   marketingOrigin: string;
-  links: SelfAssessmentLinks;
   /** Opens another income source's page (the self-employed page, from the missing-income prompt). */
   onOpenSource: (source: TaxSource, yearParam: string) => void;
   /** Opens the Pay tab, where the salary is saved (decision 4). */
@@ -72,8 +69,8 @@ export interface SelfAssessmentSourceProps {
 
 /**
  * One income source's page (E12 S13, plan 9.10d): web's `TaxSourceContainer` in its order and
- * words. The tax year, the income and expenses for it, the one notice when there is an estimate,
- * and the records with "Add income" and "Add expense". The allowance comparison is on the website.
+ * words. The tax year, the income and expenses for it, the one notice when there is an estimate, the allowance comparison and interest figures to check where the source has them, and the records
+ * with "Add income" and "Add expense".
  * Offline it shows `Offline`: tax records are not kept on the phone (decision 5).
  */
 export function SelfAssessmentSource({
@@ -81,7 +78,6 @@ export function SelfAssessmentSource({
   yearParam,
   onSignOut,
   marketingOrigin,
-  links,
   onOpenSource,
   onOpenPay,
   onOpenAccounts,
@@ -154,7 +150,6 @@ export function SelfAssessmentSource({
           offline={offline}
           sheet={sheet}
           onSheetChange={setSheet}
-          links={links}
           onChooseYear={(year) => setChosenParam(taxYearToParam(year))}
           onOpenSource={onOpenSource}
           onOpenPay={onOpenPay}
@@ -175,7 +170,6 @@ function Ready({
   offline,
   sheet,
   onSheetChange: setSheet,
-  links,
   onChooseYear,
   onOpenSource,
   onOpenPay,
@@ -188,7 +182,6 @@ function Ready({
   offline: boolean;
   sheet: RecordSheetState;
   onSheetChange: (sheet: RecordSheetState) => void;
-  links: SelfAssessmentLinks;
   onChooseYear: (year: string) => void;
   onOpenSource: SelfAssessmentSourceProps["onOpenSource"];
   onOpenPay: () => void;
@@ -201,8 +194,6 @@ function Ready({
   const { page, records, accounts, scottish } = data;
   const { taxYear, estimate, comparison, refusalNotice, recordCount } = page;
   const yearParam = taxYearToParam(taxYear);
-  const yearLink = links.website(links.yearRoute(yearParam));
-  const label = SOURCE_LABEL[source];
   const [toast, setToast] = useState<{
     message: string;
     tone: ToastTone | undefined;
@@ -216,6 +207,10 @@ function Ready({
     }
   }, [toast, onMessage]);
   useReceiptNoticeShown(receiptNotice, onMessage);
+  const showToast = (message: string, tone?: ToastTone) => {
+    toasts.current += 1;
+    setToast({ message, tone, count: toasts.current });
+  };
   const openAdd = (type: "income" | "expense") =>
     setSheet({ mode: "add", source, type, requestKey: Crypto.randomUUID() });
   const missingFact = addableEstimateFact(page.missing);
@@ -302,65 +297,68 @@ function Ready({
         />
       ) : null}
       {comparison ? (
-        <View style={styles.group} testID="self-assessment-source-comparison">
-          {/* Web's comparison says why there is no estimate; the comparison itself is on the website. */}
-          {refusalNotice ? (
-            <Text textStyle="body.sm" color="secondary">
-              {refusalNotice}
-            </Text>
-          ) : missingFact ? (
-            <>
-              <Text textStyle="body.sm" color="secondary">
-                {ESTIMATE_MISSING_PROMPT[missingFact].prompt}
-              </Text>
-              <Button
-                label={ESTIMATE_MISSING_PROMPT[missingFact].actionLabel}
-                variant="link"
-                size="sm"
-                accessibilityRole="link"
-                testID="self-assessment-source-missing"
-                onPress={
-                  missingFact === "annualSalary"
-                    ? onOpenPay
-                    : source === "self-employed"
-                      ? () => openAdd("income")
-                      : () => onOpenSource("self-employed", yearParam)
-                }
-              />
-            </>
-          ) : null}
-          <WebsiteLink
-            link={links.website(links.sourceRoute(source, yearParam))}
-            label={WEBSITE.allowanceComparison}
-            testID="self-assessment-source-allowance"
-          />
-        </View>
+        <AllowanceComparison
+          comparison={comparison.value}
+          allowanceUsedInEstimate={comparison.used}
+          ownershipSharePct={source === "rental" ? (page.rentalShare ?? undefined) : undefined}
+          routesTie={source === "rental" ? estimate?.propertyRoutesTie : undefined}
+          onOpenSource={(url) => void Linking.openURL(url)}
+          unknownEstimate={
+            refusalNotice ? (
+              <Text color="secondary">{refusalNotice}</Text>
+            ) : missingFact ? (
+              <View style={styles.group}>
+                <Text color="secondary">{ESTIMATE_MISSING_PROMPT[missingFact].prompt}</Text>
+                <Button
+                  label={ESTIMATE_MISSING_PROMPT[missingFact].actionLabel}
+                  variant="link"
+                  size="sm"
+                  accessibilityRole="link"
+                  testID="self-assessment-source-missing"
+                  onPress={
+                    missingFact === "annualSalary"
+                      ? onOpenPay
+                      : source === "self-employed"
+                        ? () => openAdd("income")
+                        : () => onOpenSource("self-employed", yearParam)
+                  }
+                />
+              </View>
+            ) : undefined
+          }
+          // The page's one notice, under what it covers, only with an estimate (web's).
+          notice={
+            estimate ? (
+              <View style={styles.group}>
+                <ProjectionNotice
+                  lead={noticeLead(scottish, shareNotice)}
+                  testID="self-assessment-source-notice"
+                />
+                {share?.link ? (
+                  <Button
+                    label={share.link}
+                    variant="link"
+                    size="sm"
+                    accessibilityRole="link"
+                    testID="self-assessment-source-share-accounts"
+                    onPress={onOpenAccounts}
+                  />
+                ) : null}
+              </View>
+            ) : undefined
+          }
+          testID="self-assessment-source-comparison"
+        />
       ) : null}
-      {/* The page's one notice, under what it covers, only with an estimate (web's). */}
-      {comparison && estimate ? (
-        <>
-          <ProjectionNotice
-            lead={noticeLead(scottish, shareNotice)}
-            testID="self-assessment-source-notice"
-          />
-          {share?.link ? (
-            <Button
-              label={share.link}
-              variant="link"
-              size="sm"
-              accessibilityRole="link"
-              testID="self-assessment-source-share-accounts"
-              onPress={onOpenAccounts}
-            />
-          ) : shareNotice === "shares-differ" ? (
-            <WebsiteLink
-              link={yearLink}
-              label={WEBSITE.linkRentalRecords}
-              testID="self-assessment-source-share-link"
-            />
-          ) : null}
-        </>
-      ) : null}
+      <FiguresToCheck
+        accounts={accounts}
+        records={records}
+        taxYear={taxYear}
+        source={source}
+        offline={offline}
+        onDone={showToast}
+        testID="self-assessment-source-figures"
+      />
       <View style={styles.section} testID="self-assessment-source-records">
         <SectionHeader title={SOURCE_PAGE.records} />
         {recordCount > 0 ? (
@@ -388,14 +386,13 @@ function Ready({
         records={records}
         accounts={accounts}
         taxYear={taxYear}
-        yearLink={yearLink}
         offline={offline}
         onClose={() => setSheet(null)}
+        onNext={setSheet}
         onDone={(message, notice, tone) => {
           setReceiptNotice(notice ?? null);
           setSheet(null);
-          toasts.current += 1;
-          setToast({ message, tone, count: toasts.current });
+          showToast(message, tone);
         }}
       />
     </>

@@ -31,14 +31,6 @@ import { chooseReceiptSource } from "../../testing/receiptSource";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SelfAssessment, SelfAssessmentOff } from "./SelfAssessment";
-import type { SelfAssessmentLinks } from "./SelfAssessment";
-
-/** The website's pages (placeholder addresses). */
-const LINKS: SelfAssessmentLinks = {
-  website: (route) => ({ url: `https://app.test.invalid${route}`, exact: true }),
-  yearRoute: (year) => `/app/self-assessment?year=${year}`,
-  sourceRoute: (source, year) => `/app/self-assessment/${source}?year=${year}`,
-};
 
 type Api = ReturnType<typeof fakeApi>;
 
@@ -114,7 +106,6 @@ async function selfAssessment(
             <SelfAssessment
               onSignOut={jest.fn()}
               marketingOrigin="https://m.test.invalid"
-              links={LINKS}
               now={NOW}
               {...props}
             />
@@ -299,8 +290,8 @@ describe("SelfAssessment", () => {
       expect(onOpenSource).toHaveBeenCalledWith("self-employed", "2026-27");
     });
 
-    it("shares differ: bill £6,240, web's notice at the foot and its website link", async () => {
-      await selfAssessment(
+    it("shares differ: bill £6,240, web's notice at the foot, opening the rental records", async () => {
+      const { onOpenSource } = await selfAssessment(
         fakeApi(
           routesFor({
             profile: EMPLOYED,
@@ -333,10 +324,8 @@ describe("SelfAssessment", () => {
           /^Unverified estimate\. These tax figures have not yet been checked and signed off\. Check them with HMRC before you rely on them\. Your rental properties have different shares\. Link each rental record to its property so the right share is used\. /,
         ),
       ).toBeOnTheScreen();
-      await user().press(screen.getByTestId("self-assessment-share-link"));
-      expect(Linking.openURL).toHaveBeenCalledWith(
-        "https://app.test.invalid/app/self-assessment?year=2026-27",
-      );
+      await user().press(screen.getByTestId("self-assessment-share-records"));
+      expect(onOpenSource).toHaveBeenCalledWith("rental", "2026-27");
       // The phone never offers to add the property here: the properties exist.
       expect(screen.queryByTestId("self-assessment-share-accounts")).toBeNull();
     });
@@ -579,7 +568,7 @@ describe("SelfAssessment", () => {
       expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 32, height: 32 });
     });
 
-    it("adds a record: a POST with web's fields, one idempotency key, no link or receipt", async () => {
+    it("adds a record: a POST with web's fields, one idempotency key, not linked, no receipt", async () => {
       let records: Array<TaxRecordDto> = [];
       const post = jest.fn((body: unknown) => {
         const saved = taxRecord({ id: IDS.trading, ...CreateTaxRecordRequest.parse(body) });
@@ -612,15 +601,15 @@ describe("SelfAssessment", () => {
         frequency: "monthly",
         endDate: null,
         notes: null,
+        accountId: null,
       });
-      expect(keysOf(sent[0]?.body)).not.toContain("accountId");
       expect(keysOf(sent[0]?.body).some((k) => k.startsWith("receipt"))).toBe(false);
       expect(sent[0]?.idempotencyKey).toEqual(expect.any(String));
       expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
       expect(screen.getByText("Saved")).toBeOnTheScreen();
     });
 
-    it("edits a linked record: a PATCH with If-Match, the link kept by never naming it", async () => {
+    it("edits a linked record: a PATCH with If-Match, the link sent with it", async () => {
       const linked = taxRecord({
         id: IDS.rentB,
         name: "Flat B rent",
@@ -648,7 +637,6 @@ describe("SelfAssessment", () => {
       await user().press(screen.getByTestId("self-assessment-records-toggle"));
       await user().press(screen.getByTestId(`self-assessment-records-rental-list-${IDS.rentB}`));
       expect(await screen.findByTestId("tax-record-sheet")).toBeOnTheScreen();
-      // The link is shown, read only.
       expect(screen.getByTestId("tax-record-form-linked-account")).toBeOnTheScreen();
       expect(screen.getByText("Flat B")).toBeOnTheScreen();
       await user().clear(screen.getByTestId("tax-record-form-amount"));
@@ -658,9 +646,244 @@ describe("SelfAssessment", () => {
       const sent = api.calls.filter((c) => c.method === "PATCH");
       expect(sent).toHaveLength(1);
       expect(sent[0]?.ifMatch).toBe('"2026-10-01T09:00:00.000Z"');
-      expect(sent[0]?.body).toMatchObject({ amount: 1100, name: "Flat B rent" });
-      expect(keysOf(sent[0]?.body)).not.toContain("accountId");
+      expect(sent[0]?.body).toMatchObject({
+        amount: 1100,
+        name: "Flat B rent",
+        accountId: IDS.flatB,
+      });
       expect(keysOf(sent[0]?.body).some((k) => k.startsWith("receipt"))).toBe(false);
+    });
+
+    it("Add and start another: saves, then a blank record on the same date and frequency", async () => {
+      let records: Array<TaxRecordDto> = [];
+      const ids = [IDS.trading, IDS.expense];
+      const api = fakeApi(
+        routesFor({
+          overrides: {
+            "GET /tax-records": () => records,
+            "POST /tax-records": (body) => {
+              const saved = taxRecord({
+                id: ids[records.length] ?? "",
+                ...CreateTaxRecordRequest.parse(body),
+              });
+              records = [...records, saved];
+              return saved;
+            },
+          },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-empty");
+      await user().press(screen.getByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Self-employed income" }));
+      await user().type(await screen.findByTestId("tax-record-form-name"), "Design work");
+      await user().type(screen.getByTestId("tax-record-form-amount"), "2000");
+      await user().press(screen.getByTestId("tax-record-form-frequency-annual"));
+      await user().press(screen.getByTestId("tax-record-form-save-another"));
+      await settle();
+      expect(screen.getByText("Design work added. Add the next record.")).toBeOnTheScreen();
+      expect(screen.getByTestId("tax-record-form-name")).toHaveDisplayValue("");
+      await user().type(screen.getByTestId("tax-record-form-name"), "Teaching");
+      await user().type(screen.getByTestId("tax-record-form-amount"), "300");
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      const sent = api.calls.filter((c) => c.method === "POST");
+      expect(sent.map((c) => c.body)).toEqual([
+        expect.objectContaining({ name: "Design work", frequency: "annual" }),
+        expect.objectContaining({ name: "Teaching", frequency: "annual", date: "2026-04-06" }),
+      ]);
+      expect(sent[0]?.idempotencyKey).not.toBe(sent[1]?.idempotencyKey);
+      expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+    });
+
+    it("copies last year's records into the year shown", async () => {
+      const last = taxRecord({
+        id: IDS.trading,
+        name: "Design work",
+        amount: 2000,
+        date: "2025-04-06",
+      });
+      let records = [last];
+      const api = fakeApi(
+        routesFor({
+          overrides: {
+            "GET /tax-records": () => records,
+            "POST /tax-records/bulk": () => {
+              const copy = taxRecord({ ...last, id: IDS.expense, date: "2026-04-06" });
+              records = [{ ...last, endDate: "2026-03-31" }, copy];
+              return [copy];
+            },
+          },
+        }),
+      );
+      await selfAssessment(api);
+      await user().press(await screen.findByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Copy from last year" }));
+      expect(await screen.findByTestId("copy-tax-year-sheet")).toBeOnTheScreen();
+      await user().press(screen.getByTestId("copy-tax-year-copy"));
+      await settle();
+      expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+        records: [
+          expect.objectContaining({ name: "Design work", amount: 2000, date: "2026-04-06" }),
+        ],
+        capPreviousRecordIds: [{ id: IDS.trading, endDate: "2026-03-31" }],
+      });
+      expect(screen.queryByTestId("copy-tax-year-sheet")).toBeNull();
+      expect(screen.getByText("1 record copied into 2026/27")).toBeOnTheScreen();
+    });
+
+    it("a copy that fails keeps the sheet and says to check before trying again", async () => {
+      await selfAssessment(
+        fakeApi(
+          routesFor({
+            records: [taxRecord({ id: IDS.trading, date: "2025-04-06" })],
+            overrides: { "POST /tax-records/bulk": () => fail("unavailable", 503) },
+          }),
+        ),
+      );
+      await user().press(await screen.findByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Copy from last year" }));
+      await user().press(await screen.findByTestId("copy-tax-year-copy"));
+      await settle();
+      expect(screen.getByTestId("copy-tax-year-error")).toHaveTextContent(
+        /^We could not copy those records\./,
+      );
+    });
+
+    it("deletes a year's records once confirmed, and keeps one that started earlier", async () => {
+      const early = taxRecord({ id: IDS.rent, name: "Old client", date: "2025-04-06" });
+      let records = [early, ...TRADING];
+      const removed = jest.fn(() => {
+        records = [early];
+        return { success: true };
+      });
+      const api = fakeApi(
+        routesFor({
+          overrides: {
+            "GET /tax-records": () => records,
+            [`DELETE /tax-records/${IDS.trading}`]: removed,
+          },
+        }),
+      );
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+      await selfAssessment(api);
+      await user().press(await screen.findByTestId("self-assessment-records-toggle"));
+      await user().press(screen.getByRole("button", { name: "Delete all records for 2026/27" }));
+      expect(removed).not.toHaveBeenCalled();
+      const buttons = alert.mock.calls[0]?.[2] ?? [];
+      await act(async () => buttons.find((b) => b.text === "Delete records")?.onPress?.());
+      await settle();
+      expect(removed).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Records for 2026/27 deleted")).toBeOnTheScreen();
+      expect(screen.queryByTestId("self-assessment-delete-year")).toBeNull();
+    });
+
+    describe("figures to check", () => {
+      const MORTGAGE = "00000000-0000-4000-8000-0000000000c1";
+      const mortgage = {
+        id: MORTGAGE,
+        name: "Flat mortgage",
+        type: "Mortgage",
+        accountSubtype: "btl_mortgage",
+        balance: 120_000,
+        interestRate: 5,
+        updatedAt: "2026-10-01T09:00:00.000Z",
+      };
+      // £120,000 owed in every month of 2026/27, April 2026 to March 2027.
+      const months = Array.from({ length: 12 }, (_, i) => ({
+        id: i + 1,
+        accountId: MORTGAGE,
+        year: i < 9 ? 2026 : 2027,
+        month: ((i + 3) % 12) + 1,
+        value: -120_000,
+      }));
+      const routes = (overrides: Record<string, FakeRoute> = {}) =>
+        routesFor({
+          accounts: [mortgage],
+          overrides: { "GET /account-details": () => months, ...overrides },
+        });
+
+      it("adds a mortgage's interest as a record linked to it", async () => {
+        const api = fakeApi(
+          routes({
+            "POST /tax-records": (body) =>
+              taxRecord({ id: IDS.interest, ...CreateTaxRecordRequest.parse(body) }),
+          }),
+        );
+        await selfAssessment(api);
+        // By hand: £120,000 x 5% = £6,000 for the whole year.
+        expect(
+          await screen.findByLabelText("Estimated mortgage interest for 2026/27: £6,000.00"),
+        ).toBeOnTheScreen();
+        await user().press(screen.getByTestId(`self-assessment-figures-${MORTGAGE}-add`));
+        await settle();
+        expect(api.calls.find((c) => c.method === "POST")?.body).toMatchObject({
+          source: "rental",
+          type: "expense",
+          category: "mortgage_interest",
+          amount: 6000,
+          frequency: "annual",
+          accountId: MORTGAGE,
+        });
+        // Recorded now, so it is not offered again.
+        expect(screen.queryByTestId(`self-assessment-figures-${MORTGAGE}-add`)).toBeNull();
+      });
+
+      it("saves rate dates on the mortgage at the version read", async () => {
+        const api = fakeApi(routes({ [`PATCH /accounts/${MORTGAGE}`]: () => mortgage }));
+        await selfAssessment(api);
+        await user().press(
+          await screen.findByTestId(`self-assessment-figures-${MORTGAGE}-rate-dates`),
+        );
+        await user().type(await screen.findByTestId("rate-dates-rate-1"), "3");
+        for (const [id, text] of [
+          ["from-1-day", "1"],
+          ["from-1-month", "4"],
+          ["from-1-year", "2026"],
+          ["until-1-day", "31"],
+          ["until-1-month", "3"],
+          ["until-1-year", "2027"],
+        ] as const) {
+          await user().type(screen.getByTestId(`rate-dates-${id}`), text);
+        }
+        await user().press(screen.getByTestId("rate-dates-save"));
+        await settle();
+        const sent = api.calls.find((c) => c.method === "PATCH");
+        expect(sent?.ifMatch).toBe('"2026-10-01T09:00:00.000Z"');
+        expect(sent?.body).toEqual({
+          ratePeriods: [{ startDate: "2026-04-01", endDate: "2027-03-31", ratePct: 3 }],
+        });
+        expect(screen.queryByTestId("rate-dates-sheet")).toBeNull();
+        expect(screen.getByText("Rate dates saved")).toBeOnTheScreen();
+      });
+
+      it("says the months could not be read, and the bill still shows", async () => {
+        await selfAssessment(
+          fakeApi(routes({ "GET /account-details": () => fail("unavailable", 503) })),
+        );
+        await screen.findByTestId("self-assessment-hero");
+        await act(async () => jest.advanceTimersByTimeAsync(10_000));
+        expect(screen.getByTestId("self-assessment-figures-load-error")).toBeOnTheScreen();
+        expect(screen.getByLabelText(TRADING_HERO)).toBeOnTheScreen();
+      });
+
+      it("does not read the months when no account could have a figure", async () => {
+        const api = fakeApi(routesFor());
+        await selfAssessment(api);
+        await screen.findByTestId("self-assessment-hero");
+        expect(api.calls.map((c) => c.path)).not.toContain("/account-details");
+      });
+    });
+
+    it("shows the years side by side once opened", async () => {
+      const earlier = taxRecord({ id: IDS.expense, name: "Teaching", date: "2025-05-01" });
+      await selfAssessment(
+        fakeApi(routesFor({ records: [{ ...earlier, endDate: "2026-03-31" }, ...TRADING] })),
+      );
+      await user().press(await screen.findByTestId("self-assessment-year-by-year-toggle"));
+      expect(screen.getByTestId("year-by-year-seIncomeGross")).toHaveAccessibleName(
+        /2026\/27, £24,000/,
+      );
     });
 
     describe("receipts", () => {
