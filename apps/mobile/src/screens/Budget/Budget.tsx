@@ -23,7 +23,7 @@ import {
 } from "@flump/copy/budget";
 import { inPlaceOf, linkEntryTo, PARTLY_SAVED, usesSavedFigure } from "@flump/copy/budgetEdit";
 import { childcareBudgetNote } from "@flump/copy/childcare";
-import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
+import { HOUSEHOLD_SWITCH } from "@flump/copy/householdSwitch";
 import { jointShareLabel } from "@flump/finance-engine/accounts";
 import {
   applyBudgetEntryShare,

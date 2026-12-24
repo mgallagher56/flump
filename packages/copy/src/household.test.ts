@@ -9,7 +9,6 @@ import {
   HOUSEHOLD_INCOME_COMPARISON,
   HOUSEHOLD_RETIREMENT,
   HOUSEHOLD_SHARING,
-  HOUSEHOLD_SWITCH,
   memberAgeLine,
   memberIncomeBasisLine,
   memberIncomeUnavailableLine,
@@ -17,6 +16,7 @@ import {
   targetDifferenceLine,
   yearlyPounds,
 } from "./household.js";
+import { HOUSEHOLD_SWITCH } from "./householdSwitch.js";
 
 const you: HouseholdRetirementMember = {
   addedBy: "you",

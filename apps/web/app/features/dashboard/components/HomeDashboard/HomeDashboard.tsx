@@ -11,7 +11,6 @@ import {
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { CHECKLIST, HOME } from "@flump/copy/home";
 import { HOME_SECTIONS } from "@flump/copy/homeCards";
-import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
 import { getUkTaxYearContext, netWorthBasisFromProfile } from "@flump/finance-engine";
 import type {
   FigureWorking,
@@ -26,9 +25,7 @@ import {
   Icon,
   PageBody,
   PageHeader,
-  PendingReveal,
   ProjectionNotice,
-  Skeleton,
   TaxRatesStatusBanner,
   VisuallyHidden,
   InlineAlert,
@@ -40,9 +37,10 @@ import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { HOME_VALUE_MISSING_TEXT } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import { WaitingAppRow } from "~/features/ai-connections/components/WaitingAppRow/WaitingAppRow";
 import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
-import type { HouseholdDashboardViewProps } from "~/features/household/components/HouseholdDashboardView/HouseholdDashboardView";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
-import type { HouseholdPageViewData, HouseholdViewMode } from "~/features/household/household";
+import { HouseholdViewWait } from "~/features/household/components/HouseholdViewWait/HouseholdViewWait";
+import { useHouseholdView } from "~/features/household/hooks/useHouseholdView";
+import type { HouseholdPageViewData } from "~/features/household/household";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { HISTORY_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
@@ -165,6 +163,11 @@ const HERO_EMPTY_PROMPT = HOME.emptyPrompt;
 /** The same while Accounts is not open to this person yet (rollout flags): no way in to offer. */
 const HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED = HOME.emptyPromptAccountsClosed;
 
+const loadHouseholdView = () =>
+  import("~/features/household/components/HouseholdDashboardView/HouseholdDashboardView").then(
+    (module) => module.HouseholdDashboardView,
+  );
+
 export const HomeDashboard: FC<HomeDashboardProps> = ({
   setupUnfinished = false,
   checklistProps,
@@ -184,31 +187,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   persistVisibility = true,
   householdView = null,
 }) => {
-  const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
-  const [HouseholdView, setHouseholdView] = useState<FC<HouseholdDashboardViewProps> | null>(null);
-  const [householdFailed, setHouseholdFailed] = useState(false);
-  // Few people share a household, so the view's file loads when they first open it.
-  const changeView = async (next: HouseholdViewMode) => {
-    setViewMode(next);
-    if (next === "me" || HouseholdView) {
-      return;
-    }
-    setHouseholdFailed(false);
-    try {
-      const { HouseholdDashboardView } =
-        await import("~/features/household/components/HouseholdDashboardView/HouseholdDashboardView");
-      setHouseholdView(() => HouseholdDashboardView);
-    } catch {
-      setHouseholdFailed(true);
-    }
-  };
-  /** The pressed button goes with its message, so the focus returns to the open tab first. */
-  const retryHousehold = () => {
-    document
-      .querySelector<HTMLElement>('#household-view-switch [role="tab"][aria-selected="true"]')
-      ?.focus();
-    void changeView("household");
-  };
+  const household = useHouseholdView(loadHouseholdView);
   const {
     profile: hookProfile,
     updateProfile,
@@ -508,44 +487,18 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       />
 
       {householdView ? (
-        <>
-          <HouseholdViewSwitch value={viewMode} onChange={(next) => void changeView(next)} />
-          <VisuallyHidden aria-live="polite">
-            {viewMode === "household" && !HouseholdView && !householdFailed
-              ? HOUSEHOLD_SWITCH.opening
-              : null}
-          </VisuallyHidden>
-        </>
+        <HouseholdViewSwitch
+          opening={household.opening}
+          value={household.mode}
+          onChange={household.changeMode}
+        />
       ) : null}
 
-      {householdView && viewMode === "household" ? (
-        HouseholdView ? (
-          <HouseholdView data={householdView} />
-        ) : householdFailed ? (
-          <InlineAlert
-            action={
-              <Button
-                data-testid="household-view-retry"
-                id="household-view-retry"
-                size="sm"
-                variant="outline"
-                onClick={retryHousehold}
-              >
-                {HOUSEHOLD_SWITCH.tryAgain}
-              </Button>
-            }
-            tone="danger"
-          >
-            {HOUSEHOLD_SWITCH.failed}
-          </InlineAlert>
+      {householdView && household.mode === "household" ? (
+        household.View ? (
+          <household.View data={householdView} />
         ) : (
-          <PendingReveal
-            pending
-            fallback={<Skeleton shape="block" size="lg" />}
-            id="household-view-loading"
-          >
-            {null}
-          </PendingReveal>
+          <HouseholdViewWait failed={household.failed} onRetry={household.retry} />
         )
       ) : (
         <>

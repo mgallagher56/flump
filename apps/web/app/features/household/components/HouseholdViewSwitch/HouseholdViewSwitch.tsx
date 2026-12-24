@@ -1,5 +1,5 @@
-import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
-import { Tabs } from "@repo/ui";
+import { HOUSEHOLD_SWITCH } from "@flump/copy/householdSwitch";
+import { Tabs, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
 import type { HouseholdViewMode } from "../../household";
 import { switchBar } from "./HouseholdViewSwitch.styles";
@@ -7,6 +7,8 @@ import { switchBar } from "./HouseholdViewSwitch.styles";
 export interface HouseholdViewSwitchProps {
   value: HouseholdViewMode;
   onChange: (value: HouseholdViewMode) => void;
+  /** The Household view's file is on its way: said to a screen reader. */
+  opening?: boolean;
 }
 
 const VIEW_TABS = [
@@ -19,7 +21,11 @@ const VIEW_TABS = [
  * feature is on. Uses the one `@repo/ui` Tabs component. There is no view of the other person
  * alone.
  */
-export const HouseholdViewSwitch: FC<HouseholdViewSwitchProps> = ({ value, onChange }) => (
+export const HouseholdViewSwitch: FC<HouseholdViewSwitchProps> = ({
+  value,
+  onChange,
+  opening = false,
+}) => (
   <div className={switchBar()} data-testid="household-view-switch" id="household-view-switch">
     <Tabs
       aria-label={HOUSEHOLD_SWITCH.label}
@@ -32,5 +38,6 @@ export const HouseholdViewSwitch: FC<HouseholdViewSwitchProps> = ({ value, onCha
         }
       }}
     />
+    <VisuallyHidden aria-live="polite">{opening ? HOUSEHOLD_SWITCH.opening : null}</VisuallyHidden>
   </div>
 );

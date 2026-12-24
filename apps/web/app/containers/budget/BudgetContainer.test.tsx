@@ -2925,6 +2925,7 @@ describe("BudgetContainer behaviour around saved data", () => {
       const tab = await screen.findByRole("tab", { name: "Household" });
       tab.focus();
       fireEvent.mouseDown(tab);
+      expect(screen.getByText("Opening the household view")).toBeDefined();
       expect(await screen.findByTestId("household-budget-view")).toBeDefined();
       expect(document.activeElement).toBe(tab);
       expect(screen.getByText("£1,970")).toBeDefined();

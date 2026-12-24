@@ -47,6 +47,17 @@ vi.mock("react-router", () => ({
   useBlocker: () => ({ state: "unblocked" }),
 }));
 
+// A mock's factory runs once, so what it exports decides whether the file came.
+const connection = vi.hoisted(() => ({ offline: true }));
+vi.mock("~/features/household/components/HouseholdBudgetView/HouseholdBudgetView", () => ({
+  get HouseholdBudgetView() {
+    if (connection.offline) {
+      throw new Error("offline");
+    }
+    return () => <p>The household budget</p>;
+  },
+}));
+
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/hooks/useUserProfile")>()),
   useUserProfile: () => ({
@@ -692,5 +703,22 @@ describe("BudgetContainer: what the person gets", () => {
       press("Link to Car loan");
       await waitFor(() => expect(document.activeElement).toBe(category("debt")));
     });
+  });
+
+  it("says the Household view could not open, tries again, and Me is there throughout", async () => {
+    mockLoaderData = { budgetEntries: [housing], householdBudget: { withName: "Sam" } };
+    render(<BudgetContainer />);
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Household" }));
+    await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByText(/could not open the household view/)).toBeDefined();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Me" }));
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(category("housing")).not.toBeNull();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Household" }));
+    const again = await screen.findByRole("button", { name: "Try again" });
+    connection.offline = false;
+    fireEvent.click(again);
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Household" }));
+    expect(await screen.findByText("The household budget")).toBeDefined();
   });
 });

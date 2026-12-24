@@ -1,4 +1,5 @@
-import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SWITCH } from "@flump/copy/household";
+import { HOUSEHOLD_RETIREMENT } from "@flump/copy/household";
+import { HOUSEHOLD_SWITCH } from "@flump/copy/householdSwitch";
 import { NOT_SET, contributionInputError } from "@flump/copy/pension";
 import {
   ageInputError,
