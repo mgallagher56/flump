@@ -34,9 +34,9 @@ describe("generate-icons --check", () => {
     expect(staleIconModules(dir)).toEqual(["src/native.generated.ts"]);
   });
 
-  test("reads all 84 glyphs, with lucide's alias names", () => {
+  test("reads all 86 glyphs, with lucide's alias names", () => {
     const icons = readIcons();
-    expect(icons).toHaveLength(84);
+    expect(icons).toHaveLength(86);
     expect(icons.find((i) => i.kebab === "house")?.aliases).toEqual(["Home"]);
   });
 });
