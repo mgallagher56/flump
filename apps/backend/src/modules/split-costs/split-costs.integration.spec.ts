@@ -19,6 +19,7 @@ import { AddSplitLinks1798475300000 } from "../../migrations/AddSplitLinks179847
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { forgetSplitCosts } from "../privacy/split-costs-leave";
 import { splitCostsNotes } from "../privacy/split-costs-notes";
@@ -69,10 +70,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
       migrationsRun: false,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
     service = new SplitCostsService(ds);
   });
 

@@ -18,6 +18,7 @@ import { caught } from "../../testing/caught";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
@@ -130,10 +131,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
       logger,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
   }, 60_000);
 
   afterAll(async () => {

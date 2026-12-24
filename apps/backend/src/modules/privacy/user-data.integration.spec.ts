@@ -70,6 +70,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { at, must } from "../../testing/must";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountIntakeService } from "../finance/account-intake.service";
@@ -124,10 +125,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       migrationsRun: false,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
   }, 60_000);
 
   afterAll(async () => {

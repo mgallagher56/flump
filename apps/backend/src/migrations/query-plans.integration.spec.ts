@@ -14,6 +14,7 @@ import {
   userIdFor,
 } from "../testing/hotQueries";
 import type { SeedScale } from "../testing/hotQueries";
+import { resetToMigrated } from "../testing/migratedDatabase";
 
 // Plan BE-02 acceptance: EXPLAIN shows index scans for the audit's query shapes (H7). Migrates a
 // throwaway schema, seeds enough users that one user's rows are a small slice of each table, and
@@ -55,10 +56,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         migrationsRun: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await seedHotQueryData(ds, SCALE);
       const [row] = await ds.query("SELECT id FROM accounts WHERE user_id = $1 LIMIT 1", [userId]);
       accountId = row.id;

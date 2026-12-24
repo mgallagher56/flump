@@ -9,6 +9,7 @@ import { UserProfile } from "../../entities/user-profile.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { PayHoursService } from "./pay-hours.service";
 
@@ -36,10 +37,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("hours log (real Post
       migrationsRun: false,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
     service = new PayHoursService(ds);
     add = (body) => service.create(PERSON, body, NOW);
     // £15 an hour, 20 usual hours: £15 x 20 x 52 = £15,600, with a typed take-home.

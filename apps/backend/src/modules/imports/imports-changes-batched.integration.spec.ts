@@ -14,6 +14,7 @@ import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { balanceHandler } from "../snapshots/balance-change.handler";
 import { applyChanges, revertChanges, validateChanges } from "./changes/changes.service-helpers";
@@ -256,10 +257,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         logger: counter,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     });
 
     afterEach(async () => {

@@ -13,6 +13,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { CountingReceiptCleanup, receiptStoreDeps } from "../../testing/receiptStoreDeps";
 import { whileLocked } from "../../testing/whileLocked";
@@ -119,10 +120,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
       migrationsRun: false,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
   });
 
   beforeEach(async () => {

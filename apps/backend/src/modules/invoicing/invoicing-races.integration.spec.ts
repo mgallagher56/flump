@@ -14,6 +14,7 @@ import { allowAllPlanService } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import type { MigrationClass } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { InvoicingService } from "./invoicing.service";
 
@@ -93,10 +94,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       service = new InvoicingService(
         ds.getRepository(InvoicingSettings),
         ds.getRepository(WorkLogEntry),

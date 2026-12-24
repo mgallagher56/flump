@@ -16,6 +16,7 @@ import { DEV_BYPASS_TOKEN, DEV_USER } from "../../src/auth/dev-bypass.verifier";
 import { storedBalance } from "../../src/modules/snapshots/stored-balance";
 import { assertSafeTestDatabase } from "../../src/testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { resetToMigrated } from "../../src/testing/migratedDatabase";
 import { at, must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
 import { parseResponseViolation } from "../authz/support";
@@ -118,9 +119,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         database: decodeURIComponent(target.pathname.replace(/^\//, "")),
       });
       await reset.initialize();
-      await reset.query("DROP SCHEMA public CASCADE");
-      await reset.query("CREATE SCHEMA public");
-      await reset.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await resetToMigrated(reset);
       await reset.destroy();
 
       const warn = Logger.prototype.warn;

@@ -14,6 +14,7 @@ import { AddPayHistory1798590000000 } from "../../migrations/AddPayHistory179859
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { undoPayChangeIn } from "./pay-history-writes";
 import { PayHistoryService } from "./pay-history.service";
@@ -80,10 +81,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("pay history (real Po
       migrationsRun: false,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
     service = new PayHistoryService(ds);
     vi.useFakeTimers({ toFake: ["Date"] });
   });

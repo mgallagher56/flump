@@ -25,6 +25,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { whileLocked } from "../../testing/whileLocked";
 import { fencedRequest } from "../privacy/user-data-lock";
@@ -151,10 +152,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         migrationsRun: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     });
 
     afterAll(async () => {

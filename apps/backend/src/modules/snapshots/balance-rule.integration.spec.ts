@@ -10,6 +10,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import type { MigrationClass } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { at } from "../../testing/must";
 import { AccountIntakeService } from "../finance/account-intake.service";
 import { SnapshotsService } from "./snapshots.service";
@@ -43,10 +44,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       }) as DataSourceOptions;
       ds = new DataSource({ ...options, migrations, synchronize: false, migrationsRun: false });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       // Only Date is faked, so the database driver's own timers keep running.
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(NOW);

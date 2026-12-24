@@ -23,6 +23,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { FakeResendContacts } from "../../testing/fakeResendContacts";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { openConfirmLink, sealConfirmLink } from "./confirm-link";
 import { NewsEmailsService } from "./news-emails.service";
@@ -133,10 +134,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         migrationsRun: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(`INSERT INTO "user_profiles" ("user_id") VALUES ($1), ($2)`, [PERSON, OTHER]);
     });
 

@@ -6,6 +6,7 @@ import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
+import { resetToMigrated } from "../testing/migratedDatabase";
 import { rateLimitStorageKey } from "./keyed-ref";
 import { PgRateLimitStore, SWEEP_EVERY } from "./pg-rate-limit.store";
 import { RATE_LIMIT_POLICIES } from "./rate-limit.decorator";
@@ -47,10 +48,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       assertSafeTestDatabase(process.env.TEST_DATABASE_URL as string, process.env);
       process.env.NODE_ENV = "test";
       ds = await connect();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     }, 60_000);
 
     afterAll(async () => {

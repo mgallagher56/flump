@@ -19,6 +19,7 @@ import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { budgetEntryHandler } from "../budget/budget-entry-change.handler";
 import { createBudgetEntryIn } from "../budget/budget-writes";
 import { balanceHandler } from "../snapshots/balance-change.handler";
@@ -62,10 +63,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         extra: { options: "-c TimeZone=UTC" },
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     });
     beforeEach(async () => {
       vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T12:00:00Z`) });

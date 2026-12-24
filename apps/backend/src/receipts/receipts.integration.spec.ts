@@ -15,6 +15,7 @@ import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import { emptyEntityTables } from "../testing/emptyTables";
+import { resetToMigrated } from "../testing/migratedDatabase";
 import { must } from "../testing/must";
 import { CountingReceiptCleanup, receiptStoreDeps } from "../testing/receiptStoreDeps";
 import { legacyReceiptBytes, moveLegacyReceipts } from "./move-legacy-receipts";
@@ -100,10 +101,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         extra: { options: "-c TimeZone=UTC" },
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     }, 60_000);
 
     afterAll(async () => {

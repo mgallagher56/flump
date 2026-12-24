@@ -14,6 +14,7 @@ import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import type { MigrationClass } from "../testing/discoverMigrations";
+import { resetToMigrated } from "../testing/migratedDatabase";
 import { must } from "../testing/must";
 import { WidenAccountGoalLabel1795770000000 } from "./WidenAccountGoalLabel1795770000000";
 
@@ -73,11 +74,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         synchronize: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
       // The backfill is staged outside src/migrations, so boot never runs it.
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       runner = ds.createQueryRunner();
     });
 

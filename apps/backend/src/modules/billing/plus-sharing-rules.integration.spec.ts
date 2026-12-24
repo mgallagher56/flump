@@ -11,6 +11,7 @@ import { PlusMember } from "../../entities/plus-member.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { resolveTombstoneKey, tombstoneSubjectHash } from "../privacy/tombstone-key";
 import { PlusSharingService } from "./plus-sharing.service";
@@ -98,10 +99,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         migrationsRun: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       service = new PlusSharingService(ds, new PlanService(ds, { isEnabled: async () => true }));
     });
 
