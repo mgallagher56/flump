@@ -38,7 +38,8 @@
         ".storybook/*.{ts,tsx}",
         "app/entry.server.tsx",
         "app/entry.client.tsx",
-        "app/root.tsx"
+        "app/root.tsx",
+        "panda.kept-tokens.ts"
       ],
       "ignoreBinaries": ["server.ts"],
       "ignoreDependencies": ["react-router-real", "vitest-sonar-reporter"],

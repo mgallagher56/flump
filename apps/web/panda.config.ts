@@ -11,6 +11,7 @@ import { orbGroupGlobalCss } from "../../packages/ui/src/patterns/OrbGroup/OrbGr
 import { areaInkGlobalCss } from "../../packages/ui/src/primitives/IconTile/IconTile.areaInk";
 import { orbImageGlobalCss } from "../../packages/ui/src/primitives/OrbImage/OrbImage.styles";
 import { pauseMotionGlobalCss } from "./app/components/structure/header/PauseMotionButton/PauseMotionButton.styles";
+import { NOT_IN_WEB_APP } from "./panda.scope";
 
 export default defineConfig({
   // File extension for generated javascript files
@@ -24,6 +25,7 @@ export default defineConfig({
   // styles too; the web app build does not ship them.
   include: [
     "./app/**/*.{js,jsx,ts,tsx}",
+    "./panda.kept-tokens.ts",
     "../../packages/ui/src/**/*.{js,jsx,ts,tsx}",
     ...(process.env.STORYBOOK === "true" ? ["../marketing/src/**/*.{js,jsx,ts,tsx}"] : []),
   ],
@@ -38,6 +40,7 @@ export default defineConfig({
           "./app/**/*.stories.tsx",
           "../../packages/ui/src/**/*.stories.tsx",
           "../../packages/ui/src/foundations/**",
+          ...NOT_IN_WEB_APP.map((glob) => `../../packages/ui/src/${glob}`),
         ]),
     "./app/**/*.test.{ts,tsx}",
     "../../packages/ui/src/**/*.test.{ts,tsx}",
@@ -82,6 +85,12 @@ export default defineConfig({
     // control, so the browser's box around it says nothing. A heading with a ring of its own keeps it.
     ":where(h1, h2, h3, h4)[tabindex='-1']:focus-visible": { outline: "none" },
   },
+
+  // Leaves out token variables nothing uses, about 1.7 KB gzip on every page
+  // (24 Dec 2026). Panda sees tokens in styles and literal `token.var()` calls only: the rest are
+  // named in panda.kept-tokens.ts, and scripts/check-web-styles.ts finds one that is missing.
+  // Storybook draws every token, so it keeps them all.
+  optimize: { removeUnusedTokens: process.env.STORYBOOK !== "true" },
 
   // Use a JSX framework
   jsxFramework: "react",
