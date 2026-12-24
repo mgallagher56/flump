@@ -6,7 +6,7 @@ describe("DebtHelpLink", () => {
   it("pins the fixed line and URL word for word (copy guide 7.3, owner R3 exception)", () => {
     const { container } = render(<DebtHelpLink />);
     expect(container.textContent).toBe(
-      "Free, impartial debt help is available from MoneyHelper (opens in a new tab).",
+      "Free debt help is available from MoneyHelper (opens in a new tab).",
     );
     expect(MONEYHELPER_DEBT_ADVICE_URL).toBe(
       "https://www.moneyhelper.org.uk/en/money-troubles/dealing-with-debt/debt-advice-locator",
@@ -24,7 +24,7 @@ describe("DebtHelpLink", () => {
 
   it("uses neutral wording with no judgement or urgency", () => {
     const { container } = render(<DebtHelpLink />);
-    expect(container.textContent).toContain("Free, impartial debt help is available from");
+    expect(container.textContent).toContain("Free debt help is available from");
     expect(container.textContent).not.toMatch(/struggl|worried|should|urgent|problem/i);
   });
 

@@ -15,7 +15,7 @@ describe("DebtHelpLink", () => {
         <DebtHelpLink />
       </ThemeProvider>,
     );
-    expect(screen.getByText("Free, impartial debt help is available from")).toBeOnTheScreen();
+    expect(screen.getByText("Free debt help is available from")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("link", { name: "MoneyHelper" }));
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith(

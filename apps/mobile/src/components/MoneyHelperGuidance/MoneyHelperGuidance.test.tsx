@@ -17,9 +17,7 @@ describe("MoneyHelperGuidance", () => {
       </ThemeProvider>,
     );
     expect(
-      screen.getByText(
-        "MoneyHelper offers free, impartial guidance on pensions, backed by the government.",
-      ),
+      screen.getByText("MoneyHelper offers free guidance on pensions, backed by the government."),
     ).toBeOnTheScreen();
     await userEvent
       .setup()

@@ -122,7 +122,7 @@ export const RULES = {
  * from the shared UI package's `MoneyHelperGuidance`.
  */
 export const MONEYHELPER = {
-  sentence: "MoneyHelper offers free, impartial guidance on pensions, backed by the government.",
+  sentence: "MoneyHelper offers free guidance on pensions, backed by the government.",
   link: "Pension guidance from MoneyHelper",
   url: "https://www.moneyhelper.org.uk/en/pensions-and-retirement",
 } as const;
