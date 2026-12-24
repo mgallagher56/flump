@@ -135,6 +135,7 @@ Required status checks. These names are copied from `.github/required-checks.jso
 | `🖼️ Story screenshots` | CI Pipeline | 7 to 11 min; a few seconds when nothing a story renders changed |
 | `📝 PR description` | PR description | 10 to 35 s |
 | `🗂️ Migration clash` | Migration clash | up to 40 s |
+| `📐 Repo rules` | Repo rules | about 1.5 min, and again when main moves |
 
 The jobs run in parallel, so a PR takes as long as its slowest check, usually the story screenshots. `🤖 Mobile e2e (Android)` left `required-checks.json` on 4 December 2026 (it was listed but never added to the branch rule); Android e2e runs locally with `bun run test:e2e:android`. Remove the old `♿ Storybook a11y` entries or the old Semgrep name if the picker still lists them under their previous names.
 
