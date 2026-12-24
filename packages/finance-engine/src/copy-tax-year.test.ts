@@ -53,6 +53,7 @@ describe("copyTaxYearCandidates", () => {
   it("offers the year's regular records, and counts salary and unlisted ones it leaves out", () => {
     const found = copyTaxYearCandidates(all, {
       sourceYear: "2025/26",
+      targetYear: "2026/27",
       source: "all",
       regularOnly: true,
     });
@@ -63,6 +64,7 @@ describe("copyTaxYearCandidates", () => {
   it("adds one-off records when asked, and keeps to one income source", () => {
     const found = copyTaxYearCandidates(all, {
       sourceYear: "2025/26",
+      targetYear: "2026/27",
       source: "rental",
       regularOnly: false,
     });
@@ -73,6 +75,7 @@ describe("copyTaxYearCandidates", () => {
   it("offers nothing for a year with no records in it", () => {
     const found = copyTaxYearCandidates(all, {
       sourceYear: "2024/25",
+      targetYear: "2025/26",
       source: "all",
       regularOnly: false,
     });
@@ -80,9 +83,35 @@ describe("copyTaxYearCandidates", () => {
   });
 });
 
+describe("copying to an earlier year", () => {
+  const years = { sourceYear: "2025/26", targetYear: "2024/25" };
+  const newer = { ...rent, id: "newer", date: "2025-06-10" };
+  const older = { ...rent, id: "older", date: "2023-06-10" };
+
+  it("leaves out a record that already counts there", () => {
+    const found = copyTaxYearCandidates([newer, older], {
+      ...years,
+      source: "all",
+      regularOnly: true,
+    });
+    expect(ids(found.records)).toEqual(["newer"]);
+  });
+
+  it("ends the copy where the original begins, and leaves the original alone", () => {
+    const request = copyTaxYearRequest({
+      records: [newer],
+      rows: copyTaxYearRows([newer], years.sourceYear, years.targetYear),
+      ...years,
+      endEarlier: true,
+    });
+    expect(request.records[0]).toMatchObject({ date: "2024-06-10", endDate: "2025-03-31" });
+    expect(request.capPreviousRecordIds).toEqual([]);
+  });
+});
+
 describe("the rows to copy", () => {
   it("start ticked, with the year in the name moved on and the saved amount", () => {
-    expect(copyTaxYearRows([rent], "2026/27")).toEqual({
+    expect(copyTaxYearRows([rent], "2025/26", "2026/27")).toEqual({
       rent: { selected: true, name: "Flat rent (2026/27)", amount: 1200 },
     });
   });
@@ -110,7 +139,7 @@ describe("copyTaxYearOptions", () => {
 
 describe("copyTaxYearRequest", () => {
   const rows = {
-    ...copyTaxYearRows([rent, work], "2026/27"),
+    ...copyTaxYearRows([rent, work], "2025/26", "2026/27"),
     work: { selected: false, name: "Design work", amount: 1200 },
   };
   const base = {
@@ -131,6 +160,22 @@ describe("copyTaxYearRequest", () => {
       notes: "Copied from 2025/26",
     });
     expect(request.capPreviousRecordIds).toEqual([{ id: "rent", endDate: "2026-03-31" }]);
+  });
+
+  it.each([
+    ["2026/27", "2026-04-06", "2026-03-31"],
+    // Two years on: the earlier record keeps counting in the year between.
+    ["2027/28", "2027-04-06", "2027-03-31"],
+  ])("copies a running record to %s with no month uncounted", (targetYear, date, endDate) => {
+    const running = { ...rent, date: "2026-02-10" };
+    const request = copyTaxYearRequest({
+      ...base,
+      records: [running],
+      targetYear,
+      endEarlier: true,
+    });
+    expect(request.records[0]).toMatchObject({ date, endDate: null });
+    expect(request.capPreviousRecordIds).toEqual([{ id: "rent", endDate }]);
   });
 
   it("leaves a record that already ended in time, and ends nothing when not asked", () => {

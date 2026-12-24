@@ -404,12 +404,32 @@ export function recordedTotalsForTaxYear(
 /** A record copied to another tax year, ready to be saved as a new one. */
 export type CopiedTaxRecord = Omit<TaxRecord, "id" | "userId" | "createdAt" | "updatedAt">;
 
+/**
+ * True when a monthly record counts up to the end of `sourceTaxYear`, or past it. Copying a record
+ * ends it on 31 March, so one that ends there is copied just as it was before it was ended.
+ */
+function runsToTaxYearEnd(record: TaxRecordFields, sourceTaxYear: string): boolean {
+  const lastMonth = getMonthsForTaxYear(sourceTaxYear).at(-1) ?? "";
+  return (
+    record.frequency === "monthly" &&
+    (!record.endDate || getRecordBucketMonth(record.endDate) >= lastMonth)
+  );
+}
+
+/**
+ * A record of `sourceTaxYear` copied to `targetTaxYear`. Dates move by whole years, except that the
+ * copy starts on 6 April of the target year when the record was already running as the source year
+ * began, or runs to its end or past it and the target year is later: no month falls between the
+ * earlier record's end and the copy's start. A copy that would run on into a year the original
+ * already counts in ends on 31 March, or on 5 April if it starts after that.
+ */
 export function buildCopiedRecordForTaxYear(
   record: TaxRecordFields,
   targetTaxYear: string,
   amountOverride?: number,
+  sourceTaxYear: string = getTaxYearForRecordDate(record.date),
 ): CopiedTaxRecord {
-  const sourceTaxYear = getTaxYearForRecordDate(record.date);
+  const recordTaxYear = getTaxYearForRecordDate(record.date);
   const sourceStartYear = Number.parseInt(sourceTaxYear.split("/")[0] || "0", 10);
   const targetStartYear = Number.parseInt(targetTaxYear.split("/")[0] || "0", 10);
   const yearDiff =
@@ -432,15 +452,24 @@ export function buildCopiedRecordForTaxYear(
     return `${y}-${parts[1]}-${day}`;
   };
 
-  const newDate = shiftDateString(record.date) || record.date;
-  const newEndDate = shiftDateString(record.endDate);
+  const runsOn = targetStartYear > 0 && runsToTaxYearEnd(record, sourceTaxYear);
+  const newDate =
+    (runsOn && yearDiff > 0) || recordTaxYear < sourceTaxYear
+      ? `${targetStartYear}-04-06`
+      : shiftDateString(record.date) || record.date;
+  let newEndDate = shiftDateString(record.endDate);
+  if (runsOn) {
+    const stillAhead = yearDiff > 0 && (!record.endDate || record.endDate >= newDate);
+    const lastDay = `${targetStartYear + 1}-${newDate > `${targetStartYear + 1}-03-31` ? "04-05" : "03-31"}`;
+    newEndDate = stillAhead ? record.endDate : lastDay;
+  }
 
   // Shift name year references if present e.g. (2024/25) -> (2025/26), 24/25 -> 25/26
   let newName = record.name;
-  if (sourceTaxYear && targetTaxYear) {
-    const shortSourceYear = `${sourceTaxYear.slice(2, 4)}/${sourceTaxYear.slice(5, 7)}`;
+  if (recordTaxYear && targetTaxYear) {
+    const shortSourceYear = `${recordTaxYear.slice(2, 4)}/${recordTaxYear.slice(5, 7)}`;
     const shortTargetYear = `${targetTaxYear.slice(2, 4)}/${targetTaxYear.slice(5, 7)}`;
-    newName = newName.replace(sourceTaxYear, targetTaxYear);
+    newName = newName.replace(recordTaxYear, targetTaxYear);
     newName = newName.replace(shortSourceYear, shortTargetYear);
   }
 

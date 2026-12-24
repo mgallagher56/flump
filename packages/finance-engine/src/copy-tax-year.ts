@@ -16,6 +16,7 @@ import { roundPence } from "./uk-tax-year.js";
 
 export interface CopyTaxYearChoice {
   sourceYear: string;
+  targetYear: string;
   source: TaxSource | "all";
   /** Leaves out one-off records. */
   regularOnly: boolean;
@@ -29,14 +30,19 @@ export interface CopyTaxYearCandidates<R> {
   skippedUnlistedCount: number;
 }
 
-/** The records of a tax year that can be copied under the choices, and how many could not be. */
+/**
+ * The records of a tax year that can be copied under the choices, and how many could not be. A
+ * record that already counts in an earlier year being copied to is not offered: a copy would count
+ * it twice.
+ */
 export function copyTaxYearCandidates<R extends TaxRecordFields>(
   records: ReadonlyArray<R>,
-  { sourceYear, source, regularOnly }: CopyTaxYearChoice,
+  { sourceYear, targetYear, source, regularOnly }: CopyTaxYearChoice,
 ): CopyTaxYearCandidates<R> {
   const matching = records.filter(
     (r) =>
       isRecordActiveInTaxYear(r, sourceYear) &&
+      !(targetYear <= sourceYear && isRecordActiveInTaxYear(r, targetYear)) &&
       (source === "all" || r.source === source) &&
       !(regularOnly && r.frequency === "one-off"),
   );
@@ -63,6 +69,7 @@ const amountOf = (record: Pick<TaxRecordFields, "amount">): number => Number(rec
 /** Every offered record as it starts: ticked, its name moved on to the new year, its own amount. */
 export function copyTaxYearRows(
   records: ReadonlyArray<TaxRecordFields>,
+  sourceYear: string,
   targetYear: string,
 ): Record<string, CopyTaxYearRow> {
   return Object.fromEntries(
@@ -70,7 +77,7 @@ export function copyTaxYearRows(
       r.id,
       {
         selected: true,
-        name: buildCopiedRecordForTaxYear(r, targetYear).name,
+        name: buildCopiedRecordForTaxYear(r, targetYear, undefined, sourceYear).name,
         amount: amountOf(r),
       },
     ]),
@@ -120,8 +127,8 @@ export interface CopyTaxYearRequest {
 }
 
 /**
- * What to save for the ticked rows. With `endEarlier`, a record that carries on past the year it is
- * copied from ends on that year's 31 March (records count by whole months, April to March).
+ * What to save for the ticked rows. With `endEarlier`, a record copied to a later year ends on the
+ * 31 March before its copy starts (records count by whole months, April to March).
  */
 export function copyTaxYearRequest({
   records,
@@ -136,21 +143,22 @@ export function copyTaxYearRequest({
   targetYear: string;
   endEarlier: boolean;
 }): CopyTaxYearRequest {
-  const lastDay = `${Number.parseInt(sourceYear, 10) + 1}-03-31`;
+  const lastDay = `${targetYear.slice(0, 4)}-03-31`;
   const ticked = records.flatMap((record) => {
     const row = rows[record.id];
     return row?.selected ? [{ record, row }] : [];
   });
   return {
     records: ticked.map(({ record, row }) => ({
-      ...buildCopiedRecordForTaxYear(record, targetYear, row.amount),
+      ...buildCopiedRecordForTaxYear(record, targetYear, row.amount, sourceYear),
       name: row.name,
     })),
-    capPreviousRecordIds: endEarlier
-      ? ticked
-          .filter(({ record }) => !record.endDate || record.endDate > lastDay)
-          .map(({ record }) => ({ id: record.id, endDate: lastDay }))
-      : [],
+    capPreviousRecordIds:
+      endEarlier && targetYear > sourceYear
+        ? ticked
+            .filter(({ record }) => !record.endDate || record.endDate > lastDay)
+            .map(({ record }) => ({ id: record.id, endDate: lastDay }))
+        : [],
   };
 }
 

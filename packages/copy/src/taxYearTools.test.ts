@@ -7,6 +7,7 @@ import {
   deletedPart,
   deleteTaxYearMessage,
   deleteTaxYearTitle,
+  endEarlierRecords,
   newAmountFor,
   newNameFor,
   nothingToCopy,
@@ -130,6 +131,9 @@ it("names each record's controls after the record", () => {
 
 it("names the year in what it asks and what it says after", () => {
   expect(nothingToCopy("2025/26")).toBe("No records in 2025/26 match these choices.");
+  expect(endEarlierRecords("2026/27")).toBe(
+    "End the earlier records on 31 March 2026, so nothing counts twice",
+  );
   expect(deleteTaxYearTitle(1200, "2026/27")).toBe("Delete all 1,200 records for 2026/27?");
   expect(recordsDeleted("2026/27")).toBe("Records for 2026/27 deleted");
 });

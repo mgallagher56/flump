@@ -64,7 +64,8 @@ export function availableTaxYears(
   return SUPPORTED_UK_TAX_YEARS.filter(
     (year) =>
       dated.has(year) ||
-      (year <= currentTaxYear && records.some((r) => isRecordActiveInTaxYear(r, year))),
+      (year <= currentTaxYear &&
+        records.some((r) => r.frequency === "monthly" && isRecordActiveInTaxYear(r, year))),
   ).sort();
 }
 

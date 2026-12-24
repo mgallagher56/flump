@@ -1,7 +1,7 @@
 import { BulkCreateTaxRecordsRequest, CreateTaxRecordRequest } from "@flump/api-contract";
 import type { TaxRecordDto } from "@flump/api-contract";
 import { RECORD_FORM } from "@flump/copy/selfAssessment";
-import { COPY_TAX_YEAR } from "@flump/copy/taxYearTools";
+import { COPY_TAX_YEAR, recordsCopied } from "@flump/copy/taxYearTools";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { DISCARD } from "../../copy/forms";
@@ -197,6 +197,24 @@ describe("a copy whose answer was lost", () => {
     expect(screen.getByText("1 record copied into 2026/27")).toBeOnTheScreen();
   });
 
+  it("knows the copy of a record that started part way through the year", async () => {
+    const { api, server } = flump([{ ...LAST_YEAR, date: "2025-06-10" }]);
+    const { readEverything } = await open(api);
+    await openCopy();
+    server.losing = 1;
+    server.listDown = true;
+    await press("copy-tax-year-copy");
+    await listGivesUp();
+    server.listDown = false;
+    await readEverything();
+    await press("copy-tax-year-copy");
+    expect(server.rows.map((r) => [r.date, r.endDate])).toEqual([
+      ["2025-06-10", "2026-03-31"],
+      ["2026-04-06", null],
+    ]);
+    expect(screen.getByText("1 record copied into 2026/27")).toBeOnTheScreen();
+  });
+
   it("copies again when the first copies were deleted on the website since", async () => {
     const { api, server } = flump([LAST_YEAR]);
     await open(api);
@@ -323,7 +341,7 @@ describe("a copy that landed unseen, with something changed before the retry", (
     expect(inNewYear(server.rows)).toHaveLength(1);
   });
 
-  it("does not copy a copy that is now on offer itself, to an earlier year", async () => {
+  it("knows a copy to an earlier year that landed, and does not add it twice", async () => {
     const { api, server } = flump([
       taxRecord({ id: IDS.trading, name: "Rent", date: "2026-04-06" }),
     ]);
@@ -338,8 +356,9 @@ describe("a copy that landed unseen, with something changed before the retry", (
     await readEverything();
     await press("copy-tax-year-copy");
     expect(server.rows).toHaveLength(2);
-    expect(screen.getByTestId("copy-tax-year-error")).toHaveTextContent(
-      COPY_TAX_YEAR.alreadyCopied,
+    expect(server.rows[1]).toMatchObject({ date: "2025-04-06", endDate: "2026-03-31" });
+    expect(screen.getByTestId("self-assessment-toast")).toHaveTextContent(
+      recordsCopied(1, "2025/26"),
     );
   });
 

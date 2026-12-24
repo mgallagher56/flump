@@ -131,7 +131,6 @@ export const COPY_TAX_YEAR = {
   regularOnly: "Regular records only",
   regularOnlyHint: "Leaves out one-off records.",
   changeBy: "Change selected amounts by",
-  endEarlier: "End the earlier records with no end date on 31 March",
   records: "Records to copy",
   selectAll: "Select all records",
   salarySkipped: "Salary records are not copied. Your salary comes from your profile.",
@@ -200,3 +199,7 @@ export const deletedPart = (deleted: number, total: number) =>
   `We deleted ${count.format(deleted)} of ${count.format(total)} records. Try again to delete the rest.`;
 /** Phone. What the page says after. */
 export const recordsDeleted = (taxYear: string) => `Records for ${taxYear} deleted`;
+
+/** The tick that ends the records copied from, shown when copying to a later year. */
+export const endEarlierRecords = (targetYear: string): string =>
+  `End the earlier records on 31 March ${targetYear.slice(0, 4)}, so nothing counts twice`;
