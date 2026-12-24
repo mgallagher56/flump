@@ -10,6 +10,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
+import { whileLocked } from "../../testing/whileLocked";
 import { SplitCostsService } from "./split-costs.service";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -94,7 +95,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
     }
   });
 
-  /** Sam's group with Priya and Tom, added by name. */
   const trip = async (owner = SAM) => {
     const id = randomUUID();
     const [sam, priya, tom] = [randomUUID(), randomUUID(), randomUUID()];
@@ -156,49 +156,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
   const kinds = async (groupId: string) =>
     (await service.activity(SAM, groupId)).activity.map((l) => l.kind);
 
-  /**
-   * Holds a lock in another transaction while `action` runs. Answers whether the action had to wait
-   * for it, then runs `meanwhile` in the holding transaction and commits.
-   */
-  const whileLocked = async <T>(
-    lock: string,
-    params: Array<unknown>,
-    action: () => Promise<T>,
-    meanwhile: Array<[string, Array<unknown>]> = [],
-  ) => {
-    const holder = ds.createQueryRunner();
-    await holder.connect();
-    await holder.startTransaction();
-    try {
-      await holder.query(lock, params);
-      let done = false;
-      const result = action().then(
-        (value) => ({ value, error: undefined }),
-        (error: unknown) => ({ value: undefined, error }),
-      );
-      void result.then(() => {
-        done = true;
-      });
-      let waited = false;
-      while (!done && !waited) {
-        const rows: Array<object> = await ds.query(
-          `SELECT 1 FROM pg_stat_activity
-           WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-        );
-        waited = rows.length > 0;
-      }
-      for (const [sql, args] of meanwhile) {
-        await holder.query(sql, args);
-      }
-      await holder.commitTransaction();
-      return { waited, ...(await result) };
-    } finally {
-      if (holder.isTransactionActive) {
-        await holder.rollbackTransaction();
-      }
-      await holder.release();
-    }
-  };
   const SHARE_GROUP = `SELECT 1 FROM "split_groups" WHERE "id" = $1 FOR SHARE`;
   const UPDATE_GROUP = `SELECT 1 FROM "split_groups" WHERE "id" = $1 FOR UPDATE`;
 
@@ -530,7 +487,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
         `UPDATE "split_people" SET "has_left" = true, "name" = 'Gone' WHERE "id" = $1`,
         [tom],
       );
-      // [id, spent on, created second], saved out of the order they are read in.
       const costs: Array<[string, string, number]> = [
         [uuid(23), "2026-12-02", 5],
         [uuid(21), "2026-12-01", 9],
@@ -554,7 +510,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
         `UPDATE "split_costs" SET "original_amount" = 7, "original_currency" = 'USD' WHERE "id" = $1`,
         [uuid(22)],
       );
-      // Parts saved last person first.
       await ds.query(
         `INSERT INTO "split_cost_parts" ("cost_id", "person_id", "amount", "shares")
          VALUES ($1, $3, 20, 2), ($1, $2, 30, 3), ($4, $2, 3, NULL)`,
@@ -1040,8 +995,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
         .save({ userId: PRIYA, enabledPages: ["budget", "splitCosts"] });
       const before = await ds.getRepository(UserProfile).findOneByOrFail({ userId: PRIYA });
       const joined = await whileLocked(
-        `SELECT 1 FROM "user_profiles" WHERE "user_id" = $1 FOR SHARE`,
-        [PRIYA],
+        ds,
+        [[`SELECT 1 FROM "user_profiles" WHERE "user_id" = $1 FOR SHARE`, [PRIYA]]],
         () => service.join(PRIYA, { token, personId: priya }),
       );
       expect(joined).toMatchObject({ waited: true, value: { groupId: id } });
@@ -1104,7 +1059,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
         () => service.getLink(SAM, id),
       ];
       for (const read of reads) {
-        const result = await whileLocked(SHARE_GROUP, [id], () => read());
+        const result = await whileLocked(ds, [[SHARE_GROUP, [id]]], () => read());
         expect([result.waited, result.error]).toEqual([false, undefined]);
       }
       expect(await lastUsed(id)).toEqual(before);
@@ -1113,13 +1068,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
     it("makes a read wait for a change, and a change wait for a read", async () => {
       const { id } = await trip();
       const token = await linkOf(id);
-      const read = await whileLocked(UPDATE_GROUP, [id], () => service.get(SAM, id));
+      const read = await whileLocked(ds, [[UPDATE_GROUP, [id]]], () => service.get(SAM, id));
       expect([read.waited, read.error]).toEqual([true, undefined]);
-      const guest = await whileLocked(UPDATE_GROUP, [id], () =>
+      const guest = await whileLocked(ds, [[UPDATE_GROUP, [id]]], () =>
         service.openLink(token, async () => true),
       );
       expect([guest.waited, guest.error]).toEqual([true, undefined]);
-      const write = await whileLocked(SHARE_GROUP, [id], () =>
+      const write = await whileLocked(ds, [[SHARE_GROUP, [id]]], () =>
         service.updateGroup(SAM, id, { name: "Porto" }, undefined),
       );
       expect([write.waited, write.value?.name]).toEqual([true, "Porto"]);
@@ -1128,13 +1083,19 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
     it("refuses someone who left, or a group that went, while they waited", async () => {
       const left = await trip();
       const gone = await trip();
-      const out = await whileLocked(UPDATE_GROUP, [left.id], () => service.get(SAM, left.id), [
-        [`UPDATE "split_people" SET "member_user_id" = NULL WHERE "id" = $1`, [left.sam]],
-      ]);
+      const out = await whileLocked(
+        ds,
+        [[UPDATE_GROUP, [left.id]]],
+        () => service.get(SAM, left.id),
+        [[`UPDATE "split_people" SET "member_user_id" = NULL WHERE "id" = $1`, [left.sam]]],
+      );
       expect(out.error).toMatchObject(missing("Group"));
-      const deleted = await whileLocked(UPDATE_GROUP, [gone.id], () => service.get(SAM, gone.id), [
-        [`DELETE FROM "split_groups" WHERE "id" = $1`, [gone.id]],
-      ]);
+      const deleted = await whileLocked(
+        ds,
+        [[UPDATE_GROUP, [gone.id]]],
+        () => service.get(SAM, gone.id),
+        [[`DELETE FROM "split_groups" WHERE "id" = $1`, [gone.id]]],
+      );
       expect(deleted.error).toMatchObject(missing("Group"));
     });
 
@@ -1142,8 +1103,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
       const { id, priya } = await trip();
       const token = await linkOf(id);
       const result = await whileLocked(
-        UPDATE_GROUP,
-        [id],
+        ds,
+        [[UPDATE_GROUP, [id]]],
         () => service.join(PRIYA, { token, personId: priya }),
         [[`DELETE FROM "split_links" WHERE "group_id" = $1`, [id]]],
       );

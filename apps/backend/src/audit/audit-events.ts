@@ -65,7 +65,7 @@ export function sanitiseAuditMetadata(
     if (!METADATA_KEYS.has(key)) {
       continue;
     }
-    // Row counts per table (account deletion): identifier keys, integer values. One per table, all kept.
+    // Row counts per table (account deletion): identifier keys, integer values.
     if (raw && typeof raw === "object" && !Array.isArray(raw)) {
       out[key] = Object.entries(raw as Record<string, unknown>)
         .filter(([k, v]) => IDENT.test(k) && Number.isInteger(v))

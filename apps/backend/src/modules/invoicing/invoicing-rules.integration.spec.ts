@@ -11,7 +11,9 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
+import { InvoicingController } from "./invoicing.controller";
 import { INVOICE_RESTORE_REFUSALS, InvoicingService } from "./invoicing.service";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -163,6 +165,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ["none, from a kind of income with no entries", { incomeSource: "rental" }, []],
       ])("lists entries %s", async (_name, query, expected) => {
         expect(await workLogIds(query)).toEqual(expected.map(uuid));
+      });
+
+      it("answers the web and phone apps with the filtered page and where the next one starts", async () => {
+        const controller = new InvoicingController(service, ALL_AREAS_ON);
+        const req = { user: { id: PERSON } };
+        const page = await controller.listWorkLogs(req, { billed: "true", limit: "1" });
+        expect(page.entries.map((entry) => entry.id)).toEqual([uuid(2)]);
+        const next = await controller.listWorkLogs(req, {
+          billed: "true",
+          limit: "1",
+          cursor: must(page.nextCursor, "cursor"),
+        });
+        expect(next.entries.map((entry) => entry.id)).toEqual([uuid(3)]);
+        expect(next.nextCursor).toBeNull();
       });
 
       it("pages through entries that share a date without missing or repeating one", async () => {

@@ -72,7 +72,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return id;
     };
 
-    /** One month-end balance for each month number, counted from January 2020 as 0. */
     const months = async (userId: string, accountId: string, numbers: ReadonlyArray<number>) => {
       await ds.getRepository(AccountDetail).insert(
         numbers.map((n) => {

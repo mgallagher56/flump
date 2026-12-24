@@ -27,8 +27,20 @@ import {
 } from "./legal-notices.service";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+vi.mock("@flump/business-details", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@flump/business-details")>();
+  return { ...actual, legalPage: vi.fn<typeof actual.legalPage>(actual.legalPage) };
+});
+
 const NOW = new Date("2026-12-20T10:00:00.000Z");
 const TERMS = must(legalPage("terms").history[0], "newest terms");
+const HISTORY = [
+  ["9.4", "2027-02-01"],
+  ["9.3", "2027-02-01"],
+  ["9.2", "2027-02-01"],
+  ["9.1", "2027-02-01"],
+  ["9.0", "2027-01-01"],
+].map(([version = "", effectiveFrom = ""]) => ({ ...TERMS, version, effectiveFrom }));
 const SUMMARY = "Changes one thing.";
 const [A, B, C] = ["1_person_a", "2_person_b", "3_person_c"] as const;
 const addressOf = (userId: string) => `${userId}@example.invalid`;
@@ -238,17 +250,19 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     describe("the change summary", () => {
-      const sameDay = legalPage("terms").history.filter(
-        (entry) => entry.effectiveFrom === TERMS.effectiveFrom,
-      );
+      beforeEach(() => {
+        vi.mocked(legalPage).mockReturnValue({ ...legalPage("terms"), history: HISTORY });
+      });
+
+      afterEach(() => {
+        vi.mocked(legalPage).mockReset();
+      });
 
       it("reads oldest first and leaves out a version that has none", async () => {
-        expect(sameDay.length).toBeGreaterThanOrEqual(4);
-        const [newest, second, , fourth] = sameDay.map((entry) => entry.version);
         const lines = new Map([
-          [newest, "Newest."],
-          [second, "Second."],
-          [fourth, "Fourth."],
+          ["9.4", "Newest."],
+          ["9.3", "Second."],
+          ["9.1", "Fourth."],
         ]);
         expect(
           await serviceWith((_, version) => lines.get(version)).run({
@@ -261,8 +275,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       it("leaves out a version that applies on another day", async () => {
         const asked = vi.fn<(document: string, version: string) => string>((_, v) => `v${v}`);
         const { summary } = await serviceWith(asked).run({ document: "terms", dryRun: true });
-        // 0.5 to 0.9 share the newest version's day; 0.4 applies on an earlier one.
-        expect(summary).toBe("v0.5 v0.6 v0.7 v0.8 v0.9");
+        expect(summary).toBe("v9.1 v9.2 v9.3 v9.4");
       });
     });
 
@@ -297,7 +310,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [B, "no_address"],
           [C, "sent"],
         ]);
-        // A sends at once; the wait before B is taken again before C, because B sent nothing.
         expect(sleep.mock.calls).toEqual([[600], [600]]);
       });
 

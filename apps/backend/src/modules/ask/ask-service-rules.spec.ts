@@ -259,7 +259,6 @@ describe("AskService rules", () => {
     }
     expect(await ask()).toEqual(fallback("busy"));
     expect(f.store.reserve).toHaveBeenCalledTimes(3);
-    // An answer already saved is read at once, with nothing to wait for.
     expect(f.store.inFlight).not.toHaveBeenCalled();
     expect(f.model.answer).not.toHaveBeenCalled();
   });

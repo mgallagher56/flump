@@ -26,6 +26,7 @@ import { discoverMigrations } from "../../testing/discoverMigrations";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
+import { whileLocked } from "../../testing/whileLocked";
 import { fencedRequest } from "../privacy/user-data-lock";
 import { McpOAuthConnectionService, notApprovedMessage } from "./mcp-oauth-connection.service";
 import type { McpOAuthClaims } from "./mcp-oauth.verifier";
@@ -140,43 +141,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         withdrawnAt: c.withdrawnAt,
       }));
 
-    const whileHeld = async <T>(
-      statements: Array<[string, Array<unknown>]>,
-      action: () => Promise<T>,
-    ) => {
-      const holder = ds.createQueryRunner();
-      await holder.connect();
-      await holder.startTransaction();
-      try {
-        for (const [sql, params] of statements) {
-          await holder.query(sql, params);
-        }
-        let done = false;
-        const result = action().then(
-          (value) => ({ value, error: undefined }),
-          (error: unknown) => ({ value: undefined, error }),
-        );
-        void result.then(() => {
-          done = true;
-        });
-        let waiting = false;
-        while (!done && !waiting) {
-          const rows: Array<object> = await ds.query(
-            `SELECT 1 FROM pg_stat_activity
-             WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-          );
-          waiting = rows.length > 0;
-        }
-        await holder.commitTransaction();
-        return await result;
-      } finally {
-        if (holder.isTransactionActive) {
-          await holder.rollbackTransaction();
-        }
-        await holder.release();
-      }
-    };
-
     beforeAll(async () => {
       Logger.overrideLogger(false);
       assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
@@ -272,8 +236,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       it("tells a waiting and a disconnected connection what to do next", async () => {
         const waiting = await caught(service().resolve(claims()), ConnectionNotApprovedError);
         expect(waiting.message).toBe(notApprovedMessage());
-        expect(notApprovedMessage({})).toBe(
+        expect(notApprovedMessage({ NODE_ENV: "production" })).toBe(
           "Open Flump, go to Connect AI and approve this connection. Then start a new chat here.",
+        );
+        expect(notApprovedMessage({ WEB_ORIGIN: "https://app.example.test" })).toMatch(
+          /^Open Flump, go to Connect AI \(https:\/\/app\.example\.test\/[^)]+\) and approve this connection\./,
         );
         await add(1, { sessionKey: "b".repeat(64), approvedAt: MADE, revokedAt: LATER });
         const gone = await caught(
@@ -542,7 +509,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("waits for another disconnect and keeps its time", async () => {
         const id = await add(1, { approvedAt: MADE });
-        const { value } = await whileHeld(
+        const { value } = await whileLocked(
+          ds,
           [[`UPDATE "mcp_oauth_connections" SET "revoked_at" = $2 WHERE "id" = $1`, [id, LATER]]],
           () => service().revoke(person, id),
         );

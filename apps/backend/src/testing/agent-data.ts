@@ -35,7 +35,6 @@ const TOKENS = [
   FeatureStatesService,
 ];
 
-/** The service with these doubles; a dependency a test does not name is empty. */
 export async function agentDataWith(
   doubles: ReadonlyArray<readonly [unknown, object]>,
 ): Promise<AgentDataService> {

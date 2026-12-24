@@ -15,6 +15,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
 import { CountingReceiptCleanup, receiptStoreDeps } from "../../testing/receiptStoreDeps";
+import { whileLocked } from "../../testing/whileLocked";
 import { BusinessService } from "./business.service";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -106,37 +107,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
       ...over,
     });
 
-  const whileHeld = async <T>(sql: string, params: Array<unknown>, action: () => Promise<T>) => {
-    const holder = ds.createQueryRunner();
-    await holder.connect();
-    await holder.startTransaction();
-    try {
-      await holder.query(sql, params);
-      let done = false;
-      const result = action().then(
-        (value) => ({ value, error: undefined }),
-        (error: unknown) => ({ value: undefined, error }),
-      );
-      void result.then(() => {
-        done = true;
-      });
-      let waited = false;
-      while (!done && !waited) {
-        const rows: Array<object> = await ds.query(
-          `SELECT 1 FROM pg_stat_activity
-           WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-        );
-        waited = rows.length > 0;
-      }
-      await holder.commitTransaction();
-      return { waited, ...(await result) };
-    } finally {
-      if (holder.isTransactionActive) {
-        await holder.rollbackTransaction();
-      }
-      await holder.release();
-    }
-  };
+  const whileHeld = <T>(sql: string, params: Array<unknown>, action: () => Promise<T>) =>
+    whileLocked(ds, [[sql, params]], action);
 
   beforeAll(async () => {
     assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
