@@ -55,7 +55,7 @@ import {
 } from "./AddBudgetEntryLinkKind1795440000000";
 import { AddChildBenefitChildren1798400000000 } from "./AddChildBenefitChildren1798400000000";
 import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeComparison1797990000000";
-import { AddHouseholdSharedAccountPast1798520000000 } from "./AddHouseholdSharedAccountPast1798520000000";
+import { AddHouseholdSharedAccountPast1798570000000 } from "./AddHouseholdSharedAccountPast1798570000000";
 import { AddHouseholdSharedBudget1798481000000 } from "./AddHouseholdSharedBudget1798481000000";
 import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
@@ -6773,8 +6773,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddHouseholdSharedAccountPast1798520000000 (past balances stay private)", () => {
-    const NAME = "AddHouseholdSharedAccountPast1798520000000";
+  describe("AddHouseholdSharedAccountPast1798570000000 (past balances stay private)", () => {
+    const NAME = "AddHouseholdSharedAccountPast1798570000000";
     it("an account already shared keeps its past private, from this month", async () => {
       await ds.runMigrations();
       await undoThrough(NAME);
@@ -6803,7 +6803,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ).toEqual([]);
       await ds.runMigrations();
       await expect(
-        runUpInTransaction(new AddHouseholdSharedAccountPast1798520000000()),
+        runUpInTransaction(new AddHouseholdSharedAccountPast1798570000000()),
       ).resolves.toBe(undefined);
     });
   });

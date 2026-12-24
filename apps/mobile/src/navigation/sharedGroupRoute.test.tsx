@@ -289,7 +289,6 @@ describe("a shared group's address in the app", () => {
         authenticateAsync: async () => ({ success: confirms }),
       },
       now: () => 1_000_000,
-      isExempt: () => false,
       prompt: APP_LOCK.prompt,
     });
     const { api, user } = await openApp(LINK, { status: "signedIn" }, { appLock });

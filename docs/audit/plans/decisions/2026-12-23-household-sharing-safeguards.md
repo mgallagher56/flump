@@ -9,6 +9,6 @@ Asked whether to accept the risks no control removes (household DPIA, H5), the o
 
 **A gap until the next check-in.** The household history shows only months that were saved. An account whose last saved month is before the month it was shared has no point there until its next check-in, while the household's figures now do count its balance. Filling the gap would show a month nobody has saved, which the history never does, so it stays.
 
-**What this leaves.** Someone who knows the phone's passcode or can sign in as the person, or who is pressing them to share, is not stopped by any of this (H14 and H17). H5 stays open for the owner. Households stay off.
+**What this leaves.** Someone who knows the phone's passcode or can sign in as the person, or who is pressing them to share, is not stopped by any of this (H14 and H17). The owner accepted that on 24 December 2026 ([decision](2026-12-24-household-dpia-approved.md)). Households stay off.
 
 **Before households open:** the website's "Sign in again" returns to `/app/settings?tab=household` and `/household/join`, so WorkOS must accept those two sign-out return addresses, as it must for the ones already in use.
