@@ -98,6 +98,11 @@ next in the same project (one worker, files in name order, so the journey sorts 
 savings account and a credit card on the state the journey left and checks the net worth. It
 deletes nothing and spends no reset.
 
+`tests/new-user-then-loads-with-ai.spec.ts` runs last in the project. It clears the user again (one
+reset) and fills Flump as a connected AI app does: four reviews staged through the real `/mcp`
+endpoint (`support/mcp.ts`), each opened from the Imports list and saved at 1,000 px wide. The app
+then reads the figures back, and Home must open rather than set-up.
+
 Each smoke project sends its own client address as `X-Forwarded-For` (`support/client-address.ts`),
 and the servers share a per-run `WEB_CLIENT_IP_HMAC_KEY`, as production does. The backend then keys
 its per-IP ceiling (300 requests a minute) on each project's address. Without that, the whole
@@ -108,9 +113,9 @@ file's place in name order; the owner allowed this on 19 November 2026), so the 
 project needs no waits for the ceiling. The per-user limits still count every project as the one
 test user. A guard in `scripts/e2e-link-addresses.test.ts` fails if a link spec leaves it out.
 
-Against a database you keep, a full smoke run makes about six resets and deletes (the next seed, the
-renter switch, this journey, the move to Ireland and two account deletes), so a second run within the
-hour can reach the limit. On CI's empty database it makes five of the six that
+Against a database you keep, a full smoke run makes about seven resets and deletes (the next seed, the
+renter switch, this project's two, the move to Ireland and two account deletes), so a second run
+within the hour can reach the limit. On CI's empty database it makes all six that
 `MAX_DESTRUCTIVE_PER_RUN` allows. To skip the journey while working on
 another spec, run `bunx playwright test --project=chromium`. To run only the journey, run
 `bunx playwright test --project=new-user --no-deps`.
