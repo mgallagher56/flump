@@ -40,6 +40,8 @@ export interface DocumentPictureProps {
   scene: DocumentScene;
   /** The widest it may grow: sm 280, md 320 (the default), lg 360, xl 400 points. */
   size?: DocumentPictureSize;
+  /** The exact width of the picture's grid, in points, in place of `size`: for a caller that measured. */
+  width?: number;
   testID?: string;
 }
 
@@ -233,7 +235,7 @@ function drawShapes(shapes: ReadonlyArray<DocumentShape>, paint: Paint): ReactNo
  *
  * Native drawing from the shared picture data is the owner's choice (Q7, 4 Dec 2026).
  */
-export function DocumentPicture({ scene, size = "md", testID }: DocumentPictureProps) {
+export function DocumentPicture({ scene, size = "md", width, testID }: DocumentPictureProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const shadowId = svgId(useId(), "doc-shadow");
@@ -242,7 +244,7 @@ export function DocumentPicture({ scene, size = "md", testID }: DocumentPictureP
   return (
     <View
       testID={testID}
-      style={[styles.base, pictureBox(scene, size)]}
+      style={[styles.base, pictureBox(scene, size, width)]}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

@@ -28,6 +28,20 @@ export const tickBoxStates = {
     checked: true,
     onChange: noop,
   },
+  tile: {
+    label: "Pension and retirement",
+    stamp: { name: "landmark", tone: "sky" },
+    tile: true,
+    checked: false,
+    onChange: noop,
+  },
+  tileTicked: {
+    label: "Pension and retirement",
+    stamp: { name: "landmark", tone: "sky" },
+    tile: true,
+    checked: true,
+    onChange: noop,
+  },
   longLabel: {
     label:
       "Record this value instead of this month's bank balance, for a current account with a long name",

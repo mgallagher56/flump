@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The box's side: the radio mark's 24 (`OptionList`), so the two controls line up in a list. */
@@ -23,8 +23,45 @@ export const createStyles = (theme: Theme) =>
       borderColor: theme.colors["border.subtle"],
       borderRadius: theme.radii.lg,
       backgroundColor: theme.colors["surface.card"],
+      // Clips the ripple to the corners. On iOS, which has none, it would cut a tile's shadow.
+      ...(Platform.OS === "android" ? { overflow: "hidden" as const } : null),
     },
-    cardChecked: { borderColor: theme.colors["primary.solid"] },
+    tile: {
+      flex: 1,
+      flexDirection: "column",
+      alignItems: "stretch",
+      justifyContent: "space-between",
+      padding: theme.spacing["4"],
+      borderWidth: 2,
+      borderColor: theme.colors.border,
+      borderRadius: theme.radii.panel,
+      backgroundColor: theme.colors[theme.scheme === "dark" ? "surface.overlay" : "surface.card"],
+      boxShadow: theme.shadows.depth,
+    },
+    tileBackdrop: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      overflow: "hidden",
+      borderRadius: theme.radii.panel - 2,
+    },
+    tileWash: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      opacity: 0.45,
+      backgroundColor: theme.colors["surface.tint.teal"],
+    },
+    tileTop: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      justifyContent: "space-between",
+    },
+    cardChecked: { borderColor: theme.colors.primary },
     box: {
       width: BOX,
       height: BOX,

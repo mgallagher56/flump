@@ -452,6 +452,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onGoStraightTo={() => true}
         onSavedAndExit={noop}
         onAlreadyFinished={noop}
+        onLeave={noop}
       />
     ),
   },

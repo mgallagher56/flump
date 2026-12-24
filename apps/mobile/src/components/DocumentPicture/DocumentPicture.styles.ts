@@ -16,12 +16,11 @@ export type DocumentPictureSize = keyof typeof DOCUMENT_PICTURE_WIDTH;
  * The picture's box: it fills the width it is given up to its size, centred, at the picture's own
  * shape (300 grid units wide by the picture's height), so the whole picture always shows.
  */
-export function pictureBox(scene: DocumentScene, size: DocumentPictureSize) {
-  return {
-    width: "100%",
-    maxWidth: DOCUMENT_PICTURE_WIDTH[size],
-    aspectRatio: DOCUMENT_GRID_WIDTH / documentDefinitions[scene].height,
-  } as const;
+export function pictureBox(scene: DocumentScene, size: DocumentPictureSize, width?: number) {
+  const aspectRatio = DOCUMENT_GRID_WIDTH / documentDefinitions[scene].height;
+  return width === undefined
+    ? ({ width: "100%", maxWidth: DOCUMENT_PICTURE_WIDTH[size], aspectRatio } as const)
+    : { width, aspectRatio };
 }
 
 /**

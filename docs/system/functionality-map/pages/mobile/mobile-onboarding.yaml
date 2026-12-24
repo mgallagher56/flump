@@ -4,8 +4,10 @@ route: /onboarding
 title: Set up Flump
 auth: required
 purpose: |-
-  Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data.
+  Web's onboarding on a phone (E12 S15), opened by itself the first time Home finds someone who has never seen the tour, from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data.
   Someone who has not seen the intro gets web's start of set-up here first: a welcome, one question (what would you like Flump to help with?) offering only the areas open to the person, then one to three screens with an example and two points (Budget, and the picked areas that have one).
+  The tour has one bar of its own in place of the page's header: Back (out of set-up from the welcome, else the screen before, as Android's Back does), a dot for each screen, and Skip.
+  Each screen's picture takes the height its words leave: large orbs on the welcome, a tile for each answer, and each area's example on a panel in its colour.
   Skip or Start setting up saves the tour as seen and each switch on or off, then goes on to set-up.
   Someone who picks only Group expenses can go straight to it, with no figures typed.
   The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step.

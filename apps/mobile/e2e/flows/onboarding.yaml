@@ -1,5 +1,5 @@
-# E12 S15: the app's own setup. A person who has not finished setting up opens it from the
-# not-set-up screen, goes through the tour, picks a salary and where they pay tax, skips housing
+# E12 S15: the app's own setup. A person who has never set up is taken straight to
+# it on signing in, goes through the tour, picks a salary and where they pay tax, skips housing
 # and savings, sees the review and finishes: Home, and setup is not offered again. Jest covers
 # each answer's save, the partial save, Save and exit and the offline states
 # (Onboarding.test.tsx).
@@ -14,9 +14,7 @@ appId: io.flump.app
 - runFlow:
     file: ../subflows/sign-in.yaml
     env:
-      AFTER: "Finish setting up Flump"
-- tapOn:
-    id: "not-set-up-open"
+      AFTER: "Welcome to Flump"
 # The tour comes first, once: welcome, the question with nothing picked, then Budget.
 - extendedWaitUntil:
     visible:

@@ -59,7 +59,8 @@ function SignedInStack() {
       {/* The title is what iOS's back button on the next screen reads. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: HOME_TITLE }} />
       <Stack.Screen name="check-in" options={{ title: CHECK_IN.title }} />
-      <Stack.Screen name="onboarding" options={{ title: HEADER.title }} />
+      {/* One copy: opened again from a page over it, it comes to the front as it was left. */}
+      <Stack.Screen name="onboarding" dangerouslySingular options={{ title: HEADER.title }} />
       <Stack.Screen name="accounts/history" options={{ title: HISTORY.title }} />
       <Stack.Screen name="accounts/your-year" options={{ title: YOUR_YEAR.title }} />
       {/* The page sets the account's name once it is known. */}

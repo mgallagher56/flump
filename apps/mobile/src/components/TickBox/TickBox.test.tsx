@@ -62,7 +62,17 @@ describe("TickBox", () => {
       </ThemeProvider>,
     );
     expect(viewStyle(screen.getByRole("checkbox").props.style)).toMatchObject({
-      borderColor: light.colors["primary.solid"],
+      borderColor: light.colors.primary,
+    });
+  });
+
+  it("as a tile is one named checkbox, its edge in the primary colour once ticked", async () => {
+    await draw(tickBoxStates.tileTicked);
+    const tile = screen.getByRole("checkbox", { name: tickBoxStates.tileTicked.label });
+    expect(tile.props.accessibilityState).toMatchObject({ checked: true });
+    expect(viewStyle(tile.props.style)).toMatchObject({
+      flexDirection: "column",
+      borderColor: light.colors.primary,
     });
   });
 
