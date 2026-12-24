@@ -18,7 +18,7 @@
  * commit files in a package while its run is going.
  */
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { joinReports, missedRanges } from "./lib/mutation-db-pass";
 import { configuredPackages, readReport } from "./lib/mutation-score";
@@ -189,6 +189,9 @@ const results: Array<{ pkg: string; passed: boolean; minutes: number }> = [];
 for (const pkg of selected) {
   const started = Date.now();
   console.log(`\n=== ${pkg} ===`);
+  // With this file there, Stryker copies its old results for files that are no longer mutated into
+  // the new report, even with --force.
+  rmSync(join(root, pkg, "reports/mutation/stryker-incremental.json"), { force: true });
   const passed =
     run(["bunx", "turbo", "run", "build", `--filter={./${pkg}}^...`], root) &&
     run(
