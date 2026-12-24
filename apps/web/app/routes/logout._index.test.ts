@@ -83,6 +83,8 @@ describe("logout action", () => {
     ["/app/settings?tab=data", "%2Fapp%2Fsettings%3Ftab%3Ddata"],
     ["/terms-acceptance", "%2Fterms-acceptance"],
     ["/account-deleted?state=pending", "%2Faccount-deleted%3Fstate%3Dpending"],
+    ["/app/settings?tab=household", "%2Fapp%2Fsettings%3Ftab%3Dhousehold"],
+    ["/household/join", "%2Fhousehold%2Fjoin"],
   ])("signs out of WorkOS to the bare app address, keeping %s in a cookie", async (next, kept) => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
     const body = new URLSearchParams({ next });
@@ -108,18 +110,6 @@ describe("logout action", () => {
     const body = new URLSearchParams({ next: "/app/settings?tab=data" });
     await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
     expect(mocks.signOut.mock.calls[0][1]).toStrictEqual({ returnTo: undefined });
-  });
-
-  it.each([
-    ["/app/settings?tab=household", "%2Fapp%2Fsettings%3Ftab%3Dhousehold"],
-    ["/household/join", "%2Fhousehold%2Fjoin"],
-  ])("accepts %s, where starting to share asks for a fresh sign-in", async (next, encoded) => {
-    vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
-    const body = new URLSearchParams({ next });
-    await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
-    expect(mocks.signOut.mock.calls[0][1]).toEqual({
-      returnTo: `https://web.example.test/login?returnTo=${encoded}`,
-    });
   });
 
   it("builds the return URL from configuration, never from forwarded host headers", async () => {

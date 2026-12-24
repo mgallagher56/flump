@@ -11,4 +11,4 @@ Asked whether to accept the risks no control removes (household DPIA, H5), the o
 
 **What this leaves.** Someone who knows the phone's passcode or can sign in as the person, or who is pressing them to share, is not stopped by any of this (H14 and H17). The owner accepted that on 24 December 2026 ([decision](2026-12-24-household-dpia-approved.md)). Households stay off.
 
-**Before households open:** the website's "Sign in again" returns to `/app/settings?tab=household` and `/household/join`, so WorkOS must accept those two sign-out return addresses, as it must for the ones already in use.
+**Way back after "Sign in again":** the website returns to `/app/settings?tab=household` or `/household/join` through the `flump_sign_in_again` cookie. WorkOS is given only the bare app address, so it needs no new return address.
