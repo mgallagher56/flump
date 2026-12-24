@@ -3,7 +3,9 @@ import {
   acrossAccounts,
   assumedReturnLine,
   assumesPaidIn,
+  breathingRoomLine,
   depositOutcomeText,
+  depositRateNote,
   editAccount,
   estimatedBalanceIn,
   forecastChartSummary,
@@ -12,8 +14,6 @@ import {
   formatReturn,
   goalSentence,
   inYears,
-  investmentReturnsSummary,
-  monthlyCaption,
   overallLabel,
   reachedByLabel,
   RETURNS,
@@ -28,10 +28,16 @@ describe("the Savings page's words", () => {
   it("counts the accounts, one and several", () => {
     expect(acrossAccounts(1)).toBe("Across 1 savings or investment account");
     expect(acrossAccounts(3)).toBe("Across 3 savings and investment accounts");
-    expect(monthlyCaption(1)).toBe("Into your account");
-    expect(monthlyCaption(2)).toBe("Across your accounts");
-    expect(investmentReturnsSummary(1)).toBe("1 investment account");
-    expect(investmentReturnsSummary(2)).toBe("2 investment accounts");
+  });
+
+  it("says breathing room as Budget words it", () => {
+    expect(breathingRoomLine("about 1 year")).toBe("Breathing room: about 1 year.");
+  });
+
+  it("says which rate the time to a target counts, or that it counts none", () => {
+    expect(depositRateNote(4.1)).toBe("Includes interest at 4.1% a year.");
+    expect(depositRateNote(0)).toBe("No interest is included, as no account has a rate.");
+    expect(depositRateNote(null)).toBe("No interest is included, as no account has a rate.");
   });
 
   it("names an account's kind and edit control", () => {

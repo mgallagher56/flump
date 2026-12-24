@@ -1,3 +1,4 @@
+import { BREATHING_ROOM_LINK } from "@flump/copy/savings";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { BREATHING_ROOM_LABEL, breathingRoomPhrase } from "~/utils/breathingRoom";
@@ -5,7 +6,6 @@ import { breathingRoomLine } from "./BreathingRoomLine.styles";
 
 /** Budget's "How long your money lasts" section, which owns breathing room (owner answer 2C). */
 const BREATHING_ROOM_HREF = "/app/budget#breathing-room";
-const BREATHING_ROOM_LINK_TEXT = "See how long your money lasts";
 
 export interface BreathingRoomLineProps {
   /**
@@ -33,7 +33,7 @@ export const BreathingRoomLine: FC<BreathingRoomLineProps> = ({ months }) => {
       </span>
       .{" "}
       <Link className={slots.link} id="savings-breathing-room-link" to={BREATHING_ROOM_HREF}>
-        {BREATHING_ROOM_LINK_TEXT}
+        {BREATHING_ROOM_LINK}
       </Link>
     </p>
   );

@@ -107,10 +107,6 @@ const money = (n: number): string => pounds().format(Math.round(n));
 const runForecast = (values: EngineForecastValues, starting: number) =>
   selectSavingsForecast(values, starting);
 
-/** The result card's info button: what the figure is and how it is worked out. */
-const FORECAST_OUTCOME_EXPLAIN =
-  "Today's total savings, plus the monthly amount each month, with interest added monthly at the rate set here. In today's money, it allows for inflation too.";
-
 /** The y axis and x axis lines, so the chart has its two edges (owner, 20 December 2026). */
 const AXIS_LINE = chartXAxisProps.axisLine;
 
@@ -272,7 +268,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
       {/* The zone's one result card (E17 5A); the goal line is its sentence. */}
       {result.flat ? null : (
         <ResultBlock
-          explain={FORECAST_OUTCOME_EXPLAIN}
+          explain={FORECAST.explain}
           figure={formatEstimate(result.final)}
           id="savings-forecast-outcome"
           label={estimatedBalanceIn(values.years)}

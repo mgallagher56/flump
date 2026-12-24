@@ -2,6 +2,7 @@ import { SHOW_DATA } from "@flump/copy/accounts";
 import {
   DEPOSIT,
   depositOutcomeText,
+  depositRateNote,
   estimatedBalanceIn,
   FORECAST,
   forecastChartSummary,
@@ -22,6 +23,7 @@ import type {
   SavingsForecastValues,
 } from "@flump/finance-engine/savings";
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ChartFigure } from "../ChartFigure/ChartFigure";
@@ -29,7 +31,7 @@ import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { DataList } from "../DataList/DataList";
 import { FormField } from "../FormField/FormField";
-import { InfoTip } from "../InfoTip/InfoTip";
+import { InfoTip, useInfoTip } from "../InfoTip/InfoTip";
 import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList/OptionList";
 import { PercentInput } from "../PercentInput/PercentInput";
@@ -70,6 +72,8 @@ export interface SavingsWhatIfProps {
   ) => void;
   /** The engine's `depositOutcome` for those inputs. */
   deposit: DepositOutcome;
+  /** The accounts' average rate that outcome counts (the engine's `seedRate`); null for none. */
+  depositRate: number | null;
   /** The engine's `depositReachedBy` month, while the outcome is a number of months. */
   reachedBy: CalendarMonth | null;
   /** Defaults to "savings-what-if". */
@@ -204,14 +208,12 @@ function Grow({
             testID={`${testID}-todays-money-info`}
             fill
           >
-            <View style={styles.fill}>
-              <Switch
-                label={FORECAST.todaysMoney}
-                value={values.todaysMoney}
-                onValueChange={(next) => onForecastChange("todaysMoney", next)}
-                testID={`${testID}-todays-money`}
-              />
-            </View>
+            <Switch
+              label={FORECAST.todaysMoney}
+              value={values.todaysMoney}
+              onValueChange={(next) => onForecastChange("todaysMoney", next)}
+              testID={`${testID}-todays-money`}
+            />
           </InfoTip>
           <FormField
             label={FORECAST.goal}
@@ -236,17 +238,12 @@ function Grow({
     </Text>
   ) : (
     <>
-      <View
-        accessible
-        accessibilityLabel={[estimatedBalanceIn(values.years), formatEstimate(result.final), goal]
-          .filter(Boolean)
-          .join(", ")}
-        style={styles.result}
+      <Outcome
+        label={estimatedBalanceIn(values.years)}
+        spoken={[formatEstimate(result.final), goal]}
+        explain={FORECAST.explain}
         testID={`${testID}-result`}
       >
-        <Text textStyle="label.md" color="secondary">
-          {estimatedBalanceIn(values.years)}
-        </Text>
         <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
           {formatEstimate(result.final)}
         </Text>
@@ -255,7 +252,7 @@ function Grow({
             {goal}
           </Text>
         ) : null}
-      </View>
+      </Outcome>
       <ChartFigure
         points={fractions.map((fraction) => ({ fraction, carried: false }))}
         ticks={ticks}
@@ -311,15 +308,63 @@ function Grow({
   );
 }
 
+/**
+ * One tool's outcome, read as one item, with web's info button beside its label. The explanation
+ * opens under the figure, so opening it never moves the figure being read.
+ */
+function Outcome({
+  label,
+  spoken,
+  explain,
+  children,
+  testID,
+}: {
+  label: string;
+  /** What is read after the label. */
+  spoken: ReadonlyArray<string | null>;
+  explain: string;
+  children: ReactNode;
+  testID: string;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { row, panel } = useInfoTip({
+    term: label,
+    body: explain,
+    // The label is read with the figure below.
+    children: (
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text textStyle="label.md" color="secondary">
+          {label}
+        </Text>
+      </View>
+    ),
+    testID: `${testID}-info`,
+  });
+  return (
+    <View style={styles.result}>
+      {row}
+      <View
+        accessible
+        accessibilityLabel={[label, ...spoken].filter(Boolean).join(", ")}
+        style={styles.result}
+        testID={testID}
+      >
+        {children}
+      </View>
+      {panel}
+    </View>
+  );
+}
+
 function Target({
   depositValues: values,
   onDepositChange,
   deposit,
+  depositRate,
   reachedBy,
   testID,
 }: PanelProps) {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
   const unreadable = useUnreadable<TargetField>({
     targetDeposit: values.targetDeposit,
     monthlySaving: values.monthlySaving,
@@ -354,24 +399,22 @@ function Target({
       </FormField>
     </>
   );
+  const note =
+    deposit.kind === "months"
+      ? `${stillToSave(deposit.stillToSave)} ${depositRateNote(depositRate)}`
+      : null;
   const results =
     deposit.kind === "months" ? (
-      <View
-        accessible
-        accessibilityLabel={[
-          DEPOSIT.outcomeLabel,
+      <Outcome
+        label={DEPOSIT.outcomeLabel}
+        spoken={[
           formatSavingsDuration(deposit.months),
           reachedBy ? `${DEPOSIT.reachedBy} ${reachedByLabel(reachedBy)}` : null,
-          stillToSave(deposit.stillToSave),
-        ]
-          .filter(Boolean)
-          .join(", ")}
-        style={styles.result}
+          note,
+        ]}
+        explain={DEPOSIT.explain}
         testID={`${testID}-result`}
       >
-        <Text textStyle="label.md" color="secondary">
-          {DEPOSIT.outcomeLabel}
-        </Text>
         <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
           {formatSavingsDuration(deposit.months)}
         </Text>
@@ -381,9 +424,9 @@ function Target({
           </Text>
         ) : null}
         <Text textStyle="body.sm" color="secondary" tabular>
-          {stillToSave(deposit.stillToSave)}
+          {note}
         </Text>
-      </View>
+      </Outcome>
     ) : (
       <Text color="secondary" testID={`${testID}-outcome`}>
         {depositOutcomeText(deposit)}

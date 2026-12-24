@@ -10,6 +10,4 @@ export const createStyles = (theme: Theme) =>
     base: { gap: theme.spacing["4"] },
     panel: { gap: theme.spacing["3"] },
     result: { gap: theme.spacing["1"] },
-    // The switch takes the row beside the "i", which wraps under it at large text.
-    fill: { flex: 1 },
   });

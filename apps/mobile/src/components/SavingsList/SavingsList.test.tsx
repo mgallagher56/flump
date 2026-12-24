@@ -18,10 +18,9 @@ const draw = (props: SavingsListProps) =>
 const argb = (hex: string) => (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0;
 
 describe("SavingsList", () => {
-  it("web's heading and sentence, then one row an account read as name and balance", async () => {
+  it("web's heading, then one row an account read as name and balance", async () => {
     await draw(savingsListStates.owner);
     expect(screen.getByRole("header", { name: "Your accounts" })).toBeOnTheScreen();
-    expect(screen.getByText("Select an account to see or change its details.")).toBeOnTheScreen();
     // One kind only: no kind line, as web's.
     expect(screen.getByRole("link", { name: "Easy access savings, £7,600" })).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: "Cash ISA, £10,000" })).toBeOnTheScreen();

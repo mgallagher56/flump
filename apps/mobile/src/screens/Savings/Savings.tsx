@@ -1,10 +1,10 @@
+import { isPageEnabled } from "@flump/api-contract";
 import {
   acrossAccounts,
   CHILD_LIST,
   depositOutcomeText,
   editAccount,
   forecastOutcomeText,
-  monthlyCaption,
   SAVINGS,
   SAVINGS_EMPTY,
   savingsTypeLabel,
@@ -12,6 +12,7 @@ import {
   ZONE,
   zoneBasis,
 } from "@flump/copy/savings";
+import { isFigureKnown } from "@flump/finance-engine/budget";
 import {
   DEFAULT_FORECAST_YEARS,
   defaultDepositTarget,
@@ -26,17 +27,18 @@ import type {
   SavingsForecastValues,
   SavingsStripCard,
 } from "@flump/finance-engine/savings";
+import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useContext, useMemo, useState } from "react";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
+import { BreathingRoomLine } from "../../components/BreathingRoomLine/BreathingRoomLine";
 import { Button } from "../../components/Button/Button";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
-import { RecordedReturns } from "../../components/RecordedReturns/RecordedReturns";
 import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
 import { SavingsList } from "../../components/SavingsList/SavingsList";
 import { SavingsWhatIf } from "../../components/SavingsWhatIf/SavingsWhatIf";
@@ -51,10 +53,14 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { useUkRules } from "../../country/ukRules";
 import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useCheckInQueries } from "../../data/checkIn";
+import { isFeatureOn, useFeatures } from "../../data/features";
+import { useProfile } from "../../data/profile";
+import { queryKeys } from "../../data/queryKeys";
 import { useRefreshTaxRecords } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { GROUP_TILE } from "../../features/accounts/accountTiles";
+import { useBudgetData } from "../../features/budget/useBudgetData";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
@@ -79,15 +85,16 @@ export interface SavingsProps {
   onEditAccount: (id: string) => void;
   /** Opens an account's page, from a goal's card. */
   onOpenAccount: (id: string) => void;
+  /** Opens "How long your money lasts" on Budget, from the breathing room line. */
+  onOpenBreathingRoom: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
 
 /**
  * Savings (E12 S12, plan 9.10e): web's Savings page for the same rows. The rates banner, the hero
- * ("Total savings"), the strip of up to three (or the one prompt), "Your accounts", "Recorded
- * returns" and the what-if closed under the saved figures, in web's order and words, with "Your
- * goals" after the accounts (owner, 10 Dec 2026) and "Your tax allowances" before them. Add, edit and
+ * ("Total savings"), the strip of up to three (or the one prompt), the breathing room line, "Your
+ * accounts" and the what-if under the saved figures, in web's order and words, with "Your goals" after the accounts (owner, 10 Dec 2026) and "Your tax allowances" before them. Add, edit and
  * delete go through S8's account form. Every figure and its working comes from the engine
  * (`selectSavingsPageFromRows`, `selectSavingsForecast`, `depositOutcome`).
  */
@@ -98,12 +105,14 @@ export function Savings({
   onAddAccount,
   onEditAccount,
   onOpenAccount,
+  onOpenBreathingRoom,
   now = () => new Date(),
 }: SavingsProps) {
   const data = useSavingsData(now);
   const { refreshAll } = useCheckInQueries();
   const refreshGoals = useRefreshAccountGoals();
   const refreshTaxRecords = useRefreshTaxRecords();
+  const queryClient = useQueryClient();
   const skeleton = useDelayedLoading(data.status === "loading");
   // An edit made from here and kept on this phone is said once back here.
   const kept = useKeptAccountNotice();
@@ -127,7 +136,12 @@ export function Savings({
       column="wide"
       testID="savings"
       onRefresh={() =>
-        Promise.all([refreshAll(), refreshGoals(), refreshTaxRecords()]).then(() => undefined)
+        Promise.all([
+          refreshAll(),
+          refreshGoals(),
+          refreshTaxRecords(),
+          queryClient.invalidateQueries({ queryKey: queryKeys.budgetEntries() }),
+        ]).then(() => undefined)
       }
     >
       {/* The title is the header's page title. With no accounts the empty state explains. */}
@@ -140,6 +154,7 @@ export function Savings({
         onAddAccount={onAddAccount}
         onEditAccount={onEditAccount}
         onOpenAccount={onOpenAccount}
+        onOpenBreathingRoom={onOpenBreathingRoom}
         now={now}
       />
     </Screen>
@@ -157,6 +172,7 @@ function Body({
   onAddAccount(): void;
   onEditAccount(id: string): void;
   onOpenAccount(id: string): void;
+  onOpenBreathingRoom(): void;
   now: () => Date;
 }) {
   if (data.status === "error") {
@@ -189,22 +205,20 @@ function Body({
 }
 
 /** The strip's cards in web's words, from the engine's `selectSavingsStrip` cards. */
-function stripItem(card: SavingsStripCard, accountCount: number) {
+function stripItem(card: SavingsStripCard) {
   if (card.key === "monthly") {
     return {
       key: "monthly",
       label: SUMMARY.monthly,
       value: card.value,
-      caption: monthlyCaption(accountCount),
       working: card.working,
     };
   }
   if (card.key === "interest") {
     return {
       key: "interest",
-      label: SUMMARY.interest,
+      label: SUMMARY.interestEarned,
       value: card.value,
-      caption: card.subtext,
       working: card.working,
     };
   }
@@ -214,7 +228,7 @@ function stripItem(card: SavingsStripCard, accountCount: number) {
     value: card.value,
     // Nothing paid in reads "None", never £0; an ISA closed this tax year, "Not known".
     text: card.value === null ? (card.notKnown ? SUMMARY.isaNotKnown : SUMMARY.isaNone) : undefined,
-    caption: card.notKnown ? SUMMARY.isaNotKnownCaption : SUMMARY.isaCaption,
+    caption: card.notKnown ? SUMMARY.isaNotKnownCaption : undefined,
     working: card.working,
   };
 }
@@ -226,6 +240,7 @@ function Ready({
   onAddAccount,
   onEditAccount,
   onOpenAccount,
+  onOpenBreathingRoom,
   now,
 }: {
   page: SavingsPageState;
@@ -234,6 +249,7 @@ function Ready({
   onAddAccount: () => void;
   onEditAccount: (id: string) => void;
   onOpenAccount: (id: string) => void;
+  onOpenBreathingRoom: () => void;
   now: () => Date;
 }) {
   // Restored offline (E12 S7): no add and no edit, since each writes; the notice above already says
@@ -254,6 +270,10 @@ function Ready({
         ],
   );
   const ukRules = useUkRules();
+  const profile = useProfile({ enabled: !offline });
+  const features = useFeatures({ enabled: !offline });
+  const budgetShown =
+    isPageEnabled(profile.data?.enabledPages, "budget") && isFeatureOn(features, "budget");
   const allowances = useTaxAllowances({ offline, now });
   const banner = ukRules ? <TaxRatesStatusBanner rates={page.ratesContext} /> : null;
   if (page.savedAccounts.length === 0) {
@@ -283,7 +303,7 @@ function Ready({
   }
   // The allowances panel has the ISA figure while it shows: one figure, one place.
   const strip = page.strip.filter((card) => card.key !== "isa" || allowances.status !== "ready");
-  const items = strip.map((card) => stripItem(card, page.accountCount));
+  const items = strip.map(stripItem);
   return (
     <>
       {banner}
@@ -303,6 +323,7 @@ function Ready({
               {SUMMARY.promptDescription}
             </Text>
           ) : null}
+          {budgetShown ? <BreathingRoom now={now} onOpen={onOpenBreathingRoom} /> : null}
           <SavingsList
             accounts={page.accounts.map((account) => ({
               id: String(account.id ?? ""),
@@ -318,11 +339,23 @@ function Ready({
       <ChildSavings page={page} onEdit={offline ? undefined : onEditAccount} />
       {allowances.status === "ready" ? <TaxAllowances allowances={allowances.allowances} /> : null}
       <Goals page={page} offline={offline} onOpenAccount={onOpenAccount} now={now} />
-      <RecordedReturns rows={page.recordedReturns} testID="savings-returns" />
       {page.accountCount > 0 ? (
         <WhatIf page={page} currentMonth={currentMonth} onOpenEstimates={onOpenEstimates} />
       ) : null}
     </>
+  );
+}
+
+/** Breathing room as Budget works it out, from the budget rows, read only while Budget is on. */
+function BreathingRoom({ now, onOpen }: { now: () => Date; onOpen: () => void }) {
+  const budget = useBudgetData(now);
+  const cover = budget.status === "ready" ? budget.page.monthsOfCover : null;
+  return (
+    <BreathingRoomLine
+      months={cover && isFigureKnown(cover) ? cover.value.months : null}
+      onOpen={onOpen}
+      testID="savings-breathing-room"
+    />
   );
 }
 
@@ -459,7 +492,10 @@ function WhatIf({
     () => selectSavingsForecast(forecastValues, page.total),
     [forecastValues, page.total],
   );
-  const deposit = useMemo(() => depositOutcome(depositValues), [depositValues]);
+  const deposit = useMemo(
+    () => depositOutcome(depositValues, page.seedRate),
+    [depositValues, page.seedRate],
+  );
   const [year = 0, month = 0] = currentMonth.split("-").map(Number);
   const reachedBy =
     deposit.kind === "months" ? depositReachedBy({ year, month }, deposit.months) : null;
@@ -510,6 +546,7 @@ function WhatIf({
         depositValues={depositValues}
         onDepositChange={(key, value) => setDepositValues((v) => ({ ...v, [key]: value }))}
         deposit={deposit}
+        depositRate={page.seedRate}
         reachedBy={reachedBy}
         testID="savings-tools"
       />

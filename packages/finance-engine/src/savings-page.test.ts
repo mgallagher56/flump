@@ -12,8 +12,6 @@ import {
   effectiveRateOf,
   formatSavingsDuration,
   formatSavingsYears,
-  interestShownParts,
-  interestSubtext,
   isRealFigure,
   isSavingsAccountType,
   recordedReturnBalances,
@@ -147,28 +145,6 @@ describe("the strip", () => {
     ).toEqual([true, false, false, false, false, false, false]);
   });
 
-  it("the ISA part is rounded and the other part is the rounded total less it", () => {
-    // 790.6 rounds to 791; ISA 442.5 rounds to 443; other 791 - 443 = 348.
-    expect(interestShownParts(interest(790.6, 442.5))).toEqual({
-      total: 791,
-      isa: 443,
-      other: 348,
-    });
-    // An ISA part above the total is held to it; a negative one to 0.
-    expect(interestShownParts(interest(100, 120))).toEqual({ total: 100, isa: 100, other: 0 });
-    expect(interestShownParts(interest(100, -5))).toEqual({ total: 100, isa: 0, other: 100 });
-  });
-
-  it("the interest sentence: both parts, ISA only, or before tax", () => {
-    expect(interestSubtext(interest(791, 443))).toBe(
-      "An estimate, before tax. ISA interest is tax-free.",
-    );
-    expect(interestSubtext(interest(420, 420))).toBe("An estimate. ISA interest is tax-free.");
-    expect(interestSubtext(interest(161, 0))).toBe("An estimate, before tax.");
-    // An ISA part that rounds to £0 is absent: 0.4 rounds to 0.
-    expect(interestSubtext(interest(161, 0.4))).toBe("An estimate, before tax.");
-  });
-
   it("the three cards in order, rounded, with their workings", () => {
     const w = WORKING;
     expect(
@@ -184,7 +160,6 @@ describe("the strip", () => {
       {
         key: "interest",
         value: 791,
-        subtext: "An estimate, before tax. ISA interest is tax-free.",
         working: w,
       },
       { key: "isa", value: 800, notKnown: false, working: w },
@@ -207,7 +182,7 @@ describe("the strip", () => {
         isaUsed: 0,
         hasIsaAccount: false,
       }),
-    ).toEqual([{ key: "interest", value: 1, subtext: "An estimate, before tax.", working: null }]);
+    ).toEqual([{ key: "interest", value: 1, working: null }]);
   });
 
   it("the ISA card only beside another card and with an ISA; none paid in reads None", () => {
@@ -671,11 +646,6 @@ describe("outside the UK", () => {
     expect(page.monthly).toBe(300);
     expect(page.total).toBe(18_100);
     expect(page.strip.map((c) => c.key)).toEqual(["monthly", "interest"]);
-  });
-
-  it("calls no interest tax-free", () => {
-    expect(interestSubtext(interest(100, 40), false)).toBe("An estimate, before tax.");
-    expect(interestSubtext(interest(100, 40))).toMatch(/tax-free/u);
   });
 
   it("the interest working of a kept ISA says nothing of tax-free interest", () => {

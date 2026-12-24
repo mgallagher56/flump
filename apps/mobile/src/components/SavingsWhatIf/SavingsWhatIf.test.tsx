@@ -57,6 +57,7 @@ function StatefulSavingsWhatIf({
       depositValues={depositValues}
       onDepositChange={(key, value) => setDepositValues((v) => ({ ...v, [key]: value }))}
       deposit={deposit}
+      depositRate={null}
       reachedBy={reachedBy}
     />
   );
@@ -145,13 +146,47 @@ describe("SavingsWhatIf", () => {
   it("Time to a target: the time, the month it is reached and what is still to save", async () => {
     await draw(savingsWhatIfStates.target);
     // By hand: the target opens on 20,000 (the next round 5,000 above 17,600); 20,000 - 17,600 =
-    // 2,400 at £300 a month is 8 months, so from November 2026 it is reached by July 2027.
+    // 2,400 to go. At 4.1% a year (0.3354% a month) and £300 a month, 17,600 is 19,772 after 6
+    // months and 20,139 after 7, so from November 2026 it is reached by June 2027.
     expect(screen.getByLabelText("Target amount").props.value).toBe("20,000");
     expect(
       screen.getByLabelText(
-        "Time to your target, not counting interest, 8 months, Reached by Jul 2027, Still to save: £2,400.",
+        "Time to your target, 7 months, Reached by Jun 2027, Still to save: £2,400. Includes interest at 4.1% a year.",
       ),
     ).toBeOnTheScreen();
+  });
+
+  it("no account has a rate: the time counts no interest and says so", async () => {
+    await draw(savingsWhatIfStates.targetNoRate);
+    // By hand: 2,400 at £300 a month is 8 months.
+    expect(
+      screen.getByLabelText(
+        "Time to your target, 8 months, Reached by Jul 2027, Still to save: £2,400. No interest is included, as no account has a rate.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("a target past 50 years says so in place of a figure", async () => {
+    await draw(savingsWhatIfStates.targetNotWithin);
+    expect(screen.getByTestId("savings-what-if-target-outcome")).toHaveTextContent(
+      "This estimate does not reach your target within 50 years.",
+    );
+  });
+
+  it("each result has an info button saying how it is worked out", async () => {
+    await draw(savingsWhatIfStates.target);
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "About Time to your target" }));
+    expect(
+      screen.getByText(/Interest is added each month at your accounts' average rate/),
+    ).toBeOnTheScreen();
+    await screen.unmount();
+    await draw(savingsWhatIfStates.grow);
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "About Estimated balance in 5 years" }));
+    expect(screen.getByText(/with interest added monthly at the rate set here/)).toBeOnTheScreen();
   });
 
   it("no monthly saving: web's sentence in place of a figure", async () => {

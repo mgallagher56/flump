@@ -1,6 +1,7 @@
 import {
   DEPOSIT,
   depositOutcomeText as outcomeSentence,
+  depositRateNote,
   reachedByLabel,
   stillToSave,
 } from "@flump/copy/savings";
@@ -9,7 +10,6 @@ import {
   depositOutcome,
   depositReachedBy,
   formatSavingsDuration as formatDuration,
-  formatSavingsRate,
 } from "@flump/finance-engine";
 import { niceStep, ResultBlock, SimulatorSplitLayout, SliderField } from "@repo/ui";
 import type { SliderBand } from "@repo/ui";
@@ -44,16 +44,6 @@ export interface DepositTimelineProps {
    */
   annualRate?: number | null;
 }
-
-/** The result card's info button: what the figure is and how it is worked out. */
-const DEPOSIT_OUTCOME_EXPLAIN =
-  "How long your savings could take to reach the target, starting from today's total and adding the monthly saving. Interest is added each month at your accounts' average rate.";
-
-/** The note's assumption, beside the result (copy guide 4.4): the rate the estimate uses. */
-const depositRateNote = (rate: number | null): string =>
-  rate !== null && rate > 0
-    ? `Includes interest at ${formatSavingsRate(rate)} a year.`
-    : "No interest is included, as no account has a rate.";
 
 /** A round slider top at least `value`, never below `floor`. */
 const roundUp = (value: number, floor: number): number => {
@@ -177,10 +167,10 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
               </span>
             ) : null
           }
-          explain={DEPOSIT_OUTCOME_EXPLAIN}
+          explain={DEPOSIT.explain}
           hideLabel={outcome.kind !== "months"}
           id="deposit-timeline-result"
-          label={DEPOSIT.outcomeLabelWithInterest}
+          label={DEPOSIT.outcomeLabel}
           note={
             outcome.kind === "months"
               ? `${stillToSave(outcome.stillToSave)} ${depositRateNote(annualRate)}`

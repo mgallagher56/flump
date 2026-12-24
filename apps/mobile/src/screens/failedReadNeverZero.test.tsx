@@ -279,6 +279,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onAddAccount={noop}
         onEditAccount={noop}
         onOpenAccount={noop}
+        onOpenBreathingRoom={noop}
         now={NOW}
       />
     ),
