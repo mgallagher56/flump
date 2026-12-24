@@ -26,7 +26,7 @@ export const budgetEditor = sva({
   },
 });
 
-/** One category: its heading, its entry rows and the add row at the end. */
+/** One category: its heading with the add row, then its entry rows. */
 export const editorSection = sva({
   slots: ["root", "headingRow", "heading", "list", "empty"],
   base: {
@@ -48,7 +48,7 @@ export const editorSection = sva({
       gap: "3",
       flexWrap: "wrap",
     },
-    heading: { margin: "0", textStyle: "label.md", color: "text.primary" },
+    heading: { margin: "0", mr: "auto", textStyle: "label.md", color: "text.primary" },
     list: { listStyle: "none", margin: "0", p: "0" },
     empty: { margin: "0", textStyle: "body.sm", color: "text.muted" },
   },
@@ -137,12 +137,13 @@ export const ownershipCell = cva({
 });
 
 /**
- * The add row closing each section (owner item 26): the same columns, sizes and phone ordering
+ * The add row under each section's heading (owner item 26): the same columns, sizes and phone ordering
  * as a saved entry row (name, amount, how often, Essential, the delete column, sole or joint), so
  * the new entry's fields sit exactly under the saved ones. Its Add and Cancel take the last line.
  */
 export const addRow = cva({
   base: {
+    width: "100%",
     display: { base: "flex", md: "grid" },
     flexWrap: "wrap",
     gridTemplateColumns: { md: "minmax(0, 1fr) 140px 120px 136px 44px" },

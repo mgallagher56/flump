@@ -439,13 +439,15 @@ const BudgetContainer: FC = () => {
   // number, so a request made while the editor is already open opens the row too. The other ways
   // into the editor set it back to 0. An empty budget has no editor yet: the wizard opens.
   const [addRequest, setAddRequest] = useState(0);
-  // What to focus once the editor is on the page. In an effect, not on the next frame: when the
+  // What to focus once the editor is on the page, or gone from it. In an effect, not on the next frame: when the
   // editor's file arrives late, a frame can come before React has drawn it.
-  const focusInEditor = useRef<string | null>(null);
+  const focusAfterSwitch = useRef<string | null>(null);
   useEffect(() => {
-    if (view === "editing" && focusInEditor.current !== null) {
-      document.querySelector<HTMLElement>(focusInEditor.current)?.focus({ preventScroll: false });
-      focusInEditor.current = null;
+    if (view !== "wizard" && focusAfterSwitch.current !== null) {
+      document
+        .querySelector<HTMLElement>(focusAfterSwitch.current)
+        ?.focus({ preventScroll: false });
+      focusAfterSwitch.current = null;
     }
   }, [view, choosingEntry]);
 
@@ -687,7 +689,7 @@ const BudgetContainer: FC = () => {
     showEditor(() => {
       setChoosingEntry(true);
       setAddRequest(0);
-      focusInEditor.current = '[id^="budget-editor-use-link-"]';
+      focusAfterSwitch.current = '[id^="budget-editor-use-link-"]';
     });
   };
 
@@ -695,8 +697,14 @@ const BudgetContainer: FC = () => {
     showEditor(() => {
       setChoosingEntry(false);
       setAddRequest(0);
-      focusInEditor.current = "#budget-editor-heading";
+      focusAfterSwitch.current = "#budget-editor-heading";
     });
+  };
+
+  /** The pressed button goes with the editor, so focus returns to the page's edit or set-up button. */
+  const finishEditing = () => {
+    focusAfterSwitch.current = "#where-money-goes-edit-btn, #add-suggested-defaults-btn";
+    setView("budget");
   };
 
   const handleAddCategory = async (catName: string) => {
@@ -860,17 +868,6 @@ const BudgetContainer: FC = () => {
     <PageBody>
       <PageHeader
         titleAside={<PageHelp page="budget" />}
-        actions={
-          view === "editing" ? (
-            <Button
-              data-testid="finish-editing-btn"
-              id="finish-editing-btn"
-              onClick={() => setView("budget")}
-            >
-              {EDITOR.finish}
-            </Button>
-          ) : null
-        }
         pageActions={addCommonItemsAction}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="onboarding"
@@ -938,7 +935,7 @@ const BudgetContainer: FC = () => {
                 linkOffers={choosingEntry ? picture.budgetLinkOffers : []}
                 housingStatus={housingStatus}
                 onSaveHousing={handleSaveHousing}
-                onFinishEditing={() => setView("budget")}
+                onFinishEditing={finishEditing}
                 addRequest={addRequest}
                 canSetDates={canSetDates}
                 month={month}

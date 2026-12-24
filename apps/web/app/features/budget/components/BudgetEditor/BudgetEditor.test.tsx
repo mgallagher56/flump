@@ -46,6 +46,21 @@ const setup = (props: Partial<BudgetEditorProps> = {}, withToast = false) => {
   return handlers;
 };
 
+const billsOrder = () => {
+  const bills = screen.getByRole("region", { name: "Bills" });
+  const opener = screen.getByTestId("budget-editor-open-add-bills");
+  const list = within(bills).getByRole("list");
+  expect(opener.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  return within(list)
+    .getAllByRole("listitem")
+    .map(
+      (item) =>
+        within(item)
+          .queryByLabelText(/^Name of /)
+          ?.getAttribute("value") ?? "Rent",
+    );
+};
+
 describe("BudgetEditor", () => {
   it("shows Money in first, then categories in the read view's order", () => {
     setup();
@@ -397,11 +412,17 @@ describe("BudgetEditor", () => {
     expect(screen.getByTestId("budget-editor-remove-b-1").className).toContain("danger");
   });
 
-  it("has a Finish editing button at the foot when the page gives one (item 29)", () => {
+  it("has Finish editing beside its heading and at the foot when the page gives one (item 29)", () => {
     const onFinishEditing = vi.fn();
     setup({ onFinishEditing });
-    fireEvent.click(screen.getByRole("button", { name: "Finish editing" }));
-    expect(onFinishEditing).toHaveBeenCalled();
+    const [first, last, ...more] = screen.getAllByRole("button", { name: "Finish editing" });
+    expect(more).toHaveLength(0);
+    expect(first.previousElementSibling).toBe(
+      screen.getByRole("heading", { name: "Edit your budget" }),
+    );
+    fireEvent.click(first);
+    fireEvent.click(last);
+    expect(onFinishEditing).toHaveBeenCalledTimes(2);
   });
 
   describe("linked rows (items 7 and 33b)", () => {
@@ -1090,6 +1111,46 @@ describe("BudgetEditor", () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByTestId("budget-editor-open-add-bills")),
     );
+  });
+
+  it("puts the opener before a section's rows, and entries added while editing first, newest on top", () => {
+    const rent = row({ id: "linked:housing", name: "Rent", category: "bills", linked: "housing" });
+    const editor = (list: Array<BudgetEntry>) => (
+      <BudgetEditor
+        categories={["bills", "income"]}
+        linkedEntries={[rent]}
+        entries={list}
+        onAdd={vi.fn()}
+        onDelete={vi.fn()}
+        onUpdate={vi.fn()}
+      />
+    );
+    const saved = [
+      row({ id: "a", name: "Energy", category: "bills" }),
+      row({ id: "b", name: "Water", category: "bills" }),
+    ];
+    const { rerender } = render(editor(saved));
+    expect(billsOrder()).toEqual(["Rent", "Energy", "Water"]);
+    rerender(
+      editor([
+        ...saved,
+        row({ id: "c", name: "Phone", category: "bills" }),
+        row({ id: "d", name: "Internet", category: "bills" }),
+      ]),
+    );
+    expect(billsOrder()).toEqual(["Internet", "Phone", "Rent", "Energy", "Water"]);
+  });
+
+  it("puts Add to before Remove in an empty category of the person's own", () => {
+    setup({
+      categories: ["bills", "income", "Pets"],
+      removableCategories: ["Pets"],
+      onDeleteCategory: vi.fn(),
+    });
+    const names = within(screen.getByRole("region", { name: "Pets" }))
+      .getAllByRole("button")
+      .map((el) => el.textContent);
+    expect(names).toEqual(["Add to pets", "Remove pets"]);
   });
 
   it("after a delete, moves focus to the next row's name, or to the section heading", async () => {

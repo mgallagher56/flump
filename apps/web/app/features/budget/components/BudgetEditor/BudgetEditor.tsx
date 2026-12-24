@@ -117,7 +117,7 @@ export interface BudgetEditorProps {
   housingStatus?: HousingTenure;
   /** Saves the rent (or household contribution) to the housing details, the one stored value. */
   onSaveHousing?: (monthly: number) => Promise<void>;
-  /** Leaves edit mode. Shown as "Finish editing" at the foot (owner item 29). */
+  /** Leaves edit mode. Shown as "Finish editing" beside the heading and at the foot (owner item 29). */
   onFinishEditing?: () => void;
   /** Show sole/joint ownership and share controls for sole/new items (profile preference). */
   partnerMode?: boolean;
@@ -694,9 +694,10 @@ interface NewEntryFields {
 }
 
 /**
- * The add row that closes each section: a quiet "Add to …" button that opens a row in place, so
- * the editor does not show an empty form under every section. It holds the same fields, in the
- * same sizes and columns, as a saved row: name, amount, how often, Essential and sole or joint.
+ * The add row at the head of each section: a quiet "Add to …" button beside the heading that opens
+ * a row under it, so the editor does not show an empty form in every section. It holds the same
+ * fields, in the same sizes and columns, as a saved row: name, amount, how often, Essential and
+ * sole or joint.
  */
 const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: number }> = ({
   category,
@@ -1016,8 +1017,11 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     setAddTarget({ request: addRequest, category: addTargetFor(addRequest) });
   }
 
+  const [openedWith] = useState(() => new Set(entries.map((e) => e.id)));
+  const isNew = (entry: BudgetEntry) => !openedWith.has(entry.id);
   // Saved rows a linked row stands in for count nowhere, so they are not listed.
-  const listed = entries.filter((e) => !shadowedIds.includes(e.id));
+  const shown = entries.filter((e) => !shadowedIds.includes(e.id));
+  const listed = [...shown.filter(isNew).toReversed(), ...shown.filter((e) => !isNew(e))];
   const entriesFor = (category: string) =>
     category === INCOME
       ? listed.filter(isIncomeEntry)
@@ -1223,6 +1227,19 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     }
   };
 
+  const rowFor = (entry: BudgetEntry) => (
+    <EntryRow
+      partnerMode={partnerMode}
+      entry={entry}
+      key={entry.id}
+      linkOffer={linkOfferFor(entry)}
+      onRemove={setToRemove}
+      onSave={save}
+      canSetDates={canSetDates}
+      month={month}
+    />
+  );
+
   return (
     <Card
       grain="standard"
@@ -1234,9 +1251,20 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       padding="none"
     >
       <div className={editor.header}>
-        <h2 className={editor.title} id="budget-editor-heading" tabIndex={-1}>
-          {EDITOR.heading}
-        </h2>
+        <div className={section.headingRow}>
+          <h2 className={editor.title} id="budget-editor-heading" tabIndex={-1}>
+            {EDITOR.heading}
+          </h2>
+          {onFinishEditing ? (
+            <Button
+              data-testid="finish-editing-btn"
+              id="finish-editing-btn"
+              onClick={onFinishEditing}
+            >
+              {EDITOR.finish}
+            </Button>
+          ) : null}
+        </div>
         <p className={editor.hint}>Changes save as you go.</p>
         {/* What the rows' Essential switches mean, said once where they are. */}
         <p className={editor.hint}>{ESSENTIAL_SPENDING_HINT}</p>
@@ -1257,6 +1285,16 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                 <h3 className={section.heading} id={headingId} tabIndex={-1}>
                   {label}
                 </h3>
+                <AddEntryRow
+                  category={category}
+                  openRequest={category === addTarget.category ? addTarget.request : 0}
+                  partnerMode={partnerMode}
+                  label={label}
+                  slug={slug}
+                  onAdd={add(category)}
+                  canSetDates={canSetDates}
+                  month={month}
+                />
                 {onDeleteCategory && removableCategories.includes(category) && isEmpty ? (
                   <Button
                     data-testid={`budget-editor-remove-category-${slug}`}
@@ -1271,6 +1309,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
               </div>
               {rows.length > 0 || linkedRows.length > 0 ? (
                 <ul className={section.list}>
+                  {rows.filter(isNew).map(rowFor)}
                   {linkedRows.map((entry) => (
                     <LinkedEntryRow
                       accounts={linkableAccounts}
@@ -1293,32 +1332,11 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                       onSaveDates={save}
                     />
                   ))}
-                  {rows.map((entry) => (
-                    <EntryRow
-                      partnerMode={partnerMode}
-                      entry={entry}
-                      key={entry.id}
-                      linkOffer={linkOfferFor(entry)}
-                      onRemove={setToRemove}
-                      onSave={save}
-                      canSetDates={canSetDates}
-                      month={month}
-                    />
-                  ))}
+                  {rows.filter((e) => !isNew(e)).map(rowFor)}
                 </ul>
               ) : (
                 <p className={section.empty}>{EDITOR.noEntries}</p>
               )}
-              <AddEntryRow
-                category={category}
-                openRequest={category === addTarget.category ? addTarget.request : 0}
-                partnerMode={partnerMode}
-                label={label}
-                slug={slug}
-                onAdd={add(category)}
-                canSetDates={canSetDates}
-                month={month}
-              />
             </section>
           );
         })}
