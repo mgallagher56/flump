@@ -15,6 +15,17 @@ import { showHideButton } from "./HomeDashboard.styles";
 // The global test setup stubs Link to its children; these tests need real anchors.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
+/** The connected apps Home reads, none unless a test sets one. */
+const mockConnectedApps = vi.hoisted(() => ({
+  current: [] as Array<{ clientName: string; status: string }>,
+}));
+
+vi.mock("~/features/ai-connections/useMcpConnections", () => ({
+  useMcpConnections: ({ enabled }: { enabled: boolean }) => ({
+    apps: enabled ? mockConnectedApps.current : null,
+  }),
+}));
+
 const mockUpdateProfile = vi.hoisted(() => vi.fn());
 const mockMarkChecklistStep = vi.hoisted(() => vi.fn().mockResolvedValue({}));
 const ALL_ENABLED = ["accounts", "budget", "savings", "pension", "mortgage", "tax", "debt"];
@@ -380,6 +391,28 @@ describe("HomeDashboard", () => {
     mockEnabledPages.current = null;
   });
 
+  it("has the notice for a waiting AI app only while Connect AI is open", () => {
+    mockConnectedApps.current = [{ clientName: "Claude", status: "pending" }];
+    const { unmount } = render(
+      <MemoryRouter>
+        <RolloutFeaturesContext.Provider value={["pay", "budget", "accountsList"]}>
+          <HomeDashboard {...noDebt} />
+        </RolloutFeaturesContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/^Claude is waiting/)).toBeNull();
+    unmount();
+    render(
+      <MemoryRouter>
+        <RolloutFeaturesContext.Provider value={["pay", "budget", "accountsList", "connectAi"]}>
+          <HomeDashboard {...noDebt} />
+        </RolloutFeaturesContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/^Claude is waiting/)).toBeDefined();
+    mockConnectedApps.current = [];
+  });
+
   it("opens no history from the card while Net worth history is not open", () => {
     render(
       <MemoryRouter>
@@ -661,6 +694,15 @@ describe("HomeDashboard", () => {
     rerender(homeWithWaiting(noDebt, 0));
     expect(screen.queryByTestId("imports-waiting")).toBeNull();
     expect(screen.getByTestId("monthly-check-in-card")).toBeTruthy();
+  });
+
+  it("shows a waiting AI app in place of a waiting import and the check-in row (P27)", () => {
+    mockConnectedApps.current = [{ clientName: "Claude", status: "pending" }];
+    render(homeWithWaiting(noDebt, 1));
+    expect(screen.getByText(/^Claude is waiting/)).toBeTruthy();
+    expect(screen.queryByTestId("imports-waiting")).toBeNull();
+    expect(screen.queryByTestId("monthly-check-in-card")).toBeNull();
+    mockConnectedApps.current = [];
   });
 
   it("says Start monthly check-in, then Continue check-in once this month's is part done (CH-3)", () => {

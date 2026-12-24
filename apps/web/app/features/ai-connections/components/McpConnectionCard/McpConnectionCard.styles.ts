@@ -3,84 +3,11 @@ import { cva } from "@repo/ui/styled-system/css";
 /**
  * The card sits in the Connect AI tab, so its sections use `PageSection` headers and the shared
  * settings styles (`sectionCard`, `sectionLead`, `statusText`). These recipes cover only what
- * those do not: the plain fact list, the token form, the new-token value and the token rows.
+ * those do not: the token rows and the link up the page.
  */
-
-/** A short plain list of facts about the connection. No boxes, no nested slabs. */
-export const factList = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "1",
-    margin: 0,
-    paddingLeft: "5",
-    listStyleType: "disc",
-    textStyle: "body.sm",
-    color: "text.secondary",
-    fontVariantNumeric: "tabular-nums",
-  },
-});
 
 export const actionRow = cva({
   base: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3" },
-});
-
-export const formStack = cva({
-  base: { display: "flex", flexDirection: "column", gap: "4", minWidth: 0 },
-});
-
-export const formGrid = cva({
-  base: {
-    display: "grid",
-    gridTemplateColumns: { base: "1fr", sm: "2fr 1fr" },
-    gap: "4",
-  },
-});
-
-/** The raw token, shown once. Monospace and breakable so it never overflows at 375px. */
-export const tokenValue = cva({
-  base: {
-    display: "block",
-    marginBlock: "2",
-    fontFamily: "mono",
-    textStyle: "body.sm",
-    color: "text.primary",
-    fontVariantNumeric: "tabular-nums",
-    wordBreak: "break-all",
-  },
-});
-
-/** The single muted line at the foot of the Connect AI card. */
-export const setupNote = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "3",
-    textStyle: "body.sm",
-    color: "text.secondary",
-  },
-});
-
-export const setupSteps = cva({
-  base: {
-    margin: 0,
-    paddingInlineStart: "5",
-    listStyleType: "decimal",
-    display: "flex",
-    flexDirection: "column",
-    gap: "2",
-  },
-});
-
-export const serverRow = cva({
-  base: {
-    display: "flex",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: "2",
-    minWidth: 0,
-    "& code": { overflowWrap: "anywhere" },
-  },
 });
 
 export const setupLink = cva({
@@ -101,9 +28,6 @@ export const tokenList = cva({
     margin: 0,
     padding: 0,
     listStyleType: "none",
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: "border.subtle",
     minWidth: 0,
   },
 });
@@ -118,6 +42,8 @@ export const tokenRow = cva({
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
     borderBottomColor: "border.subtle",
+    _first: { paddingTop: "0" },
+    _last: { paddingBottom: "0", borderBottomWidth: "0" },
     minWidth: 0,
     textStyle: "body.sm",
     color: "text.primary",
@@ -125,18 +51,30 @@ export const tokenRow = cva({
   },
 });
 
-/** One piece of a token row; the name takes the spare width from `md`. */
+/**
+ * What a token row says: name and state on one line, the rest on the next. It takes the row's spare
+ * width as one block, so no piece of it squeezes the name.
+ */
+export const tokenDetails = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "1.5",
+    minWidth: 0,
+    md: { flex: "1 1 0" },
+  },
+});
+
+/** One line of a token row, or its action. */
 export const tokenCell = cva({
   base: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2", minWidth: 0 },
   variants: {
     part: {
-      name: { md: { flex: "1 1 0" } },
-      detail: { md: { flexShrink: 0 } },
-      usage: { color: "text.muted", md: { flexShrink: 0 } },
-      action: { md: { marginLeft: "auto", flexShrink: 0 } },
+      details: { columnGap: "3" },
+      usage: { color: "text.muted", columnGap: "3" },
+      action: { md: { flexShrink: 0 } },
     },
   },
-  defaultVariants: { part: "detail" },
 });
 
 export const tokenLabel = cva({

@@ -26,6 +26,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         list(
           `Address: ${BUSINESS_DETAILS.registeredOffice.value}`,
           `Email: ${contactEmail(SUBJECT)}`,
+          `We are registered with the ICO, the UK's data protection regulator. Our registration number is ${BUSINESS_DETAILS.icoRegistration.value}.`,
         ),
         p("Flump is in a test phase. This notice describes how Flump works today."),
       ],
@@ -208,7 +209,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "We do not contact your clients and we do not send them invoices.",
           "We do not use their details for anything else.",
           "The AI connection can read your invoices and work logs, but never your clients' email or postal addresses. It reads a client's name only if you include names.",
-          "If you let the AI connection propose changes, it can propose client details on a draft invoice. Nothing is saved until you save it in Flump.",
+          "The AI connection can propose client details on a draft invoice. Nothing is saved until you save it in Flump.",
           "If you add a paid invoice to your tax records, that record's name includes the client's name. The AI connection can read it only if you include names.",
           "They are in the copy of your data that you can download.",
           "In the app on your phone, your clients' details are shown but not kept on the phone. If you share an invoice as a PDF or export a CSV file, the app makes the file, passes it to your phone's share menu and deletes its own copy when the menu closes. Where the file goes after that is up to you.",
@@ -264,7 +265,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "**Exchange rates.** We get the day's exchange rates from Frankfurter, a public service. We send it a date and a list of currencies, and nothing about you.",
         ),
         p(
-          "**Your AI app.** If you set up an AI connection, Flump sends answers built from your saved figures to the AI app you connected. It does so each time that app asks. You choose what the connection can read, and names and labels are left out unless you choose to include them. If you switch it on, your AI app can also propose changes to your figures and records, including deletes. Nothing is saved until you tick the changes you want and save them in Flump. The company behind your AI app handles what it receives under its own terms. We cannot take it back once sent. You can remove the connection in Settings at any time.",
+          "**Your AI app.** If you set up an AI connection, Flump sends answers built from your saved figures to the AI app you connected. It does so each time that app asks. You choose what the connection can read, and names and labels are left out unless you choose to include them. An AI app you approve can also propose changes to your figures and records, including deletes. Nothing is saved until you tick the changes you want and save them in Flump. The company behind your AI app handles what it receives under its own terms. We cannot take it back once sent. You can remove the connection in Settings at any time.",
         ),
         p(
           "We may also have to share data where the law requires it, such as a court order. If Flump were ever transferred to a new owner, we would tell you before your data moved.",
@@ -297,7 +298,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "**Emails we send you:** Resend keeps a record of each one, with your email address, for the limited period its plan sets. If you change your sign-in email, that includes the email to your old address.",
           "**News and offers by email:** while you get them, Resend holds your email address and we keep the record of your choice. If you stop, Resend keeps your address, marked as stopped, for 12 months, so that you are not emailed again. Then we remove it. Without an account, we delete the record of your choice at the same time. With an account, we keep it until you delete your account. Deleting your account removes the record and your address from the list. We keep trying until that is done. The one-way code goes when the record goes. If you ask on our website and do not confirm, you are never added. We then keep only a one-way code of your address, for up to a day, to limit the emails sent to it.",
           "**The log of payment messages from Stripe and RevenueCat:** it holds no details about you. We have not yet set a period for removing it.",
-          "**AI connection log, removed AI connections and the record of sensitive actions:** 13 months, or until you delete your account if that is sooner.",
+          "**AI connection log, access tokens you have disconnected and the record of sensitive actions:** 13 months, or until you delete your account if that is sooner.",
+          "**AI apps you connected by signing in:** we delete the app's record 90 days after you disconnect it, or when you delete your account if that is sooner. What the app did stays in the AI connection log for the 13 months.",
           "**The log of receipts read:** 13 months, or until you delete your account if that is sooner. Deleting your financial data does not delete it.",
           "**What we send Anthropic to read a receipt:** Anthropic deletes it within 30 days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law requires.",
           "**Your record of permissions:** until you delete your account.",
@@ -370,6 +372,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "When this notice changes, we put the new version and its date at the top of this page. If a change affects how we use data you have already given us, we will tell you before it takes effect.",
         ),
         history(
+          "Version 0.18, 24 December 2026: adds that any AI app you approve can propose changes, with no separate switch for it, and that we delete the record of an AI app 90 days after you disconnect it. Adds our registration number with the ICO, the UK's data protection regulator.",
           "Version 0.17, 24 December 2026: removes AI answers, which Flump does not offer. Version 0.10 had added them. Anthropic now only reads receipts, if you turn that on.",
           "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published. Removes the part about invites, which Flump no longer uses. We have deleted the invite records we held.",
           "Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",

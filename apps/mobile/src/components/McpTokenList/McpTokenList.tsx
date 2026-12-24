@@ -1,4 +1,4 @@
-import { AI_CONNECTIONS, TOKEN_ROW } from "@flump/copy/connectAi";
+import { SAVED_TOKENS, TOKEN_ROW } from "@flump/copy/connectAi";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
@@ -34,7 +34,7 @@ export function McpTokenList({
   return (
     <View
       accessibilityRole="list"
-      accessibilityLabel={AI_CONNECTIONS.tokenListLabel}
+      accessibilityLabel={SAVED_TOKENS.listLabel}
       style={styles.list}
       testID={testID}
     >

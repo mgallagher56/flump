@@ -1,34 +1,27 @@
 /**
- * MCP connection tokens and AI context pack calls through the data door (E12 S16, plan 9.10j).
- *
- * Security invariants (plan 9.11):
- * - Kept small and direct; nothing here touches `offlineCache` or `queryClient`.
- * - `createMcpToken` passes `idempotencyKey: false` so a plaintext `rawToken` is never stored for
- *   replay on the server or client.
- * - `rawToken` is returned only to the caller in memory and never logged or persisted.
+ * Saved MCP connection tokens and the AI summary through the data door (E12 S16, plan 9.10j).
+ * Creating a token was taken out on 24 December 2026 (owner): AI apps connect by signing in. Tokens
+ * made before then are still listed, so they can be disconnected. Nothing here touches
+ * `offlineCache` or `queryClient`.
  */
 import { BackendError, MAX_PAGES } from "@flump/api-client";
 import {
   ContextPackResponse,
-  CreateMcpTokenRequest,
-  CreateMcpTokenResponse,
   McpTokenListResponse,
   RevokeMcpTokenResponse,
   WRITE_STAGE_SCOPE,
 } from "@flump/api-contract";
-import type { McpTokenDto, PAT_EXPIRY_DAYS } from "@flump/api-contract";
+import type { McpTokenDto } from "@flump/api-contract";
 import type { ApiClient } from "./apiClient";
 
 export { WRITE_STAGE_SCOPE };
-export type McpTokenExpiryDays = (typeof PAT_EXPIRY_DAYS)[number];
-export type CreatedMcpToken = CreateMcpTokenResponse;
 
 export interface McpTokenItem extends Omit<McpTokenDto, "expiresAt" | "lastUsedAt"> {
   expiresAt: string | null;
   lastUsedAt: string | null;
 }
 
-export type McpTokenErrorKind = "unavailable" | "rateLimited" | "dataAccessRequired" | "other";
+export type McpTokenErrorKind = "unavailable" | "dataAccessRequired" | "other";
 
 const toItem = (token: McpTokenDto): McpTokenItem => ({
   ...token,
@@ -67,29 +60,6 @@ export async function listMcpTokens(
   throw new BackendError("bad-response", "/mcp-tokens");
 }
 
-/**
- * Mints a new expiring MCP token. Names follow the person's AI data access setting; the server
- * ignores `anonymizeInstitutions`, which stays true for an older backend. Passes `idempotencyKey: false` so the plaintext
- * `rawToken` is never stored for replay.
- */
-export async function createMcpToken(
-  api: ApiClient | null,
-  input: { name: string; expiryDays: McpTokenExpiryDays; allowStaging: boolean },
-): Promise<CreatedMcpToken> {
-  const body = CreateMcpTokenRequest.parse({
-    name: input.name,
-    expiryDays: input.expiryDays,
-    anonymizeInstitutions: true,
-    allowStaging: input.allowStaging,
-  });
-  return need(api).request("/mcp-tokens", {
-    method: "POST",
-    body,
-    schema: CreateMcpTokenResponse,
-    idempotencyKey: false,
-  });
-}
-
 /** Revokes an active MCP token. */
 export async function revokeMcpToken(api: ApiClient | null, id: string): Promise<void> {
   await need(api).request(`/mcp-tokens/${encodeURIComponent(id)}`, {
@@ -111,27 +81,13 @@ export async function fetchContextPack(
   return { markdown: result.markdown };
 }
 
-/**
- * Whether a failed create may still have minted a token (mirrors web's `useMcpTokens`).
- * Only a 4xx refusal means no token was created.
- */
-export function mayHaveCreatedMcpToken(error: unknown): boolean {
-  if (!(error instanceof BackendError)) {
-    return true;
-  }
-  return error.kind === "unavailable" || error.kind === "server" || error.kind === "bad-response";
-}
-
 /** Maps an API failure on MCP token calls into a safe fixed category without leaking server text. */
 export function mcpTokenErrorKind(error: unknown): McpTokenErrorKind {
   if (error instanceof BackendError) {
     if (error.status === 404) {
       return "unavailable";
     }
-    if (error.status === 429) {
-      return "rateLimited";
-    }
-    // Nothing is shared with AI yet (owner, 20 Dec 2026): no token or summary until a set is on.
+    // Nothing is shared with AI yet (owner, 20 Dec 2026): no summary until a set is on.
     if (error.status === 409 && error.code === "ai_data_access_required") {
       return "dataAccessRequired";
     }

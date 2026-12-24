@@ -989,7 +989,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect(patCreateFree.status).toBe(403);
       expect(patCreateFree.body).toMatchObject({ code: "plus_required" });
 
-      // Existing PAT blocked with 403 plus_required on /mcp and /mcp/input
+      // Existing PAT blocked with 403 plus_required on /mcp/input, and told so by /mcp
       const mcpInputFree = await request(h.app.getHttpServer())
         .get("/mcp/input")
         .set("Authorization", `Bearer ${rawToken}`);
@@ -1011,8 +1011,8 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
             clientInfo: { name: "t", version: "1" },
           },
         });
-      expect(mcpRpcFree.status).toBe(403);
-      expect(mcpRpcFree.body).toMatchObject({ code: "plus_required" });
+      expect(mcpRpcFree.status).toBe(200);
+      expect(mcpRpcFree.text).toContain("Flump Plus is needed to use Connect AI.");
 
       // Grant active Plus -> /mcp/input and mint PAT succeed
       await grantPlusRow(USER_B, { source: "manual", plan: "manual" });

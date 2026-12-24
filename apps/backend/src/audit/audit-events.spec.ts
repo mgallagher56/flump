@@ -106,8 +106,14 @@ function sourceFiles(dir: string): Array<string> {
   });
 }
 
+/**
+ * Actions no code writes any more. They stay in the list because rows with them are on the trail:
+ * the proposals switch is gone, and `ApprovedMcpAppsPropose` wrote the last of its events.
+ */
+const NO_LONGER_WRITTEN = ["mcp_connection.proposals_changed"];
+
 describe("audit coverage law (BE-06, H12)", () => {
-  it("every audit action is written somewhere outside the entity and the helper", () => {
+  it("every audit action still in use is written somewhere outside the entity and the helper", () => {
     const src = join(__dirname, "..");
     const callers = sourceFiles(src)
       .filter(
@@ -116,6 +122,6 @@ describe("audit coverage law (BE-06, H12)", () => {
       .map((f) => readFileSync(f, "utf8"))
       .join("\n");
     const missing = AUDIT_ACTIONS.filter((a) => !callers.includes(`"${a}"`));
-    expect(missing).toEqual([]);
+    expect(missing).toEqual(NO_LONGER_WRITTEN);
   });
 });

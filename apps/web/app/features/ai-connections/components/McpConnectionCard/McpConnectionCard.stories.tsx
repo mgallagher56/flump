@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { readingWidth } from "~/features/settings/components/ConnectAiTab/ConnectAiTab.styles";
 import { McpConnectionCard } from "./McpConnectionCard";
 
 // Sample values only, built at runtime with no entropy: never a real token.
-const SAMPLE_TOKEN = `flump_pat_${"x".repeat(32)}`;
 const samplePrefix = (c: string) => `flump_pat_${c.repeat(4)}...${c.repeat(4)}`;
 
 const meta: Meta<typeof McpConnectionCard> = {
@@ -11,16 +11,6 @@ const meta: Meta<typeof McpConnectionCard> = {
   component: McpConnectionCard,
   parameters: { layout: "padded" },
   args: {
-    guideUrl: "https://example.test/features/ai-connection#setup",
-    onGenerateToken: fn(async () => ({
-      id: "tok_play_1",
-      name: "Cursor",
-      rawToken: SAMPLE_TOKEN,
-      tokenPrefix: samplePrefix("x"),
-      scopes: ["mcp:read:anonymized"],
-      anonymizeInstitutions: true,
-      expiresAt: "2027-02-12T00:00:00.000Z",
-    })),
     onRevokeToken: fn(async () => undefined),
     onFetchContextPack: fn(async () => ({
       pack: { metadata: { isAnonymized: true } },
@@ -31,6 +21,12 @@ const meta: Meta<typeof McpConnectionCard> = {
 
 export default meta;
 type Story = StoryObj<typeof McpConnectionCard>;
+
+/** The export starts closed to its heading. */
+const openExport = async (canvasElement: HTMLElement) =>
+  userEvent.click(
+    within(canvasElement).getByRole("button", { name: "Export a summary for an AI assistant" }),
+  );
 
 const withTokens = [
   {
@@ -61,19 +57,14 @@ const withTokens = [
   },
 ];
 
-/** The create form: only expiring tokens (E20-N16), created and shown once. */
+/** A person with no saved token sees only the summary. */
 export const Default: Story = {
   args: { initialTokens: [] },
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByText(/SDK/)).toBeNull();
-    await userEvent.click(canvas.getByTestId("generate-token-trigger"));
-    const select = canvas.getByLabelText("Token expires after") as HTMLSelectElement;
-    await expect(Array.from(select.options).map((o) => o.value)).toEqual(["7", "30", "90", "365"]);
-    await expect(select.value).toBe("90");
-    await userEvent.click(canvas.getByTestId("confirm-generate-token"));
-    await expect(args.onGenerateToken).toHaveBeenCalledWith("Claude Desktop", 90, false);
-    await expect(await canvas.findByTestId("new-token-banner")).toBeInTheDocument();
+    await expect(canvas.queryByTestId("active-tokens-table")).toBeNull();
+    await openExport(canvasElement);
+    await expect(canvas.getByTestId("copy-context-pack-btn")).toBeEnabled();
   },
 };
 
@@ -111,6 +102,32 @@ export const WithActiveTokensDark: Story = {
   },
 };
 
+/**
+ * In the tab's reading width a disconnected token that could propose changes, with a name of two
+ * words: the name stays on one line.
+ */
+export const DisconnectedInReadingWidth: Story = {
+  args: {
+    initialTokens: withTokens.map((token) => ({
+      ...token,
+      isRevoked: true,
+      scopes: ["write:stage"],
+    })),
+  },
+  decorators: [
+    (StoryFn) => (
+      <div className={readingWidth()}>
+        <StoryFn />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const name = within(canvasElement).getByText("Claude Desktop");
+    const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight);
+    await expect(name.getBoundingClientRect().height).toBeLessThan(lineHeight * 1.5);
+  },
+};
+
 /** At phone width the rows stack, so Disconnect stays on screen with no sideways scroll. */
 export const WithActiveTokensMobile: Story = {
   args: { initialTokens: withTokens },
@@ -123,33 +140,20 @@ export const WithActiveTokensMobile: Story = {
   globals: { viewport: { value: "mobile1" } },
 };
 
-export const StagingOptIn: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId("generate-token-trigger"));
-    const toggle = canvas.getByRole("switch", {
-      name: "Let this connection propose changes for you to review",
-    }) as HTMLInputElement;
-    await expect(toggle.checked).toBe(false);
-    await expect(canvas.getByText(/You confirm any delete yourself\./)).toBeVisible();
-    await userEvent.click(toggle);
-    await expect(toggle.checked).toBe(true);
-  },
-};
-
-/** Nothing shared with AI yet: Create token and the summary wait, with a link to the choices. */
+/** Nothing shared with AI yet: the summary waits, with a link to the choices. */
 export const NothingShared: Story = {
   args: { sharesData: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByTestId("generate-token-trigger")).toBeNull();
-    await expect(canvas.getByTestId("token-needs-data")).toBeVisible();
+    await openExport(canvasElement);
+    // The section fades in as it opens.
+    await waitFor(() => expect(canvas.getByTestId("export-needs-data")).toBeVisible());
     await expect(canvas.getByTestId("copy-context-pack-btn")).toBeDisabled();
   },
 };
 
 export const NothingSharedDark: Story = {
-  args: { sharesData: false },
+  ...NothingShared,
   globals: { theme: "dark" },
 };
 
@@ -161,6 +165,7 @@ export const SummaryWithNamesShown: Story = {
   args: { showPersonalDetails: true },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
+    await openExport(canvasElement);
     const toggle = canvas.getByRole("switch", {
       name: "Hide names and details in the summary",
     }) as HTMLInputElement;
@@ -168,19 +173,5 @@ export const SummaryWithNamesShown: Story = {
     await userEvent.click(toggle);
     await userEvent.click(canvas.getByTestId("copy-context-pack-btn"));
     await expect(args.onFetchContextPack).toHaveBeenCalledWith(false);
-  },
-};
-
-export const CreateFails: Story = {
-  args: {
-    onGenerateToken: fn(async () => {
-      throw new Error("Connection tokens are not available for your account yet.");
-    }),
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId("generate-token-trigger"));
-    await userEvent.click(canvas.getByTestId("confirm-generate-token"));
-    await expect((await canvas.findByRole("alert")).textContent).toContain("not available");
   },
 };

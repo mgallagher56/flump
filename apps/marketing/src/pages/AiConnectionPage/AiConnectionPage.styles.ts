@@ -92,14 +92,14 @@ export const access = css({
 /** What every way needs first. */
 export const first = css({ margin: 0, maxWidth: "46rem", color: "text.secondary" });
 
-/** The ways in: one column, then three side by side once each has room for its steps. */
+/** The ways in: one column, then two side by side once each has room for its steps. */
 export const ways = css({
   listStyle: "none",
   margin: 0,
   padding: 0,
   display: "grid",
   gap: "4",
-  gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(3, minmax(0, 1fr))" },
+  gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
 });
 
 export const wayCard = css({

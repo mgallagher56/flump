@@ -1,5 +1,4 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
-import { HOW_TO_CONNECT } from "@flump/copy/connectAi";
 import {
   COMMITTED_BATCH,
   EXISTING_ACCOUNTS,
@@ -769,6 +768,24 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
+  it.each([
+    ["lists Connect AI while it is open to the person", [...FEATURE_KEYS]],
+    [
+      "leaves Connect AI out while it is for others only",
+      FEATURE_KEYS.filter((key) => key !== "connectAi"),
+    ],
+  ])("Settings %s", async (_name, features) => {
+    await openApp("/settings", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features }),
+    });
+    expect(await screen.findByTestId("settings-row-security")).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryAllByTestId("settings-row-connect-ai")).toHaveLength(
+        features.includes("connectAi") ? 1 : 0,
+      ),
+    );
+  });
+
   it("flump://page/<key> waits for the first flags read, so a closed area's page is never drawn", async () => {
     const flags = held({ features: ["pay", "budget"] });
     await openApp("/page/mortgage", { status: "signedIn" }, data, undefined, {
@@ -858,7 +875,6 @@ describe("the signed-in routes", () => {
   it("Connect AI's guide opens the site marked as from the app, so it shows no way to prices", async () => {
     await openApp("/page/connectAi");
     const user = userEvent.setup();
-    await user.press(await screen.findByRole("button", { name: HOW_TO_CONNECT.title }));
     const open = jest.spyOn(require("react-native").Linking, "openURL").mockResolvedValue(true);
     await user.press(screen.getByTestId("mcp-guide-link"));
     expect(open).toHaveBeenCalledWith(

@@ -4,7 +4,6 @@ import {
   Calculator,
   ClipboardCopy,
   EyeOff,
-  KeyRound,
   Plug,
   ListChecks,
   Lock,
@@ -79,7 +78,6 @@ import {
 
 const WAY_ICONS: Record<AiSetupWayId, IconComponent> = {
   connector: Plug,
-  token: KeyRound,
   summary: ClipboardCopy,
 };
 
@@ -156,7 +154,7 @@ const Trust: FC = () => {
   );
 };
 
-/** The three ways in, each a card of numbered steps. Still: nothing moves near set-up (MK15). */
+/** The ways in, each a card of numbered steps. Still: nothing moves near set-up (MK15). */
 const SetupWays: FC = () => (
   <ul className={ways} data-testid="mcp-setup-ways">
     {AI_SETUP_WAYS.map((way) => (
@@ -186,7 +184,7 @@ const TechnicalDetails: FC = () => (
 /**
  * The AI connection page (E42 S2b; rewritten for people, not developers, by the owner's decisions of
  * 21 December 2026): the hero with the live orbs (scene level S1) and the Preview label; "What you
- * can do" with the three uses; "You stay in control"; "How to get it" as three cards of
+ * can do" with the three uses; "You stay in control"; "How to get it" as two cards of
  * numbered steps, the last for people without an AI app that connects; a collapsed "Technical details" drawer
  * with no tool list; the five areas; the close. Nothing moves near the setup steps or the technical
  * details (MK15). At `/features/ai-connection` (`/mcp` answers 301 here). Access stays with the

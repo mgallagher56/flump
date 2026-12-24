@@ -48,6 +48,7 @@ describe("PrivacyPage", () => {
     const who = sectionText("Who is responsible for your data");
     expect(who).toContain(BUSINESS_DETAILS.legalName.value);
     expect(who).toContain(BUSINESS_DETAILS.registeredOffice.value);
+    expect(who).toContain(`Our registration number is ${BUSINESS_DETAILS.icoRegistration.value}.`);
     expect(who).toContain(BUSINESS_DETAILS.supportEmail.value);
   });
 
@@ -114,7 +115,7 @@ describe("PrivacyPage", () => {
       "The AI connection can read your invoices and work logs, but never your clients' email or postal addresses. It reads a client's name only if you include names.",
     );
     expect(clients.textContent).toContain(
-      "it can propose client details on a draft invoice. Nothing is saved until you save it in Flump.",
+      "The AI connection can propose client details on a draft invoice. Nothing is saved until you save it in Flump.",
     );
     expect(clients.textContent).toContain(
       "Issued and paid invoices cannot be deleted one at a time.",
@@ -139,7 +140,10 @@ describe("PrivacyPage", () => {
     const sharing = sectionText("Who we share data with");
     expect(sharing).not.toContain("send figures for you to import");
     expect(sharing).toContain(
-      "your AI app can also propose changes to your figures and records, including deletes. Nothing is saved until you tick the changes you want and save them in Flump.",
+      "An AI app you approve can also propose changes to your figures and records, including deletes. Nothing is saved until you tick the changes you want and save them in Flump.",
+    );
+    expect(sectionText("How long we keep it")).toContain(
+      "we delete the app's record 90 days after you disconnect it, or when you delete your account if that is sooner.",
     );
   });
 
@@ -279,12 +283,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest18,
       newest17,
       newest16,
       newest15,
@@ -296,6 +301,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest18?.textContent).toBe(
+      "Version 0.18, 24 December 2026: adds that any AI app you approve can propose changes, with no separate switch for it, and that we delete the record of an AI app 90 days after you disconnect it. Adds our registration number with the ICO, the UK's data protection regulator.",
+    );
     expect(newest17?.textContent).toBe(
       "Version 0.17, 24 December 2026: removes AI answers, which Flump does not offer. Version 0.10 had added them. Anthropic now only reads receipts, if you turn that on.",
     );
@@ -327,7 +335,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 9)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 10)).toEqual([
+      { version: "0.18", updated: "24 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.17", updated: "24 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.16", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.15", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
@@ -338,7 +347,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.17, 24 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.18, 24 December 2026");
   });
 
   it("says what each person on a plan for two can see, and how long the link between them is kept", () => {

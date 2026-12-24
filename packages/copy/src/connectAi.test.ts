@@ -6,6 +6,7 @@ import {
   formatConnectedAppTime,
   REVOKE_DIALOG,
   TOKEN_ROW,
+  WAITING_APP,
 } from "./connectAi.js";
 
 describe("the Connect AI words", () => {
@@ -27,6 +28,15 @@ describe("the Connect AI words", () => {
   it("a connected app's day is the London day", () => {
     // 23:30 UTC on 30 June is 00:30 on 1 July in London (BST).
     expect(formatConnectedAppTime("2026-06-30T23:30:00.000Z")).toBe("1 Jul 2026");
+  });
+
+  it("says which app waits, or how many", () => {
+    expect(WAITING_APP.one("Claude")).toBe(
+      "Claude is waiting for your approval. It can read nothing until then.",
+    );
+    expect(WAITING_APP.many(2)).toBe(
+      "2 AI apps are waiting for your approval. They can read nothing until then.",
+    );
   });
 
   it("states the request limit", () => {

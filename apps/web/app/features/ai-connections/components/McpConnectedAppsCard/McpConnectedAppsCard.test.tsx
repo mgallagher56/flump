@@ -8,7 +8,6 @@ const app = (over: Partial<McpConnectedApp> = {}): McpConnectedApp => ({
   clientId: "https://claude.example/oauth/client.json",
   clientName: "Claude",
   status: "pending",
-  allowProposals: false,
   createdAt: "2026-12-21T09:05:00.000Z",
   lastUsedAt: null,
   ...over,
@@ -18,7 +17,6 @@ const renderCard = (props: Partial<McpConnectedAppsCardProps> = {}) => {
   const handlers = {
     onApprove: vi.fn(async () => undefined),
     onDisconnect: vi.fn(async () => undefined),
-    onSetAllowProposals: vi.fn(async () => undefined),
   };
   render(<McpConnectedAppsCard apps={[app()]} {...handlers} {...props} />);
   return handlers;
@@ -53,23 +51,13 @@ describe("McpConnectedAppsCard", () => {
 
   it("says when no apps are connected, and shows nothing while loading", () => {
     const { unmount } = render(
-      <McpConnectedAppsCard
-        apps={[]}
-        onApprove={vi.fn()}
-        onDisconnect={vi.fn()}
-        onSetAllowProposals={vi.fn()}
-      />,
+      <McpConnectedAppsCard apps={[]} onApprove={vi.fn()} onDisconnect={vi.fn()} />,
     );
-    expect(screen.getByTestId("connected-apps-empty").textContent).toBe("No apps connected yet.");
+    expect(screen.getByTestId("connected-apps-empty").textContent).toBe(
+      "No apps connected yet. Once you sign in to Flump from your AI app, it shows here for you to approve.",
+    );
     unmount();
-    render(
-      <McpConnectedAppsCard
-        apps={null}
-        onApprove={vi.fn()}
-        onDisconnect={vi.fn()}
-        onSetAllowProposals={vi.fn()}
-      />,
-    );
+    render(<McpConnectedAppsCard apps={null} onApprove={vi.fn()} onDisconnect={vi.fn()} />);
     expect(screen.queryByTestId("connected-apps-empty")).toBeNull();
     expect(screen.queryByTestId("connected-apps-list")).toBeNull();
   });
@@ -84,6 +72,17 @@ describe("McpConnectedAppsCard", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(onApprove).toHaveBeenCalledWith("c1"));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("says in the approve step what the app can read, and that what it proposes waits for review", async () => {
+    renderCard({ sharedNames: ["Accounts and net worth", "Budget"] });
+    fireEvent.click(screen.getByTestId("approve-app-c1"));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toContain('"What AI can use": Accounts and net worth, Budget.');
+    expect(dialog.textContent).toContain(
+      "nothing it proposes is saved until you review and save it",
+    );
+    expect(within(dialog).queryByRole("switch")).toBeNull();
   });
 
   it("keeps the approve dialog open with a safe message when approval fails", async () => {
@@ -110,33 +109,10 @@ describe("McpConnectedAppsCard", () => {
     await waitFor(() => expect(onDisconnect).toHaveBeenCalledWith("c1"));
   });
 
-  it("offers the proposals switch, off by default, only for an approved app", async () => {
-    const { onSetAllowProposals } = renderCard({
-      apps: [app(), app({ id: "c2", status: "approved" })],
-    });
-    expect(screen.queryByTestId("connected-app-proposals-c1")).toBeNull();
-    const toggle = screen.getByRole<HTMLInputElement>("switch", {
-      name: "Let this app propose changes for you to review",
-    });
-    expect(toggle.checked).toBe(false);
-    fireEvent.click(toggle);
-    await waitFor(() => expect(onSetAllowProposals).toHaveBeenCalledWith("c2", true));
-  });
-
-  it("shows a safe message when the switch cannot be saved", async () => {
-    const { onSetAllowProposals } = renderCard({ apps: [app({ status: "approved" })] });
-    onSetAllowProposals.mockRejectedValueOnce(new Error(CONNECTED_APPS_COPY.changedElsewhere));
-    fireEvent.click(screen.getByRole("switch"));
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      CONNECTED_APPS_COPY.changedElsewhere,
-    );
-  });
-
   it("has no actions for a disconnected app", () => {
     renderCard({ apps: [app({ status: "revoked" })] });
     expect(screen.getByTestId("connected-app-c1").textContent).toContain("Disconnected");
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Approve|Disconnect/ })).toBeNull();
   });
 
   it("holds back Approve while nothing is shared, pointing at What AI can use", () => {

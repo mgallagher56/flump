@@ -12,30 +12,30 @@ import { useApi } from "../../data/ApiProvider";
 import {
   approveMcpConnection,
   isApprovalNeedsData,
-  isStaleConnectionChange,
   listMcpConnections,
   revokeMcpConnection,
-  setMcpConnectionProposals,
 } from "../../data/mcpConnections";
 import type { McpConnection } from "../../data/mcpConnections";
 
 export interface UseMcpConnectionsResult {
   /** Null until the first read lands; an empty list when none, or when reading failed. */
   apps: Array<McpConnection> | null;
+  /** The list could not be read, and none is held from before. */
+  loadFailed: boolean;
   /** A safe message from the last failed action, or null. */
   error: string | null;
   refresh: () => Promise<void>;
   approve: (id: string) => Promise<boolean>;
   disconnect: (id: string) => Promise<boolean>;
-  setAllowProposals: (id: string, allowProposals: boolean) => Promise<boolean>;
 }
 
 export function useMcpConnections(options: { online: boolean }): UseMcpConnectionsResult {
   const api = useApi();
   const navigation = useContext(NavigationContext);
   const [apps, setApps] = useState<Array<McpConnection> | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The last list read, for the version the proposals switch sends; kept in step after each render.
+  // The last list read, so a failed read knows whether one is held; kept in step after each render.
   const appsRef = useRef(apps);
   useEffect(() => {
     appsRef.current = apps;
@@ -59,6 +59,7 @@ export function useMcpConnections(options: { online: boolean }): UseMcpConnectio
     const list = await read();
     if (list) {
       setApps(list);
+      setLoadFailed(false);
     }
   }, [read, online]);
 
@@ -70,6 +71,7 @@ export function useMcpConnections(options: { online: boolean }): UseMcpConnectio
     void read().then((list) => {
       if (live) {
         setApps((prev) => list ?? prev ?? []);
+        setLoadFailed(list === null && appsRef.current === null);
       }
     });
     return () => {
@@ -106,13 +108,15 @@ export function useMcpConnections(options: { online: boolean }): UseMcpConnectio
         replace(await approveMcpConnection(api, id));
         return true;
       } catch (error_) {
+        // The answer may be lost after the app was approved, so the list is read again.
+        void refresh();
         setError(
           isApprovalNeedsData(error_) ? CONNECTED_APPS.needsData : CONNECTED_APPS.approveFailed,
         );
         return false;
       }
     },
-    [api],
+    [api, refresh],
   );
 
   const disconnect = useCallback(
@@ -141,28 +145,5 @@ export function useMcpConnections(options: { online: boolean }): UseMcpConnectio
     [api, refresh],
   );
 
-  const setAllowProposals = useCallback(
-    async (id: string, allowProposals: boolean) => {
-      setError(null);
-      const current = appsRef.current?.find((a) => a.id === id);
-      if (!current) {
-        return false;
-      }
-      try {
-        replace(await setMcpConnectionProposals(api, current, allowProposals));
-        return true;
-      } catch (error_) {
-        if (isStaleConnectionChange(error_)) {
-          setError(CONNECTED_APPS.changedElsewhere);
-          void refresh();
-        } else {
-          setError(CONNECTED_APPS.updateFailed);
-        }
-        return false;
-      }
-    },
-    [api, refresh],
-  );
-
-  return { apps, error, refresh, approve, disconnect, setAllowProposals };
+  return { apps, loadFailed, error, refresh, approve, disconnect };
 }

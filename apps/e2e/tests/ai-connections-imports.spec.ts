@@ -7,8 +7,8 @@ const isDataAccessRead = (response: Response) =>
   response.request().method() === "GET";
 
 /**
- * No token can be made until at least one set of data is shared with AI (owner, 20 Dec 2026). The
- * dev user may not have shared one yet, so this turns Budget on in What AI can use and saves it, as
+ * No app can be approved, and no summary exported, until at least one set of data is shared with AI (owner, 20 Dec 2026). The
+ * dev user may not have shared one yet, so this turns AI access on and saves it, as
  * a person would; a dev user who already shares a set is left as they are.
  */
 async function shareASet(page: Page, read: Promise<Response>): Promise<void> {
@@ -22,15 +22,15 @@ async function shareASet(page: Page, read: Promise<Response>): Promise<void> {
   if (shared) {
     return;
   }
-  await expect(page.getByTestId("token-needs-data")).toBeVisible();
   const saved = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === "/api/ai-data-access" &&
       response.request().method() === "PUT",
   );
   // The switch saves by itself.
-  await page.getByRole("switch", { name: /^Budget/ }).check();
+  await page.getByRole("switch", { name: /^Let AI use my Flump data/ }).check();
   expect((await saved).status()).toBe(200);
+  await expect(page.getByTestId("export-needs-data")).toHaveCount(0);
 }
 
 /**
@@ -46,7 +46,7 @@ test.describe("Connect AI and imports through the /api proxy", () => {
   // run side by side the second save would be refused as stale (409).
   test.describe.configure({ mode: "default" });
 
-  test("the Settings Connect AI card loads its tokens", async ({ page }) => {
+  test("Connect AI loads its three steps, connected apps and saved tokens", async ({ page }) => {
     const tokensResponse = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === "/api/mcp-tokens" &&
@@ -57,11 +57,13 @@ test.describe("Connect AI and imports through the /api proxy", () => {
 
     expect((await tokensResponse).status()).toBe(200);
     await expect(page.getByRole("heading", { name: "What AI can use" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Connect AI", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Add Flump to your AI app" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Connected apps" })).toBeVisible();
+    await expect(page.getByTestId("mcp-server-url")).toHaveText(/\/mcp$/);
     await shareASet(page, accessRead);
-    await expect(page.getByTestId("generate-token-trigger")).toBeVisible();
-    await expect(page.getByTestId("token-creation-unavailable")).toHaveCount(0);
-    await expect(page.getByTestId("mcp-token-error")).toHaveCount(0);
+    await expect(page.getByTestId("copy-context-pack-btn")).toBeEnabled();
+    await expect(page.getByTestId("connected-apps-failed")).toHaveCount(0);
+    await expect(page.getByTestId("saved-tokens-failed")).toHaveCount(0);
   });
 
   test("the card still loads when the browser reports no idle time", async ({ page }) => {
@@ -87,7 +89,7 @@ test.describe("Connect AI and imports through the /api proxy", () => {
     await page.goto("/app/settings?tab=connect-ai");
     expect((await tokensResponse).status()).toBe(200);
     await shareASet(page, accessRead);
-    await expect(page.getByTestId("generate-token-trigger")).toBeVisible();
+    await expect(page.getByTestId("copy-context-pack-btn")).toBeEnabled();
   });
 
   test("lists imports for an allowed user", async ({ page }) => {

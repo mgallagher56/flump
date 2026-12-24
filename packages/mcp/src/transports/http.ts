@@ -16,6 +16,7 @@ import { NO_DATA_ACCESS } from "../data-access.js";
 import type { McpDataAccess } from "../data-access.js";
 import { errorName, stderrLogger } from "../logger.js";
 import type { McpLogger } from "../logger.js";
+import { createRefusedMcpServer } from "../refused-server.js";
 import { createFlumpMcpServer } from "../server.js";
 import type { McpAuditEvent, McpImportProvider, McpUserDataProvider } from "../types.js";
 
@@ -36,7 +37,21 @@ export interface McpAuditCaller {
 /** The result of the shared PAT checks: the verified token, or the refusal to send as it is. */
 export type McpAuthOutcome =
   | { ok: true; token: VerifiedToken }
-  | { ok: false; status: number; body: object; headers?: Record<string, string> };
+  | {
+      ok: false;
+      status: number;
+      body: object;
+      headers?: Record<string, string>;
+      refusal?: undefined;
+    }
+  | {
+      ok: false;
+      status: number;
+      body: object;
+      headers?: undefined;
+      /** A genuine caller that may not continue: what `/mcp` tells the AI app instead. */
+      refusal: AuthorizationError;
+    };
 
 export interface HttpTransportOptions extends TokenVerifierOptions {
   dataProvider: McpUserDataProvider;
@@ -148,9 +163,9 @@ function jsonRpcId(body: unknown): string | number | null {
 }
 
 /**
- * The answer for a connection waiting for the person's approval in Flump: HTTP 403 (not 401, so
- * the AI app does not send the person to sign in again) with a JSON-RPC error response, which MCP
- * clients show as the request's error. `data.code` names the refusal for a program.
+ * The refusal of a connection waiting for the person's approval in Flump, for a route that is not
+ * MCP itself. `/mcp` answers with `createRefusedMcpServer`: an AI app whose handshake is refused
+ * reports a broken server and never shows this message (24 Dec 2026).
  */
 export function connectionNotApprovedBody(error: ConnectionNotApprovedError, body: unknown) {
   return {
@@ -163,6 +178,12 @@ export function connectionNotApprovedBody(error: ConnectionNotApprovedError, bod
     },
   };
 }
+
+/** A refused caller has nothing to stream, so it may not hold an event stream open. */
+const refusedPostOnly = (refusal: AuthorizationError) => ({
+  error: "method_not_allowed",
+  message: refusal.message,
+});
 
 const GENERIC_BAD_REQUEST = {
   error: "bad_request",
@@ -220,16 +241,6 @@ async function readBodyCopy(request: Request): Promise<string | null> {
     void request.body?.cancel().catch(() => undefined);
   }
   return text;
-}
-
-/** The JSON-RPC id of the request body for an error, or null: never fails, never reads past the cap. */
-async function readIdQuietly(request: Request): Promise<string | number | null> {
-  try {
-    const text = await readBodyCopy(request);
-    return text === null ? null : jsonRpcId(JSON.parse(text));
-  } catch {
-    return null;
-  }
 }
 
 function payloadTooLarge() {
@@ -414,12 +425,18 @@ export class HttpMcpHandler {
       if (error instanceof AuthorizationError) {
         await this.failedAuthLimiter.forgive(ip);
         if (error instanceof ConnectionNotApprovedError) {
-          return { ok: false, status: 403, body: connectionNotApprovedBody(error, usageBody) };
+          return {
+            ok: false,
+            status: 403,
+            body: connectionNotApprovedBody(error, usageBody),
+            refusal: error,
+          };
         }
         return {
           ok: false,
           status: 403,
           body: { code: error.code, error: error.code, message: error.message },
+          refusal: error,
         };
       }
       if (error instanceof AuthenticationError) {
@@ -451,7 +468,7 @@ export class HttpMcpHandler {
     parsedBody?: unknown,
   ): Promise<void> {
     const auth = await this.authenticateExpress(req, parsedBody ?? req.body);
-    if (!auth.ok) {
+    if (!auth.ok && !auth.refusal) {
       for (const [name, value] of Object.entries(auth.headers ?? {})) {
         res.setHeader(name, value);
       }
@@ -459,9 +476,18 @@ export class HttpMcpHandler {
       return;
     }
 
+    const refusal = auth.ok ? undefined : auth.refusal;
+    if (refusal && req.method !== "POST") {
+      res.setHeader("Allow", "POST");
+      res.status(405).json(refusedPostOnly(refusal));
+      return;
+    }
+
     try {
       // 4. Create server and transport instance for this request
-      const mcpServer = await this.serverFor(auth.token, req.headers?.["user-agent"]);
+      const mcpServer = auth.ok
+        ? await this.serverFor(auth.token, req.headers?.["user-agent"])
+        : createRefusedMcpServer(auth.refusal);
 
       const transport = new StreamableHTTPServerTransport();
       await mcpServer.connect(transport);
@@ -470,6 +496,30 @@ export class HttpMcpHandler {
     } catch (error) {
       this.logger.error(`MCP request failed: ${errorName(error)}`);
       res.status(400).json(GENERIC_BAD_REQUEST);
+    }
+  }
+
+  /** The web path's answer to a genuine caller that may not continue: the handshake and the reason. */
+  private async answerRefused(request: Request, refusal: AuthorizationError): Promise<Response> {
+    if (request.method !== "POST") {
+      return new Response(JSON.stringify(refusedPostOnly(refusal)), {
+        status: 405,
+        headers: { ...JSON_HEADERS, Allow: "POST" },
+      });
+    }
+    try {
+      if ((await readBodyCopy(request)) === null) {
+        return payloadTooLarge();
+      }
+      const transport = new WebStandardStreamableHTTPServerTransport();
+      await createRefusedMcpServer(refusal).connect(transport);
+      return await transport.handleRequest(request);
+    } catch (error) {
+      this.logger.error(`MCP request failed: ${errorName(error)}`);
+      return new Response(JSON.stringify(GENERIC_BAD_REQUEST), {
+        status: 400,
+        headers: JSON_HEADERS,
+      });
     }
   }
 
@@ -558,26 +608,11 @@ export class HttpMcpHandler {
 
       return await transport.handleRequest(request);
     } catch (error) {
-      if (error instanceof ConnectionNotApprovedError) {
-        if (!verifiedOk) {
-          await this.failedAuthLimiter.forgive(ip);
-        }
-        return new Response(
-          JSON.stringify(connectionNotApprovedBody(error, { id: await readIdQuietly(request) })),
-          { status: 403, headers: { "Content-Type": "application/json" } },
-        );
-      }
       if (error instanceof AuthorizationError) {
         if (!verifiedOk) {
           await this.failedAuthLimiter.forgive(ip);
         }
-        return new Response(
-          JSON.stringify({ code: error.code, error: error.code, message: error.message }),
-          {
-            status: 403,
-            headers: { "Content-Type": "application/json" },
-          },
-        );
+        return this.answerRefused(request, error);
       }
       if (error instanceof AuthenticationError) {
         // Already counted by attempt(): a failed guess keeps its count. A genuine credential that

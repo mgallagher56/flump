@@ -1,4 +1,4 @@
-import { IncomingMessage } from "node:http";
+import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import type { AiDataSet } from "@flump/api-contract";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -15,6 +15,7 @@ import {
 } from "../auth/token-verifier.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { allDataSets } from "../data-access.js";
+import { REFUSED_TOOL, WAITING_TOOL } from "../refused-server.js";
 import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
 import { createFakeProvider } from "../testing/fake-provider.js";
 import { emptyUser } from "../testing/personas.js";
@@ -1153,18 +1154,23 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
           throw new AuthorizationError("plus_required", "Flump Plus is needed to use Connect AI.");
         },
       },
-    }).handleWebRequest(post());
-    expect(plusRes.status).toBe(403);
-    expect(await plusRes.json()).toEqual({
-      code: "plus_required",
-      error: "plus_required",
-      message: "Flump Plus is needed to use Connect AI.",
-    });
+    }).handleWebRequest(
+      post(
+        { accept: "application/json, text/event-stream", "content-type": "application/json" },
+        '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
+      ),
+    );
+    // A refusal with a reason the person can act on is said through the handshake, not as an error.
+    expect(plusRes.status).toBe(200);
+    expect(await plusRes.text()).toContain("Flump Plus is needed to use Connect AI.");
     expect(plusLimiter.forgive).toHaveBeenCalledTimes(1);
   });
 
   it("limits a genuine token whose owner may not use it, on both paths", async () => {
-    for (const call of [callWeb, callExpress]) {
+    for (const [call, refused] of [
+      [callWeb, 200],
+      [callExpress, 403],
+    ] as const) {
       const authorizeToken = vi.fn(async () => {
         throw new AuthorizationError("plus_required", "Flump Plus is needed to use Connect AI.");
       });
@@ -1177,7 +1183,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       for (let i = 0; i < 3; i++) {
         statuses.push((await call(handler, `Bearer ${pat}`)).status);
       }
-      expect(statuses).toEqual([403, 403, 429]);
+      expect(statuses).toEqual([refused, refused, 429]);
       expect(authorizeToken).toHaveBeenCalledTimes(2);
     }
   });
@@ -1479,6 +1485,13 @@ describe("express: the client name reaches the audit sink", () => {
   });
 });
 
+/** The JSON-RPC message in a server-sent event answer. */
+const messageOf = (sse: string) => {
+  const line = sse.split("\n").find((l) => l.startsWith("data: "));
+  const message: { result?: unknown } = JSON.parse(line?.slice("data: ".length) ?? "{}");
+  return message;
+};
+
 /** A request from 6.6.6.6 with the given Authorization header, if any. */
 const oauthReq = (authorization?: string) =>
   nodeReq({ ip: "6.6.6.6", headers: authorization ? { authorization } : {} });
@@ -1489,8 +1502,13 @@ const callWeb = (handler: HttpMcpHandler, authorization: string) =>
     .handleWebRequest(
       new Request("http://localhost/mcp", {
         method: "POST",
-        headers: { authorization, "x-forwarded-for": "6.6.6.6" },
-        body: "{}",
+        headers: {
+          authorization,
+          "x-forwarded-for": "6.6.6.6",
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
       }),
     )
     .then((res) => ({ status: res.status, retryAfter: res.headers.get("retry-after") }));
@@ -1604,7 +1622,116 @@ describe("HttpMcpHandler with OAuth", () => {
     expect(guess.forgive).not.toHaveBeenCalled();
   });
 
-  it("answers a connection waiting for approval with 403 and a JSON-RPC error, on both paths", async () => {
+  const waitingWeb = (handler: HttpMcpHandler, message: object) =>
+    handler.handleWebRequest(
+      new Request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${pendingJwt}`,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 7, ...message }),
+      }),
+    );
+  const HANDSHAKE = {
+    method: "initialize",
+    params: {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "test", version: "0" },
+    },
+  };
+
+  // The fault of 24 Dec 2026: the handshake was refused with 403, so Claude said "Server not
+  // responding" and the person never saw that they had to approve the app in Flump.
+  it("lets a connection waiting for approval finish the handshake, and says to approve it", async () => {
+    const { handler, forgive, recordRequest } = oauthHandler();
+    const hello = await waitingWeb(handler, HANDSHAKE);
+    expect(hello.status).toBe(200);
+    expect(messageOf(await hello.text())).toMatchObject({
+      result: {
+        serverInfo: { name: "flump-finance-mcp" },
+        capabilities: { tools: {} },
+        instructions: "Open Flump and approve this connection.",
+      },
+    });
+    // Not a guess: the failed attempt is given back.
+    expect(forgive).toHaveBeenCalledWith("unknown");
+    expect(recordRequest).not.toHaveBeenCalled();
+  });
+
+  it("offers a waiting connection one tool, and answers every call with the message", async () => {
+    const dataProvider = new Proxy(noDataProvider, {
+      get: () => {
+        throw new Error("a waiting connection read data");
+      },
+    });
+    const dataAccessFor = vi.fn();
+    const { handler } = oauthHandler({ dataProvider, dataAccessFor });
+    const list = messageOf(await (await waitingWeb(handler, { method: "tools/list" })).text());
+    // One entry: toMatchObject checks an array's length as well.
+    expect(list).toMatchObject({ result: { tools: [{ name: WAITING_TOOL }] } });
+    for (const name of [WAITING_TOOL, "list_accounts"]) {
+      const res = await waitingWeb(handler, {
+        method: "tools/call",
+        params: { name, arguments: {} },
+      });
+      expect(messageOf(await res.text())).toEqual({
+        jsonrpc: "2.0",
+        id: 7,
+        result: {
+          isError: true,
+          content: [{ type: "text", text: "Open Flump and approve this connection." }],
+        },
+      });
+    }
+    for (const method of ["resources/list", "prompts/list"]) {
+      const body = await (await waitingWeb(handler, { method })).text();
+      expect(body).toContain('"code":-32601');
+    }
+    expect(dataAccessFor).not.toHaveBeenCalled();
+  });
+
+  it("opens no event stream for a waiting connection, on both paths", async () => {
+    const { handler } = oauthHandler();
+    const get = { authorization: `Bearer ${pendingJwt}`, accept: "text/event-stream" };
+    const web = await handler.handleWebRequest(
+      new Request("http://localhost/mcp", { headers: get }),
+    );
+    expect(web.status).toBe(405);
+    expect(web.headers.get("allow")).toBe("POST");
+    expect(await web.json()).toMatchObject({ error: "method_not_allowed" });
+
+    const json = vi.fn();
+    const status = vi.fn(() => ({ json }));
+    const answer = Object.assign(new ServerResponse(nodeReq({})), { status, json });
+    await handler.handleExpressRequest(
+      Object.assign(nodeReq({ headers: get }), { method: "GET" }),
+      answer,
+    );
+    expect(status).toHaveBeenCalledWith(405);
+    expect(answer.getHeader("Allow")).toBe("POST");
+    expect(json).toHaveBeenCalledWith({
+      error: "method_not_allowed",
+      message: "Open Flump and approve this connection.",
+    });
+  });
+
+  it("answers 400 when a waiting connection's body cannot be read", async () => {
+    const { handler } = oauthHandler();
+    const init: RequestInit & { duplex: "half" } = {
+      method: "POST",
+      headers: { authorization: `Bearer ${pendingJwt}` },
+      body: new ReadableStream({ pull: (c) => c.error(new Error("gone")) }),
+      duplex: "half",
+    };
+    const res = await handler.handleWebRequest(new Request("http://localhost/mcp", init));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "bad_request" });
+  });
+
+  it("still refuses a waiting connection on a route that is not MCP", async () => {
     const { handler, forgive } = oauthHandler();
     const outcome = await handler.authenticateExpress(req(`Bearer ${pendingJwt}`), {
       jsonrpc: "2.0",
@@ -1614,6 +1741,7 @@ describe("HttpMcpHandler with OAuth", () => {
     expect(outcome).toEqual({
       ok: false,
       status: 403,
+      refusal: expect.any(ConnectionNotApprovedError),
       body: {
         jsonrpc: "2.0",
         id: 7,
@@ -1624,49 +1752,88 @@ describe("HttpMcpHandler with OAuth", () => {
         },
       },
     });
-    // Not a guess: the failed attempt is given back, and no 401 sends the app to sign in again.
     expect(forgive).toHaveBeenCalledWith("6.6.6.6");
-    const web = await handler.handleWebRequest(
+  });
+
+  it.each(["plus_required", "terms_not_accepted", "too_many_connections"])(
+    "tells a caller refused with %s why, and offers nothing else",
+    async (code) => {
+      const why = `Reason for ${code}.`;
+      const { handler } = oauthHandler({}, new AuthorizationError(code, why));
+      const hello = await waitingWeb(handler, HANDSHAKE);
+      expect(hello.status).toBe(200);
+      expect(messageOf(await hello.text())).toMatchObject({ result: { instructions: why } });
+      const list = messageOf(await (await waitingWeb(handler, { method: "tools/list" })).text());
+      expect(list).toMatchObject({ result: { tools: [{ name: REFUSED_TOOL }] } });
+      const call = await waitingWeb(handler, {
+        method: "tools/call",
+        params: { name: "list_accounts", arguments: {} },
+      });
+      expect(messageOf(await call.text())).toMatchObject({
+        result: { isError: true, content: [{ type: "text", text: why }] },
+      });
+      // A route that is not MCP still answers with the status and the code.
+      expect(await handler.authenticateExpress(req(`Bearer ${pendingJwt}`))).toMatchObject({
+        status: 403,
+        body: { code, message: why },
+      });
+    },
+  );
+
+  // The SDK never answers a cancelled request, so the response would stay open (review, 24 Dec 2026).
+  it("answers and closes for a refused caller that cancels its own request", async () => {
+    const { handler } = oauthHandler();
+    const response = await handler.handleWebRequest(
       new Request("http://localhost/mcp", {
         method: "POST",
-        headers: { authorization: `Bearer ${pendingJwt}`, "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: "a1", method: "tools/list" }),
+        headers: {
+          authorization: `Bearer ${pendingJwt}`,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify([
+          { jsonrpc: "2.0", id: 1, method: "tools/list" },
+          { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } },
+        ]),
       }),
     );
-    expect(web.status).toBe(403);
-    expect(web.headers.get("www-authenticate")).toBeNull();
-    expect(await web.json()).toEqual({
-      jsonrpc: "2.0",
-      id: "a1",
-      error: {
-        code: -32_001,
-        message: "Open Flump and approve this connection.",
-        data: { code: "connection_not_approved" },
-      },
+    expect(messageOf(await response.text())).toMatchObject({
+      result: { tools: [{ name: WAITING_TOOL }] },
     });
   });
 
   // The fault fixed on 23 Dec 2026: a caller refused after sign-in (waiting for approval,
   // disconnected, too many connections, terms) was never counted, so it could call without limit.
   it.each([
-    ["waiting for approval", new ConnectionNotApprovedError("Approve it."), 403],
-    ["over the connection cap", new AuthorizationError("too_many_connections", "Too many."), 403],
-    ["disconnected", new AuthenticationError("Disconnected.", { genuine: true }), 401],
-  ])("limits a connection that is %s before looking it up, on both paths", async (_, no, code) => {
-    for (const call of [callWeb, callExpress]) {
-      const rateLimiter = new McpRateLimiter(2, 100);
-      const { handler, recordRequest, forgive, resolved } = oauthHandler({ rateLimiter }, no);
-      expect((await call(handler, `Bearer ${pendingJwt}`)).status).toBe(code);
-      expect((await call(handler, `Bearer ${pendingJwt}`)).status).toBe(code);
-      const limited = await call(handler, `Bearer ${pendingJwt}`);
-      expect(limited.status).toBe(429);
-      expect(Number(limited.retryAfter)).toBeGreaterThan(0);
-      // The refused third call cost no lookup, and none of the three counts as a guess.
-      expect(resolved).toHaveBeenCalledTimes(2);
-      expect(forgive).toHaveBeenCalledTimes(3);
-      expect(recordRequest).not.toHaveBeenCalled();
-    }
-  });
+    ["waiting for approval", new ConnectionNotApprovedError("Approve it."), 403, 200],
+    [
+      "over the connection cap",
+      new AuthorizationError("too_many_connections", "Too many."),
+      403,
+      200,
+    ],
+    ["disconnected", new AuthenticationError("Disconnected.", { genuine: true }), 401, 401],
+  ])(
+    "limits a connection that is %s before looking it up, on both paths",
+    async (_, no, code, web) => {
+      for (const [call, status] of [
+        [callWeb, web],
+        [callExpress, code],
+      ] as const) {
+        const rateLimiter = new McpRateLimiter(2, 100);
+        const { handler, recordRequest, forgive, resolved } = oauthHandler({ rateLimiter }, no);
+        expect((await call(handler, `Bearer ${pendingJwt}`)).status).toBe(status);
+        expect((await call(handler, `Bearer ${pendingJwt}`)).status).toBe(status);
+        const limited = await call(handler, `Bearer ${pendingJwt}`);
+        expect(limited.status).toBe(429);
+        expect(Number(limited.retryAfter)).toBeGreaterThan(0);
+        // The refused third call cost no lookup, and none of the three counts as a guess.
+        expect(resolved).toHaveBeenCalledTimes(2);
+        expect(forgive).toHaveBeenCalledTimes(3);
+        expect(recordRequest).not.toHaveBeenCalled();
+      }
+    },
+  );
 
   it("gives a null id when the body is a batch or unreadable", async () => {
     const { handler } = oauthHandler();
@@ -1748,7 +1915,7 @@ describe("HttpMcpHandler: a web body over the size limit that does not declare i
     await expectLetGo(source);
   });
 
-  it("answers a connection waiting for approval with 403 and a null id, and lets the body go", async () => {
+  it("answers 413 to a connection waiting for approval as well, and lets the body go", async () => {
     const handler = new HttpMcpHandler({
       dataProvider: noDataProvider,
       oauth: {
@@ -1764,11 +1931,7 @@ describe("HttpMcpHandler: a web body over the size limit that does not declare i
     });
     const { request, source } = endlessPost("aA.dw.cw");
     const res = await handler.handleWebRequest(request);
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({
-      id: null,
-      error: { data: { code: "connection_not_approved" } },
-    });
+    await expectJson(res, 413, "payload_too_large");
     await expectLetGo(source);
   });
 });

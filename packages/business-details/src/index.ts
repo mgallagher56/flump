@@ -33,6 +33,8 @@ export interface BusinessDetails {
   legalName: BusinessField<string>;
   tradingName: BusinessField<string>;
   companyNumber: BusinessField<string>;
+  /** The data protection fee registration with the ICO, named in the privacy notice. */
+  icoRegistration: BusinessField<string>;
   registeredOffice: BusinessField<string>;
   supportEmail: BusinessField<string>;
   securityContact: BusinessField<string>;
@@ -48,6 +50,7 @@ export const BUSINESS_DETAILS: BusinessDetails = {
   legalName: { value: "Flump Tech Ltd", isPlaceholder: false },
   tradingName: { value: "Flump", isPlaceholder: false },
   companyNumber: { value: "17648881", isPlaceholder: false },
+  icoRegistration: { value: "ZC335894", isPlaceholder: false },
   registeredOffice: { value: "124 City Road, London, EC1V 2NX", isPlaceholder: false },
   supportEmail: { value: "support@flump.io", isPlaceholder: false },
   securityContact: { value: "security@flump.io", isPlaceholder: false },
@@ -221,6 +224,14 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.18 (an approved AI app can propose changes, a disconnected one's record goes after 90 days,
+    // and the ICO registration: round 36 of docs/legal/legal-pages-review.md) applies with 0.17, on
+    // the same condition.
+    {
+      version: "0.18",
+      updated: "24 December 2026",
+      effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+    },
     // 0.17 (AI answers taken out, round 35 of docs/legal/legal-pages-review.md) applies with 0.10,
     // which had added them, so AI answers never come into force. Released before 5 January 2027, or
     // it takes a later date of its own.
@@ -304,6 +315,13 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   terms: [
+    // 0.10 (an approved AI app can propose changes, round 36) applies with 0.5 to 0.9, on the same
+    // condition.
+    {
+      version: "0.10",
+      updated: "24 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     // 0.9 (AI answers taken out, round 35) applies with 0.5 to 0.8, on the same condition.
     {
       version: "0.9",

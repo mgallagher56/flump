@@ -48,6 +48,13 @@ export interface UserIdentityAdapter {
    * on any other failure, and when no WorkOS client is configured.
    */
   revokeSession(sessionId: string): Promise<void>;
+  /**
+   * Ends every authorization the user gave one app connected through sign-in (OAuth), by the app's
+   * client id: its consent and refresh tokens go, so its next sign-in is a new authorization.
+   * Resolves when nothing is left, including when the provider knows none (404), so a repeat is
+   * safe. Throws on any other failure, and when no WorkOS client is configured.
+   */
+  endAppAuthorizations(userId: string, clientId: string): Promise<void>;
 }
 
 /** The provider answered no: the address cannot be used, or the code is wrong or has expired. */
@@ -96,6 +103,8 @@ export function joinName(first?: string | null, last?: string | null): string | 
   return name || null;
 }
 
+const END_AUTHORIZATIONS_TIMEOUT_MS = 4000;
+
 /**
  * Production adapter communicating with WorkOS.
  */
@@ -103,11 +112,21 @@ export function joinName(first?: string | null, last?: string | null): string | 
 export class WorkOSIdentityAdapter implements UserIdentityAdapter {
   private readonly logger = new Logger(WorkOSIdentityAdapter.name);
   private client: WorkOS | null = null;
+  /**
+   * For ending an app's authorizations: one attempt, stopped after END_AUTHORIZATIONS_TIMEOUT_MS.
+   * The call names only the user and the app, so one retried or left running could land after the
+   * person signed in again and end that new authorization.
+   */
+  private singleAttemptClient: WorkOS | null = null;
 
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>("WORKOS_API_KEY");
     if (apiKey) {
       this.client = new WorkOS(apiKey);
+      this.singleAttemptClient = new WorkOS(apiKey, {
+        timeout: END_AUTHORIZATIONS_TIMEOUT_MS,
+        maxRetries: 0,
+      });
     }
   }
 
@@ -249,6 +268,21 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
       throw error;
     }
   }
+
+  async endAppAuthorizations(userId: string, clientId: string): Promise<void> {
+    if (!this.singleAttemptClient) {
+      throw new Error("WorkOS client not configured");
+    }
+    try {
+      await this.singleAttemptClient.userManagement.deleteAuthorizedApplication(userId, clientId);
+    } catch (error: unknown) {
+      if (isIdentityNotFound(error)) {
+        this.logger.warn("WorkOS knew no authorization to end for this user and app");
+        return;
+      }
+      throw error;
+    }
+  }
 }
 
 /**
@@ -266,6 +300,16 @@ export class InMemoryIdentityAdapter implements UserIdentityAdapter {
   public revokedSessions: Array<string> = [];
   /** Set to make the next revokeSession calls fail (simulates a WorkOS outage). */
   public revokeFailure: Error | null = null;
+  public endedAuthorizations: Array<{ userId: string; clientId: string }> = [];
+  /** Set to make the next endAppAuthorizations calls fail (simulates a WorkOS outage). */
+  public endAuthorizationsFailure: Error | null = null;
+
+  async endAppAuthorizations(userId: string, clientId: string): Promise<void> {
+    if (this.endAuthorizationsFailure) {
+      throw this.endAuthorizationsFailure;
+    }
+    this.endedAuthorizations.push({ userId, clientId });
+  }
 
   async updateName(userId: string, firstName?: string, lastName?: string): Promise<void> {
     this.updatedNames.push({ userId, firstName, lastName });

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { McpConnectedApp } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
@@ -17,16 +17,14 @@ vi.mock("react-router", async () => ({
 
 const mcp = {
   tokens: null as Array<unknown> | null,
-  create: vi.fn(),
   revoke: vi.fn(),
   contextPack: vi.fn(),
 };
 const reads = { tokens: 0, access: 0, connections: 0 };
 const connected = {
-  apps: null as Array<McpConnectedApp & { updatedAt: string }> | null,
+  apps: null as Array<McpConnectedApp> | null,
   approve: vi.fn(),
   disconnect: vi.fn(),
-  setAllowProposals: vi.fn(),
 };
 vi.mock("~/features/ai-connections/useMcpConnections", () => ({
   useMcpConnections: () => {
@@ -34,15 +32,13 @@ vi.mock("~/features/ai-connections/useMcpConnections", () => ({
     return connected;
   },
 }));
-const app = (over: Partial<McpConnectedApp> = {}): McpConnectedApp & { updatedAt: string } => ({
+const app = (over: Partial<McpConnectedApp> = {}): McpConnectedApp => ({
   id: "c1",
   clientId: "https://claude.example/c.json",
   clientName: "claude.example",
   status: "approved",
-  allowProposals: false,
   createdAt: "2026-12-21T09:00:00.000Z",
   lastUsedAt: null,
-  updatedAt: "2026-12-21T09:00:00.000Z",
   ...over,
 });
 const dataAccess = {
@@ -76,6 +72,10 @@ vi.mock("~/features/ai-connections/useMcpTokens", () => ({
   },
 }));
 
+const headings = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+const steps = () => screen.getByRole("button", { name: "Add Flump to your AI app" });
+
 describe("<ConnectAiTab />", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -88,43 +88,45 @@ describe("<ConnectAiTab />", () => {
     dataAccess.status = "ready";
   });
 
-  it("holds the Connect AI sections, one h2 each, What AI can use first", () => {
-    render(<ConnectAiTab />);
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings.slice(0, 3)).toEqual(["What AI can use", "Connected apps", "Connect AI"]);
+  it("sets up an AI app in three steps, in page order", () => {
+    render(<ConnectAiTab serverUrl="https://api.flump.example/mcp" />);
+    expect(headings().slice(0, 3)).toEqual([
+      "What AI can use",
+      "Add Flump to your AI app",
+      "Connected apps",
+    ]);
+    expect(screen.getAllByText(/^Step \d$/).map((step) => step.textContent)).toEqual([
+      "Step 1",
+      "Step 2",
+      "Step 3",
+    ]);
+    expect(screen.getByTestId("mcp-server-url").textContent).toBe("https://api.flump.example/mcp");
     expect(screen.getByTestId("offline-context-pack-card")).toBeDefined();
   });
 
-  it("connects the card to the token API", async () => {
-    mcp.tokens = [];
-    render(<ConnectAiTab />);
-    expect(screen.queryByTestId("token-creation-unavailable")).toBeNull();
-    fireEvent.click(screen.getByTestId("generate-token-trigger"));
-    // The card awaits the create, then settles: let it finish.
-    await act(async () => fireEvent.click(screen.getByTestId("confirm-generate-token")));
-    expect(mcp.create).toHaveBeenCalledWith("Claude Desktop", 90, false);
-  });
-
-  it("holds back Create token until a data set is shared, pointing at What AI can use", () => {
-    mcp.tokens = [];
-    dataAccess.access = { ...SHARING, dataSets: [] };
-    render(<ConnectAiTab />);
-    expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
-    const notice = screen.getByTestId("token-needs-data");
-    expect(notice.textContent).toContain(
-      "Turn on at least one item in What AI can use before you create a token.",
+  it("starts the set-up steps open until an app is approved, then closed, and leaves them once set", () => {
+    connected.apps = [app({ status: "pending" })];
+    const { rerender, unmount } = render(
+      <ConnectAiTab serverUrl="https://api.flump.example/mcp" />,
     );
-    expect(notice.querySelector("a")?.getAttribute("href")).toBe("#ai-data-access");
-    expect(document.getElementById("ai-data-access")).not.toBeNull();
+    expect(steps().getAttribute("aria-expanded")).toBe("true");
+    // Approving on this page does not move what is above.
+    connected.apps = [app()];
+    rerender(<ConnectAiTab serverUrl="https://api.flump.example/mcp" />);
+    expect(steps().getAttribute("aria-expanded")).toBe("true");
+    unmount();
+    render(<ConnectAiTab serverUrl="https://api.flump.example/mcp" />);
+    expect(steps().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(steps());
+    expect(steps().getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("leaves Create token to the server while the choices are not known", () => {
+  it("shows no steps without an address to give, and offers no way to make a token", () => {
     mcp.tokens = [];
-    dataAccess.access = null;
-    dataAccess.status = "failed";
     render(<ConnectAiTab />);
-    expect(screen.getByTestId("generate-token-trigger")).toBeDefined();
-    expect(screen.getByTestId("ai-data-access-load-error")).toBeDefined();
+    expect(screen.queryByTestId("ai-app-setup")).toBeNull();
+    expect(screen.queryByRole("button", { name: /token/i })).toBeNull();
+    expect(screen.queryByTestId("active-tokens-table")).toBeNull();
   });
 
   it("keeps one What AI can use card when its read fails while the tokens still load", () => {
@@ -146,6 +148,7 @@ describe("<ConnectAiTab />", () => {
         <ConnectAiTab />
       </RolloutFeaturesContext.Provider>,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Choose what AI can use" }));
     expect(
       screen
         .getAllByRole("switch")
@@ -165,6 +168,7 @@ describe("<ConnectAiTab />", () => {
     unmount();
     dataAccess.access = { ...SHARING, showPersonalDetails: true };
     render(<ConnectAiTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Export a summary for an AI assistant" }));
     expect(
       screen.getByRole<HTMLInputElement>("switch", {
         name: "Hide names and details in the summary",
@@ -182,12 +186,12 @@ describe("<ConnectAiTab />", () => {
     expect(screen.getByTestId("settings-imports-link").getAttribute("href")).toBe("/app/imports");
   });
 
-  it("links to Imports once an approved app may propose changes, not a waiting one", () => {
-    connected.apps = [app({ status: "pending", allowProposals: true })];
+  it("links to Imports once an app is approved, not while it waits", () => {
+    connected.apps = [app({ status: "pending" })];
     const { unmount } = render(<ConnectAiTab />);
     expect(screen.queryByTestId("settings-imports-link")).toBeNull();
     unmount();
-    connected.apps = [app({ allowProposals: true })];
+    connected.apps = [app()];
     render(<ConnectAiTab />);
     expect(screen.getByTestId("settings-imports-link")).toBeDefined();
   });
@@ -219,7 +223,6 @@ describe("<ConnectAiTab />", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Connect AI is coming soon" }),
     ).toBeDefined();
-    expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
     expect(reads.tokens).toBe(0);
     expect(reads.access).toBe(0);
     expect(reads.connections).toBe(0);

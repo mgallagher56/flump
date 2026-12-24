@@ -1,38 +1,28 @@
-import { offeredAiDataSets } from "@flump/api-contract";
+import { AI_DATA_SET_NAME, offeredAiDataSets } from "@flump/api-contract";
+import { AI_APP_SETUP } from "@flump/copy/aiAppSetup";
 import {
   AI_CONNECTIONS,
-  AI_DATA_ACCESS,
   CONTEXT_PACK,
-  DATA_ACCESS_REQUIRED,
   EXPORT_NEEDS_DATA,
-  GO_TO_DATA_ACCESS,
-  HOW_TO_CONNECT,
   IMPORTS_SECTION,
   REVOKE_DIALOG,
-  TOKEN_BANNER,
-  TOKEN_EXPIRY_DAYS,
-  TOKEN_FORM,
-  TOKENS_UNAVAILABLE,
+  SAVED_TOKENS,
 } from "@flump/copy/connectAi";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
-import type { ScrollViewInstance, ViewInstance } from "react-native";
-import { useScreenCaptureGuard } from "../../auth/SessionProvider";
+import type { ScrollViewInstance } from "react-native";
+import { AiAppSetup } from "../../components/AiAppSetup/AiAppSetup";
 import { AiDataAccessSection } from "../../components/AiDataAccessSection/AiDataAccessSection";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
+import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { McpConnectedApps } from "../../components/McpConnectedApps/McpConnectedApps";
-import { McpSetupSteps } from "../../components/McpSetupSteps/McpSetupSteps";
-import { McpTokenBanner } from "../../components/McpTokenBanner/McpTokenBanner";
-import { McpTokenForm } from "../../components/McpTokenForm/McpTokenForm";
-import type { McpExpiryOptionValue } from "../../components/McpTokenForm/McpTokenForm";
 import { McpTokenList } from "../../components/McpTokenList/McpTokenList";
 import { Screen } from "../../components/Screen/Screen";
-import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
@@ -41,7 +31,7 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { useWaitingImports } from "../../data/imports";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
-import type { McpTokenExpiryDays, McpTokenItem } from "../../data/mcpTokens";
+import type { McpTokenItem } from "../../data/mcpTokens";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { trackAppEvent } from "../../data/visitCounting";
 import { createDeviceClipboard } from "../../device/clipboard";
@@ -68,8 +58,6 @@ export interface ConnectAiProps {
   onOpenImports: () => void;
   /** Injected clipboard writer for tests; defaults to `createDeviceClipboard()`. */
   clipboard?: ClipboardWriter;
-  /** Injected blur subscription for tests; defaults to React Navigation's blur listener. */
-  subscribeBlur?: (listener: () => void) => () => void;
 }
 
 interface ToastState {
@@ -78,12 +66,11 @@ interface ToastState {
 }
 
 /**
- * Connect AI screen (E12 S16, plan 9.10j): manages MCP connection tokens (list, create shown once,
- * revoke via `ConfirmDialog`), apps connected by signing in (approve, disconnect, proposals switch;
- * 21 Dec 2026), setup steps, Imports link when staging is enabled, and copying a
- * summary for any AI assistant. Never wrapped in `OfflineReading` and never cached offline.
- * Holds `"oneTimeToken"` in the shared screen capture guard while a newly created raw token is on
- * screen (E12 S18 ruling 5).
+ * Connect AI screen (E12 S16, plan 9.10j), as web's tab: Imports first, once a connection may propose
+ * changes or an import waits, then connecting an AI app as three steps in page order (owner, 24
+ * December 2026): what AI can use, adding Flump in the AI app, and approving the app here. Then any
+ * tokens made earlier and copying a summary for any AI assistant. Never wrapped in
+ * `OfflineReading` and never cached offline.
  */
 export function ConnectAi({
   offline,
@@ -94,70 +81,33 @@ export function ConnectAi({
   serverUrl,
   onOpenImports,
   clipboard,
-  subscribeBlur,
 }: ConnectAiProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const writer = useMemo(() => clipboard ?? createDeviceClipboard(), [clipboard]);
-  const screenCaptureGuard = useScreenCaptureGuard();
-  const data = useConnectAi({ online: !offline, subscribeBlur });
+  const data = useConnectAi({ online: !offline });
   const dataAccess = useAiDataAccess({ online: !offline });
   const connectedApps = useMcpConnections({ online: !offline });
   const flags = useFeaturesRead({ enabled: !offline });
   const imports = useWaitingImports({ features: flags.features, online: !offline });
+  const importsLine =
+    imports.waiting > 0 ? WAITING_IMPORTS.line(imports.waiting) : IMPORTS_SECTION.description;
   const scroll = useRef<ScrollViewInstance>(null);
   const dataAccessY = useRef(0);
-  const tokenBanner = useRef<ViewInstance>(null);
   const motion = useMotionPreference();
   const glide = !motion.system && !motion.chosen;
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
 
-  // Held whenever the raw token is in memory, whatever the screen shows around it. A layout effect,
-  // so the hold is asked for before the frame that first shows the token is drawn; the native
-  // FLAG_SECURE call it starts is still asynchronous, so it may land a frame or so after that.
-  const tokenOnScreen = data.newlyCreatedToken !== null;
-
-  useLayoutEffect(() => {
-    if (!screenCaptureGuard || !tokenOnScreen) {
-      return;
-    }
-    screenCaptureGuard.hold("oneTimeToken");
-    return () => {
-      screenCaptureGuard.release("oneTimeToken");
-    };
-  }, [screenCaptureGuard, tokenOnScreen]);
-
-  // The banner lands above the form, and the form then closes, so on a phone its title and "Copy it
-  // now" were left under the page header. Each new token brings its banner to the top, once:
-  // `glides` is read as it is then, so a change of the motion setting scrolls nothing.
-  const newToken = data.newlyCreatedToken;
-  const glides = useRef(glide);
-  useEffect(() => {
-    glides.current = glide;
-  }, [glide]);
-  const roomAbove = theme.spacing["4"];
-  useEffect(() => {
-    const content = scroll.current?.getInnerViewRef?.();
-    if (newToken === null || !content) {
-      return;
-    }
-    tokenBanner.current?.measureLayout(
-      content,
-      (_x, y) =>
-        scroll.current?.scrollTo({ y: Math.max(0, y - roomAbove), animated: glides.current }),
-      () => {},
-    );
-  }, [newToken, roomAbove]);
-
-  const [showForm, setShowForm] = useState(false);
-  const [tokenName, setTokenName] = useState<string>(TOKEN_FORM.defaultName);
-  const [expirySelection, setExpirySelection] = useState<McpExpiryOptionValue>("90");
-  const [allowStaging, setAllowStaging] = useState(false);
-
-  const [copiedToken, setCopiedToken] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [anonymizeSummary, setAnonymizeSummary] = useState(true);
   const [revokeTarget, setRevokeTarget] = useState<McpTokenItem | null>(null);
+
+  // Null until the apps are read or the person presses it: then it stays as it is, so approving an
+  // app does not close the steps above and move the screen.
+  const [setupOpen, setSetupOpen] = useState<boolean | null>(null);
+  if (setupOpen === null && connectedApps.apps) {
+    setSetupOpen(!connectedApps.apps.some((app) => app.status === "approved"));
+  }
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastCount = useRef(0);
@@ -233,7 +183,6 @@ export function ConnectAi({
   }
 
   const tokens = data.tokens ?? [];
-  const tokensUnavailable = data.loadProblem === "tokensUnavailable";
   // A set whose area is not open to this person is not offered, as a closed area's pages are hidden.
   // With the flags unknown, every set is offered (the backend holds the truth).
   const offeredSets = offeredAiDataSets((area) => isFeatureOn(flags.features, area));
@@ -243,47 +192,16 @@ export function ConnectAi({
   const showPersonalDetails = access?.showPersonalDetails ?? false;
   const scrollToDataAccess = () =>
     scroll.current?.scrollTo({ y: dataAccessY.current, animated: glide });
-  // An approved app allowed to propose changes stages imports as a token with staging does.
+  // An approved app stages imports as a token with staging does. The section waits while Imports is
+  // not open to this person, as on web.
   const canStage =
-    tokens.some((tok) => tok.scopes.includes(WRITE_STAGE_SCOPE)) ||
-    (connectedApps.apps ?? []).some((app) => app.status === "approved" && app.allowProposals);
+    isFeatureOn(flags.features, "imports") &&
+    (tokens.some((tok) => tok.scopes.includes(WRITE_STAGE_SCOPE)) ||
+      (connectedApps.apps ?? []).some((app) => app.status === "approved"));
 
-  const handleCopyToken = async (token: string) => {
-    const ok = await writer.copy(token, { sensitive: true });
-    if (!ok) {
-      data.setActionError(AI_CONNECTIONS.clipboardFailed);
-      return;
-    }
-    setCopiedToken(true);
-    notify(TOKEN_BANNER.copiedToast);
-    scheduleReset(setCopiedToken, 2000);
-  };
-
-  const handleCopyServerUrl = async () => {
-    if (!serverUrl) {
-      return;
-    }
-    const ok = await writer.copy(serverUrl);
-    if (!ok) {
-      data.setActionError(AI_CONNECTIONS.clipboardFailed);
-      return;
-    }
-    notify(HOW_TO_CONNECT.addressCopiedToast);
-  };
-
-  const handleCreate = async () => {
-    const trimmed = tokenName.trim();
-    if (!trimmed) {
-      return;
-    }
-    const expiryDays: McpTokenExpiryDays =
-      TOKEN_EXPIRY_DAYS.find((d) => String(d) === expirySelection) ?? 90;
-    const ok = await data.create({ name: trimmed, expiryDays, allowStaging });
-    if (ok) {
-      setShowForm(false);
-      setAllowStaging(false);
-      setCopiedToken(false);
-    }
+  const handleCopy = async (text: string, done: string) => {
+    const ok = await writer.copy(text);
+    notify(ok ? done : AI_CONNECTIONS.clipboardFailed);
   };
 
   const handleConfirmRevoke = async (target: McpTokenItem) => {
@@ -332,32 +250,31 @@ export function ConnectAi({
     >
       {canStage || imports.waiting > 0 ? (
         <View style={styles.section} testID="connect-ai-imports">
-          <SectionHeader
+          <CollapsibleSection
+            defaultOpen
             title={IMPORTS_SECTION.title}
-            description={
-              imports.waiting > 0
-                ? WAITING_IMPORTS.line(imports.waiting)
-                : IMPORTS_SECTION.description
-            }
+            description={importsLine}
+            summary={importsLine}
             tile={{ name: "inbox", tone: "neutral" }}
-            testID="connect-ai-imports-header"
-          />
-          <Card>
-            <View style={styles.actionRow}>
-              <Button
-                label={
-                  imports.waiting > 0
-                    ? WAITING_IMPORTS.action(imports.waiting)
-                    : IMPORTS_SECTION.action
-                }
-                variant={imports.waiting > 0 ? "primary" : "outline"}
-                size="sm"
-                accessibilityRole="link"
-                testID="settings-imports-link"
-                onPress={onOpenImports}
-              />
-            </View>
-          </Card>
+            testID="connect-ai-imports-section"
+          >
+            <Card>
+              <View style={styles.actionRow}>
+                <Button
+                  label={
+                    imports.waiting > 0
+                      ? WAITING_IMPORTS.action(imports.waiting)
+                      : IMPORTS_SECTION.action
+                  }
+                  variant={imports.waiting > 0 ? "primary" : "outline"}
+                  size="sm"
+                  accessibilityRole="link"
+                  testID="settings-imports-link"
+                  onPress={onOpenImports}
+                />
+              </View>
+            </Card>
+          </CollapsibleSection>
         </View>
       ) : null}
 
@@ -365,165 +282,107 @@ export function ConnectAi({
         access={access}
         status={dataAccess.status}
         offeredSets={offeredSets}
+        step={AI_APP_SETUP.stepLabel(1)}
         onSave={dataAccess.save}
-        onSaved={() => notify(AI_DATA_ACCESS.saved)}
         onReload={dataAccess.reload}
         onLayout={(event) => {
           dataAccessY.current = event.nativeEvent.layout.y;
         }}
       />
 
+      {serverUrl ? (
+        <AiAppSetup
+          serverUrl={serverUrl}
+          guideUrl={guideUrl}
+          open={setupOpen ?? connectedApps.loadFailed}
+          onOpenChange={setSetupOpen}
+          onCopy={(text, done) => void handleCopy(text, done)}
+          onOpenLink={(url) => void Linking.openURL(url)}
+        />
+      ) : null}
+
       <McpConnectedApps
         apps={connectedApps.apps}
+        loadFailed={connectedApps.loadFailed}
+        onReload={() => void connectedApps.refresh()}
+        sharesDetails={showPersonalDetails}
         onApprove={connectedApps.approve}
         onDisconnect={connectedApps.disconnect}
-        onSetAllowProposals={connectedApps.setAllowProposals}
         error={connectedApps.error}
         needsData={needsData}
+        sharedNames={access?.dataSets.map((set) => AI_DATA_SET_NAME[set])}
+        step={AI_APP_SETUP.stepLabel(3)}
         onGoToDataAccess={scrollToDataAccess}
         onNotify={notify}
       />
 
-      <View style={styles.section} testID="ai-connections-card">
-        <SectionHeader
-          title={AI_CONNECTIONS.heading}
-          description={AI_CONNECTIONS.description}
-          tile={{ name: "bot", tone: "neutral" }}
-          testID="ai-connections-header"
-        />
-        <Card>
-          <View style={styles.facts} testID="ai-connection-facts">
-            {AI_CONNECTIONS.facts.map((fact) => (
-              <View key={fact} style={styles.factRow}>
-                {/* Decorative: hidden from screen readers, as Button hides its spinner. */}
-                <Text
-                  textStyle="body.sm"
-                  color="secondary"
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  testID="ai-connection-fact-bullet"
-                >
-                  •
-                </Text>
-                <Text tabular textStyle="body.sm" color="secondary" style={styles.factText}>
-                  {fact}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          {data.actionError ? (
-            <InlineAlert message={data.actionError} testID="mcp-token-error" />
-          ) : null}
-
-          {data.newlyCreatedToken ? (
-            <View ref={tokenBanner} testID="new-token-place">
-              <McpTokenBanner
-                token={data.newlyCreatedToken}
-                copied={copiedToken}
-                onCopy={() => void handleCopyToken(data.newlyCreatedToken ?? "")}
+      {tokens.length > 0 ? (
+        <View style={styles.section} testID="saved-tokens-card">
+          <CollapsibleSection
+            defaultOpen
+            title={SAVED_TOKENS.title}
+            description={SAVED_TOKENS.description}
+            summary={SAVED_TOKENS.description}
+            tile={{ name: "bot", tone: "neutral" }}
+            testID="saved-tokens-section"
+          >
+            <Card>
+              {data.revokeError ? (
+                <InlineAlert message={data.revokeError} testID="mcp-revoke-error" />
+              ) : null}
+              <McpTokenList
+                tokens={tokens}
+                onDisconnect={(tok) => {
+                  data.clearRevokeError();
+                  setRevokeTarget(tok);
+                }}
               />
-            </View>
-          ) : null}
-
-          {tokensUnavailable ? (
-            <Text color="secondary" testID="token-creation-unavailable">
-              {TOKENS_UNAVAILABLE}
-            </Text>
-          ) : needsData ? (
-            <View style={styles.notice} testID="token-needs-data">
-              <Text color="secondary">{DATA_ACCESS_REQUIRED}</Text>
-              <View style={styles.actionRow}>
-                <Button
-                  label={GO_TO_DATA_ACCESS}
-                  variant="outline"
-                  size="sm"
-                  testID="go-to-data-access"
-                  onPress={scrollToDataAccess}
-                />
-              </View>
-            </View>
-          ) : !showForm ? (
-            <View style={styles.actionRow}>
-              <Button
-                label={AI_CONNECTIONS.createTrigger}
-                variant="primary"
-                size="sm"
-                testID="generate-token-trigger"
-                onPress={() => setShowForm(true)}
-              />
-            </View>
-          ) : (
-            <McpTokenForm
-              name={tokenName}
-              onChangeName={setTokenName}
-              expiryDays={expirySelection}
-              onChangeExpiryDays={setExpirySelection}
-              allowStaging={allowStaging}
-              onChangeAllowStaging={setAllowStaging}
-              creating={data.creating}
-              onSubmit={() => void handleCreate()}
-              onCancel={() => setShowForm(false)}
-            />
-          )}
-
-          {data.revokeError ? (
-            <InlineAlert message={data.revokeError} testID="mcp-revoke-error" />
-          ) : null}
-
-          <McpTokenList
-            tokens={tokens}
-            onDisconnect={(tok) => {
-              data.clearRevokeError();
-              setRevokeTarget(tok);
-            }}
-          />
-
-          <McpSetupSteps
-            serverUrl={serverUrl}
-            guideUrl={guideUrl}
-            onCopyServerUrl={() => void handleCopyServerUrl()}
-            onOpenGuide={guideUrl ? () => void Linking.openURL(guideUrl) : undefined}
-          />
-        </Card>
-      </View>
+            </Card>
+          </CollapsibleSection>
+        </View>
+      ) : null}
 
       <View style={styles.section} testID="offline-context-pack-card">
-        <SectionHeader
+        <CollapsibleSection
           title={CONTEXT_PACK.title}
           description={CONTEXT_PACK.description}
+          summary={CONTEXT_PACK.description}
           tile={{ name: "clipboard-copy", tone: "neutral" }}
-          testID="context-pack-header"
-        />
-        <Card>
-          {needsData ? (
-            <Text color="secondary" testID="export-needs-data">
-              {EXPORT_NEEDS_DATA}
+          testID="context-pack"
+        >
+          <Card>
+            {needsData ? (
+              <Text color="secondary" testID="export-needs-data">
+                {EXPORT_NEEDS_DATA}
+              </Text>
+            ) : null}
+            {data.actionError ? (
+              <InlineAlert message={data.actionError} testID="summary-error" />
+            ) : null}
+            {showPersonalDetails ? (
+              <Switch
+                label={CONTEXT_PACK.anonymizeLabel}
+                value={anonymizeSummary}
+                onValueChange={setAnonymizeSummary}
+                testID="mcp-anonymize-toggle"
+              />
+            ) : null}
+            <View style={styles.actionRow}>
+              <Button
+                label={copiedSummary ? CONTEXT_PACK.copied : CONTEXT_PACK.copySummary}
+                variant="outline"
+                size="sm"
+                pending={data.exporting}
+                disabled={data.exporting || needsData}
+                testID="copy-context-pack-btn"
+                onPress={() => void handleCopySummary()}
+              />
+            </View>
+            <Text textStyle="body.sm" color="secondary" testID="context-pack-downloads-note">
+              {CONTEXT_PACK.downloadsOnWebsite}
             </Text>
-          ) : null}
-          {showPersonalDetails ? (
-            <Switch
-              label={CONTEXT_PACK.anonymizeLabel}
-              value={anonymizeSummary}
-              onValueChange={setAnonymizeSummary}
-              testID="mcp-anonymize-toggle"
-            />
-          ) : null}
-          <View style={styles.actionRow}>
-            <Button
-              label={copiedSummary ? CONTEXT_PACK.copied : CONTEXT_PACK.copySummary}
-              variant="outline"
-              size="sm"
-              pending={data.exporting}
-              disabled={data.exporting || needsData}
-              testID="copy-context-pack-btn"
-              onPress={() => void handleCopySummary()}
-            />
-          </View>
-          <Text textStyle="body.sm" color="secondary" testID="context-pack-downloads-note">
-            {CONTEXT_PACK.downloadsOnWebsite}
-          </Text>
-        </Card>
+          </Card>
+        </CollapsibleSection>
       </View>
 
       <ConfirmDialog

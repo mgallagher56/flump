@@ -31,7 +31,7 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
  * OAuth sign-in for AI apps (owner, 20 Dec 2026), real AppModule on real Postgres, with OAuth on
  * and the worst case for token confusion: AuthKit MCP tokens and web sessions share one issuer and
  * one key set. Covers the discovery routes, the 401 challenge, an OAuth token at /mcp making a
- * connection that waits for approval, approval, the proposals switch (If-Match), the connections
+ * connection that waits for approval, approval, the connections
  * list and revoke (web and phone sessions only, IDOR-safe), and that neither kind of token is
  * accepted where the other belongs.
  */
@@ -70,7 +70,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
       clientInfo: { name: "authz-oauth-test", version: "0.0.0" },
     },
   };
-  const mcp = (authorization?: string) => {
+  const mcp = (authorization?: string, message: object = initialize) => {
     let req = request(h.app.getHttpServer())
       .post("/mcp")
       .set("Accept", "application/json, text/event-stream")
@@ -78,22 +78,28 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     if (authorization !== undefined) {
       req = req.set("Authorization", authorization);
     }
-    return req.send(initialize);
+    return req.send(message);
   };
 
-  /** A's connection, made by A's AI app calling /mcp once: refused, waiting for approval. */
+  /**
+   * What /mcp tells the app in the handshake: the approval message for a waiting connection, none
+   * for an approved one. The handshake itself succeeds for both.
+   */
+  const instructionsFor = async (authorization: string): Promise<string | undefined> => {
+    const res = await mcp(authorization);
+    expect(res.status).toBe(200);
+    const data = res.text.split("\n").find((line: string) => line.startsWith("data: "));
+    const { result }: { result: { serverInfo: { name: string }; instructions?: string } } =
+      JSON.parse(data?.slice("data: ".length) ?? "{}");
+    expect(result.serverInfo.name).toBe("flump-finance-mcp");
+    return result.instructions;
+  };
+  const WAITING =
+    "Open Flump, go to Connect AI (http://localhost:5173/app/settings?tab=connect-ai) and approve this connection. Then start a new chat here.";
+
+  /** A's connection, made by A's AI app calling /mcp once: it waits for approval. */
   const connectA = async () => {
-    const res = await mcp(`Bearer ${await oauthToken(USER_A)}`);
-    expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({
-      jsonrpc: "2.0",
-      id: 1,
-      error: {
-        code: -32_001,
-        message: "Open Flump, go to Connect AI and approve this connection.",
-        data: { code: "connection_not_approved" },
-      },
-    });
+    expect(await instructionsFor(`Bearer ${await oauthToken(USER_A)}`)).toBe(WAITING);
     return connections().findOneByOrFail({ userId: USER_A });
   };
 
@@ -182,7 +188,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
       revokedAt: null,
     });
     // Still waiting: refused again, no second row, no consent.
-    expect((await mcp(`Bearer ${await oauthToken(USER_A)}`)).status).toBe(403);
+    expect(await instructionsFor(`Bearer ${await oauthToken(USER_A)}`)).toBe(WAITING);
     expect(await connections().count()).toBe(1);
     expect(await h.dataSource.getRepository(Consent).countBy({ userId: USER_A })).toBe(0);
     const audit = await h.dataSource
@@ -195,9 +201,9 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     expect(parseBody(McpConnectionResponse, approved.body)).toMatchObject({
       id: row.id,
       status: "approved",
-      allowProposals: false,
+      allowProposals: true,
     });
-    expect((await mcp(`Bearer ${await oauthToken(USER_A)}`)).status).toBe(200);
+    expect(await instructionsFor(`Bearer ${await oauthToken(USER_A)}`)).toBeUndefined();
     const consent = await h.dataSource
       .getRepository(Consent)
       .findOneByOrFail({ userId: USER_A, kind: "ai_access" });
@@ -209,6 +215,22 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     });
   });
 
+  it("offers a waiting connection one tool that says to approve it, and no event stream", async () => {
+    const waiting = `Bearer ${await oauthToken(USER_A)}`;
+    const ask = async (method: string, params: object) =>
+      (await mcp(waiting, { jsonrpc: "2.0", id: 2, method, params })).text;
+    const list = await ask("tools/list", {});
+    expect(list).toContain('"name":"approve_connection_in_flump"');
+    expect(list.match(/"inputSchema"/g)).toHaveLength(1);
+    const call = await ask("tools/call", { name: "list_accounts", arguments: {} });
+    expect(call).toContain(`"content":[{"type":"text","text":"${WAITING}"}],"isError":true`);
+    const stream = await request(h.app.getHttpServer())
+      .get("/mcp")
+      .set("Accept", "text/event-stream")
+      .set("Authorization", waiting);
+    expect([stream.status, stream.headers.allow]).toEqual([405, "POST"]);
+  });
+
   it("limits a waiting connection's calls, and nobody else's", async () => {
     const waiting = `Bearer ${await oauthToken(USER_A)}`;
     const statuses: Array<number> = [];
@@ -216,18 +238,16 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
       statuses.push((await mcp(waiting)).status);
     }
     // 60 a minute, as for an approved connection; then the limit answers before any lookup.
-    expect(statuses.slice(0, 60).every((status) => status === 403)).toBe(true);
+    expect(statuses.slice(0, 60).every((status) => status === 200)).toBe(true);
     const limited = await mcp(waiting);
     expect([statuses[60], limited.status]).toEqual([429, 429]);
     expect(limited.body).toMatchObject({ error: "rate_limit_exceeded" });
     expect(Number(limited.headers["retry-after"])).toBeGreaterThan(0);
     // Another app of the same person, even under one sign-in id, has its own limit.
     const otherApp = await oauthToken(USER_A, { client_id: "client_other_app" });
-    expect((await mcp(`Bearer ${otherApp}`)).body).toMatchObject({
-      error: { data: { code: "connection_not_approved" } },
-    });
+    expect(await instructionsFor(`Bearer ${otherApp}`)).toBe(WAITING);
     // Same address, another person: their own limit, and no failed attempts held against them.
-    expect((await mcp(`Bearer ${await oauthToken(USER_B)}`)).status).toBe(403);
+    expect(await instructionsFor(`Bearer ${await oauthToken(USER_B)}`)).toBe(WAITING);
   });
 
   it("refuses approval while the person shares nothing, leaving it waiting", async () => {
@@ -239,8 +259,9 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     expect((await connections().findOneByOrFail({ id: row.id })).approvedAt).toBeNull();
   });
 
-  it("a claimed flump:propose scope adds nothing: staging needs the switch in Flump", async () => {
+  it("a claimed flump:propose scope adds nothing: staging follows what Flump stored", async () => {
     await connectApprovedA();
+    await connections().update({ userId: USER_A }, { allowProposals: false });
     const token = await oauthToken(USER_A, { scope: "openid offline_access flump:propose" });
     const res = await request(h.app.getHttpServer())
       .post("/mcp")
@@ -291,13 +312,10 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     }
     const row = await connectA();
     expect((await h.call("delete", `/mcp-connections/${row.id}`, token)).status).toBe(401);
-    // Nor can an AI app approve itself or turn on its own proposals.
+    // Nor can an AI app approve itself, which is what lets it read and propose.
     expect((await h.call("post", `/mcp-connections/${row.id}/approve`, token, {})).status).toBe(
       401,
     );
-    expect(
-      (await h.call("patch", `/mcp-connections/${row.id}`, token, { allowProposals: true })).status,
-    ).toBe(401);
     expect(await connections().findOneByOrFail({ id: row.id })).toMatchObject({
       revokedAt: null,
       approvedAt: null,
@@ -328,12 +346,6 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
         method: "post" as const,
         path: () => `/mcp-connections/${MISSING_ID}/approve`,
         body: {},
-      },
-      {
-        key: "PATCH /mcp-connections/:id",
-        method: "patch" as const,
-        path: () => `/mcp-connections/${MISSING_ID}`,
-        body: { allowProposals: true },
       },
     ];
 
@@ -384,43 +396,11 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     expect(asB.body.code).toBe(missing.body.code);
     expect((await connections().findOneByOrFail({ id: row.id })).approvedAt).toBeNull();
     expect(await h.dataSource.getRepository(Consent).countBy({ userId: USER_B })).toBe(0);
-    expect((await mcp(`Bearer ${await oauthToken(USER_A)}`)).status).toBe(403);
+    expect(await instructionsFor(`Bearer ${await oauthToken(USER_A)}`)).toBe(WAITING);
     const asA = await h.call("post", `/mcp-connections/${row.id}/approve`, h.tokens.a, {});
     expect(asA.status).toBe(200);
     expect(asA.headers.etag).toBe(etagFor(new Date(asA.body.updatedAt)));
     ran("POST /mcp-connections/:id/approve");
-  });
-
-  it("PATCH /mcp-connections/:id: B gets A's as 404; A turns proposals on with If-Match, 412 when stale", async () => {
-    const row = await connectApprovedA();
-    const asB = await h.call("patch", `/mcp-connections/${row.id}`, h.tokens.b, {
-      allowProposals: true,
-    });
-    const missing = await h.call("patch", `/mcp-connections/${MISSING_ID}`, h.tokens.b, {
-      allowProposals: true,
-    });
-    expect(asB.status).toBe(404);
-    expect(missing.status).toBe(404);
-    expect(asB.body.code).toBe(missing.body.code);
-    expect((await connections().findOneByOrFail({ id: row.id })).allowProposals).toBe(false);
-
-    const listed = parseBody(
-      McpConnectionListResponse,
-      (await h.call("get", "/mcp-connections", h.tokens.a)).body,
-    );
-    const version = etagFor(new Date(listed[0]?.updatedAt ?? ""));
-    const on = await h
-      .call("patch", `/mcp-connections/${row.id}`, h.tokens.a, { allowProposals: true })
-      .set("If-Match", version);
-    expect(on.status).toBe(200);
-    expect(parseBody(McpConnectionResponse, on.body).allowProposals).toBe(true);
-    // The same old version again is stale.
-    const stale = await h
-      .call("patch", `/mcp-connections/${row.id}`, h.tokens.a, { allowProposals: false })
-      .set("If-Match", version);
-    expect(stale.status).toBe(412);
-    expect((await connections().findOneByOrFail({ id: row.id })).allowProposals).toBe(true);
-    ran("PATCH /mcp-connections/:id");
   });
 
   it("DELETE /mcp-connections/:id: B gets A's as 404, A revokes, then A's AI app is refused", async () => {
@@ -431,7 +411,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     expect(missing.status).toBe(404);
     expect(asB.body.code).toBe(missing.body.code);
     expect((await connections().findOneByOrFail({ id: row.id })).revokedAt).toBeNull();
-    expect((await mcp(`Bearer ${await oauthToken(USER_A)}`)).status).toBe(200);
+    expect(await instructionsFor(`Bearer ${await oauthToken(USER_A)}`)).toBeUndefined();
 
     const asA = await h.call("delete", `/mcp-connections/${row.id}`, h.tokens.a);
     expect(asA.status).toBe(200);
@@ -441,9 +421,8 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     expect(after.status).toBe(401);
     expect(after.headers["www-authenticate"]).toContain("resource_metadata=");
     // A new sign-in from the app is a new connection that waits for approval again.
-    const again = await mcp(`Bearer ${await oauthToken(USER_A, { sid: "authorization_again" })}`);
-    expect(again.status).toBe(403);
-    expect(again.body.error.data.code).toBe("connection_not_approved");
+    const again = await oauthToken(USER_A, { sid: "authorization_again" });
+    expect(await instructionsFor(`Bearer ${again}`)).toBe(WAITING);
     ran("DELETE /mcp-connections/:id");
   });
 });

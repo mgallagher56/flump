@@ -105,8 +105,8 @@ export const SHOTS = [
   "calculators-pay-rise",
   "signed-out-calculators-list",
   "signed-out-calculator",
-  "connect-ai-created",
-  "connect-ai-disconnected",
+  "connect-ai-choose",
+  "connect-ai-steps",
   "send-feedback-form",
   "send-feedback-sent",
 ];

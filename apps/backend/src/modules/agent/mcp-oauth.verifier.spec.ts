@@ -84,6 +84,7 @@ describe("McpOAuthJwtVerifier", () => {
       clientId: CIMD,
       sessionKey: createHash("sha256").update("authorization_01ABC").digest("hex"),
       claimedScopes: ["openid", "offline_access"],
+      issuedAt: expect.any(Date),
     });
   });
 

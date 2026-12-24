@@ -4,7 +4,7 @@ route: /
 title: Your money
 auth: required
 purpose: |-
-  One notice first: an import waiting for review, or with none the monthly check-in prompt when it is due; then setup prompts, then your net worth card heading the section cards, full width, with its change since last month and recent trend; the whole card opens your net worth history (chart and table) while that area is open, and a pencil in its corner changes what counts in net worth in place, with the same choices as Settings (the info pop-up says what the figure leaves out).
+  One notice first: an AI app waiting for approval (it opens Connect AI), with none an import waiting for review, or with neither the monthly check-in prompt when it is due; then setup prompts, then your net worth card heading the section cards, full width, with its change since last month and recent trend; the whole card opens your net worth history (chart and table) while that area is open, and a pencil in its corner changes what counts in net worth in place, with the same choices as Settings (the info pop-up says what the figure leaves out).
   Summary cards for each enabled money area follow in two columns at every width and can be shown, hidden and reordered ("Choose what shows here" sits at the end of the cards); a card's add link opens that area's own add form (Cards and loans, Savings, Pension), and the Self Assessment card's "Unverified estimate" badge opens the full estimate sentence.
   The Cards and loans, Mortgage, Savings and Pension cards draw a small graph of up to 12 recorded months and a dotted estimate for the next 12, with the amount and month at each end.
   Home has no left over and what you owe strip (owner, 21 Dec 2026), as Budget shows the left over and the Cards and loans card what is owed.
@@ -14,6 +14,9 @@ route_file: apps/web/app/routes/_index.tsx
 sections:
   - id: header
     component: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx
+
+  - id: waiting-ai-app
+    component: apps/web/app/features/ai-connections/components/WaitingAppRow/WaitingAppRow.tsx
 
   - id: check-in-row
     component: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx

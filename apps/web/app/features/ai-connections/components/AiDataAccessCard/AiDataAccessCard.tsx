@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  Dialog,
   FormActions,
   PageSection,
   PendingReveal,
@@ -33,13 +34,17 @@ export interface AiDataAccessCardProps {
   onSave: (choice: AiDataAccessChoice) => Promise<void>;
   /** Reads the saved choices again. */
   onReload: () => void;
+  /** Beside the heading: the set-up step this section is. */
+  titleAddon?: ReactNode;
 }
 
 /**
- * What AI can use (Settings > Connect AI, owner 20 Dec 2026): one switch per data set and the
- * names and details switch, all off until the person turns them on, each saved as it is switched.
- * Turning names and details on asks first; turning it off does not. A set whose area is not open
- * to the person is not offered, unless it is already on: then it can be turned off here.
+ * What AI can use (Settings > Connect AI): one switch for all AI access (owner, 24 Dec 2026), off
+ * until the person turns it on. On shares every set offered with names hidden; off shares nothing
+ * and hides names again. The line under it says what is shared, and a button opens the detail: one
+ * switch per data set and the names and details switch, each saved as it is switched. Turning names
+ * and details on asks first; turning it off does not. A set whose area is not open to the person is
+ * not offered, unless it is already on: then it can be turned off here.
  *
  * The switches show the choice being saved, then what is saved; a failed save puts them back.
  */
@@ -49,6 +54,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
   offeredSets,
   onSave,
   onReload,
+  titleAddon,
 }) => {
   const toast = useOptionalToast()?.toast;
   const ukRules = useUkRules();
@@ -60,6 +66,9 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
   const [choice, setChoice] = useState<AiDataAccessChoice | null>(null);
   const shown = choice ?? saved;
   const [confirmingDetails, setConfirmingDetails] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  /** What was shared before the last switch went off here, so turning it back on shares no more. */
+  const [setsBefore, setSetsBefore] = useState<ReadonlyArray<AiDataSet> | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A finished reload takes an old error away. New choices alone do not, as a failed save can read
   // them back and still have an error to show.
@@ -81,6 +90,10 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
   const saving = useRef(false);
 
   const save = async (next: AiDataAccessChoice) => {
+    const from = wanted.current ?? saved;
+    if (next.dataSets.length === 0 && from.dataSets.length > 0) {
+      setSetsBefore(from.dataSets);
+    }
     wanted.current = next;
     setChoice(next);
     setError(null);
@@ -119,6 +132,40 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
   const setShowDetails = (showPersonalDetails: boolean) =>
     void save({ ...(wanted.current ?? saved), showPersonalDetails });
 
+  /** What the one switch shares when it is turned on. */
+  const setsToShare = setsBefore ?? offeredSets;
+  const switchAll = (on: boolean): void => {
+    void save({ dataSets: on ? setsToShare : [], showPersonalDetails: false });
+  };
+
+  const anyOn = shown.dataSets.length > 0;
+  const problem = error ? (
+    <>
+      <p
+        className={statusText({ tone: "danger" })}
+        data-testid="ai-data-access-error"
+        id="ai-data-access-error"
+        role="alert"
+      >
+        {error}
+      </p>
+      {error === DATA_ACCESS_CONFLICT ? (
+        <FormActions>
+          <Button
+            data-testid="ai-data-access-reload"
+            id="ai-data-access-reload"
+            size="sm"
+            type="button"
+            variant="outline"
+            onClick={onReload}
+          >
+            {AI_DATA_ACCESS.reload}
+          </Button>
+        </FormActions>
+      ) : null}
+    </>
+  ) : null;
+
   let body: ReactNode;
   if (access === null) {
     body =
@@ -142,6 +189,77 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
   } else {
     body = (
       <>
+        <Switch
+          checked={anyOn}
+          data-testid="ai-access-all"
+          hint={
+            anyOn
+              ? AI_DATA_ACCESS.allHintOn(
+                  shown.dataSets.map((set) => AI_DATA_SET_NAME[set]),
+                  shown.showPersonalDetails,
+                )
+              : AI_DATA_ACCESS.allHintOff(setsToShare.map((set) => AI_DATA_SET_NAME[set]))
+          }
+          id="ai-access-all"
+          label={AI_DATA_ACCESS.allLabel}
+          onChange={(e) => switchAll(e.target.checked)}
+        />
+        <div>
+          <Button
+            data-testid="ai-access-choose"
+            id="ai-access-choose"
+            size="sm"
+            type="button"
+            variant="outline"
+            onClick={() => setChoosing(true)}
+          >
+            {AI_DATA_ACCESS.choose}
+          </Button>
+        </div>
+        {choosing ? null : problem}
+      </>
+    );
+  }
+
+  return (
+    <PageSection
+      description={AI_DATA_ACCESS.description}
+      headingId="ai-data-access-heading"
+      icon={ShieldCheck}
+      id={AI_DATA_ACCESS_ANCHOR}
+      title={AI_DATA_ACCESS.title}
+      titleAddon={titleAddon}
+      tone="neutral"
+    >
+      <Card grain="standard" className={sectionCard()}>
+        <PendingReveal
+          className={sectionCard()}
+          fallback={<p className={statusText()}>{AI_DATA_ACCESS.loading}</p>}
+          id="ai-data-access-loading"
+          pending={access === null && status !== "failed"}
+        >
+          {body}
+        </PendingReveal>
+      </Card>
+
+      <Dialog
+        description={AI_DATA_ACCESS.chooseDescription}
+        footer={
+          <Button
+            data-testid="ai-access-choose-done"
+            id="ai-access-choose-done"
+            type="button"
+            variant="primary"
+            onClick={() => setChoosing(false)}
+          >
+            {AI_DATA_ACCESS.chooseDone}
+          </Button>
+        }
+        id="ai-access-choose-dialog"
+        open={choosing && access !== null}
+        title={AI_DATA_ACCESS.choose}
+        onOpenChange={setChoosing}
+      >
         <fieldset className={dataSetList()} data-testid="ai-data-sets" id="ai-data-sets">
           <legend className={dataSetLegend()}>{AI_DATA_ACCESS.dataSetsLabel}</legend>
           {listedSets.map((set) => (
@@ -174,57 +292,8 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
             }}
           />
         </div>
-
-        {error ? (
-          <p
-            className={statusText({ tone: "danger" })}
-            data-testid="ai-data-access-error"
-            id="ai-data-access-error"
-            role="alert"
-          >
-            {error}
-          </p>
-        ) : null}
-
-        {error === DATA_ACCESS_CONFLICT ? (
-          <FormActions>
-            <Button
-              data-testid="ai-data-access-reload"
-              id="ai-data-access-reload"
-              size="sm"
-              type="button"
-              variant="outline"
-              onClick={onReload}
-            >
-              {AI_DATA_ACCESS.reload}
-            </Button>
-          </FormActions>
-        ) : null}
-      </>
-    );
-  }
-
-  return (
-    <PageSection
-      description={
-        shown.dataSets.length > 0 ? AI_DATA_ACCESS.descriptionSharing : AI_DATA_ACCESS.description
-      }
-      headingId="ai-data-access-heading"
-      icon={ShieldCheck}
-      id={AI_DATA_ACCESS_ANCHOR}
-      title={AI_DATA_ACCESS.title}
-      tone="neutral"
-    >
-      <Card grain="standard" className={sectionCard()}>
-        <PendingReveal
-          className={sectionCard()}
-          fallback={<p className={statusText()}>{AI_DATA_ACCESS.loading}</p>}
-          id="ai-data-access-loading"
-          pending={access === null && status !== "failed"}
-        >
-          {body}
-        </PendingReveal>
-      </Card>
+        {problem}
+      </Dialog>
 
       <ConfirmDialog
         scope="bulk"

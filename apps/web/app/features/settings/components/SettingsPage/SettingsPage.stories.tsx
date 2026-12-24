@@ -36,7 +36,9 @@ export const Default: Story = {
       "/app/profile",
     );
     await userEvent.click(canvas.getByRole("tab", { name: "Connect AI" }));
-    await expect(canvas.getByRole("heading", { level: 2, name: "Connect AI" })).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("heading", { level: 2, name: "What AI can use" }),
+    ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Data" }));
     await expect(canvas.getByTestId("reset-financial-data-trigger")).toBeDefined();
   },

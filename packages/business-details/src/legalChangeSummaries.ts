@@ -9,6 +9,8 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.18":
+      "Adds that any AI app you approve can propose changes, with no separate switch for it, and that we delete the record of an AI app 90 days after you disconnect it. Adds our registration number with the ICO, the UK's data protection regulator.",
     "0.17":
       "Removes AI answers, which Flump does not offer. Version 0.10 had added them. Anthropic now only reads receipts, if you turn that on.",
     "0.16":
@@ -29,6 +31,8 @@ const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>>
       "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
   },
   terms: {
+    "0.10":
+      "Adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump.",
     "0.9": "Removes AI answers, which Flump does not offer. Version 0.4 had added them.",
     "0.8": "Removes the line that said you need an invite to create an account.",
     "0.7":

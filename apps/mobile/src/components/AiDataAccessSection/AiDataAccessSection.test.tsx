@@ -1,5 +1,4 @@
-import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { Alert } from "react-native";
 import { CountryContext } from "../../country/ukRules";
@@ -35,6 +34,15 @@ const renderSection = async (props: AiDataAccessSectionProps) =>
     </ThemeProvider>,
   );
 
+const openDetail = () => userEvent.setup().press(screen.getByTestId("ai-access-choose"));
+
+/** The section with its detail sheet open, where each set has its switch. */
+const renderDetail = async (props: AiDataAccessSectionProps) => {
+  const view = await renderSection(props);
+  await openDetail();
+  return view;
+};
+
 const switchNamed = (name: string) => screen.getByRole("switch", { name: new RegExp(`^${name}`) });
 const isOn = (name: string) => switchNamed(name).props.accessibilityState?.checked === true;
 const lastAlertButtons = () => jest.mocked(Alert.alert).mock.calls.at(-1)?.[2] ?? [];
@@ -47,22 +55,22 @@ describe("AiDataAccessSection", () => {
   afterEach(() => jest.restoreAllMocks());
 
   it("lists every set with its name and one line, all off by default", async () => {
-    await renderSection(aiDataAccessSectionStates.nothingShared);
-    expect(screen.getByText("What AI can use")).toBeOnTheScreen();
+    await renderDetail(aiDataAccessSectionStates.nothingShared);
     expect(screen.getByText("Debt details")).toBeOnTheScreen();
     expect(
       screen.getByText(
         "Interest rates and minimum payments. Balances and payoff dates also need Accounts and net worth.",
       ),
     ).toBeOnTheScreen();
-    expect(screen.getAllByRole("switch")).toHaveLength(9);
+    // Eight sets, names and details, and the one switch behind the sheet.
+    expect(screen.getAllByRole("switch")).toHaveLength(10);
     expect(isOn("Budget")).toBe(false);
     expect(isOn("Show names and details")).toBe(false);
   });
 
   it("names the tax code in the UK and not outside it", async () => {
     const line = "Your income, tax code and other details from your profile.";
-    await renderSection(aiDataAccessSectionStates.nothingShared);
+    await renderDetail(aiDataAccessSectionStates.nothingShared);
     expect(screen.getByText(line)).toBeOnTheScreen();
     await screen.unmount();
     await render(
@@ -72,16 +80,67 @@ describe("AiDataAccessSection", () => {
         </ThemeProvider>
       </CountryContext.Provider>,
     );
+    await openDetail();
     expect(screen.getByText("Your income and other details from your profile.")).toBeOnTheScreen();
     expect(screen.queryByText(line)).toBeNull();
   });
 
-  it("says nothing is shared until something is, then says what is on can be read", async () => {
-    await renderSection(aiDataAccessSectionStates.nothingShared);
-    expect(screen.getByText(AI_DATA_ACCESS.description)).toBeOnTheScreen();
-    await userEvent.setup().press(switchNamed("Budget"));
-    expect(await screen.findByText(AI_DATA_ACCESS.descriptionSharing)).toBeOnTheScreen();
-    expect(screen.queryByText(AI_DATA_ACCESS.description)).toBeNull();
+  it("turns everything offered on with one switch, names hidden, and says what is shared", async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    await renderSection({
+      ...aiDataAccessSectionStates.nothingShared,
+      offeredSets: ["accounts", "budget"],
+      onSave,
+    });
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(isOn("Let AI use my Flump data")).toBe(false);
+    await userEvent.setup().press(switchNamed("Let AI use my Flump data"));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        dataSets: ["accounts", "budget"],
+        showPersonalDetails: false,
+      }),
+    );
+    expect(
+      screen.getByText("AI can use: Accounts and net worth, Budget. Names and details are hidden."),
+    ).toBeOnTheScreen();
+  });
+
+  it("turns everything off with one switch, and back on to no more than was shared", async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    await renderSection({ ...aiDataAccessSectionStates.someShared, onSave });
+    const user = userEvent.setup();
+    await user.press(switchNamed("Let AI use my Flump data"));
+    await waitFor(() => expect(isOn("Let AI use my Flump data")).toBe(false));
+    expect(
+      screen.getByText(/^Turning it on shares: Accounts and net worth, Budget, /),
+    ).toBeOnTheScreen();
+    expect(onSave).toHaveBeenLastCalledWith({ dataSets: [], showPersonalDetails: false });
+    await user.press(switchNamed("Let AI use my Flump data"));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenLastCalledWith({
+        dataSets: ["accounts", "budget", "workLog"],
+        showPersonalDetails: false,
+      }),
+    );
+  });
+
+  it("shares no more than before when the last set was turned off in the detail", async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    await renderDetail({
+      ...aiDataAccessSectionStates.someShared,
+      access: { dataSets: ["budget"], showPersonalDetails: false, version: 1, updatedAt: null },
+      onSave,
+    });
+    const user = userEvent.setup();
+    await user.press(switchNamed("Budget"));
+    await waitFor(() => expect(isOn("Budget")).toBe(false));
+    await user.press(screen.getByTestId("ai-access-choose-done"));
+    expect(screen.getByText(/^Turning it on shares: Budget\. /)).toBeOnTheScreen();
+    await user.press(switchNamed("Let AI use my Flump data"));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenLastCalledWith({ dataSets: ["budget"], showPersonalDetails: false }),
+    );
   });
 
   it("sends one save at a time, then only the latest choice", async () => {
@@ -93,30 +152,58 @@ describe("AiDataAccessSection", () => {
       >()
       .mockReturnValueOnce(first.promise)
       .mockResolvedValue(undefined);
-    const onSaved = jest.fn();
-    await renderSection({ ...aiDataAccessSectionStates.nothingShared, onSave, onSaved });
+    await renderDetail({ ...aiDataAccessSectionStates.nothingShared, onSave });
     const user = userEvent.setup();
     await user.press(switchNamed("Budget"));
     await user.press(switchNamed("Debt details"));
     await user.press(switchNamed("Accounts and net worth"));
     expect(onSave).toHaveBeenCalledTimes(1);
     await act(async () => first.resolve());
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    // Said in the sheet, not under it.
+    await waitFor(() => expect(screen.getByTestId("ai-access-saved-toast")).toBeOnTheScreen());
+    expect(screen.queryByTestId("ai-access-saved")).toBeNull();
     expect(onSave.mock.calls.map(([choice]) => choice.dataSets)).toEqual([
       ["budget"],
       ["accounts", "budget", "debt"],
     ]);
   });
 
+  it("says Saved under the one switch, and not once a later save fails", async () => {
+    const onSave = jest
+      .fn<
+        ReturnType<AiDataAccessSectionProps["onSave"]>,
+        Parameters<AiDataAccessSectionProps["onSave"]>
+      >()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValue(new Error("offline"));
+    await renderSection({ ...aiDataAccessSectionStates.nothingShared, onSave });
+    const user = userEvent.setup();
+    await user.press(switchNamed("Let AI use my Flump data"));
+    await waitFor(() => expect(screen.getByTestId("ai-access-saved")).toBeOnTheScreen());
+    await user.press(switchNamed("Let AI use my Flump data"));
+    await waitFor(() => expect(screen.getByTestId("ai-data-access-error")).toBeOnTheScreen());
+    expect(screen.queryByTestId("ai-access-saved")).toBeNull();
+  });
+
+  it("keeps Done above the switches, out of the part that scrolls", async () => {
+    await renderDetail(aiDataAccessSectionStates.nothingShared);
+    expect(
+      within(screen.getByTestId("ai-access-choose-page-header")).getByTestId(
+        "ai-access-choose-done",
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it("saves each switch as it is turned, with the whole choice in settings order", async () => {
     const onSave = jest.fn().mockResolvedValue(undefined);
-    const onSaved = jest.fn();
-    await renderSection({ ...aiDataAccessSectionStates.nothingShared, onSave, onSaved });
+    await renderDetail({ ...aiDataAccessSectionStates.nothingShared, onSave });
     const user = userEvent.setup();
     await user.press(switchNamed("Work log and invoices"));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId("ai-access-saved-toast")).toBeOnTheScreen());
+    // Nothing typed can be lost, so the sheet still follows a pull.
+    expect(screen.getByTestId("ai-access-choose-sheet")).toHaveProp("allowSwipeDismissal", true);
     await user.press(switchNamed("Accounts and net worth"));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
     expect(onSave).toHaveBeenLastCalledWith({
       dataSets: ["accounts", "workLog"],
       showPersonalDetails: false,
@@ -125,9 +212,8 @@ describe("AiDataAccessSection", () => {
 
   it("lists a set that is on when its area has closed, so it can be turned off", async () => {
     const onSave = jest.fn().mockResolvedValue(undefined);
-    await renderSection({ ...aiDataAccessSectionStates.areasClosed, onSave });
+    await renderDetail({ ...aiDataAccessSectionStates.areasClosed, onSave });
     expect(isOn("Debt details")).toBe(true);
-    expect(screen.queryByText(/Nothing is shared/)).toBeNull();
     const user = userEvent.setup();
     await user.press(switchNamed("Income and profile details"));
     await waitFor(() =>
@@ -141,7 +227,7 @@ describe("AiDataAccessSection", () => {
   });
 
   it("asks before showing names and details, and keeps them hidden on Keep them hidden", async () => {
-    await renderSection(aiDataAccessSectionStates.nothingShared);
+    await renderDetail(aiDataAccessSectionStates.nothingShared);
     const user = userEvent.setup();
     await user.press(switchNamed("Show names and details"));
     expect(Alert.alert).toHaveBeenCalledWith(
@@ -165,7 +251,7 @@ describe("AiDataAccessSection", () => {
 
   it("shows names and details once confirmed, and saves that", async () => {
     const onSave = jest.fn().mockResolvedValue(undefined);
-    await renderSection({ ...aiDataAccessSectionStates.nothingShared, onSave });
+    await renderDetail({ ...aiDataAccessSectionStates.nothingShared, onSave });
     const user = userEvent.setup();
     await user.press(switchNamed("Show names and details"));
     await act(async () => {
@@ -180,7 +266,7 @@ describe("AiDataAccessSection", () => {
   });
 
   it("turns names and details off with no confirm", async () => {
-    await renderSection(aiDataAccessSectionStates.someShared);
+    await renderDetail(aiDataAccessSectionStates.someShared);
     expect(isOn("Show names and details")).toBe(true);
     await userEvent.setup().press(switchNamed("Show names and details"));
     expect(Alert.alert).not.toHaveBeenCalled();
@@ -192,7 +278,7 @@ describe("AiDataAccessSection", () => {
     const onSave = jest
       .fn()
       .mockRejectedValue(new Error("These settings changed somewhere else. Reload to see them."));
-    await renderSection({ ...aiDataAccessSectionStates.nothingShared, onSave, onReload });
+    await renderDetail({ ...aiDataAccessSectionStates.nothingShared, onSave, onReload });
     const user = userEvent.setup();
     await user.press(switchNamed("Budget"));
     expect(
@@ -204,7 +290,7 @@ describe("AiDataAccessSection", () => {
 
   it("shows a fixed line for any other failed save, with no Reload", async () => {
     const onSave = jest.fn().mockRejectedValue(new Error("internal"));
-    await renderSection({ ...aiDataAccessSectionStates.nothingShared, onSave });
+    await renderDetail({ ...aiDataAccessSectionStates.nothingShared, onSave });
     const user = userEvent.setup();
     await user.press(switchNamed("Budget"));
     expect(

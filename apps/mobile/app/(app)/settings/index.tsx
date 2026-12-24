@@ -1,6 +1,8 @@
 import { SETTINGS } from "@flump/copy/settings";
 import { router, Stack, useNavigation } from "expo-router";
 import { useCallback } from "react";
+import { isPageInClosedArea } from "../../../src/navigation/pageSwitches";
+import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import {
   DataSettingsPage,
@@ -59,6 +61,7 @@ export default function SettingsRoute() {
   const navigation = useNavigation();
   const household = useHouseholdListed();
   const { open: plan } = usePlanArea();
+  const { features } = usePhoneTabs();
   // A page opened while Settings is not in view (the window narrowing under a page pushed from a
   // pane) would land on top of the wrong page.
   const open = useCallback(
@@ -72,7 +75,13 @@ export default function SettingsRoute() {
   return (
     <FocusedScreen>
       <Stack.Screen options={{ title: SETTINGS.title }} />
-      <Settings onOpen={open} pane={settingsPane} household={household} plan={plan} />
+      <Settings
+        onOpen={open}
+        pane={settingsPane}
+        connectAiOpen={!isPageInClosedArea("connectAi", { features })}
+        household={household}
+        plan={plan}
+      />
     </FocusedScreen>
   );
 }

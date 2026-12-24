@@ -1,7 +1,6 @@
-# E12 S16: Connect AI. Opens Connect AI from Settings, shares one set of data in What AI can use
-# (nothing is shared by default, so no token can be made until then), verifies the facts, creates an expiring
-# token (shown once), disconnects it through the platform confirmation dialog, and opens How to
-# connect. Checked by test id and exact UI copy.
+# E12 S16: Connect AI. Opens Connect AI from Settings, turns AI access on with the one switch (nothing
+# is shared by default), looks at the detail, then reads the steps for adding Flump to an AI app and
+# opens what a connected app can do. Approving an app is not covered: the fixture server connects none.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
 appId: io.flump.app
 ---
@@ -33,99 +32,47 @@ appId: io.flump.app
     id: "settings-row-connect-ai"
 - extendedWaitUntil:
     visible:
-      id: "ai-data-set-budget"
+      id: "ai-access-all"
     timeout: 15000
-# The connection's facts sit below What AI can use and Connected apps (December 2026).
+- tapOn:
+    id: "ai-access-all"
+- extendedWaitUntil:
+    visible: "Saved"
+    timeout: 10000
+- tapOn:
+    id: "ai-access-choose"
+- extendedWaitUntil:
+    visible:
+      id: "ai-data-set-accounts"
+    timeout: 10000
+- takeScreenshot: connect-ai-choose-${THEME}
+- tapOn:
+    id: "ai-access-choose-done"
+- scrollUntilVisible:
+    element: "Step 2: Add Flump to your AI app"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "mcp-server-url"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: connect-ai-steps-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "ai-connection-facts-toggle"
+    direction: DOWN
+    centerElement: true
+    speed: 10
+    timeout: 15000
+- tapOn:
+    id: "ai-connection-facts-toggle"
 - scrollUntilVisible:
     element: "Flump calculates the figures it sends to the assistant."
     direction: DOWN
-    timeout: 15000
-- assertVisible:
-    id: "ai-connection-facts"
-# Nothing is shared with AI yet: Create token waits until a set is turned on and saved. The notice
-# in its place has a button back up to What AI can use, as a person goes: swiping up that far takes
-# the iPhone three swipes, more than ten seconds.
-- scrollUntilVisible:
-    element:
-      id: "token-needs-data"
-    direction: DOWN
-    timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: "go-to-data-access"
-    direction: DOWN
-    centerElement: true
-    speed: 10
-    timeout: 15000
-- tapOn:
-    id: "go-to-data-access"
-- extendedWaitUntil:
-    visible:
-      id: "ai-data-set-budget"
     timeout: 10000
-- tapOn:
-    id: "ai-data-set-budget"
-# "Saved", and later "Disconnected", stays at the foot of the page, over whatever is there, and a
-# tap on a button under it does nothing: each button is brought to the middle first.
 - scrollUntilVisible:
     element:
-      id: "generate-token-trigger"
+      id: "connected-apps-card"
     direction: DOWN
-    centerElement: true
-    speed: 10
     timeout: 15000
-- tapOn:
-    id: "generate-token-trigger"
-# The form's button sits below the fold on a phone the size of the iPhone simulator.
-- scrollUntilVisible:
-    element:
-      id: "confirm-generate-token"
-    direction: DOWN
-    centerElement: true
-    speed: 10
-    timeout: 15000
-- tapOn:
-    id: "confirm-generate-token"
-- extendedWaitUntil:
-    visible:
-      id: "new-token-banner"
-    timeout: 15000
-- assertVisible: "Copy it now. It will not be shown again."
-- takeScreenshot: connect-ai-created-${THEME}
-# By test id: iOS reads the button as its spoken name, "Disconnect <connection name>".
-- scrollUntilVisible:
-    element:
-      id: "revoke-token-.*"
-    direction: DOWN
-    centerElement: true
-    speed: 10
-    timeout: 15000
-- tapOn:
-    id: "revoke-token-.*"
-- extendedWaitUntil:
-    visible: "The assistant using this token loses access straight away. This cannot be undone."
-    timeout: 10000
-- runFlow:
-    file: ../subflows/confirm-alert.yaml
-    env:
-      BUTTON: "positive"
-      LABEL: "Disconnect"
-      TITLE: "Disconnect .+\\?"
-- extendedWaitUntil:
-    visible: "Disconnected"
-    timeout: 15000
-- takeScreenshot: connect-ai-disconnected-${THEME}
-- scrollUntilVisible:
-    element:
-      id: "how-to-connect-toggle"
-    direction: DOWN
-    centerElement: true
-    speed: 10
-    timeout: 15000
-- tapOn:
-    id: "how-to-connect-toggle"
-- scrollUntilVisible:
-    element:
-      id: "set-up-panel"
-    direction: DOWN
-    timeout: 10000

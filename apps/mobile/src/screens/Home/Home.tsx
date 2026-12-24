@@ -30,6 +30,7 @@ import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
+import { WaitingAppCard } from "../../components/WaitingAppCard/WaitingAppCard";
 import { CHECK_IN } from "../../copy/checkIn";
 import { useUkRules } from "../../country/ukRules";
 import { useBudgetEntriesQuery } from "../../data/budget";
@@ -41,6 +42,7 @@ import { useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useRefreshTaxRecords } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useMcpConnections } from "../../features/ai-connections/useMcpConnections";
 import { checkInRow } from "../../features/check-in/checkInFlow";
 import { londonToday } from "../../features/check-in/useCheckInData";
 import type { CheckInDataState } from "../../features/check-in/useCheckInData";
@@ -82,6 +84,8 @@ export interface HomeProps {
    */
   onOpenAccounts: () => void;
   onOpenCard: OpenHomeCard;
+  /** Opens Connect AI, from the notice while an AI app waits for approval. */
+  onOpenConnectAi: () => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
@@ -116,6 +120,7 @@ export function Home({
   onOpenImports,
   onOpenHistory,
   onOpenAccounts,
+  onOpenConnectAi,
   onAddAccount,
   onAddEstimate,
   onAddBudget,
@@ -153,6 +158,7 @@ export function Home({
         onOpenImports={onOpenImports}
         onOpenHistory={onOpenHistory}
         onOpenAccounts={onOpenAccounts}
+        onOpenConnectAi={onOpenConnectAi}
         onRefresh={onRefresh}
         onAddAccount={onAddAccount}
         onAddEstimate={onAddEstimate}
@@ -183,6 +189,7 @@ function HomeBody({
   onOpenImports,
   onOpenHistory,
   onOpenAccounts,
+  onOpenConnectAi,
   onRefresh,
   onAddAccount,
   onAddEstimate,
@@ -198,6 +205,7 @@ function HomeBody({
   onOpenImports: () => void;
   onOpenHistory: () => void;
   onOpenAccounts: () => void;
+  onOpenConnectAi: () => void;
   onRefresh: () => Promise<void>;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
@@ -218,6 +226,11 @@ function HomeBody({
   // Links lead only to areas open to this person (rollout flags), as on web's Home.
   const features = useFeatures({ enabled: !offline });
   const imports = useWaitingImports({ features, online: !offline });
+  // Read only once Connect AI is known to be open to this person.
+  const connected = useMcpConnections({
+    online: !offline && features !== null && isFeatureOn(features, "connectAi"),
+  });
+  const appWaits = (connected.apps ?? []).some((app) => app.status === "pending");
   const open: HomeAreas = {
     accounts: isFeatureOn(features, "accountsList"),
     history: isFeatureOn(features, "netWorthHistory"),
@@ -234,11 +247,15 @@ function HomeBody({
       edges={TAB_EDGES}
       column="wide"
       testID="home"
-      onRefresh={() => Promise.all([onRefresh(), imports.refresh()]).then(() => undefined)}
+      onRefresh={() =>
+        Promise.all([onRefresh(), imports.refresh(), connected.refresh()]).then(() => undefined)
+      }
     >
       <KeptNotice />
-      {/* Web's one notice at a time: a waiting import, then the check-in row while it is due. */}
-      {imports.waiting > 0 ? (
+      {/* Web's one notice at a time: a waiting AI app, a waiting import, then the check-in row. */}
+      {appWaits ? (
+        <WaitingAppCard apps={connected.apps} onOpen={onOpenConnectAi} />
+      ) : imports.waiting > 0 ? (
         <WaitingImportsRow waiting={imports.waiting} onOpen={onOpenImports} />
       ) : row ? (
         <CheckInRow row={row} onOpen={onOpenCheckIn} />
@@ -249,7 +266,7 @@ function HomeBody({
           {...checklist.inputs}
           dismissed={checklist.dismissed}
           skipError={checklist.skipError}
-          anotherNoticeShows={row !== null || imports.waiting > 0}
+          anotherNoticeShows={row !== null || imports.waiting > 0 || appWaits}
           offline={offline}
           onOpenStep={onOpenSetupStep}
           onSkipStep={checklist.onSkipStep}

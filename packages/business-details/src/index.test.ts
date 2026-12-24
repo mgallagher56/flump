@@ -39,6 +39,8 @@ describe("BUSINESS_DETAILS", () => {
   it("holds the registered company's details (owner, 22 December 2026)", () => {
     expect(BUSINESS_DETAILS.legalName).toEqual({ value: "Flump Tech Ltd", isPlaceholder: false });
     expect(BUSINESS_DETAILS.companyNumber).toEqual({ value: "17648881", isPlaceholder: false });
+    // As in the ICO's confirmation of payment, 24 December 2026.
+    expect(BUSINESS_DETAILS.icoRegistration).toEqual({ value: "ZC335894", isPlaceholder: false });
     expect(BUSINESS_DETAILS.registeredOffice).toEqual({
       value: "124 City Road, London, EC1V 2NX",
       isPlaceholder: false,
@@ -256,15 +258,16 @@ describe("versions in effect (terms acceptance)", () => {
   });
 
   it("gives the current terms and privacy versions on and after their dates", () => {
-    // Terms history, newest first: 0.9 (AI answers taken out, written 24 December), 0.8 (no invite needed), 0.7 (Flump Plus for two) and 0.6 (Group expenses), both written 23 December, and 0.5 (written 22 December, no lifetime option), all from 12 January 2027, 0.4 from 5 January 2027 (written 21 December, AI answers), 0.3
+    // Terms history, newest first: 0.10 (approved AI apps propose) and 0.9 (AI answers taken out, written 24 December), 0.8 (no invite needed), 0.7 (Flump Plus for two) and 0.6 (Group expenses), both written 23 December, and 0.5 (written 22 December, no lifetime option), all from 12 January 2027, 0.4 from 5 January 2027 (written 21 December, AI answers), 0.3
     // from 3 January 2027 (written 20 December, 14 days' notice),
     // 0.2 from 25 December 2026 (published 11 December, 14 days'
-    // notice), 0.1 from 25 November. Privacy history: 0.17 (AI answers taken out), 0.16 (changing the sign-in email), 0.15 (Flump Plus for two), 0.14 (Group expenses), 0.13 (number of children), 0.12 ("See plans"), 0.11 (counting visits) and 0.10 (AI answers), all from 5 January 2027, 0.9 (Flump Plus) from 20 December, 0.8 ("Send feedback" notes) and 0.7, both
+    // notice), 0.1 from 25 November. Privacy history: 0.18 (approved AI apps propose), 0.17 (AI answers taken out), 0.16 (changing the sign-in email), 0.15 (Flump Plus for two), 0.14 (Group expenses), 0.13 (number of children), 0.12 ("See plans"), 0.11 (counting visits) and 0.10 (AI answers), all from 5 January 2027, 0.9 (Flump Plus) from 20 December, 0.8 ("Send feedback" notes) and 0.7, both
     // from 11 December 2026 (the day each was published, owner 11 December), 0.6 from 10 December, 0.5 from 2 December, 0.4 from 26
     // November; 0.3, 0.2, 0.1 from 25 November.
     const on11 = new Date("2026-12-11T12:00:00Z");
     expect(versionInEffect("terms", on11).version).toBe("0.1");
     expect(versionsAtLeastInEffect("terms", on11)).toEqual([
+      "0.10",
       "0.9",
       "0.8",
       "0.7",
@@ -279,6 +282,7 @@ describe("versions in effect (terms acceptance)", () => {
     // same day, never applies on its own.
     expect(versionInEffect("privacy", on11).version).toBe("0.8");
     expect(versionsAtLeastInEffect("privacy", on11)).toEqual([
+      "0.18",
       "0.17",
       "0.16",
       "0.15",
@@ -295,6 +299,7 @@ describe("versions in effect (terms acceptance)", () => {
     const on20 = new Date("2026-12-20T12:00:00Z");
     expect(versionInEffect("privacy", on20).version).toBe("0.9");
     expect(versionsAtLeastInEffect("privacy", on20)).toEqual([
+      "0.18",
       "0.17",
       "0.16",
       "0.15",
@@ -315,6 +320,7 @@ describe("versions in effect (terms acceptance)", () => {
     const on25 = new Date("2026-12-25T12:00:00Z");
     expect(versionInEffect("terms", on25).version).toBe("0.2");
     expect(versionsAtLeastInEffect("terms", on25)).toEqual([
+      "0.10",
       "0.9",
       "0.8",
       "0.7",
@@ -326,6 +332,7 @@ describe("versions in effect (terms acceptance)", () => {
     ]);
     expect(versionInEffect("privacy", on25).version).toBe("0.9");
     expect(versionsAtLeastInEffect("privacy", on25)).toEqual([
+      "0.18",
       "0.17",
       "0.16",
       "0.15",
@@ -342,6 +349,7 @@ describe("versions in effect (terms acceptance)", () => {
     const on3Jan = new Date("2027-01-03T12:00:00Z");
     expect(versionInEffect("terms", on3Jan).version).toBe("0.3");
     expect(versionsAtLeastInEffect("terms", on3Jan)).toEqual([
+      "0.10",
       "0.9",
       "0.8",
       "0.7",
@@ -354,6 +362,7 @@ describe("versions in effect (terms acceptance)", () => {
     const now = new Date("2026-12-10T12:00:00Z");
     expect(versionInEffect("privacy", now).version).toBe("0.6");
     expect(versionsAtLeastInEffect("privacy", now)).toEqual([
+      "0.18",
       "0.17",
       "0.16",
       "0.15",
@@ -371,6 +380,7 @@ describe("versions in effect (terms acceptance)", () => {
     const on2 = new Date("2026-12-02T12:00:00Z");
     expect(versionInEffect("privacy", on2).version).toBe("0.5");
     expect(versionsAtLeastInEffect("privacy", on2)).toEqual([
+      "0.18",
       "0.17",
       "0.16",
       "0.15",
@@ -389,6 +399,7 @@ describe("versions in effect (terms acceptance)", () => {
     const on26 = new Date("2026-11-26T12:00:00Z");
     expect(versionInEffect("privacy", on26).version).toBe("0.4");
     expect(versionsAtLeastInEffect("privacy", on26)).toEqual([
+      "0.18",
       "0.17",
       "0.16",
       "0.15",
@@ -409,7 +420,7 @@ describe("versions in effect (terms acceptance)", () => {
     expect(versionInEffect("privacy", before).version).toBe("0.3");
   });
 
-  it("brings privacy 0.17 and terms 0.4 into force together at UK midnight on 5 January 2027", () => {
+  it("brings privacy 0.18 and terms 0.4 into force together at UK midnight on 5 January 2027", () => {
     // Owner, 21 December 2026: both apply from 5 January 2027. January is GMT, so UK midnight is
     // UTC midnight. One second before it, terms 0.3 (from 3 January) and privacy 0.9 (from 20
     // December) are in force, and the new pair, agreed early, satisfies them too.
@@ -417,6 +428,7 @@ describe("versions in effect (terms acceptance)", () => {
     expect(versionInEffect("terms", lastSecond).version).toBe("0.3");
     expect(versionInEffect("privacy", lastSecond).version).toBe("0.9");
     expect(versionsAtLeastInEffect("terms", lastSecond)).toEqual([
+      "0.10",
       "0.9",
       "0.8",
       "0.7",
@@ -426,6 +438,7 @@ describe("versions in effect (terms acceptance)", () => {
       "0.3",
     ]);
     expect(versionsAtLeastInEffect("privacy", lastSecond)).toEqual([
+      "0.18",
       "0.17",
       "0.16",
       "0.15",
@@ -440,10 +453,11 @@ describe("versions in effect (terms acceptance)", () => {
     // place in the history, not by comparing the strings (as text, "0.10" sorts before "0.9").
     const midnight = new Date("2027-01-05T00:00:00Z");
     expect(versionInEffect("terms", midnight).version).toBe("0.4");
-    // Privacy 0.17 (AI answers taken out) applies on the same day as 0.10 to 0.16, so none of
-    // those ever applies on its own: people agree once, to terms 0.4 and privacy 0.17.
-    expect(versionInEffect("privacy", midnight).version).toBe("0.17");
+    // Privacy 0.18 (approved AI apps propose) applies on the same day as 0.10 to 0.17, so none of
+    // those ever applies on its own: people agree once, to terms 0.4 and privacy 0.18.
+    expect(versionInEffect("privacy", midnight).version).toBe("0.18");
     expect(versionsAtLeastInEffect("terms", midnight)).toEqual([
+      "0.10",
       "0.9",
       "0.8",
       "0.7",
@@ -451,27 +465,27 @@ describe("versions in effect (terms acceptance)", () => {
       "0.5",
       "0.4",
     ]);
-    expect(versionsAtLeastInEffect("privacy", midnight)).toEqual(["0.17"]);
+    expect(versionsAtLeastInEffect("privacy", midnight)).toEqual(["0.18"]);
   });
 
-  it("brings terms 0.9 (AI answers taken out) into force, with 0.5 to 0.8, on 12 January 2027", () => {
-    // Fable decider, 22 December 2026: 12 January, so the 14 days' notice holds if 0.9 is
-    // released by 29 December. The day before, terms 0.4 still apply. Privacy 0.17 already does.
+  it("brings terms 0.10 (approved AI apps propose) into force, with 0.5 to 0.9, on 12 January 2027", () => {
+    // Fable decider, 22 December 2026: 12 January, so the 14 days' notice holds if 0.10 is
+    // released by 29 December. The day before, terms 0.4 still apply. Privacy 0.18 already does.
     const lastSecond = new Date("2027-01-11T23:59:59Z");
     expect(versionInEffect("terms", lastSecond).version).toBe("0.4");
-    expect(versionInEffect("privacy", lastSecond).version).toBe("0.17");
+    expect(versionInEffect("privacy", lastSecond).version).toBe("0.18");
     const midnight = new Date("2027-01-12T00:00:00Z");
-    expect(versionsAtLeastInEffect("terms", midnight)).toEqual(["0.9"]);
-    expect(versionsAtLeastInEffect("privacy", midnight)).toEqual(["0.17"]);
-    expect(legalPage("terms")).toMatchObject({ version: "0.9", updated: "24 December 2026" });
-    expect(legalPage("privacy")).toMatchObject({ version: "0.17", updated: "24 December 2026" });
+    expect(versionsAtLeastInEffect("terms", midnight)).toEqual(["0.10"]);
+    expect(versionsAtLeastInEffect("privacy", midnight)).toEqual(["0.18"]);
+    expect(legalPage("terms")).toMatchObject({ version: "0.10", updated: "24 December 2026" });
+    expect(legalPage("privacy")).toMatchObject({ version: "0.18", updated: "24 December 2026" });
   });
 
   it("has nothing coming once every newest version is in effect", () => {
-    // The newest terms version (0.9) applies from 12 January 2027, the notice (0.17) before it. 00:30
+    // The newest terms version (0.10) applies from 12 January 2027, the notice (0.18) before it. 00:30
     // GMT on 12 January is 12 January in London.
     expect(hasUpcomingAcceptanceChange(new Date("2027-01-12T00:30:00Z"))).toBe(false);
-    // The day before, terms 0.9 were still to come; on 3 January (terms 0.3 in force) too.
+    // The day before, terms 0.10 were still to come; on 3 January (terms 0.3 in force) too.
     expect(hasUpcomingAcceptanceChange(new Date("2027-01-11T12:00:00Z"))).toBe(true);
     expect(hasUpcomingAcceptanceChange(new Date("2027-01-03T12:00:00Z"))).toBe(true);
   });
@@ -480,9 +494,10 @@ describe("versions in effect (terms acceptance)", () => {
     // The e2e suites freeze the clock at 14 November 2026, before the first versions (25 November).
     const early = new Date("2026-11-14T12:00:00Z");
     expect(versionInEffect("terms", early).version).toBe("0.1");
-    // The privacy notice's first version is 0.1; 0.2 to 0.17 satisfy it.
+    // The privacy notice's first version is 0.1; 0.2 to 0.18 satisfy it.
     expect(versionInEffect("privacy", early).version).toBe("0.1");
     expect(versionsAtLeastInEffect("privacy", early)).toEqual([
+      "0.18",
       "0.17",
       "0.16",
       "0.15",

@@ -14,7 +14,14 @@ const sampleSession = ["session", "sample", "1"].join("_");
 const clientOf = (adapter: WorkOSIdentityAdapter) =>
   (
     adapter as unknown as {
-      client: { post: unknown; userManagement: { getUser: unknown; revokeSession: unknown } };
+      client: {
+        post: unknown;
+        userManagement: {
+          getUser: unknown;
+          revokeSession: unknown;
+          deleteAuthorizedApplication: unknown;
+        };
+      };
     }
   ).client;
 
@@ -60,6 +67,56 @@ describe("WorkOSIdentityAdapter.revokeSession", () => {
   it("throws when no WorkOS client is configured, like deleteUser", async () => {
     const adapter = new WorkOSIdentityAdapter(new ConfigService({}));
     await expect(adapter.revokeSession(sampleSession)).rejects.toThrow(
+      "WorkOS client not configured",
+    );
+  });
+});
+
+const status = (code: number) =>
+  Promise.resolve(new Response(code === 204 ? null : "{}", { status: code }));
+
+describe("WorkOSIdentityAdapter.endAppAuthorizations", () => {
+  const CLIENT = "https://claude.example/oauth/client-metadata.json";
+  const answer = vi.fn<() => Promise<Response>>();
+  const requests: Array<{ method?: string; url: string }> = [];
+  const adapter = () => {
+    vi.stubGlobal("fetch", (url: string | URL, init?: RequestInit) => {
+      requests.push({ method: init?.method, url: String(url) });
+      return answer();
+    });
+    return new WorkOSIdentityAdapter(new ConfigService({ WORKOS_API_KEY: placeholderKey }));
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    answer.mockReset();
+    requests.length = 0;
+  });
+
+  it("ends the user's authorizations of exactly that app, its URL id encoded in the path", async () => {
+    answer.mockImplementation(() => status(204));
+    await adapter().endAppAuthorizations("user_1", CLIENT);
+    expect(requests).toEqual([
+      {
+        method: "DELETE",
+        url: `https://api.workos.com/user_management/users/user_1/authorized_applications/https:%2F%2Fclaude.example%2Foauth%2Fclient-metadata.json`,
+      },
+    ]);
+  });
+
+  it("treats a 404 as already ended", async () => {
+    answer.mockImplementation(() => status(404));
+    await expect(adapter().endAppAuthorizations("user_1", CLIENT)).resolves.toBeUndefined();
+  });
+
+  it("passes an outage on after one attempt, so no late retry ends a newer sign-in", async () => {
+    answer.mockImplementation(() => status(503));
+    await expect(adapter().endAppAuthorizations("user_1", CLIENT)).rejects.toThrow();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("throws when no WorkOS client is configured", async () => {
+    const unset = new WorkOSIdentityAdapter(new ConfigService({}));
+    await expect(unset.endAppAuthorizations("user_1", CLIENT)).rejects.toThrow(
       "WorkOS client not configured",
     );
   });

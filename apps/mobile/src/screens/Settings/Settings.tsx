@@ -29,6 +29,7 @@ const SETTINGS_PAGES = [
     },
     testID: "settings-row-phone",
   },
+  // Only while its area is open to the person (`connectAiOpen`), as More's own row.
   { key: "connectAi", label: SETTINGS.connectAi, testID: "settings-row-connect-ai" },
   { key: "security", label: SETTINGS.security, testID: "settings-row-security" },
   { key: "plan", label: SETTINGS.plan, testID: "settings-row-plan" },
@@ -55,6 +56,8 @@ export interface SettingsProps {
    * its own page, as on a phone.
    */
   pane?: (key: SettingsPaneKey) => ReactNode;
+  /** Whether Connect AI is open to the person (rollout flags): a page not open yet is not listed. */
+  connectAiOpen: boolean;
   /** Whether the person is in a household, so the list has its page. Defaults to false. */
   household?: boolean;
   plan?: boolean;
@@ -65,7 +68,13 @@ export interface SettingsProps {
  * features show (What you use), choices kept
  * on this phone (This phone), Connect AI, Security, Plan (while the `plus` area is open) and Data. Motion lives in This phone.
  */
-export function Settings({ onOpen, pane, household = false, plan = false }: SettingsProps) {
+export function Settings({
+  onOpen,
+  pane,
+  connectAiOpen,
+  household = false,
+  plan = false,
+}: SettingsProps) {
   // Held here, outside the page: crossing 840 draws the page's content afresh (it stops or starts
   // scrolling), and the page picked has to outlive that.
   const [picked, setPicked] = useState<SettingsPaneKey | null>(null);
@@ -114,6 +123,7 @@ export function Settings({ onOpen, pane, household = false, plan = false }: Sett
       <SettingsBody
         onOpen={onOpen}
         pane={pane}
+        connectAiOpen={connectAiOpen}
         household={household}
         plan={plan}
         picked={picked}
@@ -145,6 +155,7 @@ interface SettingsBodyProps extends SettingsProps {
 function SettingsBody({
   onOpen,
   pane,
+  connectAiOpen,
   household = false,
   plan = false,
   picked,
@@ -160,6 +171,7 @@ function SettingsBody({
   // Kept while it is the page picked, so leaving from the pane still shows that it is done.
   const pages = SETTINGS_PAGES.filter(
     (page) =>
+      (page.key !== "connectAi" || connectAiOpen) &&
       (page.key !== "household" || household || (split && shown === "household")) &&
       (page.key !== "plan" || plan),
   );

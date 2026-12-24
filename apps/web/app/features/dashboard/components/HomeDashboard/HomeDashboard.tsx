@@ -8,6 +8,7 @@ import {
   toggleHomeSection,
   usesUkRules,
 } from "@flump/api-contract";
+import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { CHECKLIST, HOME } from "@flump/copy/home";
 import { HOME_SECTIONS } from "@flump/copy/homeCards";
 import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
@@ -37,6 +38,8 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { HOME_VALUE_MISSING_TEXT } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
+import { WaitingAppRow } from "~/features/ai-connections/components/WaitingAppRow/WaitingAppRow";
+import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
 import type { HouseholdDashboardViewProps } from "~/features/household/components/HouseholdDashboardView/HouseholdDashboardView";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
 import type { HouseholdPageViewData, HouseholdViewMode } from "~/features/household/household";
@@ -244,6 +247,11 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       : (budgetData?.monthlyIncome ?? 0) > 0 || (budgetData?.monthlyExpenses ?? 0) > 0;
 
   const features = useRolloutFeatures();
+  const connected = useMcpConnections({
+    enabled: persistVisibility && isFeatureOn(features, "connectAi"),
+    messages: CONNECTED_APPS,
+  });
+  const waitingApps = (connected.apps ?? []).filter((app) => app.status === "pending");
   const ukRules = usesUkRules(profile?.country);
   // Enabled pages according to UserProfile, in the fixed canonical order, less any whose area is
   // not open yet (rollout flags): the choice itself is kept for when it opens.
@@ -387,9 +395,10 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const accountsListOn = isFeatureOn(features, "accountsList");
   const historyOn = isFeatureOn(features, "netWorthHistory");
   const waitingImports = useWaitingImports();
-  // Home shows one notice (P27): an import waiting for review, which is cleared after a week, then
-  // the check-in while it is due, then the finished setup.
+  // Home shows one notice (P27): an AI app waiting for approval, then an import waiting for review,
+  // which is cleared after a week, then the check-in while it is due, then the finished setup.
   const checkInShows = Boolean(
+    waitingApps.length === 0 &&
     waitingImports === 0 &&
     checkIn &&
     hasAccounts &&
@@ -535,7 +544,11 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         )
       ) : (
         <>
-          <WaitingImportsRow waiting={waitingImports} />
+          {waitingApps.length > 0 ? (
+            <WaitingAppRow waiting={waitingApps} />
+          ) : (
+            <WaitingImportsRow waiting={waitingImports} />
+          )}
           {/* The monthly check-in, when due, first under the page header (H2). */}
           {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
 
@@ -544,7 +557,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           <div className={housekeepingGroup()}>
             <SetupChecklist
               {...checklistProps}
-              anotherNoticeShows={checkInShows || waitingImports > 0}
+              anotherNoticeShows={checkInShows || waitingImports > 0 || waitingApps.length > 0}
               completedSteps={effectiveCompletedSteps}
               enabledPages={enabledPages}
               // Saved on the profile (decision 13).

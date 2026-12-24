@@ -8,18 +8,18 @@ import { Link2 } from "@flump/icons/web";
 import {
   Button,
   Card,
+  CollapsibleSection,
   ConfirmDialog,
-  PageSection,
   StatusBadge,
-  Switch,
   useOptionalToast,
 } from "@repo/ui";
 import { useCallback, useState } from "react";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { AI_DATA_ACCESS_ANCHOR } from "../AiDataAccessCard/AiDataAccessCard";
+import { LoadFailed } from "../LoadFailed/LoadFailed";
 import { setupLink } from "../McpConnectionCard/McpConnectionCard.styles";
-import { appCell, appLabel, appList, appRow, appSwitch } from "./McpConnectedAppsCard.styles";
+import { appCell, appDetails, appLabel, appList, appRow } from "./McpConnectedAppsCard.styles";
 
 /** Where an AI app connected through Flump sign-in stands. */
 type McpConnectedAppStatus = "pending" | "approved" | "revoked";
@@ -31,7 +31,6 @@ export interface McpConnectedApp {
   /** The app's name from its metadata, or the host it connects from; null when unknown. */
   clientName: string | null;
   status: McpConnectedAppStatus;
-  allowProposals: boolean;
   /** When it first connected. */
   createdAt: string;
   lastUsedAt: string | null;
@@ -45,8 +44,6 @@ const SAFE_MESSAGES = new Set<string>([
   CONNECTED_APPS_COPY.needsData,
   CONNECTED_APPS_COPY.approveFailed,
   CONNECTED_APPS_COPY.disconnectFailed,
-  CONNECTED_APPS_COPY.updateFailed,
-  CONNECTED_APPS_COPY.changedElsewhere,
 ]);
 
 /** The app's name as shown: its own name or host, else a fixed label. */
@@ -65,14 +62,22 @@ export const formatWhen = formatConnectedAppTime;
 export interface McpConnectedAppsCardProps {
   /** Null while the first load is in flight. */
   apps: Array<McpConnectedApp> | null;
+  /** The list could not be read: said with Try again, never as "no apps". */
+  loadFailed?: boolean;
+  onReload?: () => void;
   onApprove: (id: string) => Promise<void>;
   onDisconnect: (id: string) => Promise<void>;
-  onSetAllowProposals: (id: string, allowProposals: boolean) => Promise<void>;
   /**
    * Whether at least one data set is shared with AI. False holds back Approve with a line pointing
    * at What AI can use; undefined (not known yet) leaves it to the server (409).
    */
   sharesData?: boolean;
+  /** The names of the data sets shared with AI, said in the approve step. Unknown when left out. */
+  sharedNames?: ReadonlyArray<string>;
+  /** Whether names and details are shown to AI, said in the approve step. */
+  sharesDetails?: boolean;
+  /** Beside the heading: the set-up step this section is. */
+  titleAddon?: ReactNode;
 }
 
 /** A positive toast through the app's ToastProvider; a no-op without one (isolated tests). */
@@ -87,23 +92,25 @@ const safe = (error: unknown, fallback: string) =>
 
 /**
  * Connected apps (Settings, Connect AI): the AI apps connected through Flump sign-in. Each new one
- * waits for approval, which asks first and names the app. An approved one can be let propose
- * changes for review (off by default), and any can be disconnected, which asks first.
+ * waits for approval, which names the app and says what it can read and that it may propose changes
+ * for review (owner, 24 Dec 2026). Any can be disconnected, which asks first.
  */
 export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
   apps,
+  loadFailed = false,
+  onReload,
   onApprove,
   onDisconnect,
-  onSetAllowProposals,
   sharesData,
+  sharedNames = [],
+  sharesDetails = false,
+  titleAddon,
 }) => {
   const notify = useNotify();
   const [approveTarget, setApproveTarget] = useState<McpConnectedApp | null>(null);
   const [disconnectTarget, setDisconnectTarget] = useState<McpConnectedApp | null>(null);
   const [pending, setPending] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
-  const [rowError, setRowError] = useState<string | null>(null);
-  const [savingId, setSavingId] = useState<string | null>(null);
   const needsData = sharesData === false;
   const confirm = async (
     target: McpConnectedApp | null,
@@ -129,39 +136,18 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
     notify(toast);
   };
 
-  const toggleProposals = async (app: McpConnectedApp, allowProposals: boolean) => {
-    setSavingId(app.id);
-    setRowError(null);
-    try {
-      await onSetAllowProposals(app.id, allowProposals);
-    } catch (error) {
-      setRowError(safe(error, CONNECTED_APPS_COPY.updateFailed));
-    } finally {
-      setSavingId(null);
-    }
-  };
-
   return (
-    <PageSection
+    <CollapsibleSection
+      defaultOpen
       description={CONNECTED_APPS_COPY.description}
       headingId="connected-apps-heading"
       icon={Link2}
       id="connected-apps-card"
       title={CONNECTED_APPS_COPY.title}
+      titleAddon={titleAddon}
       tone="neutral"
     >
       <Card grain="standard" className={sectionCard()}>
-        {rowError ? (
-          <p
-            className={statusText({ tone: "danger" })}
-            data-testid="connected-apps-error"
-            id="connected-apps-error"
-            role="alert"
-          >
-            {rowError}
-          </p>
-        ) : null}
-
         {needsData && apps?.some((a) => a.status === "pending") ? (
           <p
             className={statusText()}
@@ -175,7 +161,14 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
           </p>
         ) : null}
 
-        {apps === null ? null : apps.length === 0 ? (
+        {loadFailed ? (
+          <LoadFailed
+            id="connected-apps-failed"
+            message={CONNECTED_APPS_COPY.loadFailed}
+            retryLabel={CONNECTED_APPS_COPY.tryAgain}
+            onRetry={onReload}
+          />
+        ) : apps === null ? null : apps.length === 0 ? (
           <p className={statusText()} data-testid="connected-apps-empty" id="connected-apps-empty">
             {CONNECTED_APPS_COPY.empty}
           </p>
@@ -195,34 +188,27 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
                   id={`connected-app-${app.id}`}
                   key={app.id}
                 >
-                  <div className={appCell({ part: "name" })}>
-                    <span className={appLabel()}>{name}</span>
-                    <StatusBadge size="sm" variant={app.status === "pending" ? "info" : "neutral"}>
-                      {STATUS_LABEL[app.status]}
-                    </StatusBadge>
-                  </div>
-                  <div className={appCell({ part: "usage" })}>
-                    <span>
-                      {CONNECTED_APPS_COPY.firstConnected} {formatWhen(app.createdAt)}
-                    </span>
-                    <span>
-                      {app.lastUsedAt
-                        ? `${CONNECTED_APPS_COPY.lastUsed} ${formatWhen(app.lastUsedAt)}`
-                        : CONNECTED_APPS_COPY.notUsedYet}
-                    </span>
-                  </div>
-                  {app.status === "approved" ? (
-                    <div className={appSwitch()}>
-                      <Switch
-                        checked={app.allowProposals}
-                        data-testid={`connected-app-proposals-${app.id}`}
-                        disabled={savingId === app.id}
-                        id={`connected-app-proposals-${app.id}`}
-                        label={CONNECTED_APPS_COPY.proposalsLabel}
-                        onChange={(e) => void toggleProposals(app, e.target.checked)}
-                      />
+                  <div className={appDetails()}>
+                    <div className={appCell()}>
+                      <span className={appLabel()}>{name}</span>
+                      <StatusBadge
+                        size="sm"
+                        variant={app.status === "pending" ? "info" : "neutral"}
+                      >
+                        {STATUS_LABEL[app.status]}
+                      </StatusBadge>
                     </div>
-                  ) : null}
+                    <div className={appCell({ part: "usage" })}>
+                      <span>
+                        {CONNECTED_APPS_COPY.firstConnected} {formatWhen(app.createdAt)}
+                      </span>
+                      <span>
+                        {app.lastUsedAt
+                          ? `${CONNECTED_APPS_COPY.lastUsed} ${formatWhen(app.lastUsedAt)}`
+                          : CONNECTED_APPS_COPY.notUsedYet}
+                      </span>
+                    </div>
+                  </div>
                   {app.status === "revoked" ? null : (
                     <div className={appCell({ part: "action" })}>
                       {app.status === "pending" ? (
@@ -266,9 +252,17 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
       </Card>
 
       <ConfirmDialog
-        scope="single"
+        // Focus starts on Cancel, so Enter alone never lets an app read figures.
+        scope="bulk"
         confirmLabel={CONNECTED_APPS_COPY.approveConfirm}
-        description={CONNECTED_APPS_COPY.approveMessage}
+        description={
+          <>
+            {sharedNames.length > 0
+              ? CONNECTED_APPS_COPY.approveReads(sharedNames)
+              : CONNECTED_APPS_COPY.approveMessage}
+            {sharesDetails ? ` ${CONNECTED_APPS_COPY.approveDetails}` : null}
+          </>
+        }
         error={dialogError}
         id="approve-app-dialog"
         open={approveTarget !== null}
@@ -321,6 +315,6 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
           }
         }}
       />
-    </PageSection>
+    </CollapsibleSection>
   );
 };

@@ -51,8 +51,8 @@ export interface VerifiedOAuthAccess {
   userId: string;
   connectionId: string;
   /**
-   * Whether the person let this connection propose changes for them to review (a switch in Flump,
-   * off by default). The scopes the token claims are never read.
+   * Whether this connection may propose changes for the person to review, which approving it in
+   * Flump allows. The scopes the token claims are never read.
    */
   allowProposals: boolean;
 }
@@ -129,8 +129,8 @@ export class AuthorizationError extends Error {
 
 /**
  * A valid OAuth access token whose connection the person has not approved in Flump yet (security
- * review, 21 Dec 2026). The transport answers 403 with a JSON-RPC error, so the AI app shows the
- * message and does not send the person to sign in again.
+ * review, 21 Dec 2026). `/mcp` answers the handshake and one tool that says to approve it, so the AI
+ * app reads as connected and does not send the person to sign in again; other routes answer 403.
  */
 export class ConnectionNotApprovedError extends AuthorizationError {
   constructor(message: string) {

@@ -151,7 +151,7 @@ export function defineFlumpTool<I extends z.ZodRawShape, R extends z.ZodType>(
           return fail({
             code: "INSUFFICIENT_SCOPE",
             message: insufficientScopeMessage("tool", definition.name),
-            hint: "Create a token with the required scope in Flump settings.",
+            hint: "This connection may not do that. To propose changes with one that can only read, disconnect it in Flump under Connect AI, then connect this app again by signing in and approve it.",
             retryable: false,
           });
         }

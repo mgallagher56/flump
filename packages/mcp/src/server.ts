@@ -23,7 +23,7 @@ import type {
   McpUserDataProvider,
 } from "./types.js";
 
-const { version: SERVER_VERSION } = createRequire(import.meta.url)("../package.json") as {
+export const { version: SERVER_VERSION } = createRequire(import.meta.url)("../package.json") as {
   version: string;
 };
 

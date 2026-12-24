@@ -13,9 +13,12 @@ import {
  * authorization, that is per user, OAuth client and AuthKit authorization (`sid`). Created on the
  * first verified call, waiting for approval: it reads nothing until the person approves it in Flump,
  * which records the `ai_access` consent (security review, 21 Dec 2026). Revoking sets `revoked_at`
- * on every row of that app for the person: the rows stay, so a token of a revoked authorization is
- * refused while AuthKit still thinks it valid, and a new authorization (the person connects again in
- * their AI app) is a new row that waits for approval again. No row is ever made approved.
+ * on every row of that app for the person: the rows stay 90 days, so a token of a revoked authorization
+ * is refused while AuthKit still thinks it valid; after that such a token could only start a new
+ * connection that waits for approval. The `sid` is the id of the consent given to the app,
+ * which AuthKit reuses at every sign-in, so a revoke also ends that consent at WorkOS
+ * (`authorization_ended_at`): only then is the next sign-in a new authorization, and so a new row
+ * that waits for approval again. No row is ever made approved.
  * (AddMcpOAuthConnections1797940000000, ApproveMcpOAuthConnections1797950000000)
  */
 @Entity("mcp_oauth_connections")
@@ -61,12 +64,16 @@ export class McpOAuthConnection {
   @Column({ name: "approved_at", type: "timestamptz", nullable: true })
   approvedAt: Date | null;
 
-  /** Whether the app may propose changes for the person to review. Set in Flump, off by default. */
+  /** Whether the app may propose changes for the person to review. Turned on by the approval. */
   @Column({ name: "allow_proposals", type: "boolean", default: false })
   allowProposals: boolean;
 
   @Column({ name: "revoked_at", type: "timestamptz", nullable: true })
   revokedAt: Date | null;
+
+  /** When WorkOS confirmed the authorization behind a revoked connection ended; null until then. */
+  @Column({ name: "authorization_ended_at", type: "timestamptz", nullable: true })
+  authorizationEndedAt: Date | null;
 
   /** When the connection was first used. */
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })

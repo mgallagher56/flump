@@ -290,7 +290,7 @@ export class McpImportsAdapter implements McpImportProvider {
         "INSUFFICIENT_SCOPE",
         `Staging needs the ${WRITE_STAGE_SCOPE} scope.`,
         {
-          hint: "Create a token that allows staging in Flump settings.",
+          hint: "This connection can only read. In Flump, open Connect AI and disconnect it, then connect this app again by signing in and approve it.",
         },
       );
     }

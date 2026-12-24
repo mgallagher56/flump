@@ -12,6 +12,7 @@ import { EMAIL_LOOKUP_TIMEOUT_MS, UserProfileService } from "./user-profile.serv
 
 type DeleteRepo = { delete: Mock };
 type UpdateRepo = { update: Mock };
+type ConnectionRepo = UpdateRepo & { find: Mock };
 
 /** The transaction manager double the reset runs against. */
 type FakeManager = { query: Mock; getRepository: (entityClass: { name: string }) => object };
@@ -50,11 +51,11 @@ describe("UserProfileService (Deep Module)", () => {
   let mockCheckinRepo: DeleteRepo;
   let mockImportRepo: DeleteRepo;
   let mockMcpTokenRepo: DeleteRepo;
-  let mockOAuthConnectionRepo: UpdateRepo;
+  let mockOAuthConnectionRepo: ConnectionRepo;
   let mockBankOAuthStateRepo: DeleteRepo;
   let mockIdempotencyRepo: DeleteRepo;
   let identityAdapter: InMemoryIdentityAdapter;
-  let mockDataSource: { transaction: Mock };
+  let mockDataSource: { transaction: Mock; getRepository: () => ConnectionRepo };
   let mockAuditInsert: Mock;
   let mockConsentUpdate: Mock;
   let mockManagerQuery: Mock;
@@ -133,7 +134,10 @@ describe("UserProfileService (Deep Module)", () => {
     mockMcpTokenRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 2 }),
     };
-    mockOAuthConnectionRepo = { update: vi.fn().mockResolvedValue({ affected: 1 }) };
+    mockOAuthConnectionRepo = {
+      find: vi.fn().mockResolvedValue([]),
+      update: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
     mockBankOAuthStateRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 0 }),
     };
@@ -176,6 +180,7 @@ describe("UserProfileService (Deep Module)", () => {
     identityAdapter = new InMemoryIdentityAdapter();
     mockManagerQuery = vi.fn().mockResolvedValue([]);
     mockDataSource = {
+      getRepository: () => mockOAuthConnectionRepo,
       transaction: vi.fn(async <R>(cb: (manager: FakeManager) => Promise<R>): Promise<R> => {
         const fakeManager = {
           query: mockManagerQuery,

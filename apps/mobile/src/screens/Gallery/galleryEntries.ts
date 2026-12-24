@@ -11,6 +11,8 @@ import { AddCategoryForm } from "../../components/AddCategoryForm/AddCategoryFor
 import { addCategoryFormStates } from "../../components/AddCategoryForm/AddCategoryForm.states";
 import { AiAnswersSetting } from "../../components/AiAnswersSetting/AiAnswersSetting";
 import { aiAnswersSettingStates } from "../../components/AiAnswersSetting/AiAnswersSetting.states";
+import { AiAppSetup } from "../../components/AiAppSetup/AiAppSetup";
+import { aiAppSetupStates } from "../../components/AiAppSetup/AiAppSetup.states";
 import { AiDataAccessSection } from "../../components/AiDataAccessSection/AiDataAccessSection";
 import { aiDataAccessSectionStates } from "../../components/AiDataAccessSection/AiDataAccessSection.states";
 import { AllowanceComparison } from "../../components/AllowanceComparison/AllowanceComparison";
@@ -247,12 +249,6 @@ import { MarkPaidForm } from "../../components/MarkPaidForm/MarkPaidForm";
 import { markPaidFormStates } from "../../components/MarkPaidForm/MarkPaidForm.states";
 import { McpConnectedApps } from "../../components/McpConnectedApps/McpConnectedApps";
 import { mcpConnectedAppsStates } from "../../components/McpConnectedApps/McpConnectedApps.states";
-import { McpSetupSteps } from "../../components/McpSetupSteps/McpSetupSteps";
-import { mcpSetupStepsStates } from "../../components/McpSetupSteps/McpSetupSteps.states";
-import { McpTokenBanner } from "../../components/McpTokenBanner/McpTokenBanner";
-import { mcpTokenBannerStates } from "../../components/McpTokenBanner/McpTokenBanner.states";
-import { McpTokenForm } from "../../components/McpTokenForm/McpTokenForm";
-import { mcpTokenFormStates } from "../../components/McpTokenForm/McpTokenForm.states";
 import { McpTokenList } from "../../components/McpTokenList/McpTokenList";
 import { mcpTokenListStates } from "../../components/McpTokenList/McpTokenList.states";
 import { Money } from "../../components/Money/Money";
@@ -490,6 +486,8 @@ import { ToolOutcome } from "../../components/ToolOutcome/ToolOutcome";
 import { toolOutcomeStates } from "../../components/ToolOutcome/ToolOutcome.states";
 import { VisitCountSetting } from "../../components/VisitCountSetting/VisitCountSetting";
 import { visitCountSettingStates } from "../../components/VisitCountSetting/VisitCountSetting.states";
+import { WaitingAppCard } from "../../components/WaitingAppCard/WaitingAppCard";
+import { waitingAppCardStates } from "../../components/WaitingAppCard/WaitingAppCard.states";
 import { WarningSheet } from "../../components/WarningSheet/WarningSheet";
 import type { WarningSheetProps } from "../../components/WarningSheet/WarningSheet";
 import { warningSheetStates } from "../../components/WarningSheet/WarningSheet.states";
@@ -1129,12 +1127,11 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DebtRowsEditor", DebtRowsEditor, debtRowsEditorStates),
   entry("SignedOutAccountPrompt", SignedOutAccountPrompt, signedOutAccountPromptStates),
   entry("AiDataAccessSection", AiDataAccessSection, aiDataAccessSectionStates),
-  entry("McpTokenBanner", McpTokenBanner, mcpTokenBannerStates),
-  entry("McpTokenForm", McpTokenForm, mcpTokenFormStates),
   entry("SendFeedbackForm", SendFeedbackForm, sendFeedbackFormStates),
   entry("McpConnectedApps", McpConnectedApps, mcpConnectedAppsStates),
   entry("McpTokenList", McpTokenList, mcpTokenListStates),
-  entry("McpSetupSteps", McpSetupSteps, mcpSetupStepsStates),
+  entry("AiAppSetup", AiAppSetup, aiAppSetupStates),
+  entry("WaitingAppCard", WaitingAppCard, waitingAppCardStates),
   entry("DrawIn", DrawInPreview, drawInStates),
   entry("SwipeRow", SwipeRow, swipeRowStates),
   entry("FillBar", FillBar, fillBarStates),

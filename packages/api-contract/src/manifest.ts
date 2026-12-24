@@ -116,11 +116,7 @@ import {
   WorkLogListQuery,
 } from "./domains/invoicing.js";
 import { SendLegalNoticesRequest, SendLegalNoticesResponse } from "./domains/legal-notices.js";
-import {
-  ApproveMcpConnectionRequest,
-  CreateMcpTokenRequest,
-  UpdateMcpConnectionRequest,
-} from "./domains/mcp-tokens.js";
+import { ApproveMcpConnectionRequest, CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
 import {
   ConfirmNewsEmailsRequest,
   NewsEmailsResponse,
@@ -1659,19 +1655,6 @@ export const routes = {
       body: ApproveMcpConnectionRequest,
       group: "mcp-tokens",
       response: McpConnectionResponse,
-    }),
-    /** Lets an approved connection propose changes for review, or stops it. Off by default. */
-    update: defineRoute({
-      id: "mcpConnections.update",
-      method: "PATCH",
-      path: "mcp-connections/:id",
-      auth: "user",
-      ownership: "user",
-      params: IdParams,
-      body: UpdateMcpConnectionRequest,
-      group: "mcp-tokens",
-      response: McpConnectionResponse,
-      etag: "conditional",
     }),
   },
   /**

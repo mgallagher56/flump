@@ -11,6 +11,7 @@ Every field is real since 22 December 2026, when the company was registered. Eac
 | `legalName`        | Registered company name                               | `Flump Tech Ltd` (real since 22 Dec 2026)                                                     |
 | `tradingName`      | Name customers see                                    | `Flump` (already real)                                                                        |
 | `companyNumber`    | Companies House number                                | `17648881` (real)                                                                             |
+| `icoRegistration`  | ICO data protection registration                      | `ZC335894` (real since 24 Dec 2026)                                                           |
 | `registeredOffice` | Registered office address                             | `124 City Road, London, EC1V 2NX` (real)                                                      |
 | `supportEmail`     | Support mailbox (footer, feedback links)              | `support@flump.io` (real since 17 Dec 2026)                                                   |
 | `securityContact`  | Vulnerability reports (security page, `security.txt`) | `security@flump.io` (real since 17 Dec 2026)                                                  |
