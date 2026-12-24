@@ -5,6 +5,7 @@ import { expectStampLeavesRoom } from "../../testing/stampAtLargeText";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
 import { SectionHeader } from "./SectionHeader";
 import { sectionHeaderStates } from "./SectionHeader.states";
 
@@ -80,18 +81,52 @@ describe("SectionHeader", () => {
     const { description, ...alone } = sectionHeaderStates.withTile;
     expect(description).toBeTruthy();
     const view = await render(
-      <ThemeProvider scheme="light">
+      <ThemeProvider scheme="light" textScale={1.1}>
         <SectionHeader {...alone} />
       </ThemeProvider>,
     );
     expect(screen.getByRole("header").parent).toHaveStyle({ alignSelf: "center" });
     await view.rerender(
-      <ThemeProvider scheme="light">
+      <ThemeProvider scheme="light" textScale={1.1}>
         <SectionHeader {...alone} description={description} />
       </ThemeProvider>,
     );
     expect(screen.getByRole("header").parent).not.toHaveStyle({ alignSelf: "center" });
   });
+
+  it("puts its button beside the words, which wrap above it when they need the room", async () => {
+    await render(
+      <ThemeProvider scheme="light" textScale={1.1}>
+        <SectionHeader
+          {...sectionHeaderStates.withTile}
+          action={<Button label="Add a goal" icon="plus" size="sm" />}
+        />
+      </ThemeProvider>,
+    );
+    const button = screen.getByRole("button", { name: "Add a goal" });
+    const words = screen.getByRole("header").parent;
+    expect(button.parent?.parent).toBe(words?.parent);
+    expect(words?.parent).toHaveStyle({ flexDirection: "row", flexWrap: "wrap" });
+  });
+
+  it.each([
+    [1.1, "row"],
+    [2, "column"],
+  ] as const)(
+    "at %s times text, the words and button sit in a %s",
+    async (textScale, direction) => {
+      await render(
+        <ThemeProvider scheme="light" textScale={textScale}>
+          <SectionHeader
+            {...sectionHeaderStates.accounts}
+            action={<Button label="Add a goal" icon="plus" size="sm" />}
+          />
+        </ThemeProvider>,
+      );
+      const words = screen.getByRole("header").parent;
+      expect(words?.parent).toHaveStyle({ flexDirection: direction });
+    },
+  );
 
   it("no tile when none is given; the words and rule stay", async () => {
     await render(

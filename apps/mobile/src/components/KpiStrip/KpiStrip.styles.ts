@@ -18,13 +18,17 @@ export function stacks(theme: Theme, fontScale: number): boolean {
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: { alignSelf: "stretch", flexDirection: "row", gap: theme.spacing["3"] },
+    row: {
+      alignSelf: "stretch",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: theme.spacing["3"],
+    },
+    panelLine: { width: "100%" },
     column: { alignSelf: "stretch", flexDirection: "column", gap: theme.spacing["3"] },
     // Side by side the cells share the width evenly; stacked each takes the full width.
     cellInRow: { flex: 1, flexBasis: 0 },
-    // Four on a phone: the row wraps after two. Two at 40% share a line and grow to fill it; a third
-    // does not fit.
-    wrap: { flexWrap: "wrap" },
+    // Four on a phone: two at 40% share a line and grow to fill it; a third does not fit.
     cellHalf: { flexGrow: 1, flexShrink: 1, flexBasis: "40%" },
     cellStacked: { alignSelf: "stretch" },
     // Web's KpiCard: content from the top, and the group takes the card's spare height so the

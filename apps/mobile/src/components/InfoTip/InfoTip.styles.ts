@@ -22,12 +22,14 @@ export const createStyles = (theme: Theme) =>
       alignItems: "flex-start",
       gap: theme.spacing["2"],
     },
+    rowInRoom: { alignItems: "flex-end" },
     slotStacked: { alignSelf: "stretch" },
     labelSlot: {
       flexShrink: 1,
       minWidth: 0,
     },
     fill: { flexGrow: 1 },
+    levelTrigger: { marginVertical: 0 },
     // Beside a label the "i" takes only its glyph's width in the row, so a short label beside it
     // stays on one line in a half-width card; its 48 point target reaches back over the gap and
     // the label's end, the glyph drawn at the target's trailing edge.
@@ -152,4 +154,26 @@ export function stackedTriggerAtEnd(theme: Theme, textScale: number) {
     alignSelf: "flex-end",
     marginTop: Math.max(atEnd.marginVertical, -theme.spacing["2"]),
   } as const;
+}
+
+export interface RowRoom {
+  above: number;
+  below: number;
+  line: number;
+}
+
+export function triggerInRoom(
+  theme: Theme,
+  textScale: number,
+  { above, below, line }: RowRoom,
+): ViewStyle {
+  return {
+    alignSelf: "flex-end",
+    marginTop: -above,
+    marginBottom: -below,
+    minHeight: theme.sizes["control.lg"],
+    alignItems: "flex-start",
+    justifyContent: "flex-end",
+    paddingBottom: Math.max(0, below + (line * textScale - glyphAt(textScale)) / 2),
+  };
 }

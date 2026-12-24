@@ -211,6 +211,7 @@ export function BudgetSetupWizard({
                 </Text>
                 <Button
                   label={WIZARD.addCommon}
+                  icon="plus"
                   pending={adding}
                   disabled={locked}
                   onPress={() => void addCommon()}

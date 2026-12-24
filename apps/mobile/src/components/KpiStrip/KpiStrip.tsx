@@ -1,5 +1,6 @@
 import { spokenPounds } from "@flump/copy/home";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
+import { figureWorkingButtonLabel } from "@flump/finance-engine/accounts";
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -12,7 +13,8 @@ import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { workingTip } from "../FigureWorking/FigureWorking";
-import { useInfoTip } from "../InfoTip/InfoTip";
+import { InfoPanel, useInfoTip } from "../InfoTip/InfoTip";
+import type { InfoTipProps } from "../InfoTip/InfoTip";
 import { cornerRoom } from "../InfoTip/InfoTip.styles";
 import { Money } from "../Money/Money";
 import { formatWholePounds } from "../Money/Money";
@@ -71,6 +73,42 @@ export interface KpiStripProps {
   testID?: string;
 }
 
+type KpiTip = Pick<
+  InfoTipProps,
+  "term" | "label" | "title" | "body" | "spokenBody" | "content" | "stamp"
+> & { testID: string };
+
+function tipFor(
+  { label, value, text, working, explain }: KpiItem,
+  {
+    amountsHidden,
+    underRow,
+    testID,
+  }: { amountsHidden: boolean; underRow: boolean; testID: string },
+): KpiTip | null {
+  const known = text !== undefined || value !== null;
+  const masked = amountsHidden && text === undefined && value !== null;
+  if (working && known && !masked) {
+    const tip = workingTip(working);
+    return tip
+      ? {
+          ...tip,
+          title: underRow ? figureWorkingButtonLabel(working.figureLabel) : tip.title,
+          testID: `${testID}-working`,
+        }
+      : null;
+  }
+  return explain
+    ? {
+        term: label,
+        body: explain,
+        title: underRow ? label : undefined,
+        stamp: true,
+        testID: `${testID}-explain`,
+      }
+    : null;
+}
+
 type Styles = ReturnType<typeof createStyles>;
 
 /** The most figures web's strip puts in one row (its `columns` is capped at 4). */
@@ -88,10 +126,10 @@ interface KpiCardProps {
   caption?: string | null;
   /** Its own control under the group. */
   action?: ReactNode;
-  /** Plain-English explanation shown via an `InfoTip` toggle in the corner. */
-  explain?: string;
-  /** The figure's working (G15), in place of `explain`: "How this is worked out". */
-  working?: FigureWorkingModel | null;
+  tip: KpiTip | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  panelUnderRow: boolean;
   testID: string;
   /** The group's test id. */
   groupTestID: string;
@@ -151,8 +189,10 @@ function KpiCard({
   note,
   caption,
   action,
-  explain: explainText,
-  working,
+  tip,
+  open,
+  onOpenChange,
+  panelUnderRow,
   testID,
   groupTestID,
   stacked,
@@ -161,18 +201,8 @@ function KpiCard({
 }: KpiCardProps) {
   const theme = useTheme();
   const textScale = useTextScale();
-  // A known figure's working replaces the free-text explanation (G15); unknown figures have none.
-  const known = text !== undefined || value !== null;
-  // Hidden (E12 S18): a pounds figure is read "Hidden", and its working, which opens the figures,
-  // is not offered.
+  // Hidden (E12 S18): a pounds figure is read "Hidden".
   const masked = useAmountsHidden() && text === undefined && value !== null;
-  const shownWorking = working && known && !masked ? working : null;
-  const explain = shownWorking ? undefined : explainText;
-  const tip = shownWorking
-    ? workingTip(shownWorking)
-    : explain
-      ? { term: label, body: explain, stamp: true }
-      : null;
   const explained = useInfoTip({
     ...(tip ?? { term: label, body: "" }),
     offered: tip !== null,
@@ -180,7 +210,7 @@ function KpiCard({
       pad: theme.spacing["density.cardPad"],
       line: theme.textStyles["label.md"].lineHeight,
     },
-    testID: `${testID}-${shownWorking ? "working" : "explain"}`,
+    control: { open, onOpenChange },
   });
   const figure =
     text !== undefined
@@ -194,8 +224,7 @@ function KpiCard({
   const level = useContext(LabelLevelContext);
   // The outer view takes the row's tallest label height; the inner one measures this label's own.
   // Stacked in a row's view (a strip that turns from one row to a column as a tablet crosses 840),
-  // the two views stay, plain and unmeasured, so the label's explanation or working is the same
-  // element either way and an open one stays open.
+  // the two views stay, plain and unmeasured, so the label is the same element either way.
   const levelled = (node: ReactNode) =>
     level ? (
       <View
@@ -259,7 +288,7 @@ function KpiCard({
           </Text>
         ) : null}
       </View>
-      {explained.panel}
+      {panelUnderRow ? null : explained.panel}
       {action}
       {explained.row}
     </Card>
@@ -281,8 +310,31 @@ export function KpiStrip({
   const { fontScale } = useWindowDimensions();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = stacks(theme, fontScale);
-  const layout = stacked ? styles.column : styles.row;
   const { wide } = usePageLayout();
+  const amountsHidden = useAmountsHidden();
+  const [openTips, setOpenTips] = useState<ReadonlyArray<string>>([]);
+  // On a wide page (tablet plan, piece 3) two to four figures sit in one row, as web's strip from
+  // `sm`, `stackAll` or not; from 150% text they still stack. Otherwise two figures sit side by
+  // side, a third goes full width underneath (the approved Mortgage capture, S11), four sit two by
+  // two (Work log and invoicing), and with `stackAll`, one figure or 150% text every figure stacks.
+  const inRow = wide && !stacked && items.length > 1 && items.length <= ONE_ROW_MOST;
+  const twoByTwo = !inRow && !stacked && !stackAll && items.length === 4;
+  const pairs = !stacked && !stackAll && (items.length === 2 || items.length === 3);
+  const inLine = (index: number) => inRow || twoByTwo || (pairs && index < 2);
+  const tips = new Map(
+    items.map((item, index) => [
+      item.key,
+      tipFor(item, {
+        amountsHidden,
+        underRow: inLine(index),
+        testID: `${testID}-${item.key}`,
+      }),
+    ]),
+  );
+  const offered = new Set([...tips.values()].map((tip) => tip?.testID));
+  if (openTips.some((id) => !offered.has(id))) {
+    setOpenTips(openTips.filter((id) => offered.has(id)));
+  }
 
   if (items.length === 0) {
     return emptyPrompt ? (
@@ -300,9 +352,10 @@ export function KpiStrip({
       </Card>
     ) : null;
   }
-  const card = (item: KpiItem, inRow: boolean, half = false) => {
+  const card = (item: KpiItem, beside: boolean, half = false) => {
     const unknown = item.text === undefined && item.value === null;
     const action = unknown ? item.emptyAction : undefined;
+    const tip = tips.get(item.key) ?? null;
     return (
       <KpiCard
         key={item.key}
@@ -311,8 +364,16 @@ export function KpiStrip({
         text={unknown && item.notSetLabel ? item.notSetLabel : item.text}
         note={unknown ? item.emptyNote : undefined}
         caption={item.caption}
-        explain={item.explain}
-        working={item.working}
+        tip={tip}
+        open={tip !== null && openTips.includes(tip.testID)}
+        onOpenChange={(open) => {
+          if (tip) {
+            setOpenTips((ids) =>
+              open ? [...ids, tip.testID] : ids.filter((id) => id !== tip.testID),
+            );
+          }
+        }}
+        panelUnderRow={beside}
         action={
           action ? (
             <Button
@@ -326,50 +387,51 @@ export function KpiStrip({
         }
         testID={`${testID}-${item.key}`}
         groupTestID={`${testID}-${item.key}-group`}
-        stacked={!inRow}
+        stacked={!beside}
         half={half}
         styles={styles}
       />
     );
   };
-  // On a wide page (tablet plan, piece 3) two to four figures sit in one row, as web's strip from
-  // `sm`, `stackAll` or not; from 150% text they still stack. Otherwise two figures sit side by
-  // side, a third goes full width underneath (the approved Mortgage capture, S11), four sit two by
-  // two (Work log and invoicing), and with `stackAll`, one figure or 150% text every figure stacks.
-  const inRow = wide && !stacked && items.length > 1 && items.length <= ONE_ROW_MOST;
+  const line = (group: ReadonlyArray<KpiItem>, half = false) => [
+    ...group.map((item) => card(item, true, half)),
+    ...group.map((item) => {
+      const tip = tips.get(item.key);
+      return tip && openTips.includes(tip.testID) ? (
+        <View key={`${item.key}-panel`} style={styles.panelLine}>
+          <InfoPanel {...tip} />
+        </View>
+      ) : null;
+    }),
+  ];
   // The row and the stack are one view restyled, so a `stackAll` strip turning across 840 keeps
-  // its cards and an open explanation or working ("How this is worked out") stays open. Two
-  // figures keep theirs too, and four: two by two is that one row wrapping. Three without `stackAll`
-  // are not kept: under 840 the first two sit in a row of their own (`-row`) inside the strip, so
-  // crossing 840 moves them to another parent and draws the cards afresh; keeping them would mean
-  // one wrapping row on a phone in place of the nested one, a phone change this does not make. A
-  // phone crossing 150% text does the same with those three.
-  const twoByTwo = !inRow && !stacked && !stackAll && items.length === 4;
+  // its cards. Two figures keep theirs too, and four: two by two is that one row wrapping. Three
+  // without `stackAll` are drawn afresh: under 840 the first two sit in a row of their own (`-row`)
+  // inside the strip, so crossing 840 or 150% text moves them to another parent.
   if (inRow || twoByTwo || stacked || stackAll || items.length === 1) {
     return (
-      <LevelRow
-        style={[inRow || twoByTwo ? styles.row : styles.column, twoByTwo ? styles.wrap : null]}
-        testID={testID}
-      >
-        {items.map((item) => card(item, inRow || twoByTwo, twoByTwo))}
+      <LevelRow style={inRow || twoByTwo ? styles.row : styles.column} testID={testID}>
+        {twoByTwo
+          ? [...line(items.slice(0, 2), true), ...line(items.slice(2), true)]
+          : inRow
+            ? line(items)
+            : items.map((item) => card(item, false))}
       </LevelRow>
     );
   }
   if (items.length === 2) {
     return (
-      <LevelRow style={layout} testID={testID}>
-        {items.map((item) => card(item, true))}
+      <LevelRow style={styles.row} testID={testID}>
+        {line(items)}
       </LevelRow>
     );
   }
-  const [first, second, ...rest] = items;
   return (
     <View style={styles.column} testID={testID}>
-      <LevelRow style={layout} testID={`${testID}-row`}>
-        {first ? card(first, true) : null}
-        {second ? card(second, true) : null}
+      <LevelRow style={styles.row} testID={`${testID}-row`}>
+        {line(items.slice(0, 2))}
       </LevelRow>
-      {rest.map((item) => card(item, false))}
+      {items.slice(2).map((item) => card(item, false))}
     </View>
   );
 }

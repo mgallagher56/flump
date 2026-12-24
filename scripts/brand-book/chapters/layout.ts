@@ -26,7 +26,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
     },
     {
       label: "What-if area",
-      note: "Dashed outline tagged Illustration, not saved",
+      note: "Dashed outline, with a reset to the saved figures",
       dashed: true,
     },
     { label: "Further details", note: "Collapsed behind Show details", dashed: false },

@@ -289,6 +289,7 @@ export function BudgetCategoryList({
         {onEditBudget ? (
           <Button
             label={CATEGORIES.editBudget}
+            icon="pencil"
             variant="outline"
             size="sm"
             testID={`${testID}-edit`}

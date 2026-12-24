@@ -309,6 +309,28 @@ describe("InfoTip", () => {
     },
   );
 
+  it("beside a switch that fills the row, the i's centre is 24 down, level with the switch on the label's first line", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+    await render(
+      <ThemeProvider scheme="light">
+        <InfoTip term="Today's money" body="Prices rise." fill reachBack={false} besideControl>
+          <Text>Show in current prices</Text>
+        </InfoTip>
+      </ThemeProvider>,
+    );
+    const trigger = viewStyle(
+      screen.getByRole("button", { name: "About Today's money" }).props.style,
+    );
+    expect(trigger).toMatchObject({
+      alignSelf: "flex-start",
+      justifyContent: "center",
+      marginVertical: 0,
+      minHeight: 48,
+    });
+  });
+
   it("the label slot shrinks to its words rather than filling the row", async () => {
     await render(
       <ThemeProvider scheme="light">

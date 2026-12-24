@@ -193,14 +193,14 @@ function Overpay({
   const field = (
     <FormField
       label={OVERPAY.extra}
+      info={{
+        term: OVERPAY.limitsTerm,
+        label: OVERPAY.limitsLabel,
+        body: OVERPAY.ercNote,
+        testID: `${testID}-limits`,
+      }}
       error={unreadable.has("overpayment") ? unreadableError("money") : null}
     >
-      <InfoTip
-        term={OVERPAY.limitsTerm}
-        label={OVERPAY.limitsLabel}
-        body={OVERPAY.ercNote}
-        testID={`${testID}-limits`}
-      />
       <CurrencyInput
         value={shown(values.overpayment)}
         // A blank extra is no overpayment: the field shows blank and the tool reads £0 extra.

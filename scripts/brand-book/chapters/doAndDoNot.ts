@@ -97,11 +97,10 @@ export function renderDoAndDoNotChapter(tokens: BrandTokens): string {
     },
     {
       topic: "Saved figures and what-if areas",
-      doTitle: "Isolate what-if sliders in a dashed border tagged Illustration, not saved",
+      doTitle: "Isolate what-if sliders in a dashed border, with a reset to the saved figures",
       doVisual: `<div class="mini-specimen" style="background:transparent;border-style:dashed;border-color:var(--color-border-input)">
         <div class="mini-specimen-row">
           <strong style="font-size:var(--text-body-sm-size)">Model a change</strong>
-          <span class="pill">Illustration, not saved</span>
         </div>
         <span class="swatch-note">Reset to saved figures</span>
       </div>`,

@@ -117,7 +117,7 @@ export const createStyles = (theme: Theme) =>
       borderColor: theme.colors["text.onHero"],
     },
     // Large text: a full round grows with the words' lines until its ends cut across them, so the
-    // corners stop at a fixed size (as the tab bar's pill).
+    // corners stop at a fixed size.
     estimateLarge: { borderRadius: theme.radii.xl },
     cornerAction: {
       alignItems: "center",

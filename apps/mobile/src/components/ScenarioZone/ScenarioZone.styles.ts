@@ -20,34 +20,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["4"],
     },
     header: { gap: theme.spacing["2"] },
-    // The title and the chip share a row and the chip wraps under a long title, as on web.
-    titleRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: theme.spacing["2"],
-    },
-    title: { flexShrink: 1 },
-    /**
-     * Web's disclosure pill (B14): an outline in `border.strong` with `lg` corners, the label and its
-     * chevron. Pressable keeps it at least 48 points high, so the target is met without a hit slop.
-     */
-    toggle: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
-      gap: theme.spacing["2"],
-      // With the header's 8 point gap this puts the button 16 points under the text, as web.
-      marginTop: theme.spacing["2"],
-      paddingHorizontal: theme.spacing["3"],
-      borderWidth: 1,
-      borderColor: theme.colors["border.strong"],
-      borderRadius: theme.radii.lg,
-    },
-    toggleLabel: { flexShrink: 1 },
-    down: { transform: [{ rotate: "90deg" }] },
-    up: { transform: [{ rotate: "-90deg" }] },
+    toggle: { marginTop: theme.spacing["0"] },
     content: { gap: theme.spacing["4"] },
     inputs: { gap: theme.spacing["3"] },
   });

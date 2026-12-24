@@ -201,6 +201,7 @@ export function HoursLog({
       {formError ? <InlineAlert message={formError} testID={`${testID}-error`} /> : null}
       <Button
         label={HOURS_LOG.add}
+        icon="plus"
         pending={saving}
         disabled={offline}
         onPress={() => void submit()}

@@ -426,7 +426,7 @@ describe("KpiStrip", () => {
         expanded: true,
       });
       expect(screen.getByText(EXPLAIN)).toBeOnTheScreen();
-      expect(announce).toHaveBeenCalledWith(EXPLAIN);
+      expect(announce).toHaveBeenCalledWith(`Debt-free date. ${EXPLAIN}`);
       await userEvent.setup().press(screen.getByRole("button", about));
       expect(screen.queryByText(EXPLAIN)).toBeNull();
       expect(announce).toHaveBeenCalledTimes(1);
@@ -451,7 +451,6 @@ describe("KpiStrip", () => {
       expect(debtFreeParts()).toEqual([
         "kpi-strip-debt-free-grain-clip",
         "kpi-strip-debt-free-group",
-        "kpi-strip-debt-free-explain-body",
         "kpi-strip-debt-free-explain-trigger",
       ]);
     });
@@ -551,6 +550,120 @@ describe("KpiStrip workings (W5, G15)", () => {
     );
     expect(screen.queryByRole("button", { name: /worked out/ })).toBeNull();
     expect(screen.getByRole("button", { name: "About Money in each month" })).toBeOnTheScreen();
+  });
+});
+
+const workedFigure = (key: string, label: string, value: number) => ({
+  key,
+  label,
+  value,
+  working: {
+    kind: "sum" as const,
+    figureLabel: label.toLowerCase(),
+    parts: [
+      { labelKey: "a", label: "salary", sign: "+" as const, amount: value - 10 },
+      { labelKey: "b", label: "interest", sign: "+" as const, amount: 10 },
+    ],
+    total: value,
+    resultLabel: label.toLowerCase(),
+  },
+});
+const FOUR = [
+  workedFigure("one", "Take-home", 100),
+  workedFigure("two", "Income tax", 200),
+  workedFigure("three", "Rent", 300),
+  workedFigure("four", "Food", 400),
+];
+const stripOrder = () =>
+  screen
+    .getByTestId("kpi-strip")
+    .children.map((child) =>
+      typeof child === "string" ? child : String(child.props.testID ?? "panel"),
+    );
+const drawn = (
+  count: number,
+  {
+    hidden = false,
+    items = FOUR,
+    textScale,
+  }: { hidden?: boolean; items?: KpiStripProps["items"]; textScale?: number } = {},
+) => (
+  <ThemeProvider scheme="light" textScale={textScale}>
+    <HideAmountsContext.Provider value={{ hidden }}>
+      <KpiStrip items={items.slice(0, count)} />
+    </HideAmountsContext.Provider>
+  </ThemeProvider>
+);
+const openWorking = (name: string) =>
+  userEvent.setup().press(screen.getByRole("button", { name: `How ${name} is worked out` }));
+
+describe("KpiStrip explanations under a row of cards", () => {
+  beforeEach(() => {
+    windowSize(390, 1);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("a working opens under both cards at the row's width, naming its figure", async () => {
+    await render(drawn(2));
+    await openWorking("income tax");
+    expect(stripOrder()).toEqual(["kpi-strip-one", "kpi-strip-two", "panel"]);
+    const card = within(screen.getByTestId("kpi-strip-two"));
+    expect(card.queryByTestId("kpi-strip-two-working-body")).toBeNull();
+    const panel = screen.getByTestId("kpi-strip-two-working-body");
+    expect(viewStyle(panel.parent?.props.style).width).toBe("100%");
+    expect(screen.getByTestId("kpi-strip-two-working-title")).toHaveTextContent(
+      "How income tax is worked out",
+    );
+  });
+
+  it("two by two, it opens under its own pair", async () => {
+    await render(drawn(4));
+    await openWorking("take-home");
+    expect(stripOrder()).toEqual([
+      "kpi-strip-one",
+      "kpi-strip-two",
+      "panel",
+      "kpi-strip-three",
+      "kpi-strip-four",
+    ]);
+  });
+
+  it("on its own line, a card keeps its working inside it", async () => {
+    await render(drawn(3));
+    await openWorking("rent");
+    expect(
+      within(screen.getByTestId("kpi-strip-three")).getByTestId("kpi-strip-three-working-title"),
+    ).toHaveTextContent("How this is worked out");
+  });
+
+  it("hiding amounts closes a working, without opening the explanation that takes its place", async () => {
+    const items = FOUR.slice(0, 2).map((item) => ({ ...item, explain: "What it counts." }));
+    await render(drawn(2, { items }));
+    await openWorking("income tax");
+    await screen.rerender(drawn(2, { hidden: true, items }));
+    expect(screen.getByRole("button", { name: "About Income tax" })).toBeOnTheScreen();
+    expect(screen.queryByText("What it counts.")).toBeNull();
+  });
+
+  it("three figures keep an open working as large text stacks them", async () => {
+    await render(drawn(3));
+    await openWorking("income tax");
+    await screen.rerender(drawn(3, { textScale: 1.5 }));
+    expect(screen.queryByTestId("kpi-strip-row")).toBeNull();
+    expect(
+      within(screen.getByTestId("kpi-strip-two")).getByTestId("kpi-strip-two-working-body"),
+    ).toBeOnTheScreen();
+  });
+
+  it("hiding amounts closes an open working, and showing them again leaves it closed", async () => {
+    await render(drawn(2));
+    await openWorking("income tax");
+    await screen.rerender(drawn(2, { hidden: true }));
+    expect(screen.queryByTestId("kpi-strip-two-working-body")).toBeNull();
+    await screen.rerender(drawn(2));
+    expect(screen.queryByTestId("kpi-strip-two-working-body")).toBeNull();
   });
 });
 

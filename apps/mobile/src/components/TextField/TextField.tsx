@@ -16,6 +16,7 @@ export interface TextFieldProps {
   onChangeText: (text: string) => void;
   /** The field's name: give it the same words as the FormField label above it. */
   accessibilityLabel: string;
+  placeholder?: string;
   /** Called when focus leaves (a name saves then, as web's). */
   onBlur?: () => void;
   onSubmitEditing?: () => void;
@@ -38,13 +39,14 @@ export interface TextFieldProps {
 }
 
 /**
- * A line of text, such as a name, in the same box as `CurrencyInput`. No placeholder: the label
+ * A line of text, such as a name, in the same box as `CurrencyInput`. The label
  * says what to enter. Its words follow the phone's text size.
  */
 export function TextField({
   value,
   onChangeText,
   accessibilityLabel,
+  placeholder,
   onBlur,
   onSubmitEditing,
   autoComplete,
@@ -81,6 +83,8 @@ export function TextField({
       <NamedTextInput
         ref={input}
         value={value}
+        placeholder={placeholder}
+        placeholderTextColor={theme.colors["text.muted"]}
         onChangeText={(text) => {
           markEdited();
           onChangeText(text);

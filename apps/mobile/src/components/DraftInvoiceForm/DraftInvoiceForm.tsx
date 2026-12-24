@@ -242,11 +242,7 @@ export function DraftInvoiceForm({
         />
       </FormField>
 
-      <FormField
-        label={DRAFT_INVOICE_FORM.clientNameLabel}
-        hint={DRAFT_INVOICE_FORM.clientNameHint}
-        error={fieldErrors.clientName}
-      >
+      <FormField label={DRAFT_INVOICE_FORM.clientNameLabel} error={fieldErrors.clientName}>
         <TextField
           value={clientName}
           onChangeText={(text) => {
@@ -254,16 +250,13 @@ export function DraftInvoiceForm({
             clearFieldError("clientName");
           }}
           accessibilityLabel={DRAFT_INVOICE_FORM.clientNameLabel}
+          placeholder={DRAFT_INVOICE_FORM.clientNameHint}
           autoComplete="off"
           testID={`${testID}-client-name`}
         />
       </FormField>
 
-      <FormField
-        label={DRAFT_INVOICE_FORM.clientEmailLabel}
-        hint={DRAFT_INVOICE_FORM.clientEmailHint}
-        error={fieldErrors.clientEmail}
-      >
+      <FormField label={DRAFT_INVOICE_FORM.clientEmailLabel} error={fieldErrors.clientEmail}>
         <TextField
           value={clientEmail}
           onChangeText={(text) => {
@@ -271,6 +264,7 @@ export function DraftInvoiceForm({
             clearFieldError("clientEmail");
           }}
           accessibilityLabel={DRAFT_INVOICE_FORM.clientEmailLabel}
+          placeholder={DRAFT_INVOICE_FORM.clientEmailHint}
           autoComplete="off"
           keyboardType="email-address"
           inputMode="email"
@@ -293,11 +287,7 @@ export function DraftInvoiceForm({
         />
       </FormField>
 
-      <FormField
-        label={DRAFT_INVOICE_FORM.clientAddressLabel}
-        hint={DRAFT_INVOICE_FORM.clientAddressHint}
-        error={fieldErrors.clientAddress}
-      >
+      <FormField label={DRAFT_INVOICE_FORM.clientAddressLabel} error={fieldErrors.clientAddress}>
         <TextField
           value={clientAddress}
           onChangeText={(text) => {
@@ -305,6 +295,7 @@ export function DraftInvoiceForm({
             clearFieldError("clientAddress");
           }}
           accessibilityLabel={DRAFT_INVOICE_FORM.clientAddressLabel}
+          placeholder={DRAFT_INVOICE_FORM.clientAddressHint}
           autoComplete="off"
           testID={`${testID}-client-address`}
         />
@@ -329,11 +320,7 @@ export function DraftInvoiceForm({
         />
       </FormField>
 
-      <FormField
-        label={DRAFT_INVOICE_FORM.notesLabel}
-        hint={DRAFT_INVOICE_FORM.notesHint}
-        error={fieldErrors.notes}
-      >
+      <FormField label={DRAFT_INVOICE_FORM.notesLabel} error={fieldErrors.notes}>
         <TextField
           value={notes}
           onChangeText={(text) => {
@@ -341,6 +328,7 @@ export function DraftInvoiceForm({
             clearFieldError("notes");
           }}
           accessibilityLabel={DRAFT_INVOICE_FORM.notesLabel}
+          placeholder={DRAFT_INVOICE_FORM.notesHint}
           autoComplete="off"
           testID={`${testID}-notes`}
         />

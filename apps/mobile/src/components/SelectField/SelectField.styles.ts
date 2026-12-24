@@ -14,9 +14,9 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["density.controlPadX"],
       paddingVertical: theme.spacing["density.controlPadY"],
       borderWidth: CONTROL_BORDER_WIDTH,
-      borderRadius: theme.radii.control,
+      borderRadius: theme.radii.lg,
       borderColor: theme.colors["border.input"],
-      backgroundColor: theme.colors["surface.card"],
+      backgroundColor: theme.colors["surface.subtle"],
       // Pressed in like web's inputs (app redesign 2.8): a faint shade at the top, a lit lower edge.
       boxShadow: theme.shadows.inputInset,
     },

@@ -60,10 +60,10 @@ describe("ScenarioZone", () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it("is labelled an illustration, starts closed with its summary, and opens to its inputs", async () => {
+  it("starts closed with its summary, and opens to its inputs", async () => {
     await draw(scenarioZoneStates.closed);
     expect(screen.getByRole("header", { name: "Estimate a change" })).toBeOnTheScreen();
-    expect(screen.getByText("Illustration, not saved")).toBeOnTheScreen();
+    expect(screen.queryByText("Illustration, not saved")).toBeNull();
     expect(
       screen.getByText("Starting from your savings of £8,200 and essentials of £1,615 a month."),
     ).toBeOnTheScreen();
@@ -171,17 +171,15 @@ describe("ScenarioZone", () => {
       // The canvas shows through: never a card or hero fill, and no shadow.
       expect(box.backgroundColor).toBeUndefined();
       expect(box.boxShadow).toBeUndefined();
-      const toggle = viewStyle(screen.getByTestId("scenario-zone-toggle").props.style);
+      const toggle = viewStyle(screen.getByTestId("scenario-zone-toggle-pill").props.style);
       expect(toggle).toMatchObject({ borderWidth: 1, borderColor: pill, borderRadius: 12 });
     },
   );
 
-  it("the chip carries its dashed ring, which is never read", async () => {
-    await draw(scenarioZoneStates.closed);
-    expect(screen.getByText("Illustration, not saved")).toBeOnTheScreen();
-    const mark = screen.getByTestId("scenario-zone-badge-icon", { includeHiddenElements: true });
-    expect(mark.props.importantForAccessibility).toBe("no-hide-descendants");
-    expect(screen.queryByTestId("scenario-zone-badge-icon")).toBeNull();
+  it("leaves its notice out where the page already shows one", async () => {
+    await draw({ ...scenarioZoneStates.open, showNotice: false });
+    expect(screen.getByText("The inputs go here.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("scenario-zone-notice")).toBeNull();
   });
 
   it("held open by the screen: a link elsewhere opens it, and the toggle says so back", async () => {

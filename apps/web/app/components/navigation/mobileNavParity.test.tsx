@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -438,8 +439,9 @@ const LUCIDE_DIRECTION = [
   ["arrow-right", ArrowRight],
   ["chevron-up", ChevronUp],
   ["chevron-down", ChevronDown],
-  ["minus", Minus],
+  ["check", Check],
   ["x", X],
+  ["minus", Minus],
 ] as const;
 
 describe("the mobile direction glyphs are lucide's", () => {

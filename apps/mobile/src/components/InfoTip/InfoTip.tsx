@@ -15,8 +15,9 @@ import {
   rowTriggerOverlap,
   stackedTrigger,
   stackedTriggerAtEnd,
+  triggerInRoom,
 } from "./InfoTip.styles";
-import type { CornerPlace } from "./InfoTip.styles";
+import type { CornerPlace, RowRoom } from "./InfoTip.styles";
 
 export interface InfoTipProps {
   /** What the tip explains, used for the default trigger label `About {term}`. */
@@ -51,7 +52,44 @@ export interface InfoTipProps {
    */
   offered?: boolean;
   corner?: CornerPlace;
+  room?: RowRoom;
+  besideControl?: boolean;
+  control?: { open: boolean; onOpenChange: (open: boolean) => void };
   testID?: string;
+}
+
+export type InfoPanelProps = Pick<
+  InfoTipProps,
+  "title" | "body" | "spokenBody" | "content" | "testID"
+>;
+
+const spokenPanel = ({ title, body, spokenBody }: InfoPanelProps): string =>
+  [title, spokenBody ?? body].filter(Boolean).join(". ");
+
+export function InfoPanel({ title, body, spokenBody, content, testID }: InfoPanelProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View
+      accessible
+      accessibilityLabel={
+        title || spokenBody ? spokenPanel({ title, body, spokenBody }) : undefined
+      }
+      style={styles.panel}
+      testID={testID ? `${testID}-body` : undefined}
+    >
+      {title ? (
+        <Text textStyle="label.md" testID={testID ? `${testID}-title` : undefined}>
+          {title}
+        </Text>
+      ) : null}
+      {content ?? (
+        <Text textStyle="body.sm" tabular={title !== undefined} color="secondary">
+          {body}
+        </Text>
+      )}
+    </View>
+  );
 }
 
 /** An `InfoTip` in its two parts, for a caller that draws something between them. */
@@ -80,14 +118,19 @@ export function useInfoTip({
   reachBack = true,
   offered = true,
   corner,
+  room,
+  besideControl = false,
+  control,
   testID,
 }: InfoTipProps): InfoTipParts {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [open, setOpen] = useState(initiallyOpen);
+  const [ownOpen, setOwnOpen] = useState(initiallyOpen);
+  const open = control ? control.open : ownOpen;
+  const setOpen = control ? control.onOpenChange : setOwnOpen;
   // Withdrawn (Hide amounts, E12 S18), the tip closes, so offering it again shows it closed.
-  if (!offered && open) {
-    setOpen(false);
+  if (!offered && ownOpen) {
+    setOwnOpen(false);
   }
   const textScale = useTextScale();
   // A full-width row (`reachBack` off: the hero's label and caption) keeps the whole 48 point
@@ -95,14 +138,13 @@ export function useInfoTip({
   // hero's caption broke one word per line (device check at the largest iOS size, 16 Dec 2026).
   // From 150%, as every other side-by-side row does (`useLargeText`), the words take the whole
   // width and the "i" goes under them.
-  const stacked = Boolean(children) && !reachBack && textScale >= LARGE_TEXT_SCALE;
+  const stacked = Boolean(children) && !reachBack && !room && textScale >= LARGE_TEXT_SCALE;
 
-  const spoken = [title, spokenBody ?? body].filter(Boolean).join(". ");
   const toggle = () => {
     const next = !open;
     setOpen(next);
     if (next) {
-      AccessibilityInfo.announceForAccessibility(spoken);
+      AccessibilityInfo.announceForAccessibility(spokenPanel({ title, body, spokenBody }));
     }
   };
 
@@ -117,15 +159,20 @@ export function useInfoTip({
       style={({ pressed }) => [
         styles.trigger,
         children
-          ? reachBack
-            ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, Boolean(stamp))]
-            : stacked
-              ? fill
-                ? stackedTriggerAtEnd(theme, textScale)
-                : stackedTrigger(theme, textScale, Boolean(stamp))
-              : fill
-                ? rowTriggerAtEnd(theme, textScale)
-                : rowTriggerBeside(theme, textScale, Boolean(stamp))
+          ? room
+            ? triggerInRoom(theme, textScale, room)
+            : reachBack
+              ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, Boolean(stamp))]
+              : fill && !besideControl
+                ? stacked
+                  ? stackedTriggerAtEnd(theme, textScale)
+                  : rowTriggerAtEnd(theme, textScale)
+                : stacked
+                  ? stackedTrigger(theme, textScale, Boolean(stamp))
+                  : [
+                      rowTriggerBeside(theme, textScale, Boolean(stamp)),
+                      besideControl ? styles.levelTrigger : null,
+                    ]
           : corner
             ? cornerTrigger(theme, textScale, corner)
             : null,
@@ -145,7 +192,7 @@ export function useInfoTip({
 
   const row = children ? (
     <View
-      style={stacked ? styles.rowStacked : styles.row}
+      style={stacked ? styles.rowStacked : [styles.row, room ? styles.rowInRoom : null]}
       testID={testID ? `${testID}-row` : undefined}
     >
       <View
@@ -160,23 +207,13 @@ export function useInfoTip({
   ) : null;
 
   const panel = open ? (
-    <View
-      accessible
-      accessibilityLabel={title || spokenBody ? spoken : undefined}
-      style={styles.panel}
-      testID={testID ? `${testID}-body` : undefined}
-    >
-      {title ? (
-        <Text textStyle="label.md" testID={testID ? `${testID}-title` : undefined}>
-          {title}
-        </Text>
-      ) : null}
-      {content ?? (
-        <Text textStyle="body.sm" tabular={title !== undefined} color="secondary">
-          {body}
-        </Text>
-      )}
-    </View>
+    <InfoPanel
+      title={title}
+      body={body}
+      spokenBody={spokenBody}
+      content={content}
+      testID={testID}
+    />
   ) : null;
   return { row, panel };
 }

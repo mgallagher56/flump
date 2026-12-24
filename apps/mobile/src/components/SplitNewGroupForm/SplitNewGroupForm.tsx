@@ -135,6 +135,7 @@ export function SplitNewGroupForm({
         {people.length < SPLIT_COSTS_LIMITS.people - 1 ? (
           <Button
             label={COPY.addPerson}
+            icon="plus"
             variant="outline"
             testID={`${testID}-add-person`}
             onPress={() => {

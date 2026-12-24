@@ -395,6 +395,28 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             </p>
             ${renderProvenanceComment("STYLE-GUIDE 2.4 (24 Dec 2026); data-viz.md, Home card graphs; UX-GUIDELINES C1, C5")}
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">24 December 2026</span>
+              <h3 class="card-title">Home reads the same on the phone</h3>
+            </div>
+            <p class="prose">
+              The phone app's Home took the website's section cards: a coloured bar along the top, a stamp, one figure, one line and one link, in the order each person chose. The info button moved to the corner of every figure card on the phone, on a soft tint over the hero, and a pencil beside it changes what counts in net worth without leaving Home.
+            </p>
+            ${renderProvenanceComment("apps/mobile/src/components/HomeCard/HomeCard.tsx, HomeSectionsSheet, InfoTip; E12-mobile-parity-log.md")}
+          </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">24 December 2026</span>
+              <h3 class="card-title">The phone's controls match the website's</h3>
+            </div>
+            <p class="prose">
+              Form boxes on the phone are softly tinted and turn to the card colour while you type, choice boxes point down, and switches are larger with a tick when on. "Show details" and its like are small outlined pills. The guidance note is one quiet line under a hairline, and page help closes from a cross beside the page's name.
+            </p>
+            ${renderProvenanceComment("apps/mobile/src/components/DisclosurePill, Switch, SelectField, ProjectionNotice, PageHelp; E12-mobile-parity-log.md")}
+          </article>
         </div>
       </div>
     </div>

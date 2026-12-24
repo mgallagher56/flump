@@ -178,6 +178,7 @@ export function DebtRowsEditor({ rows, onRowsChange, testID = "debt-rows" }: Deb
       {canAddDebt(rows.length) ? (
         <Button
           label={DEBT_METHODS.add}
+          icon="plus"
           variant="outline"
           size="sm"
           style={styles.add}

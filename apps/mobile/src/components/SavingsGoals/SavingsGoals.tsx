@@ -240,18 +240,21 @@ export function SavingsGoals({
           }
           tile={{ name: "calendar-check", tone: "sage" }}
           testID={`${testID}-header`}
+          action={
+            canAdd ? (
+              <Button
+                label={GOALS.add}
+                icon="plus"
+                variant="outline"
+                size="sm"
+                style={styles.action}
+                testID={`${testID}-add`}
+                onPress={() => open({ mode: "create", key: makeKey() })}
+              />
+            ) : null
+          }
         />
       )}
-      {canAdd ? (
-        <Button
-          label={GOALS.add}
-          variant="outline"
-          size="sm"
-          style={styles.action}
-          testID={`${testID}-add`}
-          onPress={() => open({ mode: "create", key: makeKey() })}
-        />
-      ) : null}
       {status === "error" ? (
         <>
           <InlineAlert haptic={false} message={GOALS.loadError} testID={`${testID}-error`} />

@@ -215,7 +215,7 @@ export function SelectField<T extends string>({
         <Text style={styles.chosen} color={usable ? "primary" : "secondary"}>
           {chosen}
         </Text>
-        <Icon name="chevron-right" testID="select-chevron" />
+        <Icon name="chevron-down" testID="select-chevron" />
       </Pressable>
       <SheetModal
         visible={open}

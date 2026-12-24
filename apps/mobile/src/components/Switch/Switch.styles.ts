@@ -7,21 +7,11 @@ const DISABLED_TRACK_BORDER = 1.5;
 /** Small ActivityIndicator box (20x20 on iOS and Android), always reserved so saving never shifts the label. */
 const BUSY_SLOT_SIZE = 20;
 
-/**
- * The platform switch's size, so the drawn one looks as React Native's did: iOS's 51 by 31 track
- * with a 27 thumb inset by 2, and Android's Material track (36 by 14) with a 20 thumb that stands
- * out above and below it.
- */
-const SWITCH_SHAPE = {
-  ios: { width: 51, height: 31, inset: 2, thumb: 27 },
-  android: { width: 36, height: 14, inset: 0, thumb: 20 },
-} as const;
+const SWITCH_SHAPE = { width: 48, height: 28, inset: 4, thumb: 20 } as const;
 
-/** The drawn control's height: the taller of the busy slot and the track with its thumb. */
-export const controlHeight = (os: string): number => {
-  const shape = os === "android" ? SWITCH_SHAPE.android : SWITCH_SHAPE.ios;
-  return Math.max(BUSY_SLOT_SIZE, shape.height, shape.thumb);
-};
+export const TICK_SIZE = 14;
+
+export const CONTROL_HEIGHT = SWITCH_SHAPE.height;
 
 /**
  * Holds a label to the lines it drew, on Android only. iOS reports just the lines that fit, so a
@@ -30,14 +20,9 @@ export const controlHeight = (os: string): number => {
 export const labelCap = (drawnHeight: number, os: string) =>
   os === "android" ? { maxHeight: drawnHeight } : undefined;
 
-export const createStyles = (theme: Theme, os: string) => {
-  const shape = os === "android" ? SWITCH_SHAPE.android : SWITCH_SHAPE.ios;
-  // On Android the thumb is taller than the track; the margin keeps it inside the row's layout.
-  const overhang = Math.max(0, (shape.thumb - shape.height) / 2);
-  // Keep the thumb aligned when the off track's border is drawn: iOS absorbs it from its 2pt
-  // padding; Android has 0 padding, so the thumb pulls back by -1.5pt.
-  const outlinedInset = Math.max(0, shape.inset - DISABLED_TRACK_BORDER);
-  const outlinedThumbOffset = Math.max(0, DISABLED_TRACK_BORDER - shape.inset);
+export const createStyles = (theme: Theme) => {
+  const shape = SWITCH_SHAPE;
+  const outlinedInset = shape.inset - DISABLED_TRACK_BORDER;
   const colours = switchColours(theme);
   return StyleSheet.create({
     row: {
@@ -80,7 +65,6 @@ export const createStyles = (theme: Theme, os: string) => {
       height: shape.height,
       borderRadius: shape.height / 2,
       padding: shape.inset,
-      marginVertical: overhang,
       flexDirection: "row",
       alignItems: "center",
     },
@@ -108,16 +92,11 @@ export const createStyles = (theme: Theme, os: string) => {
       width: shape.thumb,
       height: shape.thumb,
       borderRadius: shape.thumb / 2,
-      borderWidth: StyleSheet.hairlineWidth,
+      alignItems: "center",
+      justifyContent: "center",
       backgroundColor: colours.thumb,
-      borderColor: colours.thumbEdge,
     },
-    // Pulled back by outlinedThumbOffset on Android, as the disabled-off thumb, for the border.
-    thumbOff: {
-      backgroundColor: colours.thumbOff,
-      borderColor: colours.thumbOff,
-      ...(outlinedThumbOffset > 0 && { marginHorizontal: -outlinedThumbOffset }),
-    },
+    thumbOff: { backgroundColor: colours.thumbOff },
     // Give the card-coloured disabled-on thumb a 1.5pt strong-border edge on both platforms so
     // the thumb position stays distinct from both the pale neutral track and the page.
     thumbDisabledOn: {
@@ -125,13 +104,7 @@ export const createStyles = (theme: Theme, os: string) => {
       borderWidth: DISABLED_TRACK_BORDER,
       borderColor: colours.disabledThumbOnEdge,
     },
-    // Pull the thumb horizontally by outlinedThumbOffset on Android so the 1.5pt track border does
-    // not shift it inward.
-    thumbDisabledOff: {
-      backgroundColor: colours.disabledThumbOff,
-      borderColor: colours.disabledThumbOff,
-      ...(outlinedThumbOffset > 0 && { marginHorizontal: -outlinedThumbOffset }),
-    },
+    thumbDisabledOff: { backgroundColor: colours.disabledThumbOff },
   });
 };
 
@@ -148,8 +121,6 @@ const switchColours = (theme: Theme) => ({
   trackOffEdge: theme.colors["border.input"],
   thumbOff: theme.colors["text.secondary"],
   thumb: theme.colors["surface.card"],
-  // The thumb's edge, so it stays visible where it stands over the page (Android) or the track.
-  thumbEdge: theme.colors["border.strong"],
   disabledTrackOn: theme.colors["status.neutral.border"],
   disabledTrackOffFill: theme.colors["surface.sunken"],
   disabledTrackOffEdge: theme.colors["border.strong"],

@@ -10,18 +10,26 @@ describe("ProjectionNotice", () => {
   it.each([
     ["light", light],
     ["dark", dark],
-  ] as const)("shows the short line on the neutral surface in %s", async (scheme, tokens) => {
-    await render(
-      <ThemeProvider scheme={scheme}>
-        <ProjectionNotice />
-      </ThemeProvider>,
-    );
-    expect(screen.getByText("Guidance, not advice.")).toBeOnTheScreen();
-    expect(screen.getByText("About these estimates")).toBeOnTheScreen();
-    expect(screen.queryByText(/Flump works from the figures/)).toBeNull();
-    const box = viewStyle(screen.getByTestId("projection-notice").props.style);
-    expect(box.backgroundColor).toBe(tokens.colors["status.neutral.bg"]);
-  });
+  ] as const)(
+    "shows the short line quietly, under a hairline and with no box, in %s",
+    async (scheme, tokens) => {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <ProjectionNotice />
+        </ThemeProvider>,
+      );
+      expect(screen.getByText("Guidance, not advice.")).toBeOnTheScreen();
+      expect(screen.getByText("About these estimates")).toBeOnTheScreen();
+      expect(screen.queryByText(/Flump works from the figures/)).toBeNull();
+      const box = viewStyle(screen.getByTestId("projection-notice").props.style);
+      expect(box.backgroundColor).toBeUndefined();
+      expect(box.borderWidth).toBeUndefined();
+      expect(box).toMatchObject({
+        borderTopWidth: 1,
+        borderTopColor: tokens.colors["border.subtle"],
+      });
+    },
+  );
 
   it("pressing About these estimates shows the rest of the words, and again hides them", async () => {
     await render(
@@ -45,16 +53,21 @@ describe("ProjectionNotice", () => {
     expect(screen.queryByText(/Flump works from the figures/)).toBeNull();
   });
 
-  it("draws About these estimates as the shared link button: underlined, not bold label text", async () => {
-    // Device check (20 Dec 2026): a Pressable round a label Text read as a heading, not a button.
+  it("draws About these estimates as a quiet pill, not a link, that still takes a full touch", async () => {
     await render(
       <ThemeProvider scheme="light">
         <ProjectionNotice />
       </ThemeProvider>,
     );
-    const words = textStyle(screen.getByText("About these estimates").props.style);
-    expect(words.textDecorationLine).toBe("underline");
-    expect(words.fontWeight).toBe("400");
+    expect(
+      textStyle(screen.getByText("About these estimates").props.style).textDecorationLine,
+    ).toBeUndefined();
+    expect(viewStyle(screen.getByTestId("projection-notice-more-pill").props.style)).toMatchObject({
+      borderWidth: 1,
+      borderColor: light.colors["border.subtle"],
+      minHeight: 24,
+    });
+    expect(viewStyle(screen.getByTestId("projection-notice-more").props.style).minHeight).toBe(48);
   });
 
   it("a lead comes first in the same note in full, then the short line", async () => {

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
+import type { IconProps } from "../Icon/Icon";
 import { Text } from "../Text/Text";
 import { createStyles } from "./EmptyState.styles";
 
@@ -14,6 +15,7 @@ interface EmptyStateAction {
   onPress: () => void;
   /** `primary` for the one main action (the default); `link` for one that opens the website. */
   variant?: "primary" | "secondary" | "link";
+  icon?: IconProps["name"];
   testID?: string;
 }
 
@@ -68,6 +70,7 @@ export function EmptyState({
           accessibilityLabel={action.accessibilityLabel}
           variant={action.variant ?? "primary"}
           accessibilityRole={action.variant === "link" ? "link" : "button"}
+          icon={action.icon}
           testID={action.testID}
           onPress={action.onPress}
         />

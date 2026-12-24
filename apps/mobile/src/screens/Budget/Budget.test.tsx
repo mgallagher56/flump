@@ -598,9 +598,8 @@ describe("Budget", () => {
       await budget(api);
       await screen.findByLabelText(HERO);
       // The what-if sits in "How long your money lasts", closed until it is opened.
-      expect(screen.queryByText("Illustration, not saved")).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Show estimate/ })).toBeNull();
       await openMoneyLasts();
-      expect(screen.getByText("Illustration, not saved")).toBeOnTheScreen();
       expect(screen.queryByTestId("runway-lump")).toBeNull();
       const sent = api.calls.length;
       const u = user();

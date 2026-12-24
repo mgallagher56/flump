@@ -585,6 +585,7 @@ function WorkLogOnly({
             savesLater ? (
               <Button
                 label={WORK_LOG_FORM.title}
+                icon="plus"
                 testID="invoicing-add-work-log"
                 onPress={() => {
                   setActionError(null);

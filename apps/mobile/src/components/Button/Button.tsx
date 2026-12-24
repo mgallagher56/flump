@@ -4,7 +4,8 @@ import { ActivityIndicator, Platform, useWindowDimensions } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
-import { PlainIcons } from "../Icon/Icon";
+import { Icon, PlainIcons } from "../Icon/Icon";
+import type { IconProps } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";
 import type { PressableProps } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -13,6 +14,7 @@ import {
   buttonMaxWidth,
   createStyles,
   DASHED_WHEN_DISABLED,
+  ICON_COLOUR,
   pressedColours,
   pressedStyle,
   rippleFor,
@@ -38,6 +40,7 @@ export interface ButtonProps extends Omit<
   pending?: boolean;
   /** `link` for a button that goes somewhere. Defaults to `button`. */
   accessibilityRole?: "button" | "link";
+  icon?: IconProps["name"];
   /** A picture before the words, such as a company's mark. Decorative: the words are the name. */
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -61,6 +64,7 @@ export function Button({
   disabled = false,
   accessibilityRole = "button",
   accessibilityLabel,
+  icon,
   leading,
   trailing,
   style,
@@ -103,6 +107,10 @@ export function Button({
       {label}
     </Text>
   );
+
+  const glyph = icon ? (
+    <Icon name={icon} size="sm" color={disabled ? "secondary" : ICON_COLOUR[variant]} />
+  ) : null;
 
   return (
     <Pressable
@@ -149,7 +157,7 @@ export function Button({
               importantForAccessibility="no-hide-descendants"
             />
           ) : (
-            leading
+            (leading ?? (variant === "primary" ? <PlainIcons>{glyph}</PlainIcons> : glyph))
           )}
           {variant === "primary" ? <PlainIcons>{text(pressed)}</PlainIcons> : text(pressed)}
           {trailing}

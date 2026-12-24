@@ -461,6 +461,7 @@ export function RetirementPlanForm({
           {form.spendingSteps.length < RETIREMENT_SPENDING_STEPS_MAX ? (
             <Button
               label={PLAN_DETAILS.addSpendingStep}
+              icon="plus"
               variant="secondary"
               size="sm"
               style={styles.link}

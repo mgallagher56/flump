@@ -205,7 +205,6 @@ export function spendingHint(
  * `ProjectionNotice`), which this package may not depend on, so change both.
  */
 export const SCENARIO = {
-  badge: "Illustration, not saved",
   reset: "Reset to saved figures",
   announcementPrefix: "Illustration:",
   hide: "Hide estimate",

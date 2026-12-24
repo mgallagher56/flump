@@ -364,15 +364,12 @@ export function TaxRecordForm({
         <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
       ) : null}
       {receiptFirst ? receiptPart : null}
-      <FormField
-        label={RECORD_FORM.name}
-        hint={RECORD_FORM.namePlaceholder}
-        error={shown(nameError)}
-      >
+      <FormField label={RECORD_FORM.name} error={shown(nameError)}>
         <TextField
           value={draft.name}
           onChangeText={(name) => set("name", name)}
           accessibilityLabel={RECORD_FORM.name}
+          placeholder={RECORD_FORM.namePlaceholder}
           autoComplete="off"
           testID={`${testID}-name`}
         />

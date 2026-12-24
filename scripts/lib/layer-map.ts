@@ -107,6 +107,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "ConfirmDialog",
       "DataList",
       "DateField",
+      "DisclosurePill",
       "DrawIn",
       "EmptyState",
       "ErrorState",

@@ -224,6 +224,7 @@ function Ready({
     <View style={styles.actions}>
       <Button
         label={SOURCE_PAGE.addIncome}
+        icon="plus"
         variant="outline"
         size="sm"
         testID="self-assessment-source-add-income"
@@ -231,6 +232,7 @@ function Ready({
       />
       <Button
         label={SOURCE_PAGE.addExpense}
+        icon="plus"
         variant="outline"
         size="sm"
         testID="self-assessment-source-add-expense"

@@ -1,15 +1,24 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** A quiet box on the neutral status surface: information, never the danger style (copy 5.7). */
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     base: {
       alignSelf: "stretch",
-      borderWidth: 1,
-      borderRadius: theme.radii.card,
-      padding: theme.spacing["3"],
-      backgroundColor: theme.colors["status.neutral.bg"],
-      borderColor: theme.colors["status.neutral.border"],
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: theme.spacing["2"],
+      borderTopWidth: 1,
+      borderTopColor: theme.colors["border.subtle"],
+      paddingTop: theme.spacing["3"],
     },
+    text: { flex: 1, gap: theme.spacing["2"] },
+    line: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: theme.spacing["2"],
+      rowGap: theme.spacing["1"],
+    },
+    words: { flexShrink: 1 },
   });

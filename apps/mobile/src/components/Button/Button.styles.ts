@@ -5,6 +5,7 @@ import { MOBILE_WIDTH_STEPS } from "../../theme/pageColumn";
 import { pressInk } from "../../theme/pressInk";
 import type { FixedTextStyleKey } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+import type { IconColor } from "../Icon/Icon.styles";
 
 /** The web Button's variants (packages/ui Button.styles.ts), less the deprecated `destructive`. */
 export type ButtonVariant =
@@ -104,6 +105,18 @@ export const VARIANT_COLOURS: Record<ButtonVariant, VariantColours> = {
   },
 };
 
+export const ICON_COLOUR: Record<ButtonVariant, IconColor> = {
+  primary: "onPrimary",
+  secondary: "primary",
+  outline: "accent",
+  ghost: "primary",
+  link: "accent",
+  danger: "onHero",
+  dangerSubtle: "danger",
+  choice: "accent",
+  choiceStrong: "accent",
+};
+
 /** The check-in's choices draw disabled dashed and grey, so a disabled Update cannot pass for one. */
 export const DASHED_WHEN_DISABLED: ReadonlySet<ButtonVariant> = new Set(["choice", "choiceStrong"]);
 
@@ -199,7 +212,7 @@ export const createStyles = (theme: Theme) => {
       borderStyle: "dashed",
       borderColor: theme.colors["border.strong"],
     },
-    label: { fontWeight: "700", textAlign: "center" },
+    label: { flexShrink: 1, fontWeight: "700", textAlign: "center" },
     // A link's words line up on the left when they wrap, as the links listed beside it (200% text).
     linkLabel: { textDecorationLine: "underline", textAlign: "left" },
     // Web's inline link keeps the running text's weight.

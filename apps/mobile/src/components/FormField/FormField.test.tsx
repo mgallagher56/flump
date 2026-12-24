@@ -1,6 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen } from "@testing-library/react-native";
-import { textStyle } from "../../testing/styles";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
@@ -11,6 +12,8 @@ import { formFieldStates } from "./FormField.states";
 const textOf = (words: string) => textStyle(screen.getByText(words).props.style);
 
 describe("FormField", () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it("shows the label, the control and the hint", async () => {
     await render(
       <ThemeProvider scheme="light">
@@ -25,6 +28,73 @@ describe("FormField", () => {
       light.colors["text.secondary"],
     );
   });
+
+  it("an info button sits beside the label, over the control, and opens between them", async () => {
+    await render(
+      <ThemeProvider scheme="light" textScale={1.1}>
+        <FormField
+          label="Your own goal"
+          info={{ term: "Your own goal", body: "What you want to reach.", testID: "goal" }}
+          testID="field"
+        >
+          <Text testID="control">control</Text>
+        </FormField>
+      </ThemeProvider>,
+    );
+    const row = within(screen.getByTestId("goal-row"));
+    expect(viewStyle(screen.getByTestId("goal-row").props.style).alignItems).toBe("flex-end");
+    expect(row.getByText("Your own goal")).toBeOnTheScreen();
+    const button = row.getByRole("button", { name: "About Your own goal" });
+    await userEvent.setup().press(button);
+    expect(
+      screen
+        .getAllByText(/Your own goal|What you want|control/)
+        .map((node) => String(node.props.children)),
+    ).toEqual(["Your own goal", "What you want to reach.", "control"]);
+  });
+
+  it.each([
+    // Glyph 16, line 19.6: 4 + (19.6 - 16) / 2 = 5.8.
+    [1, 5.8],
+    // Glyph 32, line 39.2: 4 + (39.2 - 32) / 2 = 7.6.
+    [2, 7.6],
+    // Glyph 32 (it stops at twice), line 60.76: 4 + (60.76 - 32) / 2 = 18.38.
+    [3.1, 18.38],
+  ] as const)(
+    "at %sx text the info button's target stays off the label, the control and the field above",
+    async (textScale, paddingBottom) => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: textScale });
+      await render(
+        <ThemeProvider scheme="light">
+          <FormField
+            label="Your own goal"
+            info={{ term: "Your own goal", body: "Why." }}
+            testID="f"
+          >
+            <Text>control</Text>
+          </FormField>
+        </ThemeProvider>,
+      );
+      const field = viewStyle(screen.getByTestId("f").props.style);
+      const trigger = viewStyle(
+        screen.getByRole("button", { name: "About Your own goal" }).props.style,
+      );
+      expect(field.gap).toBe(4);
+      expect(trigger).toMatchObject({
+        minWidth: 48,
+        minHeight: 48,
+        marginBottom: -4,
+        marginTop: -12,
+        alignSelf: "flex-end",
+        alignItems: "flex-start",
+        justifyContent: "flex-end",
+      });
+      expect(trigger.marginLeft ?? 0).toBe(0);
+      expect(trigger.paddingBottom).toBeCloseTo(paddingBottom);
+    },
+  );
 
   it("shows no error text when there is no error", async () => {
     await render(

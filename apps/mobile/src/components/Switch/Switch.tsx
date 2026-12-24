@@ -5,10 +5,11 @@ import { selectionHaptic } from "../../device/haptics";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
+import { Icon } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
-import { controlHeight, createStyles, labelCap } from "./Switch.styles";
+import { CONTROL_HEIGHT, createStyles, labelCap, TICK_SIZE } from "./Switch.styles";
 
 export interface SwitchProps {
   /** What the switch turns on, which is also its accessible name. */
@@ -33,7 +34,7 @@ export interface SwitchProps {
 
 /**
  * An on and off choice, as web's `Switch`: the label and hint on the left, a switch on the right
- * drawn with plain views to the platform's size in our colours. The whole row is the control: at
+ * drawn with plain views to web's size and colours, a tick in the thumb when on. The whole row is the control: at
  * least 48 high, one switch for a screen reader with its state, label and hint, and a press
  * anywhere on it toggles. The switch is drawn rather than React Native's own because a native
  * switch inside the row stayed a second clickable, focusable control on Android whatever its props
@@ -56,7 +57,7 @@ export function Switch({
 }: SwitchProps) {
   const theme = useTheme();
   const markEdited = useMarkSheetEdited();
-  const styles = useMemo(() => createStyles(theme, Platform.OS), [theme]);
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const showBusy = useDelayedLoading(busy && !disabled);
   // The middle of the label's first line, as drawn, measured from the top of the words. The switch
   // is centred on it, so it sits level with a one-line label even where Android measures the label
@@ -70,7 +71,6 @@ export function Switch({
   // 320 dp: "Subtract other spending" and its amount). The label is held to the lines it draws, on Android only: iOS's
   // onTextLayout reports only the lines that fit, so a cap there could never grow again.
   const [drawnHeight, setDrawnHeight] = useState<number | null>(null);
-  const height = controlHeight(Platform.OS);
   const stacked = useLargeText();
   // Stacked, the switch sits under the words, so it is not placed level with the first line.
   const levelLine = stacked ? null : firstLine;
@@ -127,7 +127,7 @@ export function Switch({
         style={[
           styles.control,
           stacked ? styles.controlStacked : null,
-          levelLine === null ? null : { marginTop: Math.max(0, levelLine - height / 2) },
+          levelLine === null ? null : { marginTop: Math.max(0, levelLine - CONTROL_HEIGHT / 2) },
         ]}
       >
         <View
@@ -174,7 +174,17 @@ export function Switch({
                   ? null
                   : styles.thumbOff,
             ]}
-          />
+          >
+            {value ? (
+              <Icon
+                name="check"
+                size={TICK_SIZE}
+                color={disabled ? "secondary" : "accent"}
+                growWithText={false}
+                testID="switch-tick"
+              />
+            ) : null}
+          </View>
         </View>
       </View>
     </Pressable>

@@ -2,17 +2,18 @@ import type { FeatureKey } from "@flump/api-contract";
 import {
   PAGE_HELP_BUTTON,
   PAGE_HELP_COPY,
-  PAGE_HELP_NOTE,
   SECTION_INTRO_CLOSE,
   SECTION_SWITCH_COPY,
   TOUR_AREA_COPY,
 } from "@flump/copy/intro";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import type { ReactElement } from "react";
+import { Dimensions } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../../data/fakeApi";
 import { PageHelpAskContext } from "../../navigation/pageHelpAsk";
 import { callProp, stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { renderAppAskSection } from "../AskSection/AskSection";
@@ -81,16 +82,29 @@ describe("PageHelp", () => {
     expect(screen.queryByTestId("page-help-sheet", HIDDEN)).toBeNull();
   });
 
-  it("opens the page's help: its example with the note, its area, heading, points and note", async () => {
+  it("opens the page's help: its name level with the close button, example, heading and points, and no note", async () => {
     await openHelp(pageHelpStates.budget);
     expect(screen.getByTestId("page-help-budget")).toBeOnTheScreen();
     expect(screen.getByText(TOUR_AREA_COPY.budget.tip)).toBeOnTheScreen();
     expect(screen.getByText(TOUR_AREA_COPY.budget.area)).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: PAGE_HELP_COPY.budget.heading })).toBeOnTheScreen();
+    const close = screen.getByRole("button", { name: SECTION_INTRO_CLOSE });
+    expect(screen.queryByText(SECTION_INTRO_CLOSE)).toBeNull();
+    expect(viewStyle(close.props.style)).toMatchObject({ marginLeft: "auto", minHeight: 48 });
     for (const point of PAGE_HELP_COPY.budget.points) {
       expect(screen.getByText(point)).toBeOnTheScreen();
     }
-    expect(screen.getByText(PAGE_HELP_NOTE)).toBeOnTheScreen();
+    expect(screen.queryByText(/Open this again/)).toBeNull();
+  });
+
+  it("holds the close button above the scrolling help, with Home's heading beside it", async () => {
+    const window = { width: 390, height: 844, scale: 3, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await openHelp(pageHelpStates.home);
+    const bar = screen.getByTestId("page-help-home-header");
+    expect(bar).toContainElement(screen.getByRole("button", { name: SECTION_INTRO_CLOSE }));
+    expect(bar).toContainElement(screen.getByRole("header", { name: PAGE_HELP_COPY.home.heading }));
+    dimensions.mockRestore();
   });
 
   it("names a section page's section beside its stamp, and Home's has no name", async () => {

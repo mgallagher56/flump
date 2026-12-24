@@ -1,10 +1,12 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import type { ReactElement } from "react";
 import { Dimensions } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Icon, PlainIcons } from "../Icon/Icon";
 import { Button } from "./Button";
 import { buttonStates } from "./Button.states";
 import { buttonMaxWidth, IOS_PRESSED_OPACITY, pressedStyle, rippleFor } from "./Button.styles";
@@ -37,6 +39,13 @@ const lift = (name: string) =>
 
 const faces = () =>
   JSON.stringify(screen.toJSON()).split('"type":"RNSVGLinearGradient"').length - 1;
+
+const drawn = async (node: ReactElement) => {
+  const view = await render(<ThemeProvider scheme="light">{node}</ThemeProvider>);
+  const art = JSON.stringify(view.toJSON()).match(/"d":"[^"]+"/g);
+  await view.unmount();
+  return art;
+};
 
 describe("Button", () => {
   afterEach(() => jest.useRealTimers());
@@ -358,5 +367,41 @@ describe("Button", () => {
     expect(boxOf("Start monthly check-in").maxWidth).toBe(360);
     expect(boxOf("Your accounts").maxWidth).toBeUndefined();
     dimensions.mockRestore();
+  });
+
+  it.each([
+    ["primary", "line"],
+    ["secondary", "solid"],
+    ["outline", "solid"],
+  ] as const)("draws a %s button's icon in its %s form", async (variant, form) => {
+    const solid = await drawn(<Icon name="pencil" />);
+    const line = await drawn(
+      <PlainIcons>
+        <Icon name="pencil" />
+      </PlainIcons>,
+    );
+    expect(solid).not.toEqual(line);
+    expect(await drawn(<Button label="Edit" icon="pencil" variant={variant} />)).toEqual(
+      form === "line" ? line : solid,
+    );
+  });
+
+  it("a spinner takes the icon's place while pending, and words beside an icon can wrap", async () => {
+    const view = await render(
+      <ThemeProvider scheme="light">
+        <Button label="Add a person" icon="plus" variant="outline" />
+      </ThemeProvider>,
+    );
+    const spinners = () =>
+      JSON.stringify(view.toJSON()).split('"type":"ActivityIndicator"').length - 1;
+    const pictures = () => JSON.stringify(view.toJSON()).split('"type":"RNSVGSvgView"').length - 1;
+    expect([pictures(), spinners()]).toEqual([1, 0]);
+    expect(labelOf("Add a person")).toMatchObject({ flexShrink: 1 });
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <Button label="Add a person" icon="plus" variant="outline" pending />
+      </ThemeProvider>,
+    );
+    expect([pictures(), spinners()]).toEqual([0, 1]);
   });
 });

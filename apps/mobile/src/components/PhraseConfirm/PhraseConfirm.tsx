@@ -53,6 +53,7 @@ export function PhraseConfirm({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [typed, setTyped] = useState("");
+  const [focused, setFocused] = useState(false);
   const matches = phraseMatches(typed, phrase);
   return (
     <View style={styles.base} testID={testID}>
@@ -67,7 +68,13 @@ export function PhraseConfirm({
           spellCheck={false}
           editable={!pending}
           accessibilityState={{ disabled: pending }}
-          style={[styles.input, pending ? styles.inputLocked : null]}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={[
+            styles.input,
+            focused ? styles.inputFocused : null,
+            pending ? styles.inputLocked : null,
+          ]}
           testID={testID ? `${testID}-field` : undefined}
         />
       </FormField>
