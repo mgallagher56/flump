@@ -28,10 +28,6 @@ export interface HouseholdRetirementMember {
   addedBy: "you" | "other";
   currentAge: number;
   retirementAge: number;
-  /**
-   * Income after the member's own income tax for each year of their plan, the first being the year
-   * at `retirementAge`; null when their income tax could not be worked out.
-   */
   incomeAfterTaxByYearGbp: ReadonlyArray<RetirementGrowthBand<number>> | null;
   /** The member's State Pension age, or null when the State Pension is left out. */
   statePensionAge: number | null;
@@ -59,10 +55,6 @@ export interface HouseholdRetirementCombined {
  */
 export type HouseholdRetirementIncomeUnavailable = "planEnded" | "taxNotWorkedOut";
 
-/**
- * The first to retire's own income after tax for their first retired year (this year when they have
- * already retired), while the other has not retired. It carries no age, date or count of years.
- */
 export interface HouseholdRetirementBeforeBoth {
   retiredFirst: "you" | "other";
   yearlyIncomeAfterTaxGbp: RetirementGrowthBand<number>;
@@ -157,14 +149,8 @@ function incomeAt(member: HouseholdRetirementMember, age: number): IncomeInForce
   };
 }
 
-/** Years from now until the member retires; 0 when they have. */
 const retiresIn = (m: HouseholdRetirementMember) => Math.max(0, m.retirementAge - m.currentAge);
 
-/**
- * The years between the two retirements, or null: not two members, both retire in the same year,
- * the first's income tax could not be worked out, or their plan ends before the other retires, so
- * the figure would stop part-way. The later one's tax does not matter: none of their income is here.
- */
 function beforeBothRetired(
   members: ReadonlyArray<HouseholdRetirementMember>,
 ): HouseholdRetirementBeforeBoth | null {

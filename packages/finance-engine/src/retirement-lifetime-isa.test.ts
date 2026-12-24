@@ -7,10 +7,6 @@ import {
 import { calculateRetirementPlan } from "./retirement.js";
 import type { RetirementPlanInput, RetirementPotAccountInput } from "./retirement.js";
 
-/**
- * Lifetime ISA rules in the retirement estimate. Rules, figures and words signed by fable-decider,
- * 23 December 2026 (`docs/tax-sources/lifetime-isa.md`).
- */
 const lifetimeIsa = (
   balanceGbp: number,
   monthlyContributionGbp: number,
@@ -69,7 +65,6 @@ const signed: Array<{
     withBonus: 2000,
     without: 1760,
   },
-  // £4,800 a year entered: £4,000 counted.
   {
     name: "C",
     ages: [40, 65, 90],
@@ -94,7 +89,6 @@ const signed: Array<{
     withBonus: 3093.82,
     without: 2736.99,
   },
-  // Two accounts share one limit: £200 and £133.33 a month counted.
   {
     name: "H",
     ages: [40, 65, 90],
@@ -103,7 +97,6 @@ const signed: Array<{
     withBonus: 3518.98,
     without: 2978.03,
   },
-  // Retiring before 50: paid into for 15 years.
   {
     name: "I",
     ages: [30, 45, 90],
@@ -154,7 +147,6 @@ describe("Lifetime ISA in the retirement estimate", () => {
     }
     const noBonus = planOf(ages, accounts, { countLifetimeIsaBonus: false });
     expect(noBonus.lifetimeIsa?.yearlyIncomeGbp).toBe(without);
-    // Left out, the bonus is not counted.
     expect(planOf(ages, accounts, { countLifetimeIsaBonus: undefined })).toEqual(noBonus);
   });
 
@@ -178,7 +170,6 @@ describe("Lifetime ISA in the retirement estimate", () => {
     const even = planOf([40, 55, 90], accounts);
     expect(incomeAt(even, 57)).toBe(11_237.54);
     expect(even.lifetimeIsa?.yearlyIncomeGbp).toBe(3093.82);
-    // The pension joins at 57, so the ISA figure for that year holds no Lifetime ISA money yet.
     expect(even.annualOtherPotIncomeGbp.middle).toBe(0);
   });
 

@@ -894,7 +894,6 @@ export class HouseholdService {
     if (!saved) {
       throw householdNotFound();
     }
-    // After the transaction: the areas on for a member may be read on a connection of their own.
     const members: Array<HouseholdRetirementMember> = [];
     for (const { userId: memberId, addedBy, rows } of saved.read) {
       const areas = await this.features.enabledFor(memberId);

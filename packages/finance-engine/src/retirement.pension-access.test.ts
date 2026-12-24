@@ -271,7 +271,6 @@ describe("the page's words", () => {
   });
 
   it("takes each difference from the figures shown, and gives none inside their rounding", () => {
-    // 4,580.91 shows as ~£4,580, so a target up to £5 away could be on either side of it.
     for (const [yearlyAmount, words] of [
       [4570, "~£10 a year"],
       [4574, "~£6 a year"],

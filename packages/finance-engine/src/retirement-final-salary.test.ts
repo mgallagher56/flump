@@ -2,10 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { calculateRetirementPlan, finalSalaryAtAge } from "./retirement.js";
 import type { RetirementFinalSalaryPension, RetirementPlanInput } from "./retirement.js";
 
-/**
- * Final salary pensions. The figures in the first table were worked by hand from the published
- * 2026 to 2027 rates, apart from the engine, by the fable-decider on 23 December 2026.
- */
 const flat = { growthRates: { lower: 0.02, middle: 0.02, higher: 0.02 }, inflationRate: 0.02 };
 
 const pension = (over: Partial<RetirementFinalSalaryPension> = {}) => ({
@@ -76,7 +72,6 @@ describe("final salary pensions", () => {
       pensionsGbp: { lower: 12_364, middle: 12_364, higher: 12_364 },
       otherPotsGbp: { lower: 0, middle: 0, higher: 0 },
     });
-    // Never a pot: no balance for it anywhere.
     expect(plan.projectedPotByGroupGbp.pensions.middle).toBe(100_000);
   });
 

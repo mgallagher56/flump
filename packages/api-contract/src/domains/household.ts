@@ -368,11 +368,7 @@ export const HouseholdRetirementCombined = z.strictObject({
 });
 export type HouseholdRetirementCombined = z.infer<typeof HouseholdRetirementCombined>;
 
-/**
- * The years between the two retirements (combineHouseholdRetirement): who retires first, and their
- * own income after tax in their first retired year (this year when they have already retired). One
- * person's income: the other's pay is not in it. No age, date or count of years.
- */
+/** The first to retire's own income until both have. Never an age, a date or a count of years. */
 export const HouseholdRetirementBeforeBoth = z.strictObject({
   retiredFirst: z.enum(["you", "other"]),
   yearlyIncomeAfterTaxGbp: HouseholdRetirementBand,

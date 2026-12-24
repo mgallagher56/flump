@@ -42,7 +42,6 @@ export interface HouseholdRetirementProps {
   retirement: HouseholdRetirementResponse | null;
   /** The read failed: an error with Try again in place of the figures. */
   failed?: boolean;
-  /** Final salary pensions are open, so the note on pension ages names them, whoever has one. */
   countsFinalSalary?: boolean;
   onRetry: () => void;
   /** The person's own choice, as the server last said. Off by default. */

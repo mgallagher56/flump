@@ -11,7 +11,6 @@ import type { RetirementGrowthBand } from "./retirement.js";
 
 type Band = RetirementGrowthBand<number>;
 
-/** A plan's yearly incomes: each band from its age until the next one, or the plan's end. */
 const years = (planToAge: number, ...phases: Array<[fromAge: number, income: Band]>) =>
   phases.flatMap(([fromAge, income], i) =>
     Array.from({ length: (phases[i + 1]?.[0] ?? planToAge) - fromAge }, () => income),
@@ -202,7 +201,6 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     });
   });
 
-  /** The cases signed by the fable-decider on 23 December 2026, worked by hand from the bands. */
   describe("the years before both have retired", () => {
     const later = member({
       addedBy: "other",
@@ -273,7 +271,6 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     });
 
     it("none when the plan ends before the last of those years", () => {
-      // They retire when you are 71, so the last year between is your age 70.
       const [to71, to70] = [71, 70].map((planToAge) =>
         combineHouseholdRetirement([early(67, planToAge), later], null),
       );
@@ -299,8 +296,6 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
   });
 
   it("reads each member's own estimate for that year, as the tax-free allowance runs out", () => {
-    // A £2m pension: 25% of each withdrawal is tax-free until £268,275 has been, so income after
-    // tax falls within the plan. The other retires in 10 years, when you are 70.
     const [yours, theirs] = [
       { retirementAge: 60, balanceGbp: 2_000_000 },
       { retirementAge: 70, balanceGbp: 0 },

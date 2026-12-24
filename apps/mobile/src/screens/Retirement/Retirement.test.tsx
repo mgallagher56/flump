@@ -454,7 +454,6 @@ describe("Retirement", () => {
         risesWithPrices: true,
         paidFromSalary: false,
       };
-      // Two alike: both lines show.
       const h = { ...base, plan: { ...base.plan, finalSalaryPensions: [pension, pension] } };
       const features = on ? ["retirement", "retirementFinalSalary"] : ["retirement"];
       await retirement(fakeApi(planRoutes(h, { "GET /features": () => ({ features }) })));

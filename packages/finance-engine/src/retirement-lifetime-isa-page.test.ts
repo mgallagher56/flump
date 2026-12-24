@@ -6,7 +6,6 @@ import {
   selectRetirementScenario,
 } from "./retirement-page.js";
 
-/** The page's words for a Lifetime ISA. Figures are signed cases A and C (23 December 2026). */
 const NOW = new Date("2026-12-23T12:00:00Z");
 const pounds = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
@@ -89,7 +88,6 @@ describe("the page with a Lifetime ISA", () => {
       value: "~£1,670",
       subtext: "A year from age 67, if investments grow 5% a year",
     });
-    // With no State Pension, or with income tax refused, it still waits for the Lifetime ISA at 60.
     const scotland = { ...withStatePension, taxRegion: "SCOTLAND", now: new Date("2027-05-01") };
     for (const args of [argsOf(), scotland]) {
       expect(subtextOf(args)).toMatchObject({
@@ -119,9 +117,7 @@ describe("the page with a Lifetime ISA", () => {
     expect(notesOf(argsOf({}, { monthly: 400 }))).toContain(
       "You can pay up to £4,000 a tax year into a Lifetime ISA. This estimate counts £4,000 a year of the £4,800 a year entered.",
     );
-    // £333.34 a month is £4,000.08 a year: the same whole pounds as the limit.
     expect(notesOf(argsOf({}, { monthly: 333.34 }))).toHaveLength(2);
-    // Aged 52: nothing is counted, so nothing is said about a bonus or the limit.
     expect(notesOf(argsOf({}, { birthYear: 1974, monthly: 400 }))).toEqual([
       "Payments into a Lifetime ISA stop at age 50, so yours are not counted.",
       ACCESS,

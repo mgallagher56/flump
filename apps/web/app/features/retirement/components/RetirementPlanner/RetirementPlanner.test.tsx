@@ -342,9 +342,7 @@ describe("RetirementPlanner", () => {
       expect(document.activeElement).toBe(
         screen.getByRole("button", { name: PLAN_DETAILS.addSpendingStep }),
       );
-      // "Change 2" is now "Change 1", so the message about it goes.
       expect(screen.queryByRole("alert")).toBeNull();
-      // An amount is marked on its own field, and a plan age put right clears the mark.
       await user.click(screen.getByRole("button", { name: PLAN_DETAILS.addSpendingStep }));
       const added = within(screen.getByRole("group", { name: "Change 2" }));
       await user.type(added.getByLabelText(PLAN_DETAILS.spendingFromAge), "80");
@@ -382,7 +380,6 @@ describe("RetirementPlanner", () => {
   });
 
   describe("final salary pensions", () => {
-    // Aged 60 and retired, no State Pension: £10,000 a year is under the personal allowance.
     const args: BuildRetirementPlanInputArgs = {
       ...planArgs,
       plan: {

@@ -120,7 +120,6 @@ describe("<HouseholdRetirementView />", () => {
       card.getByText(/^Does not include Sam's State Pension\. This figure is not compared/),
     ).toBeDefined();
     expect(screen.getByText(/in the first year of their retirement/)).toBeDefined();
-    // The combined figure and its target are still their own section.
     expect(screen.getByText(HOUSEHOLD_RETIREMENT.combinedTitle)).toBeDefined();
 
     rerender(<HouseholdRetirementView data={BOTH_SHARING} />);

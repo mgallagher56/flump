@@ -16,7 +16,6 @@ import type {
   RetirementScenarioValues,
 } from "./retirement-page.js";
 
-/** The page's words for final salary pensions, on the signed cases of the engine's own tests. */
 const NOW = new Date("2026-11-17T12:00:00Z");
 const pounds = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const RISES = { fromAge: 65, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: false };
@@ -139,7 +138,6 @@ describe("the page with final salary pensions", () => {
     const signedE = argsOf([PAID_FROM_SALARY], { accounts: PENSION_ACCOUNT });
     expect(card(signedE)?.value).toBe("~£12,400");
     expect(card(signedE)?.subtext).toContain("A year from age 67 after income tax");
-    // Scottish rates not published: before tax, in the year every pension has started.
     const refused = argsOf([PAID_FROM_SALARY, { ...RISES, fromAge: 70 }], {
       accounts: PENSION_ACCOUNT,
       taxRegion: "SCOTLAND",
@@ -150,7 +148,6 @@ describe("the page with final salary pensions", () => {
   });
 
   it("reads no year after the plan, and keeps the State Pension card at its own age", () => {
-    // Plan to 65, so the last year is age 64: £10,000, under the £12,570 allowance.
     const short = argsOf([{ ...PAID_FROM_SALARY, fromAge: 60 }], {
       plan: { retirementAge: 60, planToAge: 65 },
     });
@@ -219,7 +216,6 @@ describe("the page with final salary pensions", () => {
     expect(scenario.lowerPay.needsWorkplace).toBe(false);
     expect(scenario.drawer?.workplaceLine).toBeNull();
     expect(scenario.drawer?.finalSalaryNotes).toHaveLength(4);
-    // One paid from elsewhere leaves the workplace pot as it is.
     const kept = scenarioOf(argsOf([RISES], { accounts: PENSION_ACCOUNT }));
     expect(kept.drawer?.workplaceLine).toContain("Workplace pension: 5% from you");
     expect(kept.drawer?.finalSalaryNotes).toHaveLength(2);

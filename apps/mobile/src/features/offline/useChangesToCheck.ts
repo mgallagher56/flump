@@ -97,7 +97,6 @@ function shownAmountFromAge(value: FieldValue): string | null {
     : null;
 }
 
-/** A final salary pension with what sets it apart: "£10,000 from age 65 (goes up with prices)". */
 function shownFinalSalary(value: FieldValue): string | null {
   const amount = shownAmountFromAge(value);
   if (amount === null || typeof value !== "object" || value === null) {

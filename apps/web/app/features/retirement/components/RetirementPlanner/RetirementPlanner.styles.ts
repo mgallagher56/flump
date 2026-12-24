@@ -113,7 +113,6 @@ export const spendingStep = cva({
   },
 });
 
-/** A change's name, inside its box: floated, a legend no longer sits across the border. */
 export const spendingStepName = cva({
   base: {
     float: "left",

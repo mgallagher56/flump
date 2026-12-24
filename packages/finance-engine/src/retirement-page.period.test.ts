@@ -110,7 +110,6 @@ describe("the retirement page by the month", () => {
     expect(monthlyNoteFor(20_010)).toContain(
       "Your target: £1,668 a month (£20,010 a year). Difference: \u2212~£1,286 a month. Difference from age 57: ~£12 a month.",
     );
-    // 4,580.91 and 4,584 a year are both £382 a month.
     expect(monthlyNoteFor(4584)).toContain(" Difference: too small to show once rounded.");
   });
 

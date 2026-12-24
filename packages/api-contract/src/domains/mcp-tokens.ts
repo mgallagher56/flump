@@ -459,7 +459,6 @@ const McpInputAccount = z.strictObject({
   repaymentType: z.enum(["repayment", "interest-only"]).nullable().optional(),
   /** Sent only on an account marked as a child's money, which no total counts. */
   childMoney: z.literal(true).optional(),
-  /** Sent only on a Lifetime ISA, which the retirement estimate counts from 60. */
   accountSubtype: z.literal("lifetime_isa").optional(),
 });
 

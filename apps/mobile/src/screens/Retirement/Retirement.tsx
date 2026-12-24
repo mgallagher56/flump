@@ -323,7 +323,6 @@ interface ReadyProps {
   offersLowerPay: boolean;
   /** "Spending that changes with age" in the plan details, and its lines (a dark area). */
   offersSpendingSteps: boolean;
-  /** "Final salary or career average pensions" in the plan details, and its lines (a dark area). */
   offersFinalSalary: boolean;
   links: RetirementWebLinks;
   onOpenPension: () => void;
@@ -785,7 +784,6 @@ const SCENARIO_KEYS = [
 /** A saved rate the form seed gives as text ("4"), shown with its sign. */
 const percent = (text: string) => `${text}%`;
 
-/** The notes under the accounts that count. */
 const accountsNotesOf = (page: RetirementPage): Array<string> =>
   [page.finalSalaryAccountNote, page.lifetimeIsaAccountNote].filter((note) => note !== null);
 

@@ -210,7 +210,6 @@ export const SpendingByAgeDark: Story = {
   },
 };
 
-/** A Lifetime ISA that joins at 60, with its bonus counted (`retirementLifetimeIsa`, off for now). */
 export const LifetimeIsa: Story = {
   args: {
     ...baseArgs,
@@ -246,7 +245,6 @@ export const LifetimeIsa: Story = {
   },
 };
 
-/** Final salary pensions (the `retirementFinalSalary` area, off for now). */
 export const FinalSalary: Story = {
   args: {
     ...baseArgs,

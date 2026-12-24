@@ -29,7 +29,6 @@ export const BOTH_SHARING: HouseholdRetirementResponse = {
       statePensionYearlyGbp: null,
     },
   ],
-  // You retire first, at 65: your own first year, before your State Pension.
   beforeBothRetired: {
     retiredFirst: "you",
     yearlyIncomeAfterTaxGbp: { lower: 9800, middle: 13_400, higher: 17_900 },

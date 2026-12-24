@@ -453,10 +453,6 @@ export const countedFinalSalaryPensions = (
 ): ReadonlyArray<RetirementFinalSalaryPension> =>
   args.countFinalSalary === true ? (args.plan?.finalSalaryPensions ?? []) : [];
 
-/**
- * The workplace pension that builds a pot, or null. Salary payments into a final salary pension
- * build none: what it pays is set by the scheme's rules, so they are left out.
- */
 export const workplacePensionForPots = (
   args: Pick<BuildRetirementPlanInputArgs, "plan" | "countFinalSalary" | "workplacePension">,
 ): WorkplacePensionInput | null =>

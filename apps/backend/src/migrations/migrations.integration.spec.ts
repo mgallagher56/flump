@@ -78,7 +78,7 @@ import {
   AddReceiptReads1798431000000,
   RECEIPT_READS_DOWN_REFUSAL,
 } from "./AddReceiptReads1798431000000";
-import { AddRetirementFinalSalary1798510000000 } from "./AddRetirementFinalSalary1798510000000";
+import { AddRetirementFinalSalary1798560000000 } from "./AddRetirementFinalSalary1798560000000";
 import { AddRetirementSpendingSteps1798500000000 } from "./AddRetirementSpendingSteps1798500000000";
 import {
   AddRevenueCatCustomerDeletions1798000000000,
@@ -2492,13 +2492,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddRetirementFinalSalary1798510000000", () => {
+  describe("AddRetirementFinalSalary1798560000000", () => {
     it("gives a saved plan none, and runs again", async () => {
       await ds.runMigrations();
-      await runMigrationDown(new AddRetirementFinalSalary1798510000000());
+      await runMigrationDown(new AddRetirementFinalSalary1798560000000());
       await ds.query("INSERT INTO retirement_plans (user_id) VALUES ('u1')");
-      await runUpInTransaction(new AddRetirementFinalSalary1798510000000());
-      await runUpInTransaction(new AddRetirementFinalSalary1798510000000());
+      await runUpInTransaction(new AddRetirementFinalSalary1798560000000());
+      await runUpInTransaction(new AddRetirementFinalSalary1798560000000());
       expect(await ds.query("SELECT final_salary_pensions FROM retirement_plans")).toEqual([
         { final_salary_pensions: [] },
       ]);
@@ -2509,7 +2509,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await ds.query(
         `INSERT INTO retirement_plans (user_id, final_salary_pensions) VALUES ('u1', '[{"fromAge":65,"yearlyAmount":10000,"risesWithPrices":true,"paidFromSalary":false}]')`,
       );
-      await expect(runMigrationDown(new AddRetirementFinalSalary1798510000000())).rejects.toThrow(
+      await expect(runMigrationDown(new AddRetirementFinalSalary1798560000000())).rejects.toThrow(
         /holds saved final salary pensions/,
       );
       await ds.query("DELETE FROM retirement_plans");

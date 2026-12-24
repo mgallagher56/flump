@@ -87,7 +87,6 @@ export const retirementPlanFormStates = {
       ],
     },
   }),
-  /** One pension salary pays into, and one that stays the same (`retirementFinalSalary`). */
   finalSalary: state({
     offersFinalSalary: true,
     savedPlan: {

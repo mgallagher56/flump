@@ -1452,7 +1452,12 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       for (const token of [h.tokens.a, h.tokens.b]) {
         const res = await retirement(token);
         expect(res.status).toBe(200);
-        expect(res.body).toEqual({ members: [], combined: null, target: null });
+        expect(res.body).toEqual({
+          members: [],
+          combined: null,
+          beforeBothRetired: null,
+          target: null,
+        });
       }
       // A shares and B does not: A's own figures only, to both of them.
       expect((await shareRetirement(h.tokens.a, true)).body).toEqual({
@@ -1565,6 +1570,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect((await retirement(h.tokens.b)).body).toEqual({
         members: [],
         combined: null,
+        beforeBothRetired: null,
         target: { yearlyGbp: 40_000.5, differenceGbp: null },
       });
       const outsider = await thirdPerson();
@@ -1603,6 +1609,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect((await retirement(h.tokens.b)).body).toEqual({
         members: [],
         combined: null,
+        beforeBothRetired: null,
         target: null,
       });
     });
@@ -1669,7 +1676,12 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       for (const token of [h.tokens.a, h.tokens.b]) {
         const res = await retirement(token);
         expect(res.status).toBe(200);
-        expect(res.body).toEqual({ members: [], combined: null, target: null });
+        expect(res.body).toEqual({
+          members: [],
+          combined: null,
+          beforeBothRetired: null,
+          target: null,
+        });
         const charge = await childBenefitCharge(token);
         expect(charge.status).toBe(200);
         expect(charge.body.higherIncome).toBeNull();

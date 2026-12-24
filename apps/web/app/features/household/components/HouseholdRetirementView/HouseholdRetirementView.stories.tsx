@@ -39,7 +39,6 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
   },
 };
 
-/** You retire first: your own income shows for the years until both have. */
 const BEFORE_BOTH: HouseholdRetirementViewData = {
   ...BOTH_SHARING,
   retirement: BOTH_SHARING.retirement && {

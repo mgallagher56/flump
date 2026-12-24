@@ -80,7 +80,6 @@ describe("final salary pensions", () => {
     expect(takes({ ...other, fromAge: 76 })).toBe(false);
     expect(takes({ ...other, yearlyAmount: 0 })).toBe(false);
     expect(takes(pension)).toBe(false);
-    // Nothing that names a scheme or an employer is kept.
     expect(takes({ ...other, name: "Scheme" })).toBe(false);
   });
 

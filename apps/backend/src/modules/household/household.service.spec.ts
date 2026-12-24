@@ -61,7 +61,6 @@ const fakeDataSource = (handler: Handler) => {
 const ratesFor = vi.fn<ExchangeRatesService["ratesFor"]>();
 const exchangeRates: ExchangeRatesService = Object.assign(Object.create(null), { ratesFor });
 
-/** `areas` are the areas on for each person; none, unless a test says otherwise. */
 const serviceWith = (handler: Handler, areas: Partial<Record<string, Array<FeatureKey>>> = {}) => {
   const fake = fakeDataSource(handler);
   const deletion: AccountDeletionService = Object.create(null);
@@ -741,7 +740,6 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
       );
       const { service } = serviceWith(sources("30000.00", [VIEWER, OTHER]));
       const body = HouseholdRetirementResponse.parse(await service.retirement(VIEWER, NOW));
-      // By hand: they are 68 and have retired on the State Pension alone, £8,000.00; you are 46.
       expect(body.beforeBothRetired).toEqual({
         retiredFirst: "other",
         yearlyIncomeAfterTaxGbp: all(8000),

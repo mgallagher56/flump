@@ -349,7 +349,6 @@ const ROW_LIST_IDS = {
 const ROW_FIELD_IDS = {
   fromAge: "age",
   yearlyAmount: "amount",
-  // The first of the two answers.
   risesWithPrices: "once-paid-rises",
 } as const;
 const rowFieldId = (
@@ -358,7 +357,6 @@ const rowFieldId = (
   field: RetirementFormRowError["field"],
 ) => `${ROW_LIST_IDS[list]}-${key}-${ROW_FIELD_IDS[field]}`;
 
-/** What is wrong with a field of one list, when the last save was refused for it. */
 const rowErrorOf =
   (rowError: RetirementFormRowError | null, list: RetirementFormRowError["list"]) =>
   (key: number, field: RetirementFormRowError["field"]) =>
@@ -390,7 +388,6 @@ const SpendingSteps: FC<{
   steps: ReadonlyArray<RetirementSpendingStepForm>;
   /** The target is built from budget lines, which count housing apart. */
   fromBudget: boolean;
-  /** The change the last save was refused for. */
   rowError: RetirementFormRowError | null;
   onChange: (steps: Array<RetirementSpendingStepForm>) => void;
 }> = ({ steps, fromBudget, rowError, onChange }) => {
@@ -474,10 +471,8 @@ const SpendingSteps: FC<{
 
 const ADD_FINAL_SALARY_ID = "retirement-add-final-salary";
 
-/** "Final salary or career average pensions" in the plan details: up to three. */
 const FinalSalaryPensions: FC<{
   pensions: ReadonlyArray<RetirementFinalSalaryForm>;
-  /** The pension the last save was refused for. */
   rowError: RetirementFormRowError | null;
   onChange: (pensions: Array<RetirementFinalSalaryForm>) => void;
 }> = ({ pensions, rowError, onChange }) => {
@@ -687,10 +682,6 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     setDirtyAfterSave(false);
   }, [saveSuccess, isSaving]);
 
-  /**
-   * After an edit that can move a row or put it right: the message names a row by its place, and
-   * its age is checked against the plan's own ages.
-   */
   const clearRowError = () => {
     if (rowError) {
       setRowError(null);
@@ -727,7 +718,6 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     setRowError("row" in result ? (result.row ?? null) : null);
     if ("error" in result) {
       if (result.row) {
-        // Save is far below the change at fault, so the person is taken to it.
         const { list, key, field } = result.row;
         document.getElementById(rowFieldId(list, key, field))?.focus();
       }
@@ -822,7 +812,6 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               </p>
             )}
 
-            {/* Two pensions alike give the same line twice, so its place is in the key. */}
             {page.finalSalaryLines.map((line, index) => (
               <p key={`${index}-${line}`} className={mutedNote()}>
                 {line}

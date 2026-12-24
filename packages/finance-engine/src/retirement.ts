@@ -902,10 +902,6 @@ export interface RetirementSpendingStep {
   yearlyAmount: number;
 }
 
-/**
- * A final salary, career average or other defined benefit pension: a set amount a year under the
- * scheme's rules, never a pot. Rules and sources: `docs/tax-sources/final-salary-pensions.md`.
- */
 export interface RetirementFinalSalaryPension {
   /** The age the scheme pays `yearlyAmount` from. */
   fromAge: number;
@@ -933,10 +929,6 @@ export interface RetirementPlanInput {
    */
   pensionAccessAge?: number;
   accounts: ReadonlyArray<RetirementPotAccountInput>;
-  /**
-   * Add the 25% government bonus to what is paid into a Lifetime ISA (`retirementLifetimeIsa`, a
-   * dark area). The other Lifetime ISA rules always apply.
-   */
   countLifetimeIsaBonus?: boolean;
   /** Extra monthly pension contribution (for example workplace salary-based contribution not on an account row). */
   additionalMonthlyPensionContributionGbp?: number;
@@ -1103,10 +1095,6 @@ export interface RetirementPlanResult {
     startsLater: boolean;
     insidePlan: boolean;
   };
-  /**
-   * How Lifetime ISAs are counted, or null with none. `startAge` is the later of the retirement age
-   * and 60; `insidePlan` is false when the plan ends first, so no income from them is in it.
-   */
   lifetimeIsa: RetirementLifetimeIsaResult | null;
   /** Each final salary pension given, by age, and how it is counted. Empty with none. */
   finalSalaryPensions: Array<RetirementFinalSalaryResult>;
@@ -1279,11 +1267,6 @@ export function calculateDrawdownPerPoundSpent(
   return potGbp > 0 && discounted > 0 ? potGbp / discounted : 0;
 }
 
-/**
- * What a final salary pension pays at `age`, before tax, in today's money: nothing before it
- * starts. One that does not rise is worth less for each year it has been paid. The typed amount is
- * today's, so one already being paid loses value from now, not from when it started.
- */
 export function finalSalaryAtAge(
   pension: Pick<RetirementFinalSalaryPension, "fromAge" | "yearlyAmount" | "risesWithPrices">,
   age: number,
@@ -1433,8 +1416,6 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   };
   let pensionMonthlyFromAccounts = 0;
 
-  // Lifetime ISAs: paid into until the year the person turns 50, at most the yearly limit across
-  // all of them, and drawn from 60. They grow until then with nothing paid in.
   const lifetimeIsas = input.accounts.filter(
     (account) => isLifetimeIsa(account) && doesAccountCountTowardsRetirement(account),
   );
@@ -1443,7 +1424,6 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     0,
   );
   const lifetimeIsaMonthlyLimit = UK_LIFETIME_ISA_RULES.yearlyPaymentLimitGbp / 12;
-  /** The part of each Lifetime ISA payment that is counted. */
   const lifetimeIsaCountedShare =
     lifetimeIsaMonthly > lifetimeIsaMonthlyLimit ? lifetimeIsaMonthlyLimit / lifetimeIsaMonthly : 1;
   const lifetimeIsaPayYears = Math.max(
@@ -1710,7 +1690,6 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
       };
     });
   const paidInPlan = finalSalaryPensions.filter((pension) => pension.insidePlan);
-  /** What final salary pensions pay in year `i` of retirement: the same in every growth case. */
   const finalSalaryInYear = (i: number) =>
     roundPence(
       paidInPlan.reduce(
@@ -1730,7 +1709,6 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
       ? mapBand((c) => roundPence(pensionPerPoundSpent[c] * spendingInYear(i)))
       : evenPensionWithdrawal;
   };
-  /** What Lifetime ISAs pay in year `i` of retirement: nothing before 60. */
   const lifetimeIsaInYear = (i: number) => {
     if (i < lifetimeIsaGapYears) {
       return 0;
@@ -1931,7 +1909,6 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     pensionsJoinLater ? pensionGapYears : 0,
     ...paidInPlan.map((pension) => pension.countedFromAge - retirementAge),
   );
-  // A final salary pension is counted inside the plan only, so its year is no later than the last.
   const sourceYearIndex =
     paidInPlan.length > 0
       ? Math.min(everySourceYearIndex, yearsInRetirement - 1)
@@ -1942,7 +1919,6 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     const ownTaxOn = (statePensionGbp: number) =>
       retirementYearIncomeTax({ taxablePensionGbp: 0, statePensionGbp, taxYear, region });
     const statePensionOwnTax = ownTaxOn(statePensionInYear(sourceYearIndex));
-    // The same every year once it is paid, so it is read in the year it starts.
     const statePensionPaid = statePensionInYear(statePensionYearIndex ?? sourceYearIndex);
     incomeAfterTaxBySource = {
       age: retirementAge + sourceYearIndex,

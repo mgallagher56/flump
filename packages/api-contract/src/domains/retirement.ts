@@ -66,10 +66,6 @@ export type RetirementSpendingStepDto = z.infer<typeof RetirementSpendingStepSch
 /** The most spending changes a plan holds (the engine's `RETIREMENT_SPENDING_STEPS_MAX`). */
 export const MAX_RETIREMENT_SPENDING_STEPS = 3;
 
-/**
- * A final salary, career average or other defined benefit pension: the yearly amount before tax,
- * in today's prices, and the age the scheme pays it from. No name, scheme or employer is kept.
- */
 export const RetirementFinalSalaryPensionSchema = z.strictObject({
   fromAge: z.number().int().min(50).max(75),
   yearlyAmount: Money.positive(),

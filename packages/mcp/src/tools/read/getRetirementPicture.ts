@@ -70,10 +70,6 @@ const retirementFiguresSchema = {
    */
   incomeFromPensionAccessAgeGbp: bandSchema.nullable(),
   incomeFromPensionAccessAgeAfterTaxGbp: bandSchema.nullable(),
-  /**
-   * The counted Lifetime ISAs: money from them joins at `startAge` (60, or the retirement age when
-   * later) and `yearlyIncomeGbp` is their own part of the income from then. Null without one.
-   */
   lifetimeIsa: z
     .object({
       startAge: z.number(),
@@ -84,11 +80,6 @@ const retirementFiguresSchema = {
       bonusCounted: z.boolean(),
     })
     .nullable(),
-  /**
-   * Final salary and career average pensions: each pays from `countedFromAge` (its own age, or the
-   * retirement age when later), and `firstYearGbp` is its amount then, before tax. It is already in
-   * every income figure from that age. Empty without one.
-   */
   finalSalaryPensions: z.array(
     z.object({
       fromAge: z.number(),

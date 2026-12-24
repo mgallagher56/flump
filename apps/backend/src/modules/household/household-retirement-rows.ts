@@ -76,11 +76,6 @@ export async function loadRetirementRows(
   };
 }
 
-/**
- * The member's own estimate from their saved rows, as their own Retirement page works it out:
- * `features` are the areas on for that member, so each part of the estimate is counted here exactly
- * when it is counted there.
- */
 export function computeMemberRetirement(
   rows: RetirementPageRows,
   features: ReadonlyArray<FeatureKey>,

@@ -105,7 +105,6 @@ export class RetirementPlan {
   })
   spendingSteps: Array<RetirementSpendingStepDto>;
 
-  /** Final salary and career average pensions: up to three. */
   @Column({
     name: "final_salary_pensions",
     type: "jsonb",

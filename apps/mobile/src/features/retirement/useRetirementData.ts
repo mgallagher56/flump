@@ -69,9 +69,7 @@ export function useRetirementData({
   period?: RetirementPeriod;
   /** Count the plan's spending changes (`retirementSpendingByAge`). Off when left out. */
   countSpendingSteps?: boolean;
-  /** Count final salary pensions (`retirementFinalSalary`). Off when left out. */
   countFinalSalary?: boolean;
-  /** Add the bonus to Lifetime ISA payments (`retirementLifetimeIsa`). Off when left out. */
   countLifetimeIsaBonus?: boolean;
 }): RetirementDataState {
   const checkIn = useCheckInData(now);
