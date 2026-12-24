@@ -198,7 +198,15 @@ prove_bundle() {
   else
     adb -s "$DEVICE" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   fi
-  wait_for "the app's bundle from this run's Metro" 240 grep -Eq 'Bundled [0-9]+ms' "$EVIDENCE_DIR/logs/metro.log"
+  (wait_for "the app's bundle from this run's Metro" 240 grep -Eq 'Bundled [0-9]+ms' "$EVIDENCE_DIR/logs/metro.log") && return
+  # What the device shows and logged, before it is shut down.
+  if [ "$PLATFORM" = ios ]; then
+    xcrun simctl io "$DEVICE" screenshot "$EVIDENCE_DIR/logs/device.png" >/dev/null 2>&1 || true
+  else
+    adb -s "$DEVICE" exec-out screencap -p >"$EVIDENCE_DIR/logs/device.png" || true
+    adb -s "$DEVICE" logcat -d -t 5000 >"$EVIDENCE_DIR/logs/device.log" || true
+  fi
+  exit 1
 }
 
 install_app() {
@@ -218,15 +226,23 @@ install_app() {
     return
   fi
   adb -s "$DEVICE" install -r "$APP" >/dev/null
+  # The app under the id it had until 24 December 2026, still on some emulators' disks, answers flump://
+  # links as well.
+  adb -s "$DEVICE" uninstall app.flump.mobile >/dev/null 2>&1 || true
   # Why each of these is needed: apps/mobile/e2e/run-android-flows.sh.
   local scale
   for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
     adb -s "$DEVICE" shell settings put global "$scale" 0
   done
   # The Play Store on a fresh copy of the emulator updates Chrome mid-run. That kills an open sign-in
-  # page and takes back the permission below. Nothing here outlives the run: the disk is read only.
+  # page and takes back Chrome's permission below. Nothing here outlives the run: the disk is read only.
   adb -s "$DEVICE" shell pm disable-user --user 0 com.android.vending >/dev/null
-  adb -s "$DEVICE" shell pm grant com.android.chrome android.permission.ACCESS_LOCAL_NETWORK 2>/dev/null || true
+  # Without it Android asks first, and until somebody answers, the app cannot reach Metro or Chrome the
+  # sign-in page. Android versions before 17 have no such permission.
+  local app
+  for app in "$APP_ID" com.android.chrome; do
+    adb -s "$DEVICE" shell pm grant "$app" android.permission.ACCESS_LOCAL_NETWORK 2>/dev/null || true
+  done
 }
 
 psql_admin() { docker exec "$PG_CONTAINER" psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -qtAc "$1" postgres; }

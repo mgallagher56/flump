@@ -78,7 +78,7 @@ A journey whose first line has `needs: household` starts with Alex and Sam in on
 Kept in `~/.flump-verify/evidence/<run-id>/`, outside the checkout, so it outlives `V down`. `VERIFY_EVIDENCE_ROOT` moves it.
 
 - `journeys/<time>-<name>-<theme>/`: the screenshots, the JSON read-backs, `maestro.log`, `result.xml`, and `maestro/` with the screen at each failed step. `problems.txt` is there only if the backend logged an error or a blocked host while the journey ran.
-- `logs/`: `backend.log`, `metro.log`, `outside.log`, `seed.log` and the builds.
+- `logs/`: `backend.log`, `metro.log`, `outside.log`, `seed.log` and the builds. If the app never loaded, `device.png` and, on Android, `device.log` show what the device was doing.
 
 A drive prints `PASS` or `FAIL`, the device and the folder, and exits 0 or 1. It also fails if this run's Metro stopped on the way: the app could then have loaded another checkout's code.
 
