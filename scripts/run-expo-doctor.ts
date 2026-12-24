@@ -11,16 +11,16 @@
  *    docs/audit/plans/E12-spike-notes.md). Remove it, and call `expo-doctor` directly, when the repo
  *    moves to Bun's hoisted linker or Bun or Expo fix the peer cycle.
  *
- * 2. A fresh SDK release (cooling-off). The "packages match the Expo SDK" check compares what is
- *    installed with what the newest release of the SDK recommends, read live from npm, so an
- *    upstream release turned this required check red for every pull request within minutes (Expo
- *    58.1.0, 26 November 2026). The repo takes a release only once it is 7 days old (renovate.json's
- *    `minimumReleaseAge`), so for those 7 days the finding is a warning: it passes only when every
- *    mismatch is a minor or patch version the SDK now recommends over an older installed one, and
- *    each recommended version was published to npm less than 7 days ago. From day 7 it fails, so the
- *    bump is not forgotten. A major or prerelease mismatch, an installed version newer than the
- *    recommendation, a table this script cannot read, or a publish date npm does not give still
- *    fail. Signed off by the coordinator on 26 November 2026 (Guard changes in its PR).
+ * 2. An SDK release the app has not taken yet. The "packages match the Expo SDK" check compares what
+ *    is installed with what the newest release of the SDK recommends, read live, so its answer
+ *    changes with the date and not with the commit. As a required check it turned every pull request
+ *    red at once: when Expo 58.1.0 came out (26 November 2026), and when expo-notifications turned 7
+ *    days old (23 December 2026). So a minor or patch version behind the SDK is a warning here, and
+ *    fails only with `--fail-when-overdue`, which the weekly expo-sdk-age.yml passes: once a
+ *    newer version has been out for 14 days, meaning it passed the 7-day gate (renovate.json's
+ *    `minimumReleaseAge`) and then a weekly Renovate round. A major or prerelease mismatch, an
+ *    installed version newer than the recommendation, or a table this script cannot read still fail
+ *    every run. Guard change, signed by fable-decider (24 December 2026).
  *
  * 3. One package the React Native Directory check may skip (guard change, signed by the
  *    coordinator, 27 November 2026). The directory marked `@react-native-masked-view/masked-view`
@@ -32,7 +32,7 @@
  * All three fail closed: any other failed check, or output this script cannot parse, fails.
  * The parser is written for expo-doctor 1.21.8, pinned exactly in apps/mobile/package.json.
  *
- *   bun scripts/run-expo-doctor.ts
+ *   bun scripts/run-expo-doctor.ts [--fail-when-overdue]
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -44,8 +44,8 @@ export const DUPLICATE_CHECK = "Check that no duplicate dependencies are install
 export const SDK_VERSION_CHECK =
   "Check that packages match versions required by installed Expo SDK";
 
-/** How long a newly recommended version may wait before the check fails (renovate.json). */
-export const COOLING_OFF_DAYS = 7;
+/** The 7-day release-age gate, then up to 7 days until Renovate's Monday round opens the bump. */
+export const OVERDUE_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface DoctorVerdict {
@@ -62,11 +62,14 @@ export interface Mismatch {
   readonly installed: string;
 }
 
-/** Publish times from npm, keyed `name@version`; null when npm did not give one. */
-export type PublishTimes = ReadonlyMap<string, Date | null>;
+/** When each package fell behind, by name; null when npm did not say. */
+export type BehindSince = ReadonlyMap<string, Date | null>;
 
-export const releaseKey = (m: Pick<Mismatch, "name" | "recommended">) =>
-  `${m.name}@${m.recommended}`;
+export interface SdkAge {
+  readonly behindSince: BehindSince;
+  readonly now: Date;
+  readonly failWhenOverdue: boolean;
+}
 
 /** Names of the checks expo-doctor marked as failed (lines that start with the cross mark). */
 export function failedChecks(output: string): Array<string> {
@@ -198,45 +201,56 @@ export function sdkMismatches(
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
-/** The SDK check's verdict: every recommended version under 7 days old passes with a warning. */
-export function judgeSdkVersions(
-  output: string,
-  published: PublishTimes,
-  now: Date,
-): DoctorVerdict {
+/**
+ * When npm published the first stable version above the installed one, up to the recommended one.
+ * Dating the recommended version instead would restart the clock at every release.
+ */
+export function firstNewerRelease(
+  m: Mismatch,
+  time: Readonly<Record<string, string>>,
+): Date | null {
+  if (!time[m.recommended]) {
+    return null;
+  }
+  const dates = Object.entries(time)
+    .filter(
+      ([version]) =>
+        /^\d+\.\d+\.\d+$/.test(version) &&
+        compare(version, m.installed) > 0 &&
+        compare(version, m.recommended) <= 0,
+    )
+    .map(([, at]) => Date.parse(at));
+  const first = Math.min(...dates);
+  return Number.isNaN(first) ? null : new Date(first);
+}
+
+export function judgeSdkVersions(output: string, sdk: SdkAge): DoctorVerdict {
   const table = sdkMismatches(output);
   if ("reason" in table) {
     return { ok: false, reasons: [table.reason] };
   }
-  const reasons: Array<string> = [];
-  const warnings: Array<string> = [];
+  const overdue: Array<string> = [];
+  const waiting: Array<string> = [];
   for (const m of table.mismatches) {
-    const at = published.get(releaseKey(m));
-    if (!at || Number.isNaN(at.getTime())) {
-      reasons.push(`npm gave no publish date for ${releaseKey(m)}`);
+    const versions = `${m.name} ${m.installed} is behind the ${m.recommended} the SDK recommends`;
+    const since = sdk.behindSince.get(m.name);
+    if (!since) {
+      overdue.push(`${versions}; npm did not say since when`);
       continue;
     }
-    if (at.getTime() > now.getTime()) {
-      reasons.push(
-        `npm gives a publish date in the future for ${releaseKey(m)}: ${at.toISOString()}`,
-      );
-      continue;
-    }
-    const due = new Date(at.getTime() + COOLING_OFF_DAYS * DAY_MS);
-    if (now.getTime() >= due.getTime()) {
-      reasons.push(
-        `${m.name} ${m.recommended} (installed ${m.installed}) was published on ${day(at)}, ${COOLING_OFF_DAYS} or more days ago: bump the Expo SDK group (npx expo install --check in apps/mobile)`,
+    const due = new Date(since.getTime() + OVERDUE_DAYS * DAY_MS);
+    if (sdk.now.getTime() >= due.getTime()) {
+      overdue.push(
+        `${versions}, since ${day(since)}: merge Renovate's "expo sdk" pull request (React Native packages: approve theirs on the Dependency Dashboard first), or run npx expo install --check in apps/mobile`,
       );
     } else {
-      warnings.push(
-        `${m.name} ${m.recommended} (installed ${m.installed}) was published on ${day(at)}; the bump is due on or after ${day(due)}`,
-      );
+      waiting.push(`${versions}, since ${day(since)}; overdue on ${day(due)}`);
     }
   }
-  if (reasons.length > 0) {
-    return { ok: false, reasons };
+  if (sdk.failWhenOverdue && overdue.length > 0) {
+    return { ok: false, reasons: overdue, warnings: waiting };
   }
-  return { ok: true, reasons: [], warnings };
+  return { ok: true, reasons: [], warnings: [...overdue, ...waiting] };
 }
 
 const fail = (reason: string): DoctorVerdict => ({ ok: false, reasons: [reason] });
@@ -265,14 +279,10 @@ function judgeDuplicates(output: string): DoctorVerdict {
 }
 
 /**
- * The run's verdict. `published` and `now` are only read when the SDK version check failed; with
- * neither given, that check fails as any other would.
+ * The run's verdict. `sdk` is only read when the SDK version check failed; without it, that check
+ * fails as any other would.
  */
-export function judge(
-  output: string,
-  exitCode: number,
-  sdk?: { readonly published: PublishTimes; readonly now: Date },
-): DoctorVerdict {
+export function judge(output: string, exitCode: number, sdk?: SdkAge): DoctorVerdict {
   if (exitCode === 0) {
     return { ok: true, reasons: [] };
   }
@@ -294,9 +304,7 @@ export function judge(
 
   const verdicts = [
     ...(failed.includes(DUPLICATE_CHECK) ? [judgeDuplicates(output)] : []),
-    ...(sdk && failed.includes(SDK_VERSION_CHECK)
-      ? [judgeSdkVersions(output, sdk.published, sdk.now)]
-      : []),
+    ...(sdk && failed.includes(SDK_VERSION_CHECK) ? [judgeSdkVersions(output, sdk)] : []),
   ];
   const reasons = verdicts.flatMap((v) => v.reasons);
   const warnings = verdicts.flatMap((v) => v.warnings ?? []);
@@ -356,8 +364,7 @@ export function directoryExcludeProblems(
   return problems;
 }
 
-/** When npm published each recommended version; null for any it does not answer for. */
-async function publishTimes(mismatches: ReadonlyArray<Mismatch>): Promise<PublishTimes> {
+async function fetchBehindSince(mismatches: ReadonlyArray<Mismatch>): Promise<BehindSince> {
   const entries = await Promise.all(
     mismatches.map(async (m): Promise<[string, Date | null]> => {
       try {
@@ -365,14 +372,12 @@ async function publishTimes(mismatches: ReadonlyArray<Mismatch>): Promise<Publis
           signal: AbortSignal.timeout(20_000),
         });
         if (!res.ok) {
-          return [releaseKey(m), null];
+          return [m.name, null];
         }
-        const time = ((await res.json()) as { time?: Record<string, string> }).time?.[
-          m.recommended
-        ];
-        return [releaseKey(m), time ? new Date(time) : null];
+        const { time } = (await res.json()) as { time?: Record<string, string> };
+        return [m.name, firstNewerRelease(m, time ?? {})];
       } catch {
-        return [releaseKey(m), null];
+        return [m.name, null];
       }
     }),
   );
@@ -398,9 +403,13 @@ if (import.meta.main) {
   const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
   console.log(output);
   const table = failedChecks(output).includes(SDK_VERSION_CHECK) ? sdkMismatches(output) : null;
-  const published =
-    table && "mismatches" in table ? await publishTimes(table.mismatches) : new Map();
-  const verdict = judge(output, run.status ?? 1, { published, now: new Date() });
+  const behindSince =
+    table && "mismatches" in table ? await fetchBehindSince(table.mismatches) : new Map();
+  const verdict = judge(output, run.status ?? 1, {
+    behindSince,
+    now: new Date(),
+    failWhenOverdue: process.argv.includes("--fail-when-overdue"),
+  });
   for (const warning of verdict.warnings ?? []) {
     console.warn(`WARN ${warning}`);
   }
@@ -411,6 +420,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    "run-expo-doctor: OK (any duplicate is a same-version copy from the isolated linker; any SDK version mismatch is a release under 7 days old)",
+    "run-expo-doctor: OK (any duplicate is a same-version copy from the isolated linker; any version behind the SDK is listed above as a warning)",
   );
 }

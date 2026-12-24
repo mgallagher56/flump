@@ -1,0 +1,47 @@
+name: 🩺 Expo SDK age
+
+# Expo's releases are outside this repo, so falling behind them must not fail a pull request: for a
+# minor or patch version, the doctor step in ci-pipeline.yml's Mobile checks only warns (a major,
+# or a version newer than the SDK lists, still fails it). This run is the one that fails, once a
+# newer version has been out for 14 days. Renovate opens the bump on the first Monday after day 7, so
+# by then that pull request was missed.
+#
+# Advisory: not a required check (.github/required-checks.json). It never runs on a pull request or a
+# push to main, so it cannot hold up a merge or a deploy.
+on:
+  schedule:
+    - cron: "47 6 * * 1" # Mondays 06:47 UTC, after Renovate's round
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  expo-sdk-age:
+    name: 🩺 Expo SDK age
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ⚙️ Setup Bun and install dependencies
+        uses: ./.github/actions/bun-setup
+
+      # Expo CLI runs on Node (it needs 22.13 or later); use the repo's pinned version.
+      - name: ⚙️ Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: 🩺 expo-doctor (fails when overdue)
+        run: bun scripts/run-expo-doctor.ts --fail-when-overdue

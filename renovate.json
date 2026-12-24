@@ -38,28 +38,26 @@
       "automerge": false
     },
     {
-      "description": "E12 S1a: an Expo SDK pins React, React Native and its native modules together, so they move as one group and only to the versions the SDK lists (check with expo-doctor in apps/mobile)",
-      "matchPackageNames": [
-        "expo",
-        "expo-*",
-        "@expo/*",
-        "jest-expo",
-        "react-native",
-        "react-native-*",
-        "@react-native/*",
-        "react",
-        "react-dom",
-        "@types/react",
-        "@types/react-dom"
-      ],
-      "groupName": "expo sdk and react",
+      "description": "Expo's own packages move together, a weekly PR once a release is 7 days old. Nothing in this group may need dashboard approval: Renovate holds a whole branch when one package in it does, so with React Native here the Expo PR never opened and the lag was found by expo-doctor instead (December 2026)",
+      "matchPackageNames": ["expo", "expo-*", "@expo/*", "jest-expo"],
+      "groupName": "expo sdk",
       "minimumReleaseAge": "7 days",
       "automerge": false
     },
     {
-      "description": "An Expo SDK pins React Native and the third-party native modules it bundles (react-native-svg exactly, others to a minor), and expo-doctor fails on any version newer than the SDK lists. Renovate cannot read the SDK's list, so these wait for approval on the Dependency Dashboard (security fixes skip it); they normally move with an Expo SDK bump, set by `bunx expo install --fix` in apps/mobile",
-      "matchPackageNames": ["react-native", "react-native-*", "@react-native/*"],
+      "description": "An Expo SDK pins React, React Native and the third-party native modules it bundles (react-native-svg exactly, others to a minor), and expo-doctor fails on any version newer than the SDK lists. Renovate cannot read the SDK's list, so these wait for approval on the Dependency Dashboard (security fixes skip it); they normally move with an Expo SDK bump, set by `bunx expo install --fix` in apps/mobile",
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom",
+        "react-native",
+        "react-native-*",
+        "@react-native/*"
+      ],
+      "groupName": "react and react native",
       "minimumReleaseAge": "7 days",
+      "automerge": false,
       "dependencyDashboardApproval": true
     },
     {

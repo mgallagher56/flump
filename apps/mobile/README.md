@@ -80,7 +80,7 @@ With `expo-dev-client` installed, `bunx expo start` offers the development build
 | `bun run test`             | Jest with `jest-expo`, on Node                                                                                                                                                                                                         |
 | `bun run export`           | Production export for iOS and Android into `dist` (needs the shared packages built)                                                                                                                                                    |
 | `bun run check:bundle`     | Fails if the export contains the device check, the gallery, the tax vectors or a secret-shaped string, if an `EXPO_PUBLIC_*` address it inlined is plain HTTP or local, or if its source maps show a package bundled from two installs |
-| `bun run doctor`           | `expo-doctor`, tolerating only its same-version duplicate finding from Bun's isolated linker, and for 7 days a newly recommended SDK minor or patch release, as a warning with its due date (see `scripts/run-expo-doctor.ts`)         |
+| `bun run doctor`           | `expo-doctor`, tolerating only its same-version duplicate finding from Bun's isolated linker, and a minor or patch version behind the SDK, as a warning. The weekly CI run fails once a newer one has been out 14 days                 |
 
 CI runs all of these in the `📱 Mobile checks` job on GitHub's Linux runners. It does not build a native app or run an emulator. The Maestro flows on an Android emulator run locally with `bun run test:e2e:android` (not in CI since 4 December 2026), and prove Hermes at runtime on Android. Nothing in CI proves Android or iOS at runtime.
 
