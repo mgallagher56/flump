@@ -22,6 +22,8 @@ export const widgetGrid = cva({
     display: "grid",
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
     alignItems: "stretch",
+    containerType: "inline-size",
+    containerName: "sections",
     // 12px apart on a phone, stacked or side by side (the control gap check), 20px from md.
     gap: { base: "3", md: "5" },
     minWidth: 0,

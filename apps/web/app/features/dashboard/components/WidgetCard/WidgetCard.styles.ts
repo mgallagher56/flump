@@ -1,5 +1,12 @@
 import { cva } from "@repo/ui/styled-system/css";
 
+const BESIDE = "minmax(0, 1fr) clamp(11.5rem, 100% - 17.5rem, 60%)";
+
+const PAIR = "@container sections (min-width: 58.5rem)";
+const ALONE = "@container sections (min-width: 29rem)";
+const LAST_ODD = "&:last-child:nth-child(odd)";
+const IN_LAST_ODD = "[data-section-card]:last-child:nth-child(odd) &";
+
 export const widgetCard = cva({
   base: {
     position: "relative",
@@ -11,15 +18,15 @@ export const widgetCard = cva({
     // Two cards side by side on a phone (H2, 20 December 2026): 12px in, so a 320px screen
     // keeps room for the figure; 16px from sm and 20px from md as before.
     p: { base: "3", sm: "16px", md: "20px" },
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
+    gridRow: "span 4",
+    gridTemplateRows: "subgrid",
+    gridTemplateColumns: "minmax(0, 1fr)",
     // No shared gap: each layer sets its own space, so the label sits with its figure (4px) and
     // apart from the header (20px), and the figure, line and link read as separate steps.
     gap: "0",
     minWidth: 0,
     height: "100%",
-    // The figure's size steps read the card's width (as KpiCard's value box does).
-    containerType: "inline-size",
     _motionSafe: {
       transitionProperty: "border-color, box-shadow",
       transitionDuration: "fast",
@@ -92,6 +99,13 @@ export const widgetCard = cva({
     },
   },
   variants: {
+    graph: {
+      true: {
+        [PAIR]: { gridTemplateColumns: BESIDE, columnGap: "5" },
+        [ALONE]: { [LAST_ODD]: { gridTemplateColumns: BESIDE, columnGap: "5" } },
+      },
+      false: {},
+    },
     // Every card has the same 4px top edge in its section's colour, so none looks unfinished.
     // Before, the edge came from the domain map: teal and sage were solid, apricot used its pale
     // tint (so the debt card looked edgeless) and pay and tax fell back to grey. These are the
@@ -107,8 +121,22 @@ export const widgetCard = cva({
     },
   },
   defaultVariants: {
+    graph: false,
     colour: "teal",
   },
+});
+
+const aboveLink = {
+  position: "relative",
+  zIndex: "1",
+  minWidth: "0",
+  containerType: "inline-size",
+  pointerEvents: "none",
+  "& button": { pointerEvents: "auto" },
+} as const;
+
+export const widgetTop = cva({
+  base: { ...aboveLink, gridColumn: "1 / -1" },
 });
 
 export const widgetHeader = cva({
@@ -213,12 +241,59 @@ export const widgetUnset = cva({
   base: { textStyle: "body.md", color: "text.muted", margin: 0 },
 });
 
+export const widgetText = cva({
+  base: { ...aboveLink, gridRow: "2 / 4" },
+  variants: {
+    graph: {
+      true: {
+        gridRow: "2",
+        marginBottom: "3.5",
+        [PAIR]: { gridRow: "2 / 4", marginBottom: "0" },
+        [ALONE]: { [IN_LAST_ODD]: { gridRow: "2 / 4", marginBottom: "0" } },
+      },
+      false: {},
+    },
+  },
+});
+
+export const widgetGraph = cva({
+  base: {
+    display: "grid",
+    gridRow: "3",
+    [PAIR]: { gridColumn: "2", gridRow: "2 / 5" },
+    [ALONE]: { [IN_LAST_ODD]: { gridColumn: "2", gridRow: "2 / 5" } },
+  },
+});
+
+export const widgetEstimate = cva({
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: "2",
+    rowGap: "1",
+    textStyle: "body.sm",
+    fontVariantNumeric: "tabular-nums",
+    "@container (max-width: 9rem)": { fontSize: "xs" },
+    color: "text.secondary",
+    margin: 0,
+    marginTop: "8px",
+  },
+});
+
 export const widgetLine = cva({
-  base: { textStyle: "body.sm", color: "text.muted", margin: 0, marginTop: "8px", flex: 1 },
+  base: { textStyle: "body.sm", color: "text.muted", margin: 0, marginTop: "8px" },
 });
 
 export const widgetFooter = cva({
-  base: { display: "flex", alignItems: "center", marginTop: "16px", marginLeft: "-8px" },
+  base: {
+    display: "flex",
+    alignItems: "center",
+    alignSelf: "start",
+    gridRow: "4",
+    marginTop: "16px",
+    marginLeft: "-8px",
+  },
 });
 
 export const widgetLink = cva({
@@ -227,6 +302,7 @@ export const widgetLink = cva({
     alignItems: "center",
     gap: "6px",
     paddingX: "8px",
+    paddingY: "6px",
     minHeight: "32px",
     borderRadius: "md",
     textStyle: "label.md",

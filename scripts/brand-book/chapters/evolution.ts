@@ -384,6 +384,17 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             </p>
             ${renderProvenanceComment("docs/audit/plans/decisions/2026-12-23-phone-terms-screen.md; ListRow, LegalReaderSheet")}
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">24 December 2026</span>
+              <h3 class="card-title">Small graphs on the Home cards</h3>
+            </div>
+            <p class="prose">
+              Cards and loans, Mortgage, Savings and Pension each gain a small line in their own colour on a softly tinted panel. Recorded months are solid and the next 12 months are dotted. The first and last amounts sit above their months, and the scale keeps a small change looking small.
+            </p>
+            ${renderProvenanceComment("STYLE-GUIDE 2.4 (24 Dec 2026); data-viz.md, Home card graphs; UX-GUIDELINES C1, C5")}
+          </article>
         </div>
       </div>
     </div>

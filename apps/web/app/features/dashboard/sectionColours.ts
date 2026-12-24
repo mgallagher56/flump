@@ -11,6 +11,13 @@ import type { DashboardWidgetKey } from "~/utils/pageConfig";
  */
 export type SectionColour = "teal" | "sage" | "apricot" | "sky" | "rose" | "violet" | "damson";
 
+const GRAPH_COLOURS = ["teal", "sage", "apricot", "sky"] as const;
+
+export type GraphColour = (typeof GRAPH_COLOURS)[number];
+
+export const isGraphColour = (colour: SectionColour): colour is GraphColour =>
+  GRAPH_COLOURS.some((c) => c === colour);
+
 /** The area each home section belongs to. The retired retirement section shares pension. */
 const SECTION_DOMAIN: Record<DashboardWidgetKey, IconTileDomain> = {
   debt: "debt",

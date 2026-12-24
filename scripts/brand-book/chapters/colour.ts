@@ -228,7 +228,7 @@ export function renderColourChapter(tokens: BrandTokens): string {
         ${renderScreenPair({
           baseName: "web-dashboard",
           title: "Colour in the web app",
-          copy: "One solid headline figure sits beside rounded net worth trend bars above quiet off-white or charcoal section cards. Each section card carries a four-pixel top bar, a pressed circular icon seal and a quiet fine-pointer light.",
+          copy: "One solid headline figure sits beside rounded net worth trend bars above quiet off-white or charcoal section cards. Each section card carries a four-pixel top bar, a pressed circular icon seal and a quiet fine-pointer light. Cards and loans, Mortgage, Savings and Pension also carry a small line on a tinted panel: solid for recorded months, dotted for the estimate, with the amount and month at each end.",
           desktopAlt: "Flump web dashboard showing net worth, trend bars and section cards",
           phoneAlt: "Flump web dashboard at phone width",
           caption:

@@ -86,6 +86,26 @@ const openWith = async (introsSeen: Array<string>) => {
 const location = (result: unknown) =>
   result instanceof Response ? result.headers.get("Location") : null;
 
+const at = async (overrides: object) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-11-14T12:00:00Z"));
+  try {
+    mockWorkspace({
+      user: { id: "u1", email: "real@example.com" },
+      accounts: [],
+      accountDetails: [],
+      budgetEntries: [],
+      taxRecords: [],
+      userProfile: { onboardingCompleted: true },
+      ...overrides,
+    });
+    const data: unknown = await loader(loaderArgs("http://localhost/"));
+    return data;
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
 describe("_index route", () => {
   it("sends signed-out ?demo=true to the marketing site like any visitor (the sandbox is gone)", async () => {
     const request = new Request("http://localhost/?demo=true");
@@ -448,6 +468,57 @@ describe("_index route", () => {
     const request = new Request("http://localhost/");
     return (await loader({ request, params: {}, context: {} } as any)) as any;
   };
+
+  describe("the cards' graphs", () => {
+    const salaried = {
+      onboardingCompleted: true,
+      annualSalary: 40_000,
+      pensionPercent: 5,
+      pensionEmployerPercent: 3,
+      employmentType: "employed",
+    };
+    const pot = { id: "p", name: "Pot", type: "Pension", balance: 10_000 };
+
+    it("pays both workplace shares into the pension, in the UK only", async () => {
+      // 8% of £40,000 is £3,200 a year: 10,000 + 3,200.
+      expect(await at({ accounts: [pot], userProfile: salaried })).toMatchObject({
+        cardLines: { pension: { estimate: "£13,200 in Nov 2027" }, savings: null },
+      });
+      expect(
+        await at({ accounts: [pot], userProfile: { ...salaried, country: "IE" } }),
+      ).toMatchObject({ cardLines: { pension: null } });
+    });
+
+    it("counts an account closed since, and opens the dot before this month's check-in", async () => {
+      const rows = {
+        accounts: [{ id: "c", name: "Cash", type: "Saving", balance: 5320 }],
+        closedAccounts: [
+          { id: "o", name: "Old", type: "Saving", balance: 0, closedOn: "2026-11-02" },
+        ],
+        accountDetails: [
+          { accountId: "c", year: 2026, month: 10, value: 5000 },
+          { accountId: "o", year: 2026, month: 10, value: 700 },
+        ],
+      };
+      expect(await at({ ...rows, latestCheckInMonth: "2026-10" })).toMatchObject({
+        cardLines: {
+          savings: { labels: [{ text: "£5.7k" }, { text: "£5.3k" }, {}, {}], checkedIn: false },
+        },
+      });
+      expect(await at({ ...rows, latestCheckInMonth: "2026-11" })).toMatchObject({
+        cardLines: { savings: { checkedIn: true } },
+      });
+    });
+
+    it("estimates a debt only when there is a debt-free date", async () => {
+      const card = { id: "c", name: "Card", type: "Credit Card", balance: -2000, interestRate: 0 };
+      expect(await at({ accounts: [{ ...card, monthlyContribution: 100 }] })).toMatchObject({
+        cardLines: { debt: { estimate: "£800 left in Nov 2027" } },
+      });
+      const neverPaid = { ...card, interestRate: 40, monthlyContribution: 5 };
+      expect(await at({ accounts: [neverPaid] })).toMatchObject({ cardLines: { debt: null } });
+    });
+  });
 
   it("a user with 0% pension contribution gets employeePercent 0", async () => {
     const data = await loadSignedIn({

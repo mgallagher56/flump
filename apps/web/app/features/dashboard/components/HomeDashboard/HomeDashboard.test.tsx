@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import type { DebtSummary } from "~/utils/debtSummary";
+import type { HomeCardLineView } from "../../homeCardLines";
 import { selectSectionCards } from "../../sectionOrder";
 import { HomeDashboard } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
@@ -75,6 +76,21 @@ const debtSummary: DebtSummary = {
   debtFreeDate: "March 2029",
   debts: [],
 };
+
+const graph = (summary: string): HomeCardLineView => ({
+  summary,
+  estimate: "£1 in Nov 2027",
+  notes: [],
+  colour: "sage",
+  ticks: [0, 100],
+  labels: [],
+  recorded: [[0, 0]],
+  ahead: [
+    [0, 0],
+    [100, 100],
+  ],
+  checkedIn: true,
+});
 
 /** A user with savings, a pension, a mortgage, tax records and no consumer debt. */
 const noDebt: HomeDashboardProps = {
@@ -501,6 +517,25 @@ describe("HomeDashboard", () => {
     expect(screen.getByTestId("widget-card-debt")).toBeTruthy();
   });
 
+  it("draws each card's graph, and one notice when a graph is the only estimate", () => {
+    const noEstimate = { ...noDebt, taxData: { estimatedTaxDue: null, recordsCount: 0 } };
+    const cardLines = {
+      debt: null,
+      savings: graph("savings line"),
+      pension: graph("pension line"),
+      mortgage: graph("mortgage line"),
+    };
+    const { unmount } = renderDashboard({ ...noEstimate, cardLines });
+    for (const key of ["savings", "pension", "mortgage"]) {
+      const card = screen.getByTestId(`widget-card-${key}`);
+      expect(within(card).getByRole("img", { name: `${key} line` })).toBeTruthy();
+    }
+    expect(document.querySelectorAll('[data-notice="projection"]')).toHaveLength(1);
+    unmount();
+    renderDashboard(noEstimate);
+    expect(document.querySelector('[data-notice="projection"]')).toBeNull();
+  });
+
   it("opens the unverified tax sentence from the Self Assessment card's badge (H3)", () => {
     renderDashboard({
       ...noDebt,
@@ -662,7 +697,7 @@ describe("HomeDashboard", () => {
   it("hides a section through Choose what shows here and writes only dashboardWidgets", async () => {
     renderDashboard(withDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }));
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
     const payload = mockUpdateProfile.mock.calls[0]?.[0];
@@ -679,7 +714,7 @@ describe("HomeDashboard", () => {
     try {
       renderDashboard(withDebt);
       fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-      const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+      const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
       fireEvent.click(within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }));
       await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
       const payload = mockUpdateProfile.mock.calls[0]?.[0];
@@ -695,7 +730,7 @@ describe("HomeDashboard", () => {
     mockUpdateProfile.mockRejectedValueOnce(new Error("offline"));
     renderDashboard(withDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }));
     expect((await screen.findByRole("alert")).textContent).toMatch(
       /We could not save that change\. Your dashboard is unchanged\. Try again\./,
@@ -706,10 +741,10 @@ describe("HomeDashboard", () => {
     ).toBe(true);
   });
 
-  it("marks as showing exactly the sections the dashboard draws, first rows first", () => {
+  it("marks as showing exactly the sections the dashboard draws, first rows first", async () => {
     renderDashboard(withDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     const drawn = Array.from(document.querySelectorAll("[data-section-card]")).map((card) =>
       card.getAttribute("data-section-card"),
     );
@@ -727,7 +762,7 @@ describe("HomeDashboard", () => {
   it("allows unticking and re-ticking any section without a four-widget cap", async () => {
     renderDashboard(withDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     for (const name of [/^Savings/, /^Budget/, /^Self Assessment/]) {
       fireEvent.click(within(dialog).getByRole("checkbox", { name }));
     }
@@ -743,7 +778,7 @@ describe("HomeDashboard", () => {
   it("shows the all-hidden empty state that reopens the choices", async () => {
     renderDashboard(noDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     for (const box of within(dialog).getAllByRole("checkbox")) {
       fireEvent.click(box);
     }
@@ -767,7 +802,7 @@ describe("HomeDashboard", () => {
   it("moves a section from the chooser and writes only dashboardWidgetOrder", async () => {
     renderDashboard(withDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Move Budget up" }));
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
     const payload = mockUpdateProfile.mock.calls[0]?.[0];
@@ -790,7 +825,7 @@ describe("HomeDashboard", () => {
   it("keeps a hidden section's place in the order", async () => {
     renderDashboard(withDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }));
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
     fireEvent.click(within(dialog).getByRole("button", { name: "Move Mortgage up" }));
@@ -806,7 +841,7 @@ describe("HomeDashboard", () => {
     try {
       renderDashboard(withDebt);
       fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-      const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+      const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Move Savings up" }));
       await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
       expect(mockUpdateProfile.mock.calls[0]?.[0].dashboardWidgetOrder.slice(0, 3)).toEqual([
@@ -824,7 +859,7 @@ describe("HomeDashboard", () => {
     try {
       renderDashboard(withDebt);
       fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-      const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+      const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Reset to default order" }));
       await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
       expect(mockUpdateProfile.mock.calls[0]?.[0]).toEqual({ dashboardWidgetOrder: [] });
@@ -842,7 +877,7 @@ describe("HomeDashboard", () => {
     mockUpdateProfile.mockRejectedValueOnce(new Error("offline"));
     renderDashboard(withDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Move Mortgage up" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(
       /We could not save that change\. Your dashboard is unchanged\. Try again\./,
@@ -855,7 +890,7 @@ describe("HomeDashboard", () => {
   it("keeps the order in this session only when choices are not persisted", async () => {
     renderDashboard({ ...withDebt, persistVisibility: false });
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
+    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Move Mortgage up" }));
     await waitFor(() =>
       expect(document.querySelector("[data-section-card]")?.getAttribute("data-section-card")).toBe(

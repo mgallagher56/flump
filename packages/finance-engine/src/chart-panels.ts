@@ -13,10 +13,13 @@ export interface PanelRange {
 }
 
 /** The lowest and highest value a panel holds, its own values centred when they barely move. */
-export function selectPanelRange(values: ReadonlyArray<number>): PanelRange {
+export function selectPanelRange(
+  values: ReadonlyArray<number>,
+  minSpanShare = MIN_SPAN_SHARE,
+): PanelRange {
   const low = values.length > 0 ? Math.min(...values) : 0;
   const high = values.length > 0 ? Math.max(...values) : 0;
-  const least = Math.max(Math.abs(low), Math.abs(high)) * MIN_SPAN_SHARE || 1;
+  const least = Math.max(Math.abs(low), Math.abs(high)) * minSpanShare || 1;
   if (high - low >= least) {
     return { low, high };
   }
