@@ -1,0 +1,58 @@
+# Builds the Android app and puts it on Google Play's internal testing track, started by hand
+# (Actions, "Play release", Run workflow). Expo (EAS) does the build, signs it and uploads it: it
+# holds the upload key and the Google Play service account's key, so neither is ever in GitHub.
+# This job only asks for the build, so it ends in a few minutes and the build goes on at expo.dev.
+# Setting up, going to production and what each fault means: docs/runbooks/google-play.md.
+name: Play release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+jobs:
+  play-release:
+    name: 📲 Build and send to internal testing
+    # A store build is only ever made from main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Holds EXPO_TOKEN, and lets only main use it: the line above could be taken out on a branch.
+    environment: google-play
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ⚙️ Setup Bun and install dependencies
+        uses: ./.github/actions/bun-setup
+
+      - name: ⚙️ Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # Expo's tool has a lockfile of its own, so the step that holds the token runs only packages
+      # the Dependency audit has checked.
+      - name: ⚙️ Install Expo's build tool
+        run: bun install --cwd scripts/eas-cli --frozen-lockfile --ignore-scripts
+
+      - name: 📲 Ask Expo to build, then upload to internal testing
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The google-play environment has no EXPO_TOKEN secret. See docs/runbooks/google-play.md."
+            exit 1
+          fi
+          ../../scripts/eas-cli/node_modules/.bin/eas build --platform android --profile production --auto-submit --non-interactive --no-wait

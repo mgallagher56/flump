@@ -1,0 +1,12 @@
+{
+  "name": "@flump/eas-cli",
+  "private": true,
+  "description": "Expo's build tool with its own lockfile, for store builds only (docs/runbooks/google-play.md). Kept out of the root install: it brings about 290 packages, and its older tar and ws need the overrides below.",
+  "dependencies": {
+    "eas-cli": "28.5.0"
+  },
+  "overrides": {
+    "tar": "8.1.9",
+    "ws": "8.23.0"
+  }
+}

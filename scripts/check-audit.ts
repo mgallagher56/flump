@@ -7,8 +7,13 @@ export type Runner = () => { stdout: string; error?: string };
 
 const repoRoot = resolve(import.meta.dir, "..");
 
+export const AUDITED_FOLDERS = [".", "scripts/eas-cli"];
+
 /** Runs `bun audit --json`. AUDIT_COMMAND_JSON_FILE substitutes a file for tests. */
-export function defaultRunner(env: Record<string, string | undefined> = process.env): Runner {
+export function defaultRunner(
+  env: Record<string, string | undefined> = process.env,
+  folder = ".",
+): Runner {
   return () => {
     const file = env.AUDIT_COMMAND_JSON_FILE;
     if (file) {
@@ -19,7 +24,7 @@ export function defaultRunner(env: Record<string, string | undefined> = process.
     }
     try {
       const proc = Bun.spawnSync(["bun", "audit", "--json"], {
-        cwd: repoRoot,
+        cwd: resolve(repoRoot, folder),
         stdout: "pipe",
         stderr: "pipe",
       });
@@ -109,7 +114,11 @@ export function run(opts: {
 
 if (import.meta.main) {
   const allowFile = process.argv[2] ?? resolve(repoRoot, "audit-allowlist.json");
-  process.exit(
-    run({ runner: defaultRunner(), allowFile, today: new Date().toISOString().slice(0, 10) }),
-  );
+  const today = new Date().toISOString().slice(0, 10);
+  const codes = AUDITED_FOLDERS.map((folder) => {
+    console.log(`Auditing ${folder}`);
+    return run({ runner: defaultRunner(process.env, folder), allowFile, today });
+  });
+  const foundAdvisory = codes.includes(1);
+  process.exit(foundAdvisory ? 1 : Math.max(...codes));
 }

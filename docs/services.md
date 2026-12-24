@@ -66,7 +66,7 @@ flowchart LR
   EAS --> Stores
 ```
 
-Dotted lines: Umami only when switched on, and GitHub only checks and releases (Railway deploys from its own dashboard; EAS builds are run by the owner). Bank sync is not shown because no provider is built yet.
+Dotted lines: Umami only when switched on, and GitHub only checks and releases (Railway deploys from its own dashboard; EAS builds are started by hand, from the "Play release" workflow for Android). Bank sync is not shown because no provider is built yet.
 
 ## Hosting and infrastructure
 
@@ -100,11 +100,11 @@ Dotted lines: Umami only when switched on, and GitHub only checks and releases (
 
 ## Phone apps and stores
 
-| Service                   | What it is for                                                                      | Where it is configured                              | Status      |
-| ------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- | ----------- |
-| Expo (SDK and EAS)        | Builds and runs the phone app.                                                      | `apps/mobile/app.config.ts`, `apps/mobile/eas.json` | In use      |
-| Apple (App Store Connect) | iPhone distribution and in-app purchase products.                                   | `docs/runbooks/revenuecat.md`                       | Owner setup |
-| Google Play               | Android distribution and in-app purchase products. Developer account being created. | `docs/runbooks/revenuecat.md`                       | Owner setup |
+| Service                   | What it is for                                                                      | Where it is configured                                        | Status      |
+| ------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------- |
+| Expo (SDK and EAS)        | Builds and runs the phone app.                                                      | `apps/mobile/app.config.ts`, `apps/mobile/eas.json`           | In use      |
+| Apple (App Store Connect) | iPhone distribution and in-app purchase products.                                   | `docs/runbooks/revenuecat.md`                                 | Owner setup |
+| Google Play               | Android distribution and in-app purchase products. Developer account being created. | `docs/runbooks/google-play.md`, `docs/runbooks/revenuecat.md` | Owner setup |
 
 ## Source control, CI and security
 

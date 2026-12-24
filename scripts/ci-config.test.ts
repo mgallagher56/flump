@@ -615,6 +615,7 @@ describe("merge gate (BE-01)", () => {
       "backup.yml",
       "load-smoke.yml",
       "mobile-device-apk.yml",
+      "play-release.yml",
     ]) {
       for (const [id, job] of Object.entries(readWorkflow(file).jobs)) {
         for (const name of renderedNames(id, job)) {
@@ -1008,6 +1009,7 @@ describe("CI hardening (SEC-E)", () => {
       "load-smoke.yml",
       "migration-clash.yml",
       "mobile-device-apk.yml",
+      "play-release.yml",
       "pr-description.yml",
       "release-please.yml",
       "repo-rules.yml",
@@ -1343,6 +1345,83 @@ describe("mobile e2e sign-in config (E12 S2a)", () => {
       EXPO_PUBLIC_MARKETING_URL: "https://flump.example",
       EXPO_PUBLIC_WEB_APP_URL: "https://app.flump.example",
     });
+  });
+});
+
+const checkStoreConfig = (env: Record<string, string>) =>
+  Bun.spawnSync(
+    [process.execPath, resolve(import.meta.dir, "../apps/mobile/scripts/check-store-config.ts")],
+    { env, cwd: resolve(import.meta.dir, "..") },
+  ).exitCode;
+
+describe("Google Play release (docs/runbooks/google-play.md)", () => {
+  const workflow = readFileSync(
+    resolve(import.meta.dir, "../.github/workflows/play-release.yml"),
+    "utf8",
+  );
+  const eas: unknown = JSON.parse(
+    readFileSync(resolve(import.meta.dir, "../apps/mobile/eas.json"), "utf8"),
+  );
+
+  test("starts only by hand, only from main, and can only read the repository", () => {
+    expect(workflow).toMatch(/\non:\n {2}workflow_dispatch:\n\npermissions:\n {2}contents: read\n/);
+    expect(workflow).toContain("if: github.ref == 'refs/heads/main'");
+    expect(workflow).toMatch(/\n {4}permissions:\n {6}contents: read\n(?! {6})/);
+    expect(workflow).toContain("persist-credentials: false");
+  });
+
+  test("gives the Expo token to one step, from the environment only main can use, and uses no other secret", () => {
+    expect(workflow).toMatch(/\n {4}environment: google-play\n/);
+    expect(workflow.match(/secrets\.\w+/g)).toEqual(["secrets.EXPO_TOKEN"]);
+    expect(workflow).toMatch(/\n {8}env:\n {10}EXPO_TOKEN: /);
+    expect(workflow).toContain(
+      "bun install --cwd scripts/eas-cli --frozen-lockfile --ignore-scripts",
+    );
+    expect(workflow).toContain("../../scripts/eas-cli/node_modules/.bin/eas build ");
+    expect(workflow).not.toMatch(/bunx |npx /);
+  });
+
+  test("goes to internal testing and never names a key file", () => {
+    expect(workflow).toContain("--profile production --auto-submit");
+    expect(eas).toHaveProperty("submit", {
+      production: { android: { track: "internal", releaseStatus: "completed" } },
+    });
+  });
+
+  test("Expo numbers each store build, and builds with the repository's Node and Bun", () => {
+    const node = readFileSync(resolve(import.meta.dir, "../.node-version"), "utf8").trim();
+    const root = readFileSync(resolve(import.meta.dir, "../package.json"), "utf8");
+    const bun = root.match(/"packageManager": "bun@([\d.]+)"/)?.[1];
+    expect(eas).toMatchObject({
+      cli: { appVersionSource: "remote" },
+      build: { production: { autoIncrement: true, node, bun } },
+    });
+  });
+
+  test("Expo builds the shared packages and checks the settings before Gradle", () => {
+    const mobile = readFileSync(resolve(import.meta.dir, "../apps/mobile/package.json"), "utf8");
+    expect(JSON.parse(mobile)).toHaveProperty(
+      ["scripts", "eas-build-post-install"],
+      "cd ../.. && bunx turbo run build --filter=@flump/mobile^... && bun apps/mobile/scripts/check-store-config.ts",
+    );
+  });
+
+  test("a store build stops on a missing or unsafe public setting; other builds do not", () => {
+    const good = {
+      EXPO_PUBLIC_API_URL: "https://api.example.com",
+      EXPO_PUBLIC_WORKOS_CLIENT_ID: "client_EXAMPLE",
+      EXPO_PUBLIC_MARKETING_URL: "https://www.example.com",
+      EXPO_PUBLIC_WEB_APP_URL: "https://app.example.com",
+    };
+    const store = { EAS_BUILD_PROFILE: "production" };
+    expect(checkStoreConfig({ ...store, ...good })).toBe(0);
+    for (const name of Object.keys(good)) {
+      expect(checkStoreConfig({ ...store, ...good, [name]: "" })).not.toBe(0);
+    }
+    expect(
+      checkStoreConfig({ ...store, ...good, EXPO_PUBLIC_API_URL: "http://10.0.2.2:8787" }),
+    ).not.toBe(0);
+    expect(checkStoreConfig({ EAS_BUILD_PROFILE: "e2e" })).toBe(0);
   });
 });
 
