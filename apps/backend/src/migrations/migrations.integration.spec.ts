@@ -2194,6 +2194,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
          WHERE table_name = 'user_profiles' AND column_name = 'tax_pot_account_id'`,
     );
 
+  const taxPotCovers = async (): Promise<Array<{ covers: boolean }>> =>
+    ds.query("SELECT tax_pot_payments_on_account AS covers FROM user_profiles");
+
   describe("AddTaxPotAccount1798474000000 (Self Assessment tax pot)", () => {
     it("leaves every existing profile with none, takes only the person's own account, and clears it with the account", async () => {
       await resetToMigrated(ds);
@@ -2226,20 +2229,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   });
 
   describe("AddTaxPotPaymentsOnAccount1798720000000 (tax pot payments on account)", () => {
-    const saved = (): Promise<Array<{ covers: boolean }>> =>
-      ds.query("SELECT tax_pot_payments_on_account AS covers FROM user_profiles");
-
     it("is off for every existing profile, keeps a choice when run again, and down drops it", async () => {
       await resetToMigrated(ds);
       await runMigrationDown(new AddTaxPotPaymentsOnAccount1798720000000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
       await runUpInTransaction(new AddTaxPotPaymentsOnAccount1798720000000());
-      expect(await saved()).toEqual([{ covers: false }]);
+      expect(await taxPotCovers()).toEqual([{ covers: false }]);
       await ds.query("UPDATE user_profiles SET tax_pot_payments_on_account = true");
       await runUpInTransaction(new AddTaxPotPaymentsOnAccount1798720000000());
-      expect(await saved()).toEqual([{ covers: true }]);
+      expect(await taxPotCovers()).toEqual([{ covers: true }]);
       await runMigrationDown(new AddTaxPotPaymentsOnAccount1798720000000());
-      await expect(saved()).rejects.toThrow(/tax_pot_payments_on_account/);
+      await expect(taxPotCovers()).rejects.toThrow(/tax_pot_payments_on_account/);
     });
   });
 

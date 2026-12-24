@@ -1725,12 +1725,8 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     });
 
     it("shows the figures with payments on account at once, and the saved ones if the save fails", async () => {
-      let refuse: (reason: Error) => void = () => undefined;
-      mockUpdateProfile.mockReturnValueOnce(
-        new Promise((_resolve, reject) => {
-          refuse = reject;
-        }),
-      );
+      const { promise, reject } = Promise.withResolvers<undefined>();
+      mockUpdateProfile.mockReturnValueOnce(promise);
       render(withFeatures(["taxPot"]));
       const payments = await screen.findByRole<HTMLInputElement>("radio", {
         name: "Bills and payments on account",
@@ -1739,7 +1735,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       expect(mockUpdateProfile).toHaveBeenLastCalledWith({ taxPotPaymentsOnAccount: true });
       expect(payments.checked).toBe(true);
       expect(screen.getByText("Monthly amount to reach the payments")).toBeDefined();
-      await act(async () => refuse(new Error("no")));
+      await act(async () => reject(new Error("no")));
       expect(payments.checked).toBe(false);
       expect(screen.getByText("Monthly amount to reach the bills")).toBeDefined();
     });

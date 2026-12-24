@@ -176,27 +176,27 @@ describe("selectTaxPot: the sums", () => {
   });
 });
 
+const withPayments = (
+  today: string,
+  bills: Record<string, number>,
+  balance: number | null,
+  { paye = 0, ...over }: Partial<TaxPotInput> & { paye?: number } = {},
+) =>
+  pot(
+    {
+      today,
+      estimates: estimatesOf(bills, paye),
+      paymentsOnAccount: true,
+      accountId: balance === null ? null : "pot",
+      ...over,
+    },
+    balance,
+  );
+const row = (p: TaxPotPayment) => [p.dueDate, p.amount, p.counted, p.months, p.monthly];
+const rows = (result: ReturnType<typeof pot>) => result.payments?.list.map(row);
+
 /** The hand-worked vectors `fable-decider` set on 24 December 2026, before the build. */
 describe("selectTaxPot: with payments on account included", () => {
-  const withPayments = (
-    today: string,
-    bills: Record<string, number>,
-    balance: number | null,
-    { paye = 0, ...over }: Partial<TaxPotInput> & { paye?: number } = {},
-  ) =>
-    pot(
-      {
-        today,
-        estimates: estimatesOf(bills, paye),
-        paymentsOnAccount: true,
-        accountId: balance === null ? null : "pot",
-        ...over,
-      },
-      balance,
-    );
-  const row = (p: TaxPotPayment) => [p.dueDate, p.amount, p.counted, p.months, p.monthly];
-  const rows = (result: ReturnType<typeof pot>) => result.payments?.list.map(row);
-
   it("adds half the bill to January and half to July, when the bill is the first", () => {
     // Half of 3,492 is 1,746. January: 3,492 + 1,746 = 5,238, less 892 = 4,346 over 13 = 334.3, up
     // to 335. July: 1,746 over 19 = 91.9, up to 92.
