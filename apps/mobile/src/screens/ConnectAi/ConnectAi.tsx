@@ -242,6 +242,7 @@ export function ConnectAi({
             key={toast.count}
             message={toast.message}
             placement="overlay"
+            onGone={() => setToast(null)}
             testID="connect-ai-toast"
           />
         ) : null

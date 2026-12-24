@@ -23,6 +23,7 @@ import { RateDatesForm } from "../../components/RateDatesForm/RateDatesForm";
 import { Screen } from "../../components/Screen/Screen";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { useSheetAnimation } from "../../components/SheetModal/useSheetAnimation";
+import type { ToastTone } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useAccountWrites } from "../../data/accountWrites";
@@ -38,7 +39,7 @@ export interface FiguresToCheckProps {
   taxYear: string;
   source?: TaxSource;
   offline: boolean;
-  onDone: (message: string) => void;
+  onDone: (message: string, tone?: ToastTone) => void;
   progress: FiguresInProgress;
   testID: string;
 }
@@ -104,7 +105,7 @@ export function FiguresToCheck({
     if (result === "saved") {
       onDone(RECORD_FORM.saved);
     } else if (alreadyAdded) {
-      onDone(RECORD_FORM.alreadyAdded);
+      onDone(RECORD_FORM.alreadyAdded, "notice");
     } else {
       setAddError({ taxYear, message: RECORD_FORM.addFailed });
     }

@@ -390,11 +390,6 @@ function Ready({
   const [toast, setToast] = useState<ToastState | null>(null);
   const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const toasts = useRef(0);
-  useEffect(() => {
-    if (toast) {
-      onMessage();
-    }
-  }, [toast, onMessage]);
   useReceiptNoticeShown(receiptNotice, onMessage);
   const openAdd = (source: TaxSource, type: "income" | "expense") =>
     setSheet({ mode: "add", source, type, requestKey: Crypto.randomUUID() });
@@ -515,6 +510,7 @@ function Ready({
           key={toast.count}
           message={toast.message}
           tone={toast.tone}
+          onInPage={onMessage}
           testID="self-assessment-toast"
         />
       ) : null}

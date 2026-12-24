@@ -207,11 +207,6 @@ function Ready({
   } | null>(null);
   const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const toasts = useRef(0);
-  useEffect(() => {
-    if (toast) {
-      onMessage();
-    }
-  }, [toast, onMessage]);
   useReceiptNoticeShown(receiptNotice, onMessage);
   const showToast = (message: string, tone?: ToastTone) => {
     toasts.current += 1;
@@ -251,6 +246,7 @@ function Ready({
           key={toast.count}
           message={toast.message}
           tone={toast.tone}
+          onInPage={onMessage}
           testID="self-assessment-source-toast"
         />
       ) : null}

@@ -14,6 +14,7 @@ import {
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
+import { TOAST_MS } from "../../components/Toast/Toast";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
@@ -644,6 +645,9 @@ describe("SettingsPreferences", () => {
     expect(StyleSheet.flatten(overlay.props.style)).toMatchObject({ position: "absolute" });
     expect(within(overlay).getByTestId("settings-saved")).toHaveTextContent("Saved");
     expect(scrollTo).not.toHaveBeenCalled();
+
+    await act(() => jest.advanceTimersByTimeAsync(TOAST_MS));
+    expect(screen.queryByTestId("settings-preferences-overlay")).toBeNull();
   });
 
   it("check-in reminder starts off, asks permission only when switched on, and handles grant or refusal", async () => {

@@ -168,6 +168,7 @@ function ProfileForm({
             key={saves.toast.count}
             message={saves.toast.message}
             placement="overlay"
+            onGone={saves.clearToast}
             testID="settings-saved"
           />
         ) : null

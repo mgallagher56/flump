@@ -620,10 +620,10 @@ function Ready({
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   useEffect(() => {
-    if (toast || actionError) {
+    if (actionError) {
       onMessage();
     }
-  }, [toast, actionError, onMessage]);
+  }, [actionError, onMessage]);
   const toasts = useRef(0);
   const say = (message: string) => {
     toasts.current += 1;
@@ -735,7 +735,14 @@ function Ready({
     <>
       {ukRules ? <TaxRatesStatusBanner rates={page.ratesContext} /> : null}
       {actionError ? <InlineAlert message={actionError} testID="budget-action-error" /> : null}
-      {toast ? <Toast key={toast.count} message={toast.message} testID="budget-toast" /> : null}
+      {toast ? (
+        <Toast
+          key={toast.count}
+          message={toast.message}
+          onInPage={onMessage}
+          testID="budget-toast"
+        />
+      ) : null}
       {showSwitch ? (
         <OptionList
           label={HOUSEHOLD_SWITCH.label}

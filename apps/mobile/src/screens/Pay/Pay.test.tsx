@@ -1,7 +1,7 @@
 import { etagFor, UserProfileResponse } from "@flump/api-contract";
 import { dark, light } from "@flump/tokens/native";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Linking, ScrollView } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -681,11 +681,17 @@ describe("Pay", () => {
       const salary = screen.getByLabelText("Yearly salary before tax");
       await user().clear(salary);
       await user().type(salary, "36000");
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+      // Only what the save does counts (an earlier test's calls may still be held).
+      scrollTo.mockClear();
       await user().press(screen.getByRole("button", { name: "Save details" }));
       await settle();
       expect(patch).toHaveBeenCalledTimes(1);
       expect(phone.saved()).toHaveLength(1);
       expect(screen.getByTestId("pay-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+      // It stays in the page, at its top, so the page goes to it.
+      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+      scrollTo.mockRestore();
     });
 
     it("a new salary is one PATCH with If-Match, then Saved and the new figures", async () => {

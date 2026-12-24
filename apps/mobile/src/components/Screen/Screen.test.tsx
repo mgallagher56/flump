@@ -1,10 +1,11 @@
 import { dark, spacing } from "@flump/tokens/native";
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
 import { NavigationRouteContext } from "expo-router/react-navigation";
 import { createRef, useContext, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import {
+  AccessibilityInfo,
   Animated,
   Dimensions,
   Keyboard,
@@ -36,6 +37,7 @@ import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { FormField } from "../FormField/FormField";
 import { sheetUp } from "../SheetModal/openSheets";
 import { Text } from "../Text/Text";
+import { Toast, TOAST_MS } from "../Toast/Toast";
 import { Screen, ScreenPane } from "./Screen";
 import type { ScreenHandle } from "./Screen";
 import { screenStates } from "./Screen.states";
@@ -51,6 +53,15 @@ const view = () => {
 };
 
 const scroller = () => rootChildren()[0];
+
+const pageSaying = (message: string | null, tone?: "done" | "notice", own?: ReactNode) => (
+  <ThemeProvider scheme="light">
+    <Screen testID="s" overlay={own}>
+      {message === null ? null : <Toast message={message} tone={tone} testID="toast" />}
+      <Text>Page</Text>
+    </Screen>
+  </ThemeProvider>
+);
 
 /** Lays the page out at a width, as the phone does on first draw, a turn or a window resize. */
 const layOut = async (width: number) =>
@@ -979,6 +990,19 @@ describe("Screen", () => {
       expectBottomEdge("off", "s-overlay");
     });
 
+    it("its overlay keeps the bottom edge over an open keyboard, whose room leaves that edge out", async () => {
+      const listeners = keyboardListeners();
+      await draw(
+        <Screen testID="s" edges={["right", "bottom", "left"]} overlay={<Text>Saved</Text>}>
+          <Text>Page</Text>
+        </Screen>,
+      );
+      await openKeyboard(listeners);
+      expectBottomEdge("additive", "s-overlay");
+      expect(flat(screen.getByTestId("s-overlay").props.style).bottom).toBe(336 - INSETS.bottom);
+      jest.restoreAllMocks();
+    });
+
     it("a sheet inside a tab page is its own window, so it keeps its bottom edge", async () => {
       await draw(
         <Screen testID="s" sheet edges={["right", "bottom", "left"]}>
@@ -1368,6 +1392,59 @@ describe("Screen", () => {
     expect(flat(scrollViews()[0]?.props.contentContainerStyle).paddingBottom).toBe(156);
   });
 
+  describe("a message drawn in the page", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("floats over the page when it will go by itself, and leaves no room behind", async () => {
+      await render(pageSaying("Saved"));
+      expect(within(screen.getByTestId("s-overlay")).getByTestId("toast")).toBeOnTheScreen();
+      expect(screen.getAllByText("Saved")).toHaveLength(1);
+      await act(() => jest.advanceTimersByTimeAsync(TOAST_MS));
+      expect(screen.queryByTestId("s-overlay")).toBeNull();
+      expect(screen.queryByTestId("toast")).toBeNull();
+    });
+
+    it("sits in the page while a screen reader is on, known before the first one is drawn", async () => {
+      const reader = jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+      const drawn = await render(pageSaying(null));
+      // Asked again as the message is drawn, the phone has not answered yet.
+      reader.mockReturnValue(new Promise(() => {}));
+      await drawn.rerender(pageSaying("Saved"));
+      expect(screen.queryByTestId("s-overlay")).toBeNull();
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+      await drawn.unmount();
+      // The last answer is kept, so the next test starts from the usual one.
+      reader.mockResolvedValue(false);
+      await render(pageSaying(null));
+    });
+
+    it("sits in the page when it stays", async () => {
+      await render(pageSaying("Changed on the website.", "notice"));
+      expect(screen.queryByTestId("s-overlay")).toBeNull();
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+    });
+
+    it("gives the page's own overlay back when it goes", async () => {
+      await render(pageSaying("Saved", "done", <Text>Own</Text>));
+      expect(screen.queryByText("Own")).toBeNull();
+      await act(() => jest.advanceTimersByTimeAsync(TOAST_MS));
+      expect(screen.getByText("Own")).toBeOnTheScreen();
+    });
+
+    it("goes with what drew it", async () => {
+      const drawn = await render(pageSaying("Saved"));
+      await drawn.rerender(
+        <ThemeProvider scheme="light">
+          <Screen testID="s">
+            <Text>Page</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      expect(screen.queryByTestId("s-overlay")).toBeNull();
+    });
+  });
+
   it("pads scroll content bottom by the measured overlay height while shown and restores it when gone", async () => {
     const view = await render(
       <ThemeProvider scheme="light">
@@ -1421,6 +1498,8 @@ describe("Screen", () => {
     await fireEvent(screen.getByTestId("s-overlay"), "layout", {
       nativeEvent: { layout: { x: 0, y: 600, width: 390, height: 64 } },
     });
+    // Over the keyboard, not behind it.
+    expect(flat(screen.getByTestId("s-overlay").props.style).bottom).toBe(336);
     // 20 + 336 + 64 = 420.
     expect(flat(scroller()?.props.contentContainerStyle).paddingBottom).toBe(420);
 
@@ -1949,6 +2028,33 @@ describe("Screen", () => {
     await drawWithEdges(undefined, true);
     expect(screen.getByTestId("page").props.cornerAdaptation).toBeUndefined();
   });
+});
+
+it.each([
+  ["a press on the page is kept clear of the message that answers it", false, 1],
+  ["a press in a sheet over the page moves nothing on the page", true, 0],
+])("%s", async (_name, inSheet, times) => {
+  const scrollRef = createRef<ScrollViewInstance>();
+  const page = (overlay: ReactNode) => (
+    <ThemeProvider scheme="light">
+      <Screen testID="s" scrollRef={scrollRef} overlay={overlay}>
+        <Text>Page</Text>
+      </Screen>
+    </ThemeProvider>
+  );
+  const drawn = await render(page(null));
+  const measured = jest.fn();
+  Object.assign(scrollRef.current ?? {}, { measureInWindow: measured });
+  const close = inSheet ? sheetUp({ close: undefined }) : undefined;
+  await act(async () =>
+    callProp(view(), "onTouchStart", { nativeEvent: { pageY: 600, touches: [{}] } }),
+  );
+  close?.();
+  await drawn.rerender(page(<Text>Saved</Text>));
+  await fireEvent(screen.getByTestId("s-overlay"), "layout", {
+    nativeEvent: { layout: { x: 0, y: 600, width: 390, height: 64 } },
+  });
+  expect(measured).toHaveBeenCalledTimes(times);
 });
 
 describe("a line that answers a press", () => {

@@ -773,8 +773,8 @@ describe("Budget", () => {
       expect(call?.body).toMatchObject({ category: "expenses", isIncome: false });
     });
 
-    it("after a save the page scrolls back to Saved, at its top, so it is seen", async () => {
-      // Maestro's budget flow: saved from far down the editor, "Saved" sat out of sight.
+    it("after a save the page stays where it is, with Saved over its foot", async () => {
+      // Maestro's budget flow: saved from far down the editor, "Saved" sat out of sight at the top.
       const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
       const h = renterHousehold();
       const rent = h.budgetEntries.find((r) => r.name === "Rent");
@@ -794,8 +794,10 @@ describe("Budget", () => {
       scrollTo.mockClear();
       await user().press(screen.getByRole("button", { name: "Save" }));
       await settle();
-      expect(screen.getByTestId("budget-toast")).toHaveTextContent("Saved");
-      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+      expect(
+        within(screen.getByTestId("budget-overlay")).getByTestId("budget-toast"),
+      ).toHaveTextContent("Saved");
+      expect(scrollTo).not.toHaveBeenCalled();
       scrollTo.mockRestore();
     });
 
@@ -2653,10 +2655,16 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     const u = user();
     await u.clear(amount);
     await u.type(amount, "1000");
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    // Only what the save does counts (an earlier test's calls may still be held).
+    scrollTo.mockClear();
     await u.press(screen.getByRole("button", { name: "Save" }));
     await settle();
     expect(phone.saved()).toHaveLength(1);
     expect(screen.getByTestId("budget-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    // It stays in the page, at its top, so the page goes to it.
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    scrollTo.mockRestore();
     expect(screen.getByTestId("budget-toast")).not.toHaveTextContent(EDITOR.saved);
   });
 

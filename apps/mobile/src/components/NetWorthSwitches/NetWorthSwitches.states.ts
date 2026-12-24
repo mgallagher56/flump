@@ -7,6 +7,7 @@ const base = {
     busy: new Set<never>(),
     errors: {},
     toast: null,
+    clearToast: () => {},
     save: () => Promise.resolve(true),
   },
 } satisfies Omit<NetWorthSwitchesProps, "choices">;

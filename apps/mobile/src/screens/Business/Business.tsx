@@ -146,12 +146,12 @@ export function Business({
   const page = useRef<ScreenHandle>(null);
   const showTop = useCallback(() => page.current?.scrollToTop(), []);
   useReceiptNoticeShown(receiptNotice, showTop);
-  // What came of a save is said at the top, and the lists are long.
+  // This is said at the top, and the lists are long.
   useEffect(() => {
-    if (toast || gone) {
+    if (gone) {
       showTop();
     }
-  }, [toast, gone, showTop]);
+  }, [gone, showTop]);
   // One save at a time, also between a press and the next render.
   const sending = useRef(false);
   const mounted = useRef(true);
@@ -607,7 +607,7 @@ export function Business({
     >
       {header(data?.business?.name ?? COPY.title)}
       {toast && open === null ? (
-        <Toast key={toast.count} message={toast.text} testID="business-toast" />
+        <Toast key={toast.count} message={toast.text} onInPage={showTop} testID="business-toast" />
       ) : null}
       {receiptNotice && open === null ? (
         <InlineAlert

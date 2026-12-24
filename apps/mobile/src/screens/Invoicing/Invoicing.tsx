@@ -526,7 +526,6 @@ function WorkLogOnly({
         message: result === "kept" ? OFFLINE_EDITS.kept : sentToast,
         count: toasts.current,
       });
-      onScrollTop();
       return;
     }
     setSheetError(writeLine(result, failedMessage));
@@ -566,7 +565,14 @@ function WorkLogOnly({
 
   return (
     <>
-      {toast ? <Toast key={toast.count} message={toast.message} testID="invoicing-toast" /> : null}
+      {toast ? (
+        <Toast
+          key={toast.count}
+          message={toast.message}
+          onInPage={onScrollTop}
+          testID="invoicing-toast"
+        />
+      ) : null}
       {actionError ? <InlineAlert message={actionError} testID="invoicing-action-error" /> : null}
       <View style={styles.section} testID="invoicing-work-log-section">
         <WorkLogList
@@ -702,14 +708,10 @@ function Ready({
   const toasts = useRef(0);
   const sheetScroll = useRef<ScreenHandle>(null);
 
-  const showToast = useCallback(
-    (message: string) => {
-      toasts.current += 1;
-      setToast({ message, count: toasts.current });
-      onScrollTop();
-    },
-    [onScrollTop],
-  );
+  const showToast = useCallback((message: string) => {
+    toasts.current += 1;
+    setToast({ message, count: toasts.current });
+  }, []);
 
   // Key excludes `updatedAt` so a 412 refresh keeps all typed values inside the open sheet.
   const sheetKey = !sheet
@@ -1058,7 +1060,14 @@ function Ready({
 
   return (
     <>
-      {toast ? <Toast key={toast.count} message={toast.message} testID="invoicing-toast" /> : null}
+      {toast ? (
+        <Toast
+          key={toast.count}
+          message={toast.message}
+          onInPage={onScrollTop}
+          testID="invoicing-toast"
+        />
+      ) : null}
       {/* Two by two on a phone; from 840 in one row, as web's strip of four (KpiStrip's wide rule).
           Someone new sees no strip of zeros. */}
       {workLogs.length === 0 && invoices.length === 0 ? null : (
