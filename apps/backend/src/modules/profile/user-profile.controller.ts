@@ -140,9 +140,9 @@ export class UserProfileController {
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ): Promise<ProfileView & { hasPayLine: boolean }> {
-    // Choosing a tax pot needs its area open; clearing one never does.
+    // Choosing a tax pot, or what it covers, needs its area open; clearing either never does.
     if (
-      updateData.taxPotAccountId != null &&
+      (updateData.taxPotAccountId != null || updateData.taxPotPaymentsOnAccount === true) &&
       !(await this.features.isEnabled("taxPot", req.user.id))
     ) {
       throw featureDisabledException();

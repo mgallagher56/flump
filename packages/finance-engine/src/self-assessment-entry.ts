@@ -106,7 +106,13 @@ export {
   type InvoicesInSelfAssessment,
 } from "./invoices-in-self-assessment.js";
 export type { TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
-export { estimateShareNotice, selectTaxPot, type TaxPot, type TaxPotBill } from "./tax-pot.js";
+export {
+  estimateShareNotice,
+  selectTaxPot,
+  type TaxPot,
+  type TaxPotBill,
+  type TaxPotPayment,
+} from "./tax-pot.js";
 export { getCurrentUKTaxYear } from "./tax-rules.js";
 export { SUPPORTED_UK_TAX_YEARS } from "./types.js";
 export type {

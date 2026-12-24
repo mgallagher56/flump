@@ -6,7 +6,7 @@
  * the card is the same for everyone, states figures and never says what to do (R1, R2, R4). The
  * figures come from the engine (`selectTaxPot`); these functions only put them into words.
  */
-import type { TaxPot, TaxPotBill } from "@flump/finance-engine/self-assessment";
+import type { TaxPot, TaxPotBill, TaxPotPayment } from "@flump/finance-engine/self-assessment";
 import { formatCurrency } from "@flump/format";
 import { taxYearInWords } from "./mtdNotice.js";
 import { longDate } from "./selfAssessment.js";
@@ -33,9 +33,30 @@ export const TAX_POT = {
   saveFailed: "We could not save your tax pot account. Nothing has changed. Try again.",
   payments:
     "Flump does not record payments to HMRC, so anything already paid, including payments on account, is not taken off.",
+  covers: "What the monthly amount covers",
+  coversBills: "Bills only",
+  coversPayments: "Bills and payments on account",
+  coversHint:
+    "Payments on account are two payments towards the next tax year's bill, due on 31 January and 31 July.",
+  /** The choice where it is shown as a yes or no: a change kept on the phone. */
+  paymentsIncluded: "Payments on account in the tax pot",
+  coversSaved: "Tax pot payments saved",
+  coversFailed: "We could not save what your tax pot covers. Nothing has changed. Try again.",
   /** The control over `taxPotAbout`, closed until opened. */
   about: "About these figures",
 } as const;
+
+/** The words that name what the card counts towards: the bills, or every payment. */
+export function taxPotHeadings(pot: TaxPot): { intro: string; monthly: string; rows: string } {
+  return pot.payments
+    ? {
+        intro:
+          "An estimate of the monthly amount that would bring one account up to your estimated Self Assessment payments by their due dates.",
+        monthly: "Monthly amount to reach the payments",
+        rows: "Payments still to come",
+      }
+    : { intro: TAX_POT.intro, monthly: TAX_POT.monthly, rows: TAX_POT.bills };
+}
 
 /** The picker's options: no account first, then each account that can be a tax pot. */
 export function taxPotOptions(pot: TaxPot): Array<{ value: string; label: string }> {
@@ -51,7 +72,7 @@ export function taxPotOptions(pot: TaxPot): Array<{ value: string; label: string
  */
 export function taxPotCaption(pot: TaxPot): string | null {
   if (pot.covered && pot.account) {
-    return `The counted balance of ${pot.account.name} is at or above the estimated bills shown here.`;
+    return `The counted balance of ${pot.account.name} is at or above the estimated ${pot.payments ? "payments" : "bills"} shown here.`;
   }
   if (pot.steps.length === 0) {
     return null;
@@ -67,16 +88,50 @@ export const taxPotBillLabel = (bill: TaxPotBill) => `${bill.taxYear} estimated 
 
 /** Under a bill: when it is due, what is counted towards it, and what is left over how long. */
 export function taxPotBillNote(bill: TaxPotBill, account: TaxPot["account"]): string {
-  const parts = [`Due ${longDate(bill.dueDate)}.`];
-  if (account && bill.bill > 0) {
-    parts.push(`${formatCurrency(bill.counted)} counted from ${account.name}.`);
+  return [`Due ${longDate(bill.dueDate)}.`, ...countedParts(bill, bill.bill, account)].join(" ");
+}
+
+function countedParts(
+  row: Pick<TaxPotBill, "counted" | "remaining" | "months">,
+  amount: number,
+  account: TaxPot["account"],
+): Array<string> {
+  const parts: Array<string> = [];
+  if (account && amount > 0) {
+    parts.push(`${formatCurrency(row.counted)} counted from ${account.name}.`);
   }
-  if (bill.remaining > 0) {
-    parts.push(
-      `${formatCurrency(bill.remaining)} not yet in the pot, over ${months(bill.months)}.`,
+  if (row.remaining > 0) {
+    parts.push(`${formatCurrency(row.remaining)} not yet in the pot, over ${months(row.months)}.`);
+  }
+  return parts;
+}
+
+/** One payment's name: "Payment due 31 January 2028". */
+export const taxPotPaymentLabel = (payment: TaxPotPayment) =>
+  `Payment due ${longDate(payment.dueDate)}`;
+
+/** Under a payment, a line each: what it is made of, then what is counted and what is left. */
+export function taxPotPaymentLines(
+  { bill, onAccount, amount, ...row }: TaxPotPayment,
+  account: TaxPot["account"],
+): Array<string> {
+  const lines: Array<string> = [];
+  if (bill && bill.amount > 0) {
+    lines.push(`${bill.taxYear} estimated bill: ${formatCurrency(bill.amount)}`);
+  }
+  if (bill && bill.takenOff > 0) {
+    lines.push(
+      `Less payments on account towards ${bill.taxYear}: ${formatCurrency(bill.takenOff)}`,
     );
   }
-  return parts.join(" ");
+  if (onAccount) {
+    const name = onAccount.part === "first" ? "First" : "Second";
+    lines.push(
+      `${name} payment on account towards ${onAccount.towards}: ${formatCurrency(onAccount.amount)}`,
+    );
+  }
+  const counted = countedParts(row, amount, account);
+  return counted.length > 0 ? [...lines, counted.join(" ")] : lines;
 }
 
 /**
@@ -108,11 +163,14 @@ export function taxPotNotes(pot: TaxPot): Array<string> {
     }
     if (pot.monthly !== null) {
       notes.push(
-        `There is no estimate for the ${taxYearInWords(taxYear)} tax year yet, so the monthly amount leaves that year out.`,
+        `There is no estimate for the ${taxYearInWords(taxYear)} tax year yet, so the monthly amount leaves that ${pot.payments ? "year's bill" : "year"} out.`,
       );
     } else if (!notice) {
       notes.push(`There is no estimate for the ${taxYearInWords(taxYear)} tax year yet.`);
     }
+  }
+  if (pot.payments) {
+    return [...notes, ...paymentsNotes(pot.payments)];
   }
   const listedYears = pot.bills.map((b) => b.taxYear);
   for (const bill of pot.bills) {
@@ -127,13 +185,52 @@ export function taxPotNotes(pot: TaxPot): Array<string> {
   return notes;
 }
 
+/** The tax year `by` years after `taxYear`, in words. */
+const yearsOn = (taxYear: string, by: number) =>
+  taxYearInWords(String(Number.parseInt(taxYear, 10) + by));
+
+function paymentsNotes(payments: NonNullable<TaxPot["payments"]>): Array<string> {
+  if (payments.list.length === 0) {
+    return [];
+  }
+  return [
+    ...payments.ahead.map(
+      (year) =>
+        `The payments on account towards the ${taxYearInWords(year)} tax year are in the monthly amount. That year's bill has no estimate yet and is not.`,
+    ),
+    ...payments.nothingTakenOff.map(
+      (year) =>
+        `There is no estimate for the ${yearsOn(year, -1)} tax year, so no payments on account are taken off the ${taxYearInWords(year)} bill.`,
+    ),
+    ...payments.notExpected.map(
+      (year) =>
+        `The estimate for the ${taxYearInWords(year)} tax year does not expect payments on account, so none are added towards the ${yearsOn(year, 1)} tax year.`,
+    ),
+    ...payments.over.map(({ taxYear, amount }) => {
+      const over = formatCurrency(amount);
+      return `Payments on account towards the ${taxYearInWords(taxYear)} tax year are ${over} more than its estimated bill. The ${over} is not taken off any other payment here.`;
+    }),
+    ...(payments.list.some((p) => p.onAccount || (p.bill && p.bill.takenOff > 0))
+      ? [
+          "Each payment on account is half of the estimated bill for the tax year before, to the nearest pound. HMRC works them out from your tax return, so its figures can differ.",
+        ]
+      : []),
+    "Flump does not record payments to HMRC. Payments on account with a date that has passed are counted as paid at the amounts estimated here. Nothing else already paid is taken off.",
+  ];
+}
+
 /** What else the figures rest on, under "About these figures". */
 export function taxPotAbout(pot: TaxPot, currentTaxYear: string): Array<string> {
   const notes: Array<string> = [];
-  if (pot.bills.some((b) => b.taxYear === currentTaxYear)) {
+  if (pot.estimateYears.includes(currentTaxYear)) {
     const endYear = Number(currentTaxYear.slice(0, 4)) + 1;
     notes.push(
       `The estimate for the ${taxYearInWords(currentTaxYear)} tax year counts monthly records up to 5 April ${endYear} and other records only once entered. It changes as records are added.`,
+    );
+  }
+  if (pot.payments?.threshold) {
+    notes.push(
+      `HMRC does not usually ask for payments on account when the bill is under ${formatCurrency(pot.payments.threshold)}, or when more than 80% of the year's tax was taken at source.`,
     );
   }
   if (pot.account) {

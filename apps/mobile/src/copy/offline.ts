@@ -191,6 +191,7 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["breathingRoomTargetMonths", "Breathing room target"],
   ["childBenefitChildren", "Children you get Child Benefit for"],
   ["taxPotAccountId", TAX_POT.account],
+  ["taxPotPaymentsOnAccount", TAX_POT.paymentsIncluded],
   ["pensionPercent", "Your pension contribution"],
   ["pensionEmployerPercent", "Employer pension contribution"],
   ["isSalarySacrifice", "Salary sacrifice"],

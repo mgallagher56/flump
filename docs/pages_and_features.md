@@ -570,7 +570,7 @@ Features:
 - **Tax pot (`taxPot` rollout flag, Off by default, UK only)**: `TaxPotCard`, under the bill, in the same place whatever it says.
   The person picks one of their own current or savings accounts in pounds; closed accounts, investments, a child's money, Junior ISAs and Lifetime ISAs are not offered, and a joint account counts at their share.
   It shows an estimate of the monthly amount that would bring that account up to every estimated bill still to come by its due date, how the amount steps down, and what is counted towards each bill, earliest first.
-  Payments on account are stated and never added.
+  "What the monthly amount covers" is **Bills only** (the default, where payments on account are stated and not added) or **Bills and payments on account** (`taxPotPaymentsOnAccount`, saved as it changes): the card then lists every payment due on a 31 January or 31 July, with each payment on account taken off the next year's bill, and counts those with a past date as paid.
   The account is saved on the profile (`taxPotAccountId`) only on Save, and goes with the account; Flump moves no money and sends no reminder.
 - **Income by tax year** (web and phone): a bar for each tax year's income outside PAYE before expenses, from three years with a figure (`selfAssessmentIncomeBars`), above the records and "Year by year". A year with no estimate has no bar and says "no figure"; this tax year says "not over".
 - **Income sources**: the list of sources with records in the year, with no visible heading or intro (owner, 20 December 2026).

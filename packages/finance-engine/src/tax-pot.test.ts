@@ -5,7 +5,7 @@ import type { SelfAssessmentEstimates } from "./self-assessment-page.js";
 import { calculateUKTax } from "./tax-calculator.js";
 import type { TaxRecordFields } from "./tax-calculator.js";
 import { canBeTaxPot, estimateShareNotice, selectTaxPot } from "./tax-pot.js";
-import type { TaxPotAccount, TaxPotInput } from "./tax-pot.js";
+import type { TaxPotAccount, TaxPotInput, TaxPotPayment } from "./tax-pot.js";
 
 /**
  * By-hand values, most of them the vectors `fable-decider` set on 22 December 2026 before the build.
@@ -173,6 +173,209 @@ describe("selectTaxPot: the sums", () => {
   it("sorts the bills by due date whatever order the years come in", () => {
     const result = pot({ years: ["2026/27", "2025/26"] }, 3000);
     expect(result.bills.map((b) => b.counted)).toEqual([3000, 0]);
+  });
+});
+
+/** The hand-worked vectors `fable-decider` set on 24 December 2026, before the build. */
+describe("selectTaxPot: with payments on account included", () => {
+  const withPayments = (
+    today: string,
+    bills: Record<string, number>,
+    balance: number | null,
+    { paye = 0, ...over }: Partial<TaxPotInput> & { paye?: number } = {},
+  ) =>
+    pot(
+      {
+        today,
+        estimates: estimatesOf(bills, paye),
+        paymentsOnAccount: true,
+        accountId: balance === null ? null : "pot",
+        ...over,
+      },
+      balance,
+    );
+  const row = (p: TaxPotPayment) => [p.dueDate, p.amount, p.counted, p.months, p.monthly];
+  const rows = (result: ReturnType<typeof pot>) => result.payments?.list.map(row);
+
+  it("adds half the bill to January and half to July, when the bill is the first", () => {
+    // Half of 3,492 is 1,746. January: 3,492 + 1,746 = 5,238, less 892 = 4,346 over 13 = 334.3, up
+    // to 335. July: 1,746 over 19 = 91.9, up to 92.
+    const result = withPayments("2026-12-24", { "2026/27": 3492 }, 892);
+    expect(rows(result)).toEqual([
+      ["2028-01-31", 5238, 892, 13, 335],
+      ["2028-07-31", 1746, 0, 19, 92],
+    ]);
+    expect(result.payments).toMatchObject({
+      list: [
+        {
+          bill: { taxYear: "2026/27", amount: 3492, takenOff: 0 },
+          onAccount: { towards: "2027/28", amount: 1746, part: "first" },
+        },
+        { bill: null, onAccount: { towards: "2027/28", amount: 1746, part: "second" } },
+      ],
+      nothingTakenOff: ["2026/27"],
+      notExpected: [],
+      over: [],
+      ahead: ["2027/28"],
+      threshold: 1000,
+    });
+    expect(result.monthly).toBe(427);
+    expect(result.steps).toEqual([
+      { monthly: 427, until: "2028-01-31" },
+      { monthly: 92, until: "2028-07-31" },
+    ]);
+    expect([result.bills, result.covered]).toEqual([[], false]);
+    expect(result.estimateYears).toEqual(["2026/27"]);
+    // Off, the same person: 3,492 - 892 = 2,600 over 13 = 200.
+    const off = pot({ today: "2026-12-24", estimates: estimatesOf({ "2026/27": 3492 }) }, 892);
+    expect([off.monthly, off.payments, off.bills.length]).toEqual([200, null, 1]);
+  });
+
+  it("takes what was paid on account off the next bill, and states what is over", () => {
+    // 1,500 twice covers the 2,600 bill with 400 over. 4,500 - 3,650 = 850 over 1; 1,500 over 7 =
+    // 214.3; 0 + 1,300 over 13 = 100; 1,300 over 19 = 68.4.
+    const result = withPayments("2026-12-22", TWO_BILLS, 3650);
+    expect(rows(result)).toEqual([
+      ["2027-01-31", 4500, 3650, 1, 850],
+      ["2027-07-31", 1500, 0, 7, 215],
+      ["2028-01-31", 1300, 0, 13, 100],
+      ["2028-07-31", 1300, 0, 19, 69],
+    ]);
+    expect(result.payments?.list[2]?.bill).toEqual({
+      taxYear: "2026/27",
+      amount: 2600,
+      takenOff: 2600,
+    });
+    expect(result.payments?.over).toEqual([{ taxYear: "2026/27", amount: 400 }]);
+    expect(result.payments?.nothingTakenOff).toEqual(["2025/26"]);
+    expect(result.payments?.ahead).toEqual(["2027/28"]);
+    expect(result.steps.map((s) => s.monthly)).toEqual([1234, 384, 169, 69]);
+  });
+
+  it("counts payments on account whose dates have passed as paid, even for a year with no records", () => {
+    // 900 twice in 2026 off 3,000 = 1,200, + 1,500 = 2,700, less 892 = 1,808. 2026/27: 3,492 -
+    // 3,000 = 492, + 1,746 = 2,238 over 13 = 172.2.
+    const result = withPayments(
+      "2026-12-24",
+      { "2024/25": 1800, "2025/26": 3000, "2026/27": 3492 },
+      892,
+    );
+    expect(rows(result)).toEqual([
+      ["2027-01-31", 2700, 892, 1, 1808],
+      ["2027-07-31", 1500, 0, 7, 215],
+      ["2028-01-31", 2238, 0, 13, 173],
+      ["2028-07-31", 1746, 0, 19, 92],
+    ]);
+    expect(result.monthly).toBe(2288);
+    expect(result.payments?.nothingTakenOff).toEqual([]);
+    // 2024/25 has no bill listed, but its estimate sets what is taken off.
+    expect(result.estimateYears).toEqual(["2024/25", "2025/26", "2026/27"]);
+  });
+
+  it("rounds each half to the pound, and takes off exactly what it added", () => {
+    // Half of 3,001 is 1,500.50, up to 1,501: 4,502, then 3,492 - 3,002 = 490, + 1,746 = 2,236.
+    const result = withPayments("2026-12-24", { "2025/26": 3001, "2026/27": 3492 }, null);
+    expect(rows(result)).toEqual([
+      ["2027-01-31", 4502, 0, 1, 4502],
+      ["2027-07-31", 1501, 0, 7, 215],
+      ["2028-01-31", 2236, 0, 13, 172],
+      ["2028-07-31", 1746, 0, 19, 92],
+    ]);
+  });
+
+  it("lists July's payment after its January has passed", () => {
+    // 1,500 - 600 = 900 over 4 = 225; 3,400 - 3,000 = 400, + 1,700 = 2,100 over 10 = 210; 1,700
+    // over 16 = 106.3.
+    const result = withPayments("2027-03-15", { "2025/26": 3000, "2026/27": 3400 }, 600);
+    expect(rows(result)).toEqual([
+      ["2027-07-31", 1500, 600, 4, 225],
+      ["2028-01-31", 2100, 0, 10, 210],
+      ["2028-07-31", 1700, 0, 16, 107],
+    ]);
+    expect(result.monthly).toBe(542);
+  });
+
+  it("shows the whole remainder on the due day, and drops the payment the day after", () => {
+    // Pot 1,800. On the day: 4,500 - 1,800 = 2,700; 1,500 over 6; 1,300 over 12 and 18.
+    const dueDay = withPayments("2027-01-31", TWO_BILLS, 1800);
+    expect(dueDay.steps.map((s) => s.monthly)).toEqual([3132, 432, 182, 73]);
+    // The day after: 1,500 counted in full, 300 towards 1,300: 1,000 over 11; 1,300 over 17.
+    const dayAfter = withPayments("2027-02-01", TWO_BILLS, 1800);
+    expect(rows(dayAfter)).toEqual([
+      ["2027-07-31", 1500, 1500, 5, 0],
+      ["2028-01-31", 1300, 300, 11, 91],
+      ["2028-07-31", 1300, 0, 17, 77],
+    ]);
+    expect(dayAfter.steps).toEqual([
+      { monthly: 168, until: "2028-01-31" },
+      { monthly: 77, until: "2028-07-31" },
+    ]);
+  });
+
+  it("keeps July's payment on 31 July and drops it the day after", () => {
+    const bills = { "2025/26": 3000 };
+    const over = { currentTaxYear: "2027/28" };
+    expect(rows(withPayments("2027-07-31", bills, null, over))).toEqual([
+      ["2027-07-31", 1500, 0, 1, 1500],
+    ]);
+    const after = withPayments("2027-08-01", bills, null, over);
+    expect([after.monthly, rows(after)]).toEqual([null, []]);
+  });
+
+  it("is the bills alone when no estimate expects payments on account", () => {
+    // 12,001 through PAYE is 80.001% of 15,001 and 82.2% of 14,601.
+    const result = withPayments("2026-12-22", TWO_BILLS, 3650, { paye: 12_001 });
+    expect(rows(result)).toEqual([
+      ["2027-01-31", 3000, 3000, 1, 0],
+      ["2028-01-31", 2600, 650, 13, 150],
+    ]);
+    expect(result.payments).toMatchObject({
+      notExpected: ["2025/26", "2026/27"],
+      ahead: [],
+      over: [],
+    });
+    expect(result.payments?.list[0]?.onAccount).toBeNull();
+    expect(result.monthly).toBe(150);
+  });
+
+  it("is covered at the payments' total, and not a penny under", () => {
+    // 5,238 + 1,746 = 6,984.
+    const at = withPayments("2026-12-24", { "2026/27": 3492 }, 6984);
+    expect([at.monthly, at.covered, at.steps]).toEqual([0, true, []]);
+    const under = withPayments("2026-12-24", { "2026/27": 3492 }, 6983.99);
+    expect([under.monthly, under.covered]).toEqual([1, false]);
+  });
+
+  it("has an amount from July's payment alone, and none once nothing is listed", () => {
+    // 1,500 over 5 months = 300. 2026/27 has no estimate.
+    const result = withPayments("2027-02-01", { "2025/26": 3000 }, null);
+    expect(result.steps).toEqual([{ monthly: 300, until: "2027-07-31" }]);
+    expect(result.payments?.ahead).toEqual(["2026/27"]);
+    expect(result.estimateYears).toEqual(["2025/26"]);
+    expect(result.withoutEstimate).toEqual([{ taxYear: "2026/27", notice: null }]);
+    const none = withPayments("2026-12-24", {}, 50);
+    expect([none.monthly, none.covered, none.payments?.threshold]).toEqual([null, false, null]);
+  });
+
+  it("says nothing about a £0 bill, and is never covered by one", () => {
+    const result = withPayments("2027-02-01", { "2026/27": 0 }, 50);
+    expect(rows(result)).toEqual([["2028-01-31", 0, 0, 11, 0]]);
+    expect(result.payments).toMatchObject({ nothingTakenOff: [], notExpected: [] });
+    expect([result.monthly, result.covered]).toEqual([0, false]);
+  });
+
+  it("leaves out a year after the current one", () => {
+    const result = withPayments("2026-12-24", { "2026/27": 900, "2027/28": 9000 }, null);
+    expect(rows(result)).toEqual([["2028-01-31", 900, 0, 13, 70]]);
+  });
+
+  it("names in the share notice a year that only sets what is taken off", () => {
+    const shown = withPayments("2026-12-24", { "2024/25": 1800, "2025/26": 3000 }, null);
+    const page = { shareNotice: null, shareNotices: { "2024/25": "shares-differ" } } as const;
+    expect(estimateShareNotice(page, shown)).toEqual({
+      notice: "shares-differ",
+      years: ["2024/25"],
+    });
   });
 });
 

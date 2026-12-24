@@ -167,6 +167,7 @@ export const UpdateProfileRequest = z.strictObject({
    * is not theirs or cannot be a tax pot (finance-engine `canBeTaxPot`). Null clears it.
    */
   taxPotAccountId: Uuid.nullish(),
+  taxPotPaymentsOnAccount: z.boolean().optional(),
   studentLoanPlans: z
     .array(z.enum(["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"]))
     .max(5)
@@ -292,6 +293,7 @@ const REFUSED_PROFILE_FIELDS = {
   checkInDay: refused,
   childBenefitChildren: refused,
   taxPotAccountId: refused,
+  taxPotPaymentsOnAccount: refused,
   netWorthCountsProperty: refused,
   netWorthCountsStudentLoan: refused,
   netWorthCountsPension: refused,

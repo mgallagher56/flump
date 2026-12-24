@@ -22,6 +22,7 @@ const potOf = (
   bills: Record<string, number> = { "2025/26": 3000, "2026/27": 2600 },
   balance = 3650,
   offered = accounts,
+  paymentsOnAccount = false,
 ) =>
   selectTaxPot({
     years: ["2025/26", "2026/27"],
@@ -36,6 +37,7 @@ const potOf = (
     today: "2026-12-22",
     accounts: offered.map((a) => (a.id === "saver" ? { ...a, balance } : a)),
     accountId,
+    paymentsOnAccount,
   });
 
 const meta: Meta<typeof TaxPotCard> = {
@@ -43,7 +45,12 @@ const meta: Meta<typeof TaxPotCard> = {
   component: TaxPotCard,
   tags: ["visual"],
   parameters: { layout: "padded" },
-  args: { pot: potOf("saver"), currentTaxYear: "2026/27", onSave: fn(async () => undefined) },
+  args: {
+    pot: potOf("saver"),
+    currentTaxYear: "2026/27",
+    onSave: fn(async () => undefined),
+    onSaveCovers: fn(async () => undefined),
+  },
 };
 
 export default meta;
@@ -53,6 +60,17 @@ export const PartWay: Story = {
   play: async ({ canvasElement }) => {
     // £1,950 left of the second bill over 13 months.
     await expect(within(canvasElement).getAllByText("£150")[0]).toBeVisible();
+  },
+};
+
+export const WithPaymentsOnAccount: Story = {
+  args: { pot: potOf("saver", { "2026/27": 3492 }, 892, accounts, true) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    // 5,238 - 892 = 4,346 over 13 = 335, and 1,746 over 19 = 92.
+    await expect(canvas.getAllByText("£427")[0]).toBeVisible();
+    await userEvent.click(canvas.getByRole("radio", { name: "Bills only" }));
+    await expect(args.onSaveCovers).toHaveBeenCalledWith(false);
   },
 };
 
@@ -81,7 +99,7 @@ export const Saved: Story = {
     );
     await userEvent.click(canvas.getByRole("button", { name: "Save account" }));
     await expect(args.onSave).toHaveBeenCalledWith("saver");
-    await expect(canvas.getByRole("status")).toHaveTextContent("Tax pot account saved");
+    await expect(canvas.getByTestId("tax-pot-status")).toHaveTextContent("Tax pot account saved");
   },
 };
 

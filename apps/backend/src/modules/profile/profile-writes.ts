@@ -190,6 +190,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   if (body.childBenefitChildren !== undefined) {
     profile.childBenefitChildren = childBenefitChildrenOrNull(body.childBenefitChildren);
   }
+  if (body.taxPotPaymentsOnAccount !== undefined) {
+    profile.taxPotPaymentsOnAccount = body.taxPotPaymentsOnAccount;
+  }
   if (body.phoneTabs !== undefined) {
     profile.phoneTabs = phoneTabsOrNull(body.phoneTabs);
   }

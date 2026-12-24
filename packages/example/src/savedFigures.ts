@@ -69,6 +69,7 @@ export function savedProfile(
     childBenefitChildren: null,
     breathingRoomTargetMonths: null,
     taxPotAccountId: null,
+    taxPotPaymentsOnAccount: false,
     studentLoanPlans: null,
     housingStatus: null,
     monthlyHousingCost: null,

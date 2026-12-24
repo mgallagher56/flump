@@ -28,6 +28,7 @@ const PayProfile = UserProfileResponse.pick({
   childBenefitChildren: true,
   // The Self Assessment page's tax pot account: no pay figure reads it.
   taxPotAccountId: true,
+  taxPotPaymentsOnAccount: true,
   // Outside the UK take-home pay is typed, never worked out.
   country: true,
   onboardingCompleted: true,
@@ -43,7 +44,7 @@ export type PayProfile = ReturnType<typeof PayProfile.parse>;
 export const CHILD_BENEFIT_FIELDS: ReadonlyArray<string> = ["childBenefitChildren"];
 
 /** What the tax pot on Self Assessment saves: a change to it marks that card, not the pay figures. */
-export const TAX_POT_FIELDS: ReadonlyArray<string> = ["taxPotAccountId"];
+export const TAX_POT_FIELDS: ReadonlyArray<string> = ["taxPotAccountId", "taxPotPaymentsOnAccount"];
 
 /** The profile fields the Pay tab is worked out from: a change to one marks it "Not sent yet". */
 export const PAY_PROFILE_FIELDS: ReadonlyArray<string> = Object.keys(PayProfile.shape).filter(

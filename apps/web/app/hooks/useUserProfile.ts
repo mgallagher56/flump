@@ -36,6 +36,7 @@ export interface UserProfile {
   childBenefitChildren?: number | null;
   /** The account counted as the Self Assessment tax pot (UK); null = none chosen. */
   taxPotAccountId?: string | null;
+  taxPotPaymentsOnAccount?: boolean;
   taxRegion?: TaxRegion | null;
   /** [] means "no student loan"; null means not answered. */
   studentLoanPlans?: Array<string> | null;
@@ -188,6 +189,7 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
   checkInDay: p.checkInDay !== undefined && p.checkInDay !== null ? Number(p.checkInDay) : null,
   childBenefitChildren: p.childBenefitChildren ?? null,
   taxPotAccountId: p.taxPotAccountId ?? null,
+  taxPotPaymentsOnAccount: p.taxPotPaymentsOnAccount ?? false,
   taxRegion: p.taxRegion ?? null,
   studentLoanPlans: Array.isArray(p.studentLoanPlans) ? p.studentLoanPlans : null,
   housingStatus: p.housingStatus !== undefined ? p.housingStatus : null,

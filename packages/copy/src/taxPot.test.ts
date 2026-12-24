@@ -1,4 +1,4 @@
-import type { TaxPot, TaxPotBill } from "@flump/finance-engine/self-assessment";
+import type { TaxPot, TaxPotBill, TaxPotPayment } from "@flump/finance-engine/self-assessment";
 import { describe, expect, it } from "vite-plus/test";
 import {
   TAX_POT,
@@ -6,8 +6,11 @@ import {
   taxPotBillLabel,
   taxPotBillNote,
   taxPotCaption,
+  taxPotHeadings,
   taxPotNotes,
   taxPotOptions,
+  taxPotPaymentLabel,
+  taxPotPaymentLines,
   taxPotPaymentsLine,
 } from "./taxPot.js";
 
@@ -40,6 +43,8 @@ const ACCOUNT = { id: "a", name: "Savings pot", counted: 1800 };
 
 const POT: TaxPot = {
   bills: [LAST_YEAR, THIS_YEAR],
+  payments: null,
+  estimateYears: ["2025/26", "2026/27"],
   monthly: 1270,
   steps: [
     { monthly: 1270, until: "2027-01-31" },
@@ -116,7 +121,7 @@ describe("the tax pot's words", () => {
   });
 
   it("has nothing about the part year without its bill, or the balance without an account", () => {
-    const pot = { ...POT, bills: [LAST_YEAR], account: null };
+    const pot = { ...POT, bills: [LAST_YEAR], estimateYears: ["2025/26"], account: null };
     expect(taxPotNotes(pot)).toEqual([PAYMENTS_LINE, TAX_POT.payments]);
     expect(taxPotAbout(pot, "2026/27")).toEqual([]);
   });
@@ -140,5 +145,121 @@ describe("the tax pot's words", () => {
       "No rates yet.",
       "There is no estimate for the 2026 to 2027 tax year yet, so the monthly amount leaves that year out.",
     ]);
+  });
+});
+
+describe("the tax pot's words with payments on account included", () => {
+  const JANUARY: TaxPotPayment = {
+    dueDate: "2028-01-31",
+    amount: 2236,
+    bill: { taxYear: "2026/27", amount: 3492, takenOff: 3002 },
+    onAccount: { towards: "2027/28", amount: 1746, part: "first" },
+    counted: 1800,
+    remaining: 436,
+    months: 13,
+    monthly: 34,
+  };
+  const JULY: TaxPotPayment = {
+    dueDate: "2028-07-31",
+    amount: 1746,
+    bill: null,
+    onAccount: { towards: "2027/28", amount: 1746, part: "second" },
+    counted: 0,
+    remaining: 1746,
+    months: 19,
+    monthly: 92,
+  };
+  const payments: NonNullable<TaxPot["payments"]> = {
+    list: [JANUARY, JULY],
+    nothingTakenOff: [],
+    notExpected: [],
+    over: [],
+    ahead: [],
+    threshold: 1000,
+  };
+  const WITH: TaxPot = { ...POT, bills: [], payments, estimateYears: ["2025/26", "2026/27"] };
+  const HALF =
+    "Each payment on account is half of the estimated bill for the tax year before, to the nearest pound. HMRC works them out from your tax return, so its figures can differ.";
+  const NOT_RECORDED =
+    "Flump does not record payments to HMRC. Payments on account with a date that has passed are counted as paid at the amounts estimated here. Nothing else already paid is taken off.";
+
+  it("names what the amount counts towards", () => {
+    expect(taxPotHeadings(POT)).toEqual({
+      intro: TAX_POT.intro,
+      monthly: "Monthly amount to reach the bills",
+      rows: "Bills still to come",
+    });
+    expect(taxPotHeadings(WITH)).toEqual({
+      intro:
+        "An estimate of the monthly amount that would bring one account up to your estimated Self Assessment payments by their due dates.",
+      monthly: "Monthly amount to reach the payments",
+      rows: "Payments still to come",
+    });
+    expect(taxPotCaption({ ...WITH, covered: true })).toBe(
+      "The counted balance of Savings pot is at or above the estimated payments shown here.",
+    );
+  });
+
+  it("says what each payment is made of, then what is counted", () => {
+    expect(taxPotPaymentLabel(JANUARY)).toBe("Payment due 31 January 2028");
+    expect(taxPotPaymentLines(JANUARY, ACCOUNT)).toEqual([
+      "2026/27 estimated bill: £3,492",
+      "Less payments on account towards 2026/27: £3,002",
+      "First payment on account towards 2027/28: £1,746",
+      "£1,800 counted from Savings pot. £436 not yet in the pot, over 13 months.",
+    ]);
+    expect(taxPotPaymentLines(JULY, null)).toEqual([
+      "Second payment on account towards 2027/28: £1,746",
+      "£1,746 not yet in the pot, over 19 months.",
+    ]);
+  });
+
+  it("has no line for a £0 payment, and none that would be blank", () => {
+    const none = { taxYear: "2026/27", amount: 0, takenOff: 0 };
+    const zero = { ...JANUARY, amount: 0, bill: none, onAccount: null, counted: 0, remaining: 0 };
+    expect(taxPotPaymentLines(zero, ACCOUNT)).toEqual([]);
+  });
+
+  it("states what is assumed, and nothing that does not apply", () => {
+    expect(taxPotNotes(WITH)).toEqual([HALF, NOT_RECORDED]);
+    expect(taxPotAbout(WITH, "2026/27")).toEqual([
+      PART_YEAR,
+      "HMRC does not usually ask for payments on account when the bill is under £1,000, or when more than 80% of the year's tax was taken at source.",
+      WHOLE_BALANCE,
+    ]);
+  });
+
+  it("says what is in the amount and what is not taken off, year by year", () => {
+    const pot = {
+      ...WITH,
+      payments: {
+        ...payments,
+        ahead: ["2027/28"],
+        nothingTakenOff: ["2025/26"],
+        over: [{ taxYear: "2026/27", amount: 400 }],
+      },
+      withoutEstimate: [{ taxYear: "2027/28", notice: null }],
+    };
+    expect(taxPotNotes(pot)).toEqual([
+      "There is no estimate for the 2027 to 2028 tax year yet, so the monthly amount leaves that year's bill out.",
+      "The payments on account towards the 2027 to 2028 tax year are in the monthly amount. That year's bill has no estimate yet and is not.",
+      "There is no estimate for the 2024 to 2025 tax year, so no payments on account are taken off the 2025 to 2026 bill.",
+      "Payments on account towards the 2026 to 2027 tax year are £400 more than its estimated bill. The £400 is not taken off any other payment here.",
+      HALF,
+      NOT_RECORDED,
+    ]);
+  });
+
+  it("says when an estimate does not expect them, and nothing at all with no payment listed", () => {
+    const bill = { taxYear: "2026/27", amount: 900, takenOff: 0 };
+    const alone = { ...JANUARY, bill, onAccount: null };
+    const pot = { ...WITH, payments: { ...payments, list: [alone], notExpected: ["2026/27"] } };
+    expect(taxPotNotes(pot)).toEqual([
+      "The estimate for the 2026 to 2027 tax year does not expect payments on account, so none are added towards the 2027 to 2028 tax year.",
+      NOT_RECORDED,
+    ]);
+    expect(taxPotNotes({ ...WITH, monthly: null, payments: { ...payments, list: [] } })).toEqual(
+      [],
+    );
   });
 });

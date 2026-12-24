@@ -10,8 +10,11 @@ import {
   taxPotBillLabel,
   taxPotBillNote,
   taxPotCaption,
+  taxPotHeadings,
   taxPotNotes,
   taxPotOptions,
+  taxPotPaymentLabel,
+  taxPotPaymentLines,
 } from "@flump/copy/taxPot";
 import type { TaxPot } from "@flump/finance-engine/self-assessment";
 import { useMemo, useState } from "react";
@@ -25,6 +28,7 @@ import { DataList } from "../DataList/DataList";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { formatWholePounds, Money, spokenPounds } from "../Money/Money";
+import { OptionList } from "../OptionList/OptionList";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { SelectField } from "../SelectField/SelectField";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
@@ -40,6 +44,8 @@ export interface TaxPotCardProps {
   notSent?: string | null;
   /** Saves the account, or null for none. "kept" is kept on this phone to send later. */
   onSave: (accountId: string | null) => Promise<"saved" | "kept" | "conflict" | "failed">;
+  /** Saves whether payments on account are included, with the same answers. */
+  onSaveCovers: (paymentsOnAccount: boolean) => Promise<"saved" | "kept" | "conflict" | "failed">;
   /** Defaults to "tax-pot". */
   testID?: string;
 }
@@ -49,6 +55,7 @@ export function TaxPotCard({
   currentTaxYear,
   notSent = null,
   onSave,
+  onSaveCovers,
   testID = "tax-pot",
 }: TaxPotCardProps) {
   const theme = useTheme();
@@ -88,6 +95,38 @@ export function TaxPotCard({
     }));
   };
 
+  const [savingCovers, setSavingCovers] = useState(false);
+  const [coversError, setCoversError] = useState<string | null>(null);
+  const saveCovers = async (paymentsOnAccount: boolean) => {
+    setSavingCovers(true);
+    setCoversError(null);
+    setToast(null);
+    const result = await onSaveCovers(paymentsOnAccount);
+    setSavingCovers(false);
+    if (result === "conflict" || result === "failed") {
+      setCoversError(result === "conflict" ? SAVE.conflict : TAX_POT.coversFailed);
+      return;
+    }
+    setToast((t) => ({
+      message: result === "kept" ? OFFLINE_EDITS.kept : TAX_POT.coversSaved,
+      count: (t?.count ?? 0) + 1,
+    }));
+  };
+
+  const headings = taxPotHeadings(pot);
+  const rows = pot.payments
+    ? pot.payments.list.map((payment) => ({
+        id: payment.dueDate,
+        label: taxPotPaymentLabel(payment),
+        figure: formatWholePounds(payment.amount),
+        note: taxPotPaymentLines(payment, pot.account).join("\n"),
+      }))
+    : pot.bills.map((bill) => ({
+        id: bill.taxYear,
+        label: taxPotBillLabel(bill),
+        figure: formatWholePounds(bill.bill),
+        note: taxPotBillNote(bill, pot.account),
+      }));
   const caption = taxPotCaption(pot);
   const notes = taxPotNotes(pot);
   const about = taxPotAbout(pot, currentTaxYear);
@@ -95,7 +134,7 @@ export function TaxPotCard({
     <View style={styles.base} testID={testID}>
       <SectionHeader
         title={TAX_POT.title}
-        description={TAX_POT.intro}
+        description={headings.intro}
         testID={`${testID}-header`}
       />
       <Card padding="lg">
@@ -104,7 +143,7 @@ export function TaxPotCard({
             <View
               accessible
               accessibilityLabel={[
-                TAX_POT.monthly,
+                headings.monthly,
                 TAX_POT.estimate,
                 spokenPounds(pot.monthly),
                 caption,
@@ -116,7 +155,7 @@ export function TaxPotCard({
             >
               <View style={styles.label}>
                 <Text textStyle="label.md" color="secondary">
-                  {TAX_POT.monthly}
+                  {headings.monthly}
                 </Text>
                 <StatusBadge label={TAX_POT.estimate} />
               </View>
@@ -128,6 +167,24 @@ export function TaxPotCard({
               ) : null}
             </View>
           )}
+          <View style={styles.group}>
+            <OptionList
+              label={TAX_POT.covers}
+              hint={TAX_POT.coversHint}
+              variant="segmented"
+              options={[
+                { value: "bills", label: TAX_POT.coversBills },
+                { value: "payments", label: TAX_POT.coversPayments },
+              ]}
+              value={pot.payments ? "payments" : "bills"}
+              busy={savingCovers}
+              onChange={(value) => void saveCovers(value === "payments")}
+              testID={`${testID}-covers`}
+            />
+            {coversError ? (
+              <InlineAlert message={coversError} testID={`${testID}-covers-error`} />
+            ) : null}
+          </View>
           <View style={styles.group}>
             {pot.choices.length === 0 ? (
               <Text textStyle="body.sm" color="secondary" testID={`${testID}-no-choices`}>
@@ -172,18 +229,8 @@ export function TaxPotCard({
           </View>
         </View>
       </Card>
-      {pot.bills.length > 0 ? (
-        <DataList
-          caption={TAX_POT.bills}
-          captionHeading
-          rows={pot.bills.map((bill) => ({
-            id: bill.taxYear,
-            label: taxPotBillLabel(bill),
-            figure: formatWholePounds(bill.bill),
-            note: taxPotBillNote(bill, pot.account),
-          }))}
-          testID={`${testID}-bills`}
-        />
+      {rows.length > 0 ? (
+        <DataList caption={headings.rows} captionHeading rows={rows} testID={`${testID}-bills`} />
       ) : null}
       {notes.length > 0 ? (
         <View style={styles.group} testID={`${testID}-notes`}>

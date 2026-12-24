@@ -71,6 +71,7 @@ describe("response shapes", () => {
         "setupChecklistDismissed",
         "studentLoanPlans",
         "taxPotAccountId",
+        "taxPotPaymentsOnAccount",
         "taxRegion",
         "updatedAt",
         "userId",
