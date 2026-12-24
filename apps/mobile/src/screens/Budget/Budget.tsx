@@ -810,10 +810,7 @@ function Ready({
           />
         </>
       ) : household ? (
-        <HouseholdView
-          withName={household.withName}
-          currenciesDiffer={household.currenciesDiffer}
-        />
+        <HouseholdView withName={household.withName} />
       ) : page.isEmpty ? (
         <ShownSection request={showRequest} onShowAt={onShowAt}>
           <EmptyState
@@ -993,23 +990,15 @@ const VIEW_OPTIONS = [
  * the person's own line switches. A read that fails after an earlier one (the household ended, or
  * the backend's switch went off) drops what was held, the other person's lines included.
  */
-function HouseholdView({
-  withName,
-  currenciesDiffer,
-}: {
-  withName: string | null;
-  /** The two people use different currencies: no household figure is asked for or shown. */
-  currenciesDiffer: boolean;
-}) {
+function HouseholdView({ withName }: { withName: string | null }) {
   // Read again on coming back to the page, where an account or the rent may have changed.
   const inFront = useScreenFocused();
-  const read = useHouseholdBudget({ enabled: inFront && !currenciesDiffer });
+  const read = useHouseholdBudget({ enabled: inFront });
   const shared = read.isError ? null : (read.data ?? null);
   const sharing = useHouseholdBudgetLineSharing(shared?.yours ?? []);
   return (
     <HouseholdBudget
       withName={withName}
-      currenciesDiffer={currenciesDiffer}
       budget={shared}
       failed={read.isError}
       onRetry={read.retry}

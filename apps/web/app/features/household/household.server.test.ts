@@ -206,6 +206,7 @@ describe("the shared budget (E34 C5)", () => {
     countsJointLines: false,
     breathingRoom: null,
     breathingRoomMissing: "both",
+    conversion: null,
     yours: [
       {
         line: "housing",
@@ -213,6 +214,8 @@ describe("the shared budget (E34 C5)", () => {
         category: "housing",
         joint: false,
         monthly: 900,
+        currency: "GBP",
+        severalCurrencies: false,
         shared: false,
       },
     ],
@@ -433,18 +436,24 @@ describe("a household in two currencies", () => {
     expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household"]);
   });
 
-  it("asks for no shared budget and passes the reason on", async () => {
-    answer(["/household", stateWith([])]);
-    expect(await loadHouseholdBudget("token")).toEqual({
-      withName: "Sam",
-      budget: null,
-      currenciesDiffer: true,
-    });
-    expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household"]);
+  it("reads the shared budget, which comes converted", async () => {
+    const budget = { lines: [], yours: [] };
+    answer(["/household", stateWith([])], ["/household/budget", budget]);
+    expect(await loadHouseholdBudget("token")).toEqual({ withName: "Sam", budget });
+  });
+
+  it("gives the person's own budget line switches, so they can see and stop their sharing", async () => {
+    const yours = [{ line: "housing", name: "Rent", monthly: 900, currency: "EUR", shared: true }];
+    answer(["/household", stateWith([])], ["/household/budget", { totalMonthly: null, yours }]);
+    expect((await loadHouseholdSettings("token"))?.shareableBudgetLines).toEqual(yours);
   });
 
   it("still shows what the person shares when there is no exchange rate, so they can stop", async () => {
-    answer(["/household", stateWith([OWN_ID])], ["/household/view", noRates("/household/view")]);
+    answer(
+      ["/household", stateWith([OWN_ID])],
+      ["/household/view", noRates("/household/view")],
+      ["/household/budget", { totalMonthly: null, yours: [] }],
+    );
     const settings = await loadHouseholdSettings("token", undefined, [
       { id: OWN_ID, name: "Mine", type: "Current", balance: 10 },
       { id: "other-one", name: "Not shared", type: "Current", balance: 20 },

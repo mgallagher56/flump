@@ -480,7 +480,7 @@ Component: `BudgetContainer`. Status: Usable.
   The page counts this month's entries at this month's amounts, and `DatedBudgetLines` lists what changes over the next 12 months, the entries coming up and those that have ended.
 - **Help with living costs** (`LivingCostsHelp`), behind the `helpSignposts` switch (off by default, UK only): a quiet note above the debt help line with GOV.UK's benefits calculators, its Council Tax Reduction page and the money guide of the same name.
   It is the same for everyone in the UK, whatever their budget, and never says who can get anything.
-- **Me / Household switch** (E34 C5, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdBudgetView`, which reads only `GET /household/budget`: the costs each person chose to share, their total, what each category comes to, and shared breathing room.
+- **Me / Household switch** (E34 C5, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdBudgetView`, which reads only `GET /household/budget`: the costs each person chose to share, their total, what each category comes to, and shared breathing room. Amounts kept in another currency are converted at the day's rate, with the original amount beside each cost and the rate's date.
   It has no income and no left over, and nothing in it can be edited.
 
 #### `/app/take-home`

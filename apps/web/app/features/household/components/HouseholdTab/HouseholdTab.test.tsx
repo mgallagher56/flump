@@ -229,7 +229,7 @@ describe("<HouseholdTab />", () => {
     data.state.household.currenciesDiffer = true;
     renderTab(data, () => ({ success: false, error: "unused" }));
     expect((await screen.findByTestId("household-currency-notice")).textContent).toContain(
-      "You and Sam each see shared accounts in your own currency. Converted amounts are approximate.",
+      "You and Sam each see shared accounts and costs in your own currency. Converted amounts are approximate.",
     );
     expect(screen.getAllByRole("button", { name: "Leave household" })).toHaveLength(1);
     expect(screen.getByText("What I share")).toBeDefined();
@@ -251,6 +251,8 @@ describe("<HouseholdTab />", () => {
           category: "bills",
           joint: false,
           monthly: 30,
+          currency: "GBP",
+          severalCurrencies: false,
           shared: false,
         },
         {
@@ -259,6 +261,8 @@ describe("<HouseholdTab />", () => {
           category: "housing",
           joint: false,
           monthly: 900,
+          currency: "GBP",
+          severalCurrencies: false,
           shared: true,
         },
       ],

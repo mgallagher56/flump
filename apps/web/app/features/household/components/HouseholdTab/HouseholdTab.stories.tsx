@@ -46,6 +46,8 @@ const meta: Meta<typeof HouseholdTab> = {
           category: "housing",
           joint: true,
           monthly: 600,
+          currency: "GBP",
+          severalCurrencies: false,
           shared: true,
         },
       ],

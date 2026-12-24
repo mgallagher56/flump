@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  convertBudgetRows,
   convertHouseholdAccounts,
   convertHouseholdAmount,
   currenciesToConvert,
@@ -97,5 +98,41 @@ describe("convertHouseholdAccounts", () => {
     expect(
       convertHouseholdAccounts([account(), account({ currency: "USD" })], inPounds),
     ).toBeNull();
+  });
+});
+
+describe("convertBudgetRows", () => {
+  const rows = {
+    profile: { housingStatus: "renting" as const, monthlyHousingCost: 900 },
+    accounts: [
+      { id: "euros", currency: "EUR", balance: "1000.00", monthlyContribution: null },
+      { id: "pounds", currency: "GBP", balance: 50, monthlyContribution: 5 },
+      { id: "dollars", currency: "USD", balance: 7 },
+    ],
+    budgetEntries: [
+      { id: "gym", amount: "100.00", amountChanges: [{ month: "2027-01", amount: 200 }] },
+    ],
+  };
+
+  it("converts what the person typed from their own currency, and each account from its own", () => {
+    // x 0.87: 900 is 783; 1,000 is 870; 100 is 87; 200 is 174.
+    expect(convertBudgetRows(rows, "EUR", inPounds)).toEqual({
+      profile: { housingStatus: "renting", monthlyHousingCost: 783 },
+      accounts: [
+        { id: "euros", currency: "GBP", balance: 870, monthlyContribution: null },
+        { id: "pounds", currency: "GBP", balance: 50, monthlyContribution: 5 },
+        // No rate: left alone, still said to be in dollars.
+        { id: "dollars", currency: "USD", balance: 7 },
+      ],
+      budgetEntries: [
+        { id: "gym", amount: 87, amountChanges: [{ month: "2027-01", amount: 174 }] },
+      ],
+    });
+  });
+
+  it("leaves what a person in the viewer's currency typed as it is, and a missing rent missing", () => {
+    const converted = convertBudgetRows({ ...rows, profile: {} }, "GBP", inPounds);
+    expect(converted.budgetEntries?.[0]?.amount).toBe(100);
+    expect(converted.profile?.monthlyHousingCost).toBeUndefined();
   });
 });

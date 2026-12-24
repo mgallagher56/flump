@@ -15,9 +15,7 @@ type Story = StoryObj<typeof HouseholdCurrencyNotice>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(/Some shared accounts are in another currency/),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText(/Some shared items are in another currency/)).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Manage your household" })).toBeInTheDocument();
   },
 };

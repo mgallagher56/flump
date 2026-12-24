@@ -2,7 +2,11 @@ import { HOUSEHOLD_BUDGET } from "@flump/copy/householdBudget";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
 import { HouseholdBudgetView } from "./HouseholdBudgetView";
-import { SIGNED_EXAMPLE } from "./HouseholdBudgetView.fixtures";
+import {
+  CONVERTED_EXAMPLE,
+  NO_RATES_EXAMPLE,
+  SIGNED_EXAMPLE,
+} from "./HouseholdBudgetView.fixtures";
 
 const meta: Meta<typeof HouseholdBudgetView> = {
   title: "3. Patterns/Household/HouseholdBudgetView",
@@ -24,6 +28,19 @@ export const BothSharing: Story = {
 
 export const BothSharingDark: Story = { globals: { theme: "dark" } };
 
+export const TwoCurrencies: Story = {
+  args: { data: { withName: "Sam", budget: CONVERTED_EXAMPLE } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/Converted amounts are approximate/)).toBeInTheDocument();
+    await expect(canvas.getAllByText(/Converted from/)).toHaveLength(1);
+  },
+};
+
+export const TwoCurrenciesDark: Story = { ...TwoCurrencies, globals: { theme: "dark" } };
+
+export const NoRates: Story = { args: { data: { withName: "Sam", budget: NO_RATES_EXAMPLE } } };
+
 export const NoSharedSavings: Story = {
   args: {
     data: {
@@ -44,6 +61,7 @@ export const Empty: Story = {
         countsJointLines: false,
         breathingRoom: null,
         breathingRoomMissing: "both",
+        conversion: null,
         yours: [],
       },
     },

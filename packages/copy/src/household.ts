@@ -17,27 +17,23 @@ import { currencyWords, formatCurrency, formatDate } from "@flump/format";
 const otherPerson = (otherName: string | null) => otherName ?? "the other person";
 
 /**
- * A household whose two people use different currencies. Each sees shared accounts and the household
- * net worth in their own, converted at one day's rates and said to be approximate. Retirement for
+ * A household whose two people use different currencies. Each sees shared accounts, the household
+ * net worth and shared costs in their own, converted at one day's rates and said to be approximate. Retirement for
  * two and the Child Benefit comparison work from UK rules, so they are not shown to these two.
  */
 export const HOUSEHOLD_CURRENCY = {
   /** Web, in Settings, above what each person shares. */
   settingsTitle: "You use different currencies",
   settingsDescription: (otherName: string | null) =>
-    `You and ${otherPerson(otherName)} each see shared accounts in your own currency. Converted amounts are approximate.`,
+    `You and ${otherPerson(otherName)} each see shared accounts and costs in your own currency. Converted amounts are approximate.`,
   /** In place of a figure that works from UK rules. */
   ukOnlyTitle: "Household retirement is not shown",
   ukOnlyDescription: (otherName: string | null) =>
     `You and ${otherPerson(otherName)} use different currencies. Retirement for two works only when you both live in the UK. Your own figures stay as they are.`,
-  /** In place of the shared budget, whose costs are not converted. */
-  budgetTitle: "Shared costs are not shown",
-  budgetDescription: (otherName: string | null) =>
-    `You and ${otherPerson(otherName)} use different currencies, so your shared costs cannot be added together. Your own budget stays as it is.`,
-  /** Web. In place of the figures when there is no recent rate to convert with. */
+  /** In place of the figures when there is no recent rate to convert with. */
   noRatesTitle: "Exchange rates are not available",
   noRatesDescription:
-    "Some shared accounts are in another currency, and there is no recent exchange rate to convert with. Your own figures stay as they are. Try again later.",
+    "Some shared items are in another currency, and there is no recent exchange rate to convert with. Your own figures stay as they are. Try again later.",
   /** Web, on the pages outside Settings. */
   manageHousehold: "Manage your household",
   /** Web. After the converted figures on net worth history. */
@@ -128,8 +124,12 @@ export function householdConversionLine(conversion: {
   return `Converted amounts are approximate. ${rateWords(conversion)}, ${which} for ${formatDate(conversion.rateDate)}.`;
 }
 
-/** Before the amount a balance was converted from: "Converted from €1,000.00". */
+/** Before the amount a balance or cost was converted from: "Converted from €1,000.00". */
 export const CONVERTED_FROM = "Converted from";
+
+/** Phone. The whole line, for a row whose note is one text. */
+export const convertedFromLine = (original: { amount: number; currency: string }): string =>
+  `${CONVERTED_FROM} ${formatCurrency(original.amount, original.currency, { fractionDigits: 2 })}`;
 
 /** The three growth cases, in order. */
 export const HOUSEHOLD_CASES = [

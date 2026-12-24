@@ -1,4 +1,3 @@
-import { HttpException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import { readWithHouseholdRates } from "./household-currency";
@@ -17,14 +16,6 @@ const reading = (viewerCurrency: string, ...reads: Array<Array<string>>) => {
     return { kept, viewerCurrency };
   });
   return read;
-};
-
-const refusal = async (promise: Promise<unknown>) => {
-  const error: unknown = await promise.then(
-    () => null,
-    (error: unknown) => error,
-  );
-  return error instanceof HttpException ? error.getResponse() : error;
 };
 
 describe("readWithHouseholdRates", () => {
@@ -47,7 +38,7 @@ describe("readWithHouseholdRates", () => {
       now,
     );
     expect(source.ratesFor.mock.calls).toEqual([["2026-07-01", now]]);
-    expect([...rates.perUnit]).toEqual([
+    expect([...(rates?.perUnit ?? [])]).toEqual([
       ["EUR", 0.8],
       ["USD", 0.666667],
     ]);
@@ -64,11 +55,14 @@ describe("readWithHouseholdRates", () => {
   it.each([
     ["there are no recent rates", { day: null, rates: null }],
     ["one currency has none", { day: "2026-07-01", rates: { EUR: 1, GBP: 0.8 } }],
-  ])("refuses the whole answer when %s", async (_name, answer) => {
-    const refused = await refusal(
-      readWithHouseholdRates(answering(answer), reading("GBP", ["EUR", "USD"]), now),
-    );
-    expect(refused).toMatchObject({ statusCode: 503, error: "household_rates_unavailable" });
+  ])("gives no rates at all when %s", async (_name, answer) => {
+    expect(
+      await readWithHouseholdRates(answering(answer), reading("GBP", ["EUR", "USD"]), now),
+    ).toEqual({
+      found: { kept: ["EUR", "USD"], viewerCurrency: "GBP" },
+      rates: null,
+      conversion: null,
+    });
   });
 
   it("reads again after asking for rates, so a share stopped meanwhile is not in the answer", async () => {

@@ -6,7 +6,6 @@
   "apps/backend/src/modules/banking/providers/open-banking-standard.provider.ts": 1,
   "apps/backend/src/modules/banking/providers/starling.provider.ts": 2,
   "apps/backend/src/modules/banking/providers/trading212.provider.ts": 1,
-  "apps/backend/src/modules/household/household-visibility.ts": 1,
   "apps/backend/src/modules/profile/profile-view.ts": 1,
   "apps/backend/src/modules/profile/user-profile.service.ts": 2,
   "apps/mobile/src/navigation/toolItems.ts": 1,

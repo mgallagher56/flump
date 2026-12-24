@@ -1,4 +1,5 @@
-import type { HouseholdBudgetResponse } from "@flump/api-contract";
+import type { HouseholdBudgetResponse, HouseholdOwnBudgetLine } from "@flump/api-contract";
+import { formatCurrency } from "@flump/format";
 
 /**
  * Shared costs and shared breathing room (E34 C5): the Household view on Budget. Never says that a
@@ -51,12 +52,32 @@ export const HOUSEHOLD_BUDGET = {
 export const HOUSEHOLD_BUDGET_SHARING = {
   title: "Your budget lines",
   listLabel: "Budget lines you can share",
-  hint: "The other person sees a shared line's name, category, monthly amount at your share and whether it is joint, and can add up the lines you share. Essential lines and debt payments also count towards shared breathing room. A line linked to an account shows that account's monthly amount, even if the account is not shared. Income can never be shared.",
+  hint: "The other person sees a shared line's name, category, monthly amount at your share and whether it is joint. They can add up the lines you share. If they see it in another currency, your original amount shows too. Essential lines and debt payments also count towards shared breathing room. A line linked to an account shows that account's monthly amount, even if the account is not shared. Income can never be shared.",
   /** Beside the account switches, which feed shared breathing room too. */
   accountsHint:
     "Shared current, savings and investment accounts count towards shared breathing room, except children's accounts, and a shared debt adds its minimum payment.",
   notCounted: "Not counted this month",
+  /** Housing with two mortgages, say. It counts, but there is no one amount to show here. */
+  severalCurrencies: "In more than one currency",
   empty: "You have no budget lines to share yet.",
   /** Web. */
   loadError: "We could not load your budget lines. Reload the page to try again.",
 } as const;
+
+/** Under a switch, for a line with no amount to show. */
+export const ownLineWithoutAmount = ({
+  severalCurrencies,
+}: Pick<HouseholdOwnBudgetLine, "severalCurrencies">): string =>
+  severalCurrencies
+    ? HOUSEHOLD_BUDGET_SHARING.severalCurrencies
+    : HOUSEHOLD_BUDGET_SHARING.notCounted;
+
+/** Phone. Under a switch: "£40.00 a month", in the currency the line is kept in, never converted. */
+export const ownLineAmount = ({
+  monthly,
+  currency,
+  severalCurrencies,
+}: Pick<HouseholdOwnBudgetLine, "monthly" | "currency" | "severalCurrencies">): string =>
+  monthly === null
+    ? ownLineWithoutAmount({ severalCurrencies })
+    : `${formatCurrency(monthly, currency ?? undefined, { fractionDigits: 2 })} ${HOUSEHOLD_BUDGET.aMonth}`;

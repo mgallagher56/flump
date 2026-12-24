@@ -1,7 +1,17 @@
 import type { HouseholdBudgetResponse } from "@flump/api-contract";
 import { categoryLabel } from "@flump/copy/budget";
-import { addedByLine, HOUSEHOLD_CURRENCY, HOUSEHOLD_SHARING } from "@flump/copy/household";
-import { HOUSEHOLD_BUDGET, HOUSEHOLD_BUDGET_SHARING } from "@flump/copy/householdBudget";
+import {
+  addedByLine,
+  convertedFromLine,
+  HOUSEHOLD_CURRENCY,
+  HOUSEHOLD_SHARING,
+  householdConversionLine,
+} from "@flump/copy/household";
+import {
+  HOUSEHOLD_BUDGET,
+  HOUSEHOLD_BUDGET_SHARING,
+  ownLineAmount,
+} from "@flump/copy/householdBudget";
 import { describeBreathingRoom } from "@flump/finance-engine/budget";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -23,8 +33,6 @@ import { createStyles } from "./HouseholdBudget.styles";
 export interface HouseholdBudgetProps {
   /** The other member's first name, else null ("the other person"). */
   withName: string | null;
-  /** The two people use different currencies: a notice shows in place of everything here. */
-  currenciesDiffer?: boolean;
   /** `GET /household/budget`; null while it loads or when it failed (`failed`). */
   budget: HouseholdBudgetResponse | null;
   /** The read failed: an error with Try again in place of the figures. */
@@ -41,11 +49,11 @@ export interface HouseholdBudgetProps {
  * The Household view on Budget (E34 C5), as web's `HouseholdBudgetView`: the costs each member chose
  * to share, their total, what each category comes to, and shared breathing room, then the person's
  * own lines with their switches in place of web's link to Settings. No income and nothing left over.
- * Nothing hints at a line that is not shared (G3), and no total is given for one person.
+ * Costs kept in another currency are converted, each with its original amount; with no exchange rate
+ * for one no figure shows, and the person's own switches stay. Nothing hints at a line that is not shared (G3), and no total is given for one person.
  */
 export function HouseholdBudget({
   withName,
-  currenciesDiffer = false,
   budget,
   failed = false,
   onRetry,
@@ -57,17 +65,6 @@ export function HouseholdBudget({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  if (currenciesDiffer) {
-    return (
-      <View style={styles.base} testID={testID}>
-        <EmptyState
-          title={HOUSEHOLD_CURRENCY.budgetTitle}
-          description={HOUSEHOLD_CURRENCY.budgetDescription(withName)}
-          testID={`${testID}-currency`}
-        />
-      </View>
-    );
-  }
   if (failed) {
     return (
       <View style={styles.base} testID={testID}>
@@ -94,7 +91,13 @@ export function HouseholdBudget({
 
   return (
     <View style={styles.base} testID={testID}>
-      {budget.lines.length === 0 ? (
+      {budget.totalMonthly === null ? (
+        <EmptyState
+          title={HOUSEHOLD_CURRENCY.noRatesTitle}
+          description={HOUSEHOLD_CURRENCY.noRatesDescription}
+          testID={`${testID}-no-rates`}
+        />
+      ) : budget.lines.length === 0 ? (
         <EmptyState
           title={HOUSEHOLD_BUDGET.emptyTitle}
           description={HOUSEHOLD_BUDGET.emptyDescription}
@@ -110,6 +113,11 @@ export function HouseholdBudget({
             }
             testID={`${testID}-total`}
           />
+          {budget.conversion ? (
+            <Text textStyle="body.sm" color="secondary" testID={`${testID}-conversion`}>
+              {householdConversionLine(budget.conversion)}
+            </Text>
+          ) : null}
 
           <View style={styles.section} testID={`${testID}-lines`}>
             <SectionHeader
@@ -130,7 +138,13 @@ export function HouseholdBudget({
                       id: line.line ?? `${line.addedBy}-${index}`,
                       label: line.name,
                       figure: formatPounds(line.monthly, 2),
-                      note: `${line.joint ? "Joint · " : ""}${addedByLine(line.addedBy, withName)}`,
+                      note: [
+                        line.joint ? "Joint" : null,
+                        addedByLine(line.addedBy, withName),
+                        line.original ? convertedFromLine(line.original) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · "),
                     })),
                     {
                       id: "total",
@@ -169,9 +183,7 @@ export function HouseholdBudget({
             accessibilityLabel={`Share ${own.name}`}
             hint={[
               `${categoryLabel(own.category)}${own.joint ? `, ${HOUSEHOLD_BUDGET.joint}` : ""}`,
-              own.monthly === null
-                ? HOUSEHOLD_BUDGET_SHARING.notCounted
-                : `${formatPounds(own.monthly, 2)} ${HOUSEHOLD_BUDGET.aMonth}`,
+              ownLineAmount(own),
             ].join(" · ")}
             value={own.shared}
             busy={sharePending}

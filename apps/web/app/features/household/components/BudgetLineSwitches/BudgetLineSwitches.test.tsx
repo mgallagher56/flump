@@ -5,9 +5,36 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { BudgetLineSwitches } from "./BudgetLineSwitches";
 
 const LINES: Array<HouseholdOwnBudgetLine> = [
-  { line: "housing", name: "Rent", category: "housing", joint: true, monthly: 600, shared: true },
-  { line: "gym", name: "Gym", category: "expenses", joint: false, monthly: 40, shared: false },
-  { line: "course", name: "Course", category: "bills", joint: false, monthly: null, shared: false },
+  {
+    line: "housing",
+    name: "Rent",
+    category: "housing",
+    joint: true,
+    monthly: 600,
+    currency: "GBP",
+    severalCurrencies: false,
+    shared: true,
+  },
+  {
+    line: "gym",
+    name: "Gym",
+    category: "expenses",
+    joint: false,
+    monthly: 40,
+    currency: "GBP",
+    severalCurrencies: false,
+    shared: false,
+  },
+  {
+    line: "course",
+    name: "Course",
+    category: "bills",
+    joint: false,
+    monthly: null,
+    currency: "GBP",
+    severalCurrencies: false,
+    shared: false,
+  },
 ];
 
 describe("<BudgetLineSwitches />", () => {
@@ -27,6 +54,18 @@ describe("<BudgetLineSwitches />", () => {
     expect(gym.checked).toBe(false);
     fireEvent.click(gym);
     expect(onChange.mock.calls).toEqual([["gym", true]]);
+  });
+
+  it("says that housing is in more than one currency, not that it is not counted", () => {
+    const housing = LINES.slice(0, 1).map((l) => ({
+      ...l,
+      monthly: null,
+      severalCurrencies: true,
+    }));
+    render(<BudgetLineSwitches lines={housing} onChange={vi.fn()} />);
+    const item = screen.getByRole("listitem");
+    expect(item.textContent).toContain("In more than one currency");
+    expect(item.textContent).not.toContain("Not counted");
   });
 
   it("cannot be pressed while a change is being saved", () => {

@@ -108,7 +108,7 @@ describe("<HouseholdDashboardView />", () => {
     ]);
     expect(
       screen.getAllByText(
-        /Some shared accounts are in another currency, and there is no recent exchange rate/,
+        /Some shared items are in another currency, and there is no recent exchange rate/,
       ),
     ).toHaveLength(1);
     expect(screen.getAllByText("Manage your household")).toHaveLength(1);

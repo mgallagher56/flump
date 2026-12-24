@@ -5,6 +5,7 @@ import {
   CreateHouseholdInvitationResponse,
   CreateMcpTokenResponse,
   HOUSEHOLD_INVITATION_TTL_HOURS,
+  HouseholdBudgetResponse,
   HouseholdViewResponse,
 } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/finance-engine";
@@ -730,15 +731,58 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect((await view(h.tokens.b)).status).toBe(200);
       });
 
-      it("retirement for two, the Child Benefit comparison and the shared budget stay closed to both", async () => {
+      it("retirement for two and the Child Benefit comparison stay closed to both", async () => {
         await poundsAndEuros();
         for (const token of [h.tokens.a, h.tokens.b]) {
-          for (const read of [retirement, childBenefitCharge, budget]) {
+          for (const read of [retirement, childBenefitCharge]) {
             const res = await read(token);
             expect(res.status).toBe(409);
             expect(res.body).toMatchObject(DIFFER);
           }
         }
+      });
+
+      it("each sees the shared budget in their own currency, and only shared items name one", async () => {
+        await poundsAndEuros();
+        const water = await addLine(USER_A, { name: "Water", amount: 40 });
+        const rent = await addLine(USER_B, { name: "Rent", category: "housing", amount: 900 });
+        expect((await shareLine(h.tokens.a, water.id)).status).toBe(200);
+        const alone = parseBody(HouseholdBudgetResponse, (await budget(h.tokens.a)).body);
+        // Nothing of the other person's is shared, so nothing says what they keep money in.
+        expect(alone.conversion).toBeNull();
+        expect(alone.totalMonthly).toBe(40);
+
+        expect((await shareLine(h.tokens.b, rent.id)).status).toBe(200);
+        const a = parseBody(HouseholdBudgetResponse, (await budget(h.tokens.a)).body);
+        expect(a.lines.map((l) => [l.name, l.monthly, l.original])).toEqual([
+          ["Water", 40, null],
+          ["Rent", 720, { amount: 900, currency: "EUR" }],
+        ]);
+        expect(a.totalMonthly).toBe(760);
+        expect(a.conversion).toEqual({
+          currency: "GBP",
+          rateDate: rateDay,
+          rates: [{ currency: "EUR", rate: 0.8 }],
+        });
+        const b = parseBody(HouseholdBudgetResponse, (await budget(h.tokens.b)).body);
+        // £40 at 1.25, beside their own €900.
+        expect(b.totalMonthly).toBe(950);
+        expect(b.yours.map((l) => [l.name, l.monthly, l.currency])).toEqual([["Rent", 900, "EUR"]]);
+      });
+
+      it("with no rate, the shared budget gives no figure, and a line can be seen and stopped", async () => {
+        await setRates(rateDay, { EUR: 1 });
+        await poundsAndEuros();
+        const water = await addLine(USER_A, { name: "Water", amount: 40 });
+        const rent = await addLine(USER_B, { name: "Rent", category: "housing", amount: 900 });
+        await shareLine(h.tokens.a, water.id);
+        await shareLine(h.tokens.b, rent.id);
+        const seen = parseBody(HouseholdBudgetResponse, (await budget(h.tokens.a)).body);
+        expect(seen).toMatchObject({ totalMonthly: null, lines: [], breathingRoom: null });
+        expect(seen.yours.map((l) => [l.name, l.shared])).toEqual([["Water", true]]);
+        expect(JSON.stringify(seen)).not.toMatch(/Rent|900/);
+        expect((await shareLine(h.tokens.a, water.id, false)).status).toBe(200);
+        expect((await budget(h.tokens.b)).body.totalMonthly).toBe(900);
       });
 
       it("a member can change to a country with another currency, and both views follow", async () => {

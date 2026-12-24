@@ -1,5 +1,9 @@
 import type { HouseholdOwnBudgetLine } from "@flump/api-contract";
-import { HOUSEHOLD_BUDGET, HOUSEHOLD_BUDGET_SHARING } from "@flump/copy/householdBudget";
+import {
+  HOUSEHOLD_BUDGET,
+  HOUSEHOLD_BUDGET_SHARING,
+  ownLineWithoutAmount,
+} from "@flump/copy/householdBudget";
 import { Money, Switch } from "@repo/ui";
 import type { FC } from "react";
 import { getCategoryLabel } from "~/types/budget";
@@ -58,11 +62,12 @@ export const BudgetLineSwitches: FC<BudgetLineSwitchesProps> = ({
                     </span>
                     <span aria-hidden="true">·</span>
                     {line.monthly === null ? (
-                      <span>{HOUSEHOLD_BUDGET_SHARING.notCounted}</span>
+                      <span>{ownLineWithoutAmount(line)}</span>
                     ) : (
                       <span>
                         <Money
                           className={shareBalance()}
+                          currency={line.currency ?? undefined}
                           fractionDigits={2}
                           size="sm"
                           value={line.monthly}

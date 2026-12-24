@@ -14,12 +14,15 @@ import { describeException } from "../../contract/api-exception.filter";
 import type { FeatureStatesService } from "../../features/feature-states.service";
 import type { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
-import { computeHouseholdBudget } from "./household-budget-rows";
+import { householdBudgetIn, readHouseholdBudget } from "./household-budget-rows";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
 import { loadRetirementRows } from "./household-retirement-rows";
 import { HouseholdService } from "./household.service";
 
-vi.mock("./household-budget-rows", () => ({ computeHouseholdBudget: vi.fn() }));
+vi.mock("./household-budget-rows", () => ({
+  householdBudgetIn: vi.fn(),
+  readHouseholdBudget: vi.fn(),
+}));
 vi.mock("./household-retirement-rows", async (original) => ({
   ...(await original<object>()),
   loadRetirementRows: vi.fn(),
@@ -1237,7 +1240,8 @@ describe("HouseholdService the shared budget (E34 C5)", () => {
   const saved = process.env.HOUSEHOLD_ENABLED;
   beforeEach(() => {
     process.env.HOUSEHOLD_ENABLED = "true";
-    vi.mocked(computeHouseholdBudget).mockReset();
+    vi.mocked(readHouseholdBudget).mockReset();
+    vi.mocked(householdBudgetIn).mockReset();
   });
   afterEach(() => {
     if (saved === undefined) {
@@ -1356,6 +1360,28 @@ describe("HouseholdService the shared budget (E34 C5)", () => {
   });
 
   describe("budget", () => {
+    /** The caller's one line, shared, with nothing to convert. */
+    const OWN_GYM: Awaited<ReturnType<typeof readHouseholdBudget>> = {
+      members: [],
+      viewerCurrency: "GBP",
+      kept: ["GBP"],
+      yours: [
+        {
+          line: LINE,
+          name: "Gym",
+          category: "bills",
+          joint: false,
+          monthly: 40,
+          ended: false,
+          row: null,
+          keptIn: ["GBP"],
+          currency: "GBP",
+          severalCurrencies: false,
+          shared: true,
+        },
+      ],
+    };
+
     it("with the switch off, refuses before any query", async () => {
       delete process.env.HOUSEHOLD_ENABLED;
       const { service, query } = serviceWith(budgetMembers);
@@ -1372,51 +1398,40 @@ describe("HouseholdService the shared budget (E34 C5)", () => {
         status: 404,
         code: "household_not_found",
       });
-      expect(computeHouseholdBudget).not.toHaveBeenCalled();
+      expect(readHouseholdBudget).not.toHaveBeenCalled();
     });
 
     it("sends the other member's line with no id, and the caller's own lines with their switches", async () => {
-      vi.mocked(computeHouseholdBudget).mockResolvedValue({
-        budget: {
-          lines: [
-            {
-              addedBy: "you",
-              line: LINE,
-              name: "Gym",
-              category: "bills",
-              joint: false,
-              monthly: 40,
-            },
-            {
-              addedBy: "other",
-              line: "housing",
-              name: "Rent",
-              category: "housing",
-              joint: false,
-              monthly: 900,
-            },
-          ],
-          categories: [
-            { category: "housing", monthly: 900 },
-            { category: "bills", monthly: 40 },
-          ],
-          totalMonthly: 940,
-          countsJointLines: false,
-          breathingRoom: null,
-          breathingRoomMissing: "savings",
-        },
-        yours: [
+      vi.mocked(readHouseholdBudget).mockResolvedValue(OWN_GYM);
+      vi.mocked(householdBudgetIn).mockReturnValue({
+        lines: [
           {
+            addedBy: "you",
             line: LINE,
             name: "Gym",
             category: "bills",
             joint: false,
             monthly: 40,
-            ended: false,
-            row: null,
-            shared: true,
+            original: null,
+          },
+          {
+            addedBy: "other",
+            line: "housing",
+            name: "Rent",
+            category: "housing",
+            joint: false,
+            monthly: 900,
+            original: null,
           },
         ],
+        categories: [
+          { category: "housing", monthly: 900 },
+          { category: "bills", monthly: 40 },
+        ],
+        totalMonthly: 940,
+        countsJointLines: false,
+        breathingRoom: null,
+        breathingRoomMissing: "savings",
       });
       const { service, dataSource, query } = serviceWith(budgetMembers);
       const body = await service.budget(VIEWER, NOW);
@@ -1429,9 +1444,18 @@ describe("HouseholdService the shared budget (E34 C5)", () => {
         ["other", null],
       ]);
       expect(body.yours).toEqual([
-        { line: LINE, name: "Gym", category: "bills", joint: false, monthly: 40, shared: true },
+        {
+          line: LINE,
+          name: "Gym",
+          category: "bills",
+          joint: false,
+          monthly: 40,
+          currency: "GBP",
+          severalCurrencies: false,
+          shared: true,
+        },
       ]);
-      expect(vi.mocked(computeHouseholdBudget).mock.calls).toEqual([
+      expect(vi.mocked(readHouseholdBudget).mock.calls).toEqual([
         [
           dataSource.manager,
           [

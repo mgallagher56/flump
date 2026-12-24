@@ -5,7 +5,11 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { HouseholdBudgetViewData } from "../../household";
 import { HouseholdBudgetView } from "./HouseholdBudgetView";
-import { SIGNED_EXAMPLE } from "./HouseholdBudgetView.fixtures";
+import {
+  CONVERTED_EXAMPLE,
+  NO_RATES_EXAMPLE,
+  SIGNED_EXAMPLE,
+} from "./HouseholdBudgetView.fixtures";
 
 // The global test setup stubs parts of react-router; the way to Settings needs the real `Link`.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -94,9 +98,22 @@ describe("<HouseholdBudgetView />", () => {
     expect(screen.queryByText(HOUSEHOLD_BUDGET.emptyTitle)).toBeNull();
   });
 
-  it("two currencies: says why there are no figures", () => {
-    renderView({ budget: null, currenciesDiffer: true });
-    expect(screen.getByText("Shared costs are not shown")).toBeDefined();
+  it("two currencies: a converted cost shows its original amount, the rate and its day", () => {
+    renderView({ budget: CONVERTED_EXAMPLE });
+    expect(screen.getByTestId("household-conversion-note").textContent).toBe(
+      "Converted amounts are approximate. €1 is £0.80, the rate for 23 Dec 2026.",
+    );
+    const rent = screen.getByText("Rent").closest("li");
+    expect(rent?.textContent).toContain("£720.00");
+    expect(rent?.textContent).toContain("Converted from €900.00");
+    expect(screen.getByText("Water").closest("li")?.textContent).not.toContain("Converted");
+  });
+
+  it("with no exchange rate, says so and shows no figure, not a total of nothing", () => {
+    renderView({ budget: NO_RATES_EXAMPLE });
+    expect(screen.getByText("Exchange rates are not available")).toBeDefined();
+    expect(screen.queryByText(HOUSEHOLD_BUDGET.totalLabel)).toBeNull();
+    expect(screen.queryByText(HOUSEHOLD_BUDGET.emptyTitle)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ purpose: |-
   Its page help ends with "Ask about this page" (two preset AI ideas questions about the budget's own figures, "How can I improve my budget?" and "How could I make my budget easier to keep to?") only while the ask rollout flag, Off by default, and the budget area are on.
   A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
   A household member (GET /household answers; with the backend's household switch off it is a 404 and nothing shows) gets a Me / Household switch, where Household shows GET /household/budget: the costs each person chose to share, their total, what each category comes to and shared breathing room, with no income and nothing to edit.
+  Costs and balances kept in another currency are converted to the viewer's at the day's rate, with the original amount, the rate and its date, and with no recent rate a notice shows in place of the figures.
 route_file: apps/web/app/routes/app.budget.tsx
 
 sections:

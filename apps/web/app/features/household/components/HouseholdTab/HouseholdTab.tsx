@@ -97,9 +97,8 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
         <WhatIShareSection
           accountPending={accountShareFetcher.state !== "idle"}
           accounts={shareableAccounts}
-          // Costs in two currencies are not added up, so there is nothing to share them with yet.
           budgetLinePending={budgetLineShareFetcher.state !== "idle"}
-          budgetLines={household.currenciesDiffer ? undefined : shareableBudgetLines}
+          budgetLines={shareableBudgetLines}
           currenciesDiffer={household.currenciesDiffer}
           error={shareError}
           incomeComparisonPending={incomeComparisonFetcher.state !== "idle"}

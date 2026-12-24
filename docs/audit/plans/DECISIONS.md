@@ -741,7 +741,8 @@ The session building it chose the rest:
 - **Convert, then add.** Each account is converted to the penny before anything is added, so the rows add up to the total. The original amount stays beside the converted one.
 - **No rate, no figures.** With no recent rate for a currency the whole answer is a 503 (`household_rates_unavailable`), never a total that leaves an account out.
 - **Stopping always works.** `GET /household` lists the accounts the person shares themselves, so they can stop sharing with no rate to hand. The retirement and Child Benefit switches stay in sight, while on, for someone who has left the UK or shares with someone in another currency.
-- **Still to come.** The shared budget is converted once it is built. Until then it gives no figures to a household in two currencies. Before bank sync brings in won, rupiah or dong, `crossRate` needs more decimal places: it gives no rate for them against pounds or euros.
+- **The shared budget** is converted too: [its own file](decisions/2026-12-23-shared-budget-in-two-currencies.md).
+- **Still to come.** Before bank sync brings in won, rupiah or dong, `crossRate` needs more decimal places: it gives no rate for them against pounds or euros.
 
 ## Budget lines with dates (22 December 2026)
 
