@@ -56,7 +56,7 @@ export function ForecastChart({
   );
   const { fractions, ticks } = selectChartScale(values);
   const heights = new Map(values.map((v, i) => [v, fractions[i] ?? 0.5]));
-  const gutter = useScaleGutter(ticks);
+  const gutter = useScaleGutter(ticks, width);
   const height = chartHeight(width);
   const x = (i: number) =>
     gutter +
@@ -75,8 +75,14 @@ export function ForecastChart({
         style={[styles.drawing, { height }]}
         testID={`${testID}-figure`}
       >
-        {width > 0 && months.length > 1 ? (
-          <ChartScale ticks={ticks} height={height} inset={INSET} testID={`${testID}-scale`} />
+        {gutter > 0 && months.length > 1 ? (
+          <ChartScale
+            ticks={ticks}
+            gutter={gutter}
+            height={height}
+            inset={INSET}
+            testID={`${testID}-scale`}
+          />
         ) : null}
         {width > 0 && months.length > 1 ? (
           <Svg

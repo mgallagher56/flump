@@ -54,7 +54,29 @@ describe("selectChartScale", () => {
     expect(fractions).toEqual([0, 0.5, 1, 0.5]);
   });
 
-  it("has no ticks with no values", () => {
+  it("runs through £0 when the values do", () => {
+    // Span 4,000: steps of 1,000 give five ticks, too many, so a third, 1,333, rounds up to 2,000.
+    expect(selectChartScale([-2000, 0, 2000])).toEqual({
+      fractions: [0, 0.5, 1],
+      ticks: [
+        { fraction: 0, label: "-£2k" },
+        { fraction: 0.5, label: "£0" },
+        { fraction: 1, label: "£2k" },
+      ],
+    });
+  });
+
+  it("draws a change of pence as flat, with no amount on the scale twice", () => {
+    // Widened by niceStep(1,000.35 / 4) = 500 each way: 500 to 1,500.35, so 35p is under a thousandth
+    // of the plot.
+    const { fractions, ticks } = selectChartScale([1000, 1000.35]);
+    expect((fractions[1] ?? 0) - (fractions[0] ?? 0)).toBeLessThan(0.001);
+    expect(new Set(ticks.map((t) => t.label)).size).toBe(ticks.length);
+    expect(ticks.length).toBeGreaterThan(1);
+  });
+
+  it("has no ticks with no values, or none that are finite", () => {
+    expect(selectChartScale([Number.NaN])).toEqual({ fractions: [0.5], ticks: [] });
     expect(selectChartScale([])).toEqual({ fractions: [], ticks: [] });
   });
 });

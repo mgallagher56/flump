@@ -36,6 +36,8 @@ describe("BudgetRing", () => {
   it("shows going out a month in the middle while no slice is chosen", () => {
     renderRing();
     expect(middle()).toEqual(["Going out", "£1,000", "a month"]);
+    // The Going out card and the list say it all, so a screen reader skips the ring.
+    expect(screen.getByTestId("budget-ring").getAttribute("aria-hidden")).toBe("true");
   });
 
   it("shows the chosen slice's name, amount and share, and only it is thicker", () => {

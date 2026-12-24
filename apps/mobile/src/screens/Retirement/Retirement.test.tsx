@@ -1576,7 +1576,7 @@ describe("Retirement", () => {
       await openZone();
       const figure = "retirement-what-if-chart-figure";
       // The results column at 1376: 1200 less the zone's 2 of border, 32 of padding and 24 of gap
-      // is 1,142, and 7 twelfths of that is about 666. 0.3 of it is 199.8, drawn 200.
+      // is 1,142, and 7 twelfths of that is about 666. 0.3 of it is 199.8, drawn 200, the most.
       const layOutChart = (width: number) =>
         act(async () => {
           await fireEvent(screen.getByTestId(figure), "layout", {
@@ -1586,6 +1586,10 @@ describe("Retirement", () => {
       await layOutScreen("retirement", 1376);
       await layOutChart(666);
       expect(heightOf(`${figure}-drawing`)).toBe(200);
+      // A wide phone's 557 column: 167.1.
+      await layOutScreen("retirement", 597);
+      await layOutChart(557);
+      expect(heightOf(`${figure}-drawing`)).toBe(167);
       // A 390 point phone's 350 column: 105, held at 120.
       await layOutScreen("retirement", 390);
       await layOutChart(350);

@@ -59,10 +59,7 @@ export function formatAxisCurrency(value: number, opts: FormatAxisCurrencyOption
   return `${sign}${currencySymbol()}${number}${r.unit.suffix}`;
 }
 
-/**
- * One axis's labels together: compact ("£1.25m", "£20k") only when that loses nothing, else whole
- * pounds ("£10,020"), so close ticks never read the same.
- */
+/** One axis's labels together: compact ("£1.25m") only when that loses nothing, else whole pounds. */
 export function axisTickLabels(ticks: ReadonlyArray<number>): Array<string> {
   const millions = ticks.some((tick) => Math.abs(tick) >= 1e6);
   for (const maxFractionDigits of millions ? [1, 2] : [1]) {
