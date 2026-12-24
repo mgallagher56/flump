@@ -161,7 +161,6 @@ export function useRefreshTaxRecords(): () => Promise<void> {
   );
 }
 
-/** What the record form gives: web's dialog fields, less the receipt (sent apart). */
 export interface TaxRecordValues {
   name: string;
   source: AppTaxRecord["source"];
@@ -174,7 +173,6 @@ export interface TaxRecordValues {
   endDate: string;
   /** "" for none. */
   notes: string;
-  /** The account the record describes, or null when it is not linked. */
   accountId: string | null;
 }
 
@@ -250,7 +248,6 @@ async function deleteTaxRecord(api: ApiClient | null, id: string): Promise<void>
   });
 }
 
-/** `POST /tax-records/bulk`: adds the copies and ends the earlier records, together. */
 async function bulkCreateTaxRecords(api: ApiClient | null, body: unknown): Promise<void> {
   await need(api).request("/tax-records/bulk", {
     method: "POST",
@@ -274,7 +271,6 @@ export interface TaxRecordSaved {
   id?: string;
 }
 
-/** How a write of many records ended, and how many of them landed. */
 interface TaxRecordsWritten {
   result: "saved" | "failed";
   done: number;
@@ -294,9 +290,7 @@ export interface TaxRecordWrites {
     options?: { clearReceipt?: boolean },
   ): Promise<TaxRecordSaved>;
   remove(id: string): Promise<TaxRecordWriteResult>;
-  /** Copies a tax year's records, a few hundred at a time when there are more. */
   copyYear(request: CopyTaxYearRequest): Promise<TaxRecordsWritten>;
-  /** Deletes the records named, stopping at the first that fails. */
   removeAll(ids: ReadonlyArray<string>): Promise<TaxRecordsWritten>;
   /** Sends a new receipt for a saved record, replacing any it had, then removes the file. */
   uploadReceipt(id: string, file: ReadyReceipt): Promise<ReceiptUploadResult>;
@@ -389,7 +383,6 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       } catch {
         result = "failed";
       }
-      // The answers hold the new records only, so the ended ones are read again with them.
       await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
       return { result, done };
     },

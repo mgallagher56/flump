@@ -20,17 +20,12 @@ import { Text } from "../Text/Text";
 import { createStyles } from "./YearByYear.styles";
 
 export interface YearByYearProps {
-  /** Every tax year on offer, oldest first. */
   years: ReadonlyArray<string>;
-  /** The year the page shows. */
   selectedYear: string;
   results: Readonly<Partial<Record<string, TaxCalculationResult>>>;
-  /** Years with no estimate because their rates are not published, each with its reason. */
   refusedYears: Readonly<Partial<Record<string, string>>>;
-  /** False when no salary is saved, so its line offers to add one. */
   salaryKnown: boolean;
   onAddSalary: () => void;
-  /** Defaults to "year-by-year". */
   testID?: string;
 }
 
@@ -40,16 +35,13 @@ const SECTIONS = [
   ...YEAR_BY_YEAR_GROUPS.map((g) => ({ value: g.heading, label: g.heading })),
 ];
 
-/** From this width a line holds five years; under it, three. */
 const ROOMY = 560;
 
-/** How many years sit side by side, the same for every line so they stand in columns. */
 function columnsFor(years: number, width: number, largeText: boolean): number {
   if (largeText) {
     return 1;
   }
   const most = width >= ROOMY ? 5 : 3;
-  // Four in three columns would leave one alone.
   return years === 4 && most === 3 ? 2 : Math.min(years, most);
 }
 

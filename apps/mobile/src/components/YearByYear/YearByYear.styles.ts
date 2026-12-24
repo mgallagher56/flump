@@ -11,7 +11,6 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["density.rowPadY"],
     },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
-    // The tint reaches past the figure, so the row starts that much further out.
     years: {
       flexDirection: "row",
       flexWrap: "wrap",

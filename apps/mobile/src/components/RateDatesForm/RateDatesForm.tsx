@@ -28,30 +28,24 @@ import { Text } from "../Text/Text";
 import { createStyles } from "./RateDatesForm.styles";
 
 export interface RateDatesFormProps {
-  /** The mortgage, with the rates saved on it. */
   target: RateDatesTarget;
   taxYear: string;
   saving?: boolean;
-  /** Why the last save failed. */
   error?: string | null;
   offline?: boolean;
-  /** Saves the whole list. An empty one clears it. */
   onSave: (periods: Array<MortgageRatePeriod>) => void;
   onCancel: () => void;
-  /** Defaults to "rate-dates". */
   testID?: string;
 }
 
 interface Row {
   key: number;
-  /** What the boxes start from. */
   saved: RatePeriodDraft;
   typed: RatePeriodDraft;
 }
 
 const BLANK: RatePeriodDraft = { ratePct: null, startDate: "", endDate: "" };
 
-/** A half-typed date is not blank: it reaches the check as a date that is not real. */
 const typedDate = ({ iso, blank }: { iso: string | null; blank: boolean }) =>
   blank ? "" : (iso ?? "unfinished");
 

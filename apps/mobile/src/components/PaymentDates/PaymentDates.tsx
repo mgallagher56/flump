@@ -21,9 +21,7 @@ import { Text } from "../Text/Text";
 import { createStyles } from "./PaymentDates.styles";
 
 export interface PaymentDatesProps {
-  /** Both ways of paying the bill, and which one the estimate expects. */
   plans: SelfAssessmentPaymentPlans;
-  /** The tax year the bill is for. */
   taxYear: string;
   /** Defaults to "payment-dates". */
   testID?: string;
@@ -44,7 +42,6 @@ export function PaymentDates({ plans, taxYear, testID = "payment-dates" }: Payme
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { wide } = usePageLayout();
   const grid = useMemo(() => factGridStyles(theme, 2, "3", "3"), [theme]);
-  // Null follows the expected plan, so a new estimate moves with it.
   const [chosen, setChosen] = useState<SelfAssessmentPaymentPlanKind | null>(null);
   const plan = chosen ?? plans.expected;
   const { january, july } = plans.paymentsOnAccount;

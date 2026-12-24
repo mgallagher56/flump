@@ -928,7 +928,6 @@
     "apps/web/app/containers/tax/TaxSourceContainer.tsx": 7,
     "apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx": 7,
     "apps/web/app/features/onboarding/useSeedHydration.ts": 1,
-    "apps/web/app/features/tax/components/TaxYearComparison/TaxYearComparison.tsx": 1,
     "apps/web/app/root.tsx": 4,
     "apps/web/app/routes/_index.tsx": 31,
     "apps/web/app/routes/app._index.tsx": 1,

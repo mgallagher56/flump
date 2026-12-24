@@ -25,11 +25,9 @@ const accounts = [
   { id: "easy-access", name: "Easy access", type: "Saving" },
 ] as const;
 
-/** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const taxRecordFormStates = {
   /** Adding self-employed income: web's blank record on the tax year's first day. */
   add: { mode: "add", initial: blank, onSave: noop, onSaveAndAddAnother: noop, onCancel: noop },
-  /** The next record after "Add and start another": the one before it is named above. */
   addAnother: {
     mode: "add",
     initial: { ...blank, date: "2026-05-01" },
@@ -38,7 +36,6 @@ export const taxRecordFormStates = {
     onSaveAndAddAnother: noop,
     onCancel: noop,
   },
-  /** Editing rent linked to a property, which can be changed. */
   editLinked: {
     mode: "edit",
     initial: {

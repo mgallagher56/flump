@@ -58,16 +58,13 @@ export interface TaxRecordDraft {
   /** "" for none. */
   endDate: string;
   notes: string;
-  /** The account the record describes, or null when it is not linked. */
   accountId: string | null;
 }
 
 export interface TaxRecordFormProps extends ReceiptDraftOptions {
   mode: "add" | "edit";
   initial: TaxRecordDraft;
-  /** The person's accounts, for the "Linked account" choice on rental and savings records. */
   accounts?: ReadonlyArray<TaxAccount>;
-  /** The record just added with "Add and start another", said at the top of the form. */
   addedName?: string | null;
   /**
    * Add only: the receipt reading calls, when "Fill in from receipt" is offered on a new expense
@@ -83,7 +80,6 @@ export interface TaxRecordFormProps extends ReceiptDraftOptions {
   /** The connection dropped: what was typed stays, nothing is sent, and one line says so. */
   offline?: boolean;
   onSave: (values: TaxRecordValues, receipt: ReceiptChange) => void;
-  /** Add only: saves the record and starts the next one. No button when left out. */
   onSaveAndAddAnother?: (values: TaxRecordValues, receipt: ReceiptChange) => void;
   /** Every press of Save, before the checks: the screen clears the last save's error. */
   onTry?: () => void;
@@ -96,7 +92,6 @@ export interface TaxRecordFormProps extends ReceiptDraftOptions {
   testID?: string;
 }
 
-/** The choice of no account; an account id is never this. */
 const NOT_LINKED = "none";
 
 /** Web's `PAYE_SALARY_CATEGORY`: a new record cannot be salary; a saved one keeps it. */

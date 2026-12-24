@@ -51,7 +51,6 @@ export interface TaxRecordListProps {
   testID?: string;
 }
 
-/** Law 3: a list over eight rows keeps the rest behind "Show all", and can be searched. */
 const VISIBLE_ROWS = 8;
 
 type ReceiptChoice = "all" | "missing";
@@ -105,7 +104,6 @@ export function TaxRecordList({ records, onOpen, testID = "tax-record-list" }: T
   const [query, setQuery] = useState("");
   const [typeChoice, setTypeChoice] = useState<TypeChoice>("all");
   const missing = sorted.filter(lacksReceipt);
-  // Each is offered while it would leave something out, and kept while on so it can be turned off.
   const offersFilter =
     receiptChoice === "missing" || (missing.length > 0 && missing.length < sorted.length);
   const offersType =

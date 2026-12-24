@@ -48,22 +48,17 @@ import { createStyles } from "./CopyTaxYearForm.styles";
 
 export interface CopyTaxYearFormProps {
   records: ReadonlyArray<TaxRecordFields>;
-  /** The tax years the page offers. */
   years: ReadonlyArray<string>;
   currentTaxYear: string;
-  /** The year the page shows, which the copy goes into until another is picked. */
   taxYear: string;
   saving?: boolean;
-  /** Why the last copy failed. */
   error?: string | null;
   offline?: boolean;
   onCopy: (request: CopyTaxYearRequest, targetYear: string) => void;
   onCancel: () => void;
-  /** Defaults to "copy-tax-year". */
   testID?: string;
 }
 
-/** A row while it is typed in: a cleared amount is null, never £0. */
 type Row = Omit<CopyTaxYearRow, "amount"> & { amount: number | null };
 
 const rowProblem = (row: Row): "name" | "amount" | null =>
@@ -101,7 +96,6 @@ export function CopyTaxYearForm({
   const [source, setSource] = useState<TaxSource | "all">("all");
   const [regularOnly, setRegularOnly] = useState(true);
   const [endEarlier, setEndEarlier] = useState(true);
-  // Only what the person changed. The rest follows the records and the years picked.
   const [edits, setEdits] = useState<Readonly<Record<string, Row>>>({});
   const [tried, setTried] = useState(false);
 

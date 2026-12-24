@@ -24,17 +24,13 @@ import { Text } from "../Text/Text";
 import { createStyles } from "./CalculatedFigures.styles";
 
 export interface CalculatedFiguresProps {
-  /** The figures to offer (`calculatedInterestOffers`). */
   offers: ReadonlyArray<CalculatedInterestOffer>;
-  /** Buy-to-let mortgages with no estimate this year, so their rate dates stay in reach. */
   rateDatesOnly: ReadonlyArray<RateDatesOnly>;
   taxYear: string;
   /** Adds the figure as a record linked to its account. */
   onAdd: (offer: CalculatedInterestOffer) => void;
   onEditRateDates: (target: RateDatesTarget) => void;
-  /** The account whose figure is being saved: its button says so and the others wait. */
   adding?: string | null;
-  /** Defaults to "calculated-figures". */
   testID?: string;
 }
 

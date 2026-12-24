@@ -12,7 +12,6 @@ const target: RateDatesFormProps["target"] = {
 
 const base = { target, taxYear: "2026/27", onSave: noop, onCancel: noop };
 
-/** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const rateDatesFormStates = {
   saved: base,
   noRates: { ...base, target: { ...target, accountRatePct: null, ratePeriods: [] } },

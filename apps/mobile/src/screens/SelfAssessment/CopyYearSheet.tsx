@@ -13,15 +13,12 @@ export interface CopyYearSheetProps {
   records: ReadonlyArray<AppTaxRecord>;
   years: ReadonlyArray<string>;
   currentTaxYear: string;
-  /** The year the page shows. */
   taxYear: string;
   offline: boolean;
   onClose: () => void;
-  /** Every record was copied: what the page says. */
   onDone: (message: string) => void;
 }
 
-/** "Copy from last year" in a sheet. A copy that stops part way says how many records landed. */
 export function CopyYearSheet({
   open,
   records,
@@ -32,7 +29,7 @@ export function CopyYearSheet({
   onClose,
   onDone,
 }: CopyYearSheetProps) {
-  const { copyYear } = useTaxRecordWrites();
+  const writes = useTaxRecordWrites();
   const animationType = useSheetAnimation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +41,7 @@ export function CopyYearSheet({
     setSaving(true);
     setError(null);
     const total = request.records.length;
-    const { result, done } = await copyYear(request);
+    const { result, done } = await writes.copyYear(request);
     setSaving(false);
     if (result === "saved") {
       onDone(recordsCopied(total, targetYear));

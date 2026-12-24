@@ -79,7 +79,6 @@ describe("the self assessment entry", () => {
       rentalShareNotice,
       rentalShareLines,
       selfAssessmentPaymentPlans,
-      // Figures to check, linking and copying a year, as the website has them.
       calculatedInterestOffers,
       rateDatesOnlyMortgages,
       linkableAccountsFor,

@@ -34,7 +34,6 @@ const base: CopyTaxYearFormProps = {
   onCancel: noop,
 };
 
-/** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const copyTaxYearFormStates = {
   twoRecords: base,
   salaryLeftOut: {

@@ -313,7 +313,6 @@ export type RecordSheetState =
       source: TaxSource;
       type: "income" | "expense";
       requestKey: string;
-      /** After "Add and start another": the record just added, whose date and frequency carry on. */
       after?: Pick<TaxRecordValues, "name" | "date" | "frequency">;
     }
   | { mode: "edit"; id: string }
@@ -714,7 +713,7 @@ function DeleteYear({
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { removeAll } = useTaxRecordWrites();
+  const writes = useTaxRecordWrites();
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -722,7 +721,7 @@ function DeleteYear({
     setAsking(false);
     setDeleting(true);
     setError(null);
-    const { result, done } = await removeAll(ids);
+    const { result, done } = await writes.removeAll(ids);
     setDeleting(false);
     if (result === "saved") {
       onDone(recordsDeleted(taxYear));
@@ -1021,7 +1020,6 @@ export function RecordSheet({
   /** The connection dropped while open: typed values stay and writes wait for reconnection. */
   offline?: boolean;
   onClose: () => void;
-  /** "Add and start another" saved: the sheet for the next record. */
   onNext: (sheet: RecordSheetState) => void;
   /** The write ended: the toast's words, and why the receipt alone did not save, if it did not. */
   onDone: (message: string, receiptNotice?: ReceiptNotice | null, tone?: ToastTone) => void;

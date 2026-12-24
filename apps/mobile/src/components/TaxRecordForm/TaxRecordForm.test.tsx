@@ -1,6 +1,8 @@
 import type { ReadReceiptResponse, ReceiptReading } from "@flump/api-contract";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import type { ReceiptChange } from "../../data/receiptFiles";
 import type { ReceiptReadingClient } from "../../data/receiptReading";
+import type { TaxRecordValues } from "../../data/taxRecords";
 import { chooseReceiptSource } from "../../testing/receiptSource";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -67,6 +69,17 @@ const choosingForm = (offline: boolean) => (
     <TaxRecordForm {...taxRecordFormStates.addWithReceipt} offline={offline} />
   </ThemeProvider>
 );
+
+async function savedLink(onSave: jest.Mock<undefined, [TaxRecordValues, ReceiptChange]>) {
+  await userEvent.setup().press(screen.getByTestId("tax-record-form-save"));
+  return onSave.mock.calls.at(-1)?.[0].accountId;
+}
+
+async function pickAccount(id: string) {
+  const user = userEvent.setup();
+  await user.press(screen.getByTestId("tax-record-form-linked-account"));
+  await user.press(screen.getByTestId(`tax-record-form-linked-account-option-${id}`));
+}
 
 describe("TaxRecordForm", () => {
   it("adds a record with web's fields: the values it gives, not linked, and nothing about receipts", async () => {
@@ -217,18 +230,8 @@ describe("TaxRecordForm", () => {
   });
 
   describe("the linked account", () => {
-    const savedLink = async (onSave: jest.Mock) => {
-      await userEvent.setup().press(screen.getByTestId("tax-record-form-save"));
-      return onSave.mock.calls.at(-1)?.[0].accountId;
-    };
-    const pick = async (id: string) => {
-      const user = userEvent.setup();
-      await user.press(screen.getByTestId("tax-record-form-linked-account"));
-      await user.press(screen.getByTestId(`tax-record-form-linked-account-option-${id}`));
-    };
-
     it("starts on the saved one, offers only accounts that fit, and saves the one picked", async () => {
-      const onSave = jest.fn();
+      const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
       await draw({ ...taxRecordFormStates.editLinked, onSave });
       expect(screen.getByText("Flat A")).toBeOnTheScreen();
       expect(
@@ -249,14 +252,14 @@ describe("TaxRecordForm", () => {
     });
 
     it("clears the link when Not linked is picked", async () => {
-      const onSave = jest.fn();
+      const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
       await draw({ ...taxRecordFormStates.editLinked, onSave });
-      await pick("none");
+      await pickAccount("none");
       expect(await savedLink(onSave)).toBeNull();
     });
 
     it("clears a link that does not fit the source changed to", async () => {
-      const onSave = jest.fn();
+      const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
       await draw({ ...taxRecordFormStates.editLinked, onSave });
       const user = userEvent.setup();
       await user.press(screen.getByTestId("tax-record-form-source-savings"));

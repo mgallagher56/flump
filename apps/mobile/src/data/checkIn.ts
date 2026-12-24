@@ -97,7 +97,6 @@ const accountsQuery = (api: ApiClient | null) => ({
     }),
 });
 
-/** `GET /account-details`: every account's recorded months, cached under one key. */
 const accountDetailsQuery = (api: ApiClient | null) => ({
   queryKey: queryKeys.accountDetails(),
   queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -128,7 +127,6 @@ export function useAccountsWithClosed({ enabled = true }: { enabled?: boolean } 
   return useQuery({ ...accountsQuery(useApi()), enabled, select: openThenClosed });
 }
 
-/** The accounts' recorded months on their own: Self Assessment's figures to check read them. */
 export function useAccountDetails({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({ ...accountDetailsQuery(useApi()), enabled });
 }

@@ -885,7 +885,8 @@ Your year, as web's `/app/accounts/your-year` and closed by the same flag: the y
 
 Screen: `SelfAssessment`, `SelfAssessmentSource`.
 
-Self Assessment, off until switched on: the tax year, the estimated bill with "How the estimate is worked out" opening its workings and payment dates in a sheet, the income sources, the Making Tax Digital line and records by source; each source page adds, edits and deletes records, marks those with a receipt, filters to the expenses with none and keeps a list over eight behind **Show all**.
+Self Assessment, off until switched on: the tax year, the estimated bill with "How the estimate is worked out" opening its workings and payment dates in a sheet, the income sources, the Making Tax Digital line and records by source; each source page adds, edits and deletes records, marks those with a receipt, filters by type or to the expenses with no receipt, and searches a list over eight, keeping the rest behind **Show all**.
+The payment dates show payments on account or paying **All at once**. **Figures to check** offers interest worked out from mortgages and savings accounts, with a mortgage's rate dates. **Year by year** sets the tax years side by side. A year's records can be copied into another year or deleted, a record can be linked to its account, and each self-employed or rental page compares expenses with the allowance.
 Not kept on the phone, so it needs a connection.
 While the `taxPot` rollout flag is on (UK only), the same "Tax pot" card as the website, under the bill.
 

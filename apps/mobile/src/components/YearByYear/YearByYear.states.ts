@@ -40,7 +40,6 @@ const propsFor = (
 
 const employed = { annualSalary: 30_000, employmentType: "employed", taxRegion: "ENGLAND" };
 
-/** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const yearByYearStates = {
   twoYears: propsFor(employed),
   noSalary: propsFor({ ...employed, annualSalary: null, employmentType: "self-employed" }),

@@ -53,7 +53,6 @@ describe("CopyTaxYearForm", () => {
       "Landlord insurance: Enter an amount above £0.",
     );
     expect(onCopy).not.toHaveBeenCalled();
-    // Left out, it no longer stands in the way.
     await press("tick-insurance");
     await press("copy");
     expect(onCopy).toHaveBeenCalledTimes(1);

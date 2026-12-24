@@ -92,22 +92,22 @@ async function setUp(routes: Parameters<typeof fakeApi>[0]) {
   return { api, uploadApi, device, writes, rows };
 }
 
-describe("copyYear", () => {
-  const copyOf = (name: string) => ({
-    name,
-    source: "rental" as const,
-    type: "income" as const,
-    category: "rental_income",
-    amount: 100,
-    date: "2026-04-06",
-    frequency: "monthly" as const,
-    endDate: null,
-    notes: null,
-    accountId: null,
-    receiptFilename: null,
-    receiptMimeType: null,
-  });
+const copyOf = (name: string) => ({
+  name,
+  source: "rental" as const,
+  type: "income" as const,
+  category: "rental_income",
+  amount: 100,
+  date: "2026-04-06",
+  frequency: "monthly" as const,
+  endDate: null,
+  notes: null,
+  accountId: null,
+  receiptFilename: null,
+  receiptMimeType: null,
+});
 
+describe("copyYear", () => {
   it("sends the copies and the ends together", async () => {
     const { api, writes } = await setUp({ "POST /tax-records/bulk": () => [RECORD] });
     const request = {

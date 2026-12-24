@@ -771,7 +771,9 @@ describe("SelfAssessment", () => {
       await user().press(screen.getByRole("button", { name: "Delete all records for 2026/27" }));
       expect(removed).not.toHaveBeenCalled();
       const buttons = alert.mock.calls[0]?.[2] ?? [];
-      await act(async () => buttons.find((b) => b.text === "Delete records")?.onPress?.());
+      await act(async () => {
+        await buttons.find((b) => b.text === "Delete records")?.onPress?.();
+      });
       await settle();
       expect(removed).toHaveBeenCalledTimes(1);
       expect(screen.getByText("Records for 2026/27 deleted")).toBeOnTheScreen();
@@ -825,7 +827,6 @@ describe("SelfAssessment", () => {
           frequency: "annual",
           accountId: MORTGAGE,
         });
-        // Recorded now, so it is not offered again.
         expect(screen.queryByTestId(`self-assessment-figures-${MORTGAGE}-add`)).toBeNull();
       });
 

@@ -13,13 +13,10 @@ import { Text } from "../Text/Text";
 import { createStyles } from "./AllowanceComparison.styles";
 
 export interface AllowanceComparisonProps extends AllowanceComparisonWordsInput {
-  /** What the estimate is missing, with its action. Holds the section open while it is there. */
   unknownEstimate?: ReactNode;
-  /** The page's one notice about the estimate, last in the section. */
   notice?: ReactNode;
   /** Opens the GOV.UK page about the allowances. */
   onOpenSource: (url: string) => void;
-  /** Defaults to "allowance-comparison". */
   testID?: string;
 }
 

@@ -35,10 +35,8 @@ export interface FiguresToCheckProps {
   accounts: SelfAssessmentAccounts;
   records: ReadonlyArray<AppTaxRecord>;
   taxYear: string;
-  /** One source's figures only, on its own page. All of them when left out. */
   source?: TaxSource;
   offline: boolean;
-  /** A figure was added or rate dates were saved: what the page says. */
   onDone: (message: string) => void;
   testID: string;
 }
@@ -90,7 +88,6 @@ export function FiguresToCheck({
   const recordWrites = useTaxRecordWrites();
   const [adding, setAdding] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
-  // One key for the same figure tried again, so an add that landed but timed out is not made twice.
   const lastAdd = useRef<{ body: string; key: string } | null>(null);
   const add = async (offer: CalculatedInterestOffer) => {
     if (adding !== null || offline) {
@@ -127,7 +124,6 @@ export function FiguresToCheck({
     }
     setSaving(true);
     setSaveError(null);
-    // The version now held, so a try after a conflict is made against the account as it is.
     const version =
       accounts.find((a) => a.id === target.accountId)?.updatedAt ?? target.accountVersion;
     const { status } = await accountWrites.update(target.accountId, { ratePeriods }, version);

@@ -9,7 +9,6 @@ const plansFor = (bill: number, taxAtSource?: number): PaymentDatesProps => {
   return { plans, taxYear: "2026/27" };
 };
 
-/** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const paymentDatesStates = {
   withPaymentsOnAccount: plansFor(2712),
   underThreshold: plansFor(640),

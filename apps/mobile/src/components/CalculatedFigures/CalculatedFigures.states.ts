@@ -35,7 +35,6 @@ const base = {
   onEditRateDates: noop,
 };
 
-/** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const calculatedFiguresStates = {
   mortgageAndSavings: { ...base, offers: [mortgage, savings] },
   datedRates: {
