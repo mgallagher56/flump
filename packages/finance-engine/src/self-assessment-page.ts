@@ -50,18 +50,26 @@ import { getUkTaxYearRules, roundPence, scottishRatesRefusal } from "./uk-tax-ye
 /** The income sources with their own page, in the order the list page shows them. */
 export const SELF_ASSESSMENT_SOURCE_ORDER = ["self-employed", "rental", "savings", "paye"] as const;
 
-/** The current tax year plus any year with records, limited to years the engine supports (E22). */
+/**
+ * The current tax year, any year a record is dated in, and any year up to the current one that a
+ * record counts in: a monthly record runs on past the year it started. Limited to years the engine
+ * supports (E22).
+ */
 export function availableTaxYears(
-  records: ReadonlyArray<Pick<TaxRecordFields, "date">>,
+  records: ReadonlyArray<TaxRecordFields>,
   currentTaxYear: string,
 ): Array<string> {
-  const fromRecords = records.map((r) => getTaxYearForRecordDate(r.date));
-  const set = new Set<string>([currentTaxYear, ...fromRecords].filter(isSupportedUkTaxYear));
-  return Array.from(set).sort();
+  const dated = new Set([currentTaxYear, ...records.map((r) => getTaxYearForRecordDate(r.date))]);
+  // "2026/27" sorts by its first year.
+  return SUPPORTED_UK_TAX_YEARS.filter(
+    (year) =>
+      dated.has(year) ||
+      (year <= currentTaxYear && records.some((r) => isRecordActiveInTaxYear(r, year))),
+  ).sort();
 }
 
 export function offeredTaxYears(
-  records: ReadonlyArray<Pick<TaxRecordFields, "date">>,
+  records: ReadonlyArray<TaxRecordFields>,
   currentTaxYear: string,
 ): Array<string> {
   const upToCurrent = SUPPORTED_UK_TAX_YEARS.filter((year) => year <= currentTaxYear);

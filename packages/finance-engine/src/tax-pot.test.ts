@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
+import { selectSelfAssessmentPage } from "./self-assessment-page.js";
 import type { SelfAssessmentEstimates } from "./self-assessment-page.js";
 import { calculateUKTax } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 import { canBeTaxPot, estimateShareNotice, selectTaxPot } from "./tax-pot.js";
 import type { TaxPotAccount, TaxPotInput } from "./tax-pot.js";
 
@@ -279,5 +281,42 @@ describe("the accounts on offer", () => {
     ["an account with no name", { accountSubtype: null, name: null }, true],
   ])("%s: %j is %s", (_label, over, expected) => {
     expect(canBeTaxPot(saver(over))).toBe(expected);
+  });
+});
+
+describe("the tax pot and a monthly record that runs on", () => {
+  it("has the bill of the year between the one it started in and this one", () => {
+    // Self-employed income of 2,000 a month from 10 February 2025, no salary, England.
+    // 2024/25: February and March = 4,000. 2025/26 and 2026/27: 12 x 2,000 = 24,000 each.
+    const records: Array<TaxRecordFields> = [
+      {
+        id: "clients",
+        name: "Clients",
+        source: "self-employed",
+        type: "income",
+        category: "self_employed_income",
+        amount: 2000,
+        frequency: "monthly",
+        date: "2025-02-10",
+        endDate: null,
+        notes: null,
+      },
+    ];
+    const page = selectSelfAssessmentPage({
+      records,
+      accounts: [],
+      facts: { employmentType: "self-employed", annualSalary: 0, taxRegion: "ENGLAND" },
+      chosenYear: null,
+      currentTaxYear: "2026/27",
+    });
+    expect(page.recordYears).toEqual(["2024/25", "2025/26", "2026/27"]);
+    // 24,000 less the 1,000 trading allowance and the 12,570 personal allowance = 10,430.
+    // Income Tax at 20% = 2,086.00 and Class 4 at 6% = 625.80: 2,711.80, shown as 2,712.
+    const result = pot({ years: page.recordYears, estimates: page.estimates });
+    expect(result.bills).toMatchObject([
+      { taxYear: "2025/26", bill: 2712, dueDate: "2027-01-31" },
+      { taxYear: "2026/27", bill: 2712, dueDate: "2028-01-31" },
+    ]);
+    expect(result.withoutEstimate).toEqual([]);
   });
 });
