@@ -12,6 +12,8 @@ import type { TaxAccount } from "~/features/tax/linkedAccounts";
  * Every case runs on 3 December 2026: the current tax year is 2026/27.
  */
 
+const UP_TO_NOW = ["2020/21", "2021/22", "2022/23", "2023/24", "2024/25", "2025/26", "2026/27"];
+
 let mockSource = "self-employed";
 let mockRecords: Array<TaxRecord> = [];
 /** The saved profile fields the page reads. */
@@ -150,7 +152,7 @@ describe("source page characterisation", () => {
   test("self-employed, the current year", () => {
     const { container } = show("self-employed");
     expect(read(container)).toEqual({
-      years: ["2025/26", "2026/27"],
+      years: [...UP_TO_NOW],
       year: "2026/27",
       kpis: ["Income£10,800This tax year", "Expenses£120This tax year"],
       records: "Self-employed records for 2026/27: 2 records",
@@ -163,7 +165,7 @@ describe("source page characterisation", () => {
   test("self-employed, the earlier year from its param", () => {
     const { container } = show("self-employed", { search: "year=2025-26" });
     expect(read(container)).toEqual({
-      years: ["2025/26", "2026/27"],
+      years: [...UP_TO_NOW],
       year: "2025/26",
       kpis: ["Income£6,000This tax year", "ExpensesNo expenses recordedThis tax year"],
       records: "Self-employed records for 2025/26: 1 record",
@@ -176,7 +178,7 @@ describe("source page characterisation", () => {
   test("rental at a 50% share", () => {
     const { container } = show("rental");
     expect(read(container)).toEqual({
-      years: ["2025/26", "2026/27"],
+      years: [...UP_TO_NOW],
       year: "2026/27",
       kpis: [
         "Income£12,000Whole property, this tax year",
@@ -204,7 +206,7 @@ describe("source page characterisation", () => {
       accounts: [flat("a", 50), flat("b", 25)],
     });
     expect(read(container)).toEqual({
-      years: ["2025/26", "2026/27"],
+      years: [...UP_TO_NOW],
       year: "2026/27",
       kpis: [
         "Income£16,800Whole property, this tax year",
@@ -224,7 +226,7 @@ describe("source page characterisation", () => {
       profile: { ...EMPLOYED, employmentType: "self-employed" },
     });
     expect(read(container)).toEqual({
-      years: ["2026/27"],
+      years: [...UP_TO_NOW],
       year: "2026/27",
       kpis: [
         "Income£12,000Whole property, this tax year",
@@ -242,7 +244,7 @@ describe("source page characterisation", () => {
       profile: { ...EMPLOYED, annualSalary: null },
     });
     expect(read(container)).toEqual({
-      years: ["2025/26", "2026/27"],
+      years: [...UP_TO_NOW],
       year: "2026/27",
       kpis: ["Income£10,800This tax year", "Expenses£120This tax year"],
       records: "Self-employed records for 2026/27: 2 records",
@@ -276,7 +278,7 @@ describe("source page characterisation", () => {
       search: "year=2027-28",
     });
     expect(read(container)).toEqual({
-      years: ["2025/26", "2026/27", "2027/28"],
+      years: [...UP_TO_NOW, "2027/28"],
       year: "2027/28",
       kpis: [
         "Income£26,400Whole property, this tax year",
@@ -292,7 +294,7 @@ describe("source page characterisation", () => {
   test("savings with no records: no strip, no comparison", () => {
     const { container } = show("savings");
     expect(read(container)).toEqual({
-      years: ["2025/26", "2026/27"],
+      years: [...UP_TO_NOW],
       year: "2026/27",
       kpis: [],
       records: null,

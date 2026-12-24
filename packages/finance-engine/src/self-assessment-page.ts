@@ -32,6 +32,7 @@ import {
   isLegacySalaryRecord,
 } from "./tax-estimate-inputs.js";
 import type { TaxEstimateFacts, TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
+import { SUPPORTED_UK_TAX_YEARS } from "./types.js";
 import {
   calculateSelfAssessmentPayments,
   compareExpensesWithAllowance,
@@ -55,6 +56,16 @@ export function availableTaxYears(
   const fromRecords = records.map((r) => getTaxYearForRecordDate(r.date));
   const set = new Set<string>([currentTaxYear, ...fromRecords].filter(isSupportedUkTaxYear));
   return Array.from(set).sort();
+}
+
+export function offeredTaxYears(
+  records: ReadonlyArray<Pick<TaxRecordFields, "date">>,
+  currentTaxYear: string,
+): Array<string> {
+  const upToCurrent = SUPPORTED_UK_TAX_YEARS.filter((year) => year <= currentTaxYear);
+  return Array.from(
+    new Set<string>([...upToCurrent, ...availableTaxYears(records, currentTaxYear)]),
+  ).sort();
 }
 
 /**
@@ -671,6 +682,8 @@ export interface SelfAssessmentPageInput<R extends TaxRecordFields> {
 export interface SelfAssessmentPage<R extends TaxRecordFields> {
   /** The years on offer, oldest first. */
   years: Array<string>;
+  recordYears: Array<string>;
+  comparisonYears: Array<string>;
   /** The year shown. */
   taxYear: string;
   /** Every year's estimate, for "Year by year". */
@@ -709,7 +722,8 @@ export function selectSelfAssessmentPage<R extends TaxRecordFields>(
   input: SelfAssessmentPageInput<R>,
 ): SelfAssessmentPage<R> {
   const { records, accounts, facts, chosenYear, currentTaxYear } = input;
-  const years = availableTaxYears(records, currentTaxYear);
+  const years = offeredTaxYears(records, currentTaxYear);
+  const recordYears = availableTaxYears(records, currentTaxYear);
   const taxYear = resolveSelectedTaxYear(chosenYear, years, currentTaxYear);
   const estimates = selfAssessmentEstimates({ ...facts, accounts }, records, years);
   const result = estimates.results[taxYear];
@@ -717,6 +731,8 @@ export function selectSelfAssessmentPage<R extends TaxRecordFields>(
   const workingsTotalIncome = result?.totalGrossIncome || (facts.annualSalary ?? 0);
   return {
     years,
+    recordYears,
+    comparisonYears: Array.from(new Set([...recordYears, taxYear])).sort(),
     taxYear,
     estimates,
     result,
@@ -798,7 +814,7 @@ export interface SelfAssessmentSource {
 /** One income source's page for a tax year from its `?year=` param. */
 export function selectSelfAssessmentSource(input: SelfAssessmentSourceInput): SelfAssessmentSource {
   const { source, records, accounts, facts, yearParam, currentTaxYear } = input;
-  const years = availableTaxYears(records, currentTaxYear);
+  const years = offeredTaxYears(records, currentTaxYear);
   const taxYear = resolveSelectedTaxYear(taxYearFromParam(yearParam), years, currentTaxYear);
   const inputs = estimateInputsFor({ ...facts, accounts }, records, taxYear);
   let ledger: TaxCalculationResult;

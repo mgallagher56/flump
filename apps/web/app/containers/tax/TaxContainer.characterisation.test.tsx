@@ -186,10 +186,10 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("Self Assessment characterisation: the years", () => {
-  test("the current year and each supported year with records, sorted; the current year first shown", () => {
+  test("every supported year up to the current one, sorted; the current year first shown", () => {
     show(MIXED);
     expect(years()).toEqual({
-      options: ["2024/25", "2026/27"],
+      options: ["2020/21", "2021/22", "2022/23", "2023/24", "2024/25", "2025/26", "2026/27"],
       selected: "2026/27",
     });
   });
@@ -200,7 +200,7 @@ describe("Self Assessment characterisation: the years", () => {
   });
 
   test("a ?year= param not on offer, or malformed, falls back to the current year", () => {
-    show(MIXED, EMPLOYED, [], "year=2025-26");
+    show(MIXED, EMPLOYED, [], "year=2027-28");
     expect(years().selected).toBe("2026/27");
   });
 

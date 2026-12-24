@@ -255,8 +255,8 @@ const SelfAssessmentPage: FC<{
     () => taxYearFromParam(searchParams.get("year")) ?? currentTaxYear,
   );
 
-  // The engine's page (selectSelfAssessmentPage): the years on offer (the current year plus any
-  // supported year with records, E22), the year shown, each year's estimate through the engine's
+  // The engine's page (selectSelfAssessmentPage): the years on offer, the year
+  // shown, each year's estimate through the engine's
   // one rule (estimateInputsFor, as the Dashboard), and the shown year's figures. A
   // self-employed person's salary is not PAYE pay, and a year whose estimate depends on a fact
   // not set has no figure; a year whose rates are not published is refused, never a zero.
@@ -311,7 +311,7 @@ const SelfAssessmentPage: FC<{
     () =>
       taxPotOn
         ? selectTaxPot({
-            years: page.years,
+            years: page.recordYears,
             estimates: page.estimates,
             currentTaxYear,
             today,
@@ -319,7 +319,15 @@ const SelfAssessmentPage: FC<{
             accountId: taxPotAccountId,
           })
         : null,
-    [taxPotOn, page.years, page.estimates, currentTaxYear, today, taxAccounts, taxPotAccountId],
+    [
+      taxPotOn,
+      page.recordYears,
+      page.estimates,
+      currentTaxYear,
+      today,
+      taxAccounts,
+      taxPotAccountId,
+    ],
   );
 
   const [taxYearToDelete, setTaxYearToDelete] = useState<string | null>(null);
@@ -679,10 +687,10 @@ const SelfAssessmentPage: FC<{
           </CollapsibleDrawer>
         ) : null}
 
-        {availableYears.length > 1 ? (
+        {page.comparisonYears.length > 1 ? (
           <CollapsibleDrawer title="Year by year" variant="quiet">
             <TaxYearComparison
-              years={availableYears}
+              years={page.comparisonYears}
               selectedYear={selectedTaxYear}
               refusedYears={page.estimates.refused}
               results={page.estimates.results}

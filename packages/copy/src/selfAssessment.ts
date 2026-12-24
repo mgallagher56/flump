@@ -509,7 +509,8 @@ export const WEBSITE = {
 /** What each source page says under its title. */
 export const SOURCE_DESCRIPTION: Record<TaxSource, string> = {
   "self-employed": "Income and expenses from working for yourself, for one tax year.",
-  rental: "Rent and expenses for the whole property, for one tax year.",
+  rental:
+    "Rent and expenses for the whole property, for one tax year. Flump counts your share, set on the property or mortgage account in Accounts.",
   savings: "Interest, dividends and fees, for one tax year. Fees are not taken off for tax.",
   paye: "Bonuses, taxable benefits and pension contributions on top of your salary.",
 };

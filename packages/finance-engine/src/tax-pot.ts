@@ -120,7 +120,6 @@ export interface TaxPot {
 }
 
 export interface TaxPotInput {
-  /** The page's years on offer and their estimates (`selectSelfAssessmentPage`). */
   years: ReadonlyArray<string>;
   estimates: SelfAssessmentEstimates;
   currentTaxYear: string;

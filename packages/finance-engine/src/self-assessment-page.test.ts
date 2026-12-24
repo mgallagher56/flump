@@ -82,6 +82,32 @@ describe("tax years", () => {
     expect(availableTaxYears(records, "2026/27")).toEqual(["2024/25", "2026/27"]);
   });
 
+  it("lets the picker open every supported year up to now, and a later year with records", () => {
+    const earlier = ["2020/21", "2021/22", "2022/23", "2023/24", "2024/25", "2025/26", "2026/27"];
+    const facts = { employmentType: "employed" as const, annualSalary: 30_000 };
+    const page = selectSelfAssessmentPage({
+      records: [],
+      accounts: [],
+      facts,
+      chosenYear: "2021/22",
+      currentTaxYear: "2026/27",
+    });
+    expect(page.years).toEqual(earlier);
+    expect(page.taxYear).toBe("2021/22");
+    expect(page.recordYears).toEqual(["2026/27"]);
+    expect(page.comparisonYears).toEqual(["2021/22", "2026/27"]);
+    const source = selectSelfAssessmentSource({
+      source: "rental",
+      records: [rec({ source: "rental", frequency: "one-off", date: "2027-05-01" })],
+      accounts: [],
+      facts,
+      yearParam: "2020-21",
+      currentTaxYear: "2026/27",
+    });
+    expect(source.years).toEqual([...earlier, "2027/28"]);
+    expect(source.taxYear).toBe("2020/21");
+  });
+
   it("shows the chosen year on offer, else the current year, else the latest", () => {
     expect(resolveSelectedTaxYear("2024/25", ["2024/25", "2026/27"], "2026/27")).toBe("2024/25");
     expect(resolveSelectedTaxYear("2025/26", ["2024/25", "2026/27"], "2026/27")).toBe("2026/27");
@@ -762,7 +788,7 @@ describe("the list page", () => {
       chosenYear: "2026/27",
       currentTaxYear: "2026/27",
     });
-    expect(page.years).toEqual(["2026/27"]);
+    expect(page.recordYears).toEqual(["2026/27"]);
     expect(page.headline).toEqual({
       hasIncome: true,
       bill: 2712,

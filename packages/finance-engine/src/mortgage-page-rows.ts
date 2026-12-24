@@ -48,15 +48,17 @@ export interface MortgagePageFromRows extends MortgagePage {
 /**
  * The mortgage to show, read from the rows each time, so a choice never outlives its mortgage: one
  * deleted, closed or changed to the other kind gives way to the first of the shown kind. Only one
- * kind on record is always the one shown. With no choice, residential first; with no residential
- * mortgage on record but a buy-to-let one, buy to let.
+ * kind on record is always the one shown.
  */
 function shownMortgage(rows: MortgagePageRows): MortgageChoice {
   const accounts = rows.accounts ?? [];
   const kinds = mortgageKinds(accounts, rows.profile);
   const only: MortgageCategory = kinds.hasResidential || !kinds.hasBtl ? "residential" : "btl";
+  const onlyBtlAccounts =
+    kinds.mortgageAccounts.length === 0 && kinds.btlMortgageAccounts.length > 0;
+  const opening: MortgageCategory = onlyBtlAccounts ? "btl" : only;
   const category =
-    rows.choice && kinds.hasResidential && kinds.hasBtl ? rows.choice.category : only;
+    rows.choice && kinds.hasResidential && kinds.hasBtl ? rows.choice.category : opening;
   const ofKind = category === "btl" ? kinds.btlMortgageAccounts : kinds.mortgageAccounts;
   const withId = ofKind.filter((row) => !!row.id);
   const row = withId.find((r) => r.id === rows.choice?.accountId) ?? withId[0];

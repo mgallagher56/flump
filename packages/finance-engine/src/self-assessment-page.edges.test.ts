@@ -165,7 +165,7 @@ describe("the list page on its edges", () => {
       chosenYear: null,
       currentTaxYear: "2026/27",
     });
-    expect(page.years).toEqual(["2024/25", "2026/27"]);
+    expect(page.recordYears).toEqual(["2024/25", "2026/27"]);
     expect(page.otherDateRecords).toEqual([]);
   });
 });
