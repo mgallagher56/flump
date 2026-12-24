@@ -40,9 +40,13 @@ export const sectionHeader = sva({
     // instead. With a wrapping row, a title wider than the row pushed the addon onto a line of
     // its own under the title (the budget page's "How long your money lasts" at 390px).
     // The addon must stay icon-sized (an info tip, a working button): it never shrinks or wraps.
+    // At least as tall as the 40px tile and centred, so the title sits level with the tile whether
+    // or not a description follows (the title line alone is shorter than the tile and used to ride
+    // high against it).
     titleRow: {
       display: "flex",
       alignItems: "center",
+      minHeight: "40px",
       gap: "2",
       minWidth: "0",
       "& > :first-child": { minWidth: "0", overflowWrap: "anywhere" },
