@@ -379,10 +379,11 @@ The owner asked on 24 December 2026 for the notice and the cookies page to cover
 - **Told on:** nobody to tell. The owner said on 24 December 2026 that only the owner has an account, and confirms it again at release.
 - **If a part misses the release:** without the shared check-in, the notice loses the item on matched accounts and the sentence on what a check-in offers. Without the budget in two currencies, the terms say that shared account balances are converted and that shared costs are not shown.
 - **A reset of financial data** leaves the retirement estimate and Child Benefit switches on. The notice says so.
+- **The kept retirement estimate (added later on 24 December 2026).** The owner approved DPIA addendum 12F with a limit: each sharing person's estimate is stored and worked out at most once every 30 days. The notice now says what the copy has, that the figures can be behind, how long it is kept, that a reset deletes it but keeps its date, and that a copy of the person's data has it without its date. If that change misses the release, these words come out again and the retirement paragraph goes back to its first form.
 - The solicitor's E34 questions below are still open (owner, 22 December 2026: "Open without waiting").
 - **Not checked:** accounts in production; the financial reset from end to end; the law's text.
 
-Signed by an independent Fable decider on 24 December 2026, signed with changes (all applied verbatim), on the condition that the versions are released by 29 December 2026. The owner has not approved the words yet. Not legal advice; Fable is not a solicitor.
+Signed by an independent Fable decider on 24 December 2026, signed with changes (all applied verbatim), on the condition that the versions are released by 29 December 2026. The retirement copy wording was signed separately by an independent Fable decider the same day, with changes (applied verbatim). The owner approved the words on 24 December 2026 at 6:55 PM, from a card. The retirement copy wording was written after that card was posted, so it was put to the owner on its own card, and approved at 6:57 PM. Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 
