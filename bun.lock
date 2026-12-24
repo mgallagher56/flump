@@ -132,6 +132,7 @@
         "@flump/api-contract": "workspace:*",
         "@flump/business-details": "workspace:*",
         "@flump/copy": "workspace:*",
+        "@flump/example": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "@flump/format": "workspace:*",
         "@flump/icons": "workspace:*",
@@ -312,6 +313,22 @@
       "dependencies": {
         "@flump/api-contract": "workspace:*",
         "@flump/business-details": "workspace:*",
+        "@flump/finance-engine": "workspace:*",
+        "@flump/format": "workspace:*",
+      },
+      "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "26.6.12",
+        "typescript": "7.0.2",
+        "vite-plus": "catalog:",
+      },
+    },
+    "packages/example": {
+      "name": "@flump/example",
+      "version": "0.0.0",
+      "dependencies": {
+        "@flump/api-contract": "workspace:*",
+        "@flump/copy": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "@flump/format": "workspace:*",
       },
@@ -831,6 +848,8 @@
     "@flump/copy": ["@flump/copy@workspace:packages/copy"],
 
     "@flump/e2e": ["@flump/e2e@workspace:apps/e2e"],
+
+    "@flump/example": ["@flump/example@workspace:packages/example"],
 
     "@flump/finance-engine": ["@flump/finance-engine@workspace:packages/finance-engine"],
 

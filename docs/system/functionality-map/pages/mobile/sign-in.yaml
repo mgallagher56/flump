@@ -6,6 +6,7 @@ auth: public
 purpose: |-
   First route of the Expo app.
   Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17), while the phone holds a Group expenses share link a way back to that group (/split), and the privacy and terms links.
+  While the `exampleView` area and the areas an example needs are open to everyone, "Look around with an example" opens "Pick an example" and then these same pages filled in with made-up figures and no account: a dark bar that cannot be closed says so and leads to Create account, a floating switch in place of the plus changes example and shows its figures, and anything that would save says "This is an example" instead.
   While Flump signs people in itself (OWN_SIGN_IN on the backend, off) and the build has a web view, Sign in and Create account open the app's own screen instead: an emailed code, Google, Microsoft or Apple, or WorkOS's page.
   Signed in, it is the Home tab inside the tab bar, in the order of web's Home: one notice (an AI app waiting for approval, which opens Connect AI, with none an import waiting for review, or with neither the monthly check-in row when one is due), the rates banner, the setup checklist, then the net worth hero with its change and trend bars.
   Home opens once, with its notice in place: a notice that takes over a second and a half is left for the next visit or pull (24 December 2026).
@@ -23,6 +24,14 @@ sections:
     component: apps/mobile/src/screens/SessionGate/SessionGate.tsx
   - id: sign-in
     component: apps/mobile/src/screens/SignIn/SignIn.tsx
+  - id: example-gate
+    component: apps/mobile/src/screens/ExampleGate/ExampleGate.tsx
+  - id: example-picker
+    component: apps/mobile/src/screens/ExamplePicker/ExamplePicker.tsx
+  - id: example-shell
+    component: apps/mobile/src/screens/ExampleShell/ExampleShell.tsx
+  - id: example-notice
+    component: apps/mobile/src/screens/ExampleNotice/ExampleNotice.tsx
   - id: own-sign-in
     component: apps/mobile/src/screens/SignInCode/SignInCode.tsx
   - id: app-lock

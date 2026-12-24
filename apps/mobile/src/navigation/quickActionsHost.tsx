@@ -1,6 +1,10 @@
-import { useMemo, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { ExampleSwitch } from "../components/ExampleSwitch/ExampleSwitch";
+import type { ExampleSwitchProps } from "../components/ExampleSwitch/ExampleSwitch";
 import { QuickActionsButton } from "../components/QuickActionsButton/QuickActionsButton";
 import {
   quickActionsGap,
@@ -8,6 +12,7 @@ import {
 } from "../components/QuickActionsButton/QuickActionsButton.styles";
 import { useKeyboardShown } from "../device/keyboardInset";
 import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
+import { useExample } from "./exampleMode";
 import {
   PageActionsContext,
   QuickActionsRoomContext,
@@ -43,6 +48,11 @@ export interface QuickActionsHostProps {
   children: ReactNode;
 }
 
+/** The switch, told whether this host's page is the one in view. */
+function HostSwitch(props: ExampleSwitchProps) {
+  return <ExampleSwitch {...props} inFront={useIsFocused()} />;
+}
+
 /**
  * Where the plus lives (Marc, 10 Dec 2026 build spec): the tabs layout and a stacked page each wrap
  * their pages in one. It holds the focused page's own actions (`usePageActions`), gives scrolling
@@ -58,6 +68,9 @@ export interface QuickActionsHostProps {
  * back when it stops or turns upwards (STYLE-GUIDE 11.1). With the tablet sidebar (`useSidebarNav`) there
  * is no plus and no room below the page: while this host's screen is focused it hands the same
  * menu to the sidebar's Add (`useReportSidebarMenu`), under the same rules.
+ *
+ * While somebody looks around with an example there is nothing to add, so the switch between
+ * examples (`ExampleSwitch`) floats here in place of the plus.
  */
 export function QuickActionsHost({
   under,
@@ -65,6 +78,9 @@ export function QuickActionsHost({
   children,
 }: QuickActionsHostProps) {
   const theme = useTheme();
+  const example = useExample();
+  const insets = useContext(SafeAreaInsetsContext);
+  const [switchHeight, setSwitchHeight] = useState(0);
   const shell = useShell();
   const { profile, features, waiting } = usePhoneTabs();
   const { actions, registry, held } = usePageActionsRegistry();
@@ -74,7 +90,7 @@ export function QuickActionsHost({
   const { down, onScroll } = useScrollingDown();
   const sidebar = useSidebarNav();
   // Whether a plus would show here; with the sidebar, whether its Add is offered for this page.
-  const offered = !shell.offline && !waiting && !keyboardShown && !held;
+  const offered = !example && !shell.offline && !waiting && !keyboardShown && !held;
   const shown = offered && !sidebar;
   // The open state cannot outlive the plus: set back as the plus goes, not when it comes back.
   if (!shown && menuOpen) {
@@ -90,7 +106,17 @@ export function QuickActionsHost({
     [sidebar, offered, actions, quickActions],
   );
   useReportSidebarMenu(sidebarMenu);
-  const room = shown ? quickActionsRoom(theme) + (pageReachesBottom ? (under ?? 0) : 0) : 0;
+  // In an example the switch between examples has the plus's place, on the tablet layout too, where
+  // no tab bar is under it.
+  const switchUnder = sidebar && !pageReachesBottom ? (insets?.bottom ?? 0) : under;
+  const switchShown = example !== null && !waiting && !keyboardShown && switchUnder !== null;
+  const drawnUnder = pageReachesBottom || sidebar ? ((example ? switchUnder : under) ?? 0) : 0;
+  const drawnHeight = quickActionsGap(theme) + switchHeight;
+  const room = shown
+    ? quickActionsRoom(theme) + drawnUnder
+    : switchShown
+      ? drawnHeight + drawnUnder
+      : 0;
   return (
     <PageActionsContext.Provider value={registry}>
       <View style={styles.page}>
@@ -115,6 +141,15 @@ export function QuickActionsHost({
             onQuickAction={openQuickAction}
             onChoose={openQuickActionsSettings}
             onOpenChange={setMenuOpen}
+          />
+        ) : null}
+        {switchShown ? (
+          <HostSwitch
+            offered={example.offered}
+            chosen={example.id}
+            onPick={example.pick}
+            bottom={switchUnder + quickActionsGap(theme)}
+            onHeight={setSwitchHeight}
           />
         ) : null}
       </View>

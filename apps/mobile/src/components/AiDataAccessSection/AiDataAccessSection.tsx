@@ -13,6 +13,7 @@ import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Screen } from "../Screen/Screen";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { useSaidNotSaved } from "../SheetModal/savingOff";
 import { SheetModal } from "../SheetModal/SheetModal";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
@@ -73,6 +74,7 @@ export function AiDataAccessSection({
   const reduceMotion = motion.system !== false || motion.chosen;
   /** What was shared before the last switch went off here, so turning it back on shares no more. */
   const [setsBefore, setSetsBefore] = useState<ReadonlyArray<AiDataSet> | null>(null);
+  const saidNotSaved = useSaidNotSaved();
   const [error, setError] = useState<string | null>(null);
   /** Counts the saves since the sheet last opened or closed: "Saved" shows where they were made. */
   const [saves, setSaves] = useState(0);
@@ -100,6 +102,9 @@ export function AiDataAccessSection({
   };
 
   const save = async (next: AiDataAccessChoice) => {
+    if (saidNotSaved()) {
+      return;
+    }
     const from = wanted.current ?? saved;
     if (next.dataSets.length === 0 && from.dataSets.length > 0) {
       setSetsBefore(from.dataSets);

@@ -218,6 +218,7 @@ export function SelectField<T extends string>({
         <Icon name="chevron-down" testID="select-chevron" />
       </Pressable>
       <SheetModal
+        looking
         visible={open}
         animationType={reduceMotion ? "none" : "slide"}
         {...(ios

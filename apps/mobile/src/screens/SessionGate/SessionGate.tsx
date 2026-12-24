@@ -18,6 +18,7 @@ import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { AccountDeleted } from "../AccountDeleted/AccountDeleted";
 import { DeleteAccount } from "../DeleteAccount/DeleteAccount";
+import { ExampleGate } from "../ExampleGate/ExampleGate";
 import { FinishDeletion } from "../FinishDeletion/FinishDeletion";
 import { Loading } from "../Loading/Loading";
 import { Locked } from "../Locked/Locked";
@@ -242,14 +243,21 @@ export function SessionGate({ sharedGroup, children }: SessionGateProps) {
           return sharedGroupPage(sharedGroup.page);
         }
         return (
-          <SignIn
-            notice={state.status === "signedOut" ? state.notice : null}
-            pending={state.status === "signingIn" || isAsking}
-            onSignIn={() => void openSignIn("sign-in")}
+          <ExampleGate
+            pages={children}
             onCreateAccount={() => void openSignIn("sign-up")}
-            onOpenCalculators={() => router.push("/tools")}
-            onOpenSharedGroup={sharedGroup?.onOpen}
-            marketingOrigin={marketingOrigin}
+            signIn={(onLookAround) => (
+              <SignIn
+                notice={state.status === "signedOut" ? state.notice : null}
+                pending={state.status === "signingIn" || isAsking}
+                onSignIn={() => void openSignIn("sign-in")}
+                onCreateAccount={() => void openSignIn("sign-up")}
+                onOpenCalculators={() => router.push("/tools")}
+                onOpenSharedGroup={sharedGroup?.onOpen}
+                onLookAround={onLookAround}
+                marketingOrigin={marketingOrigin}
+              />
+            )}
           />
         );
       case "signedIn":

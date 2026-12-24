@@ -31,6 +31,7 @@ import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { SelectField } from "../SelectField/SelectField";
+import { useSaidNotSaved } from "../SheetModal/savingOff";
 import { Text } from "../Text/Text";
 import { Toast } from "../Toast/Toast";
 import { createStyles } from "./ChildBenefit.styles";
@@ -132,7 +133,11 @@ export function ChildBenefit({
     return () => clearTimeout(id);
   }, [announcement]);
 
+  const saidNotSaved = useSaidNotSaved();
   const save = async () => {
+    if (saidNotSaved()) {
+      return;
+    }
     setSaving(true);
     setError(null);
     setToast(null);

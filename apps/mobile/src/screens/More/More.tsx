@@ -1,5 +1,7 @@
 import type { FeatureKey } from "@flump/api-contract";
+import { EXAMPLE_LEAVE } from "@flump/copy/example";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
+import { PLAN } from "@flump/copy/plan";
 import { useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { IconTile } from "../../components/IconTile/IconTile";
@@ -13,6 +15,7 @@ import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import { SIGN_OUT } from "../../copy/auth";
 import { appVersionLine, SEND_FEEDBACK } from "../../copy/navigation";
 import { appVersion } from "../../device/appVersion";
+import { exampleMenuPages, isPlusTagged, useExample } from "../../navigation/exampleMode";
 import { featureGroups } from "../../navigation/pageSwitches";
 import { useWindowPageSides } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -66,6 +69,7 @@ export function More({
   country,
   waitingImports = 0,
 }: MoreProps) {
+  const example = useExample();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { width } = useWindowDimensions();
@@ -85,7 +89,10 @@ export function More({
               {group.label}
             </Text>
             <View style={styles.tiles}>
-              {group.pages.map((page) => (
+              {(group.key === "yourAccount"
+                ? [...group.pages, ...exampleMenuPages(example, features)]
+                : group.pages
+              ).map((page) => (
                 <Pressable
                   key={page.key}
                   accessibilityRole="link"
@@ -123,6 +130,15 @@ export function More({
                   <Text textStyle="label.md" wholeWords style={styles.tileLabel}>
                     {page.label}
                   </Text>
+                  {page.key === "connectAi" && isPlusTagged(example, features) ? (
+                    <View style={styles.tileBadge}>
+                      <StatusBadge
+                        label={PLAN.plusName}
+                        tone="info"
+                        testID={`more-row-${page.key}-plus`}
+                      />
+                    </View>
+                  ) : null}
                   {page.key === "imports" && waitingImports > 0 ? (
                     <View style={styles.tileBadge}>
                       <StatusBadge
@@ -142,15 +158,18 @@ export function More({
           <View style={styles.theme}>
             <ThemeSwitch testID="more-theme" />
           </View>
+          {/* Feedback is sent from an account. */}
+          {example ? null : (
+            <ListRow
+              label={SEND_FEEDBACK}
+              tile={{ name: "inbox", tone: "teal", size: 24 }}
+              accessibilityRole="link"
+              testID="more-send-feedback"
+              onPress={onSendFeedback}
+            />
+          )}
           <ListRow
-            label={SEND_FEEDBACK}
-            tile={{ name: "inbox", tone: "teal", size: 24 }}
-            accessibilityRole="link"
-            testID="more-send-feedback"
-            onPress={onSendFeedback}
-          />
-          <ListRow
-            label={SIGN_OUT}
+            label={example ? EXAMPLE_LEAVE : SIGN_OUT}
             tile={{ name: "log-out", tone: "neutral", size: 24 }}
             accessibilityRole="button"
             testID="more-sign-out"

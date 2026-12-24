@@ -27,6 +27,7 @@ import { Card } from "../Card/Card";
 import { FillBar } from "../FillBar/FillBar";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { useNoticeInstead } from "../SheetModal/savingOff";
 import { Text } from "../Text/Text";
 import type { TextRef } from "../Text/Text";
 import { Toast } from "../Toast/Toast";
@@ -60,7 +61,8 @@ export function BreathingRoomTarget({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const heading = useRef<TextRef>(null);
   const focusHeading = useRef(false);
-  const [editing, setEditing] = useState(false);
+  const [asked, setEditing] = useState(false);
+  const editing = !useNoticeInstead(asked, () => setEditing(false)) && asked;
   const [typed, setTyped] = useState<number | null>(null);
   const [fieldError, setFieldError] = useState(false);
   const [saving, setSaving] = useState(false);

@@ -23,6 +23,7 @@ import { IconTile } from "../IconTile/IconTile";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { formatWholePounds } from "../Money/Money";
 import { PercentInput } from "../PercentInput/PercentInput";
+import { useNoticeInstead } from "../SheetModal/savingOff";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { Toast } from "../Toast/Toast";
@@ -343,7 +344,8 @@ export function PensionDetails({
         ? DETAILS.methodSacrificeNi
         : DETAILS.methodSacrifice
       : DETAILS.methodNone;
-  const isEditing = editing && save !== undefined;
+  const held = useNoticeInstead(editing, () => onEditingChange(false));
+  const isEditing = editing && !held && save !== undefined;
 
   return (
     <View style={styles.base} testID={testID}>

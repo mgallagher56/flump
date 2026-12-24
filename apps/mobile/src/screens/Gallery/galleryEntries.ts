@@ -157,6 +157,10 @@ import { EntryOwnershipField } from "../../components/EntryOwnershipField/EntryO
 import { entryOwnershipFieldStates } from "../../components/EntryOwnershipField/EntryOwnershipField.states";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { errorStateStates } from "../../components/ErrorState/ErrorState.states";
+import { ExampleBar } from "../../components/ExampleBar/ExampleBar";
+import { exampleBarStates } from "../../components/ExampleBar/ExampleBar.states";
+import { ExampleSwitch } from "../../components/ExampleSwitch/ExampleSwitch";
+import { exampleSwitchStates } from "../../components/ExampleSwitch/ExampleSwitch.states";
 import { ExportDataSection } from "../../components/ExportDataSection/ExportDataSection";
 import { exportDataSectionStates } from "../../components/ExportDataSection/ExportDataSection.states";
 import { FigureWorking } from "../../components/FigureWorking/FigureWorking";
@@ -999,6 +1003,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("InlineAlert", InlineAlert, inlineAlertStates),
   entry("SavedFiguresFrame", SavedFiguresFrame, savedFiguresFrameStates),
   entry("ChangesToCheck", ChangesToCheck, changesToCheckStates),
+  entry("ExampleBar", ExampleBar, exampleBarStates),
+  entry("ExampleSwitch", ExampleSwitch, exampleSwitchStates),
   entry("ErrorState", ErrorState, errorStateStates),
   entry("ConfirmDialog", ConfirmDialogPreview, confirmDialogStates),
   entry("Money", Money, moneyStates),

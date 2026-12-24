@@ -381,6 +381,7 @@
         "packages/api-contract/**",
         "packages/business-details/**",
         "packages/copy/**",
+        "packages/example/**",
         "packages/finance-engine/**",
         "packages/format/**",
         "packages/icons/**",

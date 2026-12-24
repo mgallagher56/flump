@@ -6,6 +6,7 @@ import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Pressable } from "../Pressable/Pressable";
+import { useNoticeInstead } from "../SheetModal/savingOff";
 import { SheetWindow } from "../SheetModal/SheetWindow";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ConfirmDialog.styles";
@@ -166,8 +167,10 @@ export function ConfirmDialog({
   ...props
 }: ConfirmDialogProps) {
   const words = { cancelLabel, tone, ...props };
+  // What it would confirm is a change, which an example does not take.
+  const shown = !useNoticeInstead(visible, props.onCancel) && visible;
   if (Platform.OS === "android") {
-    return visible ? <FlumpDialog {...words} /> : null;
+    return shown ? <FlumpDialog {...words} /> : null;
   }
-  return <PlatformAlert visible={visible} {...words} />;
+  return <PlatformAlert visible={shown} {...words} />;
 }

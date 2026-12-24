@@ -4,12 +4,14 @@ import { HEADER } from "@flump/copy/onboarding";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
 import { Stack } from "expo-router";
+import type { ReactElement } from "react";
 import { renderAppAskSection } from "../../src/components/AskSection/AskSection";
 import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
 import { CountryProvider } from "../../src/data/CountryProvider";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
 import { useDateReminderSync } from "../../src/features/reminders/useDateReminderSync";
+import { opensInExample, useExample } from "../../src/navigation/exampleMode";
 import { useTabsForLinks } from "../../src/navigation/linkedTab";
 import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
 import { usePhoneTabs } from "../../src/navigation/phoneTabs";
@@ -17,6 +19,7 @@ import { useSharedGroupWithoutAccount } from "../../src/navigation/sharedGroupPa
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
 import { DisplayCurrencyProvider } from "../../src/screens/DisplayCurrencyProvider/DisplayCurrencyProvider";
+import { ExampleNotice } from "../../src/screens/ExampleNotice/ExampleNotice";
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
 import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
 import { useHomeWidgetSync } from "../../src/widgets/useHomeWidgetSync";
@@ -45,6 +48,13 @@ function WidgetFiguresBridge() {
   return null;
 }
 
+/** What Expo Router hands a screen's layout, which it types only by its navigator. */
+interface LayoutProps {
+  readonly route: { readonly name: string };
+  readonly navigation: { goBack: () => void };
+  readonly children: ReactElement;
+}
+
 /**
  * The tabs and the pages they open. Apart from the layout, because its headers ask whether the
  * sidebar shows, which only something inside `SidebarFrame` can be told: read in the layout itself
@@ -52,10 +62,23 @@ function WidgetFiguresBridge() {
  */
 function SignedInStack() {
   const { features, profile } = usePhoneTabs();
+  const example = useExample();
   useTabsForLinks();
   const screenOptions = useSignedInStackOptions(features, profile.data);
   return (
-    <Stack screenOptions={screenOptions}>
+    <Stack
+      screenOptions={screenOptions}
+      screenLayout={({ route, navigation, children }: LayoutProps) =>
+        example === null || opensInExample(route.name) ? (
+          <>{children}</>
+        ) : (
+          <ExampleNotice
+            onCreateAccount={example.createAccount}
+            onKeepLooking={() => navigation.goBack()}
+          />
+        )
+      }
+    >
       {/* The title is what iOS's back button on the next screen reads. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: HOME_TITLE }} />
       <Stack.Screen name="check-in" options={{ title: CHECK_IN.title }} />

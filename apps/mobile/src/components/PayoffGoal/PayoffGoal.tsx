@@ -12,6 +12,7 @@ import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { SelectField } from "../SelectField/SelectField";
+import { useNoticeInstead } from "../SheetModal/savingOff";
 import { Text } from "../Text/Text";
 import type { TextRef } from "../Text/Text";
 import { Toast } from "../Toast/Toast";
@@ -103,7 +104,8 @@ export function PayoffGoal({
   const lastSet = useRef<{ date: string; key: string } | null>(null);
 
   const ready = status === "ready";
-  const editing = formOpen && !offline && ready;
+  const held = useNoticeInstead(formOpen, () => setFormOpen(false));
+  const editing = formOpen && !held && !offline && ready;
   const done = (message: string, tone: ToastTone = "done") => {
     setFormOpen(false);
     setError(null);
