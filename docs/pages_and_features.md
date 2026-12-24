@@ -1194,7 +1194,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 - **Rollout flags (`root-features.server.ts`, `area-gate.server.ts`, `utils/rollout.ts`)**: The root loader reads `GET /features` (the areas open to this person, kept 30 s per session) as `features`.
   A page the person chose whose area is closed stays in the menus and the All features grid marked "Coming soon" (owner choice, 16 Dec 2026; hiding them is the fallback); the phone bar, quick actions, the Settings pickers and Home's sections show a page only when its area is open.
   The choice is kept while an area is closed.
-  `areaGateMiddleware` answers a page of a closed area before loaders run with a 404 that names the area, and the error page then says "<Area> is coming soon" instead of "We cannot find that page"; the backend refuses that area's routes too.
+  `areaGate` answers a page of a closed area before loaders run with a 404 that names the area, and the error page then says "<Area> is coming soon" instead of "We cannot find that page"; the backend refuses that area's routes too.
   With the flags unknown every area counts as open.
   Onboarding follows them too (`onboardingSteps`, `withoutClosedAreaAnswers` in `@flump/finance-engine/onboarding`): an answer whose area is closed is not asked or saved (home value and mortgage feed Mortgage; savings, pension and debt their own areas; housing cost and other spending feed Budget), and a step with no open answer is left out.
   Home offers no link into a closed area (its net worth prompt and empty state point to Budget while Accounts is closed).

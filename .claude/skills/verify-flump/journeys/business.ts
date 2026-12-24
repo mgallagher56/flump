@@ -1,7 +1,8 @@
 /**
- * business: on /app/business name a business, add a monthly and a yearly cost, and see the regular
- * costs a year. Then add a payment you made yourself with a receipt, open the saved receipt, and
- * mark the payment as paid back.
+ * business: switch Business on in Settings, open it from Income and name it, which brings the
+ * Personal and business switch. Add a monthly and a yearly cost on Costs, and see the regular costs a year on its Home. Then
+ * add a payment you made yourself with a receipt on Payments, open the saved receipt, and mark the
+ * payment as paid back.
  * Expects a run started with `up --admin` and a persona in pounds with no business yet.
  * The business is not on the /api allow-list, so the saved state is proved by a reload.
  */
@@ -14,18 +15,34 @@ await journey("business", async (j) => {
   await openArea(j, "Business", "/app/business");
 
   const year = page.locator("#business-year");
-  const costs = page.getByRole("region", { name: "Costs", exact: true });
-  const payments = page.getByRole("region", { name: "Payments", exact: true });
+  const spaces = page.locator("#space-switch");
+  const costs = page.getByRole("region", { name: "Active costs", exact: true });
+  const payments = page.getByRole("region", { name: "All payments", exact: true });
   const owed = page.getByRole("region", { name: "Owed back to you" });
 
-  await step("name the business", async () => {
-    await open(page, "/app/business");
+  await step("switch Business on in Settings: Income lists it, with no switch yet", async () => {
+    await open(page, "/app/settings?tab=what-you-use");
+    const own = page.locator("#section-switch-business");
+    if (!(await own.isChecked())) {
+      await own.click();
+    }
+    await expect(own).toBeChecked();
+    await open(page, "/app/take-home");
+    await expect(spaces).toHaveCount(0);
+    await page.getByRole("link", { name: "Business", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/business$/);
+    await expect(spaces).toHaveCount(0);
+  });
+
+  await step("name the business: the switch and its own menu arrive", async () => {
     await page.getByRole("button", { name: "Name your business" }).click();
     const dialog = page.getByRole("dialog", { name: "Name your business" });
     await dialog.getByRole("textbox", { name: "Business name" }).fill(NAME);
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
-    await expect(costs).toContainText("No active costs");
+    await expect(spaces).toHaveText(NAME);
+    await expect(page.getByRole("link", { name: "Payments", exact: true }).first()).toBeVisible();
+    await expect(page.getByText("No active costs")).toBeVisible();
   });
 
   const addCost = async (what: string, amount: string, often: string) => {
@@ -43,13 +60,16 @@ await journey("business", async (j) => {
 
   // £20 x 12 + £60 = £300 a year, £25 a month.
   await step("add £20 a month and £60 a year: £300 a year", async () => {
+    await open(page, "/app/business/costs");
     await addCost("Hosting", "20", "Every month");
     await addCost("Insurance", "60", "Every year");
+    await open(page, "/app/business");
     await expect(year).toContainText("£300.00");
     await expect(year).toContainText("£25.00 a month, from 2 costs");
   });
 
   await step("add a £20 payment you made, with its receipt", async () => {
+    await open(page, "/app/business/payments");
     await page.getByRole("button", { name: "Add a payment" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Add a payment" });
     // Choosing the cost fills in what it was for and the amount.
@@ -71,7 +91,7 @@ await journey("business", async (j) => {
   });
 
   await step("reload: the payment is saved and its receipt opens", async () => {
-    await open(page, "/app/business");
+    await open(page, "/app/business/payments");
     await payments.getByRole("button", { name: "Hosting" }).click();
     const view = page
       .getByRole("dialog", { name: "Edit payment" })
@@ -97,10 +117,58 @@ await journey("business", async (j) => {
     const dialog = page.getByRole("dialog", { name: "Mark as paid back" });
     await expect(dialog).toContainText("£20.00 for 1 payment");
     await dialog.getByRole("button", { name: "Mark as paid back" }).click();
+    // The page behind an open dialog has no roles, so "nothing owed" means nothing until it closes.
+    await expect(dialog).toHaveCount(0);
     await expect(owed).toHaveCount(0);
     await page.reload();
     await expect(payments).toContainText("paid back");
     await expect(owed).toHaveCount(0);
+  });
+
+  await step("the switch goes back to the person's own Home and menu", async () => {
+    await spaces.click();
+    await page.getByRole("link", { name: /^Personal/ }).click();
+    await expect(spaces).toHaveText("Personal");
+    await expect(page.getByRole("link", { name: "Costs", exact: true })).toHaveCount(0);
+  });
+
+  await step("and to the business again", async () => {
+    await spaces.click();
+    await page.getByRole("link", { name: new RegExp(`^${NAME}`) }).click();
+    await expect(page).toHaveURL(/\/app\/business$/);
+    await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
+  });
+
+  await step("on the smallest phone the switch and its menu stay on the screen", async () => {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await spaces.click();
+    await expect(page.getByRole("link", { name: /^Personal/ })).toBeInViewport({ ratio: 1 });
+    const spare = await page.evaluate(
+      () => document.documentElement.clientWidth - document.documentElement.scrollWidth,
+    );
+    expect(spare).toBe(0);
+    await spaces.click();
+    if (size) {
+      await page.setViewportSize(size);
+    }
+  });
+
+  await step("switched off in Settings: no switch, and its page links to the others", async () => {
+    await open(page, "/app/settings?tab=what-you-use");
+    const own = page.locator("#section-switch-business");
+    await own.click();
+    await expect(own).not.toBeChecked();
+    await expect(spaces).toHaveCount(0);
+    await open(page, "/app/business");
+    const pages = page.getByRole("navigation", { name: "Business pages" });
+    await pages.getByRole("link", { name: "Payments" }).click();
+    await expect(page).toHaveURL(/\/app\/business\/payments$/);
+    await expect(payments).toContainText("paid back");
+    await expect(pages.getByRole("link", { name: "Payments" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   await step("the business's costs stay out of the person's own budget", async () => {

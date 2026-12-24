@@ -1,5 +1,6 @@
 import type { HomeLogoLinkProps } from "@repo/ui";
 import { Link } from "react-router";
+import { BUSINESS_ROUTE } from "./navConfig";
 import { homeLogoName } from "./renderHomeLogoLink.styles";
 
 type NamePlace = "header" | "footer";
@@ -28,6 +29,11 @@ export const renderFooterLogoLink = withName("footer");
 
 /**
  * The mark alone, for headers whose heading already names Flump (onboarding's "Set up Flump"), so
- * the name is not shown twice.
+ * the name is not shown twice, and beside the Personal and business switch, which needs its room.
  */
 export const renderHomeLogoMarkLink = (props: HomeLogoLinkProps) => <Link to="/" {...props} />;
+
+/** The mark alone inside the business, whose own Home it opens. */
+export const renderBusinessMarkLink = (props: HomeLogoLinkProps) => (
+  <Link to={BUSINESS_ROUTE} {...props} />
+);

@@ -1,19 +1,22 @@
 id: business
 app: web
 route: /app/business
-title: Business
+title: Business home
 auth: required
 purpose: |-
-  Name your company, list what it pays for, and see what its regular costs come to in a year and a month.
-  Planned and ended costs are kept apart and left out of the totals.
-  List each payment with its receipt, and see what the company owes you for what you paid yourself.
-  See what was paid each month as bars, up to the last twelve, once two months hold a payment.
+  The business's own Home: name your company, see what its regular costs come to in a year and a month, what it owes you for what you paid yourself, and the next five costs coming up.
+  It heads a menu of its own (Home, Costs, Payments) in place of the personal one. The switch goes between the two, and the address alone says which one a page is in.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
-  Closed until the business rollout flag is on, then listed in the row of Income pages under the top bar, and in the menu, once the person switches Business on in Settings.
+  Closed until the business rollout flag is on. Once the person switches Business on in Settings it is one of the Income pages. When the business has a name, the switch at the start of the top bar leads to it instead.
 route_file: apps/web/app/routes/app.business.tsx
 
 sections:
-  - id: costs
+  - id: switch
+    component: apps/web/app/components/navigation/SpaceSwitch/SpaceSwitch.tsx
+    facts_read:
+      - business
+
+  - id: home
     component: apps/web/app/features/business/components/BusinessView/BusinessView.tsx
     facts_read:
       - business
@@ -24,20 +27,15 @@ sections:
     facts_read:
       - business
 
+  - id: owed-back
+    component: apps/web/app/features/business/components/BusinessOwed/BusinessOwed.tsx
+    facts_read:
+      - business-payments
+
   - id: cost-form
     component: apps/web/app/features/business/components/BusinessCostDialog/BusinessCostDialog.tsx
     facts_read:
       - business-costs
-
-  - id: payments
-    component: apps/web/app/features/business/components/BusinessPayments/BusinessPayments.tsx
-    facts_read:
-      - business-payments
-
-  - id: paid-each-month
-    component: apps/web/app/components/charts/HistoryBars/HistoryBars.tsx
-    facts_read:
-      - business-payments
 
   - id: payment-form
     component: apps/web/app/features/business/components/BusinessPaymentDialog/BusinessPaymentDialog.tsx

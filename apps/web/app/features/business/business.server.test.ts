@@ -31,6 +31,7 @@ vi.mock("~/utils/auth.server", () => ({
 
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
+import { loadBusinessName } from "~/services/root-business.server";
 import { ACME, HOSTING, HOSTING_BILL, VERSION } from "./business.fixtures";
 import { businessAction, loadBusiness } from "./business.server";
 
@@ -120,6 +121,31 @@ describe("the Business page's server side", () => {
       expect(sent?.idempotencyKey).toBe(intent === "add-cost" ? "key-1" : undefined);
     },
   );
+
+  it.each([
+    ["is saved", async () => ACME.business ?? {}],
+    [
+      "has no answer",
+      async () => {
+        throw new BackendError("unavailable", "/business");
+      },
+    ],
+    [
+      "is refused",
+      async () => {
+        throw new BackendError("client", "/business", 412);
+      },
+    ],
+  ])("reads the name for the header again after a new one %s", async (_what, answer) => {
+    backendFetch.mockResolvedValue({ ...ACME });
+    await loadBusinessName("tok");
+    backendFetch.mockImplementation(answer);
+    await post("save-business", { payload: { name: "Beta Ltd" }, version: VERSION }).catch(
+      () => undefined,
+    );
+    backendFetch.mockResolvedValue({ ...ACME, business: { ...ACME.business, name: "Beta Ltd" } });
+    expect(await loadBusinessName("tok")).toBe("Beta Ltd");
+  });
 
   it.each([400, 404, 409, 422])("answers a refusal of %s in words, with its status", async (s) => {
     backendFetch.mockRejectedValue(new BackendError("client", "/business/costs", s));

@@ -73,6 +73,18 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.business_.costs": {
+      "baseline": {
+        "firstLoadJsGzip": 333722,
+        "cssGzip": 41406
+      }
+    },
+    "routes/app.business_.payments": {
+      "baseline": {
+        "firstLoadJsGzip": 333724,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.debt": {
       "baseline": {
         "firstLoadJsGzip": 539220,

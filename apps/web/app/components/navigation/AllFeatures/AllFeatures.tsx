@@ -15,6 +15,7 @@ import { PlusTag } from "~/features/example/components/PlusTag/PlusTag";
 import { EXAMPLE_PATH } from "~/features/example/examplePaths";
 import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useSpaces } from "~/hooks/useSpaces";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isCurrentMenuItem } from "../AppMenu/appMenuEntries";
@@ -77,9 +78,12 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
   const { pathname } = useLocation();
   const waitingImports = useWaitingImports();
   const [companyLine] = useState(() => shortCompanyLine(getUkCalendarDateNumbers(new Date())[0]));
+  const { canSwitch, inBusiness } = useSpaces();
   const groups = featureGroups(profile.enabledPages ?? [], {
     features,
     country: profile.country,
+    business: inBusiness,
+    hasBusiness: canSwitch,
     isExample,
   });
   const tile = (page: NavRouteItem, name: string, tag: ReactNode) => {

@@ -39,12 +39,16 @@ import {
 } from "@repo/ui";
 import type { DataListItem, PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
+import { useAddParam } from "~/hooks/useAddParam";
 import type { SaveState } from "~/hooks/useIntentSave";
+import { addKey, forgetAddKey } from "../../addKeys";
+import type { BusinessAdd } from "../../addKeys";
 import type { BusinessSave } from "../../business";
 import { BusinessNameDialog } from "../BusinessNameDialog/BusinessNameDialog";
+import { BusinessOwed } from "../BusinessOwed/BusinessOwed";
 import { BusinessPayments } from "../BusinessPayments/BusinessPayments";
 import { BusinessRepayDialog } from "../BusinessRepayDialog/BusinessRepayDialog";
 import { rowButton, rowLine } from "./BusinessView.styles";
@@ -61,7 +65,11 @@ const BusinessPaymentDialog = lazy(async () => {
   return { default: dialog.BusinessPaymentDialog };
 });
 
+/** The business's own pages: its Home, what it pays for, and what has been paid. */
+export type BusinessPageName = "home" | "costs" | "payments";
+
 export interface BusinessViewProps extends BusinessOverviewResponse {
+  page: BusinessPageName;
   /** Today in London, "YYYY-MM-DD". */
   today: string;
   /** The person's own currency. */
@@ -85,8 +93,6 @@ type Open =
   | { kind: "delete-payment"; payment: BusinessPaymentDto }
   | { kind: "repay"; form: string };
 
-type Add = "add-cost" | "add-payment";
-const newKeys = () => ({ "add-cost": crypto.randomUUID(), "add-payment": crypto.randomUUID() });
 const newForm = () => crypto.randomUUID();
 
 /** The last one there was, so a dialog keeps its words while it fades out. */
@@ -98,10 +104,29 @@ function useLast<T>(value: T | null): T | null {
   return value ?? last;
 }
 
+const DESCRIPTION: Record<BusinessPageName, string> = {
+  home: COPY.description,
+  costs: COPY.costsDescription,
+  payments: COPY.paymentsDescription,
+};
+
+/** Home is headed by the company's own name. */
+const TITLE: Partial<Record<BusinessPageName, string>> = {
+  costs: COPY.costsTitle,
+  payments: COPY.paymentsTitle,
+};
+
 const NOUN = { one: "cost", other: "costs" };
 
-/** `/app/business`: what the company pays for and what that comes to, and what has been paid. */
+/** Home shows the next few only: Costs has them all. */
+const COMING_UP = 5;
+
+/**
+ * The pages under `/app/business`. One view, as a cost or a payment opens over any of them and is
+ * saved, refused and closed in the same way.
+ */
 export const BusinessView: FC<BusinessViewProps> = ({
+  page,
   business,
   costs,
   payments,
@@ -123,12 +148,19 @@ export const BusinessView: FC<BusinessViewProps> = ({
   // or shows why it was refused. Each opening is a new object, so an older one never matches.
   const [sentFrom, setSentFrom] = useState<Open | null | undefined>(undefined);
   const [landed, setLanded] = useState(state.count);
-  // The key the next new cost, and the next new payment, is sent with. It is kept, even from one
-  // form to the next, until an answer says what became of it, so one whose answer was lost is never
-  // added twice.
-  const [addKeys, setAddKeys] = useState(newKeys);
-  const [adding, setAdding] = useState<Add | null>(null);
-  const [answers, setAnswers] = useState(state.answers);
+  /** The add on its way, with the counts as it was sent. */
+  const adding = useRef<{ add: BusinessAdd; answers: number; count: number } | null>(null);
+  const { answers, count, keyUsed } = state;
+  useEffect(() => {
+    const sent = adding.current;
+    if (sent === null || sent.answers === answers) {
+      return;
+    }
+    adding.current = null;
+    if (sent.count !== count || keyUsed) {
+      forgetAddKey(sent.add);
+    }
+  }, [answers, count, keyUsed]);
 
   const openCost = open !== null && "cost" in open ? open.cost : undefined;
   const latestCost = costs.find((c) => c.id === openCost?.id);
@@ -149,13 +181,6 @@ export const BusinessView: FC<BusinessViewProps> = ({
     setOpen(again);
     setSentFrom(again);
   };
-  if (answers !== state.answers) {
-    setAnswers(state.answers);
-    setAdding(null);
-    if (adding && (landed !== state.count || state.keyUsed)) {
-      setAddKeys({ ...addKeys, [adding]: crypto.randomUUID() });
-    }
-  }
   if (landed !== state.count) {
     setLanded(state.count);
     setSentFrom(undefined);
@@ -201,7 +226,8 @@ export const BusinessView: FC<BusinessViewProps> = ({
     }
     setSentFrom(open);
     const { intent } = request;
-    setAdding(intent === "add-cost" || intent === "add-payment" ? intent : null);
+    adding.current =
+      intent === "add-cost" || intent === "add-payment" ? { add: intent, answers, count } : null;
     save(request);
   };
   const error = sentFrom === open ? state.error : null;
@@ -228,6 +254,18 @@ export const BusinessView: FC<BusinessViewProps> = ({
     icon: Plus,
     onSelect: () => setOpen({ kind: "new-payment", form: newForm() }),
   };
+
+  // The add button's links (`BUSINESS_ADDS`) open the form here. Before there is a business to add
+  // to, it is named first.
+  useAddParam(() => {
+    if (!business) {
+      nameIt();
+    } else if (page === "payments") {
+      addPayment.onSelect?.();
+    } else {
+      addCost.onSelect?.();
+    }
+  });
 
   const rowOf = (row: BusinessCostRow<BusinessCostDto>): DataListItem => {
     const { cost, amount } = row;
@@ -257,22 +295,40 @@ export const BusinessView: FC<BusinessViewProps> = ({
     </Card>
   );
 
+  const comingUp = groups.active.filter((row) => row.nextDate !== null).slice(0, COMING_UP);
+  const repay = () => setOpen({ kind: "repay", form: newForm() });
+  const noActiveCosts = (
+    <EmptyState
+      description={COPY.noActiveDescription}
+      headingLevel={page === "home" ? "h2" : "h3"}
+      size="sm"
+      title={COPY.noActiveTitle}
+    />
+  );
+  const receiptNotice = state.receiptError ? (
+    <InlineAlert tone="danger">{state.receiptError}</InlineAlert>
+  ) : state.receiptLimit ? (
+    <PlusPrompt refused kind="receipts" />
+  ) : null;
+
   return (
     <PageBody>
       <PageHeader
         actions={
-          business ? (
+          business && page === "home" ? (
             <Button size="sm" variant="outline" onClick={nameIt}>
               {COPY.editName}
             </Button>
           ) : undefined
         }
-        description={business ? COPY.description : undefined}
-        pageActions={business ? [addPayment, addCost] : undefined}
-        title={business?.name ?? COPY.title}
+        description={business ? DESCRIPTION[page] : undefined}
+        pageActions={business && page === "home" ? [addPayment, addCost] : undefined}
+        title={business ? (TITLE[page] ?? business.name) : COPY.title}
       />
       {error && open === null ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
-      {business ? (
+      {/* A receipt is saved after its payment, from any page the payment was opened on. */}
+      {receiptNotice}
+      {business && page === "home" ? (
         <>
           {totals.regular > 0 ? (
             <HeroFigure
@@ -284,6 +340,22 @@ export const BusinessView: FC<BusinessViewProps> = ({
               valueFormat={{ currency, fractionDigits: 2 }}
             />
           ) : null}
+          <BusinessOwed currency={currency} payments={payments} onRepay={repay} />
+          {comingUp.length > 0 ? (
+            <PageSection
+              domain="budget"
+              icon={CalendarCheck}
+              id="business-coming-up"
+              title={COPY.comingUpTitle}
+            >
+              {listOf(comingUp, COPY.comingUpTitle)}
+            </PageSection>
+          ) : null}
+          {groups.active.length === 0 ? noActiveCosts : null}
+        </>
+      ) : null}
+      {business && page === "costs" ? (
+        <>
           <PageSection
             domain="budget"
             icon={Briefcase}
@@ -291,16 +363,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
             pageActions={[addCost]}
             title={COPY.activeTitle}
           >
-            {groups.active.length > 0 ? (
-              listOf(groups.active, COPY.activeTitle)
-            ) : (
-              <EmptyState
-                description={COPY.noActiveDescription}
-                headingLevel="h3"
-                size="sm"
-                title={COPY.noActiveTitle}
-              />
-            )}
+            {groups.active.length > 0 ? listOf(groups.active, COPY.activeTitle) : noActiveCosts}
           </PageSection>
           {groups.planned.length > 0 ? (
             <PageSection
@@ -313,24 +376,6 @@ export const BusinessView: FC<BusinessViewProps> = ({
               {listOf(groups.planned, COPY.plannedTitle)}
             </PageSection>
           ) : null}
-          <BusinessPayments
-            addPayment={addPayment}
-            currency={currency}
-            money={money}
-            notice={
-              state.receiptError ? (
-                <InlineAlert tone="danger">{state.receiptError}</InlineAlert>
-              ) : state.receiptLimit ? (
-                <PlusPrompt refused kind="receipts" />
-              ) : null
-            }
-            payments={payments}
-            today={today}
-            onOpen={(payment) =>
-              setOpen({ kind: "payment", form: newForm(), payment, version: payment.updatedAt })
-            }
-            onRepay={() => setOpen({ kind: "repay", form: newForm() })}
-          />
           {groups.ended.length > 0 ? (
             <CollapsibleSection
               domain="budget"
@@ -343,7 +388,23 @@ export const BusinessView: FC<BusinessViewProps> = ({
             </CollapsibleSection>
           ) : null}
         </>
-      ) : (
+      ) : null}
+      {business && page === "payments" ? (
+        <>
+          <BusinessOwed currency={currency} payments={payments} onRepay={repay} />
+          <BusinessPayments
+            addPayment={addPayment}
+            currency={currency}
+            money={money}
+            payments={payments}
+            today={today}
+            onOpen={(payment) =>
+              setOpen({ kind: "payment", form: newForm(), payment, version: payment.updatedAt })
+            }
+          />
+        </>
+      ) : null}
+      {business ? null : (
         <EmptyState
           action={<Button onClick={nameIt}>{COPY.start}</Button>}
           description={COPY.emptyDescription}
@@ -383,7 +444,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
               if (open?.kind === "cost") {
                 send({ intent: "update-cost", id: open.cost.id, payload, version: open.version });
               } else if (open?.kind === "new-cost") {
-                send({ intent: "add-cost", id: addKeys["add-cost"], payload });
+                send({ intent: "add-cost", id: addKey("add-cost"), payload });
               }
             }}
           />
@@ -421,7 +482,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
                 const { payment, version } = open;
                 send({ intent: "update-payment", id: payment.id, payload, version, receipt });
               } else if (open?.kind === "new-payment") {
-                send({ intent: "add-payment", id: addKeys["add-payment"], payload, receipt });
+                send({ intent: "add-payment", id: addKey("add-payment"), payload, receipt });
               }
             }}
           />

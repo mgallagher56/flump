@@ -431,6 +431,8 @@
     - "Choosing and paying for Flump Plus, the paid plan: what it adds is on the pricing page."
     - "Behind an off switch (22 December 2026): gets its line when it opens to everyone."
     - "Behind an off switch (23 December 2026): gets its line when it opens to everyone."
+    - "Part of 'business': what the company pays for."
+    - "Part of 'business': each payment, its receipt and what the company owes."
     - "Part of 'split-costs': one group, its costs and settling up."
     - "Part of 'split-costs': joining a group somebody shared."
     - "Part of 'plus': where Stripe Checkout returns people while the payment is confirmed."

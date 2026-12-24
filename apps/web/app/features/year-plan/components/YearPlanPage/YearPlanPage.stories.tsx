@@ -24,7 +24,7 @@ export const ShortMonthOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /March 2027/ }));
-    await expect(canvas.getByRole("region", { name: "March 2027" })).toHaveTextContent(
+    await expect(await canvas.findByRole("region", { name: "March 2027" })).toHaveTextContent(
       "Short by £400",
     );
     await userEvent.click(canvas.getByRole("button", { name: "Bills" }));

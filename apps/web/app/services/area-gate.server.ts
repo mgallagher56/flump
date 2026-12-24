@@ -6,6 +6,7 @@ import { getAuthSession } from "~/utils/auth.server";
 import { isMobileRequest } from "~/utils/isMobileRequest";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 import { isFeatureOn } from "~/utils/rollout";
+import type { RolloutFeatures } from "~/utils/rollout";
 import type { RouteErrorPayload } from "./backend-error";
 import { loadRootFeatures } from "./root-features.server";
 import { loadRootProfile } from "./root-profile.server";
@@ -53,6 +54,19 @@ export function areaOfPath(pathname: string): FeatureKey | undefined {
   return AREA_PAGES.find(([pattern]) => pattern.test(pathname))?.[1];
 }
 
+interface FramePerson {
+  profile: Awaited<ReturnType<typeof loadRootProfile>> | null;
+  features: RolloutFeatures;
+  pathname: string;
+  signal: AbortSignal;
+}
+
+/** What else the page's frame shows, read as the root loader reads it. */
+type ReadFrameData = (
+  accessToken: string,
+  person: FramePerson,
+) => Promise<Partial<NonNullable<RouteErrorPayload["rootData"]>>>;
+
 /**
  * Answers a page of an area that is off for this person (rollout flags) as a missing page that is
  * coming soon (status 404, the area named for the "Coming soon" page), before any loader runs, as
@@ -62,42 +76,53 @@ export function areaOfPath(pathname: string): FeatureKey | undefined {
  * whether the area is closed for good by the person's country, and the chrome's data (the user,
  * profile and flags), without which the header reads as signed out.
  */
-export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, next) => {
-  const { request, url } = args;
-  if (request.method !== "GET") {
+export const areaGate =
+  (readFrameData: ReadFrameData): MiddlewareFunction<Response> =>
+  async (args, next) => {
+    const { request, url } = args;
+    if (request.method !== "GET") {
+      return next();
+    }
+    // `url` is the page's location: a client navigation's `<page>.data` read is matched as its page.
+    const area = areaOfPath(url.pathname);
+    if (area === undefined) {
+      return next();
+    }
+    const session = await getAuthSession(args, { ensureSignedIn: false });
+    if (!session.accessToken) {
+      return next();
+    }
+    const features = await loadRootFeatures(session.accessToken, request.signal);
+    if (!isFeatureOn(features, area)) {
+      // The same read the terms gate made for this request. Not known: "coming soon", as in the UK.
+      const profile = await loadRootProfile(
+        args.context,
+        session.accessToken,
+        request.signal,
+      ).catch((): null => null);
+      // As the root loader: with no profile the flags are not used either.
+      const shownFeatures = profile === null ? null : features;
+      const ukOnly = !featureAllowedInCountry(area, profile?.country);
+      const payload: RouteErrorPayload = {
+        kind: "not-found",
+        comingSoon: area,
+        ...(ukOnly && { ukOnly }),
+        rootData: {
+          user: session.user,
+          userProfile: profile,
+          features: shownFeatures,
+          ...(await readFrameData(session.accessToken, {
+            profile,
+            features: shownFeatures,
+            pathname: url.pathname,
+            signal: request.signal,
+          })),
+          isMobileClient: isMobileRequest(request),
+          marketingUrl: getMarketingUrl(request.url),
+          ...(await standInRootData(session.accessToken)),
+        },
+      };
+      throw data(payload, { status: 404 });
+    }
     return next();
-  }
-  // `url` is the page's location: a client navigation's `<page>.data` read is matched as its page.
-  const area = areaOfPath(url.pathname);
-  if (area === undefined) {
-    return next();
-  }
-  const session = await getAuthSession(args, { ensureSignedIn: false });
-  if (!session.accessToken) {
-    return next();
-  }
-  const features = await loadRootFeatures(session.accessToken, request.signal);
-  if (!isFeatureOn(features, area)) {
-    // The same read the terms gate made for this request. Not known: "coming soon", as in the UK.
-    const profile = await loadRootProfile(args.context, session.accessToken, request.signal).catch(
-      (): null => null,
-    );
-    const ukOnly = !featureAllowedInCountry(area, profile?.country);
-    const payload: RouteErrorPayload = {
-      kind: "not-found",
-      comingSoon: area,
-      ...(ukOnly && { ukOnly }),
-      rootData: {
-        user: session.user,
-        userProfile: profile,
-        // As the root loader: with no profile the flags are not used either.
-        features: profile === null ? null : features,
-        isMobileClient: isMobileRequest(request),
-        marketingUrl: getMarketingUrl(request.url),
-        ...(await standInRootData(session.accessToken)),
-      },
-    };
-    throw data(payload, { status: 404 });
-  }
-  return next();
-};
+  };

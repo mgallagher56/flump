@@ -11,10 +11,15 @@ import {
 import { isFigureKnown } from "@flump/finance-engine";
 import type { YearPlan, YearPlanFigures, YearPlanMonth } from "@flump/finance-engine";
 import { Card } from "@repo/ui";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { FC } from "react";
-import { YearPlanMonthDetail } from "../YearPlanMonthDetail/YearPlanMonthDetail";
+import { useCodeOnOpen } from "~/hooks/useCodeOnOpen";
 import { monthBar, monthsLayout } from "./YearPlanMonths.styles";
+
+/** What a pressed month opens. Fetched once the page is up, so it stays out of its first load. */
+const loadDetail = async () => ({
+  Detail: (await import("../YearPlanMonthDetail/YearPlanMonthDetail")).YearPlanMonthDetail,
+});
 
 export interface YearPlanMonthsProps {
   plan: YearPlan;
@@ -62,6 +67,8 @@ function cellText(
 
 export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
   const [open, setOpen] = useState<string | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const code = useCodeOnOpen(loadDetail, { open: open !== null, ahead: true, onFailed: close });
   const digits = yearPlanDigits(plan);
   const slots = monthsLayout();
   const largest = Math.max(...plan.months.map((month) => Math.abs(knownLeftOver(month) ?? 0)));
@@ -85,7 +92,7 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
           </div>
           <ul aria-label={YEAR_PLAN.monthsTitle} className={slots.list}>
             {plan.months.map((month) => {
-              const isOpen = open === month.month;
+              const isOpen = code !== null && open === month.month;
               const detailId = `year-plan-${month.month}`;
               const leftOver = knownLeftOver(month);
               const isShort = leftOver !== null && leftOver < 0;
@@ -141,7 +148,7 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
                   </dl>
                   {isOpen ? (
                     <div className={slots.detail} id={detailId}>
-                      <YearPlanMonthDetail digits={digits} month={month} notSet={plan.notSet} />
+                      <code.Detail digits={digits} month={month} notSet={plan.notSet} />
                     </div>
                   ) : null}
                 </li>

@@ -1,11 +1,11 @@
 import type { BusinessOverviewResponse } from "@flump/api-contract";
 import { SaveBusinessCostRequest } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub, data } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 /** The real page, hook and reload rule. Only the server's answers are made up. */
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -40,7 +40,21 @@ vi.mock("./business.server", () => ({
   },
 }));
 
-import BusinessRoute, { action, loader, shouldRevalidate } from "~/routes/app.business";
+import HomeRoute, {
+  action as homeAction,
+  loader as homeLoader,
+  shouldRevalidate as homeReload,
+} from "~/routes/app.business";
+import CostsRoute, {
+  action as costsAction,
+  loader as costsLoader,
+  shouldRevalidate as costsReload,
+} from "~/routes/app.business_.costs";
+import PaymentsRoute, {
+  action as paymentsAction,
+  loader as paymentsLoader,
+  shouldRevalidate as paymentsReload,
+} from "~/routes/app.business_.payments";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
 import { ACME, HOSTING, HOSTING_BILL, LAPTOP, TODAY, VERSION } from "./business.fixtures";
 
@@ -61,27 +75,54 @@ beforeEach(() => {
 
 const ErrorPage = () => <p>The error page</p>;
 const Nothing = () => null;
+const SHELL = { ErrorBoundary: ErrorPage, HydrateFallback: Nothing };
 
-const open = async (heading = "Acme Ltd") => {
+// The forms load on first open. Reading their code here keeps that out of the first test's wait.
+beforeAll(async () => {
+  await import("./components/BusinessCostDialog/BusinessCostDialog");
+  await import("./components/BusinessPaymentDialog/BusinessPaymentDialog");
+});
+
+const openAt = (at: string) => {
   const Stub = createRoutesStub([
     {
+      ...SHELL,
       path: "/app/business",
-      Component: BusinessRoute,
-      ErrorBoundary: ErrorPage,
-      HydrateFallback: Nothing,
-      loader,
-      action,
-      shouldRevalidate,
+      Component: HomeRoute,
+      loader: homeLoader,
+      action: homeAction,
+      shouldRevalidate: homeReload,
+    },
+    {
+      ...SHELL,
+      path: "/app/business/costs",
+      Component: CostsRoute,
+      loader: costsLoader,
+      action: costsAction,
+      shouldRevalidate: costsReload,
+    },
+    {
+      ...SHELL,
+      path: "/app/business/payments",
+      Component: PaymentsRoute,
+      loader: paymentsLoader,
+      action: paymentsAction,
+      shouldRevalidate: paymentsReload,
     },
   ]);
   render(
     <ToastProvider>
-      <Stub initialEntries={["/app/business"]} />
+      <Stub initialEntries={[at]} />
     </ToastProvider>,
   );
+};
+const open = async (heading = "Costs", at = "/app/business/costs") => {
+  openAt(at);
   await screen.findByRole("heading", { level: 1, name: heading });
   return userEvent.setup();
 };
+const openHome = () => open("Acme Ltd", "/app/business");
+const openPayments = () => open("Payments", "/app/business/payments");
 const press = (name: string) => screen.getByRole("button", { name });
 const field = (name: string) => screen.getByRole("textbox", { name });
 const dialog = () => screen.queryByRole("dialog");
@@ -94,7 +135,7 @@ const add = async (user: ReturnType<typeof userEvent.setup>) => {
 describe("a save on the Business page", () => {
   it("names the business the first time, with no version", async () => {
     page = { business: null, costs: [], payments: [] };
-    const user = await open("Business");
+    const user = await open("Business", "/app/business");
     await user.click(press("Name your business"));
     await user.type(field("Business name"), " Acme Ltd ");
     server.act.mockImplementation(() => {
@@ -157,7 +198,7 @@ describe("a save on the Business page", () => {
   });
 
   it("starts the business again when it was removed while its name was being changed", async () => {
-    const user = await open();
+    const user = await openHome();
     await user.click(press("Edit name"));
     server.act.mockImplementationOnce(() => {
       page = { business: null, costs: [], payments: [] };
@@ -252,9 +293,45 @@ const addPayment = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(field("Amount"), "5");
 };
 
-describe("a payment on the Business page", () => {
-  it("sends an add and its receipt again with the same key, apart from a cost's", async () => {
+describe("an add whose answer was lost", () => {
+  it("keeps its key on another page of the business", async () => {
     const user = await open();
+    await add(user);
+    server.act.mockReturnValueOnce(refused(503, DOWN));
+    await user.click(press("Save"));
+    await screen.findByText(DOWN);
+    cleanup();
+    await open();
+    await add(user);
+    server.act.mockImplementation(saved);
+    await user.click(press("Save"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    const [first, second] = server.act.mock.calls.map(([sent]) => sent.id);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+  });
+});
+
+describe("the add button's links", () => {
+  it.each([
+    ["Costs", "/app/business/costs?add=1", "Add a cost"],
+    ["Payments", "/app/business/payments?add=1", "Add a payment"],
+  ])("open the form on %s", async (heading, at, form) => {
+    openAt(at);
+    expect(await screen.findByRole("dialog", { name: form })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: heading, hidden: true })).toBeDefined();
+  });
+
+  it("ask for the business's name first when it has none", async () => {
+    page = { business: null, costs: [], payments: [] };
+    openAt("/app/business/costs?add=1");
+    expect(await screen.findByRole("dialog", { name: "Name your business" })).toBeDefined();
+  });
+});
+
+describe("a payment on the Business page", () => {
+  it("sends an add and its receipt again with the same key, and the next with a new one", async () => {
+    const user = await openPayments();
     await addPayment(user);
     await user.upload(screen.getByLabelText("Upload a file"), PDF);
     await screen.findByText("bill.pdf");
@@ -263,17 +340,17 @@ describe("a payment on the Business page", () => {
     await screen.findByText(DOWN);
     await user.click(press("Save"));
     await waitFor(() => expect(dialog()).toBeNull());
-    await add(user);
+    await addPayment(user);
     await user.click(press("Save"));
     await waitFor(() => expect(dialog()).toBeNull());
-    const [first, second, cost] = server.act.mock.calls.map(([sent]) => sent);
+    const [first, second, next] = server.act.mock.calls.map(([sent]) => sent);
     expect(first).toMatchObject({ intent: "add-payment", receipt: "bill.pdf" });
     expect(second).toEqual(first);
-    expect(cost?.id).not.toBe(first?.id);
+    expect(next?.id).not.toBe(first?.id);
   });
 
   it("says on the page when the payment was saved and its receipt was not", async () => {
-    const user = await open();
+    const user = await openPayments();
     await user.click(press("Laptop"));
     await screen.findByRole("dialog");
     server.act.mockReturnValueOnce({ success: true, receiptError: "Not the receipt" });
@@ -292,7 +369,7 @@ describe("a payment on the Business page", () => {
   });
 
   it("takes a receipt off, and deletes a payment once asked again", async () => {
-    const user = await open();
+    const user = await openPayments();
     server.act.mockImplementation(saved);
     await user.click(press("December hosting"));
     await screen.findByRole("dialog");
@@ -316,7 +393,7 @@ describe("a payment on the Business page", () => {
   });
 
   it("closes the form and says so on the page once nothing is left to mark", async () => {
-    const user = await open();
+    const user = await openPayments();
     await user.click(press("Mark as paid back"));
     server.act.mockImplementationOnce(() => {
       page = { ...ACME, payments: ACME.payments.slice(2) };
@@ -328,7 +405,7 @@ describe("a payment on the Business page", () => {
   });
 
   it("marks what is owed as paid back, and starts from the latest after a refusal", async () => {
-    const user = await open();
+    const user = await openPayments();
     await user.click(press("Mark as paid back"));
     server.act.mockImplementationOnce(() => {
       page = { ...ACME, payments: ACME.payments.filter((p) => p.id !== HOSTING_BILL) };

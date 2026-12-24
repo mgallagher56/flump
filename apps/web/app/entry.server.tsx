@@ -10,6 +10,7 @@ import type { EntryContext, RouterContextProvider } from "react-router";
 import { ServerRouter } from "react-router";
 
 import { loadSideMenu } from "./components/navigation/SideMenu/sideMenuCode";
+import { loadSpaceSwitch } from "./components/navigation/SpaceSwitch/spaceSwitchCode";
 import i18n from "./i18n";
 import { reportServerError } from "./observability/sentry.server";
 import { nonceContext } from "./security/csp.server";
@@ -47,7 +48,7 @@ export default async function handleRequest(
   const callbackName = isbot(request.headers.get("user-agent")) ? "onAllReady" : "onShellReady";
 
   // In the first HTML, not streamed in after it.
-  await loadSideMenu();
+  await Promise.all([loadSideMenu(), loadSpaceSwitch()]);
 
   const instance = createInstance();
 

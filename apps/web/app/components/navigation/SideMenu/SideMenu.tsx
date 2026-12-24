@@ -4,6 +4,7 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useSpaces } from "~/hooks/useSpaces";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { AppMenu } from "../AppMenu/AppMenu";
 import { appMenuEntries } from "../AppMenu/appMenuEntries";
@@ -25,6 +26,7 @@ export const SideMenu: FC = () => {
   const { profile } = useUserProfile();
   const features = useRolloutFeatures();
   const isExample = useExample() !== null;
+  const { canSwitch, inBusiness } = useSpaces();
   return (
     <nav aria-label="Main menu" className={sideMenuPanel()} data-side-menu="">
       <RailTooltip label={navLabel(t, "expandMenu")}>
@@ -46,6 +48,8 @@ export const SideMenu: FC = () => {
           features,
           country: profile.country,
           isExample,
+          business: inBusiness,
+          hasBusiness: canSwitch,
         })}
       />
     </nav>

@@ -144,10 +144,22 @@ describe("active keys", () => {
     expect(keyWith(FEATURE_KEYS, ["savings", "splitCosts"])).toBe("splitCosts");
     expect(keyWith(null, ["budget", "splitCosts"])).toBeUndefined();
   });
-  it("marks Business once it is open and picked, and nothing before", () => {
+  it("marks Business in the person's own menu while there is none to switch to", () => {
     expect(keyWith(FEATURE_KEYS, ["budget", "business"], "/app/business")).toBe("business");
     expect(keyWith(FEATURE_KEYS, ["budget"], "/app/business")).toBeUndefined();
     expect(keyWith(null, ["business"], "/app/business")).toBeUndefined();
+  });
+  it("marks one of the business's pages inside it, and its Home only on itself", () => {
+    const business = buildNavManifest({
+      ...base,
+      signedIn: true,
+      enabledPages: [],
+      business: true,
+    });
+    expect(business.map((item) => item.label)).toEqual(["Home", "Costs", "Payments"]);
+    expect(findActiveNavKey(business, "/app/business")).toBe("home");
+    expect(findActiveNavKey(business, "/app/business/costs")).toBe("costs");
+    expect(findActiveNavKey(business, "/app/business/payments")).toBe("payments");
   });
   it("matches Home only on exactly /", () => {
     expect(findActiveNavKey(items, "/")).toBe("home");

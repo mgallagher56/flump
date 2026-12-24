@@ -9,7 +9,7 @@ vi.mock("./root-profile.server", () => ({ loadRootProfile: vi.fn() }));
 
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import { getAuthSession } from "~/utils/auth.server";
-import { areaGateMiddleware, areaOfPath } from "./area-gate.server";
+import { areaGate, areaOfPath } from "./area-gate.server";
 import { loadRootFeatures } from "./root-features.server";
 import { loadRootProfile } from "./root-profile.server";
 
@@ -94,13 +94,15 @@ describe("areaOfPath", () => {
   });
 });
 
+const readFrameData = vi.fn(async (): Promise<{ businessName?: string }> => ({}));
+
 /** Runs the gate for one page load: what it threw, if anything, and whether the page went ahead. */
 async function runGate(path: string, method = "GET") {
   const next = vi.fn(async () => new Response("page"));
   const url = new URL(`https://localhost${path}`);
   let thrown: unknown;
   try {
-    await areaGateMiddleware(
+    await areaGate(readFrameData)(
       {
         request: new Request(url, { method }),
         url,
@@ -122,7 +124,7 @@ function person(country: string, features: Array<FeatureKey>) {
   vi.mocked(loadRootFeatures).mockResolvedValue(features);
 }
 
-describe("areaGateMiddleware", () => {
+describe("areaGate", () => {
   beforeEach(() => {
     vi.mocked(getAuthSession).mockResolvedValue({
       user: { id: "user_1" },
@@ -187,6 +189,17 @@ describe("areaGateMiddleware", () => {
       },
     });
     expect(JSON.stringify(thrown)).not.toContain("tok");
+  });
+
+  it("carries what else the frame shows, read for this person and page", async () => {
+    person("GB", ["budget"]);
+    readFrameData.mockResolvedValueOnce({ businessName: "Acme Ltd" });
+    const { thrown } = await runGate("/app/pension");
+    expect(thrown).toMatchObject({ data: { rootData: { businessName: "Acme Ltd" } } });
+    expect(readFrameData).toHaveBeenCalledWith(
+      "tok",
+      expect.objectContaining({ features: ["budget"], pathname: "/app/pension" }),
+    );
   });
 
   it("lets an open area, a page of no area, a save and unknown flags through", async () => {

@@ -8,7 +8,11 @@ import { MemoryRouter, useLocation } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import type { QuickActionsProfile } from "../quickActions";
 import { QUICK_ACTIONS_BUTTON_ID } from "../quickActions";
-import { buildQuickActionsMenu, QuickActionsButton } from "./QuickActionsButton";
+import {
+  buildBusinessAddMenu,
+  buildQuickActionsMenu,
+  QuickActionsButton,
+} from "./QuickActionsButton";
 import type { QuickActionsMenuInput } from "./QuickActionsButton";
 import { quickActionsSpot } from "./QuickActionsButton.styles";
 
@@ -30,6 +34,28 @@ const ACCOUNTS_PAGE: Array<PageAction> = [
   { id: "check-in", label: "Start monthly check-in", variant: "outline", quickAction: "checkIn" },
   { id: "add", label: "Add account", icon: Plus, quickAction: "addAccount" },
 ];
+
+describe("buildBusinessAddMenu", () => {
+  it("offers a payment and a cost, each once, whatever the page adds itself", () => {
+    const run = vi.fn();
+    expect(shape(buildBusinessAddMenu([], run))).toEqual(["Add a payment", "Add a cost"]);
+    const onSelect = vi.fn();
+    const entries = buildBusinessAddMenu(
+      [{ id: "business-add-cost", label: "Add a cost", onSelect }],
+      run,
+    );
+    expect(shape(entries)).toEqual(["Add a cost", "Add a payment"]);
+    for (const entry of entries) {
+      if ("onSelect" in entry) {
+        entry.onSelect?.(new Event("select"));
+      }
+    }
+    expect(run.mock.calls).toEqual([
+      [{ onSelect, href: undefined }],
+      [{ href: "/app/business/payments?add=1" }],
+    ]);
+  });
+});
 
 describe("buildQuickActionsMenu", () => {
   it("lists the page's actions, then the person's quick actions, then the Settings link", () => {

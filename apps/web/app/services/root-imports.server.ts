@@ -1,13 +1,11 @@
-import { createHash } from "node:crypto";
 import { ImportBatchListResponse } from "@flump/api-contract";
 import { backendFetch } from "./backend-client.server";
+import { KeptReads } from "./kept-reads.server";
 
 /** How long the count is reused: the root loader runs on every page change. */
 export const ROOT_IMPORTS_TTL_MS = 30_000;
 
-const MAX_KEPT = 2000;
-
-const kept = new Map<string, { at: number; waiting: number }>();
+const kept = new KeptReads<number>(ROOT_IMPORTS_TTL_MS);
 
 /** Forgets every kept count (tests). */
 export function forgetRootImports(): void {
@@ -27,12 +25,11 @@ export async function loadWaitingImports(
   signal?: AbortSignal,
   now: () => number = Date.now,
 ): Promise<number> {
-  const key = createHash("sha256").update(accessToken).digest("base64url");
-  const hit = kept.get(key);
-  if (hit && pathname !== "/" && !isImports(pathname) && now() - hit.at < ROOT_IMPORTS_TTL_MS) {
-    return hit.waiting;
+  const hit = pathname === "/" || isImports(pathname) ? undefined : kept.get(accessToken, now());
+  if (hit) {
+    return hit.value;
   }
-  kept.delete(key);
+  kept.forget(accessToken);
   try {
     // Newest first, and one waits at most 7 days, so the first page holds every one that waits.
     const batches = await backendFetch("/imports", {
@@ -42,13 +39,7 @@ export async function loadWaitingImports(
     });
     const waiting = batches.filter((b) => b.status === "staged").length;
     if (!isImports(pathname)) {
-      kept.set(key, { at: now(), waiting });
-      if (kept.size > MAX_KEPT) {
-        const oldest = kept.keys().next().value;
-        if (oldest !== undefined) {
-          kept.delete(oldest);
-        }
-      }
+      kept.set(accessToken, waiting, now());
     }
     return waiting;
   } catch {

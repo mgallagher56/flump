@@ -43,14 +43,16 @@ export const mobileBottomBarRoot = cva({
 
 export const mobileBottomBarList = cva({
   base: {
-    display: "grid",
-    gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+    display: "flex",
     gap: "0",
     listStyle: "none",
     padding: "0",
     margin: "0",
   },
 });
+
+/** Equal shares, however many destinations there are (five, or the business's four). */
+export const mobileBottomBarItem = cva({ base: { flex: "1", minWidth: "0" } });
 
 export const mobileBottomBarLink = cva({
   base: {

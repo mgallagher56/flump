@@ -12,11 +12,13 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("./utils/auth.server", () => ({ getAuthSession: vi.fn() }));
 
 import { jsonResponse, profileFixture } from "~/test/fixtures/contractResponses";
+import { ACME } from "./features/business/business.fixtures";
 import type { ExampleShown } from "./hooks/useExample";
 import { resetRememberedRootUser, useRootUser } from "./hooks/useRootUser";
 import { DEFAULT_PROFILE } from "./hooks/useUserProfile";
-import App, { ErrorBoundary, loader } from "./root";
+import App, { ErrorBoundary, loader, middleware } from "./root";
 import * as splatRoute from "./routes/$";
+import { forgetRootBusinesses } from "./services/root-business.server";
 import { forgetRootFeatures } from "./services/root-features.server";
 import { getAuthSession } from "./utils/auth.server";
 import { RUNWAY_STORAGE_KEY } from "./utils/runwayStorage";
@@ -28,6 +30,11 @@ const primaryNavHrefs = () =>
   Array.from(screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a")).map((a) =>
     a.getAttribute("href"),
   );
+
+const BUSINESS_ID = "3f0b8f6e-0000-4000-8000-000000000001";
+
+const urlOf = (input: RequestInfo | URL): string =>
+  input instanceof Request ? input.url : String(input);
 
 const NullFallback = () => null;
 
@@ -388,6 +395,44 @@ const loaderArgs = (request: Request): LoaderFunctionArgs => ({
   context: new RouterContextProvider(),
 });
 
+/** A backend for a person with these areas open and these pages on, whose business this is. */
+const answerAs = (features: Array<string>, enabledPages: Array<string>, business: unknown) => {
+  const asked = vi.fn(async (input: RequestInfo | URL) => {
+    const url = urlOf(input);
+    if (url.endsWith("/features")) {
+      return jsonResponse({ features });
+    }
+    if (url.endsWith("/business")) {
+      return business === undefined
+        ? new Response("x", { status: 503 })
+        : jsonResponse({ business, costs: [], payments: [] });
+    }
+    return jsonResponse({ ...profileFixture, enabledPages });
+  });
+  globalThis.fetch = asked;
+  forgetRootFeatures();
+  forgetRootBusinesses();
+  return asked;
+};
+
+/** The root loader's answer for that person. */
+const read = (
+  features: Array<string>,
+  enabledPages: Array<string>,
+  business: unknown,
+  path = "/",
+) => {
+  const asked = answerAs(features, enabledPages, business);
+  return { asked, result: loader(loaderArgs(new Request(`http://localhost${path}`))) };
+};
+
+/** Runs the last gate for that person on a page that is not open yet, which it refuses by throwing. */
+const askForClosedPage = async (business: unknown): Promise<void> => {
+  answerAs(["business"], ["business"], business);
+  const args = loaderArgs(new Request("http://localhost/app/pension"));
+  await middleware.at(-1)?.(args, async () => new Response("page"));
+};
+
 describe("root loader", () => {
   // A fresh router context per call, as React Router gives each request (the profile read is
   // shared per context).
@@ -429,6 +474,40 @@ describe("root loader", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("reads the business's name only for a person whose Business is open and on", async () => {
+    const named = {
+      id: BUSINESS_ID,
+      name: "Acme Ltd",
+      createdAt: "2026-12-20T12:00:00.000Z",
+      updatedAt: "2026-12-20T12:00:00.000Z",
+    };
+    const on = read(["business"], ["business"], named);
+    expect((await on.result).businessName).toBe("Acme Ltd");
+    expect(on.asked.mock.calls.filter(([url]) => urlOf(url).endsWith("/business"))).toHaveLength(1);
+    expect((await read(["business"], ["business"], null).result).businessName).toBeNull();
+    // Not known is not the same as none: the switch stays through one failed read.
+    expect((await read(["business"], ["business"], undefined).result).businessName).toBeUndefined();
+    // Switched off in Settings, its own pages still link to each other.
+    const page = read(["business"], ["budget"], named, "/app/business/costs");
+    expect((await page.result).businessName).toBe("Acme Ltd");
+    const closed = read([], ["budget"], named, "/app/business/costs");
+    expect((await closed.result).businessName).toBeNull();
+    for (const off of [read(["business"], ["budget"], named), read([], ["business"], named)]) {
+      expect((await off.result).businessName).toBeNull();
+      expect(off.asked.mock.calls.some(([url]) => urlOf(url).endsWith("/business"))).toBe(false);
+    }
+  });
+
+  it("gives a page refused as coming soon the same business name", async () => {
+    // No business set up: null, so no switch. Left out, it would read as a name not known.
+    await expect(askForClosedPage(null)).rejects.toMatchObject({
+      data: { rootData: { businessName: null } },
+    });
+    await expect(askForClosedPage(ACME.business)).rejects.toMatchObject({
+      data: { comingSoon: "pension", rootData: { businessName: "Acme Ltd" } },
+    });
   });
 
   it("keeps the shell up with a null profile when the backend is 503", async () => {

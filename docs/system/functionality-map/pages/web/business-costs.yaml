@@ -1,0 +1,27 @@
+id: business-costs
+app: web
+route: /app/business/costs
+title: Business costs
+auth: required
+purpose: |-
+  List what the company pays for, each with its amount, how often it is paid and its next date.
+  Planned and ended costs are kept apart and left out of the totals.
+  Closed until the business rollout flag is on. Once the person switches Business on in Settings it is one of the Income pages. When the business has a name, the switch at the start of the top bar leads to it instead.
+route_file: apps/web/app/routes/app.business_.costs.tsx
+
+sections:
+  - id: costs
+    component: apps/web/app/features/business/components/BusinessView/BusinessView.tsx
+    facts_read:
+      - business
+      - business-costs
+
+  - id: name
+    component: apps/web/app/features/business/components/BusinessNameDialog/BusinessNameDialog.tsx
+    facts_read:
+      - business
+
+  - id: cost-form
+    component: apps/web/app/features/business/components/BusinessCostDialog/BusinessCostDialog.tsx
+    facts_read:
+      - business-costs
