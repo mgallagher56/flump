@@ -19,8 +19,8 @@ appId: app.flump.mobile
 - tapOn: "Sam"
 # Sam's third of 90.00, paid by Alex.
 - extendedWaitUntil:
-    visible: ".*£30.00.*"
+    visible:
+      id: "shared-group-balance-group"
+      text: "You owe, £30\\.00, .*"
     timeout: 10000
-- assertVisible:
-    id: "shared-group-balance"
 - takeScreenshot: shared-link-as-sam

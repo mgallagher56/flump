@@ -18,7 +18,9 @@ appId: app.flump.mobile
       id: "your-year-hero"
     timeout: 30000
 # 11,000 now, less 4,000 last December, is 7,000 (the balances are in scripts/seed.ts).
-- assertVisible: ".*7,000.*"
+- assertVisible:
+    id: "your-year-hero-group"
+    text: ".*, plus £7,000, .*"
 - takeScreenshot: your-year-this-year
 # Last year has a balance for four months, so its charts are drawn.
 - evalScript: ${output.lastYear = String(new Date().getFullYear() - 1)}
@@ -28,7 +30,9 @@ appId: app.flump.mobile
     id: ${"your-year-select-option-" + output.lastYear}
 # 4,000 less -1,000 the December before is 5,000.
 - extendedWaitUntil:
-    visible: ".*5,000.*"
+    visible:
+      id: "your-year-hero-group"
+      text: ".*, plus £5,000, .*"
     timeout: 10000
 - takeScreenshot: your-year-last-year
 - runFlow:

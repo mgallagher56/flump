@@ -32,7 +32,9 @@ appId: app.flump.mobile
     visible:
       id: "split-group"
     timeout: 30000
-- assertVisible: ".*£30.00.*"
+- assertVisible:
+    id: "split-balance-group"
+    text: "You owe, £30\\.00, .*"
 - takeScreenshot: split-group-joined-as-sam
 - runScript:
     file: scripts/read.js

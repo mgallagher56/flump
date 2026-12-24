@@ -26,12 +26,13 @@ const LEFT_BEHIND = "localhost:8092";
 const FAKES = {
   docker: `#!/usr/bin/env bash
 printf 'docker %s\\n' "$*" >> "$FAKE_LOG"
+if [ "$1" = ps ]; then printf '%s' "$FAKE_CONTAINER_LEFT"; fi
 `,
   adb: `#!/usr/bin/env bash
 if [ "$*" = devices ]; then printf '%b' "$FAKE_EMULATORS"; fi
 `,
   bunx: `#!/usr/bin/env bash
-case "$1" in expo) exec sleep 60 ;; esac
+case "$1" in expo) exec sleep 60 ;; turbo) exit "$FAKE_BUILD" ;; esac
 `,
   node: `#!/usr/bin/env bash
 echo native1
@@ -79,8 +80,8 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-async function up(env: Record<string, string> = {}) {
-  const proc = Bun.spawn(["bash", join(repo, SKILL, "verify-phone"), "up", "ios"], {
+async function verifyPhone(args: Array<string>, env: Record<string, string> = {}) {
+  const proc = Bun.spawn(["bash", join(repo, SKILL, "verify-phone"), ...args], {
     env: {
       HOME: dir,
       PATH: path,
@@ -90,6 +91,8 @@ async function up(env: Record<string, string> = {}) {
       FAKE_LOG: join(dir, "log"),
       FAKE_BOOTED: "",
       FAKE_EMULATORS: "",
+      FAKE_BUILD: "0",
+      FAKE_CONTAINER_LEFT: "",
       ...env,
     },
     stdout: "ignore",
@@ -97,6 +100,23 @@ async function up(env: Record<string, string> = {}) {
   });
   const stderr = await new Response(proc.stderr).text();
   return { code: await proc.exited, stderr };
+}
+
+const up = (env?: Record<string, string>) => verifyPhone(["up", "ios"], env);
+
+/** A live run as `up` records it, its processes having gone and `pid` having been given to another. */
+function recordRun(pid: number) {
+  const state = join(repo, ".verify/phone/run1");
+  mkdirSync(state, { recursive: true });
+  const was = String.raw`${pid}\ Mon\ Jan\ 1\ 00:00:00\ 2024`;
+  const pids = ["METRO", "BACKEND", "OUTSIDE"].map((n) => `${n}_PID=${pid}\n${n}_IS=${was}\n`);
+  writeFileSync(
+    join(state, "run.env"),
+    `RUN_ID=run1\nEVIDENCE_DIR=${join(dir, "evidence/run1")}\nPLATFORM=ios\nDEVICE=${DEVICE}\n` +
+      `DEVICE_NAME=iPhone\\ 17\nBOOTED=1\nSETTINGS_KEPT=1\nOLD_JS_LOCATION=\nMETRO_PORT=8082\n` +
+      `OLD_APP_JS_LOCATION=\nOLD_APPROVAL=\nOLD_APPEARANCE=light\nPG_CONTAINER=pg-run1\n${pids.join("")}`,
+  );
+  return state;
 }
 
 const calls = () => readFileSync(join(dir, "log"), "utf8").trim().split("\n");
@@ -114,15 +134,47 @@ test("a failed up stops what it started, puts the simulator back and keeps the e
   expect(calls()).toContain(`docker rm -fv flump-verify-phone-${run}`);
 
   const setting = `xcrun simctl spawn ${DEVICE} defaults`;
-  const left = calls().slice(calls().indexOf(`docker rm -fv flump-verify-phone-${run}`));
+  const left = calls().slice(calls().indexOf(started ?? ""));
   expect(calls()).toContain(`${setting} delete app.flump.mobile RCT_jsLocation`);
   expect(left).toContain(`${setting} delete -g RCT_jsLocation`);
   expect(left).toContain(`${setting} write app.flump.mobile RCT_jsLocation ${LEFT_BEHIND}`);
-  expect(left.at(-1)).toBe(`xcrun simctl shutdown ${DEVICE}`);
+  expect(left.filter((c) => c.startsWith("xcrun")).at(-1)).toBe(`xcrun simctl shutdown ${DEVICE}`);
 
   expect(entries("repo/.verify/phone")).toEqual([]);
   expect(entries("cache/flump/e2e-claims")).toEqual([]);
   expect(existsSync(join(dir, "evidence", run, "logs/migrations.log"))).toBe(true);
+});
+
+test("an up that fails before the app is installed leaves the simulator's settings alone", async () => {
+  const { stderr } = await up({ FAKE_BUILD: "1" });
+  expect(stderr).toContain("build failed");
+  expect(calls()).toContain(`xcrun simctl shutdown ${DEVICE}`);
+  expect(calls().filter((c) => /defaults (write|delete)|appearance/.test(c))).toEqual([]);
+});
+
+test("down leaves a process and a simulator that are no longer the run's", async () => {
+  const other = Bun.spawn(["sleep", "60"]);
+  try {
+    const state = recordRun(other.pid);
+    const { code, stderr } = await verifyPhone(["down"]);
+    expect(stderr).toContain("left iPhone 17 alone");
+    expect(code).toBe(0);
+    expect(other.exitCode).toBe(null);
+    expect(other.signalCode).toBe(null);
+    expect(calls().filter((c) => c.startsWith("xcrun"))).toEqual([]);
+    expect(calls()).toContain("docker rm -fv pg-run1");
+    expect(existsSync(state)).toBe(false);
+  } finally {
+    other.kill();
+  }
+});
+
+test("down fails and keeps the run's record while its database is still there", async () => {
+  const state = recordRun(process.pid);
+  const { code, stderr } = await verifyPhone(["down"], { FAKE_CONTAINER_LEFT: "abc123" });
+  expect(stderr).toContain("could not remove the database pg-run1");
+  expect(code).toBe(1);
+  expect(existsSync(join(state, "run.env"))).toBe(true);
 });
 
 test("a device that is already running is left alone", async () => {

@@ -52,7 +52,9 @@ appId: app.flump.mobile
       id: "business-year"
     timeout: 30000
 # Monthly, so 12 x 15.00 = 180.00 a year.
-- assertVisible: ".*£180.00.*"
+- assertVisible:
+    id: "business-year-group"
+    text: ".*, £180\\.00, .*"
 - takeScreenshot: business-year-180
 - runFlow:
     file: steps/press.yaml
@@ -83,7 +85,9 @@ appId: app.flump.mobile
     env:
       TARGET: "business-owed-total"
 # Alex paid the whole 42.50, and the business has not paid any of it back.
-- assertVisible: ".*£42.50.*"
+- assertVisible:
+    id: "business-owed-total"
+    text: ".*£42\\.50.*"
 - takeScreenshot: business-owed-42-50
 - runFlow:
     file: steps/press.yaml

@@ -35,8 +35,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "change-email-submit"
 - extendedWaitUntil:
-    visible:
-      id: "change-email-message"
+    visible: "That code did not work. Check it, or go back and ask for a new one."
     timeout: 30000
 - takeScreenshot: change-email-wrong-code
 - runScript:
@@ -72,6 +71,6 @@ appId: app.flump.mobile
     file: scripts/read.js
     env:
       AS: "alex"
-      READ: "user-profile"
-      SAVE: "alex-profile"
-- assertTrue: ${output.status === 200}
+      READ: "user-profile/email"
+      SAVE: "alex-email"
+- assertTrue: ${output.status === 200 && output.body.email === "alex.new@example.test"}

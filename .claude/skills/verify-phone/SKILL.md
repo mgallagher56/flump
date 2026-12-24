@@ -7,7 +7,7 @@ description: Launch the real Flump phone app on an iPhone simulator or Android e
 
 Proves behaviour in the real app (`apps/mobile`) the way a person meets it: signed in on a phone, tapping through pages, with the saved data read back from the backend afterwards.
 
-The app, the backend (built, with its normal sign-in checks on) and the Postgres database are real. Only the two outside services are stood in for, by `scripts/outside.ts`: WorkOS (sign-in and email change) and Resend (email). The backend's own `fetch` is blocked from any other host. This is what the 42 flows in `apps/mobile/e2e/flows` do not do: they run against a fixture server with made-up answers. They stay the regression suite. This skill is for proof against the real server, and for things two people do.
+The app, the backend (built, with its normal sign-in checks on) and the Postgres database are real. Only the two outside services are stood in for, by `scripts/outside.ts`: WorkOS (sign-in and email change) and Resend (email). The backend's own `fetch` is blocked from any other host, and the servers answer on this machine only. This is what the 42 flows in `apps/mobile/e2e/flows` do not do: they run against a fixture server with made-up answers. They stay the regression suite. This skill is for proof against the real server, and for things two people do.
 
 Never drive a deployed Flump. This skill only drives devices and servers it started. For the web app use `verify-flump`.
 
@@ -35,7 +35,7 @@ It refuses a device that is already running, as somebody may be using it, and re
 V doctor [run-id]
 ```
 
-Read only. Checks that the database answers, that the recorded backend and stand-in own their ports, that Alex can sign in to the backend, that Metro answers, that the app is installed and loads from this run's Metro, and that the run was built from this checkout as it is now. Run it first when anything looks off. `FAIL the run matches the checkout` means `V down`, then `V up`.
+Read only. Checks that the database answers, that the recorded backend and stand-in own their ports, that Alex can sign in to the backend, that this run's Metro is the one answering, that the app is installed and loads from it, and that the run was built from this checkout as it is now. Run it first when anything looks off. `FAIL the run matches the checkout` means `V down`, then `V up`.
 
 ## Drive
 
@@ -80,7 +80,7 @@ Kept in `~/.flump-verify/evidence/<run-id>/`, outside the checkout, so it outliv
 - `journeys/<time>-<name>-<theme>/`: the screenshots, the JSON read-backs, `maestro.log`, `result.xml`, and `maestro/` with the screen at each failed step. `problems.txt` is there only if the backend logged an error or a blocked host while the journey ran.
 - `logs/`: `backend.log`, `metro.log`, `outside.log`, `seed.log` and the builds.
 
-A drive prints `PASS` or `FAIL`, the device and the folder, and exits 0 or 1.
+A drive prints `PASS` or `FAIL`, the device and the folder, and exits 0 or 1. It also fails if this run's Metro stopped on the way: the app could then have loaded another checkout's code.
 
 A proof shows the action and the state after it, and the saved data read back. Look at the screenshots before reporting: a pass says the words were there, not that the page looks right. Report the journey, the device, the folder and anything in `problems.txt`.
 
@@ -91,7 +91,7 @@ V down [run-id]
 V list
 ```
 
-`down` stops the processes this run recorded, removes its database container with its volume, puts back the simulator settings it changed and shuts down the device it started. Evidence stays. An `up` that fails or is interrupted does the same. Always run it before reporting ready.
+`down` stops the processes this run recorded, removes its database container with its volume, puts back the simulator settings it changed and shuts down the device it started. Evidence stays. It leaves alone a process or simulator that is no longer this run's, and fails, keeping the run listed, if the database is still there afterwards. An `up` that fails or is interrupted does the same. Always run it before reporting ready.
 
 ## Helpers
 
@@ -99,6 +99,7 @@ V list
 - `scripts/seed.ts`: the starting data, written through the backend's own API.
 - `scripts/outside.ts`: the stand-in for WorkOS and Resend, and the read-backs journeys use.
 - `scripts/backend-preload.ts`: sends the backend's calls for those two hosts to the stand-in and blocks the rest.
+- `scripts/loopback.mjs`: keeps the backend and Metro off the network.
 - `scripts/people.ts`: who can sign in.
 - `tsconfig.json`: checked by `bun run check:laws`.
 
