@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { run } from "./check-audit";
+import { AUDITED_FOLDERS, run } from "./check-audit";
 import { evaluateAudit } from "./lib/audit";
 import type { AllowEntry } from "./lib/audit";
 
@@ -186,6 +186,15 @@ describe("check-audit CLI", () => {
   });
   test("missing allow-list exits 3", () => {
     expect(cli("{}", join(dir, "missing.json")).code).toBe(3);
+  });
+  test("every lockfile in the repository is audited", () => {
+    const { stdout } = Bun.spawnSync(["git", "ls-files", "bun.lock", "**/bun.lock"], {
+      cwd: resolve(here, ".."),
+    });
+    const locked = stdout.toString().trim().split("\n");
+    expect(AUDITED_FOLDERS.map((folder) => join(folder, "bun.lock")).toSorted()).toEqual(
+      locked.toSorted(),
+    );
   });
   test("real script honours AUDIT_COMMAND_JSON_FILE", () => {
     const bad = write("bad.json", { foo: [adv("high")] });

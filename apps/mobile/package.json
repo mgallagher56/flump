@@ -14,7 +14,8 @@
     "export": "expo export --platform ios --platform android --output-dir dist --source-maps --clear",
     "check:bundle": "bun ../../scripts/check-mobile-bundle.ts dist",
     "doctor": "bun ../../scripts/run-expo-doctor.ts",
-    "doctor:raw": "expo-doctor"
+    "doctor:raw": "expo-doctor",
+    "eas-build-post-install": "cd ../.. && bunx turbo run build --filter=@flump/mobile^... && bun apps/mobile/scripts/check-store-config.ts"
   },
   "dependencies": {
     "@babel/runtime": "7.29.19",
