@@ -33,6 +33,7 @@ import type {
   AccountMap,
   ExistingAccount,
   ImportBatch,
+  ImportCommit,
   ImportPreview,
   ImportStatus,
 } from "@flump/finance-engine/imports";
@@ -40,6 +41,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useApi, useImportWriteApi } from "./ApiProvider";
+import type { RolloutFeatures } from "./features";
 import { queryKeys } from "./queryKeys";
 
 /** Committing or undoing a big change set can take the server a while: web's 60 seconds. */
@@ -205,6 +207,27 @@ export function useImportsQuery({ enabled = true }: { enabled?: boolean } = {}):
   });
 }
 
+/** How many imports wait for the person's review. None when that cannot be read. */
+export function useWaitingImports({
+  features,
+  online,
+}: {
+  /** Nothing is read until Imports is known to be open to the person. */
+  features: RolloutFeatures | undefined;
+  online: boolean;
+}): { waiting: number; refresh: () => Promise<void> } {
+  const enabled = online && (features?.includes("imports") ?? false);
+  const { data, refetch } = useImportsQuery({ enabled });
+  return {
+    waiting: enabled ? (data ?? []).filter((b) => b.status === "staged").length : 0,
+    refresh: async () => {
+      if (enabled) {
+        await refetch();
+      }
+    },
+  };
+}
+
 /**
  * One import for review. Read once and held while the screen is open: a refocus never reads it
  * again, which would send the dry run again under ticks the person has made. It is dropped when the
@@ -249,11 +272,7 @@ export interface ImportActions {
   /** Dry run of the commit for this account map. Writes nothing. */
   preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
   /** Commits an import, then reads again what it can have changed. */
-  commit: (
-    accountMap: AccountMap,
-    overwriteManual: Array<string>,
-    version: SeenVersion,
-  ) => Promise<ImportBatch>;
+  commit: (choices: ImportCommit, version: SeenVersion) => Promise<ImportBatch>;
   /** Dry run of a change set: each staged change and whether it can be saved now. */
   previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
   /**
@@ -349,11 +368,8 @@ export function useImportActions(batchId: string): ImportActions {
     };
     return {
       preview: (accountMap, signal) => previewRequest(api, batchId, accountMap, signal),
-      commit: async (accountMap, overwriteManual, version) =>
-        send(
-          "commit",
-          CommitImportRequest.parse({ ...seen(version), accountMap, overwriteManual }),
-        ),
+      commit: async (choices, version) =>
+        send("commit", CommitImportRequest.parse({ ...seen(version), ...choices })),
       previewChanges: (signal) => previewRequest(api, batchId, undefined, signal),
       commitChanges: async (rows, confirm, version) =>
         send(

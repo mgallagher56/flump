@@ -23,11 +23,13 @@ import {
   useImportActions,
   useImportReviewQuery,
   useImportsQuery,
+  useWaitingImports,
 } from "./imports";
 import { cursorOf, onTheWire } from "./importsTestData";
 import { queryKeys } from "./queryKeys";
 
 const BALANCES = STAGED_BATCH.batchId;
+const NO_CHOICES = { accountMap: {}, overwriteManual: [] };
 const CHANGES = CHANGE_STAGED_BATCH.batchId;
 const SAVER = EXISTING_ACCOUNTS[1]?.id ?? "";
 
@@ -244,6 +246,33 @@ describe("useImportReviewQuery", () => {
   });
 });
 
+describe("useWaitingImports", () => {
+  const list = {
+    "GET /imports": () => [STAGED_BATCH, CHANGE_STAGED_BATCH, COMMITTED_BATCH].map(onTheWire),
+  };
+
+  it("counts only the imports still waiting for review", async () => {
+    const { wrapper } = setUp(list);
+    const { result } = await renderHook(
+      () => useWaitingImports({ features: ["imports"], online: true }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.waiting).toBe(2));
+  });
+
+  it.each([
+    ["Imports is closed to the person", { features: ["pay" as const], online: true }],
+    ["the open areas are not known yet", { features: undefined, online: true }],
+    ["the phone is offline", { features: ["imports" as const], online: false }],
+  ])("reads nothing and shows no sign while %s", async (_, given) => {
+    const { api, wrapper } = setUp(list);
+    const { result } = await renderHook(() => useWaitingImports(given), { wrapper });
+    await result.current.refresh();
+    expect(result.current.waiting).toBe(0);
+    expect(api.calls).toEqual([]);
+  });
+});
+
 const routes = (over: Parameters<typeof fakeApi>[0] = {}) => ({
   [`POST /imports/${BALANCES}/preview`]: () => PREVIEW,
   [`POST /imports/${BALANCES}/commit`]: () => onTheWire(COMMITTED_BATCH),
@@ -267,13 +296,27 @@ describe("useImportActions", () => {
     expect(bodiesTo(api, "/preview")).toEqual([{ accountMap: { saver: SAVER, isa: null } }]);
   });
 
-  it("commits an import with the account map and the ticked flagged rows", async () => {
+  it("commits an import with the account map and what the person ticked, left out and renamed", async () => {
     const { api, wrapper } = setUp(routes());
     const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
-    const done = await result.current.commit({ saver: SAVER, isa: null }, ["saver:2026-09"], 4);
+    const done = await result.current.commit(
+      {
+        accountMap: { saver: SAVER, isa: null },
+        overwriteManual: ["saver:2026-09"],
+        leaveOutRows: ["isa:2026-08"],
+        accountNames: { isa: "House ISA" },
+      },
+      4,
+    );
     expect(done.status).toBe("committed");
     expect(bodiesTo(api, "/commit")).toEqual([
-      { version: 4, accountMap: { saver: SAVER, isa: null }, overwriteManual: ["saver:2026-09"] },
+      {
+        version: 4,
+        accountMap: { saver: SAVER, isa: null },
+        overwriteManual: ["saver:2026-09"],
+        leaveOutRows: ["isa:2026-08"],
+        accountNames: { isa: "House ISA" },
+      },
     ]);
   });
 
@@ -328,7 +371,7 @@ describe("useImportActions", () => {
   it("leaves the idempotency key to the client, which adds a new one to each write", async () => {
     const { api, wrapper } = setUp(routes());
     const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
-    await result.current.commit({}, [], 4);
+    await result.current.commit(NO_CHOICES, 4);
     const options = api.request.mock.calls.at(-1)?.[1] ?? {};
     // Neither a key of its own nor `false` (opting out): the client names one for a POST.
     expect(options).not.toHaveProperty("idempotencyKey");
@@ -337,7 +380,9 @@ describe("useImportActions", () => {
   it("refuses to send a body the contract would refuse, before sending it", async () => {
     const { api, wrapper } = setUp(routes());
     const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
-    await expect(result.current.commit({ saver: "not-a-uuid" }, [], 4)).rejects.toThrow();
+    await expect(
+      result.current.commit({ accountMap: { saver: "not-a-uuid" }, overwriteManual: [] }, 4),
+    ).rejects.toThrow();
     expect(api.calls).toEqual([]);
   });
 
@@ -367,7 +412,7 @@ describe("useImportActions", () => {
     };
 
     it.each([
-      ["commit", (a: ReturnType<typeof useImportActions>) => a.commit({}, [], 4)],
+      ["commit", (a: ReturnType<typeof useImportActions>) => a.commit(NO_CHOICES, 4)],
       ["commitChanges", (a: ReturnType<typeof useImportActions>) => a.commitChanges(["c1"], {}, 4)],
       ["revert", (a: ReturnType<typeof useImportActions>) => a.revert()],
     ] as const)("%s reads again every kind of record it can touch", async (_name, run) => {
@@ -392,7 +437,7 @@ describe("useImportActions", () => {
       });
       const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
       await act(async () => {
-        await result.current.commit({}, [], 4);
+        await result.current.commit(NO_CHOICES, 4);
       });
       const cached = queryClient.getQueryData<{
         batch: { status: string };
@@ -410,7 +455,7 @@ describe("useImportActions", () => {
       );
       prime(queryClient);
       const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
-      await expect(result.current.commit({}, [], 4)).rejects.toBeInstanceOf(BackendError);
+      await expect(result.current.commit(NO_CHOICES, 4)).rejects.toBeInstanceOf(BackendError);
       for (const [, key] of AFTER) {
         expect(stale(queryClient, key)).toBe(false);
       }
@@ -440,7 +485,7 @@ describe("useImportActions", () => {
     const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
     await result.current.preview({});
     await result.current.previewChanges();
-    await result.current.commit({}, [], 4);
+    await result.current.commit(NO_CHOICES, 4);
     await result.current.commitChanges(["c1"], {}, 4);
     await result.current.revert();
     expect(api.calls.map((c) => `${c.method} ${c.path}`)).toEqual([
@@ -477,7 +522,7 @@ describe("useImportActions", () => {
       const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
       let done: Awaited<ReturnType<typeof result.current.commit>> | undefined;
       await act(async () => {
-        done = await result.current.commit({}, [], 4);
+        done = await result.current.commit(NO_CHOICES, 4);
       });
       expect(done?.status).toBe("committed");
       expect(api.calls.map((c) => `${c.method} ${c.path}`)).toEqual([`GET /imports/${BALANCES}`]);
@@ -499,7 +544,7 @@ describe("useImportActions", () => {
         );
         queryClient.setQueryData(queryKeys.accounts(), ["saved"]);
         const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
-        const error = await result.current.commit({}, [], 4).catch((error_: unknown) => error_);
+        const error = await result.current.commit(NO_CHOICES, 4).catch((error_: unknown) => error_);
         expect(error).toBeInstanceOf(BackendError);
         expect(api.calls.map((c) => c.path)).toEqual([`/imports/${BALANCES}`]);
         expect(stale(queryClient, queryKeys.accounts())).toBe(false);
@@ -553,7 +598,9 @@ describe("useImportActions", () => {
         }),
       );
       const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
-      await expect(result.current.commit({}, [], 4)).rejects.toMatchObject({ kind: "unavailable" });
+      await expect(result.current.commit(NO_CHOICES, 4)).rejects.toMatchObject({
+        kind: "unavailable",
+      });
     });
 
     it("a conflict is not read again: the batch is as it was", async () => {

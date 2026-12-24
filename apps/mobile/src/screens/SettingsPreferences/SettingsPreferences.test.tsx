@@ -185,6 +185,7 @@ describe("SettingsPreferences", () => {
         <Home
           onSignOut={jest.fn()}
           onOpenCheckIn={jest.fn()}
+          onOpenImports={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
           onAddAccount={jest.fn()}
@@ -246,6 +247,7 @@ describe("SettingsPreferences", () => {
         <Home
           onSignOut={jest.fn()}
           onOpenCheckIn={jest.fn()}
+          onOpenImports={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
           onAddAccount={jest.fn()}

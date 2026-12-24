@@ -1,4 +1,5 @@
-import { importHoldsLine } from "@flump/copy/imports";
+import { changeKindsLine } from "@flump/copy/importReview";
+import { importHoldsLine, importListTitle } from "@flump/copy/imports";
 import { daysLeft } from "@flump/finance-engine/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useCallback, useMemo, useState } from "react";
@@ -19,7 +20,7 @@ import {
   outcomeLine,
   PHONE,
 } from "../../copy/imports";
-import { useImportsQuery } from "../../data/imports";
+import { useImportActions, useImportsQuery } from "../../data/imports";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
@@ -48,11 +49,40 @@ const expiryFor = (batch: ImportBatch, now: Date | undefined): string | null => 
   return batch.mode === "changes" ? changesExpiryLine(days) : expiryLine(days);
 };
 
+const titleOf = (batch: ImportBatch) =>
+  importHoldsLine(batch.holds) ?? changeKindsLine(batch.changeKinds) ?? importListTitle(batch.mode);
+
+function ListedImport({
+  batch,
+  now,
+  onOpen,
+}: {
+  batch: ImportBatch;
+  now: Date | undefined;
+  onOpen: () => void;
+}) {
+  const actions = useImportActions(batch.batchId);
+  const discard = async () => {
+    await actions.discard();
+  };
+  return (
+    <ImportListRow
+      title={titleOf(batch)}
+      received={formatDate(batch.createdAt)}
+      batch={batch}
+      outcome={outcomeLine(batch)}
+      expiry={expiryFor(batch, now)}
+      onOpen={onOpen}
+      onDiscard={batch.status === "staged" ? discard : undefined}
+      testID={`import-open-${batch.batchId}`}
+    />
+  );
+}
+
 /**
  * The imports an AI connection prepared (`flump://imports`), as web's `ImportsListPage`: every
  * import newest first, each with the day it arrived, its status, what it holds or did, and for one
- * still waiting how long is left. A row opens its review. Read only: nothing here changes an
- * import. Never read offline or kept on the phone, so offline is the Offline state, and a failed
+ * still waiting how long is left and a way to discard it. A row opens its review. Never read offline or kept on the phone, so offline is the Offline state, and a failed
  * read is a failure with Try again, never an empty list.
  */
 export function Imports({ offline, onRetry, onSignOut, onOpenImport, now }: ImportsProps) {
@@ -118,15 +148,7 @@ export function Imports({ offline, onRetry, onSignOut, onOpenImport, now }: Impo
         onRefresh={() => void refresh()}
         ListHeaderComponent={description}
         renderItem={({ item }) => (
-          <ImportListRow
-            received={formatDate(item.createdAt)}
-            holds={importHoldsLine(item.holds)}
-            status={item.status}
-            outcome={outcomeLine(item)}
-            expiry={expiryFor(item, now)}
-            onOpen={() => onOpenImport(item.batchId)}
-            testID={`import-open-${item.batchId}`}
-          />
+          <ListedImport batch={item} now={now} onOpen={() => onOpenImport(item.batchId)} />
         )}
         testID="imports-list"
       />

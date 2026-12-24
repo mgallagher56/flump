@@ -36,37 +36,33 @@ describe("ChangeReviewRow", () => {
     expect(screen.getByRole("checkbox", { name })).toBeOnTheScreen();
   });
 
-  it("an edit shows Now and After for each field, formatted as web's review formats them", async () => {
+  it("an edit says what each value will be and was, formatted as web's review formats them", async () => {
     await draw(changeReviewRowStates.edit);
-    expect(screen.getByTestId("change-row-w1-field-hoursWorked").props.accessibilityLabel).toBe(
-      "Hours worked. Now: 3. After: 4.",
-    );
-    expect(screen.getByTestId("change-row-w1-field-hourlyRate").props.accessibilityLabel).toBe(
-      "Hourly rate. Now: £45.00. After: £50.00.",
-    );
-    expect(screen.getByTestId("change-row-w1-field-date").props.accessibilityLabel).toBe(
-      "Date. Now: 1 December 2026. After: 2 December 2026.",
-    );
+    expect(screen.getByText("2 December 2026, was 1 December 2026")).toBeOnTheScreen();
+    expect(screen.getByText("Hours worked: 4, was 3")).toBeOnTheScreen();
+    expect(screen.getByText("Hourly rate: £50.00, was £45.00")).toBeOnTheScreen();
+    expect(screen.getByTestId("change-row-w1-outcome")).toHaveTextContent("Edit");
   });
 
-  it("an add shows a Value, named as the form names a choice, and no Now", async () => {
+  it("an add shows its amount and names each choice as the form does", async () => {
     await draw(changeReviewRowStates.add);
-    expect(screen.getByTestId("change-row-b1-field-amount").props.accessibilityLabel).toBe(
-      "Amount. Value: £32.00.",
-    );
-    expect(screen.getByTestId("change-row-b1-field-category").props.accessibilityLabel).toBe(
-      "Category. Value: Expenses.",
-    );
-    expect(screen.getByTestId("change-row-b1-field-frequency").props.accessibilityLabel).toBe(
-      "How often. Value: Monthly.",
-    );
+    expect(screen.getByTestId("change-row-b1-field-amount")).toHaveTextContent("£32.00");
+    expect(screen.getByText("Category: Expenses")).toBeOnTheScreen();
+    expect(screen.getByText("How often: Monthly")).toBeOnTheScreen();
   });
 
-  it("a delete shows what is saved now and no After", async () => {
+  it("a delete shows what is saved now", async () => {
     await draw(changeReviewRowStates.remove);
-    expect(screen.getByTestId("change-row-t1-field-amount").props.accessibilityLabel).toBe(
-      "Amount. Now: £900.00.",
-    );
+    expect(screen.getByTestId("change-row-t1-field-amount")).toHaveTextContent("£900.00");
+    expect(screen.getByTestId("change-row-t1-outcome")).toHaveTextContent("Delete");
+  });
+
+  it("says an unticked change is skipped and one that cannot be saved is not", async () => {
+    await draw(changeReviewRowStates.editUnticked);
+    expect(screen.getByTestId("change-row-w1-outcome")).toHaveTextContent("Skipped");
+    await screen.unmount();
+    await draw(changeReviewRowStates.blocked);
+    expect(screen.getByTestId("change-row-i1-outcome")).toHaveTextContent("Cannot be saved");
   });
 
   it("calls onToggle with the change's ref and the new tick", async () => {

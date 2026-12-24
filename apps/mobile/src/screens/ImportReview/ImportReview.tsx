@@ -8,6 +8,7 @@ import {
   isImportNotFound,
   useImportActions,
   useImportReviewQuery,
+  useImportsQuery,
 } from "../../data/imports";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { Offline } from "../Offline/Offline";
@@ -28,14 +29,16 @@ export interface ImportReviewProps {
   onOpenList: () => void;
   /** Opens net worth history, where a saved import's balances show. */
   onOpenHistory: () => void;
+  /** Opens another import waiting for review, in place of this one. */
+  onOpenNext: (id: string) => void;
   /** Injected clock for tests. */
   now?: Date;
 }
 
 /**
  * One import (`flump://imports/<id>`), as web's `/app/imports/<id>`: an accounts and balances
- * import or a change set, in whichever state it is in (waiting for review, saved, undone or
- * expired). The import and its first dry run are read once and held while the screen is open.
+ * import or a change set, in whichever state it is in (waiting for review, saved, undone, expired or
+ * discarded). The import and its first dry run are read once and held while the screen is open.
  * A failed read is a failure with Try again, and an import that is not there says so with one way
  * back to the list.
  */
@@ -46,11 +49,17 @@ export function ImportReview({
   onSignOut,
   onOpenList,
   onOpenHistory,
+  onOpenNext,
   now,
 }: ImportReviewProps) {
   const valid = isImportId(id);
   const query = useImportReviewQuery(valid ? id : "", { enabled: valid && !offline });
   const actions = useImportActions(valid ? id : "");
+  // What a saved import held and the next one waiting are in the list, not on the import itself.
+  const status = query.data?.batch.status;
+  const list = useImportsQuery({
+    enabled: !offline && (status === "committed" || status === "reverted"),
+  });
   const loading = valid && query.data === undefined && query.error === null;
   const skeleton = useDelayedLoading(loading && !offline);
   if (!valid || isImportNotFound(query.error)) {
@@ -87,16 +96,19 @@ export function ImportReview({
     );
   }
   const { batch, initialPreview, existingAccounts } = query.data;
+  const next = list.data?.find((b) => b.status === "staged" && b.batchId !== batch.batchId);
+  const holds = list.data?.find((b) => b.batchId === batch.batchId)?.holds ?? null;
   const Review = batch.mode === "changes" ? ChangeSetReview : BalancesReview;
   // Keyed by the import, so a different import never inherits another's ticks.
   return (
     <Review
       key={batch.batchId}
-      batch={batch}
+      batch={{ ...batch, holds: batch.holds ?? holds }}
       initialPreview={initialPreview}
       existingAccounts={existingAccounts}
       actions={actions}
       onOpenHistory={onOpenHistory}
+      onOpenNext={next ? () => onOpenNext(next.batchId) : undefined}
       now={now}
     />
   );

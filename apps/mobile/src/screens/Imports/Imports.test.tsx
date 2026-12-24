@@ -1,9 +1,11 @@
 import {
   BATCH_LIST,
   CHANGE_STAGED_BATCH,
+  DISCARDED_BATCH,
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import { cursorOf, onTheWire } from "../../data/importsTestData";
@@ -48,12 +50,12 @@ describe("Imports", () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByRole("link", {
-        name: "View import received 13 Nov 2026. Undone. 4 monthly balances.",
+        name: "View import received 13 Nov 2026. Accounts and balances. Undone. 4 monthly balances.",
       }),
     ).toBeOnTheScreen();
     expect(
       screen.getByRole("link", {
-        name: "View import received 1 Nov 2026. Expired. Cleared without saving.",
+        name: "View import received 1 Nov 2026. Accounts and balances. Expired. Cleared without saving.",
       }),
     ).toBeOnTheScreen();
     expect(screen.getByTestId("imports-description")).toBeOnTheScreen();
@@ -95,6 +97,26 @@ describe("Imports", () => {
     );
     expect(screen.getByTestId(`import-open-${STAGED_BATCH.batchId}`)).toBeOnTheScreen();
     expect(api.calls.map((c) => c.body)).toEqual([{}, { cursor: "next" }]);
+  });
+
+  it("discards a waiting import from its row once confirmed, and shows it as discarded", async () => {
+    const user = userEvent.setup();
+    const alert: jest.SpyInstance = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    let discarded = false;
+    const { api } = await show({
+      "GET /imports": () => [onTheWire(discarded ? DISCARDED_BATCH : STAGED_BATCH)],
+      [`POST /imports/${STAGED_BATCH.batchId}/discard`]: () => {
+        discarded = true;
+        return onTheWire(DISCARDED_BATCH);
+      },
+    });
+    await user.press(await screen.findByRole("button", { name: /^Discard / }));
+    expect(api.calls.some((c) => c.method === "POST")).toBe(false);
+    const buttons: Array<{ text?: string; onPress?: () => void }> = alert.mock.calls.at(-1)?.[2];
+    await act(async () => buttons.find((b) => b.text === "Discard import")?.onPress?.());
+    expect(await screen.findByText("Discarded")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /^Discard / })).toBeNull();
+    alert.mockRestore();
   });
 
   it("says there are none yet, with web's words", async () => {

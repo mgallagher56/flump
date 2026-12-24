@@ -1,3 +1,4 @@
+import { STAGED_BATCH } from "@flump/finance-engine/imports-fixtures";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
@@ -17,6 +18,7 @@ import { SessionProvider } from "../../auth/SessionProvider";
 import { ApiProvider } from "../../data/ApiProvider";
 import type { CacheStore } from "../../data/cacheStore";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
+import { onTheWire } from "../../data/importsTestData";
 import type { McpConnection } from "../../data/mcpConnections";
 import type { CreatedMcpToken, McpTokenItem } from "../../data/mcpTokens";
 import { createOfflineCache } from "../../data/offlineCache";
@@ -1140,5 +1142,23 @@ describe("ConnectAi connected apps", () => {
     await render(ui);
 
     await waitFor(() => expect(screen.getByTestId("connect-ai-imports")).toBeOnTheScreen());
+  });
+
+  it("says an import waits for review even when no app may propose changes now", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => SHARING,
+      "GET /mcp-connections": () => fakePage([], null),
+      "GET /features": () => ({ features: ["imports"] }),
+      "GET /imports": () => [onTheWire(STAGED_BATCH)],
+    });
+    onOpenImports.mockClear();
+    const { ui } = renderScreen(api);
+    await render(ui);
+
+    await waitFor(() => expect(screen.getByTestId("connect-ai-imports")).toBeOnTheScreen());
+    expect(screen.getByText(/An import is waiting for your review/)).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("link", { name: "Review it" }));
+    expect(onOpenImports).toHaveBeenCalledTimes(1);
   });
 });

@@ -24,6 +24,10 @@ jest.mock("./phoneTabs", () => ({
   ...jest.requireActual<typeof import("./phoneTabs")>("./phoneTabs"),
   usePhoneTabs: () => ({ profile: { data: undefined }, waiting: false }),
 }));
+jest.mock("../data/imports", () => ({
+  ...jest.requireActual<typeof import("../data/imports")>("../data/imports"),
+  useWaitingImports: () => ({ waiting: 0 }),
+}));
 jest.mock("./sidebarNav", () => ({
   ...jest.requireActual<typeof import("./sidebarNav")>("./sidebarNav"),
   useOpenFromSidebar: () => jest.fn(),

@@ -1,5 +1,6 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
+import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
@@ -28,6 +29,7 @@ import { IconTile } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
 import type { PressableRef } from "../Pressable/Pressable";
 import { QuickActionsMenu } from "../QuickActionsMenu/QuickActionsMenu";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { ThemeSwitch } from "../ThemeSwitch/ThemeSwitch";
 import {
@@ -66,6 +68,8 @@ export interface SidebarProps {
    * not open to this person yet (rollout flags).
    */
   footerPages?: ReadonlyArray<MorePage>;
+  /** How many imports wait for review, shown on the Imports row. */
+  waitingImports?: number;
   /** The current place's key (`sidebarPlace`): "home", a page's key, "settings", "profile". */
   currentKey: string | null;
   /**
@@ -160,6 +164,8 @@ interface RowProps {
   /** The row's own page is open (not one under it): a tap does nothing. */
   here?: boolean;
   inGroup?: boolean;
+  /** What waits there: "2 waiting". */
+  waiting?: string;
   accessibilityLabel?: string;
   accessibilityRole?: "link" | "button";
   testID: string;
@@ -176,6 +182,7 @@ function Row({
   current = false,
   here = false,
   inGroup = false,
+  waiting,
   accessibilityLabel,
   accessibilityRole = "link",
   testID,
@@ -213,6 +220,7 @@ function Row({
       >
         {label}
       </Text>
+      {waiting ? <StatusBadge label={waiting} tone="info" testID={`${testID}-badge`} /> : null}
     </Pressable>
   );
 }
@@ -243,6 +251,7 @@ export function Sidebar({
   children,
   entries,
   footerPages = MORE_FOOTER,
+  waitingImports = 0,
   currentKey,
   currentAtRoot,
   onOpen,
@@ -378,6 +387,11 @@ export function Sidebar({
       key={page.key}
       label={page.label}
       icon={page.icon}
+      waiting={
+        page.key === "imports" && waitingImports > 0
+          ? WAITING_IMPORTS.badge(waitingImports)
+          : undefined
+      }
       {...place(page.key)}
       inGroup={inGroup}
       testID={`sidebar-row-${page.key}`}

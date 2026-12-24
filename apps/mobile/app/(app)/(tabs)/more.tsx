@@ -1,5 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
+import { useWaitingImports } from "../../../src/data/imports";
 import { profileEmploymentType, profileFullName } from "../../../src/data/profile";
 import { useOpenPage } from "../../../src/navigation/openPage";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
@@ -10,6 +11,7 @@ import { More } from "../../../src/screens/More/More";
 export default function MoreTab() {
   const shell = useShell();
   const { activeKeys, profile, features } = usePhoneTabs();
+  const { waiting } = useWaitingImports({ features, online: !shell.offline });
   // With the tablet sidebar there is no More: the sidebar lists everything it does. A link to More
   // there (or More open as the window widens) goes to Home, the sidebar's first place.
   const sidebar = useSidebarNav();
@@ -39,6 +41,7 @@ export default function MoreTab() {
       employmentType={profileEmploymentType(profile.data)}
       features={features}
       country={profile.data?.country}
+      waitingImports={waiting}
     />
   );
 }

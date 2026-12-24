@@ -1,7 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { STATUS_TONE } from "../../copy/imports";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -33,13 +32,15 @@ describe("ImportListRow", () => {
   it("an import that is not open is viewed, not reviewed", async () => {
     await draw(importListRowStates.saved);
     expect(
-      screen.getByRole("link", { name: "View import received 10 Dec 2026. Saved. 9 saved." }),
+      screen.getByRole("link", {
+        name: "View import received 10 Dec 2026. Easy access saver, November 2026. Saved. 9 saved.",
+      }),
     ).toBeOnTheScreen();
   });
 
   it("shows the date, the pill, the outcome and the expiry line", async () => {
     await draw(importListRowStates.changesToReview);
-    expect(screen.getByText("18 Dec 2026")).toBeOnTheScreen();
+    expect(screen.getByText("Received 18 Dec 2026")).toBeOnTheScreen();
     expect(screen.getByText("Ready to review")).toBeOnTheScreen();
     expect(screen.getByText("5 changes to review")).toBeOnTheScreen();
     expect(screen.getByText("These changes expire today.")).toBeOnTheScreen();
@@ -49,6 +50,17 @@ describe("ImportListRow", () => {
     await draw(importListRowStates.expired);
     expect(screen.queryByText(/expire/)).toBeNull();
     expect(screen.getByText("Cleared without saving")).toBeOnTheScreen();
+  });
+
+  it("offers to discard one still waiting, named by what it is about, apart from the link", async () => {
+    await draw(importListRowStates.readyToReview);
+    expect(
+      screen.getByRole("button", { name: "Discard Easy access saver, December 2026" }),
+    ).toBeOnTheScreen();
+    await screen.unmount();
+    await draw(importListRowStates.discarded);
+    expect(screen.getByTestId("import-row-status")).toHaveTextContent("Discarded");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("calls onOpen when pressed", async () => {
@@ -63,7 +75,6 @@ describe("ImportListRow", () => {
     ["light", light],
     ["dark", dark],
   ] as const)("the saved pill uses web's positive tone in %s", async (scheme, tokens) => {
-    expect(STATUS_TONE.committed).toBe("positive");
     await draw(importListRowStates.saved, scheme);
     expect(viewStyle(screen.getByTestId("import-row-status").props.style).backgroundColor).toBe(
       tokens.colors["status.positive.bg"],

@@ -1,68 +1,76 @@
 import {
-  commitPlan,
-  daysLeft,
-  groupByMonth,
+  ARRIVED,
+  IMPORT_ACCOUNTS,
+  importPlanSentence,
+  importSaveLabel,
+} from "@flump/copy/importReview";
+import {
   addsMortgage,
+  balancesByAccount,
+  choicesAfterArrival,
+  daysLeft,
+  importCommit,
+  importPlan,
+  INITIAL_CHOICES,
   initialAccountMap,
   isPreviewOf,
-  keepOverwriteTicks,
+  losesReplaceTick,
+  isRowSaved,
   mapAfterArrival,
   monthRange,
-  overwriteKeys,
+  toggleRows,
+  typedName,
 } from "@flump/finance-engine/imports";
 import type {
   AccountMap,
+  AccountRows,
   ExistingAccount,
   ImportBatch,
+  ImportChoices,
   ImportPreview,
   PreviewRow,
 } from "@flump/finance-engine/imports";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
-import { AccountMappingPanel } from "../../components/AccountMappingPanel/AccountMappingPanel";
-import { Button } from "../../components/Button/Button";
-import { Card } from "../../components/Card/Card";
 import { CommitBar } from "../../components/CommitBar/CommitBar";
-import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
-import { EmptyState } from "../../components/EmptyState/EmptyState";
-import { ImportDiffRow } from "../../components/ImportDiffRow/ImportDiffRow";
+import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
+import { ImportAccountRow } from "../../components/ImportAccountRow/ImportAccountRow";
+import { ImportMonthRow } from "../../components/ImportMonthRow/ImportMonthRow";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { formatPounds } from "../../components/Money/Money";
 import { Screen } from "../../components/Screen/Screen";
+import { StillArriving } from "../../components/StillArriving/StillArriving";
 import { Text } from "../../components/Text/Text";
 import { TickBox } from "../../components/TickBox/TickBox";
 import {
   COMMIT_ERROR,
+  COMMIT_MORTGAGE_CLOSED,
+  expiryLine,
+  FLAGGED_HELP,
+  formatMonth,
   IMPORT_ARRIVED,
   IMPORT_CHANGED,
   IMPORT_STILL_ARRIVING,
-  COMMIT_MORTGAGE_CLOSED,
-  commitButtonLabel,
-  DIFF,
-  EXPIRED_BODY,
-  EXPIRED_TITLE,
-  expiryLine,
-  FLAGGED_HELP,
-  formatDate,
-  formatMonth,
   invalidRowsLine,
   PHONE,
   PREVIEW_ERROR,
-  planSentence,
-  REVERT_ERROR,
-  REVIEW,
   replaceLabel,
+  REVIEW,
   reviewDescription,
-  rowStatusLabel,
-  savedSentence,
-  UNDO_CONFIRM,
-  undoneSentence,
 } from "../../copy/imports";
 import { arrivalRefusal, isImportAreaClosed } from "../../data/imports";
 import type { ImportActions } from "../../data/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { ClosedImport } from "./ClosedImport";
 import { createStyles } from "./ImportReview.styles";
-import { ReviewHeading, useAnnounceAfterAction } from "./ReviewParts";
+import {
+  INITIAL_ITEMS,
+  NothingToReview,
+  REVIEW_EDGES,
+  ReviewHeading,
+  toggled,
+} from "./ReviewParts";
+import { SavedImport } from "./SavedImport";
 
 export interface ReviewProps {
   batch: ImportBatch;
@@ -72,24 +80,23 @@ export interface ReviewProps {
   actions: ImportActions;
   /** Opens net worth history, where a saved import's balances show. */
   onOpenHistory: () => void;
+  /** Opens the next import waiting for review; left out when there is none. */
+  onOpenNext?: () => void;
   now?: Date;
 }
 
 type Item =
-  | { kind: "intro" }
-  | { kind: "invalid" }
-  | { kind: "mapping" }
-  | { kind: "flaggedHead" }
+  | { kind: "intro" | "arriving" | "notice" | "invalid" | "flaggedHead" | "accountsHead" }
   | { kind: "flagged"; row: PreviewRow }
-  | { kind: "diffHead" }
-  | { kind: "month"; month: string }
-  | { kind: "row"; row: PreviewRow; month: string };
+  | { kind: "account"; entry: AccountRows }
+  | { kind: "month"; row: PreviewRow };
 
 /**
  * The review, commit and undo flow for a staged accounts and balances import, as web's
  * `BalancesImportReview`. Nothing is written until the person confirms; the commit and the undo run
- * under their own session. Flagged rows (a value already saved in Flump) stay as they are unless
- * ticked. The long list is virtualised, with the save button held under it.
+ * under their own session. Each account is one row with its months a press away, and either can be left
+ * out. Flagged rows (a value already saved in Flump) stay as they are unless ticked. The long list
+ * is virtualised, with the save button held under it.
  */
 export function BalancesReview({
   batch,
@@ -97,6 +104,7 @@ export function BalancesReview({
   existingAccounts,
   actions,
   onOpenHistory,
+  onOpenNext,
   now,
 }: ReviewProps) {
   const theme = useTheme();
@@ -105,13 +113,13 @@ export function BalancesReview({
   const [map, setMap] = useState<AccountMap>(() =>
     initialPreview ? initialAccountMap(initialPreview.accounts) : {},
   );
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [choices, setChoices] = useState<ImportChoices>(INITIAL_CHOICES);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [notice, setNotice] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
-  const [undoOpen, setUndoOpen] = useState(false);
-  const [undoing, setUndoing] = useState(false);
-  const [undoError, setUndoError] = useState<string | null>(null);
   const [acted, setActed] = useState(false);
   const previewRef = useRef(preview);
   const actionsRef = useRef(actions);
@@ -119,11 +127,18 @@ export function BalancesReview({
     actionsRef.current = actions;
   }, [actions]);
 
+  const listRef = useRef<FlatList<Item>>(null);
+  /** Says what arrived, at the head of the list, and takes the page there. */
+  const say = useCallback((words: string) => {
+    setNotice(words);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, []);
+
   const showPreview = useCallback((shown: ImportPreview, next: ImportPreview) => {
     previewRef.current = next;
     setPreview(next);
     setMap((prev) => mapAfterArrival(next.accounts, prev));
-    setTicked((prev) => keepOverwriteTicks(shown.rows, next.rows, prev));
+    setChoices((prev) => choicesAfterArrival(shown.rows, next.rows, prev));
   }, []);
 
   // Run the dry run again whenever the preview on screen was not worked out with this account map.
@@ -143,7 +158,7 @@ export function BalancesReview({
         }
         showPreview(shown, next);
         if (next.version !== shown.version) {
-          setError(IMPORT_ARRIVED);
+          say(IMPORT_ARRIVED);
         }
       })
       .catch(() => {
@@ -157,13 +172,15 @@ export function BalancesReview({
         }
       });
     return () => controller.abort();
-  }, [map, showPreview]);
+  }, [map, say, showPreview]);
 
   const isCurrent = preview !== null && isPreviewOf(preview, map);
   const plan = useMemo(
-    () => (preview ? commitPlan(preview.rows, ticked) : null),
-    [preview, ticked],
+    () => (preview ? importPlan(preview, map, choices) : null),
+    [preview, map, choices],
   );
+
+  const flagged = useMemo(() => preview?.rows.filter((r) => r.needsTick) ?? [], [preview]);
 
   const items = useMemo<Array<Item>>(() => {
     if (!preview) {
@@ -171,30 +188,65 @@ export function BalancesReview({
     }
     const flagged = preview.rows.filter((r) => r.needsTick);
     const list: Array<Item> = [{ kind: "intro" }];
+    if (preview.stillArriving === true) {
+      list.push({ kind: "arriving" });
+    }
+    if (notice) {
+      list.push({ kind: "notice" });
+    }
     if (preview.totals.errors > 0) {
       list.push({ kind: "invalid" });
     }
-    list.push({ kind: "mapping" });
     if (flagged.length > 0) {
       list.push({ kind: "flaggedHead" }, ...flagged.map((row): Item => ({ kind: "flagged", row })));
     }
-    list.push({ kind: "diffHead" });
-    for (const group of groupByMonth(preview.rows, preview.accounts)) {
-      list.push({ kind: "month", month: group.month });
-      for (const row of group.rows) {
-        list.push({ kind: "row", row, month: group.month });
+    list.push({ kind: "accountsHead" });
+    for (const entry of balancesByAccount(preview.accounts, preview.rows)) {
+      list.push({ kind: "account", entry });
+      if (open.has(entry.account.ref)) {
+        list.push(...entry.rows.map((row): Item => ({ kind: "month", row })));
       }
     }
     return list;
-  }, [preview]);
+  }, [preview, flagged, notice, open]);
 
   const showArrived = async (shown: ImportPreview) => {
     try {
       showPreview(shown, await actions.preview(map));
-      setError(IMPORT_CHANGED);
+      say(IMPORT_CHANGED);
     } catch {
       setError(PREVIEW_ERROR);
     }
+  };
+
+  // While the app is still sending: read what is here now, keeping the person's choices.
+  const checkAgain = async () => {
+    if (!preview) {
+      return;
+    }
+    setChecking(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const next = await actions.preview(map);
+      showPreview(preview, next);
+      if (next.version !== preview.version) {
+        say(IMPORT_ARRIVED);
+      } else if (losesReplaceTick(preview.rows, next.rows, choices)) {
+        say(ARRIVED.unticked);
+      } else {
+        say(next.stillArriving === true ? ARRIVED.nothing : ARRIVED.everything);
+      }
+    } catch {
+      setError(PREVIEW_ERROR);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const discard = async () => {
+    await actions.discard();
+    setActed(true);
   };
 
   const onCommit = async () => {
@@ -203,8 +255,9 @@ export function BalancesReview({
     }
     setCommitting(true);
     setError(null);
+    setNotice(null);
     try {
-      await actions.commit(map, overwriteKeys(preview.rows, ticked), preview.version);
+      await actions.commit(importCommit(preview, map, choices), preview.version);
       setActed(true);
     } catch (error_) {
       const refusal = arrivalRefusal(error_);
@@ -217,7 +270,11 @@ export function BalancesReview({
         return;
       }
       setError(
-        isImportAreaClosed(error_) && addsMortgage(preview.accounts, map)
+        isImportAreaClosed(error_) &&
+          addsMortgage(
+            preview.accounts.filter((a) => !choices.leftAccounts.has(a.ref)),
+            map,
+          )
           ? COMMIT_MORTGAGE_CLOSED
           : COMMIT_ERROR,
       );
@@ -226,90 +283,50 @@ export function BalancesReview({
     }
   };
 
-  const onUndo = async () => {
-    setUndoOpen(false);
-    setUndoing(true);
-    setUndoError(null);
-    try {
-      await actions.revert();
-      setActed(true);
-    } catch {
-      setUndoError(REVERT_ERROR);
-    } finally {
-      setUndoing(false);
-    }
-  };
-
-  const reverted = batch.status === "reverted";
-  const resultSentence =
-    reverted && batch.revert ? undoneSentence(batch.revert) : savedSentence(batch.counts);
-  useAnnounceAfterAction(resultSentence, acted && (reverted || batch.status === "committed"));
-
-  const expiredView = (
-    <Screen edges={EDGES} testID="import-review">
-      <ReviewHeading title={REVIEW.title} status={batch.status} />
-      <EmptyState title={EXPIRED_TITLE} description={EXPIRED_BODY} testID="import-expired" />
-    </Screen>
-  );
-
-  if (batch.status === "expired") {
-    return expiredView;
-  }
-
   if (batch.status === "committed" || batch.status === "reverted") {
-    const when = reverted ? batch.revertedAt : batch.committedAt;
     return (
-      <Screen edges={EDGES} testID="import-review">
-        <ReviewHeading title={reverted ? REVIEW.undone : REVIEW.saved} status={batch.status} />
-        {when ? (
-          <Text color="secondary" testID="import-when">
-            {reverted ? REVIEW.undoneOn(formatDate(when)) : REVIEW.savedOn(formatDate(when))}
-          </Text>
-        ) : null}
-        <Text accessibilityLiveRegion="polite" testID="import-result">
-          {resultSentence}
-        </Text>
-        {undoError ? <InlineAlert message={undoError} testID="import-undo-error" /> : null}
-        {reverted ? null : (
-          <View style={styles.actions}>
-            <Button label={PHONE.viewHistory} testID="import-history" onPress={onOpenHistory} />
-            <Button
-              label={undoing ? REVIEW.undoing : REVIEW.undo}
-              variant="secondary"
-              pending={undoing}
-              disabled={undoing}
-              testID="import-undo"
-              onPress={() => setUndoOpen(true)}
-            />
-          </View>
-        )}
-        <ConfirmDialog
-          visible={undoOpen}
-          title={REVIEW.undoTitle}
-          message={UNDO_CONFIRM}
-          confirmLabel={REVIEW.undo}
-          onConfirm={() => void onUndo()}
-          onCancel={() => setUndoOpen(false)}
-        />
-      </Screen>
+      <SavedImport
+        batch={batch}
+        revert={actions.revert}
+        acted={acted}
+        onOpenHistory={onOpenHistory}
+        onOpenNext={onOpenNext}
+        now={now}
+      />
     );
   }
 
   // Staged and not expired: with no dry run to show, it reads as expired.
-  if (!preview) {
-    return expiredView;
+  if (batch.status === "expired" || !preview || !plan) {
+    return <ClosedImport batch={batch} acted={acted} />;
   }
   const p = preview;
-  const names = new Map(p.accounts.map((a) => [a.ref, a.name]));
-  const writes = plan ? plan.new + plan.overwrite : 0;
-  const busy = committing || loading;
+  const isArriving = p.stillArriving === true;
+  if (p.accounts.length === 0 && !isArriving) {
+    return <NothingToReview title={REVIEW.title} batch={batch} onDiscard={discard} />;
+  }
+  const names = new Map(
+    p.accounts.map((a) => [a.ref, (map[a.ref] ? "" : typedName(choices, a.ref)) || a.name]),
+  );
+  const busy = committing || loading || checking;
+  const canSave = plan.new + plan.overwrite + plan.accounts > 0;
+  const flaggedTicked = flagged.filter((r) => isRowSaved(r, choices)).length;
+  const toggle = (rows: ReadonlyArray<PreviewRow>, checked: boolean) =>
+    setChoices((prev) =>
+      toggleRows(
+        p.rows,
+        prev,
+        rows.map((r) => r.key),
+        checked,
+      ),
+    );
 
   const renderItem = ({ item }: { item: Item }) => {
     switch (item.kind) {
       case "intro":
         return (
           <View style={styles.block}>
-            <ReviewHeading title={REVIEW.title} status={batch.status} />
+            <ReviewHeading title={REVIEW.title} batch={batch} />
             <Text color="secondary" testID="import-description">
               {reviewDescription(p.rows.length, p.accounts.length, monthRange(p.rows))}
             </Text>
@@ -318,6 +335,10 @@ export function BalancesReview({
             </Text>
           </View>
         );
+      case "arriving":
+        return <StillArriving checking={checking} onCheck={() => void checkAgain()} />;
+      case "notice":
+        return notice ? <InlineAlert tone="info" message={notice} testID="import-notice" /> : null;
       case "invalid":
         return (
           <InlineAlert
@@ -326,26 +347,26 @@ export function BalancesReview({
             testID="import-invalid"
           />
         );
-      case "mapping":
-        return (
-          <AccountMappingPanel
-            accounts={p.accounts}
-            existing={existingAccounts}
-            map={map}
-            disabled={committing}
-            onChange={(ref, id) => {
-              setError(null);
-              setMap((m) => ({ ...m, [ref]: id }));
-            }}
-          />
-        );
       case "flaggedHead":
         return (
-          <Card variant="glass" testID="import-flagged">
+          <View style={styles.block} testID="import-flagged">
+            <Text accessibilityRole="header" textStyle="heading.md">
+              {IMPORT_ACCOUNTS.flaggedHeading}
+            </Text>
             <Text textStyle="body.sm" color="secondary">
               {FLAGGED_HELP}
             </Text>
-          </Card>
+            {flagged.length > 1 ? (
+              <TickBox
+                label={IMPORT_ACCOUNTS.flaggedTickAll}
+                checked={flaggedTicked === flagged.length}
+                mixed={flaggedTicked > 0 && flaggedTicked < flagged.length}
+                disabled={busy}
+                testID="import-tick-flagged"
+                onChange={() => toggle(flagged, flaggedTicked < flagged.length)}
+              />
+            ) : null}
+          </View>
         );
       case "flagged": {
         const { row } = item;
@@ -356,85 +377,72 @@ export function BalancesReview({
           <TickBox
             label={label}
             accessibilityLabel={PHONE.flaggedTickName(label, month, account)}
-            hint={DIFF.inTheImportHint(month, account, formatPounds(row.value))}
-            checked={ticked.has(row.key)}
+            hint={REVIEW.inTheImport(month, account, formatPounds(row.value))}
+            checked={isRowSaved(row, choices)}
             disabled={busy}
             testID={`import-tick-${row.key}`}
-            onChange={(checked) =>
-              setTicked((prev) => {
-                const next = new Set(prev);
-                if (checked) {
-                  next.add(row.key);
-                } else {
-                  next.delete(row.key);
-                }
-                return next;
-              })
-            }
+            onChange={(checked) => toggle([row], checked)}
           />
         );
       }
-      case "diffHead":
+      case "accountsHead":
         return (
           <View style={styles.block}>
             <Text accessibilityRole="header" textStyle="heading.md">
-              {DIFF.heading}
+              {IMPORT_ACCOUNTS.heading}
             </Text>
-            <Text textStyle="body.sm" color="secondary">
-              {DIFF.note}
+            <Text textStyle="body.sm" color="secondary" testID="import-accounts-help">
+              {plan.accounts > 0 ? `${IMPORT_ACCOUNTS.willCreate(plan.accounts)} ` : ""}
+              {IMPORT_ACCOUNTS.help}
             </Text>
           </View>
         );
-      case "month":
+      case "account": {
+        const { ref } = item.entry.account;
         return (
-          <Text accessibilityRole="header" textStyle="heading.sm" tabular>
-            {formatMonth(item.month)}
-          </Text>
-        );
-      case "row": {
-        const { row } = item;
-        const flaggedTick = row.needsTick ? ticked.has(row.key) : null;
-        return (
-          <ImportDiffRow
-            month={formatMonth(item.month)}
-            account={names.get(row.ref) ?? row.ref}
-            value={formatPounds(row.value)}
-            prior={row.prior == null ? DIFF.none : formatPounds(row.prior)}
-            status={
-              flaggedTick === null
-                ? rowStatusLabel(row)
-                : flaggedTick
-                  ? DIFF.willBeSaved
-                  : DIFF.skippedUnlessTicked
-            }
-            tone={
-              row.needsTick
-                ? flaggedTick
-                  ? "warning"
-                  : "neutral"
-                : row.status === "unchanged"
-                  ? "neutral"
-                  : "info"
-            }
-            testID={`import-row-${row.key}`}
+          <ImportAccountRow
+            entry={item.entry}
+            existing={existingAccounts}
+            map={map}
+            onMatch={(id) => {
+              setError(null);
+              setNotice(null);
+              setMap((m) => ({ ...m, [ref]: id }));
+            }}
+            choices={choices}
+            onChoices={setChoices}
+            open={open.has(ref)}
+            onToggleOpen={() => setOpen((prev) => toggled(prev, ref))}
+            disabled={busy}
           />
         );
       }
+      case "month":
+        return (
+          <ImportMonthRow
+            row={item.row}
+            account={names.get(item.row.ref) ?? item.row.ref}
+            saved={isRowSaved(item.row, choices)}
+            onToggle={(checked) => toggle([item.row], checked)}
+            disabled={busy}
+          />
+        );
     }
   };
 
   return (
-    <Screen edges={EDGES} scroll={false} testID="import-review">
+    <Screen edges={REVIEW_EDGES} scroll={false} testID="import-review">
       <FlatList
+        ref={listRef}
         style={styles.list}
         contentContainerStyle={styles.content}
         data={items}
-        extraData={[ticked, map, busy, plan]}
+        extraData={[choices, map, busy, plan]}
         keyExtractor={(item) =>
-          item.kind === "flagged" || item.kind === "row"
+          item.kind === "flagged" || item.kind === "month"
             ? `${item.kind}:${item.row.key}`
-            : item.kind === "month"
-              ? `month:${item.month}`
+            : item.kind === "account"
+              ? `account:${item.entry.account.ref}`
               : item.kind
         }
         renderItem={renderItem}
@@ -445,19 +453,14 @@ export function BalancesReview({
       />
       {error ? <InlineAlert message={error} testID="import-error" /> : null}
       <CommitBar
-        summary={loading ? REVIEW.updating : plan ? planSentence(plan) : ""}
-        label={commitButtonLabel(writes)}
+        summary={loading ? REVIEW.updating : importPlanSentence(plan)}
+        label={importSaveLabel(plan)}
         pendingLabel={REVIEW.saving}
         pending={committing}
-        disabled={loading || committing || writes === 0 || !isCurrent}
+        disabled={busy || !canSave || !isCurrent || isArriving}
         onCommit={() => void onCommit()}
+        secondary={<DiscardImport disabled={committing || checking} onDiscard={discard} />}
       />
     </Screen>
   );
 }
-
-/** Under the stack header, which pads the top. */
-const EDGES = ["right", "bottom", "left"] as const;
-
-/** How many list items are drawn before the first scroll. */
-const INITIAL_ITEMS = 20;

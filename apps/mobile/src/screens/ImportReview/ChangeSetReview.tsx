@@ -1,92 +1,88 @@
+import { ARRIVED, changePlanSentence, REVIEW_TABLE } from "@flump/copy/importReview";
 import {
-  canUndoChanges,
   changedSince,
+  changesAfterArrival,
   changePlan,
-  changeSections,
   daysLeft,
   initialChangeSelection,
   keepReadyTicks,
+  reviewSections,
   tickedBusinessDetails,
   tickedDeletes,
   tickedRefs,
-  ticksAfterArrival,
+  tickState,
+  toggleAll,
   toggleChange,
-  undoDeadline,
   untickedForRequired,
   usedBy,
 } from "@flump/finance-engine/imports";
-import type { ChangeAction, ChangeRow, ImportPreview } from "@flump/finance-engine/imports";
-import { useEffect, useMemo, useRef, useState } from "react";
+import type { ChangeRow, ImportPreview, ReviewGroup } from "@flump/finance-engine/imports";
+import { useMemo, useRef, useState } from "react";
 import { FlatList, Platform, View } from "react-native";
 import { BusinessDetailsSheet } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
-import { Button } from "../../components/Button/Button";
+import { ChangeGroupRow } from "../../components/ChangeGroupRow/ChangeGroupRow";
 import { ChangeReviewRow } from "../../components/ChangeReviewRow/ChangeReviewRow";
 import { CommitBar } from "../../components/CommitBar/CommitBar";
-import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { DeleteChangesSheet } from "../../components/DeleteChangesSheet/DeleteChangesSheet";
-import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Screen } from "../../components/Screen/Screen";
+import { StillArriving } from "../../components/StillArriving/StillArriving";
 import { Text } from "../../components/Text/Text";
+import { TickBox } from "../../components/TickBox/TickBox";
 import {
-  ACTION_HEADING,
   CHANGES_ARRIVED,
   CHANGES_COMMIT_ERROR,
-  CHANGES_STILL_ARRIVING,
-  DRAFTS_UNTICKED,
-  CHANGES_EXPIRED_BODY,
-  CHANGES_EXPIRED_TITLE,
   CHANGES_PREVIEW_ERROR,
-  CHANGES_REVERT_ERROR,
-  CHANGES_SAVED_TITLE,
+  CHANGES_STILL_ARRIVING,
   CHANGES_TITLE,
-  CHANGES_UNDO_CONFIRM,
-  CHANGES_UNDO_LABEL,
-  CHANGES_UNDO_TITLE,
-  CHANGES_UNDONE_TITLE,
-  changePlanSentence,
   changesCommitLabel,
   changesDescription,
   changesExpiryLine,
-  changesSavedSentence,
-  changesUndoneSentence,
-  formatDate,
+  DRAFTS_UNTICKED,
   invalidChangesLine,
   kindLabel,
-  REVIEW,
   refusedCommitNotice,
-  UNDO_EXPIRED_LINE,
-  undoUntilLine,
+  REVIEW,
 } from "../../copy/imports";
 import { arrivalRefusal, isImportConflict } from "../../data/imports";
 import type { CommitConfirmations } from "../../data/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import type { ReviewProps } from "./BalancesReview";
+import { ClosedImport } from "./ClosedImport";
 import { createStyles } from "./ImportReview.styles";
-import { ReviewHeading, useAnnounceAfterAction } from "./ReviewParts";
+import {
+  INITIAL_ITEMS,
+  NothingToReview,
+  REVIEW_EDGES,
+  ReviewHeading,
+  toggled,
+} from "./ReviewParts";
+import { SavedImport } from "./SavedImport";
 
 type Item =
-  | { kind: "intro" }
-  | { kind: "notice" }
-  | { kind: "section"; changeKind: string }
-  | { kind: "group"; changeKind: string; action: ChangeAction }
-  | { kind: "change"; row: ChangeRow };
-
-/** Under the stack header, which pads the top. */
-const EDGES = ["right", "bottom", "left"] as const;
-
-/** How many list items are drawn before the first scroll. */
-const INITIAL_ITEMS = 20;
+  | { kind: "intro" | "arriving" | "notice" | "everything" }
+  | { kind: "section"; changeKind: string; rows: ReadonlyArray<ChangeRow>; tickAll: boolean }
+  | { kind: "group"; group: ReviewGroup; open: boolean; held: boolean }
+  | { kind: "change"; row: ChangeRow; nested: boolean };
 
 /**
  * The review, commit and undo flow for a change set (adds, edits and deletes an AI connection
- * prepared), as web's `ChangeSetReview`. Nothing is written until the person confirms. A ticked
+ * prepared), as web's `ChangeSetReview`: plain new records summed up with every row a press away, any
+ * other change a row of its own. Nothing is written until the person confirms. A ticked
  * change to the business details goes through the business details warning first, whose confirm
  * alone sends `confirmBusinessDetails`; any ticked delete then goes through the delete warning,
  * whose confirm alone sends `confirmDeletes`. A commit refused because a record changed writes
  * nothing: the review checks the changes again and marks the ones that changed.
  */
-export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewProps) {
+export function ChangeSetReview({
+  batch,
+  initialPreview,
+  actions,
+  onOpenHistory,
+  onOpenNext,
+  now,
+}: ReviewProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [preview, setPreview] = useState<ImportPreview | null>(initialPreview);
@@ -95,7 +91,6 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
   );
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
-  const [noticeKey, setNoticeKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -106,18 +101,16 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
   const [businessConfirmed, setBusinessConfirmed] = useState(false);
   // iOS drops a sheet presented while another is closing: the delete warning waits for it.
   const [deleteQueued, setDeleteQueued] = useState(false);
-  const [undoOpen, setUndoOpen] = useState(false);
-  const [undoing, setUndoing] = useState(false);
-  const [undoError, setUndoError] = useState<string | null>(null);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [checking, setChecking] = useState(false);
   const [acted, setActed] = useState(false);
   const listRef = useRef<FlatList<Item>>(null);
 
-  // After a refused commit, take the page to the notice that says what changed.
-  useEffect(() => {
-    if (noticeKey > 0) {
-      listRef.current?.scrollToOffset({ offset: 0, animated: false });
-    }
-  }, [noticeKey]);
+  /** Says what arrived or changed, at the head of the list, and takes the page there. */
+  const say = (words: string) => {
+    setNotice(words);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const changes = useMemo(() => preview?.changes ?? [], [preview]);
   const plan = useMemo(() => changePlan(changes, ticked), [changes, ticked]);
@@ -125,22 +118,52 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
   const business = useMemo(() => tickedBusinessDetails(changes, ticked), [changes, ticked]);
   const users = useMemo(() => usedBy(changes), [changes]);
 
+  const sections = useMemo(() => reviewSections(changes), [changes]);
+
   const items = useMemo<Array<Item>>(() => {
     const list: Array<Item> = [{ kind: "intro" }];
+    if (preview?.stillArriving === true) {
+      list.push({ kind: "arriving" });
+    }
     if (notice || (preview?.totals.errors ?? 0) > 0) {
       list.push({ kind: "notice" });
     }
-    for (const section of changeSections(changes)) {
-      list.push({ kind: "section", changeKind: section.kind });
-      for (const group of section.groups) {
-        list.push({ kind: "group", changeKind: section.kind, action: group.action });
-        for (const row of group.rows) {
-          list.push({ kind: "change", row });
+    if (changes.length > 1) {
+      list.push({ kind: "everything" });
+    }
+    for (const { kind, rows, groups, single } of sections) {
+      list.push({
+        kind: "section",
+        changeKind: kind,
+        rows,
+        tickAll: sections.length > 1 && rows.length > 1,
+      });
+      for (const group of groups) {
+        const held = group.rows.some((r) => changed.has(r.ref));
+        const isOpen = held || open.has(group.key);
+        list.push({ kind: "group", group, open: isOpen, held });
+        if (isOpen) {
+          list.push(...group.rows.map((row): Item => ({ kind: "change", row, nested: true })));
         }
       }
+      list.push(...single.map((row): Item => ({ kind: "change", row, nested: false })));
     }
     return list;
-  }, [changes, notice, preview]);
+  }, [changes, sections, notice, preview, open, changed]);
+
+  /** `more` says that rows came; without it, only what changed in Flump meanwhile is news. */
+  const showArrived = (next: ImportPreview, more: string | null) => {
+    const arrival = changesAfterArrival(changes, next.changes ?? [], ticked);
+    setPreview(next);
+    setTicked(arrival.ticked);
+    setChanged(arrival.changed);
+    const news = [
+      more,
+      more === null && arrival.changed.size > 0 ? ARRIVED.unsaveable : null,
+      arrival.hasUntickedDraft ? DRAFTS_UNTICKED : null,
+    ].filter((words) => words !== null);
+    say(news.join(" ") || (next.stillArriving === true ? ARRIVED.nothing : ARRIVED.everything));
+  };
 
   const commit = async (confirm: CommitConfirmations) => {
     setCommitting(true);
@@ -175,17 +198,7 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
         const next = await actions.previewChanges();
         const nextChanges = next.changes ?? [];
         if (refusal === "import_changed") {
-          setPreview(next);
-          const kept = ticksAfterArrival(changes, nextChanges, ticked);
-          const sent = new Set(tickedRefs(changes, ticked));
-          setTicked(kept);
-          setChanged(changedSince(changes, nextChanges));
-          setNotice(
-            untickedForRequired(nextChanges, sent, kept).length > 0
-              ? `${CHANGES_ARRIVED} ${DRAFTS_UNTICKED}`
-              : CHANGES_ARRIVED,
-          );
-          setNoticeKey((key) => key + 1);
+          showArrived(next, CHANGES_ARRIVED);
           return;
         }
         const moved = changedSince(changes, nextChanges);
@@ -198,13 +211,12 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
         setTicked(kept);
         setChanged(moved);
         if (moved.size > 0 || unticked.length > 0) {
-          setNotice(
+          say(
             refusedCommitNotice(
               moved.size,
               unticked.map((c) => c.kind),
             ),
           );
-          setNoticeKey((key) => key + 1);
         } else {
           setError(CHANGES_COMMIT_ERROR);
         }
@@ -257,111 +269,76 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
     }
   };
 
-  const onUndo = async () => {
-    setUndoOpen(false);
-    setUndoing(true);
-    setUndoError(null);
+  // While the app is still sending: read what is here now, keeping the person's ticks.
+  const checkAgain = async () => {
+    setChecking(true);
+    setError(null);
+    setNotice(null);
     try {
-      await actions.revert();
-      setActed(true);
+      const next = await actions.previewChanges();
+      showArrived(next, next.version === preview?.version ? null : ARRIVED.changes);
     } catch {
-      setUndoError(CHANGES_REVERT_ERROR);
+      setError(CHANGES_PREVIEW_ERROR);
     } finally {
-      setUndoing(false);
+      setChecking(false);
     }
   };
 
-  const reverted = batch.status === "reverted";
-  const counts = batch.counts.changes;
-  const saved = counts?.saved ?? 0;
-  const skipped = counts?.skipped ?? 0;
-  const resultSentence =
-    reverted && batch.revert
-      ? changesUndoneSentence(batch.revert)
-      : changesSavedSentence(saved, skipped);
-  useAnnounceAfterAction(resultSentence, acted && (reverted || batch.status === "committed"));
-
-  const expiredView = (
-    <Screen edges={EDGES} testID="import-review">
-      <ReviewHeading title={CHANGES_TITLE} status={batch.status} />
-      <EmptyState
-        title={CHANGES_EXPIRED_TITLE}
-        description={CHANGES_EXPIRED_BODY}
-        testID="import-expired"
-      />
-    </Screen>
-  );
-
-  if (batch.status === "expired") {
-    return expiredView;
-  }
+  const discard = async () => {
+    await actions.discard();
+    setActed(true);
+  };
 
   if (batch.status === "committed" || batch.status === "reverted") {
-    const when = reverted ? batch.revertedAt : batch.committedAt;
-    const deadline = undoDeadline(batch.committedAt);
-    const canUndo = !reverted && canUndoChanges(batch.committedAt, now);
     return (
-      <Screen edges={EDGES} testID="import-review">
-        <ReviewHeading
-          title={reverted ? CHANGES_UNDONE_TITLE : CHANGES_SAVED_TITLE}
-          status={batch.status}
-        />
-        {when ? (
-          <Text color="secondary" testID="import-when">
-            {reverted ? REVIEW.undoneOn(formatDate(when)) : REVIEW.savedOn(formatDate(when))}
-          </Text>
-        ) : null}
-        <Text accessibilityLiveRegion="polite" testID="import-result">
-          {resultSentence}
-        </Text>
-        {undoError ? <InlineAlert message={undoError} testID="import-undo-error" /> : null}
-        {reverted ? null : canUndo && deadline !== null ? (
-          <>
-            <Text color="secondary" testID="import-undo-until">
-              {undoUntilLine(formatDate(deadline.toISOString()))}
-            </Text>
-            <View style={styles.actions}>
-              <Button
-                label={undoing ? REVIEW.undoing : CHANGES_UNDO_LABEL}
-                variant="secondary"
-                pending={undoing}
-                disabled={undoing}
-                testID="import-undo"
-                onPress={() => setUndoOpen(true)}
-              />
-            </View>
-          </>
-        ) : (
-          <Text color="secondary" testID="import-undo-expired">
-            {UNDO_EXPIRED_LINE}
-          </Text>
-        )}
-        <ConfirmDialog
-          visible={undoOpen}
-          title={CHANGES_UNDO_TITLE}
-          message={CHANGES_UNDO_CONFIRM}
-          confirmLabel={CHANGES_UNDO_LABEL}
-          onConfirm={() => void onUndo()}
-          onCancel={() => setUndoOpen(false)}
-        />
-      </Screen>
+      <SavedImport
+        batch={batch}
+        revert={actions.revert}
+        acted={acted}
+        onOpenHistory={onOpenHistory}
+        onOpenNext={onOpenNext}
+        now={now}
+      />
     );
   }
 
   // Staged and not expired: with no dry run to show, it reads as expired.
-  if (!preview) {
-    return expiredView;
+  if (batch.status === "expired" || !preview) {
+    return <ClosedImport batch={batch} acted={acted} />;
   }
   const p = preview;
+  const isArriving = p.stillArriving === true;
+  if (changes.length === 0 && !isArriving) {
+    return <NothingToReview title={CHANGES_TITLE} batch={batch} onDiscard={discard} />;
+  }
+  const isBusy = committing || checking;
   const writes = plan.add + plan.edit + plan.delete;
   const kinds = [...new Set(changes.map((c) => c.kind))];
+  const toggleRows = (rows: ReadonlyArray<ChangeRow>, checked: boolean) =>
+    setTicked((prev) => toggleAll(changes, prev, rows, checked));
+
+  /** One tick for several rows; nothing when it could tick none of them. */
+  const tickAll = (label: string, spoken: string, rows: ReadonlyArray<ChangeRow>, id: string) => {
+    const state = tickState(rows, ticked);
+    return state === "nothing" ? null : (
+      <TickBox
+        label={label}
+        accessibilityLabel={spoken}
+        checked={state === "all"}
+        mixed={state === "some"}
+        disabled={isBusy}
+        onChange={() => toggleRows(rows, state !== "all")}
+        testID={id}
+      />
+    );
+  };
 
   const renderItem = ({ item }: { item: Item }) => {
     switch (item.kind) {
       case "intro":
         return (
           <View style={styles.block}>
-            <ReviewHeading title={CHANGES_TITLE} status={batch.status} />
+            <ReviewHeading title={CHANGES_TITLE} batch={batch} />
             <Text color="secondary" testID="import-description">
               {changesDescription(changes.length, kinds)}
             </Text>
@@ -370,6 +347,8 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
             </Text>
           </View>
         );
+      case "arriving":
+        return <StillArriving checking={checking} onCheck={() => void checkAgain()} />;
       case "notice":
         return notice ? (
           <InlineAlert tone="info" message={notice} testID="change-conflict" />
@@ -380,18 +359,44 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
             testID="import-invalid"
           />
         );
-      case "section":
-        return (
-          <Text accessibilityRole="header" textStyle="heading.md">
-            {kindLabel(item.changeKind)}
-          </Text>
+      case "everything":
+        return tickAll(
+          REVIEW_TABLE.tickEverything,
+          REVIEW_TABLE.tickEverything,
+          changes,
+          "change-tick-everything",
         );
-      case "group":
+      case "section": {
+        const label = kindLabel(item.changeKind);
         return (
-          <Text accessibilityRole="header" textStyle="heading.sm" color="secondary">
-            {ACTION_HEADING[item.action]}
-          </Text>
+          <View>
+            <Text accessibilityRole="header" textStyle="heading.md">
+              {label}
+            </Text>
+            {item.tickAll
+              ? tickAll(
+                  REVIEW_TABLE.tickAll,
+                  `${REVIEW_TABLE.tickAll} in ${label}`,
+                  item.rows,
+                  `change-tick-kind-${item.changeKind}`,
+                )
+              : null}
+          </View>
         );
+      }
+      case "group": {
+        const { group } = item;
+        return (
+          <ChangeGroupRow
+            group={group}
+            ticked={ticked}
+            onToggleAll={(checked) => toggleRows(group.rows, checked)}
+            open={item.open}
+            onToggleOpen={item.held ? undefined : () => setOpen((prev) => toggled(prev, group.key))}
+            disabled={isBusy}
+          />
+        );
+      }
       case "change":
         return (
           <ChangeReviewRow
@@ -399,7 +404,8 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
             ticked={ticked.has(item.row.ref)}
             changed={changed.has(item.row.ref)}
             usedByKinds={users.get(item.row.ref)}
-            disabled={committing}
+            nested={item.nested}
+            disabled={isBusy}
             onToggle={(ref, checked) =>
               setTicked((prev) => toggleChange(changes, prev, ref, checked))
             }
@@ -409,20 +415,20 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
   };
 
   return (
-    <Screen edges={EDGES} scroll={false} testID="import-review">
+    <Screen edges={REVIEW_EDGES} scroll={false} testID="import-review">
       <FlatList
         ref={listRef}
         style={styles.list}
         contentContainerStyle={styles.content}
         data={items}
-        extraData={[ticked, changed, committing, plan]}
+        extraData={[ticked, changed, isBusy, plan]}
         keyExtractor={(item) =>
           item.kind === "change"
             ? `change:${item.row.ref}`
             : item.kind === "section"
               ? `section:${item.changeKind}`
               : item.kind === "group"
-                ? `group:${item.changeKind}:${item.action}`
+                ? `group:${item.group.key}`
                 : item.kind
         }
         renderItem={renderItem}
@@ -437,8 +443,9 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
         label={changesCommitLabel(writes)}
         pendingLabel={REVIEW.saving}
         pending={committing && !deleteOpen && !businessOpen}
-        disabled={committing || writes === 0}
+        disabled={isBusy || writes === 0 || isArriving}
         onCommit={onSave}
+        secondary={<DiscardImport disabled={isBusy} onDiscard={discard} />}
       />
       <BusinessDetailsSheet
         visible={businessOpen}

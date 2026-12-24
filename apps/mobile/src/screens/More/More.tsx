@@ -1,4 +1,5 @@
 import type { FeatureKey } from "@flump/api-contract";
+import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { SETTINGS } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -7,6 +8,7 @@ import { IconTile } from "../../components/IconTile/IconTile";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { Screen } from "../../components/Screen/Screen";
+import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
 import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import { SIGN_OUT } from "../../copy/auth";
@@ -40,6 +42,8 @@ export interface MoreProps {
   employmentType?: string | null;
   /** The rollout flags: the areas open to this person, or null while not known (all open). */
   features?: ReadonlyArray<FeatureKey> | null;
+  /** How many imports wait for review, shown on the Imports row. */
+  waitingImports?: number;
   /** The profile's country: pages it does not have are left out. */
   country?: string | null;
 }
@@ -69,6 +73,7 @@ export function More({
   employmentType,
   features = null,
   country,
+  waitingImports = 0,
 }: MoreProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -164,9 +169,18 @@ export function More({
                 onPress={() => onOpenPage(page.key)}
               >
                 <IconTile name={page.icon} {...ROW_STAMP} testID={`more-row-${page.key}-tile`} />
-                <Text textStyle="label.md" wholeWords style={styles.tileLabel}>
-                  {page.label}
-                </Text>
+                <View style={styles.tileText}>
+                  <Text textStyle="label.md" wholeWords style={styles.tileLabel}>
+                    {page.label}
+                  </Text>
+                  {page.key === "imports" && waitingImports > 0 ? (
+                    <StatusBadge
+                      label={WAITING_IMPORTS.badge(waitingImports)}
+                      tone="info"
+                      testID={`more-row-${page.key}-badge`}
+                    />
+                  ) : null}
+                </View>
               </Pressable>
             ))}
           </View>

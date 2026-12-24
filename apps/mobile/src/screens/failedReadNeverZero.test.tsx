@@ -96,6 +96,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onSignOut={noop}
         marketingOrigin={ORIGIN}
         onOpenCheckIn={noop}
+        onOpenImports={noop}
         onOpenHistory={noop}
         onOpenAccounts={noop}
         onAddAccount={noop}
@@ -459,8 +460,8 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         offline={false}
         onRetry={noop}
         onSignOut={noop}
-        marketingOrigin={ORIGIN}
         onOpenImports={noop}
+        marketingOrigin={ORIGIN}
       />
     ),
   },

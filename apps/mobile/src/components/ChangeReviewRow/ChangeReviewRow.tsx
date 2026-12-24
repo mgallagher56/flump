@@ -1,26 +1,25 @@
-import { formatReviewValue, paymentDetailFields } from "@flump/finance-engine/imports";
-import type { ChangeField, ChangeRow } from "@flump/finance-engine/imports";
+import { REVIEW_TABLE } from "@flump/copy/importReview";
+import { isPlainField, paymentDetailFields, reviewCells } from "@flump/finance-engine/imports";
+import type { ChangeAction, ChangeRow } from "@flump/finance-engine/imports";
 import { useMemo } from "react";
 import { View } from "react-native";
 import {
+  ACTION_HEADING,
   BUSINESS_DETAILS_NOTE,
   CHANGED_BADGE,
   changeReason,
+  changeTitle,
   duplicateNote,
-  emptyValueLabel,
-  PHONE,
   paymentDetailsNote,
+  PHONE,
   requiresNote,
-  reviewFieldLabel,
-  reviewValueLabel,
-  UNTITLED,
+  reviewFieldLine,
   usedByNote,
-  VALUE_COLUMN,
 } from "../../copy/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { Card } from "../Card/Card";
-import { ReviewFieldRow } from "../ReviewFieldRow/ReviewFieldRow";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
+import type { StatusBadgeTone } from "../StatusBadge/StatusBadge.styles";
+import { Text } from "../Text/Text";
 import { TickBox } from "../TickBox/TickBox";
 import { createStyles } from "./ChangeReviewRow.styles";
 
@@ -33,24 +32,27 @@ export interface ChangeReviewRowProps {
   changed?: boolean;
   /** The kinds of the changes in the list that use this one (`usedBy`), for its note. */
   usedByKinds?: ReadonlyArray<string>;
+  /** Under the summary it belongs to, set in from the edge. */
+  nested?: boolean;
   /** Saving: the tick box takes no press. */
   disabled?: boolean;
   /** Defaults to `change-row-<ref>`. */
   testID?: string;
 }
 
-/** A staged value as web's review shows it: the form's name for a choice, else formatted. */
-const shown = (kind: string, field: ChangeField, side: "before" | "after") =>
-  reviewValueLabel(kind, field.name, field[side]) ??
-  formatReviewValue(field[side], field.format, emptyValueLabel(kind, field.name));
+const ACTION_TONE: Record<ChangeAction, StatusBadgeTone> = {
+  add: "info",
+  edit: "info",
+  delete: "warning",
+};
 
 /**
  * One staged change of a change set, as a row of web's review: a tick box named by the action and
  * the title ("Delete: Gym"), the notes that apply to it (a possible duplicate, the business
- * details warning, what looks like bank details, what it needs or what needs it), and its fields,
- * each with what is saved now and what it becomes. A change that cannot be saved (a conflict or a
- * blocked one) is off, with the plain reason as its note. Titles and values are the person's own
- * staged text, drawn as plain text only.
+ * details warning, what looks like bank details, what it needs or what needs it), its date and
+ * amount, whatever else it holds, and what will happen to it. An edit says what each value was. A
+ * change that cannot be saved (a conflict or a blocked one) is off, with the plain reason as its
+ * note. Titles and values are the person's own staged text, drawn as plain text only.
  */
 export function ChangeReviewRow({
   row,
@@ -58,6 +60,7 @@ export function ChangeReviewRow({
   onToggle,
   changed = false,
   usedByKinds,
+  nested = false,
   disabled = false,
   testID,
 }: ChangeReviewRowProps) {
@@ -65,7 +68,9 @@ export function ChangeReviewRow({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const id = testID ?? `change-row-${row.ref}`;
   const ready = row.status === "ready";
-  const title = row.title.trim() === "" ? UNTITLED : row.title;
+  const isTicked = ready && ticked;
+  const title = changeTitle(row);
+  const { date, amount, details } = reviewCells(row);
   const payment = paymentDetailFields(row);
   const notes = [
     row.possibleDuplicate ? duplicateNote(row.kind) : null,
@@ -76,32 +81,55 @@ export function ChangeReviewRow({
   ].filter((text) => text !== null);
   // Each note on its own line, so two notes never read as one paragraph.
   const hint = ready ? notes.join("\n") : changeReason(row);
-  const showNow = row.action !== "add";
-  const showAfter = row.action !== "delete";
   return (
-    <Card variant="glass" testID={id}>
-      <View style={styles.base}>
-        <TickBox
-          label={title}
-          accessibilityLabel={PHONE.changeTickName(row.action, title)}
-          hint={hint === "" ? undefined : hint}
-          checked={ready && ticked}
-          disabled={disabled || !ready}
-          onChange={(next) => onToggle(row.ref, next)}
-          testID={`change-tick-${row.ref}`}
-        />
-        {changed ? <StatusBadge label={CHANGED_BADGE} testID={`${id}-changed`} /> : null}
-        {row.fields.map((field) => (
-          <ReviewFieldRow
+    <View style={[styles.base, nested ? styles.nested : null]} testID={id}>
+      <TickBox
+        label={title}
+        accessibilityLabel={PHONE.changeTickName(row.action, title)}
+        hint={hint === "" ? undefined : hint}
+        checked={isTicked}
+        disabled={disabled || !ready}
+        onChange={(next) => onToggle(row.ref, next)}
+        testID={`change-tick-${row.ref}`}
+      />
+      <View style={styles.under}>
+        {date || amount ? (
+          <View style={styles.figures}>
+            {[date, amount].map((field) =>
+              field ? (
+                <Text key={field.name} tabular testID={`${id}-field-${field.name}`}>
+                  {reviewFieldLine(row, field, !isPlainField(field.name))}
+                </Text>
+              ) : null,
+            )}
+          </View>
+        ) : null}
+        {details.map((field) => (
+          <Text
             key={field.name}
-            label={reviewFieldLabel(row.kind, field.name)}
-            now={showNow ? shown(row.kind, field, "before") : undefined}
-            after={showAfter ? shown(row.kind, field, "after") : undefined}
-            afterLabel={row.action === "add" ? VALUE_COLUMN : undefined}
+            textStyle="body.sm"
+            color="secondary"
+            tabular
             testID={`${id}-field-${field.name}`}
-          />
+          >
+            {reviewFieldLine(row, field, true)}
+          </Text>
         ))}
+        <View style={styles.badges}>
+          <StatusBadge
+            label={
+              isTicked
+                ? ACTION_HEADING[row.action]
+                : ready
+                  ? REVIEW_TABLE.skipped
+                  : REVIEW_TABLE.cannotSave
+            }
+            tone={isTicked ? ACTION_TONE[row.action] : "neutral"}
+            testID={`${id}-outcome`}
+          />
+          {changed ? <StatusBadge label={CHANGED_BADGE} testID={`${id}-changed`} /> : null}
+        </View>
       </View>
-    </Card>
+    </View>
   );
 }

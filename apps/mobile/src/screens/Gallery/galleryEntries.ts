@@ -3,8 +3,6 @@ import type { ComponentType, ReactElement } from "react";
 import { ScrollView, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { accountGroupStates } from "../../components/AccountGroup/AccountGroup.states";
-import { AccountMappingPanel } from "../../components/AccountMappingPanel/AccountMappingPanel";
-import { accountMappingPanelStates } from "../../components/AccountMappingPanel/AccountMappingPanel.states";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { accountRowStates } from "../../components/AccountRow/AccountRow.states";
 import { AiAnswersSetting } from "../../components/AiAnswersSetting/AiAnswersSetting";
@@ -63,6 +61,8 @@ import { CalculatedFigures } from "../../components/CalculatedFigures/Calculated
 import { calculatedFiguresStates } from "../../components/CalculatedFigures/CalculatedFigures.states";
 import { Card } from "../../components/Card/Card";
 import { cardStates } from "../../components/Card/Card.states";
+import { ChangeGroupRow } from "../../components/ChangeGroupRow/ChangeGroupRow";
+import { changeGroupRowStates } from "../../components/ChangeGroupRow/ChangeGroupRow.states";
 import { ChangeReviewRow } from "../../components/ChangeReviewRow/ChangeReviewRow";
 import { changeReviewRowStates } from "../../components/ChangeReviewRow/ChangeReviewRow.states";
 import { ChangesToCheck } from "../../components/ChangesToCheck/ChangesToCheck";
@@ -117,6 +117,8 @@ import { debtRowsEditorStates } from "../../components/DebtRowsEditor/DebtRowsEd
 import { DeleteChangesSheet } from "../../components/DeleteChangesSheet/DeleteChangesSheet";
 import type { DeleteChangesSheetProps } from "../../components/DeleteChangesSheet/DeleteChangesSheet";
 import { deleteChangesSheetStates } from "../../components/DeleteChangesSheet/DeleteChangesSheet.states";
+import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
+import { discardImportStates } from "../../components/DiscardImport/DiscardImport.states";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { documentPictureStates } from "../../components/DocumentPicture/DocumentPicture.states";
 import { DownloadDataSheet } from "../../components/DownloadDataSheet/DownloadDataSheet";
@@ -178,10 +180,12 @@ import { Icon } from "../../components/Icon/Icon";
 import { iconStates } from "../../components/Icon/Icon.states";
 import { IconTile } from "../../components/IconTile/IconTile";
 import { iconTileStates } from "../../components/IconTile/IconTile.states";
-import { ImportDiffRow } from "../../components/ImportDiffRow/ImportDiffRow";
-import { importDiffRowStates } from "../../components/ImportDiffRow/ImportDiffRow.states";
+import { ImportAccountRow } from "../../components/ImportAccountRow/ImportAccountRow";
+import { importAccountRowStates } from "../../components/ImportAccountRow/ImportAccountRow.states";
 import { ImportListRow } from "../../components/ImportListRow/ImportListRow";
 import { importListRowStates } from "../../components/ImportListRow/ImportListRow.states";
+import { ImportMonthRow } from "../../components/ImportMonthRow/ImportMonthRow";
+import { importMonthRowStates } from "../../components/ImportMonthRow/ImportMonthRow.states";
 import { IncomeComparisonSharing } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing";
 import { incomeComparisonSharingStates } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing.states";
 import { InfoTip } from "../../components/InfoTip/InfoTip";
@@ -428,6 +432,8 @@ import { StampDutyEstimate } from "../../components/StampDutyEstimate/StampDutyE
 import { stampDutyEstimateStates } from "../../components/StampDutyEstimate/StampDutyEstimate.states";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { statusBadgeStates } from "../../components/StatusBadge/StatusBadge.states";
+import { StillArriving } from "../../components/StillArriving/StillArriving";
+import { stillArrivingStates } from "../../components/StillArriving/StillArriving.states";
 import { SwipeRow } from "../../components/SwipeRow/SwipeRow";
 import { swipeRowStates } from "../../components/SwipeRow/SwipeRow.states";
 import { Switch } from "../../components/Switch/Switch";
@@ -1124,10 +1130,13 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SplitNewGroupForm", SplitNewGroupForm, splitNewGroupFormStates),
   entry("SplitEditGroupForm", SplitEditGroupForm, splitEditGroupFormStates),
   entry("TickBox", TickBox, tickBoxStates),
-  entry("AccountMappingPanel", AccountMappingPanel, accountMappingPanelStates),
   entry("ReviewFieldRow", ReviewFieldRow, reviewFieldRowStates),
   entry("ChangeReviewRow", ChangeReviewRow, changeReviewRowStates),
-  entry("ImportDiffRow", ImportDiffRow, importDiffRowStates),
+  entry("ChangeGroupRow", ChangeGroupRow, changeGroupRowStates),
+  entry("ImportAccountRow", ImportAccountRow, importAccountRowStates),
+  entry("ImportMonthRow", ImportMonthRow, importMonthRowStates),
+  entry("StillArriving", StillArriving, stillArrivingStates),
+  entry("DiscardImport", DiscardImport, discardImportStates),
   entry("ImportListRow", ImportListRow, importListRowStates),
   entry("CommitBar", CommitBar, commitBarStates),
   entry("WarningSheet", WarningSheetPreview, warningSheetStates),

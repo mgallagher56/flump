@@ -1,6 +1,7 @@
 import { ACCOUNTS } from "@flump/copy/accounts";
 import { changeLine, HOME } from "@flump/copy/home";
 import { HOME_CARDS_ERROR } from "@flump/copy/homeCards";
+import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { WORK_LOG_ROW } from "@flump/copy/invoicing";
 import { PROFILE } from "@flump/copy/settings";
 import { netWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
@@ -35,6 +36,7 @@ import { useBudgetEntriesQuery } from "../../data/budget";
 import { useAccounts } from "../../data/checkIn";
 import { useCheckInQueries } from "../../data/checkIn";
 import { isFeatureOn, useFeatures } from "../../data/features";
+import { useWaitingImports } from "../../data/imports";
 import { useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useRefreshTaxRecords } from "../../data/taxRecords";
@@ -49,6 +51,7 @@ import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
+import type { IconName } from "../../navigation/navItems";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
@@ -69,6 +72,8 @@ export interface HomeProps {
   /** The website, for the terms screen. */
   marketingOrigin: string;
   onOpenCheckIn: () => void;
+  /** Opens the imports waiting for review. */
+  onOpenImports: () => void;
   /** Net worth history (S6), opened from the trend bars and the link under them. */
   onOpenHistory: () => void;
   /**
@@ -108,6 +113,7 @@ export interface HomeProps {
 export function Home({
   onSignOut,
   onOpenCheckIn,
+  onOpenImports,
   onOpenHistory,
   onOpenAccounts,
   onAddAccount,
@@ -144,6 +150,7 @@ export function Home({
         home={home}
         checkIn={checkIn}
         onOpenCheckIn={onOpenCheckIn}
+        onOpenImports={onOpenImports}
         onOpenHistory={onOpenHistory}
         onOpenAccounts={onOpenAccounts}
         onRefresh={onRefresh}
@@ -173,6 +180,7 @@ function HomeBody({
   home,
   checkIn,
   onOpenCheckIn,
+  onOpenImports,
   onOpenHistory,
   onOpenAccounts,
   onRefresh,
@@ -187,6 +195,7 @@ function HomeBody({
   home: HomeDataState;
   checkIn: CheckInDataState;
   onOpenCheckIn: () => void;
+  onOpenImports: () => void;
   onOpenHistory: () => void;
   onOpenAccounts: () => void;
   onRefresh: () => Promise<void>;
@@ -208,6 +217,7 @@ function HomeBody({
   const { cards, taxRecords } = useHomeCards(home, offline);
   // Links lead only to areas open to this person (rollout flags), as on web's Home.
   const features = useFeatures({ enabled: !offline });
+  const imports = useWaitingImports({ features, online: !offline });
   const open: HomeAreas = {
     accounts: isFeatureOn(features, "accountsList"),
     history: isFeatureOn(features, "netWorthHistory"),
@@ -220,16 +230,26 @@ function HomeBody({
   }
   const row = isFeatureOn(features, "checkIn") ? checkInRow(checkIn, londonToday(now())) : null;
   return (
-    <Screen edges={TAB_EDGES} column="wide" testID="home" onRefresh={onRefresh}>
+    <Screen
+      edges={TAB_EDGES}
+      column="wide"
+      testID="home"
+      onRefresh={() => Promise.all([onRefresh(), imports.refresh()]).then(() => undefined)}
+    >
       <KeptNotice />
-      {row ? <CheckInRow row={row} onOpen={onOpenCheckIn} /> : null}
+      {/* Web's one notice at a time: a waiting import, then the check-in row while it is due. */}
+      {imports.waiting > 0 ? (
+        <WaitingImportsRow waiting={imports.waiting} onOpen={onOpenImports} />
+      ) : row ? (
+        <CheckInRow row={row} onOpen={onOpenCheckIn} />
+      ) : null}
       {ukRules && cards ? <TaxRatesStatusBanner rates={cards.rates} /> : null}
       {home.status === "ready" && checklist ? (
         <SetupChecklist
           {...checklist.inputs}
           dismissed={checklist.dismissed}
           skipError={checklist.skipError}
-          anotherNoticeShows={row !== null}
+          anotherNoticeShows={row !== null || imports.waiting > 0}
           offline={offline}
           onOpenStep={onOpenSetupStep}
           onSkipStep={checklist.onSkipStep}
@@ -476,6 +496,21 @@ function NetWorth({
   );
 }
 
+/** The sign that an AI app's import waits for review, as web's `WaitingImportsRow`. */
+function WaitingImportsRow({ waiting, onOpen }: { waiting: number; onOpen: () => void }) {
+  return (
+    <NoticeRow
+      icon="inbox"
+      heading={WAITING_IMPORTS.heading}
+      line={WAITING_IMPORTS.line(waiting)}
+      action={WAITING_IMPORTS.action(waiting)}
+      actionRole="link"
+      testID="imports-waiting"
+      onPress={onOpen}
+    />
+  );
+}
+
 /**
  * Web's `WorkLogRow`: one line and one button that opens Work log and invoicing at its add sheet
  * (owner choice, 10 Dec 2026).
@@ -504,6 +539,37 @@ function CheckInRow({
   row: NonNullable<ReturnType<typeof checkInRow>>;
   onOpen: () => void;
 }) {
+  return (
+    <NoticeRow
+      icon="calendar-check"
+      heading={CHECK_IN.rowHeading}
+      line={row.line}
+      action={row.action}
+      testID="check-in-row"
+      onPress={onOpen}
+    />
+  );
+}
+
+/** Home's one notice at the top of the page: an icon, a line and a small button. */
+function NoticeRow({
+  icon,
+  heading,
+  line,
+  action,
+  actionRole,
+  testID,
+  onPress,
+}: {
+  icon: IconName;
+  /** Read out before the line, never drawn. */
+  heading: string;
+  line: string;
+  action: string;
+  actionRole?: "link";
+  testID: string;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const largeText = useLargeText();
@@ -511,25 +577,26 @@ function CheckInRow({
     <Card
       padding="sm"
       style={[styles.checkIn, largeText ? styles.checkInLarge : null]}
-      testID="check-in-row"
+      testID={testID}
     >
       <View
         accessible
         accessibilityRole="header"
-        accessibilityLabel={`${CHECK_IN.rowHeading}. ${row.line}`}
+        accessibilityLabel={`${heading}. ${line}`}
         style={styles.checkInWords}
       >
-        <Icon name="calendar-check" size="md" color="secondary" />
+        <Icon name={icon} size="md" color="secondary" />
         <Text textStyle="body.sm" color="secondary" style={styles.checkInLine}>
-          {row.line}
+          {line}
         </Text>
       </View>
       <Button
-        label={row.action}
+        label={action}
+        accessibilityRole={actionRole}
         variant="outline"
         size="sm"
-        testID="check-in-row-action"
-        onPress={onOpen}
+        testID={`${testID}-action`}
+        onPress={onPress}
       />
     </Card>
   );

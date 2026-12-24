@@ -44,6 +44,13 @@ describe("TickBox", () => {
     expect(screen.getByTestId("tick-tick", { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
+  it("says it is mixed and draws a dash when only some of its rows are ticked", async () => {
+    await draw(tickBoxStates.mixed);
+    expect(screen.getByRole("checkbox").props.accessibilityState.checked).toBe("mixed");
+    expect(screen.getByTestId("tick-dash", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByTestId("tick-tick", { includeHiddenElements: true })).toBeNull();
+  });
+
   it("calls onChange with the opposite of what it shows", async () => {
     const user = userEvent.setup();
     const onChange = jest.fn();
