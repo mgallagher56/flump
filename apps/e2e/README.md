@@ -114,9 +114,9 @@ project needs no waits for the ceiling. The per-user limits still count every pr
 test user. A guard in `scripts/e2e-link-addresses.test.ts` fails if a link spec leaves it out.
 
 Against a database you keep, a full smoke run makes about seven resets and deletes (the next seed, the
-renter switch, this project's two, the move to Ireland and two account deletes), so a second run
-within the hour can reach the limit. On CI's empty database it makes all six that
-`MAX_DESTRUCTIVE_PER_RUN` allows. To skip the journey while working on
+renter switch, this project's two, the move to Ireland and two account deletes). On an empty
+database, as on CI, it makes the six that `MAX_DESTRUCTIVE_PER_RUN` allows. So drop and create the
+`flump_e2e` database before a full run again, or its teardown fails the run at seven. To skip the journey while working on
 another spec, run `bunx playwright test --project=chromium`. To run only the journey, run
 `bunx playwright test --project=new-user --no-deps`.
 

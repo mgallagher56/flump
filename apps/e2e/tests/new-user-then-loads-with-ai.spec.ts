@@ -36,6 +36,8 @@ const ACCOUNTS = [
 ];
 // By hand, this month: own 1,200 + 5,000 = 6,200, owe 200, so 6,000.
 const NET_WORTH = 6000;
+// Two months back: 1,000 + 4,000 - 300 = 4,700. Last month: 1,100 + 4,500 - 250 = 5,350.
+const PAST_NET_WORTH = [4700, 5350];
 
 const add = (kind: string, ref: string, fields: ToolResult) => ({
   ref,
@@ -85,6 +87,14 @@ async function reviewAndSave(page: Page, batchId: string, button: string): Promi
   await expect(page.getByTestId("import-undo")).toBeVisible();
 }
 
+async function expectHome(page: Page): Promise<void> {
+  await page.goto("/");
+  await waitForHydration(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Your money" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("group", { name: "Net worth" })).toContainText("£6,000");
+}
+
 test("someone new fills Flump through an AI app, saves each review, and Home opens", async ({
   page,
 }) => {
@@ -112,6 +122,12 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
     await reviewAndSave(page, batchId, "Save 9 monthly balances");
     expect(await call("get_import_status", { batchId })).toMatchObject({ status: "committed" });
     expect(await call("get_financial_snapshot")).toMatchObject({ netWorthGbp: NET_WORTH });
+    for (const [at, netWorthGbp] of PAST_NET_WORTH.entries()) {
+      expect(await call("get_financial_snapshot", { asOfMonth: MONTHS[at] })).toMatchObject({
+        netWorthGbp,
+      });
+    }
+    await expectHome(page);
   });
 
   await test.step("budget, tax records and work log, in three calls", async () => {
@@ -183,6 +199,7 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
     await call("list_work_log", { fromDate: WORK_DAY, toDate: WORK_DAY }),
     "rows",
   );
+  expect(workLog).toHaveLength(3);
   // By hand: 10h x £40 = £400, 5h x £40 = £200, 2h x £50 = £100.
   expect(new Set(workLog.map((row) => row.amountGbp))).toEqual(new Set([400, 200, 100]));
   const idOf = (amount: number) => {
@@ -242,6 +259,10 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
 
   await test.step("the app reads back what was saved", async () => {
     const invoices = rowsOf(await call("list_invoices"), "rows");
+    // Due 14 days after the 28th, from the terms saved above.
+    const due = new Date(`${INVOICE_DAY}T00:00:00Z`);
+    due.setUTCDate(due.getUTCDate() + 14);
+    const dueDate = due.toISOString().slice(0, 10);
     // By hand: £400 + £200 = £600, VAT at 20% is £120, so £720. 1.5h x £60 = £90, and £100, so £190.
     expect(invoices).toHaveLength(2);
     expect(invoices).toEqual(
@@ -251,12 +272,14 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
           status: "draft",
           lineCount: 2,
           totalGbp: 720,
+          dueDate,
         }),
         expect.objectContaining({
           invoiceNumber: "OLD-17",
           status: "draft",
           lineCount: 2,
           totalGbp: 190,
+          dueDate,
         }),
       ]),
     );
@@ -266,11 +289,5 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
     });
   });
 
-  await test.step("Home opens, not set-up", async () => {
-    await page.goto("/");
-    await waitForHydration(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Your money" })).toBeVisible();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("group", { name: "Net worth" })).toContainText("£6,000");
-  });
+  await test.step("Home still opens, not set-up", () => expectHome(page));
 });
