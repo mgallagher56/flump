@@ -1,4 +1,17 @@
-import { addToLabel, deleteTitle, EDITOR, perFrequency } from "@flump/copy/budget";
+import { ACCOUNT_LINK, addToLabel, deleteTitle, EDITOR, perFrequency } from "@flump/copy/budget";
+import {
+  accountLineSource,
+  ADD_CATEGORY,
+  housingLineSource,
+  inPlaceOf,
+  linkEntryTo,
+  mortgageLineSource,
+  removeCategory,
+  takeHomeLineSource,
+  TYPE_OWN_FIGURE,
+  usesSavedFigure,
+} from "@flump/copy/budgetEdit";
+import type { LinkedLineSource } from "@flump/copy/budgetEdit";
 import {
   applyBudgetEntryShare,
   BUDGET_ACCOUNT_LINK_CATEGORY,
@@ -189,13 +202,6 @@ const hasEssentialSwitch = (entry: Pick<BudgetEntry, "isIncome" | "category">) =
 const defaultEssential = (category: string): boolean =>
   category === INCOME ? true : category !== "expenses" && defaultIsEssential(category);
 
-/** What the saved housing figure is called in a button, by how the person pays for housing. */
-const HOUSING_KIND_LABEL: Record<NonNullable<BudgetLinkOffer["kind"]>, string> = {
-  rent: "saved rent",
-  mortgage: "saved mortgage payment",
-  household: "saved household contribution",
-};
-
 /** A row's offer: its button text, an accessible name when the text is not enough, its action. */
 interface RowLinkOffer {
   label: string;
@@ -349,7 +355,7 @@ const EntryRow: FC<EntryRowProps> = ({
       {linkOffer ? (
         <p className={sourceLine()}>
           <Button
-            aria-label={linkOffer.ariaLabel ?? `${linkOffer.label} in place of ${entry.name}`}
+            aria-label={linkOffer.ariaLabel ?? inPlaceOf(linkOffer.label, entry.name)}
             data-testid={`budget-editor-use-link-${entry.id}`}
             id={`budget-editor-use-link-${entry.id}`}
             size="sm"
@@ -416,6 +422,18 @@ interface LinkedEntryRowProps {
   onSaveDates: (rowId: string, dates: BudgetDatesValues) => Promise<boolean>;
 }
 
+const sourceWords = (words: LinkedLineSource, to: string) => (
+  <>
+    {words.before}
+    {words.page ? (
+      <Link className={sourceLink()} to={to}>
+        {words.page}
+      </Link>
+    ) : null}
+    {words.after}
+  </>
+);
+
 /**
  * A row read from a saved fact (owner items 7 and 33b, decision 1). It is laid out like a saved
  * entry and says where its figure comes from, with a link there. One stored value: typing a
@@ -466,7 +484,6 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
     entry.linked === "savings"
       ? { to: "/app/savings", label: "Savings" }
       : { to: "/app/debt", label: "Debt" };
-  const accountAmount = entry.linked === "savings" ? "monthly saving" : "monthly payment";
   // A shared rent shows the person's share; the whole rent is what the housing details hold.
   const rentShared = sharedRent?.stored.ownership === "joint";
   const rentSeenJoint = useSeenJoint(rentShared);
@@ -507,66 +524,19 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
     }
   };
 
-  const source = isAccountLine ? (
-    !account ? (
-      <>The account this line used was removed or changed. Type your own figure or delete it.</>
-    ) : notSet ? (
-      <>
-        Linked to {account.name}, which has no {accountAmount} saved.
-      </>
-    ) : (
-      <>
-        The {accountAmount} on {account.name}, your share if it is joint, from the{" "}
-        <Link className={sourceLink()} to={accountPage.to}>
-          {accountPage.label}
-        </Link>{" "}
-        page. Change it there.
-      </>
-    )
-  ) : notSet ? (
-    isTakeHome ? (
-      ukRules ? (
-        <>Linked to your take-home pay, which needs your salary in Profile.</>
-      ) : (
-        <>Linked to your take-home pay, which is not saved in Profile yet.</>
+  const source = isBudgetAccountLink(entry.linked)
+    ? sourceWords(
+        accountLineSource(entry.linked, account?.name ?? null, notSet, accountPage.label),
+        accountPage.to,
       )
-    ) : isMortgage ? (
-      <>Linked to your mortgage payment, which is not saved yet.</>
-    ) : (
-      <>
-        Linked to your housing details, which have no payment saved. A figure you type here saves
-        there{rentShared ? " as the whole rent" : ""}.
-      </>
-    )
-  ) : isTakeHome ? (
-    <>
-      {ukRules ? "From your salary in" : "From your take-home pay in"}{" "}
-      <Link className={sourceLink()} to="/app/profile">
-        Profile
-      </Link>
-      . A figure you type here is used instead.
-    </>
-  ) : isMortgage ? (
-    <>
-      Your own cost, from your{" "}
-      <Link className={sourceLink()} to="/app/mortgage">
-        mortgage details
-      </Link>
-      .
-    </>
-  ) : isHousehold ? (
-    <>
-      Your household contribution, from your housing details. A change here updates them across
-      Flump.
-    </>
-  ) : rentShared ? (
-    <>
-      Your share of the whole rent in your housing details. To change the rent, finish editing and
-      use Edit your rent under Housing.
-    </>
-  ) : (
-    <>The whole rent, from your housing details. A change here updates them across Flump.</>
-  );
+    : isTakeHome
+      ? sourceWords(takeHomeLineSource(notSet, "Profile", ukRules), "/app/profile")
+      : isMortgage
+        ? sourceWords(mortgageLineSource(notSet), "/app/mortgage")
+        : housingLineSource(
+            notSet ? "notSet" : isHousehold ? "household" : rentShared ? "shared" : "rent",
+            rentShared,
+          );
 
   return (
     <li className={entryRow()} data-testid={`budget-editor-row-${idPart}`}>
@@ -663,7 +633,7 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
             variant="outline"
             onClick={() => void unlink()}
           >
-            Type my own figure
+            {TYPE_OWN_FIGURE}
           </Button>
         </div>
       ) : null}
@@ -1030,6 +1000,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     linkedEntries.filter((e) =>
       category === INCOME ? isIncomeEntry(e) : e.category === category && !isIncomeEntry(e),
     );
+  const money = (value: number) => formatCurrency(value, { maximumFractionDigits: 0 });
   // A row the saved take-home or housing figure can replace, by the person's choice: the button
   // stores the link on the row and sets its amount to £0, so the saved figure is the one value.
   const linkOfferFor = (entry: BudgetEntry): RowLinkOffer | null => {
@@ -1038,8 +1009,8 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     const accountOffer = accountLinkOffers.find((o) => o.rowId === entry.id);
     if (accountOffer) {
       return {
-        label: `Link to ${accountOffer.accountName}`,
-        ariaLabel: `Link ${entry.name} to ${accountOffer.accountName}`,
+        label: ACCOUNT_LINK.link(accountOffer.accountName),
+        ariaLabel: linkEntryTo(entry.name, accountOffer.accountName),
         onUse: () =>
           void save(entry.id, {
             amount: 0,
@@ -1053,21 +1024,13 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     if (!offer) {
       return null;
     }
-    const figureText = formatCurrency(offer.monthly, { maximumFractionDigits: 0 });
-    // The mortgage accounts' estimate is not a saved figure: it reads "about".
-    const what =
-      offer.link === "take_home"
-        ? "take-home pay"
-        : offer.paymentEstimated
-          ? "mortgage payment"
-          : HOUSING_KIND_LABEL[offer.kind ?? "rent"];
     // A joint row linked to the whole rent counts the person's share (JO-8), so the label says so.
-    const shareText =
+    const atShare =
       offer.link === "housing" && offer.kind === "rent" && entry.ownership === "joint"
-        ? ` (${formatCurrency(applyBudgetEntryShare(offer.monthly, entry), { maximumFractionDigits: 0 })} at your share)`
-        : "";
+        ? money(applyBudgetEntryShare(offer.monthly, entry))
+        : null;
     return {
-      label: `Use your ${what} of ${offer.paymentEstimated ? "about " : ""}${figureText}${shareText}`,
+      label: usesSavedFigure(offer, money(offer.monthly), atShare),
       onUse: () => void save(entry.id, { amount: 0, linkKind: offer.link }),
     };
   };
@@ -1303,7 +1266,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                     variant="ghost"
                     onClick={() => onDeleteCategory(category)}
                   >
-                    Remove {label.toLowerCase()}
+                    {removeCategory(category)}
                   </Button>
                 ) : null}
               </div>
@@ -1358,7 +1321,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
               onClick={onAddCategory}
             >
               <Icon icon={Plus} size="sm" stamp="small" />
-              Add category
+              {ADD_CATEGORY.add}
             </Button>
           ) : null}
           {/* Owner item 29: the way out at the foot too, so a long budget needs no scroll back. */}

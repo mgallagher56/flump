@@ -1,11 +1,6 @@
-import { BASIS } from "@flump/copy/budget";
-import { budgetRowMonthly, selectBreathingRoomBasis } from "@flump/finance-engine";
-import type {
-  BreathingRoomChoices,
-  BreathingRoomFixedReason,
-  RawAccount,
-  RawAccountDetail,
-} from "@flump/finance-engine";
+import { BREATHING_ROOM_CHOICES, FIXED_REASON } from "@flump/copy/budget";
+import { selectBreathingRoomBasis } from "@flump/finance-engine";
+import type { BreathingRoomChoices, RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import { Pencil } from "@flump/icons/web";
 import {
   Checkbox,
@@ -30,19 +25,6 @@ import {
   choicesList,
   fixedRow,
 } from "./BreathingRoomChoicesDialog.styles";
-
-/** The pencil's name and the dialog's title: one phrase, so the button names what it opens. */
-export const BREATHING_ROOM_EDIT_LABEL = "Edit breathing room";
-const BREATHING_ROOM_CHOICES_INTRO =
-  "Breathing room is the money in the accounts ticked here over your essential spending, less any income you keep. Changes are saved straight away.";
-export const BREATHING_ROOM_CHOICES_ERROR =
-  "We could not save that change. Nothing has changed. Try again.";
-
-/** Why a row always counts, in words. */
-const FIXED_REASON: Record<BreathingRoomFixedReason, string> = {
-  housing: "From your housing details, always counted",
-  debt: "Debt payments are always counted",
-};
 
 /** The profile fields the two stored choices save to. */
 interface BreathingRoomChoicesUpdate {
@@ -100,17 +82,9 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { drawOn, spending } = useMemo(
+  const { drawOn, income, spending } = useMemo(
     () => selectBreathingRoomBasis(entries, accounts, accountDetails),
     [entries, accounts, accountDetails],
-  );
-  const income = useMemo(
-    () =>
-      entries.flatMap((entry) => {
-        const monthly = entry.isIncome && !entry.notSet ? budgetRowMonthly(entry) : 0;
-        return monthly > 0 ? [{ entry, monthly }] : [];
-      }),
-    [entries],
   );
 
   // One save at a time: while one is in flight the controls stay focusable (aria-disabled) and
@@ -126,7 +100,7 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
       await save();
     } catch {
       undo();
-      setError(BREATHING_ROOM_CHOICES_ERROR);
+      setError(BREATHING_ROOM_CHOICES.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -173,10 +147,10 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
         className={infoTipTriggerRecipe()}
         data-testid="breathing-room-edit"
         id="breathing-room-edit"
-        label={BREATHING_ROOM_EDIT_LABEL}
+        label={BREATHING_ROOM_CHOICES.title}
         onClick={() => setOpen(true)}
         size="sm"
-        tooltip={BREATHING_ROOM_EDIT_LABEL}
+        tooltip={BREATHING_ROOM_CHOICES.title}
         variant="ghost"
       >
         <Icon icon={Pencil} size="sm" />
@@ -187,20 +161,18 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
         open={open}
         returnFocusTo={() => document.getElementById("breathing-room-edit")}
         size="md"
-        title={BREATHING_ROOM_EDIT_LABEL}
+        title={BREATHING_ROOM_CHOICES.title}
       >
         <div className={choicesBody()} data-testid="breathing-room-choices">
           <p className={choicesHelper()} id="breathing-room-choices-intro">
-            {BREATHING_ROOM_CHOICES_INTRO}
+            {BREATHING_ROOM_CHOICES.intro}
           </p>
 
           <section aria-labelledby="breathing-room-choices-spending" className={choicesGroup()}>
             <h3 className={choicesHeading()} id="breathing-room-choices-spending">
-              Essential spending it covers
+              {BREATHING_ROOM_CHOICES.spendingHeading}
             </h3>
-            <p className={choicesHelper()}>
-              Debt payments, and housing from your housing details, always count.
-            </p>
+            <p className={choicesHelper()}>{BREATHING_ROOM_CHOICES.spendingHint}</p>
             {spending.length > 0 ? (
               <ul className={choicesList()}>
                 {spending.map(({ entry, monthly, fixedReason }) => {
@@ -232,8 +204,8 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
                             {fixedReason
                               ? FIXED_REASON[fixedReason]
                               : entry.isEssential
-                                ? "Counted"
-                                : "Not counted"}
+                                ? BREATHING_ROOM_CHOICES.counted
+                                : BREATHING_ROOM_CHOICES.notCounted}
                           </span>
                         </div>
                       )}
@@ -242,17 +214,15 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
                 })}
               </ul>
             ) : (
-              <p className={choicesHelper()}>{BASIS.noSpending}</p>
+              <p className={choicesHelper()}>{BREATHING_ROOM_CHOICES.noSpending}</p>
             )}
           </section>
 
           <section aria-labelledby="breathing-room-choices-accounts" className={choicesGroup()}>
             <h3 className={choicesHeading()} id="breathing-room-choices-accounts">
-              {BASIS.accountsHeading}
+              {BREATHING_ROOM_CHOICES.accountsHeading}
             </h3>
-            <p className={choicesHelper()}>
-              Current, savings and investment accounts. Pensions are not counted.
-            </p>
+            <p className={choicesHelper()}>{BREATHING_ROOM_CHOICES.accountsHint}</p>
             {drawOn.length > 0 ? (
               <ul className={choicesList()}>
                 {drawOn.map(({ account, balance }) => {
@@ -277,18 +247,15 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
                 })}
               </ul>
             ) : (
-              <p className={choicesHelper()}>{BASIS.noAccounts}</p>
+              <p className={choicesHelper()}>{BREATHING_ROOM_CHOICES.noAccounts}</p>
             )}
           </section>
 
           <section aria-labelledby="breathing-room-choices-income" className={choicesGroup()}>
             <h3 className={choicesHeading()} id="breathing-room-choices-income">
-              Income you would keep
+              {BREATHING_ROOM_CHOICES.incomeHeading}
             </h3>
-            <p className={choicesHelper()}>
-              Income that would carry on if your pay stopped. It is taken off what is drawn from
-              your savings each month.
-            </p>
+            <p className={choicesHelper()}>{BREATHING_ROOM_CHOICES.incomeHint}</p>
             {income.length > 0 ? (
               <ul className={choicesList()}>
                 {income.map(({ entry, monthly }) => {
@@ -313,7 +280,7 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
                 })}
               </ul>
             ) : (
-              <p className={choicesHelper()}>No income in your budget yet.</p>
+              <p className={choicesHelper()}>{BREATHING_ROOM_CHOICES.noIncome}</p>
             )}
           </section>
 

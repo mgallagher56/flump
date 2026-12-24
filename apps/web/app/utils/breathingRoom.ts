@@ -17,14 +17,6 @@ export const BREATHING_ROOM_DESCRIPTION = BREATHING_ROOM_WORDS.description;
 /** Behind the info tip, never in the description. */
 export const BREATHING_ROOM_DETAIL = BREATHING_ROOM_WORDS.detail;
 export const MONEY_TO_DRAW_ON_LABEL = BREATHING_ROOM_WORDS.moneyToDrawOn;
-/** The estimate's second line: essential spending a month, less any spending reduction. */
-export const SPENDING_A_MONTH_LABEL = "Essential spending a month";
-/**
- * The same line when the person keeps some income (Breathing room's choices): essential spending
- * less that income, less any spending reduction, is what is drawn from savings.
- */
-export const DRAWN_A_MONTH_LABEL = "Drawn from savings a month";
-
 export type { BreathingRoomWording } from "@flump/finance-engine";
 
 /**

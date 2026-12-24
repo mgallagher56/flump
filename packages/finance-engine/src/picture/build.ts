@@ -1,6 +1,5 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
 import { breathingRoomChoicesFromProfile } from "../breathing-room-choices.js";
-import { budgetLinesInMonth } from "../budget-dates.js";
 import { withClosedAccounts } from "../closed-accounts.js";
 import type { FigureWorking } from "../figure-working.js";
 import { FIGURE_WORKINGS_BUILT } from "../figure-workings-switch.js";
@@ -24,7 +23,7 @@ import type { FinancialPictureInput } from "./input.js";
 
 export { type BudgetRowLike, budgetEntryFromRow };
 
-import { findBudgetAccountLinkOffers } from "./selectors/account-link-offers.js";
+import { selectBudgetAccountLinkOffers } from "./selectors/account-link-offers.js";
 import type { BudgetAccountLinkOffer } from "./selectors/account-link-offers.js";
 import type { BudgetTotals } from "./selectors/budget-totals.js";
 import { selectDebtSummary } from "./selectors/debt-summary.js";
@@ -161,15 +160,7 @@ export function buildFinancialPicture(
     budgetRowsEveryMonth: linked.everyMonth,
     shadowedBudgetRowIds: linked.shadowedRowIds,
     budgetLinkOffers: linked.offers,
-    budgetAccountLinkOffers: findBudgetAccountLinkOffers(
-      // A line with later amounts of its own cannot be linked, so it is not offered.
-      budgetLinesInMonth(
-        input.budget.filter((row) => !row.amountChanges?.length),
-        month,
-      ),
-      snapshot,
-      input.budget,
-    ),
+    budgetAccountLinkOffers: selectBudgetAccountLinkOffers(input.budget, snapshot, month),
     housingPayment,
     budget: figures.budget,
     safeToSpend,

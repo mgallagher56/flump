@@ -15,6 +15,10 @@ export {
   formatBreathingRoomFigure,
 } from "./breathing-room-wording.js";
 export {
+  type BreathingRoomChoices,
+  breathingRoomChoicesFromProfile,
+} from "./breathing-room-choices.js";
+export {
   type BreathingRoomTarget,
   type BreathingRoomTargetBasis,
   breathingRoomTargetLabel,
@@ -53,7 +57,9 @@ export {
   NO_BUDGET_DATES,
   pickBudgetMonth,
 } from "./budget-dates-form.js";
-export { linkedLineToKeep } from "./budget-kept-line.js";
+export { applyBudgetEntryShare } from "./budget-entry-share.js";
+export { linkedBudgetEntry, linkedLineToKeep } from "./budget-kept-line.js";
+export { DEFAULT_JOINT_SHARE_PERCENT } from "./joint-share.js";
 export {
   type BreathingRoomBasisFacts,
   type BreathingRoomFixedReason,
@@ -124,6 +130,7 @@ export {
 } from "./figure-working.js";
 export { type BudgetRowLike, budgetEntryFromRow } from "./picture/budget-rows.js";
 export { type Figure, isFigureKnown } from "./picture/figure.js";
+export { type BudgetAccountLinkOffer } from "./picture/selectors/account-link-offers.js";
 export { type BudgetTotals, budgetRowMonthly } from "./picture/selectors/budget-totals.js";
 export {
   type MonthsOfCover,
@@ -139,6 +146,7 @@ export { type HousingPayment } from "./picture/selectors/housing-cost.js";
 export {
   BUDGET_ACCOUNT_LINK_CATEGORY,
   type BudgetAccountLink,
+  type BudgetLinkOffer,
   HOUSING_ROW_NAME,
   isBudgetAccountLink,
   withLinkedBudgetRows,

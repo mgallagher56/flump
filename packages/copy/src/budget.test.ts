@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  accountLinkNote,
+  addSavedFigure,
+  HOUSING_FORM,
+  housingFormWords,
+  runwaySummaryKept,
+  savedFigureNote,
   addToLabel,
   basisSubtitle,
   breathingRoomSource,
@@ -74,6 +80,9 @@ describe("the Budget page's words", () => {
       "Your illustration: Breathing room, about 2 months.",
     );
     expect(runwayAnnouncement("about 2 months")).toBe("Breathing room, about 2 months");
+    expect(runwaySummaryKept(4500, 475)).toBe(
+      "Starting from your savings of £4,500 and £475 a month drawn from them.",
+    );
     expect(runwayResultSpoken("About 2 months", 4500)).toBe(
       "Breathing room in this illustration, About 2 months, Money to draw on £4,500",
     );
@@ -94,6 +103,62 @@ describe("the Budget page's words", () => {
     expect(spendingHint("debt", 50, "debt")).toBe(
       "Debt, £50 a month. Debt payments are always counted",
     );
+  });
+
+  it.each([
+    [
+      { link: "take_home", kind: null, paymentEstimated: false },
+      "Your take-home pay of £950 from Profile is not in this budget yet.",
+      "Add your take-home pay of £950",
+    ],
+    [
+      { link: "housing", kind: "rent", paymentEstimated: false },
+      "Your rent of £950 from your housing details is not in this budget yet.",
+      "Add your rent of £950",
+    ],
+    [
+      { link: "housing", kind: "mortgage", paymentEstimated: false },
+      "Your mortgage payment of £950 from your saved details is not in this budget yet.",
+      "Add your mortgage payment of £950",
+    ],
+    [
+      { link: "housing", kind: "mortgage", paymentEstimated: true },
+      "Your mortgage payment of about £950 is not in this budget yet.",
+      "Add your mortgage payment of about £950",
+    ],
+    [
+      { link: "housing", kind: "household", paymentEstimated: false },
+      "Your household contribution of £950 from your housing details is not in this budget yet.",
+      "Add your household contribution of £950",
+    ],
+  ] as const)("offers a saved figure that is not in the budget: %o", (offer, note, button) => {
+    expect(savedFigureNote(offer).join("£950")).toBe(note);
+    expect(addSavedFigure(offer, "£950")).toBe(button);
+  });
+
+  it("offers to link an entry to the account it matches", () => {
+    expect(accountLinkNote({ accountName: "Car loan", link: "debt" }).join("£150")).toBe(
+      "This matches the monthly payment of £150 a month on Car loan. Link it and it changes when the account does.",
+    );
+  });
+
+  it("asks for the housing payment kept in the housing details, by how the person pays", () => {
+    expect(housingFormWords("mortgage", true)).toBeNull();
+    expect(housingFormWords("own_outright", false)).toBeNull();
+    expect(housingFormWords("renting", false)).toMatchObject({
+      action: "Edit your rent",
+      field: "Rent each month",
+      allowZero: false,
+    });
+    expect(housingFormWords(null, true)?.action).toBe("Edit your rent");
+    expect(housingFormWords(null, false)?.action).toBe("Add your rent");
+    expect(housingFormWords("living_with_family", false)).toMatchObject({
+      action: "Edit what you pay",
+      field: "What you pay each month",
+      allowZero: true,
+    });
+    expect(HOUSING_FORM.amountProblem(true)).toBe("Enter an amount. £0 is fine.");
+    expect(HOUSING_FORM.amountProblem(false)).toBe("Enter an amount more than £0.");
   });
 
   it("names the add button, the opened page and the frequency", () => {

@@ -1,4 +1,6 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
+import { budgetLinesInMonth } from "../../budget-dates.js";
+import type { BudgetMonth } from "../../budget-dates.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { budgetRowMonthly, DEBT_CATEGORY, SAVINGS_CATEGORY } from "./budget-totals.js";
 import { accountFitsBudgetLink, budgetLinkAccountMonthly } from "./linked-budget-rows.js";
@@ -313,4 +315,24 @@ export function findBudgetAccountLinkOffers(
     });
   }
   return offers;
+}
+
+/**
+ * The offers for one month's budget, from every saved row: the one assembly web's picture and the
+ * phone's Budget page share. A line with later amounts of its own cannot be linked, so it is not
+ * offered.
+ */
+export function selectBudgetAccountLinkOffers(
+  saved: ReadonlyArray<BudgetEntryItem>,
+  snapshot: Pick<PortfolioSnapshot, "getResolvedAccounts">,
+  month: BudgetMonth,
+): Array<BudgetAccountLinkOffer> {
+  return findBudgetAccountLinkOffers(
+    budgetLinesInMonth(
+      saved.filter((row) => !row.amountChanges?.length),
+      month,
+    ),
+    snapshot,
+    saved,
+  );
 }

@@ -1,6 +1,7 @@
+import { HOUSING_FORM } from "@flump/copy/budget";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { HOUSING_SAVE_ERROR, HousingDetails, housingTenureLabel } from "./HousingDetails";
+import { HousingDetails, housingTenureLabel } from "./HousingDetails";
 
 const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
 
@@ -121,7 +122,7 @@ describe("<HousingDetails />", () => {
     render(<HousingDetails housingStatus="renting" savedAmount={900} onSave={onSave} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit your rent" }));
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
-    expect(await screen.findByText(HOUSING_SAVE_ERROR)).toBeDefined();
+    expect(await screen.findByText(HOUSING_FORM.saveFailed)).toBeDefined();
     expect(screen.getByLabelText("Rent each month")).toBeDefined();
   });
 });

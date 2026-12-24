@@ -1,3 +1,4 @@
+import { ACCOUNT_LINK, accountLinkNote } from "@flump/copy/budget";
 import type { BudgetAccountLinkOffer } from "@flump/finance-engine";
 import { Button } from "@repo/ui";
 import { useState } from "react";
@@ -14,12 +15,6 @@ export interface AccountLinkNoticeProps {
   onKeep: () => void;
 }
 
-/** What the account's monthly amount is called, by kind of line. */
-const AMOUNT_NAME: Record<BudgetAccountLinkOffer["link"], string> = {
-  savings: "monthly saving",
-  debt: "monthly payment",
-};
-
 /**
  * One quiet note on a budget entry that matches an account's saved monthly saving or payment
  * (system audit slice 5, decision 1): the entry is a typed copy that goes stale when the account
@@ -31,6 +26,7 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
   const [linking, setLinking] = useState(false);
   // Keyed by the row's id: two rows may share a name, and a name may hold no Latin letters.
   const key = offer.rowId;
+  const [before, after] = accountLinkNote(offer);
 
   const link = async () => {
     setLinking(true);
@@ -44,15 +40,15 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
   };
 
   return (
-    <div aria-label={`About ${offer.rowName}`} className={slots.root} role="note">
+    <div aria-label={ACCOUNT_LINK.about(offer.rowName)} className={slots.root} role="note">
       <div className={slots.copy}>
         <p className={slots.entry}>{offer.rowName}</p>
         <p className={slots.text}>
-          This matches the {AMOUNT_NAME[offer.link]} of{" "}
+          {before}
           <span className={slots.amount}>
             {formatCurrency(offer.monthly, { maximumFractionDigits: 0 })}
-          </span>{" "}
-          a month on {offer.accountName}. Link it and it changes when the account does.
+          </span>
+          {after}
         </p>
       </div>
       <div className={slots.actions}>
@@ -64,7 +60,7 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
           variant="outline"
           onClick={() => void link()}
         >
-          Link to {offer.accountName}
+          {ACCOUNT_LINK.link(offer.accountName)}
         </Button>
         <Button
           className={slots.keepButton}
@@ -75,7 +71,7 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
           variant="ghost"
           onClick={onKeep}
         >
-          Keep my own figure
+          {ACCOUNT_LINK.keep}
         </Button>
       </div>
     </div>
