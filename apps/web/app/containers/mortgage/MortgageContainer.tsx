@@ -18,7 +18,8 @@ import {
   ZONE,
   zoneAnnouncement,
   zoneSummaryModified,
-  zoneSummarySaved,
+  ZONE_SUMMARY_SAVED,
+  equityBarShareNote,
 } from "@flump/copy/mortgage";
 import {
   BUY_TO_LET_PROPERTY_LABEL,
@@ -36,6 +37,7 @@ import {
   selectMortgagePageFromRows,
   storedMonthlyPayment,
   isClosedAccount,
+  homeEquityParts,
 } from "@flump/finance-engine";
 import type { HomeProperty, MortgageChoice, MortgagePageRow } from "@flump/finance-engine";
 import { selectBtlPropertyYields } from "@flump/finance-engine/self-assessment";
@@ -62,6 +64,7 @@ import {
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
+import { AccountLineChart } from "~/components/charts/AccountLineChart/AccountLineChart";
 import { LazyAddEditAccountsDialog } from "~/components/dialogs/lazyAddEditAccountsDialog";
 import { ACCOUNTS_ACTION, ACCOUNTS_ROUTE } from "~/components/navigation/navConfig";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
@@ -74,6 +77,7 @@ import {
   LazyMortgageEditDialog,
   preloadMortgageEditDialog,
 } from "~/features/mortgage/components/MortgageEditDialog/lazyMortgageEditDialog";
+import { MortgageEquityBar } from "~/features/mortgage/components/MortgageEquityBar/MortgageEquityBar";
 import { MortgageRecordedHistory } from "~/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory";
 import { MortgageScenarioInputs } from "~/features/mortgage/components/MortgageScenarioInputs/MortgageScenarioInputs";
 import { MortgageSummary } from "~/features/mortgage/components/MortgageSummary/MortgageSummary";
@@ -207,6 +211,7 @@ const MortgageContainer: FC = () => {
     userProfile,
     taxRecords = [],
     currentMonth,
+    balanceLines,
   } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -362,6 +367,9 @@ const MortgageContainer: FC = () => {
   const { loanAmount, interestRate, remainingTerm } = page;
   const offersBesidePension = besidePensionOpen && ukRules && !isBtl;
   const { selectedFixEnd, storedPayment } = page;
+  const balanceLine = selectedAccountId ? balanceLines?.[selectedAccountId] : undefined;
+  const noticeOnChart = Boolean(balanceLine?.year.ahead.length);
+  const equityParts = page.homeEquity ? homeEquityParts(page.homeEquity) : null;
   const { selectedMortgageRow, homeRow, homeAmbiguous, rentalProperties } = page;
   // The edit dialog takes the rows as the loader sent them.
   const categoryAccounts = page.categoryAccounts as Array<any>;
@@ -1201,6 +1209,22 @@ const MortgageContainer: FC = () => {
         onModelRateChange={() => openScenarioTool("rate-change")}
       />
 
+      {equityParts ? (
+        <MortgageEquityBar
+          isProperty={isBtl}
+          parts={equityParts}
+          isShare={(page.homeEquity?.homeSharePercent ?? 100) < 100}
+          shareNote={equityBarShareNote(
+            page.homeEquity?.homeSharePercent,
+            page.homeEquity?.mortgageSharePercent,
+          )}
+        />
+      ) : null}
+
+      {balanceLine ? (
+        <AccountLineChart domain="mortgage" id="mortgage-over-time" ranges={balanceLine} />
+      ) : null}
+
       {isBtl ? (
         <BtlOverview
           properties={btlProperties}
@@ -1217,7 +1241,7 @@ const MortgageContainer: FC = () => {
           selectedAccount ? String(selectedAccount.name ?? MORTGAGE.accountFallback) : null
         }
         // Not with two or more homes: one mortgage set against several would misstate it.
-        homeEquity={page.homeEquity}
+        homeEquity={equityParts ? null : page.homeEquity}
         lastUpdated={lastUpdated}
         mortgageType={mortgageType}
         propertyCategory={propertyCategory}
@@ -1243,10 +1267,10 @@ const MortgageContainer: FC = () => {
             mortgageType={mortgageType}
             remainingTerm={remainingTerm}
           />
-          {/* The page's one notice: these estimates show before the what-if is opened. */}
-          <ProjectionNotice />
+          {/* The page's one notice, unless the balance line above has it: these estimates show before the what-if is opened. */}
+          {noticeOnChart ? null : <ProjectionNotice />}
         </PageSection>
-      ) : (
+      ) : noticeOnChart ? null : (
         // The page's one notice: the payment above is an estimate, before the what-if is opened.
         <ProjectionNotice />
       )}
@@ -1265,9 +1289,7 @@ const MortgageContainer: FC = () => {
         intro={ZONE.intro}
         showLabel={ZONE.show}
         summary={
-          scenarioAnnouncement
-            ? zoneSummaryModified(scenarioAnnouncement)
-            : zoneSummarySaved(loanAmount, interestRate, remainingTerm)
+          scenarioAnnouncement ? zoneSummaryModified(scenarioAnnouncement) : ZONE_SUMMARY_SAVED
         }
         title={ZONE.title}
         onOpenChange={setScenarioOpen}

@@ -63,8 +63,6 @@ export interface PensionDetailsProps {
   onSave: (values: PensionDetailsSaveValues) => Promise<void>;
   /** Shown under the saved facts inside the same card (the pots list). */
   children?: ReactNode;
-  /** The quiet "UK pension rules" drawer, at the end of the section. */
-  rules?: ReactNode;
   /** The page's main action, on this section's heading from md (button placement option B). */
   pageActions?: ReadonlyArray<PageAction>;
 }
@@ -221,7 +219,6 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
   onEditingChange,
   onSave,
   children,
-  rules,
   pageActions,
 }) => {
   const { formatCurrency } = useFormatCurrency();
@@ -314,7 +311,6 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
             {ratesNotSet && <p className={mutedNote()}>{DETAILS.ratesNotSetNote}</p>}
           </section>
         )}
-        {rules}
       </div>
     </PageSection>
   );

@@ -47,6 +47,23 @@ export interface HomeCardLine {
   growth: boolean;
 }
 
+/** One page's line: a Home card's, with what a larger chart also shows. */
+export interface AccountLine extends HomeCardLine {
+  /** One for each recorded month: its balances are carried from before, so it draws no dot. */
+  carried: Array<boolean>;
+  /** Open accounts behind the estimate. */
+  accounts: number;
+  /** The bottom of the plot is £0. */
+  fromZero: boolean;
+}
+
+export interface AccountLines {
+  /** Up to 12 recorded months. */
+  year: AccountLine;
+  /** Every recorded month, or null when `year` already has them all. */
+  all: AccountLine | null;
+}
+
 export type HomeCardLines = Record<HomeCardLineKey, HomeCardLine | null>;
 
 /** The account fields the lines read. */
@@ -63,7 +80,8 @@ export interface HomeCardLinesInput {
   details: ReadonlyArray<AccountDetailInput>;
   /** The current Europe/London month, "YYYY-MM". */
   currentMonth: CheckInMonth;
-  checkedIn: boolean;
+  /** This month's check-in is done. Left out: each of the line's open accounts has a balance this month. */
+  checkedIn?: boolean;
   /** The debts behind the debt-free date, or empty when the card has no date to show. */
   debts: ReadonlyArray<DebtItem>;
   /** The date the debt-free date is worked out from. */
@@ -75,6 +93,10 @@ export interface HomeCardLinesInput {
 interface MonthTotal {
   month: CheckInMonth;
   value: number;
+}
+
+interface RecordedTotal extends MonthTotal {
+  carried: boolean;
 }
 
 interface Estimate {
@@ -105,13 +127,20 @@ function cardOf(account: HomeCardLineAccount): HomeCardLineKey | null {
   }
 }
 
-function withSavedBalances(input: HomeCardLinesInput): Array<AccountDetailInput> {
+function recordedThisMonth(input: HomeCardLinesInput): Set<string> {
   const [year, month] = input.currentMonth.split("-").map(Number);
-  const recordedNow = new Set(
+  return new Set(
     input.details
       .filter((d) => Number(d.year) === year && Number(d.month) === month)
       .map((d) => String(d.accountId ?? d.account_id ?? "").toLowerCase()),
   );
+}
+
+function withSavedBalances(
+  input: HomeCardLinesInput,
+  recordedNow: ReadonlySet<string>,
+): Array<AccountDetailInput> {
+  const [year, month] = input.currentMonth.split("-").map(Number);
   const saved = input.accounts
     .filter(
       (a) => a.id && !isClosedAccount(a) && hasSavedBalance(a.balance) && !recordedNow.has(idOf(a)),
@@ -196,10 +225,10 @@ function rangeFor(key: HomeCardLineKey, values: ReadonlyArray<number>) {
 
 function drawLine(
   key: HomeCardLineKey,
-  recorded: ReadonlyArray<MonthTotal>,
+  recorded: ReadonlyArray<RecordedTotal>,
   estimate: Estimate | null,
-  checkedIn: boolean,
-): HomeCardLine | null {
+  { checkedIn, accounts }: { checkedIn: boolean; accounts: number },
+): AccountLine | null {
   const now = recorded.at(-1);
   if (!now || (recorded.length === 1 && !estimate)) {
     return null;
@@ -220,10 +249,11 @@ function drawLine(
   const span = recorded.length - 1 + (estimate ? HOME_CARD_LINE_MONTHS : 0);
   const place =
     (from: number) =>
-    (p: MonthTotal, i: number): HomeCardLinePoint => ({
-      ...p,
+    ({ month, value }: MonthTotal, i: number): HomeCardLinePoint => ({
+      month,
+      value,
       x: (from + i) / span,
-      y: (p.value - low) / (high - low),
+      y: (value - low) / (high - low),
     });
   return {
     recorded: recorded.map(place(0)),
@@ -233,23 +263,23 @@ function drawLine(
     accountsFlat: estimate?.accountsFlat ?? 0,
     interestOnly: estimate?.interestOnly ?? 0,
     growth: estimate?.growth ?? false,
+    carried: recorded.map((p) => p.carried),
+    accounts,
+    fromZero: low === 0,
   };
 }
 
-/** Each Home card's total by month: up to 12 recorded months, and an estimate for the next 12. */
-export function selectHomeCardLines(input: HomeCardLinesInput): HomeCardLines {
+function lineReader(input: HomeCardLinesInput) {
   const { currentMonth } = input;
-  const earliest = addCheckInMonths(currentMonth, -HOME_CARD_LINE_MONTHS);
+  const recordedNow = recordedThisMonth(input);
   const accounts = new Map(input.accounts.map((a) => [idOf(a), a]));
   const months = selectRecordedNetWorthSeries(
     input.accounts,
-    withSavedBalances(input),
+    withSavedBalances(input, recordedNow),
     currentMonth,
     NET_WORTH_BASIS_WITH_PENSION,
   )
-    .filter(
-      (p) => monthsBetween(earliest, p.month) >= 0 && monthsBetween(p.month, currentMonth) >= 0,
-    )
+    .filter((p) => monthsBetween(p.month, currentMonth) >= 0)
     .map((p) => ({
       month: p.month,
       held: p.accounts.flatMap(({ accountId, value, carried }) => {
@@ -258,22 +288,25 @@ export function selectHomeCardLines(input: HomeCardLinesInput): HomeCardLines {
       }),
     }));
 
-  const lineFor = (key: HomeCardLineKey): HomeCardLine | null => {
-    const totals = months.map(({ month, held }) => {
+  return (key: HomeCardLineKey, monthsBack: number): AccountLine | null => {
+    const shown = months.filter((p) => monthsBetween(p.month, currentMonth) <= monthsBack);
+    const totals = shown.map(({ month, held }) => {
       const own = held.filter((h) => h.key === key);
       return {
         month,
         value: round2(own.reduce((sum, h) => sum + h.value, 0)),
-        recorded: own.some((h) => !h.carried),
+        carried: !own.some((h) => !h.carried),
       };
     });
-    const first = totals.findIndex((t) => t.recorded);
+    const first = totals.findIndex((t) => !t.carried);
     if (first === -1) {
       return null;
     }
     const open = (months.at(-1)?.held ?? []).filter(
       (h) => h.key === key && !isClosedAccount(h.account),
     );
+    const checkedIn =
+      input.checkedIn ?? (open.length > 0 && open.every((h) => recordedNow.has(idOf(h.account))));
     const hasCurrentPot = open.some((h) => h.account.isCurrent !== false);
     const estimate =
       key === "debt"
@@ -284,16 +317,52 @@ export function selectHomeCardLines(input: HomeCardLinesInput): HomeCardLines {
           );
     return drawLine(
       key,
-      totals.slice(first).map(({ month, value }) => ({ month, value })),
+      totals
+        .slice(first)
+        .map((t) => (t.month === currentMonth ? { ...t, carried: !checkedIn } : t)),
       estimate,
-      input.checkedIn,
+      { checkedIn, accounts: open.length },
     );
   };
+}
 
+/** Each Home card's total by month: up to 12 recorded months, and an estimate for the next 12. */
+export function selectHomeCardLines(input: HomeCardLinesInput): HomeCardLines {
+  const lineFor = lineReader(input);
   return {
-    debt: lineFor("debt"),
-    mortgage: lineFor("mortgage"),
-    savings: lineFor("savings"),
-    pension: lineFor("pension"),
+    debt: lineFor("debt", HOME_CARD_LINE_MONTHS),
+    mortgage: lineFor("mortgage", HOME_CARD_LINE_MONTHS),
+    savings: lineFor("savings", HOME_CARD_LINE_MONTHS),
+    pension: lineFor("pension", HOME_CARD_LINE_MONTHS),
   };
+}
+
+/** One page's line, as its Home card draws it, over a year and over every recorded month. */
+export function selectAccountLines(
+  key: HomeCardLineKey,
+  input: HomeCardLinesInput,
+): AccountLines | null {
+  const lineFor = lineReader(input);
+  const all = lineFor(key, Number.POSITIVE_INFINITY);
+  if (!all) {
+    return null;
+  }
+  const year = lineFor(key, HOME_CARD_LINE_MONTHS) ?? all;
+  return { year, all: all.recorded.length > year.recorded.length ? all : null };
+}
+
+/** One mortgage's line for its own page: the whole loan, as the page's balance is. */
+export function selectMortgageLines(
+  mortgageId: string | null,
+  input: Omit<HomeCardLinesInput, "debts" | "workplacePensionMonthly">,
+): AccountLines | null {
+  const mortgage = input.accounts.find((a) => a.id === mortgageId);
+  return mortgage && mortgageId
+    ? selectAccountLines("mortgage", {
+        ...input,
+        accounts: [{ ...mortgage, ownership: "sole", sharePercent: null }],
+        debts: [],
+        workplacePensionMonthly: 0,
+      })
+    : null;
 }

@@ -1,6 +1,6 @@
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { EXAMPLE_ACCOUNTS, exampleDetails, TREND_MONTHS, TWO_MONTHS } from "../../fixtures";
 import { buildSnapshotHistory, toChartPoints } from "../../snapshotModel";
 import { NetWorthHistoryChart } from "./NetWorthHistoryChart";
@@ -17,6 +17,12 @@ const pair = buildSnapshotHistory(
   "2026-11",
   DEFAULT_NET_WORTH_BASIS,
 );
+
+/** Full amounts written on the plot ("-£155,390"), which the axis's short ones ("-£156k") are not. */
+const svgAmounts = (root: HTMLElement) =>
+  Array.from(root.querySelectorAll("svg text"), (text) => text.textContent ?? "").filter((text) =>
+    /£\d{1,3}(,\d{3})+$/.test(text),
+  );
 
 const meta: Meta<typeof NetWorthHistoryChart> = {
   title: "4. Charts/Snapshot/NetWorthHistoryChart",
@@ -38,6 +44,17 @@ export const TrendWithGap: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId("net-worth-history-legend")).toBeNull();
     await expect(canvas.getAllByText(/Filled dots mark recorded months/)[0]).toBeDefined();
+    await waitFor(() => expect(svgAmounts(canvasElement).length).toBeGreaterThan(0));
+  },
+};
+
+/** As Net worth history draws it, under a headline that already gives the latest amount. */
+export const WithoutEndAmount: Story = {
+  tags: ["!visual"],
+  args: { ...TrendWithGap.args, endAmount: false },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector(".recharts-line")).not.toBeNull());
+    await expect(svgAmounts(canvasElement)).toEqual([]);
   },
 };
 

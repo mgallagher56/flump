@@ -11,8 +11,8 @@ import {
   chartSwatch,
 } from "./ChartLegend.styles";
 
-/** How a series is drawn: a solid line, a line over a soft fill, or a dashed projection line. */
-export type ChartSwatchStyle = "line" | "area" | "dashed";
+/** How a series is drawn: a solid line, a line over a soft fill, or a dashed or dotted projection. */
+export type ChartSwatchStyle = "line" | "area" | "dashed" | "dotted";
 
 /** A `chart.*` role, or a CSS colour value passed through by a chart adapter. */
 export type ChartSwatchColor = ChartColorRole | (string & Record<never, never>);
@@ -51,7 +51,7 @@ export const ChartSwatch: FC<ChartSwatchProps> = ({ color, swatch = "line", clas
       ) : null}
       <line
         stroke={stroke}
-        strokeDasharray={dashed ? "5 4" : undefined}
+        strokeDasharray={dashed ? "5 4" : swatch === "dotted" ? "0 5.25" : undefined}
         strokeLinecap={dashed ? "butt" : "round"}
         strokeWidth="3"
         x1={dashed ? 0 : 1.5}

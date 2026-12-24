@@ -65,4 +65,4 @@ export {
 } from "./pension-page.js";
 export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";
 export type { UkComponentDeltas, UkWhatIfResult } from "./uk-what-if.js";
-export { contributionMonthlyFromPercent } from "./workplace-pension.js";
+export { contributionMonthlyFromPercent, workplacePensionMonthly } from "./workplace-pension.js";

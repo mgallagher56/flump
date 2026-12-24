@@ -47,6 +47,11 @@ export interface ProjectionNoticeProps {
    * line never carries two (design review, 22 Dec 2026).
    */
   icon?: boolean;
+  /**
+   * Only the `lead`, for a region under the page's one notice: the short line is not said twice.
+   * Draws nothing without a `lead`.
+   */
+  leadOnly?: boolean;
   className?: string;
 }
 
@@ -64,16 +69,20 @@ export const ProjectionNotice: FC<ProjectionNoticeProps> = ({
   children,
   lead,
   icon = true,
+  leadOnly = false,
   className,
 }) => {
   const [open, setOpen] = useState(false);
   const restId = useId();
+  if (leadOnly && !lead) {
+    return null;
+  }
   return (
     <div
-      aria-label="Guidance, not advice"
+      aria-label={leadOnly ? undefined : "Guidance, not advice"}
       className={cx(projectionNotice(), className)}
-      data-notice="projection"
-      data-testid="projection-notice"
+      data-notice={leadOnly ? "lead" : "projection"}
+      data-testid={leadOnly ? "projection-notice-lead" : "projection-notice"}
       role="note"
     >
       {icon ? (
@@ -87,29 +96,31 @@ export const ProjectionNotice: FC<ProjectionNoticeProps> = ({
             <span data-notice-lead="">{lead}</span>{" "}
           </>
         ) : null}
-        {children ?? (
-          <>
-            {PROJECTION_NOTICE_SHORT_TEXT}{" "}
-            {/* A disclosure toggle with a turning chevron, not a link (owner, 20 December 2026:
+        {leadOnly
+          ? null
+          : (children ?? (
+              <>
+                {PROJECTION_NOTICE_SHORT_TEXT}{" "}
+                {/* A disclosure toggle with a turning chevron, not a link (owner, 20 December 2026:
                 it read as a link to another page). */}
-            <button
-              aria-controls={restId}
-              aria-expanded={open}
-              className={projectionNoticeToggle()}
-              data-testid="projection-notice-toggle"
-              onClick={() => setOpen((value) => !value)}
-              type="button"
-            >
-              {PROJECTION_NOTICE_MORE_LABEL}
-              <span aria-hidden="true" className={projectionNoticeChevron()}>
-                <Icon icon={ChevronDown} size="sm" />
-              </span>
-            </button>
-            <span hidden={!open} id={restId}>
-              {open ? ` ${PROJECTION_NOTICE_REST}` : null}
-            </span>
-          </>
-        )}
+                <button
+                  aria-controls={restId}
+                  aria-expanded={open}
+                  className={projectionNoticeToggle()}
+                  data-testid="projection-notice-toggle"
+                  onClick={() => setOpen((value) => !value)}
+                  type="button"
+                >
+                  {PROJECTION_NOTICE_MORE_LABEL}
+                  <span aria-hidden="true" className={projectionNoticeChevron()}>
+                    <Icon icon={ChevronDown} size="sm" />
+                  </span>
+                </button>
+                <span hidden={!open} id={restId}>
+                  {open ? ` ${PROJECTION_NOTICE_REST}` : null}
+                </span>
+              </>
+            ))}
       </div>
     </div>
   );

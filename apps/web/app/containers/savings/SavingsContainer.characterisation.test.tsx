@@ -168,7 +168,7 @@ function firstView(accounts: Array<Row>, details: Array<RawAccountDetail> = []) 
     rows: [...view.container.querySelectorAll("[data-list-row]")].map((r) => r.textContent),
     // The recorded returns section left the page (owner, 20 December 2026, S6).
     returns: text("#investment-returns"),
-    zoneSummary: pageText().match(/Starting from your savings[^.]*\./)?.[0] ?? null,
+    zoneSummary: pageText().match(/Starting from your total savings[^.]*\./)?.[0] ?? null,
     empty: screen.queryByRole("heading", { level: 2, name: "No savings accounts yet" }) !== null,
   };
 }
@@ -201,7 +201,7 @@ describe("the first view", () => {
       prompt: false,
       rows: ["Easy access savingsSavings£7,600", "Cash ISASavings£10,000"],
       returns: null,
-      zoneSummary: "Starting from your savings of £17,600 and £300 a month going in.",
+      zoneSummary: "Starting from your total savings, shown above.",
       empty: false,
     });
   });
@@ -214,7 +214,7 @@ describe("the first view", () => {
       prompt: false,
       rows: ["Easy access savingsSavings£3,200"],
       returns: null,
-      zoneSummary: "Starting from your savings of £3,200 and £150 a month going in.",
+      zoneSummary: "Starting from your total savings, shown above.",
       empty: false,
     });
   });
@@ -237,19 +237,19 @@ describe("the first view", () => {
       ],
       // No recorded returns section, even with the investment's recorded months (S6).
       returns: null,
-      zoneSummary: "Starting from your savings of £16,500 and £400 a month going in.",
+      zoneSummary: "Starting from your total savings, shown above.",
       empty: false,
     });
   });
 
-  it("no monthly saving and no rate: the one prompt and the shorter zone line", () => {
+  it("no monthly saving and no rate: the one prompt", () => {
     expect(firstView(BARE)).toEqual({
       hero: "Total savings£2,500Across 1 savings or investment account",
       strip: [],
       prompt: true,
       rows: ["Savings£2,500"],
       returns: null,
-      zoneSummary: "Starting from your savings of £2,500.",
+      zoneSummary: "Starting from your total savings, shown above.",
       empty: false,
     });
   });
@@ -289,7 +289,7 @@ function forecast(accounts: Array<Row>, change?: () => void) {
   const open = {
     rate: screen.getByRole<HTMLInputElement>("slider", { name: /Rate \(AER\)/i }).value,
     monthly: screen.getByRole("slider", { name: /Monthly amount/i }).getAttribute("aria-valuenow"),
-    outcome: pageText().match(/Estimated balance in \d+ years?~£[\d,]+/)?.[0] ?? null,
+    outcome: pageText().match(/Estimated balance in \d+ years?£[\d,]+ to £[\d,]+/)?.[0] ?? null,
     split: text("#savings-forecast-split"),
     goal: text("#savings-forecast-goal"),
     firstYear: rows[0]?.textContent ?? null,
@@ -321,16 +321,18 @@ describe("Balance over time", () => {
     // Rate: (7,600 x 4 + 10,000 x 4.2) / 17,600 = 72,400 / 17,600 = 4.1136, shown as 4.1.
     // Monthly rate (1.041)^(1/12) - 1 = 0.3355%. 17,600 x 1.041^5 = 17,600 x 1.2225 = 21,516;
     // 300 a month for 60 months: 300 x (1.2225 - 1) / 0.003355 = 19,896 (18,000 paid in);
-    // together about 41,412 (the schedule adds each payment before the month's interest: 41,418),
-    // ~£41,400 to three figures. Interest 41,418 - 17,600 - 18,000 = 5,818, ~£5,820.
+    // together about 41,412 (the schedule adds each payment after the month's interest: 41,418),
+    // ~£41,400 to three figures. At 3.1%: 17,600 x 1.031^5 = 20,502 and 300 x (1.1649 - 1) / 0.002547 =
+    // 19,425, about 39,924; at 5.1%: 17,600 x 1.2824 = 22,570 and 300 x 0.2824 / 0.004154 = 20,394,
+    // about 42,963. Interest 41,418 - 17,600 - 18,000 = 5,818, ~£5,820.
     expect(forecast(OWNER)).toEqual({
       rate: "4.1",
       monthly: "300",
-      outcome: "Estimated balance in 5 years~£41,400",
-      split: "You pay in£18,000Interest~£5,820",
+      outcome: "Estimated balance in 5 years£39,900 to £43,000",
+      split: "You pay in£18,000Interest at 4.1%~£5,820",
       goal: null,
-      firstYear: "2026£17,600",
-      lastYear: "2031~£41,400",
+      firstYear: "2026£17,600£17,600£17,600",
+      lastYear: "2031~£39,900~£41,400~£43,000",
       summary: null,
       flat: false,
     });
@@ -346,12 +348,12 @@ describe("Balance over time", () => {
     ).toEqual({
       rate: "4.1",
       monthly: "500",
-      outcome: "Estimated balance in 10 years~£100,000",
-      split: "You pay in£60,000Interest~£22,400",
+      outcome: "Estimated balance in 10 years£94,000 to £107,000",
+      split: "You pay in£60,000Interest at 4.1%~£22,400",
       goal: null,
-      firstYear: "2026£17,600",
-      lastYear: "2036~£100,000",
-      summary: "Illustration: ~£100,000 in 10 years",
+      firstYear: "2026£17,600£17,600£17,600",
+      lastYear: "2036~£94,000~£100,000~£107,000",
+      summary: "Illustration: £94,000 to £107,000 in 10 years",
       flat: false,
     });
   });
@@ -370,12 +372,13 @@ describe("Balance over time", () => {
 
   it("in today's money the rate is the real rate after 2% inflation", () => {
     // Real rate (1.041 / 1.02) - 1 = 2.06%. 17,600 and 300 a month for 5 years at 2.06%:
-    // about 19,490 + 18,950 = 38,440, so ~£38,400.
+    // about 19,490 + 18,950 = 38,440. At 3.1% and 5.1% the real rates are 1.08% and 3.04%:
+    // 18,571 + 18,481 = 37,052 and 20,440 + 19,392 = 39,832.
     const result = forecast(OWNER, () => {
       fireEvent.click(screen.getByRole("button", { name: /Goal and inflation options/ }));
       fireEvent.click(screen.getByRole("checkbox", { name: /Show in today's money/ }));
     });
-    expect(result.outcome).toBe("Estimated balance in 5 years~£38,400");
+    expect(result.outcome).toBe("Estimated balance in 5 years£37,100 to £39,800");
     expect(pageText()).toContain("Allows for 2% a year inflation, as the retirement plan does.");
   });
 
@@ -388,13 +391,13 @@ describe("Balance over time", () => {
     // rate (1.041)^(1/12) - 1 = 0.335%: after 20 months 17,600 grows to about 18,820 and 20 x 300
     // with its growth to about 6,190, together 25,010, just over: 20 months, under 24 so in months.
     expect(forecast(OWNER, () => setGoal(25_000)).goal).toBe(
-      "Estimated time to reach your goal: 20 months",
+      "Estimated time to reach your goal at 4.1%: 20 months",
     );
     cleanup();
     // 100,000: after 170 months 17,600 x 1.041^(170/12) = 31,127 and 300 a month to about 68,730,
     // 99,857, short; after 171 months 31,231 + 69,250 = 100,481: 171 months = 14 years 3 months.
     expect(forecast(OWNER, () => setGoal(100_000)).goal).toBe(
-      "Estimated time to reach your goal: 14 years 3 months",
+      "Estimated time to reach your goal at 4.1%: 14 years 3 months",
     );
     cleanup();
     // No pay-in and no rate never grows: not within 600 months, said as 50 years.

@@ -444,6 +444,7 @@ Component: `AccountDetailContainer`. Status: Usable.
 
 Component: `SnapshotHistoryPage`. Status: Usable.
 
+The card at the top leads with net worth in the latest month on the chart, this month's saved balances included. The change sits smaller beside it with the months it compares ("Change from October to November"), and with one recorded month a line says when it will show (owner, 24 December 2026).
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`. An account closed since keeps its months up to the one it closed in.
 The current month counts as recorded once its check-in is completed or every open account has a figure for it (`holdPendingMonth`); until then its balances show as an open dot, marked as not recorded, and the changes compare the month before. With every figure in but no check-in, the page says "December balances saved. Check-in not done".
 **Download spreadsheet** and **Add earlier months** share a row under the chart, and **Where your money is held** follows without a button.
@@ -545,16 +546,19 @@ Authenticated resource route streaming uploaded tax receipt PDFs and images (enc
 Component: `SavingsContainer`. Status: Usable.
 
 - **Saved summary**: Total savings balance, monthly contributions, average AER, ISA allowance used (`isaAllowanceUsed` from the shared picture; "Not known" in a tax year an ISA was closed in), interest earned over the next year (`SavingsSummaryCards`), then one quiet line with Breathing room as Budget shows it (the picture's `monthsOfCover` with the saved choices) linking to Budget's "How long your money lasts" (`/app/budget#breathing-room`, which opens that section; `BreathingRoomLine`, owner, 21 December 2026; hidden while Budget is turned off or its rollout area is closed), `SavingsAccountsList` (a second list, "Children's savings", holds accounts marked as a child's money, Junior ISAs included, outside every figure above) and `SavingsGoals` ("Your goals": add a goal on a savings account, its progress, estimated time to reach it and savings with it spent).
+- **Your savings over time** (`AccountLineChart`, 24 December 2026, also on Pension, Cards and loans, and Mortgage): under the strip, the last 12 recorded months as a line, then a dotted estimate for the next 12 from the saved rates and monthly amounts, in words above it. **All** shows every recorded month, and **Show data** says which months were recorded, carried or estimated.
 - **Your tax allowances** (`TaxAllowances`, 22 December 2026): behind the `allowances` switch (off by default, UK only), after the account lists and before the goals. One row each for the ISA allowance (monthly saving since 6 April), the Personal Savings Allowance and the dividend allowance (the Self Assessment estimate's own split, for the whole tax year), with what is and is not counted, the working and the unverified notice. A figure that cannot be worked out says why, never £0: with an adult ISA closed this tax year, the ISA row says what was paid in is not known. It states what is used and never what is left; capital gains is a line saying Flump does not record them. While it shows, it replaces the ISA card in the summary. The phone's Savings screen shows the same; offline, the two rows from tax records say they could not be loaded.
-- **How your savings could grow**: `ScenarioZone`, always open, with `Tabs` for **Balance over time** (`SavingsForecast`, with axis lines on its chart, starting from the balance-weighted average of the saved rates and saying so) and **Time to a target** (`DepositTimeline`: interest added monthly at the accounts' rate weighted by balance, up to 50 years).
+- **How your savings could grow**: `ScenarioZone`, always open, with `Tabs` for **Balance over time** (`SavingsForecast`, with axis lines on its chart, starting from the balance-weighted average of the saved rates and saying so; its result is a range, from a rate one point lower to one point higher, drawn as a band round the dotted line) and **Time to a target** (`DepositTimeline`: interest added monthly at the accounts' rate weighted by balance, up to 50 years).
   Each result card has an info button.
 
 #### `/app/pension`
 
 Component: `PensionContainer`. Status: Usable.
 
-- **Saved facts**: Total in pension pots (`HeroFigure`), monthly employee and employer contributions, employer NI savings (`PensionSummary`), **Your pots** (what is paid straight into each one each month), the salary and contributions they are built from (`PensionDetails`, always shown, with Edit beside them), and `PensionRules` drawer.
-- **Scenario zone**: Collapsible `ScenarioZone` (`PensionContributionScenario`) modelling contribution and salary sacrifice changes on take-home pay and on the pot after 10 years (in today's money, investments growing 5% a year before inflation of 2%), plus a link to `/app/retirement` and the £100,000 threshold factual note when in band.
+- **Your pots over time**: the line described under Savings, under the strip.
+- **Saved facts**: Total in pension pots (`HeroFigure`), monthly employee and employer contributions, employer NI savings (`PensionSummary`), **Your pots** (what is paid straight into each one each month), the salary and contributions they are built from (`PensionDetails`, always shown, with Edit beside them).
+- **Scenario zone**: Collapsible `ScenarioZone` (`PensionContributionScenario`) modelling contribution and salary sacrifice changes on take-home pay and on the pot after 10 years (in today's money, investments growing 5% a year before inflation of 2%), plus the £100,000 threshold factual note when in band.
+- **Foot of the page**: `PensionRules` drawer, then the link to `/app/retirement`. The same order on the phone.
 
 #### `/app/retirement`
 
@@ -580,6 +584,7 @@ Component: `DebtContainer`. Status: Usable.
   Each debt's row links to its paid-off-by month on its account page, or offers **Set a month to finish by**.
   The total is labelled **Cards and loans**, because a mortgage is not in it.
   Overdrawn current accounts are listed read-only after the debts and link to the account; an arranged overdraft is set on its current account.
+- **What you owe over time**: the line described under Savings, on a scale from £0. The estimate assumes the saved minimum payments.
 - **Pay extra model**: `PayExtraTool` comparing highest rate first (avalanche) and smallest balance first (snowball) with `ProjectionNotice`.
 - **UK debt tools**: `UkDebtInstrumentsCard` with four tabs (0% balance transfer, arranged overdraft cost, car finance final payment, student loan outlook) and `DebtHelpLink`.
 
@@ -589,6 +594,8 @@ Component: `MortgageContainer`. Status: Usable.
 
 - **Property switcher**: Tabs for **Residential** and **Buy to let** when both exist (the page opens on Buy to let when every mortgage account is one), plus a header link to `/app/mortgage-estimates`.
 - **Saved overview**: Remaining balance, monthly payment, interest rate, years left, loan to value (LTV, its tip saying how it is worked out and, in general, that lenders group rates into bands of their own), `BtlOverview` yield (reading rental income from Self Assessment records), and `MortgageAlerts`.
+- **What is owed and your equity** (`MortgageEquityBar`, 24 December 2026): the saved home value as one bar, split into what is owed and equity, at the person's share. It takes the place of the equity line in the details, and shows when something is owed and the value covers it.
+- **Your balance over time**: the line described under Savings, for the mortgage shown, whole even when it is joint.
 - **Scenario zone**: `Tabs` for **Overpay**, **Rate change** (`RateChangeTool`, modelling `+/- N` points projected to fix-end balance via `estimateMortgageAtFixEnd`), and **Overpay or save** (both totals at one size in one fixed order, never which gives more, stopping when the overpaid mortgage would end).
   Behind the `overpayBesidePension` switch (off by default, UK only, residential only), a fourth tool, **Overpay beside a pension** (`MortgageBesidePension`, also on the phone), puts the same amount less take-home pay each month towards the mortgage and into a pension, side by side, with no difference or winner named. Nothing typed is saved.
 - **What your mortgage costs**: `MortgageTracker` (interest and total to the end of the term), always shown between **Your recorded balances** (collapsible, closed by default) and the scenario zone, with the page's one projection notice. On **Buy to let**, which has no cost section, that notice shows just above the scenario zone.
@@ -878,7 +885,7 @@ A savings or investment account's goals, with add, change and remove; goals save
 
 Screen: `NetWorthHistory`.
 
-Net worth history: the latest change, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and **Add earlier months** on one row and, from three recorded months, where your money is held as a small line chart for each kind, then **Show details**, one drawer with each account's change, debts over time in the same charts (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
+Net worth history: net worth with its latest change beside it, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and **Add earlier months** on one row and, from three recorded months, where your money is held as a small line chart for each kind, then **Show details**, one drawer with each account's change, debts over time in the same charts (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
 
 #### `/accounts/your-year`
 
@@ -899,7 +906,7 @@ While the `taxPot` rollout flag is on (UK only), the same "Tax pot" card as the 
 
 Screen: `Savings`, `Pension`.
 
-Web's Savings page (total savings, the strip, accounts, children's savings in their own list, your goals, how your savings could grow and the time to a target, always in view) and Pension page (total in your pots, going in each month, details, UK pension rules, the contribution what-if for take-home pay and the pot, and the £100,000 line when it applies).
+Web's Savings page (total savings, the strip, your savings over time, accounts, children's savings in their own list, your goals, how your savings could grow and the time to a target, always in view) and Pension page (total in your pots, going in each month, your pots over time, details, UK pension rules, the contribution what-if for take-home pay and the pot, and the £100,000 line when it applies).
 
 #### `/page/retirement`
 
@@ -912,7 +919,7 @@ Online, a household member (only while the backend's household switch is on) get
 
 Screen: `Debt`, `Mortgage`.
 
-Cards and loans (the cards and loans total, the strip, your debts, the pay extra what-if, the debt help line) and Mortgage (Residential and Buy to let tabs, the hero, the strip, the fixed rate line, details, **Your recorded balances** once the shown mortgage has two recorded months (against the schedule, equity and savings, each with its working and months, closed as on web) and the what-if).
+Cards and loans (the cards and loans total, the strip, what you owe over time, your debts, the pay extra what-if, the debt help line) and Mortgage (Residential and Buy to let tabs, the hero, the strip, the fixed rate line, the equity bar, your balance over time, details, **Your recorded balances** once the shown mortgage has two recorded months (against the schedule, equity and savings, each with its working and months, closed as on web) and the what-if).
 
 #### `/page/mortgage-estimates`
 

@@ -7,7 +7,7 @@ Helpers live in `packages/ui/src/charts/` (plain TypeScript, no recharts), the p
 The same rules are exported as `CHART_RULES` from `@repo/ui`.
 
 1. **Legend for two or more series.** Or a direct label on every series.
-2. **Never colour alone.** Each series also gets a dash, a marker or a direct label. Forecast lines (`chart.projection`) are always dashed, and nothing else is (dotted on the Home cards, below): on a chart of months a filled dot is a month with a check-in, a carried month has none, and an open dot at the end is a last month with no check-in (this month's saved balances, not yet recorded).
+2. **Never colour alone.** Each series also gets a dash, a marker or a direct label. Forecast lines (`chart.projection`) are always dashed, and nothing else is (dotted on the Home cards, the balance lines and the Savings estimate, below): on a chart of months a filled dot is a month with a check-in, a carried month has none, and an open dot at the end is a last month with no check-in (this month's saved balances, not yet recorded).
 3. **Gradients stay faint.** Area fills reach at most 0.15 opacity at their strongest point, and fade to transparent. Confidence bands use `chart.band`, a fill behind lines, never a line.
 4. **Donut and pie: at most 5 slices.** Group the tail into "Other" with `capSeriesWithOther(items)`, which defaults to `CHART_RULES.donutMaxSlices` (the result has at most 5 slices including "Other"). The cap was 6 until the owner ruling of 2026-11-14 (UX assessment decision U6), which follows UK Government Analysis Function guidance. Only Budget's "Where your money goes" sets a donut beside a list of the same split; any other needs its own owner decision. The list is its key: no legend or slice labels, each row's icon in its slice's colour, in the ring's order ([owner, 24 Dec 2026](../audit/plans/decisions/2026-12-24-budget-ring.md), which changed P10.8).
 5. **Colour identifies the entity, not the outcome.** An account, asset or scenario keeps its colour wherever it appears. Good or bad is shown by text, icon and the `status.*` tokens, not by switching a bar from one series colour to another. Liabilities use amber (`chart.debt`), never red; red is reserved for errors.
@@ -34,7 +34,7 @@ Since Midnight and Mint (owner, 24 Nov 2026) `chart.primary` and `series1` are t
 
 Assign a colour to an entity once (for example by its position in a stable, sorted list of accounts), and reuse it across the page, the legend and tooltips. Do not recolour on filter, hover or sort. `series1..8` are ordered so adjacent pairs stay distinguishable under colour-vision deficiency; non-adjacent warm pairs (3 and 7) can look alike, which is why markers, dashes and labels are required.
 
-`chart.other` is "everything else in a split" (Budget's Other slice). A lone category of the person's own takes that slice under its own name.
+`chart.other` is "everything else in a split" (Budget's Other slice). A lone category of the person's own takes that slice under its own name. It is also equity beside what is owed (`MortgageEquityBar`).
 
 ## Axes and numbers
 
@@ -64,6 +64,30 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 - **Ends.** The first and last amounts, shortened ("£140k", "£1.2m"), sit above their months. "Now" shows only where it fits, and the first month drops out on the narrowest cards.
 - **Place.** Beside the text and the link on a wide card, two fifths of its width or more. On a narrow card, between the text and the link. Cards side by side share their rows, so their graphs sit level and match in height.
 - **Exempt from rule C1.** It has no `ChartFigure` title or data table: the card's figure and estimate are its caption, `role="img"` carries the same in words, and the info button states what the estimate assumes. The full charts are on each area's page.
+
+### Balance lines on Savings, Pension, Cards and loans, and Mortgage
+
+`AccountLineChart` (web and phone) draws the same figures as the Home card graphs at full size, from the same points (`selectAccountLines`; `selectMortgageLines` for one mortgage) with words from `accountLineWords`.
+
+- **Line.** Recorded months are solid and the next 12 months, an estimate, are dotted, in the page's area colour. The dot is now, open until each of the line's accounts has a balance this month. It starts with the last 12 months; **All**, offered when there are more, shows every recorded month.
+- **Title and estimate.** The title gives the change since the first month shown ("Up £3,200 since January", "over the past year" for 12 months). The estimate is one sentence with its amount a year from now and what it depends on. It names no monthly amount, as the page shows that above (H5). No word says whether a change is good.
+- **Amounts** sit by the first point, now and the end, on the side the line leaves free. On a narrow screen a label too close to its neighbour is left out.
+- **Scale.** Cards and loans starts at £0. The others fit the data over at least 25% of the largest amount, and a line under the chart says the scale does not start at zero.
+- **No point selection (exempt from C8, `fable-decider`, 24 Dec 2026).** The first, current and last amounts are on the plot, nothing shows on hover, and the table has every month. If the chart gains hover, it gains selection too.
+- **What it leaves out.** Cards and loans says when overdrawn current accounts, which the page counts, are not in the line.
+- **Notice.** With an estimate, the page's one "Guidance, not advice" note sits under the chart, and the what-if zone below keeps only its own caveat (`ProjectionNotice` `leadOnly`).
+- **Data table.** "Show data", sortable, says for each month if it was recorded, carried from the last check-in, or an estimate.
+
+`MortgageEquityBar` stands above the Mortgage line: what is owed (`chart.series1`) and equity (`chart.other`) as one bar of the home's value, each named with its amount. A joint home or mortgage says the amounts are the person's share and the page's balance is the whole mortgage. It shows only when something is owed and the saved home value covers it, and takes the place of the equity line in the details.
+
+### The range on the Savings estimate
+
+"Balance over time" (web `SavingsForecast`, phone `SavingsWhatIf`) leads with a range, "£43,700 to £47,100", from the rate in the field less and plus one point, never under 0% (`selectSavingsForecast`). The dotted line is the rate itself and `chart.band` is the range.
+
+- **A stated assumption, never a likelihood.** The caption names both rates and says "It is not a best or worst case, and investments can fall in value."
+- **No "About" or "~" on the ends**, each at three significant figures: a range is already a hedge.
+- **No range** with no rate, a flat balance, or two ends that round alike. One "~" figure and its assumption take its place.
+- **"Show data"** gives each year at all three rates, and a goal is timed at the line's own rate, which it names.
 
 ### Assumptions caption pattern
 

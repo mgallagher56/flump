@@ -3,6 +3,8 @@ import type { ComponentType, ReactElement } from "react";
 import { ScrollView, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { accountGroupStates } from "../../components/AccountGroup/AccountGroup.states";
+import { AccountLineChart } from "../../components/AccountLineChart/AccountLineChart";
+import { accountLineChartStates } from "../../components/AccountLineChart/AccountLineChart.states";
 import { AccountLinkNotice } from "../../components/AccountLinkNotice/AccountLinkNotice";
 import { accountLinkNoticeStates } from "../../components/AccountLinkNotice/AccountLinkNotice.states";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
@@ -263,6 +265,8 @@ import { MortgageBesidePension } from "../../components/MortgageBesidePension/Mo
 import { mortgageBesidePensionStates } from "../../components/MortgageBesidePension/MortgageBesidePension.states";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
+import { MortgageEquityBar } from "../../components/MortgageEquityBar/MortgageEquityBar";
+import { mortgageEquityBarStates } from "../../components/MortgageEquityBar/MortgageEquityBar.states";
 import { MortgageEstimateTools } from "../../components/MortgageEstimateTools/MortgageEstimateTools";
 import { mortgageEstimateToolsStates } from "../../components/MortgageEstimateTools/MortgageEstimateTools.states";
 import { MortgageRecordedHistory } from "../../components/MortgageRecordedHistory/MortgageRecordedHistory";
@@ -1011,6 +1015,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ChartFigure", ChartFigure, chartFigureStates),
   entry("ChartScale", ChartScale, chartScaleStates),
   entry("MonthPanels", MonthPanels, monthPanelsStates),
+  entry("AccountLineChart", AccountLineChart, accountLineChartStates),
+  entry("MortgageEquityBar", MortgageEquityBar, mortgageEquityBarStates),
   entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
   entry("YearBars", YearBars, yearBarsStates),
   entry("YearPartsChooser", YearPartsChooser, yearPartsChooserStates),

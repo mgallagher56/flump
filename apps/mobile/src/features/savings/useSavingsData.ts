@@ -5,12 +5,14 @@
  * every figure and rule comes from the engine's `selectSavingsPageFromRows`, whose parts web's
  * Savings page calls too: the app adds, subtracts and compares no money.
  */
+import type { AccountLines } from "@flump/finance-engine/accounts";
 import { selectSavingsPageFromRows } from "@flump/finance-engine/savings";
 import type { SavingsPage } from "@flump/finance-engine/savings";
 import { useMemo, useState } from "react";
 import { useUkRules } from "../../country/ukRules";
 import { useCheckInQueries } from "../../data/checkIn";
 import type { ApiProblem } from "../../data/problems";
+import { useAccountLines } from "../accounts/useAccountLines";
 import { londonToday, useCheckInData } from "../check-in/useCheckInData";
 
 export type SavingsPageState = SavingsPage;
@@ -24,6 +26,8 @@ export type SavingsDataState =
       page: SavingsPageState;
       /** The Europe/London month the page was read in, "YYYY-MM" ("Reached by" counts from it). */
       currentMonth: string;
+      /** The balance over time, or null with too little saved to draw. */
+      lines: AccountLines | null;
     };
 
 export function useSavingsData(now: () => Date = () => new Date()): SavingsDataState {
@@ -51,11 +55,12 @@ export function useSavingsData(now: () => Date = () => new Date()): SavingsDataS
         : null,
     [ready, a, closedAccounts, d, today, currentMonth, ukRules],
   );
+  const lines = useAccountLines("savings", { today });
   if (checkIn.status !== "ready") {
     return checkIn;
   }
   if (!page) {
     return { status: "loading" };
   }
-  return { status: "ready", page, currentMonth };
+  return { status: "ready", page, currentMonth, lines };
 }

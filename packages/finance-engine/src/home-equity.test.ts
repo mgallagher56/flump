@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import { estimateHomeEquity, isResidentialHomeAccount, pickHomeProperty } from "./home-equity.js";
+import {
+  estimateHomeEquity,
+  homeEquityParts,
+  isResidentialHomeAccount,
+  pickHomeProperty,
+} from "./home-equity.js";
 
 /** A mortgage linked to one of the properties. */
 const linkedMortgage = (over: { linkedAccountId: string; accountSubtype?: string }) => ({
@@ -266,5 +271,41 @@ describe("home equity with a saved home and a saved rental (system audit slice 4
         mortgageSharePercent: 40,
       }),
     ).toEqual({ whole: 124_000, yours: 80_600 });
+  });
+});
+
+describe("homeEquityParts", () => {
+  it("splits a home into what is owed and the equity", () => {
+    // 240,000 - 148,200 = 91,800; 148,200 / 240,000 = 0.6175.
+    expect(homeEquityParts({ homeValue: 240_000, mortgageBalance: -148_200 })).toEqual({
+      home: 240_000,
+      owed: 148_200,
+      equity: 91_800,
+      owedFraction: 0.6175,
+    });
+  });
+
+  it("takes the home and the mortgage each at the user's own share", () => {
+    // 310,000 x 50% = 155,000; 186,000 x 40% = 74,400; 155,000 - 74,400 = 80,600.
+    expect(
+      homeEquityParts({
+        homeValue: 310_000,
+        homeSharePercent: 50,
+        mortgageBalance: 186_000,
+        mortgageSharePercent: 40,
+      }),
+    ).toEqual({ home: 155_000, owed: 74_400, equity: 80_600, owedFraction: 0.48 });
+  });
+
+  it("draws no equity when the home is worth just what is owed", () => {
+    expect(homeEquityParts({ homeValue: 100, mortgageBalance: 100 })?.owedFraction).toBe(1);
+  });
+
+  it.each([
+    ["no home value", { homeValue: null, mortgageBalance: 100 }],
+    ["more owed than the home is worth", { homeValue: 100, mortgageBalance: 101 }],
+    ["nothing owed", { homeValue: 100, mortgageBalance: 0 }],
+  ])("is null with %s", (_name, input) => {
+    expect(homeEquityParts(input)).toBeNull();
   });
 });

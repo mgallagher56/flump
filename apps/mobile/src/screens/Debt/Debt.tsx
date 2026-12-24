@@ -1,3 +1,4 @@
+import { overdrawnNote } from "@flump/copy/accountLines";
 import {
   acrossDebts,
   addRatePrompt,
@@ -17,6 +18,7 @@ import {
   zoneSummaryModified,
   zoneSummarySaved,
 } from "@flump/copy/debt";
+import type { AccountLines } from "@flump/finance-engine/accounts";
 import {
   compareAvalancheAndSnowball,
   debtScenarioOutcome,
@@ -27,6 +29,7 @@ import type { PayoffOrder } from "@flump/finance-engine/debt";
 import { useContext, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
+import { AccountLineChart } from "../../components/AccountLineChart/AccountLineChart";
 import { Button } from "../../components/Button/Button";
 import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
 import { DebtList } from "../../components/DebtList/DebtList";
@@ -205,11 +208,12 @@ function Body({
       />
     ) : null;
   }
-  return <Ready page={data.page} {...props} />;
+  return <Ready page={data.page} lines={data.lines} {...props} />;
 }
 
 function Ready({
   page,
+  lines,
   onOpenCalculators,
   onAddDebt,
   onEditDebt,
@@ -220,6 +224,7 @@ function Ready({
   jump,
 }: {
   page: DebtPageState;
+  lines: AccountLines | null;
   onOpenCalculators: () => void;
   onAddDebt: () => void;
   onEditDebt: (id: string) => void;
@@ -320,6 +325,13 @@ function Ready({
           {PROMO_REVERT_ASSUMED_LINE}
         </Text>
       ) : null}
+      {lines ? (
+        <AccountLineChart
+          domain="debt"
+          lines={lines}
+          note={overdrawnNote(page.overdrawnAccounts.length)}
+        />
+      ) : null}
       {/* Its y is the jump's scroll offset, so it stays a direct child of the page's content on a
           wide page too (never in a grid or split, whose y would be the cell's). */}
       <View
@@ -359,6 +371,7 @@ function Ready({
         page={page}
         onOpenBudget={onOpenBudget}
         today={today}
+        noticeAbove={Boolean(lines?.year.estimate)}
         onUpdateDetails={() => showDebts(jump)}
       />
       {/* The calculators and MoneyHelper are for the UK. */}
@@ -387,11 +400,13 @@ function PayExtra({
   page,
   onOpenBudget,
   today,
+  noticeAbove,
   onUpdateDetails,
 }: {
   page: DebtPageState;
   onOpenBudget: () => void;
   today: () => Date;
+  noticeAbove: boolean;
   onUpdateDetails: () => void;
 }) {
   const [extra, setExtra] = useState<number | null>(null);
@@ -428,6 +443,7 @@ function PayExtra({
       }}
       announcement={headline}
       noticeLead={zoneNoticeLead(page.monthlySurplus === null, page.aprUnknown)}
+      noticeAbove={noticeAbove}
       footer={
         <Button
           label={ZONE.updateDetails}

@@ -96,13 +96,15 @@ describe("NetWorthHistory", () => {
     jest.restoreAllMocks();
   });
 
-  it("the home owner: +£2,575 September to October, the chart and £15,450 since May (acceptance 2)", async () => {
+  it("the home owner: £231,400, up £2,575 September to October, the chart and £15,450 since May (acceptance 2)", async () => {
     await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
-    // October 228,825 less September 226,250.
+    // Today's 231,400, as the chart ends. The change: October 228,825 less September 226,250.
     expect(
-      await screen.findByLabelText("Net worth change, plus £2,575, September to October 2026."),
+      await screen.findByLabelText(
+        "Net worth, £231,400, up £2,575, Change from September to October.",
+      ),
     ).toBeOnTheScreen();
-    expect(screen.getByText("+£2,575")).toBeOnTheScreen();
+    expect(screen.getByTestId("history-hero-change-beside")).toHaveTextContent("£2,575");
     // May 215,950 to November's 231,400.
     // The chart's name carries the summary, so the text under it is skipped by a screen reader.
     expect(screen.queryByTestId("history-chart-summary")).toBeNull();
@@ -111,13 +113,13 @@ describe("NetWorthHistory", () => {
     ).toHaveTextContent(
       "Up £15,450 since May 2026. The open dot is this month's saved balances, not yet recorded.",
     );
-    // One image named as web's figure: its title, then its summary; the end labelled as web's.
+    // One image named as web's figure: its title, then its summary. The end's amount is the hero's.
     expect(screen.getByTestId("history-chart").props.accessibilityLabel).toBe(
       "Net worth over time. Up £15,450 since May 2026. The open dot is this month's saved balances, not yet recorded.",
     );
     expect(
-      screen.getByTestId("history-chart-end-label", { includeHiddenElements: true }),
-    ).toHaveTextContent("£231,400");
+      screen.queryByTestId("history-chart-end-label", { includeHiddenElements: true }),
+    ).toBeNull();
     // The months sit behind "Show data", closed until pressed.
     expect(screen.queryByTestId("history-months-row-2026-10")).toBeNull();
     expect(screen.getByTestId("history-data-toggle")).toHaveTextContent("Show data");
@@ -144,14 +146,25 @@ describe("NetWorthHistory", () => {
     expect(screen.queryByTestId("history-your-year")).toBeNull();
   });
 
+  it("explains net worth with its own working", async () => {
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    await screen.findByTestId("history-hero");
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("button", { name: /^How net worth is worked out$/ }));
+    expect(screen.getByTestId("history-hero-working-body")).toHaveTextContent(
+      /What you own£[\d,]+−What you owe£[\d,]+=Net worth£/i,
+    );
+  });
+
   it("explains the change with its working (W5)", async () => {
     await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("history-hero");
     await userEvent
       .setup({ advanceTimers: jest.advanceTimersByTime })
       .press(screen.getByRole("button", { name: /^How net worth change is worked out$/ }));
-    // By hand: October 228,825 - September 226,250 = +2,575, the hero's figure.
-    expect(screen.getByTestId("history-hero-working-body")).toHaveTextContent(
+    // By hand: October 228,825 - September 226,250 = +2,575, the change beside net worth.
+    expect(screen.getByTestId("history-hero-caption-working-body")).toHaveTextContent(
       /^How this is worked outIn October 2026£228,825−In September 2026£226,250=Net worth change\+£2,575(?![\d.,])/,
     );
   });
@@ -193,12 +206,12 @@ describe("NetWorthHistory", () => {
     );
   });
 
-  it("the renter: +£465, the student loan left out, changes by account behind the control", async () => {
+  it("the renter: £11,700, up £465, the student loan left out, changes by account behind the control", async () => {
     const props = await history(fakeApi(routes(personaHousehold(RENTER))));
     // October 11,235 less September 10,770.
     expect(
       await screen.findByLabelText(
-        "Net worth change, plus £465, September to October 2026. Not counting your student loan.",
+        "Net worth, £11,700, up £465, Change from September to October. Not counting your student loan.",
       ),
     ).toBeOnTheScreen();
     // May 8,910 to November 11,700.
@@ -276,7 +289,7 @@ describe("NetWorthHistory", () => {
       ),
     );
     // 800 - 700.
-    expect(await screen.findByLabelText(/^Net worth change, plus £100/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Net worth, £900, up £100/)).toBeOnTheScreen();
     expect(screen.queryByTestId("history-chart", { includeHiddenElements: true })).toBeNull();
     expect(
       screen.getByText(
@@ -289,17 +302,18 @@ describe("NetWorthHistory", () => {
     ).toHaveTextContent("Net worth recorded for October 2026: £800.");
   });
 
-  it("one recorded month: Monthly change with No earlier month", async () => {
+  it("one recorded month: net worth, and when the change will show", async () => {
     await history(
       fakeApi(
         routes(household([{ name: "Current account", type: "Current", balance: 900, oct: 800 }])),
       ),
     );
-    expect(await screen.findByText("No earlier month")).toBeOnTheScreen();
-    expect(screen.getByText("Monthly change")).toBeOnTheScreen();
     expect(
-      screen.getByText("The change shows once you have two months recorded."),
+      await screen.findByLabelText(
+        "Net worth, £900, The change shows once you have two months recorded.",
+      ),
     ).toBeOnTheScreen();
+    expect(screen.queryByTestId("history-hero-change-beside")).toBeNull();
     expect(screen.queryByText("£0")).toBeNull();
   });
 

@@ -7,6 +7,7 @@ import { asElement, hostElements, numberProp, stringProp } from "../../testing/h
 import type { HostElement } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { HideAmountsContext } from "../../theme/hideAmounts";
 import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
@@ -134,6 +135,14 @@ const heroWithWorkingAt = (width: number): HeroFigureProps => ({
     fill: width >= 840,
   }),
 });
+
+const heroWithChange = (hidden: boolean) => (
+  <ThemeProvider scheme="light">
+    <HideAmountsContext.Provider value={{ hidden }}>
+      <HeroFigure {...heroFigureStates.changeBeside} testID="hero" />
+    </HideAmountsContext.Provider>
+  </ThemeProvider>
+);
 
 describe("HeroFigure", () => {
   it("shows the label, the figure in whole pounds and the caption", async () => {
@@ -684,6 +693,18 @@ describe("HeroFigure", () => {
     expect(textOf("-£300").color).toBe(light.colors["text.primary"]);
   });
 
+  it("a change beside the figure, read between the figure and its months, and hidden with it", async () => {
+    const { rerender } = await render(heroWithChange(false));
+    expect(
+      screen.getByLabelText("Net worth, £123,514, down £3,000, Change from October to November."),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("hero-change-beside")).toHaveTextContent("£3,000");
+    expect(textOf("£3,000").fontSize).toBeLessThan(Number(textOf("£123,514").fontSize));
+    await rerender(heroWithChange(true));
+    expect(screen.queryByTestId("hero-change-beside")).toBeNull();
+    expect(screen.getByLabelText("Net worth, Hidden")).toBeOnTheScreen();
+  });
+
   it("no figure with its own words in place of Not set", async () => {
     await render(
       <ThemeProvider scheme="light">
@@ -793,7 +814,7 @@ describe("HeroFigure workings (W5, G15)", () => {
 
   it("gives the caption's figure its own button, keeping the caption in the figure's item", async () => {
     await render(
-      <ThemeProvider scheme="light">
+      <ThemeProvider scheme="light" textScale={1.4}>
         <HeroFigure
           label="Left over each month"
           value={450}
@@ -810,6 +831,34 @@ describe("HeroFigure workings (W5, G15)", () => {
       screen.getByRole("button", { name: "How safe to spend is worked out" }),
     ).toBeOnTheScreen();
     expect(screen.queryByText("Safe to spend: £700 a month.")).toBeNull();
+    // In line with the button in the corner: the "i", 22 points at 1.4 times the text, in the middle of a
+    // 48 point target that reaches (48 - 22) / 2 = 13 into the hero's padding.
+    const button = viewStyle(screen.getByTestId("hero-caption-working-trigger").props.style);
+    expect(button.marginRight).toBe(-13);
+    expect(button.alignItems).toBe("center");
+    const trigger = hostElements().find(
+      ({ props }) => props.testID === "hero-caption-working-trigger",
+    );
+    const disc = trigger && hostElements(trigger).find((node) => node.type === "RNSVGCircle");
+    expect(disc?.props).toMatchObject({ fillOpacity: 0.28, strokeOpacity: 0.25 });
+  });
+
+  it("keeps the caption's button in line with the corner one where large text puts it under the words", async () => {
+    await render(
+      <ThemeProvider scheme="light" textScale={2}>
+        <HeroFigure
+          label="Net worth"
+          value={450}
+          caption="Up £700 since June."
+          captionWorking={safeToSpend}
+          testID="hero"
+        />
+      </ThemeProvider>,
+    );
+    const button = viewStyle(screen.getByTestId("hero-caption-working-trigger").props.style);
+    expect(button.alignSelf).toBe("flex-end");
+    // The "i" is 32 points in a 48 point target: (48 - 32) / 2 = 8 into the hero's padding.
+    expect(button.marginRight).toBe(-8);
   });
 
   it.each([

@@ -104,6 +104,15 @@ interface HeroFigureBaseProps {
   saved?: boolean;
   /** Names the figure across the app, as `data-figure` ("netWorth"), for the checks that compare it. */
   figureKey?: string;
+  /**
+   * The figure's change, smaller and beside it, or under it in a card too narrow for both. For a page
+   * about how the figure moves (Net worth history), where `subline` says between which months.
+   */
+  changeBeside?: KpiDelta;
+  /** How `changeBeside` is worked out: its own button, straight after it. */
+  changeWorking?: FigureWorkingModel;
+  /** Without its "-working", the change's own element id. Defaults to `<id>-change-working`. */
+  changeWorkingId?: FigureWorkingId;
   /** Formatting for a numeric `value`. */
   valueFormat?: Pick<MoneyProps, "compact" | "currency" | "fractionDigits" | "signDisplay">;
   /** Replaces "Not set" when the value is unknown. */
@@ -159,6 +168,14 @@ const renderValue = (
   );
 };
 
+const deltaWords = ({ direction, text }: KpiDelta): ReactNode => (
+  <>
+    <Icon icon={DELTA_ICON[direction]} size="sm" />
+    <VisuallyHidden>{DELTA_SPOKEN[direction]}</VisuallyHidden>
+    <span>{text}</span>
+  </>
+);
+
 const asIs = (value: ReactNode): ReactNode => value;
 
 /**
@@ -185,13 +202,17 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   aside,
   cornerActions,
   cardLink,
+  changeBeside,
+  changeWorking,
   notSetLabel = "Not set",
   emptyPrompt,
   emptyAction,
   id = "hero-figure",
+  changeWorkingId = `${id}-change-working`,
   className,
 }) => {
   const labelId = useId();
+  const changeId = changeWorkingId.replace(/-working$/, "");
   // An element is a new object on every render, so only plain values can say that they changed.
   const tracked = saved && !isValidElement(value);
   const change = useSavedFigureChange(tracked ? value : undefined);
@@ -263,6 +284,20 @@ export const HeroFigure: FC<HeroFigureProps> = ({
     </div>
   );
 
+  const figure = isValidElement(shownValue) ? (
+    <div className={slots.value} data-hero-figure-value="">
+      {frameValue(shownValue)}
+    </div>
+  ) : (
+    <p
+      className={slots.value}
+      data-figure={figureKey}
+      data-hero-figure-value=""
+      data-out={change.isOut ? "" : undefined}
+    >
+      {frameValue(renderValue(shownValue, valueFormat))}
+    </p>
+  );
   const content = (
     <div className={slots.content}>
       {estimateLabel ? (
@@ -270,26 +305,25 @@ export const HeroFigure: FC<HeroFigureProps> = ({
           {estimateLabel}
         </p>
       ) : null}
-      {isValidElement(shownValue) ? (
-        <div className={slots.value} data-hero-figure-value="">
-          {frameValue(shownValue)}
+      {changeBeside ? (
+        <div className={slots.figureRow}>
+          {figure}
+          <div className={slots.changeGroup}>
+            <p className={slots.changeBeside} data-testid={changeId} id={changeId}>
+              {deltaWords(changeBeside)}
+            </p>
+            {FIGURE_WORKINGS_SHOWN && changeWorking ? (
+              <span className={slots.info} data-hero-info="">
+                <FigureWorking id={changeWorkingId} working={changeWorking} />
+              </span>
+            ) : null}
+          </div>
         </div>
       ) : (
-        <p
-          className={slots.value}
-          data-figure={figureKey}
-          data-hero-figure-value=""
-          data-out={change.isOut ? "" : undefined}
-        >
-          {frameValue(renderValue(shownValue, valueFormat))}
-        </p>
+        figure
       )}
       {delta ? (
-        <p className={slots.delta}>
-          <Icon icon={DELTA_ICON[delta.direction]} size="sm" />
-          <VisuallyHidden>{DELTA_SPOKEN[delta.direction]}</VisuallyHidden>
-          <span>{delta.text}</span>
-        </p>
+        <p className={slots.delta}>{deltaWords(delta)}</p>
       ) : subline ? (
         <p className={slots.subline}>{subline}</p>
       ) : null}

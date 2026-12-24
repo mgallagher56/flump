@@ -1,19 +1,27 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** A digit's or pound sign's width as a share of the text size, rounded up (a comma is narrower). */
-const FIGURE_CHAR_WIDTH = 0.65;
+/** A digit's, pound sign's or small letter's width in hundredths of the text size, rounded up. */
+const CHAR_WIDTH = 65;
+/** The widest letters: a capital, m and w. */
+const WIDE_CHAR_WIDTH = 95;
+const SPACE_WIDTH = 35;
 
-/** The room a figure takes, in points, at a text scale: worked out, with no second layout pass to measure it. */
+const charWidth = (char: string): number =>
+  char === " " ? SPACE_WIDTH : /[A-Zmw]/.test(char) ? WIDE_CHAR_WIDTH : CHAR_WIDTH;
+
+/** The room a figure or a few words take, in points, at a text scale: worked out, with no second layout pass to measure it. */
 export const figureSize = (
   theme: Theme,
-  textStyle: "label.md" | "label.sm",
+  textStyle: "body.md" | "label.md" | "label.sm",
   figure: string,
   textScale: number,
 ) => {
   const { fontSize, lineHeight } = theme.textStyles[textStyle];
   return {
-    width: figure.length * fontSize * FIGURE_CHAR_WIDTH * textScale,
+    width:
+      (Array.from(figure).reduce((sum, char) => sum + charWidth(char), 0) * fontSize * textScale) /
+      100,
     height: lineHeight * textScale,
   };
 };

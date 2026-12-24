@@ -74,6 +74,15 @@ const whatIfAt = (width: number | null, initialTool: SavingsTool = "forecast") =
 );
 const splitStyle = (id: string) => viewStyle(screen.getByTestId(id).props.style);
 
+/** A drawn shape's points, in the order they are drawn. */
+const pointsOf = (id: string): Array<Array<number>> =>
+  Array.from(
+    String(screen.getByTestId(id, { includeHiddenElements: true }).props.d).matchAll(
+      /([\d.]+)[ ,]([\d.]+)/g,
+    ),
+    ([, x, y]) => [Number(x), Number(y)],
+  );
+
 describe("SavingsWhatIf", () => {
   it("Balance over time: web's typed fields, the result, the chart and its data", async () => {
     // By hand: no interest, £300 a month for 5 years is 300 x 60 = 18,000 on top of 17,600, so
@@ -83,7 +92,12 @@ describe("SavingsWhatIf", () => {
     expect(screen.getByLabelText("Rate (AER)")).toBeOnTheScreen();
     expect(screen.getByLabelText("Years ahead")).toBeOnTheScreen();
     expect(screen.getByText("A ballpark figure is fine.")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Estimated balance in 5 years, ~£35,600")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        "Estimated balance in 5 years, ~£35,600, Assumes the monthly amount set here and no interest. Add a rate to see a range.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("savings-what-if-grow-chart-band")).toBeNull();
     expect(
       screen.getByRole("image", {
         name: "Estimated savings balance. Estimated balance each year, with interest added monthly.",
@@ -97,9 +111,39 @@ describe("SavingsWhatIf", () => {
   });
 
   it("grows at the AER: one year at 4% on £17,600 with nothing going in", async () => {
-    // By hand: 17,600 x 1.04 = 18,304, three significant figures "~£18,300".
+    // By hand: 17,600 x 1.03 = 18,128 and 17,600 x 1.05 = 18,480, "£18,100 to £18,500"; at 4%,
+    // 17,600 x 1.04 = 18,304, "~£18,300".
     await draw({ ...savingsWhatIfStates.grow, ...grown({ monthly: null, rate: 4, years: 1 }) });
-    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£18,300");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe(
+      "£18,100 to £18,500",
+    );
+    expect(screen.getByTestId("savings-what-if-grow-assumes")).toHaveTextContent(
+      "Assumes nothing paid in and a rate between 3% and 5%. The dotted line uses the rate you set, 4%. The range comes from those two rates. It is not a best or worst case, and investments can fall in value.",
+    );
+    await userEvent.setup().press(screen.getByText("Show data"));
+    expect(
+      screen.getByLabelText("2027, ~£18,300, At 3% to 5% £18,100 to £18,500"),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("2026, £17,600")).toBeOnTheScreen();
+  });
+
+  it("draws the range as a band round a dotted line, both on one scale", async () => {
+    await draw(savingsWhatIfStates.grow);
+    const chart = screen.getByTestId("savings-what-if-grow-chart");
+    await fireEvent(chart, "layout", { nativeEvent: { layout: { width: 320, height: 200 } } });
+    const line = pointsOf("savings-what-if-grow-chart-forecast");
+    const band = pointsOf("savings-what-if-grow-chart-band");
+    // Six years out along the high side, then back along the low one.
+    expect(line).toHaveLength(6);
+    expect(band).toHaveLength(12);
+    expect(band[0]).toEqual(line[0]);
+    expect(screen.getByText("Now", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText("In 5 years", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(band[11]).toEqual(line[0]);
+    const [endX = 0, endY = 0] = line[5] ?? [];
+    expect(band[5]?.[0]).toBe(endX);
+    expect(band[5]?.[1]).toBeLessThan(endY);
+    expect(band[6]?.[1]).toBeGreaterThan(endY);
   });
 
   it("the goal is a sentence under the result", async () => {
@@ -186,7 +230,9 @@ describe("SavingsWhatIf", () => {
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "About Estimated balance in 5 years" }));
-    expect(screen.getByText(/with interest added monthly at the rate set here/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/with interest added monthly. The low end uses a rate one point under/),
+    ).toBeOnTheScreen();
   });
 
   it("no monthly saving: web's sentence in place of a figure", async () => {
@@ -221,9 +267,13 @@ describe("SavingsWhatIf", () => {
     await fireEvent.changeText(rate, "4");
     const years = screen.getByTestId("savings-what-if-grow-years");
     await fireEvent.changeText(years, "1");
-    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£18,300");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe(
+      "£18,100 to £18,500",
+    );
     await fireEvent.changeText(rate, "4.56");
-    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£18,300");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe(
+      "£18,100 to £18,500",
+    );
     expect(
       screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
     ).toBeOnTheScreen();
@@ -236,7 +286,9 @@ describe("SavingsWhatIf", () => {
     await fireEvent.changeText(rate, "4");
     await fireEvent.changeText(years, "1");
     await fireEvent.changeText(years, "abc");
-    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£18,300");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe(
+      "£18,100 to £18,500",
+    );
     expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
     await fireEvent.changeText(years, "");
     expect(screen.queryByText("Enter a whole number, such as 12.")).toBeNull();

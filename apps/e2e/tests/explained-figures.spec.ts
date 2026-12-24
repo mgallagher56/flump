@@ -30,7 +30,7 @@ const FIGURE_VALUE = "[data-hero-figure-value], [data-kpi-value], [data-widget-f
  */
 const WORKINGS_WITHOUT_NAMED_FIGURE: ReadonlySet<string> = new Set([
   "home-net-worth-working",
-  "net-worth-change-working",
+  "net-worth-history-working",
   "savings-total-working",
   "take-home-pay-working",
   "pension-total-working",

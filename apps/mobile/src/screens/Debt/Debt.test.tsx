@@ -224,6 +224,7 @@ describe("Debt", () => {
       const order = [
         "debt-hero",
         "debt-figures",
+        "debt-over-time",
         "debt-list",
         "debt-what-if",
         "debt-calculators",
@@ -464,9 +465,10 @@ describe("Debt", () => {
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
       await u.press(screen.getByRole("button", { name: "Show estimate: pay more each month" }));
-      expect(screen.getByTestId("debt-what-if-notice")).toHaveTextContent(
-        /^We do not know what you have left over each month, so these results assume you can afford the extra payment you choose\. Guidance, not advice\./,
+      expect(screen.getByTestId("debt-what-if-notice-lead")).toHaveTextContent(
+        /^We do not know what you have left over each month, so these results assume you can afford the extra payment you choose\.$/,
       );
+      expect(screen.getAllByText("Guidance, not advice.")).toHaveLength(1);
       await u.press(
         screen.getByRole("link", {
           name: "Set up your budget to see what you have left over each month",

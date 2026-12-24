@@ -7,12 +7,14 @@ import {
   balanceDateLine,
   basisSentence,
   changeByAccountCaption,
+  changeMonths,
   comparedMonthsText,
   fewMonthsPrompt,
   formatSignedChange,
   heroSentences,
   historyChartSummary,
   historySourceLabel,
+  historyChange,
   isaAllowanceRowId,
   historySummary,
   nextCheckInLine,
@@ -125,6 +127,29 @@ const compare = (from: string, to: string) => {
 };
 
 describe("the net worth history sentences", () => {
+  it.each([
+    [2575, "up", "£2,575", "up £2,575"],
+    [-3000, "down", "£3,000", "down £3,000"],
+    [0, "flat", "£0", "no change"],
+  ])("words a change of %s", (change, direction, text, spoken) => {
+    expect(historyChange(change)).toEqual({ direction, text, spoken });
+  });
+
+  it("names the months a change is between, with years only outside this one", () => {
+    const { comparison } = selectRecordedMonthComparison(
+      [
+        { month: "2026-09", netWorth: 1, allCarried: false },
+        { month: "2026-10", netWorth: 2, allCarried: false },
+      ],
+      "2026-11",
+    );
+    if (!comparison) {
+      throw new Error("Two recorded months compare");
+    }
+    expect(changeMonths(comparison, "2026-11")).toBe("Change from September to October");
+    expect(changeMonths(comparison, "2027-01")).toBe("Change from September to October 2026");
+  });
+
   it("counts the months of history so far", () => {
     expect(fewMonthsPrompt(1)).toBe(
       "You have one month of history. The chart appears after your third check-in.",

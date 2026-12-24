@@ -52,6 +52,29 @@ export function estimateHomeEquity(input: HomeEquityInput): HomeEquity | null {
   };
 }
 
+/** A home at the user's share, split into what is owed on it and what is theirs. */
+export interface HomeEquityParts {
+  home: number;
+  owed: number;
+  equity: number;
+  /** The owed part of the home, 0 to 1. */
+  owedFraction: number;
+}
+
+/** Null unless something is owed and the home covers it: a bar can show nothing else. */
+export function homeEquityParts(input: HomeEquityInput): HomeEquityParts | null {
+  const equity = estimateHomeEquity(input)?.yours ?? -1;
+  if (equity < 0) {
+    return null;
+  }
+  const home = toPennies(((input.homeValue ?? 0) * toShare(input.homeSharePercent)) / 100);
+  const owed = toPennies(home - equity);
+  if (owed <= 0) {
+    return null;
+  }
+  return { home, owed, equity, owedFraction: owed / home };
+}
+
 /**
  * True when an account is a residential home: a Property account that is not buy to let
  * (`isBuyToLetAccount`, the same rule loan to value uses). One check for every place that asks

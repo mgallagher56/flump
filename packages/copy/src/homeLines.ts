@@ -8,13 +8,14 @@ const SUBJECT: Record<HomeCardLineKey, string> = {
   pension: "Pension pots",
 };
 
-const pounds = (value: number): string => formatCurrency(Math.round(value));
-const eachMonth = (value: number): string =>
+export const pounds = (value: number): string => formatCurrency(Math.round(value));
+export const eachMonth = (value: number): string =>
   value > 0 && value < 1 ? formatCurrency(value, undefined, { fractionDigits: 2 }) : pounds(value);
 const shortPounds = (value: number): string =>
   formatCompactCurrency(Number(Math.round(value).toPrecision(3)));
-const shortMonth = (month: string): string => formatMonthYear(`${month}-01`);
-const longMonth = (month: string): string => formatMonthYear(`${month}-01`, { month: "long" });
+export const shortMonth = (month: string): string => formatMonthYear(`${month}-01`);
+export const longMonth = (month: string): string =>
+  formatMonthYear(`${month}-01`, { month: "long" });
 
 function assumption(key: HomeCardLineKey, { monthly, growth }: HomeCardLine): string {
   const amount = eachMonth(monthly);
@@ -35,7 +36,7 @@ function assumption(key: HomeCardLineKey, { monthly, growth }: HomeCardLine): st
   }
 }
 
-function interestOnlyNote(count: number): Array<string> {
+export function interestOnlyNote(count: number): Array<string> {
   if (count === 0) {
     return [];
   }
@@ -44,7 +45,7 @@ function interestOnlyNote(count: number): Array<string> {
   ];
 }
 
-function flatNote(count: number): Array<string> {
+export function flatNote(count: number): Array<string> {
   if (count === 0) {
     return [];
   }

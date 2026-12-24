@@ -1,13 +1,23 @@
 import {
+  atRate,
   estimatedBalanceIn,
+  estimateRange,
   FORECAST,
+  forecastAssumption,
   forecastChartSummary,
-  forecastOutcomeText as projectionOutcomeText,
+  forecastExplain,
+  forecastFigure,
+  forecastOutcomeText as outcomeText,
   goalSentence,
+  interestAt,
   inYears,
+  rateRange,
 } from "@flump/copy/savings";
 import { nearDataAxis, selectSavingsForecast } from "@flump/finance-engine";
-import type { SavingsForecastValues as EngineForecastValues } from "@flump/finance-engine";
+import type {
+  SavingsForecastRange,
+  SavingsForecastValues as EngineForecastValues,
+} from "@flump/finance-engine";
 import { formatCurrency, moneyFormat } from "@flump/format";
 import {
   CHART_AXIS_DEFAULTS,
@@ -35,8 +45,9 @@ import {
 import { useMemo } from "react";
 import type { FC } from "react";
 import {
+  Area,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceDot,
   ResponsiveContainer,
   Tooltip,
@@ -44,6 +55,7 @@ import {
   YAxis,
 } from "recharts";
 import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
+import type { ChartTooltipProps } from "~/features/charts/components/ChartTooltip/ChartTooltip";
 import { chartCursorProps, chartXAxisProps } from "~/features/charts/utils/chartProps";
 import {
   SAVINGS_MONTHLY_BANDS,
@@ -53,6 +65,7 @@ import { formatEstimate } from "~/utils/roundEstimate";
 import {
   annotationChip,
   annotationText,
+  assumption,
   chartWrap,
   checkboxRow,
   forecastContent,
@@ -82,8 +95,8 @@ export interface SavingsForecastProps {
     key: K,
     value: SavingsForecastValues[K],
   ) => void;
-  /** Whether the opening rate is the average of the accounts' saved rates, so the field says so. */
-  hasSavedRate?: boolean;
+  /** The average of the accounts' saved rates, which the rate opens on; null with none saved. */
+  savedRate?: number | null;
   /** Today's total across the saved accounts. */
   startingBalance: number;
   /** Calendar year of "today", for the chart axis. */
@@ -115,18 +128,58 @@ export function forecastOutcomeText(
   values: SavingsForecastValues,
   startingBalance: number,
 ): string {
-  return projectionOutcomeText(runForecast(values, startingBalance).projection, values.years);
+  return outcomeText(runForecast(values, startingBalance), values.years);
 }
+
+interface ForecastRow {
+  year: number;
+  label: string;
+  balance: number;
+  /** The range's two ends that year, null with no range. */
+  low: number | null;
+  high: number | null;
+  band: [number, number] | null;
+}
+
+/** The first year is what is saved now, so it is not an estimate. */
+const rowMoney = (year: number, value: number) =>
+  year === 0 ? formatCurrency(value) : formatEstimate(value);
+
+const SWATCHES = { band: "area", balance: "dashed" } as const;
+
+const isForecastRow = (row: unknown): row is ForecastRow =>
+  typeof row === "object" && row !== null && "year" in row && "band" in row;
+
+/** A year's figures under the cursor: the line's balance, or the band's two ends. */
+const tooltipFigure: ChartTooltipProps["valueFormatter"] = (value, { payload }) => {
+  if (!isForecastRow(payload)) {
+    return undefined;
+  }
+  const { year, band } = payload;
+  if (value !== null) {
+    return rowMoney(year, value);
+  }
+  if (band === null) {
+    return undefined;
+  }
+  return year === 0 ? rowMoney(year, band[0]) : estimateRange(...band);
+};
+
+const BALANCE = { value: (r: ForecastRow) => r.balance, firstDirection: "desc" } as const;
 
 /** The year-by-year balances, in year order until a header sorts them. A schedule: no filter. */
 const BalanceByYearTable: FC<{
-  rows: ReadonlyArray<{ year: number; label: string; balance: number }>;
-}> = ({ rows }) => {
+  rows: ReadonlyArray<ForecastRow>;
+  rate: number | null;
+  range: SavingsForecastRange | null;
+}> = ({ rows, rate, range }) => {
   const { sortedRows, getSortProps } = useTableSort({
     rows,
     columns: {
       year: { value: (r) => Number(r.label) },
-      balance: { value: (r) => r.balance, firstDirection: "desc" },
+      low: { value: (r) => r.low, firstDirection: "desc" },
+      balance: BALANCE,
+      high: { value: (r) => r.high, firstDirection: "desc" },
     },
   });
   return (
@@ -134,19 +187,28 @@ const BalanceByYearTable: FC<{
       <THead>
         <tr>
           <Th {...getSortProps("year")}>Year</Th>
+          {range ? (
+            <Th numeric {...getSortProps("low")}>
+              {atRate(range.lowRate)}
+            </Th>
+          ) : null}
           <Th numeric {...getSortProps("balance")}>
-            Estimated balance
+            {range ? atRate(rate ?? 0) : "Estimated balance"}
           </Th>
+          {range ? (
+            <Th numeric {...getSortProps("high")}>
+              {atRate(range.highRate)}
+            </Th>
+          ) : null}
         </tr>
       </THead>
       <TBody>
         {sortedRows.map((row) => (
           <tr key={row.label}>
             <Td>{row.label}</Td>
-            {/* The first row is what is saved now, so it is not an estimate. */}
-            <Td numeric>
-              {row.year === 0 ? formatCurrency(row.balance) : formatEstimate(row.balance)}
-            </Td>
+            {row.low === null ? null : <Td numeric>{rowMoney(row.year, row.low)}</Td>}
+            <Td numeric>{rowMoney(row.year, row.balance)}</Td>
+            {row.high === null ? null : <Td numeric>{rowMoney(row.year, row.high)}</Td>}
           </tr>
         ))}
       </TBody>
@@ -164,32 +226,44 @@ const BalanceByYearTable: FC<{
 export const SavingsForecast: FC<SavingsForecastProps> = ({
   values,
   onChange,
-  hasSavedRate = false,
+  savedRate = null,
   startingBalance,
   startYear = new Date().getFullYear(),
 }) => {
   const forecast = useMemo(() => runForecast(values, startingBalance), [values, startingBalance]);
   const result = forecast.projection;
 
-  const chartData = useMemo(
+  const { range } = forecast;
+
+  const chartData = useMemo<Array<ForecastRow>>(
     () =>
-      result.points.map((p) => ({
-        year: p.year,
-        label: String(startYear + p.year),
-        balance: p.balance,
-      })),
-    [result.points, startYear],
+      result.points.map((p, i) => {
+        const low = range?.low.points[i]?.balance ?? null;
+        const high = range?.high.points[i]?.balance ?? null;
+        return {
+          year: p.year,
+          label: String(startYear + p.year),
+          balance: p.balance,
+          low,
+          high,
+          band: low === null || high === null ? null : [low, high],
+        };
+      }),
+    [range, result.points, startYear],
   );
   const ticks = pickTicks(
     chartData.map((d) => d.label),
     CHART_AXIS_DEFAULTS.maxXTicks,
   );
-  const yAxis = useMemo(() => nearDataAxis(chartData.map((d) => d.balance)), [chartData]);
+  const yAxis = useMemo(
+    () => nearDataAxis(chartData.flatMap((d) => [d.low ?? d.balance, d.high ?? d.balance])),
+    [chartData],
+  );
   const last = chartData.at(-1);
   const endLabel = inYears(values.years);
 
   const goalResult = forecast.goal;
-  const goalText = goalSentence(goalResult, forecast.goalSearchYears);
+  const goalText = goalSentence(goalResult, forecast.goalSearchYears, values.rate);
 
   const controls = (
     <div className={forecastControls()}>
@@ -207,7 +281,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
         format="percent"
         // Whole rates read "4%", others keep one decimal place: "4.5%".
         fractionDigits={values.rate !== null && Number.isInteger(values.rate) ? 0 : 1}
-        helperText={hasSavedRate ? FORECAST.rateHint : undefined}
+        helperText={savedRate !== null ? FORECAST.rateHint : undefined}
         label={FORECAST.rate}
         max={10}
         min={0}
@@ -268,16 +342,29 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
       {/* The zone's one result card (E17 5A); the goal line is its sentence. */}
       {result.flat ? null : (
         <ResultBlock
-          explain={FORECAST.explain}
-          figure={formatEstimate(result.final)}
+          explain={forecastExplain(range !== null)}
+          figure={forecastFigure(forecast)}
           id="savings-forecast-outcome"
           label={estimatedBalanceIn(values.years)}
           note={
-            goalText ? (
-              <span data-testid="savings-forecast-goal" id="savings-forecast-goal">
-                {goalText}
+            <>
+              <span
+                className={assumption}
+                data-testid="savings-forecast-assumes"
+                id="savings-forecast-assumes"
+              >
+                {forecastAssumption(forecast, values, savedRate)}
               </span>
-            ) : undefined
+              {goalText ? (
+                <span
+                  className={assumption}
+                  data-testid="savings-forecast-goal"
+                  id="savings-forecast-goal"
+                >
+                  {goalText}
+                </span>
+              ) : null}
+            </>
           }
         />
       )}
@@ -295,23 +382,28 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
                 <dd>{money(result.paidIn)}</dd>
               </div>
               <div className={outcomeSupportItem()}>
-                <dt>{FORECAST.interest}</dt>
+                <dt>{interestAt(values.rate)}</dt>
                 <dd>{formatEstimate(result.interest)}</dd>
               </div>
             </dl>
-            <BalanceByYearTable rows={chartData} />
+            <BalanceByYearTable range={range} rate={values.rate} rows={chartData} />
           </>
         }
         notEnoughDataText={FORECAST.prompt}
+        minPoints={2}
         pointCount={result.flat ? 0 : chartData.length}
-        summary={result.flat ? FORECAST.flatSummary : forecastChartSummary(values.todaysMoney)}
+        summary={
+          result.flat
+            ? FORECAST.flatSummary
+            : forecastChartSummary(range !== null, values.todaysMoney)
+        }
         // The outcome above names what the chart shows, so the title is for screen readers.
         hideTitle
         title={FORECAST.chartTitle}
       >
         <div className={chartWrap()}>
           <ResponsiveContainer height="100%" width="100%">
-            <LineChart
+            <ComposedChart
               data={chartData}
               margin={{
                 top: 36,
@@ -350,23 +442,39 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
                 tickMargin={8}
                 ticks={yAxis.ticks}
               />
-              <Tooltip content={<ChartTooltip />} cursor={chartCursorProps} />
+              <Tooltip
+                content={<ChartTooltip swatches={SWATCHES} valueFormatter={tooltipFigure} />}
+                cursor={chartCursorProps}
+              />
+              {range ? (
+                <Area
+                  activeDot={false}
+                  dataKey="band"
+                  fill={chartColor("band")}
+                  fillOpacity={1}
+                  isAnimationActive={false}
+                  name={rateRange(range)}
+                  stroke="none"
+                  type="monotone"
+                />
+              ) : null}
               {/* A line, not an area: the axis starts near the data, so a fill would overstate growth. */}
               <Line
                 dataKey="balance"
                 dot={false}
                 isAnimationActive={false}
-                name="Estimated balance"
+                name={range ? atRate(values.rate ?? 0) : "Estimated balance"}
                 stroke={chartColor("wealth")}
-                strokeDasharray="5 5"
-                strokeWidth={2}
+                strokeDasharray="0 6"
+                strokeLinecap="round"
+                strokeWidth={3}
                 type="monotone"
               />
               {last ? (
                 <ReferenceDot
-                  fill={chartColor("wealth")}
-                  // Direct label on a chip whose right edge lines up with the end dot, just above
-                  // it, so it reads as the dot's label (P10.3).
+                  fill="none"
+                  // Direct label on a chip whose right edge lines up with the end dot, above
+                  // it and the band, so it reads as the dot's label (P10.3).
                   label={({ viewBox }: { viewBox?: { x?: number; y?: number } }) => {
                     const x = (viewBox?.x ?? 0) + CHIP_ANCHOR_X;
                     const y = (viewBox?.y ?? 0) - CHIP_ANCHOR_GAP;
@@ -393,13 +501,22 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
                       </g>
                     );
                   }}
+                  r={0}
+                  stroke="none"
+                  x={last.label}
+                  y={last.high ?? last.balance}
+                />
+              ) : null}
+              {last ? (
+                <ReferenceDot
+                  fill={chartColor("wealth")}
                   r={5}
                   stroke="none"
                   x={last.label}
                   y={last.balance}
                 />
               ) : null}
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
       </ChartFigure>

@@ -3,6 +3,8 @@ import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { SAVINGS_RANGES } from "~/components/charts/AccountLineChart/__fixtures__/accountLineChart";
+import type { AccountLineChartRanges } from "~/components/charts/AccountLineChart/AccountLineChart";
 import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 
 const mockSubmit = vi.hoisted(() => vi.fn());
@@ -17,6 +19,7 @@ type PensionFixture = {
   accountDetails: Array<RawAccountDetail>;
   // The page falls back to the root profile when the loader sends none.
   userProfile?: Partial<UserProfile>;
+  balanceLine?: AccountLineChartRanges;
 };
 
 let testLoaderData: PensionFixture = {
@@ -195,6 +198,14 @@ describe("PensionContainer", () => {
   beforeEach(restore);
 
   describe("page rules (E16 PR 7)", () => {
+    it("keeps to 12 figures and one notice with the balance line, the zone open or closed", () => {
+      useFixture({ ...FILLED, balanceLine: SAVINGS_RANGES });
+      const { container } = render(<PensionContainer />);
+      expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
+      openZone();
+      expectPageRules(container, { maxNotSet: 0, projectionNotices: 1 });
+    });
+
     it("filled: one hero, one primary button, one notice, at most 12 figures before disclosure", () => {
       useFixture(FILLED);
       const { container } = render(<PensionContainer />);

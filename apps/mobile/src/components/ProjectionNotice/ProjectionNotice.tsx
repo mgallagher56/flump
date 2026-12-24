@@ -12,6 +12,8 @@ export interface ProjectionNoticeProps {
    * unchanged (web's `lead`, E16 P4.1): the Debt screen's budget and APR sentences (S11).
    */
   lead?: string;
+  /** Only the `lead`, under a notice the screen has already shown. Nothing without a `lead`. */
+  leadOnly?: boolean;
   /** Defaults to "projection-notice". */
   testID?: string;
 }
@@ -25,10 +27,23 @@ const NOTICE_REST = SCENARIO.notice.slice(SCENARIO.noticeShort.length + 1);
  * away on "About these estimates" (owner decision, 19 December 2026). A `lead` stays in full.
  * Neutral surface with no warning colour. One per scenario zone.
  */
-export function ProjectionNotice({ lead, testID = "projection-notice" }: ProjectionNoticeProps) {
+export function ProjectionNotice({
+  lead,
+  leadOnly = false,
+  testID = "projection-notice",
+}: ProjectionNoticeProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [open, setOpen] = useState(false);
+  if (leadOnly) {
+    return lead ? (
+      <View style={styles.base} testID={`${testID}-lead`}>
+        <Text textStyle="body.sm" color="secondary">
+          {lead}
+        </Text>
+      </View>
+    ) : null;
+  }
   return (
     // Not `accessible` as a whole: that would make VoiceOver read the note as one element and
     // leave "About these estimates" unreachable. The words and the button are separate stops.

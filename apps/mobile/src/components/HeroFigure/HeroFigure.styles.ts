@@ -120,6 +120,12 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "center",
       borderRadius: theme.radii.control,
     },
+    figureRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: theme.spacing["3"],
+    },
     change: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
     // Wraps beside the arrow at 200% text instead of running off a 320 point screen.
     changeText: { flexShrink: 1 },

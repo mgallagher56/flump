@@ -6,6 +6,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react
 import { data } from "react-router";
 import SavingsContainer from "~/containers/savings/SavingsContainer";
 import { accountFieldsFromForm } from "~/features/accounts/accountFormBody";
+import { accountLineChart } from "~/features/accounts/accountLines.server";
 import { isGoalIntent, loadUserGoals, runGoalIntent } from "~/features/savings/goalActions.server";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
 import { revalidateOnConflict } from "~/services/conflict";
@@ -100,6 +101,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // the person's saved breathing room choices. Null while there are no essentials to cover.
     breathingRoomMonths: picture ? (knownOrNull(picture.monthsOfCover)?.months ?? null) : null,
     taxAllowances: picture ? taxAllowancesOf(workspace) : null,
+    balanceLine: accountLineChart("savings", workspace),
     goals,
   });
 };

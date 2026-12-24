@@ -311,9 +311,10 @@ describe("Mortgage", () => {
       expect(screen.getByLabelText("Remaining balance, £186,000")).toBeOnTheScreen();
       expect(screen.getByLabelText("Interest rate, 4.5%")).toBeOnTheScreen();
       expect(screen.getByLabelText("Loan to value, 60%")).toBeOnTheScreen();
-      // Your details: 218 months is 18 years 2 months; equity 310,000 - 186,000 = 124,000.
+      // Your details: 218 months is 18 years 2 months.
       expect(screen.getByLabelText("Years left, 18 years 2 months")).toBeOnTheScreen();
-      expect(screen.getByLabelText("Your equity, £124,000")).toBeOnTheScreen();
+      // The bar, said once: 310,000 - 186,000 = 124,000.
+      expect(screen.getAllByLabelText("Your equity, £124,000")).toHaveLength(1);
       expect(screen.getByLabelText("Mortgage account, Residential mortgage")).toBeOnTheScreen();
       expect(screen.getByText("Saved. Last updated November 2026")).toBeOnTheScreen();
     });
@@ -358,6 +359,8 @@ describe("Mortgage", () => {
         "mortgage-estimates",
         "mortgage-hero",
         "mortgage-figures",
+        "mortgage-equity-bar",
+        "mortgage-over-time",
         "mortgage-fixed-rate",
         "mortgage-details",
         "mortgage-what-if-zone",
@@ -723,11 +726,9 @@ describe("Mortgage", () => {
       const api = fakeApi(routes(ownerHousehold()));
       await mortgage(api);
       await screen.findByLabelText(OWNER_HERO);
-      // Closed with web's summary: 218 months is 18 years 2 months.
+      // Closed with web's summary, which repeats no figure the page shows above it.
       expect(
-        screen.getByText(
-          "Starting from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
-        ),
+        screen.getByText("Starting from your saved mortgage figures, shown above."),
       ).toBeOnTheScreen();
       const sent = api.calls.length;
       const u = user();
@@ -966,7 +967,7 @@ describe("Mortgage", () => {
         await layOutScreen("mortgage", width);
         // Under 840 one under another, as on a phone.
         expect(styleOf("mortgage-details-facts").flexWrap).toBe(width < 840 ? undefined : "wrap");
-        expect(styleOf("mortgage-details-equity").width).toBe(width < 840 ? undefined : "50%");
+        expect(styleOf("mortgage-details-years-left").width).toBe(width < 840 ? undefined : "50%");
         expect(styleOf("mortgage-cost-list").flexWrap).toBe(width < 840 ? undefined : "wrap");
         expect(styleOf("mortgage-cost-interest").width).toBe(
           width < 840 ? undefined : `${100 / 3}%`,

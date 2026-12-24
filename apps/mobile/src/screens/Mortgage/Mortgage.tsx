@@ -4,6 +4,7 @@ import {
   BTL_PROPERTIES_ON_WEBSITE,
   COST,
   emptyWords,
+  equityBarShareNote,
   FIGURES,
   FIXED_RATE,
   interestLegend,
@@ -17,14 +18,17 @@ import {
   ZONE,
   zoneAnnouncement,
   zoneSummaryModified,
+  ZONE_SUMMARY_SAVED,
   zoneSummarySaved,
 } from "@flump/copy/mortgage";
 import { TAKE_HOME } from "@flump/copy/pension";
+import type { AccountLines } from "@flump/finance-engine/accounts";
 import {
   calculateMortgageCostSummary,
   fixedRateEndSentence,
   formatRate,
   formatYearsLeft,
+  homeEquityParts,
   scenarioMonthlyPayment,
 } from "@flump/finance-engine/mortgage";
 import type {
@@ -43,6 +47,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
+import { AccountLineChart } from "../../components/AccountLineChart/AccountLineChart";
 import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -57,6 +62,7 @@ import {
   besidePensionInputsChanged,
 } from "../../components/MortgageBesidePension/MortgageBesidePension";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
+import { MortgageEquityBar } from "../../components/MortgageEquityBar/MortgageEquityBar";
 import { MortgageRecordedHistory } from "../../components/MortgageRecordedHistory/MortgageRecordedHistory";
 import { MortgageWhatIf } from "../../components/MortgageWhatIf/MortgageWhatIf";
 import type { MortgageTool } from "../../components/MortgageWhatIf/MortgageWhatIf";
@@ -345,6 +351,7 @@ function Body({
       page={data.page}
       btlTerm={data.btlTerm}
       history={data.history}
+      lines={data.lines}
       besidePension={data.besidePension}
       {...props}
     />
@@ -355,6 +362,7 @@ function Ready({
   page,
   btlTerm,
   history,
+  lines,
   besidePension,
   links,
   onOpenOverpayOrSave,
@@ -368,6 +376,7 @@ function Ready({
   page: MortgagePageFromRows;
   btlTerm: number;
   history: MortgageHistory | null;
+  lines: AccountLines | null;
   besidePension: MortgageBesidePensionSaved;
 } & ReadyProps) {
   const theme = useTheme();
@@ -432,6 +441,8 @@ function Ready({
     );
   }
 
+  const equity = page.homeEquity;
+  const equityParts = equity ? homeEquityParts(equity) : null;
   const jointNote = page.jointBalance ? FIGURES.jointBalance : null;
   // Nothing to choose when another mortgage is already on each property it could be, or this one is
   // saved on a rental: its form then shows that pair and offers no other property.
@@ -533,8 +544,18 @@ function Ready({
         ]}
         testID="mortgage-figures"
       />
+      {equityParts ? (
+        <MortgageEquityBar
+          parts={equityParts}
+          isProperty={page.isBtl}
+          isShare={(equity?.homeSharePercent ?? 100) < 100}
+          shareNote={equityBarShareNote(equity?.homeSharePercent, equity?.mortgageSharePercent)}
+        />
+      ) : null}
+      {lines ? <AccountLineChart domain="mortgage" lines={lines} /> : null}
       <Zone
         page={page}
+        noticeAbove={Boolean(lines?.year.estimate)}
         btlTerm={btlTerm}
         besidePension={besidePension}
         btl={
@@ -568,7 +589,7 @@ function Ready({
                   : null
               }
               savedLine={savedLine(page.lastUpdated)}
-              homeEquity={page.homeEquity}
+              homeEquity={equityParts ? null : equity}
               onEdit={offline ? undefined : editChosen}
             />
             {/* Web's "Your recorded balances", closed, after Your details (E30 v2 V3). */}
@@ -588,6 +609,7 @@ function Ready({
  */
 function Zone({
   page,
+  noticeAbove,
   btlTerm,
   besidePension,
   btl,
@@ -598,6 +620,7 @@ function Zone({
   details,
 }: {
   page: MortgagePageFromRows;
+  noticeAbove: boolean;
   btlTerm: number;
   besidePension: MortgageBesidePensionSaved;
   btl: ReactNode;
@@ -622,6 +645,7 @@ function Zone({
     <ZoneFor
       key={`${page.category}-${page.selectedAccountId ?? "none"}`}
       page={page}
+      noticeAbove={noticeAbove}
       saved={saved}
       besidePension={besidePension}
       btl={btl}
@@ -636,6 +660,7 @@ function Zone({
 
 function ZoneFor({
   page,
+  noticeAbove,
   saved,
   besidePension,
   btl,
@@ -646,6 +671,7 @@ function ZoneFor({
   details,
 }: {
   page: MortgagePageFromRows;
+  noticeAbove: boolean;
   saved: MortgageScenarioValues;
   besidePension: MortgageBesidePensionSaved;
   btl: ReactNode;
@@ -724,11 +750,7 @@ function ZoneFor({
         onOpenChange={setZoneOpen}
         showLabel={ZONE.show}
         basis={zoneSummarySaved(saved.loanAmount, saved.interestRate, saved.remainingTerm)}
-        summary={
-          announcement
-            ? zoneSummaryModified(announcement)
-            : zoneSummarySaved(saved.loanAmount, saved.interestRate, saved.remainingTerm)
-        }
+        summary={announcement ? zoneSummaryModified(announcement) : ZONE_SUMMARY_SAVED}
         isModified={resettable}
         onReset={() => {
           setEdits({});
@@ -737,6 +759,7 @@ function ZoneFor({
         announcement={announcement}
         // The pension side works out tax, which the zone's other tools do not.
         noticeLead={tool === "beside-pension" ? TAKE_HOME.unverifiedLead : undefined}
+        noticeAbove={noticeAbove}
         testID="mortgage-what-if-zone"
       >
         <MortgageWhatIf

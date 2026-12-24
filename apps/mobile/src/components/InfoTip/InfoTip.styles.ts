@@ -130,3 +130,26 @@ export function stackedTrigger(
   const beside = rowTriggerBeside(theme, textScale, stamp);
   return { ...beside, marginTop: Math.max(beside.marginVertical, -theme.spacing["2"]) };
 }
+
+/**
+ * The "i" at the end of a full-width row, in line with one in the corner above it (`cornerTrigger`):
+ * its target starts where the words end and reaches past the glyph into the card's padding.
+ */
+export function rowTriggerAtEnd(theme: Theme, textScale: number) {
+  const spare = Math.min(0, glyphAt(textScale) - theme.sizes["control.lg"]) / 2;
+  return {
+    marginLeft: Math.max(spare, -theme.spacing["2"]),
+    marginRight: spare,
+    marginVertical: spare,
+  };
+}
+
+/** `rowTriggerAtEnd` under its words at large text: at the row's end, never up over the words. */
+export function stackedTriggerAtEnd(theme: Theme, textScale: number) {
+  const atEnd = rowTriggerAtEnd(theme, textScale);
+  return {
+    ...atEnd,
+    alignSelf: "flex-end",
+    marginTop: Math.max(atEnd.marginVertical, -theme.spacing["2"]),
+  } as const;
+}

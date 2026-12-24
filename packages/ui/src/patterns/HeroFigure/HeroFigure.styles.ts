@@ -17,6 +17,32 @@ const NARROWEST_CARD = "@container hero-figure (max-width: 10rem)";
  */
 const WIDE_CARD = "@container hero-figure (min-width: 30rem)";
 
+// The InfoTip trigger defaults to text.muted, which fails on the light hero. The extra type
+// and attribute outrank the trigger's doubled class (open state keeps its own colours).
+const heroInfoButtons = {
+  "& button[aria-haspopup]:not([data-state='open'])": { color: "text.onHero" },
+  // The info button's glyph on a soft see-through tint, not the stamp's paper disc (owner
+  // answer 5, 21 Dec 2026): the off-white at 28% over the hero, edged with the icon ink at
+  // 25%, no shadow, in both themes. The glyph (text.onHero) on the tint is 9.7:1 in light
+  // and 5.6:1 in dark; on the 40% hover tint 10.4:1 and 3.8:1 (non-text needs 3:1). The
+  // tint sits on the glyph, not the button, whose 44px touch box reaches over the label.
+  "& [data-hero-info] button > svg": {
+    boxSizing: "content-box",
+    padding: "3px",
+    margin: "-4px",
+    borderRadius: "full",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "color-mix(in srgb, token(colors.text.onHero) 25%, transparent)",
+    background: "color-mix(in srgb, token(colors.text.onContrast) 28%, transparent)",
+    boxShadow: "none",
+    _highContrast: { background: "none", borderColor: "ButtonText" },
+  },
+  "& [data-hero-info] button:is(:hover, [data-hover]) > svg": {
+    background: "color-mix(in srgb, token(colors.text.onContrast) 40%, transparent)",
+  },
+} as const;
+
 /**
  * E16 P2: the page's one headline figure. `hero` is the single headline block per page
  * (`surface.hero`): solid mint with dark ink (`text.onHero`) in light, a card with an edge
@@ -35,7 +61,10 @@ export const heroFigure = sva({
     "cardLink",
     "label",
     "estimate",
+    "figureRow",
     "value",
+    "changeGroup",
+    "changeBeside",
     "delta",
     "subline",
     "unset",
@@ -174,6 +203,23 @@ export const heroFigure = sva({
         transitionTimingFunction: "standard",
       },
     },
+    figureRow: {
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "baseline",
+      columnGap: "4",
+      minWidth: "0",
+    },
+    changeGroup: { display: "flex", alignItems: "center", gap: "1" },
+    changeBeside: {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "1",
+      textStyle: "numeric.lg",
+      fontVariantNumeric: "tabular-nums",
+      whiteSpace: "nowrap",
+      margin: "0",
+    },
     delta: {
       display: "inline-flex",
       alignItems: "center",
@@ -232,32 +278,10 @@ export const heroFigure = sva({
         },
         label: { color: "text.onHero" },
         estimate: { color: "text.onHero" },
-        // The InfoTip trigger defaults to text.muted, which fails on the light hero. The extra type
-        // and attribute outrank the trigger's doubled class (open state keeps its own colours).
-        labelRow: {
-          "& button[aria-haspopup]:not([data-state='open'])": { color: "text.onHero" },
-          // The info button's glyph on a soft see-through tint, not the stamp's paper disc (owner
-          // answer 5, 21 Dec 2026): the off-white at 28% over the hero, edged with the icon ink at
-          // 25%, no shadow, in both themes. The glyph (text.onHero) on the tint is 9.7:1 in light
-          // and 5.6:1 in dark; on the 40% hover tint 10.4:1 and 3.8:1 (non-text needs 3:1). The
-          // tint sits on the glyph, not the button, whose 44px touch box reaches over the label.
-          "& [data-hero-info] button > svg": {
-            boxSizing: "content-box",
-            padding: "3px",
-            margin: "-4px",
-            borderRadius: "full",
-            borderWidth: "1px",
-            borderStyle: "solid",
-            borderColor: "color-mix(in srgb, token(colors.text.onHero) 25%, transparent)",
-            background: "color-mix(in srgb, token(colors.text.onContrast) 28%, transparent)",
-            boxShadow: "none",
-            _highContrast: { background: "none", borderColor: "ButtonText" },
-          },
-          "& [data-hero-info] button:is(:hover, [data-hover]) > svg": {
-            background: "color-mix(in srgb, token(colors.text.onContrast) 40%, transparent)",
-          },
-        },
+        labelRow: heroInfoButtons,
+        changeGroup: heroInfoButtons,
         value: { color: "text.heroFigure" },
+        changeBeside: { color: "text.onHero" },
         delta: { color: "text.onHero" },
         subline: { color: "text.onHero" },
       },

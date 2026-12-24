@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { AccountDetailInput } from "./check-in.js";
-import { selectHomeCardLines } from "./home-card-lines.js";
+import { selectAccountLines, selectHomeCardLines, selectMortgageLines } from "./home-card-lines.js";
 import type { HomeCardLineAccount, HomeCardLinesInput } from "./home-card-lines.js";
 import type { DebtItem } from "./types.js";
 
@@ -326,5 +326,107 @@ describe("selectHomeCardLines", () => {
   it("counts an interest-only setting on a mortgage only", () => {
     const line = lines([{ ...SAVING, repaymentType: "interest-only" }]).savings;
     expect(line?.estimate?.at(-1)?.value).toBe(2500);
+  });
+});
+
+const savings = (
+  accounts: Array<HomeCardLineAccount>,
+  details: Array<AccountDetailInput>,
+  checkedIn?: boolean,
+) =>
+  selectAccountLines("savings", {
+    accounts,
+    details,
+    currentMonth: "2026-12",
+    checkedIn,
+    debts: [],
+    asOf: new Date("2026-12-15T12:00:00Z"),
+    workplacePensionMonthly: 0,
+  });
+
+describe("selectAccountLines", () => {
+  it("gives a year, and every recorded month beside it", () => {
+    const line = savings([SAVING], [row("sav", "2025-06", 100), row("sav", "2026-10", 900)]);
+    // The year starts at its first check-in, as on Home. June 2025 to December 2026 is 19 months.
+    expect(line?.year.recorded.map((p) => p.month)).toEqual(["2026-10", "2026-11", "2026-12"]);
+    expect(line?.all?.recorded).toHaveLength(19);
+    // 18 months back and 12 ahead: now is 18/30 along.
+    expect(line?.all?.recorded.at(-1)?.x).toBe(0.6);
+    expect(line?.all?.estimate?.at(-1)?.value).toBe(2500);
+  });
+
+  it("has no second range when a year holds every month", () => {
+    expect(savings([SAVING], [row("sav", "2025-12", 200)])?.all).toBeNull();
+  });
+
+  it("falls back to every month when the last year alone draws nothing", () => {
+    const flat = { id: "sav", type: "Saving", balance: 300 };
+    const line = savings([flat], [row("sav", "2025-11", 100)]);
+    // November 2025 to December 2026.
+    expect(line?.year.recorded).toHaveLength(14);
+    expect(line?.all).toBeNull();
+  });
+
+  it("says which months had no check-in, this month's too", () => {
+    const details = [row("sav", "2026-09", 1000), row("sav", "2026-11", 1100)];
+    expect(savings([SAVING], details, true)?.year.carried).toEqual([false, true, false, false]);
+    expect(savings([SAVING], details, false)?.year.carried).toEqual([false, true, false, true]);
+  });
+
+  it("reads this month from the line's own accounts when not told", () => {
+    const november = row("sav", "2026-11", 1100);
+    const pot = { id: "pot", type: "Pension", balance: 50 };
+    expect(savings([SAVING, pot], [november, row("pot", "2026-12", 50)])?.year.checkedIn).toBe(
+      false,
+    );
+    expect(savings([SAVING, pot], [november, row("sav", "2026-12", 1300)])?.year.checkedIn).toBe(
+      true,
+    );
+  });
+
+  it("counts the open accounts and says where the scale starts", () => {
+    const closed = { id: "old", type: "Saving", balance: 0, closedOn: "2026-10-05" };
+    const line = savings([SAVING, closed], [row("sav", "2026-09", 1200), row("old", "2026-09", 5)]);
+    expect(line?.year.accounts).toBe(1);
+    expect(line?.year.fromZero).toBe(false);
+    // £0 in November is the lowest value, so the scale starts there.
+    expect(savings([SAVING], [row("sav", "2026-11", 0)])?.year.fromZero).toBe(true);
+  });
+
+  it("is null with nothing to draw", () => {
+    expect(savings([{ id: "sav", type: "Saving", balance: 300 }], [])).toBeNull();
+  });
+});
+
+describe("selectMortgageLines", () => {
+  const input = {
+    accounts: [
+      {
+        id: "joint",
+        type: "Mortgage",
+        balance: -100_000,
+        interestRate: 6,
+        monthlyContribution: 1000,
+        ownership: "joint",
+        sharePercent: 50,
+      },
+      { id: "other", type: "Mortgage", balance: -40_000 },
+    ],
+    details: [row("joint", "2026-11", -100_500)],
+    currentMonth: "2026-12",
+    asOf: new Date("2026-12-15T12:00:00Z"),
+  };
+
+  it("draws one mortgage, the whole of a joint loan", () => {
+    const line = selectMortgageLines("joint", input)?.year;
+    expect(valuesOf(line?.recorded)).toEqual([100_500, 100_000]);
+    // A month's interest is 100,000 x 6% / 12 = 500, so 1,000 paid leaves 99,500.
+    expect(line?.estimate?.[1]?.value).toBe(99_500);
+    expect(line?.monthly).toBe(1000);
+  });
+
+  it("is null for no mortgage, or one it does not hold", () => {
+    expect(selectMortgageLines(null, input)).toBeNull();
+    expect(selectMortgageLines("gone", input)).toBeNull();
   });
 });

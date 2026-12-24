@@ -7,6 +7,8 @@ import { countFigures, countNotSet, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vite-plus/test";
 import type { MockInstance } from "vite-plus/test";
+import { SAVINGS_RANGES } from "~/components/charts/AccountLineChart/__fixtures__/accountLineChart";
+import type { AccountLineChartRanges } from "~/components/charts/AccountLineChart/AccountLineChart";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { CountryContext } from "~/hooks/useUkRules";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -72,6 +74,7 @@ type LoaderData = {
   accountDetails: Array<RawAccountDetail>;
   userProfile?: Partial<UserProfile> & Partial<typeof OLD_BTL_PROFILE>;
   taxRecords?: Array<Omit<TaxRecord, "createdAt" | "updatedAt">>;
+  balanceLines?: Record<string, AccountLineChartRanges>;
   /** The current London month, for the recorded balances section. */
   currentMonth?: string;
 };
@@ -516,7 +519,7 @@ describe("<MortgageContainer />", () => {
     test("starts closed with a one-line summary and opens from the named button", () => {
       loaderData = loaded();
       customRender(<MortgageContainer />);
-      expect(screen.getByText(/^Starting from your mortgage of/)).toBeDefined();
+      expect(screen.getByText(/^Starting from your saved mortgage figures/)).toBeDefined();
       expect(screen.queryByRole("tablist", { name: "Mortgage change tools" })).toBeNull();
       const button = screen.getByRole("button", { name: "Show estimate: overpay or a new rate" });
       expect(button.getAttribute("aria-expanded")).toBe("false");
@@ -1666,7 +1669,11 @@ describe("<MortgageContainer />", () => {
       // Home held solely, mortgage at 40%: 350,000 - 135,400 x 40 / 100 = 350,000 - 54,160
       // = 295,840.
       expect(row.textContent).toContain("£295,840");
-      expect(row.textContent).toContain("At your share of the home and of the mortgage");
+      const bar = screen.getByRole("region", { name: "Your home and your mortgage" }).textContent;
+      expect(bar).toContain("Home value £350,000, as you last saved it");
+      expect(bar).toContain(
+        "At your share of the home and of the mortgage. The balance on the rest of this page is the whole mortgage.",
+      );
     });
 
     test("a joint home and mortgage at the same share show that share", () => {
@@ -1679,7 +1686,9 @@ describe("<MortgageContainer />", () => {
       const row = container.querySelector("[data-testid='mortgage-equity']") as HTMLElement;
       // 350,000 x 40 / 100 - 135,400 x 40 / 100 = 140,000 - 54,160 = 85,840.
       expect(row.textContent).toContain("£85,840");
-      expect(row.textContent).toContain("At your 40% share");
+      const bar = screen.getByRole("region", { name: "Your home and your mortgage" }).textContent;
+      expect(bar).toContain("Your share of the home value, £140,000");
+      expect(bar).toContain("At your 40% share.");
     });
 
     test("no equity row without a home value", () => {
@@ -2848,11 +2857,11 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
   });
 
   describe("the what-if zone", () => {
-    test("the closed summary states the saved starting point, with the rate to 2 decimals", () => {
+    test("the closed summary repeats none of the figures the page shows above it", () => {
       loaderData = loaded({ interestRate: 4.125 });
       const { container } = customRender(<MortgageContainer />);
       expect(summaryLine(container)).toBe(
-        "Starting from your mortgage of £135,400 at 4.13% with 20 years left.",
+        "Starting from your saved mortgage figures, shown above.",
       );
     });
 
@@ -2975,7 +2984,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       openZone();
       fireEvent.change(getByLabelText("Balance to try"), { target: { value: "0" } });
       hideZone();
-      expect(summaryLine(container)).toMatch(/^Starting from your mortgage of £135,400/);
+      expect(summaryLine(container)).toMatch(/^Starting from your saved mortgage figures/);
     });
 
     test("the rate change tool shows comparisons around the saved rate", () => {
@@ -3099,9 +3108,8 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       expect(container.querySelector("#mortgage-summary")?.textContent).not.toContain(
         "Last updated",
       );
-      // The buy-to-let mortgage keeps no term, so the summary does not carry the home's 20 years.
       hideZone();
-      expect(summaryLine(container)).toMatch(/^Starting from your mortgage of £150,000/);
+      expect(summaryLine(container)).toMatch(/^Starting from your saved mortgage figures/);
       expect(summaryLine(container)).not.toContain("20 years");
       selectTab("Residential");
       expect(container.querySelector("[data-tone='hero']")?.textContent).toContain("£135,400");
@@ -3275,6 +3283,12 @@ describe("<MortgageContainer /> recorded balances (E30 v2 V3)", () => {
     expect(schedule.textContent).toContain("£210 below the schedule");
     // July: home 350,000 (saved, nothing recorded) less 135,400 = 214,600.
     expect(getByTestId("mortgage-history-equity").textContent).toContain("£214,600");
+  });
+
+  test("keeps one notice and its figure budget with the balance line", () => {
+    loaderData = { ...withHistory([]), balanceLines: { m1: SAVINGS_RANGES } };
+    const { container } = customRender(<MortgageContainer />);
+    expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
   });
 
   test("keeps the page within its figure budget with the section shown, its figures closed", () => {

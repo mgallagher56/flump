@@ -37,6 +37,8 @@ export interface NetWorthHistoryChartProps {
   dataActions?: ReactNode;
   /** One line of quiet text under that row ("Next check-in: 1 December 2026"). */
   dataNote?: ReactNode;
+  /** Off where the page's own headline is the latest net worth, so it is not said twice (UX H5). */
+  endAmount?: boolean;
 }
 
 const sourceLabel = (p: Pick<HistoryChartPoint, "recorded">) =>
@@ -117,6 +119,7 @@ export const NetWorthHistoryChart: FC<NetWorthHistoryChartProps> = ({
   notEnoughDataText,
   dataActions,
   dataNote,
+  endAmount = true,
 }) => {
   const { formatCurrency } = useFormatCurrency();
   const drawn = recordedMonths >= MIN_CHART_MONTHS;
@@ -125,7 +128,11 @@ export const NetWorthHistoryChart: FC<NetWorthHistoryChartProps> = ({
   return (
     <div className={chartStack()}>
       <ChartFigure
-        annotation={last ? { x: last.label, label: formatCurrency(last.netWorth) } : undefined}
+        annotation={
+          last
+            ? { x: last.label, label: endAmount ? formatCurrency(last.netWorth) : "" }
+            : undefined
+        }
         directLabels
         headingLevel="h2"
         hideTitle

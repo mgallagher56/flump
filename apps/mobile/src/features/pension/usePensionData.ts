@@ -5,21 +5,30 @@
  * figure, rule and sentence comes from the engine (`selectPensionPageFromRows`), which web's
  * Pension page calls too: the app adds, subtracts and compares no money.
  */
-import { selectPensionPageFromRows } from "@flump/finance-engine/pension";
+import type { AccountLines } from "@flump/finance-engine/accounts";
+import { selectPensionPageFromRows, workplacePensionMonthly } from "@flump/finance-engine/pension";
 import type { PensionPage } from "@flump/finance-engine/pension";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { useUkRules } from "../../country/ukRules";
 import { useCheckInQueries } from "../../data/checkIn";
 import type { ApiProblem } from "../../data/problems";
 import { parsePensionProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
+import { useAccountLines } from "../accounts/useAccountLines";
 import { useCheckInData } from "../check-in/useCheckInData";
 
 export type PensionDataState =
   | { status: "loading" }
   | { status: "notSetUp" }
   | { status: "error"; problem: ApiProblem; retry: () => void }
-  | { status: "ready"; page: PensionPage; today: Date };
+  | {
+      status: "ready";
+      page: PensionPage;
+      today: Date;
+      /** The balance over time, or null with too little saved to draw. */
+      lines: AccountLines | null;
+    };
 
 export function usePensionData(now: () => Date = () => new Date()): PensionDataState {
   const checkIn = useCheckInData(now);
@@ -44,6 +53,11 @@ export function usePensionData(now: () => Date = () => new Date()): PensionDataS
       today,
     });
   }, [facts, a, d, today]);
+  const ukRules = useUkRules();
+  const lines = useAccountLines("pension", {
+    workplacePensionMonthly: ukRules ? workplacePensionMonthly(facts, today) : 0,
+    today,
+  });
 
   if (checkIn.status === "notSetUp" || checkIn.status === "error") {
     return checkIn;
@@ -56,5 +70,5 @@ export function usePensionData(now: () => Date = () => new Date()): PensionDataS
   if (!page) {
     return { status: "loading" };
   }
-  return { status: "ready", page, today };
+  return { status: "ready", page, today, lines };
 }

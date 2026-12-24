@@ -21,6 +21,7 @@ import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 import { calculateRealRate, DEFAULT_RETIREMENT_INFLATION_RATE } from "./real-rate.js";
 import { estimateRecordedReturn } from "./recorded-return.js";
 import type { RecordedBalance, RecordedReturnResult } from "./recorded-return.js";
+import { roundEstimate } from "./round-estimate.js";
 import {
   balanceWeightedRate,
   estimateSavingsInterestNext12Months,
@@ -292,23 +293,6 @@ export function selectSavingsPageFromRows(rows: SavingsPageRows): SavingsPage {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The zone's starting line
-
-/**
- * What the estimate starts from: the saved total and, when one is saved, the monthly amount going
- * in.
- */
-export function savingsZoneBasis(
-  total: number,
-  monthly: number | null,
-  formatPounds: (value: number) => string,
-): string {
-  return monthly !== null && monthly > 0
-    ? `Starting from your savings of ${formatPounds(total)} and ${formatPounds(monthly)} a month going in.`
-    : `Starting from your savings of ${formatPounds(total)}.`;
-}
-
-// ---------------------------------------------------------------------------------------------
 // Balance over time
 
 /**
@@ -406,39 +390,74 @@ export interface SavingsForecastValues {
   goal: number | null;
 }
 
+/** How far either side of the rate the estimate's range runs, in percentage points. */
+const RANGE_POINTS = 1;
+
+/** The same forecast at a lower and a higher rate: a stated assumption, never a likelihood. */
+export interface SavingsForecastRange {
+  /** In percent, never below 0. */
+  lowRate: number;
+  highRate: number;
+  low: SavingsProjection;
+  high: SavingsProjection;
+}
+
 export interface SavingsForecast {
   projection: SavingsProjection;
+  /** Null with no rate, a flat balance, or two ends that round to the same figure. */
+  range: SavingsForecastRange | null;
   /** Null without a goal above 0. */
   goal: GoalResult | null;
   /** The goal search's limit in years, for "not within 50 years". */
   goalSearchYears: number;
 }
 
+const roundRate = (rate: number): number => Math.round(rate * 100) / 100;
+
 /**
  * "Balance over time": the projection at the typed monthly amount (never below £0: the forecast
- * does not draw the savings down), and the time to the goal on the same rate.
+ * does not draw the savings down), its range a point either side of the rate, and the time to the
+ * goal on the rate itself.
  */
 export function selectSavingsForecast(
   values: SavingsForecastValues,
   starting: number,
 ): SavingsForecast {
   const monthly = Math.max(0, values.monthly ?? 0);
-  const projection = projectSavings({
-    starting,
-    monthly,
-    rate: values.rate ?? 0,
-    years: values.years,
-    todaysMoney: values.todaysMoney,
-  });
+  const projectAt = (rate: number) =>
+    projectSavings({
+      starting,
+      monthly,
+      rate,
+      years: values.years,
+      todaysMoney: values.todaysMoney,
+    });
+  const projection = projectAt(values.rate ?? 0);
   const goal = values.goal !== null && values.goal > 0 ? values.goal : null;
+  const range =
+    values.rate === null || projection.flat ? null : rangeAround(values.rate, projectAt);
   return {
     projection,
+    range,
     goal:
       goal === null
         ? null
         : monthsToGoal({ starting, monthly, effectiveRate: projection.effectiveRate, goal }),
     goalSearchYears: GOAL_SEARCH_MONTHS / 12,
   };
+}
+
+function rangeAround(
+  rate: number,
+  projectAt: (rate: number) => SavingsProjection,
+): SavingsForecastRange | null {
+  const lowRate = roundRate(Math.max(0, rate - RANGE_POINTS));
+  const highRate = roundRate(rate + RANGE_POINTS);
+  const low = projectAt(lowRate);
+  const high = projectAt(highRate);
+  return roundEstimate(low.final) === roundEstimate(high.final)
+    ? null
+    : { lowRate, highRate, low, high };
 }
 
 let countFormatter: Intl.NumberFormat | undefined;

@@ -3,6 +3,7 @@ import { expectPageRules } from "@repo/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { SAVINGS_RANGES } from "~/components/charts/AccountLineChart/__fixtures__/accountLineChart";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import DebtContainer from "./DebtContainer";
 
@@ -14,6 +15,7 @@ const fetcherState = vi.hoisted(() => ({
 
 const loaderState = vi.hoisted(() => ({
   empty: false,
+  balanceLine: null as unknown,
   partnerMode: false,
   accountsOverride: null as Array<unknown> | null,
   debtInputs: { monthlySurplus: 420, liquidSavings: 2000, monthlyEssentialExpenses: 1500 },
@@ -55,6 +57,7 @@ vi.mock("react-router", () => ({
                   },
                 ],
           debtInputs: loaderState.debtInputs,
+          balanceLine: loaderState.balanceLine,
           userProfile: {},
         },
   useFetcher: () => ({
@@ -195,6 +198,18 @@ describe("DebtContainer", () => {
       expect(helpText()).toBe(withDebts);
     });
     expect(withDebts).toContain("Free debt help is available from MoneyHelper");
+  });
+
+  it("keeps one notice, under the balance line, with the zone open or closed", () => {
+    loaderState.balanceLine = SAVINGS_RANGES;
+    try {
+      const { container } = render(<DebtContainer />);
+      expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
+      openZone();
+      expectPageRules(container, { maxNotSet: 0, projectionNotices: 1 });
+    } finally {
+      loaderState.balanceLine = null;
+    }
   });
 
   it("meets the page rules with debts: one hero, one primary button, one notice, at most 10 first-view figures", () => {

@@ -17,7 +17,6 @@ import {
   recordedReturnBalances,
   savingsPageAccounts,
   savingsRowBalance,
-  savingsZoneBasis,
   selectRecordedReturns,
   selectSavingsForecast,
   selectSavingsPage,
@@ -42,8 +41,6 @@ const interest = (total: number, isa: number): SavingsInterestEstimate => ({
   accountsWithoutRate: 0,
   working: WORKING,
 });
-
-const pounds = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
 describe("which accounts count", () => {
   it("Saving and Investment only", () => {
@@ -282,16 +279,6 @@ describe("the page", () => {
       selectSavingsPageFromRows({ today: new Date("2026-12-04"), currentMonth: "2026-12" })
         .accountCount,
     ).toBe(0);
-  });
-});
-
-describe("the zone's starting line", () => {
-  it("the saved total, with the monthly amount only when above 0", () => {
-    expect(savingsZoneBasis(17_600, 300, pounds)).toBe(
-      "Starting from your savings of £17,600 and £300 a month going in.",
-    );
-    expect(savingsZoneBasis(2500, 0, pounds)).toBe("Starting from your savings of £2,500.");
-    expect(savingsZoneBasis(2500, null, pounds)).toBe("Starting from your savings of £2,500.");
   });
 });
 

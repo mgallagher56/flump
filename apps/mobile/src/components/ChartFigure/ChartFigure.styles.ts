@@ -21,6 +21,8 @@ export const END_RADIUS = 4.5;
 export const DOT_RING = 2;
 /** A forecast's line, dashed as web's. */
 export const FORECAST_DASH = "6 4";
+/** Round ended, so each mark is a dot, as `AccountLineChart`'s estimate. */
+export const FORECAST_DOTS = "0.1 6";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -31,5 +33,7 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "space-between",
       columnGap: theme.spacing["2"],
     },
+    /** Under the line's end on a row of its own too, where large text wraps it. */
+    lastEnd: { marginLeft: "auto" },
     endLabel: { position: "absolute", right: 0 },
   });

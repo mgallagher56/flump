@@ -48,6 +48,8 @@ export interface PensionContributionScenarioProps {
   takeHomeFacts: ProfileFacts;
   /** True when the page shows another tax figure (the £100,000 line), so the notice needs the lead. */
   showsOtherTaxFigure?: boolean;
+  /** The page shows its one projection notice above the zone. */
+  noticeAbove?: boolean;
   /**
    * The zone sits below saved figures, so it starts closed. Pass `open` and `onOpenChange` when the
    * page opens it itself (the £100,000 line's "Model this contribution").
@@ -73,6 +75,7 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
   hasSalary,
   savedEmployeePercent,
   takeHomeFacts,
+  noticeAbove = false,
   showsOtherTaxFigure = false,
   open,
   onOpenChange,
@@ -92,6 +95,7 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
   const notice = (
     <ProjectionNotice
       lead={showsTax || showsOtherTaxFigure ? DELTA_PANEL_COPY.unverifiedBanner : undefined}
+      leadOnly={noticeAbove}
     />
   );
 

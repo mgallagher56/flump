@@ -11,6 +11,7 @@ import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";
+import { AccountLineChart } from "~/components/charts/AccountLineChart/AccountLineChart";
 import type { Account } from "~/containers/accounts/types";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { AddPensionAccountDialog } from "~/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog";
@@ -209,16 +210,9 @@ const PensionContainer: FC = () => {
         onAddPot={openAddPot}
       />
 
-      <p
-        className={retirementLine}
-        data-testid="pension-retirement-link"
-        id="pension-retirement-link"
-      >
-        {RETIREMENT.sentence}{" "}
-        <Link className={retirementLink} to={RETIREMENT_PATH}>
-          {RETIREMENT.link}
-        </Link>
-      </p>
+      {loaderData?.balanceLine ? (
+        <AccountLineChart domain="pension" id="pension-over-time" ranges={loaderData.balanceLine} />
+      ) : null}
 
       <PensionDetails
         annualSalary={annualSalary}
@@ -232,14 +226,6 @@ const PensionContainer: FC = () => {
         onEditingChange={setIsEditingDetails}
         onSave={handleSaveDetails}
         pageActions={pageActions}
-        rules={
-          <PensionRules
-            annualPaidIn={page.annualPaidIn}
-            isSalarySacrifice={isSalarySacrifice}
-            methodSet={methodSet}
-            passEmployerNi={isSalarySacrificeEmployerNi}
-          />
-        }
       >
         <PensionAccountsList accounts={page.pots} paysFromSalary={page.paysFromSalary} />
       </PensionDetails>
@@ -250,6 +236,7 @@ const PensionContainer: FC = () => {
         salary={annualSalary}
         savedEmployeePercent={employeePercent}
         scenario={scenario}
+        noticeAbove={Boolean(loaderData?.balanceLine?.year.ahead.length)}
         showsOtherTaxFigure={showTrapNote}
         takeHomeFacts={takeHomeFacts}
         onOpenChange={setIsZoneOpen}
@@ -295,6 +282,24 @@ const PensionContainer: FC = () => {
           )}
         </div>
       )}
+
+      <PensionRules
+        annualPaidIn={page.annualPaidIn}
+        isSalarySacrifice={isSalarySacrifice}
+        methodSet={methodSet}
+        passEmployerNi={isSalarySacrificeEmployerNi}
+      />
+
+      <p
+        className={retirementLine}
+        data-testid="pension-retirement-link"
+        id="pension-retirement-link"
+      >
+        {RETIREMENT.sentence}{" "}
+        <Link className={retirementLink} to={RETIREMENT_PATH}>
+          {RETIREMENT.link}
+        </Link>
+      </p>
 
       {dialog}
     </PageBody>

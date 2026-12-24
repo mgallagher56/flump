@@ -9,6 +9,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react
 import { data } from "react-router";
 import DebtContainer from "~/containers/debt/DebtContainer";
 import { accountFieldsFromForm } from "~/features/accounts/accountFormBody";
+import { accountLineChart } from "~/features/accounts/accountLines.server";
 import { buildDebtInputs, debtInputsFromPicture } from "~/features/debt/utils/debtInputs";
 import { loadUserGoals } from "~/features/savings/goalActions.server";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
@@ -145,14 +146,15 @@ export const meta: MetaFunction = () => [{ title: "Cards and loans | Flump" }];
 export const shouldRevalidate = revalidateOnConflict;
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { accounts, accountDetails, userProfile, user, picture, accessToken } =
-    await loadWorkspacePicture(args);
+  const workspace = await loadWorkspacePicture(args);
+  const { accounts, accountDetails, userProfile, user, picture, accessToken } = workspace;
   // With the token the picture was read with, so the session is looked up once.
   const goals = await loadUserGoals(accessToken, args.request.signal);
   // Each debt's paid-off-by month (owner, 18 Dec 2026), keyed by account id: the row says it and
   // links to the account page, where it is set and worked out.
   const payoffMonths = payoffMonthsByAccount(goals, accounts);
 
+  const overdrawnAccounts = debtPageOverdrawnAccounts(accounts, accountDetails);
   return data({
     accounts,
     accountDetails,
@@ -164,8 +166,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // accounts' total at the person's share, said under the empty state (27 November 2026).
     overdrawnCurrentTotal: picture?.consumerDebtTotal ?? null,
     // Current accounts below zero, listed read-only in "Your debts" (owner, 10 December 2026).
-    overdrawnAccounts: debtPageOverdrawnAccounts(accounts, accountDetails),
+    overdrawnAccounts,
     payoffMonths,
+    balanceLine: accountLineChart("debt", {
+      ...workspace,
+      debts: picture?.debtSummary?.debtFreeDate ? picture.debtSummary.debts : [],
+      overdrawn: overdrawnAccounts.length,
+    }),
     user,
   });
 };

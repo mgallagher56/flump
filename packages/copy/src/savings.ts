@@ -14,7 +14,9 @@ import type {
   DepositOutcome,
   GoalResult,
   RecordedReturnResult,
-  SavingsProjection,
+  SavingsForecast,
+  SavingsForecastRange,
+  SavingsForecastValues,
 } from "@flump/finance-engine/savings";
 import {
   formatEstimate as formatEstimateWith,
@@ -23,7 +25,7 @@ import {
   formatSavingsYears,
   MAX_PLAUSIBLE_MONTHLY_RETURN,
   MIN_RECORDED_RETURN_MONTHS,
-  savingsZoneBasis,
+  roundEstimate,
   TODAYS_MONEY_INFLATION,
 } from "@flump/finance-engine/savings";
 import { formatCurrency, formatMonthYear } from "@flump/format";
@@ -182,9 +184,8 @@ export const ZONE = {
   estimates: "See mortgage estimates",
 } as const;
 
-/** What the estimate starts from, the engine's `savingsZoneBasis` in whole pounds. */
-export const zoneBasis = (total: number, monthly: number | null) =>
-  savingsZoneBasis(total, monthly, pounds);
+/** What the estimate starts from: the page's own total, already in its hero (UX H5). */
+export const ZONE_BASIS = "Starting from your total savings, shown above.";
 
 /** "Balance over time". */
 export const FORECAST = {
@@ -209,10 +210,8 @@ export const FORECAST = {
   interest: "Interest",
   tableCaption: "Estimated savings balance by year",
   chartTitle: "Estimated savings balance",
+  chartStart: "Now",
   flatSummary: "In this estimate your balance stays the same.",
-  /** Behind the result's info button. */
-  explain:
-    "Today's total savings, plus the monthly amount each month, with interest added monthly at the rate set here. In today's money, it allows for inflation too.",
 } as const;
 
 /** The result's label: "Estimated balance in 5 years". */
@@ -222,18 +221,84 @@ export const estimatedBalanceIn = (years: number) =>
 /** The chart's end label: "In 5 years". */
 export const inYears = (years: number) => `In ${formatSavingsYears(years)}`;
 
-/** The chart's text alternative. */
-export const forecastChartSummary = (todaysMoney: boolean) =>
-  `Estimated balance each year${todaysMoney ? " in today's money" : ""}, with interest added monthly.`;
+/** "£30,700 to £33,000": the two ends of a range, each to three significant figures, with no "~" (B9). */
+export const estimateRange = (low: number, high: number) =>
+  `${pounds(roundEstimate(low))} to ${pounds(roundEstimate(high))}`;
 
-/** The one outcome line, for the zone's announcement: "~£25,400 in 5 years", or the prompt. */
-export const forecastOutcomeText = (projection: SavingsProjection, years: number) =>
-  projection.flat
+/** The result's figure: "£30,700 to £33,000", or one estimate, "~£27,500", with no range. */
+export const forecastFigure = ({ projection, range }: SavingsForecast) =>
+  range ? estimateRange(range.low.final, range.high.final) : formatEstimate(projection.final);
+
+/** The chart's text alternative. Its rates and figures are the result's own words, read just before it. */
+export const forecastChartSummary = (hasRange: boolean, todaysMoney: boolean) =>
+  `Estimated balance each year${todaysMoney ? " in today's money" : ""}, with interest added monthly${hasRange ? ", as a dotted line with its range shaded" : ""}.`;
+
+const NOT_BEST_OR_WORST =
+  "The range comes from those two rates. It is not a best or worst case, and investments can fall in value.";
+
+/** What the estimate assumes, under its figure: a caption, not a second notice. */
+export function forecastAssumption(
+  { projection, range }: SavingsForecast,
+  { monthly, rate, todaysMoney }: SavingsForecastValues,
+  /** The average of the accounts' saved rates, null with none. */
+  savedRate: number | null,
+): string {
+  const paidIn =
+    monthly !== null && monthly > 0 ? "the monthly amount set here" : "nothing paid in";
+  const inflation = `Shown in today's money, allowing for ${TODAYS_MONEY_INFLATION}% a year inflation.`;
+  if (rate === null) {
+    return todaysMoney
+      ? `Assumes ${paidIn} and growth that only matches inflation. ${inflation}`
+      : `Assumes ${paidIn} and no interest. Add a rate to see a range.`;
+  }
+  const sentences = range
+    ? [
+        `Assumes ${paidIn} and a rate between ${formatSavingsRate(range.lowRate)} and ${formatSavingsRate(range.highRate)}.`,
+        `The dotted line uses ${rate === savedRate ? "the average of the rates you saved" : "the rate you set"}, ${formatSavingsRate(rate)}.`,
+        NOT_BEST_OR_WORST,
+      ]
+    : [`Assumes ${paidIn} and a rate of ${formatSavingsRate(rate)}.`];
+  if (todaysMoney) {
+    sentences.push(inflation);
+    const lineMatches = projection.effectiveRate === 0;
+    if (lineMatches && range) {
+      sentences.push("The low end and the dotted line assume growth only matches inflation.");
+    } else if (lineMatches) {
+      sentences.push("It assumes growth only matches inflation.");
+    } else if (range?.low.effectiveRate === 0) {
+      sentences.push("The low end assumes growth only matches inflation.");
+    }
+  }
+  return sentences.join(" ");
+}
+
+/** The figure's info button: what it is and how it is worked out. */
+export const forecastExplain = (hasRange: boolean) =>
+  `Today's total savings, plus the monthly amount each month, with interest added monthly${hasRange ? ". The low end uses a rate one point under the rate set here, never below 0%, and the high end one point over it" : " at the rate set here"}. In today's money, it allows for inflation too.`;
+
+/** The one outcome line, for the zone's announcement: "£30,700 to £33,000 in 5 years", or the prompt. */
+export const forecastOutcomeText = (forecast: SavingsForecast, years: number) =>
+  forecast.projection.flat
     ? FORECAST.prompt
-    : `${formatEstimate(projection.final)} in ${formatSavingsYears(years)}`;
+    : `${forecastFigure(forecast)} in ${formatSavingsYears(years)}`;
 
-/** The goal's sentence under the result, or null with no goal. */
-export function goalSentence(goal: GoalResult | null, searchYears: number): string | null {
+/** "At 4.1%": a column of the yearly balances, or one of the phone's figures. */
+export const atRate = (rate: number) => `At ${formatSavingsRate(rate)}`;
+
+/** The band's name where its figures are read: "At 3.1% to 5.1%". */
+export const rateRange = ({ lowRate, highRate }: SavingsForecastRange) =>
+  `At ${formatSavingsRate(lowRate)} to ${formatSavingsRate(highRate)}`;
+
+/** The interest in the split, at the line's own rate: "Interest at 4.1%". */
+export const interestAt = (rate: number | null) =>
+  rate === null ? FORECAST.interest : `${FORECAST.interest} at ${formatSavingsRate(rate)}`;
+
+/** The goal's sentence under the result, at the line's own rate, or null with no goal. */
+export function goalSentence(
+  goal: GoalResult | null,
+  searchYears: number,
+  rate: number | null,
+): string | null {
   if (goal === null) {
     return null;
   }
@@ -241,9 +306,13 @@ export function goalSentence(goal: GoalResult | null, searchYears: number): stri
     return FORECAST.goalReached;
   }
   if (goal.status === "months") {
-    return `Estimated time to reach your goal: ${formatSavingsDuration(goal.months)}`;
+    const at = rate === null ? "" : ` at ${formatSavingsRate(rate)}`;
+    return `Estimated time to reach your goal${at}: ${formatSavingsDuration(goal.months)}`;
   }
-  return `This estimate does not reach your goal within ${formatSavingsYears(searchYears)}.`;
+  const years = formatSavingsYears(searchYears);
+  return rate === null
+    ? `This estimate does not reach your goal within ${years}.`
+    : `At ${formatSavingsRate(rate)}, this estimate does not reach your goal within ${years}.`;
 }
 
 /** "Time to a target". */

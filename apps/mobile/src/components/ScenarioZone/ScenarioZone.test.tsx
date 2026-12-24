@@ -53,7 +53,7 @@ const fieldAt = (width: number, onMount: () => void, onUnmount: () => void) => (
 
 describe("ScenarioZone", () => {
   it("leaves its notice out where the screen shows its own", async () => {
-    await draw({ ...scenarioZoneStates.open, showNotice: false });
+    await draw({ ...scenarioZoneStates.open, noticeAbove: true });
     expect(screen.getByTestId("scenario-zone-content")).toBeOnTheScreen();
     expect(screen.queryByTestId("scenario-zone-notice")).toBeNull();
   });

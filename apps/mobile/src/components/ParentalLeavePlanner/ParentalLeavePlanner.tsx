@@ -98,7 +98,7 @@ export function ParentalLeavePlanner({
       isModified={changed !== null}
       onReset={() => setChanged(null)}
       announcement={changed ? leaveAnnouncement(plan, choices, employerPayToFinish(choices)) : ""}
-      showNotice={false}
+      noticeAbove
       result={
         <LeaveResult choices={choices} plan={plan} onOpenSavings={onOpenSavings} testID={testID} />
       }

@@ -47,6 +47,11 @@ export const Filled: Story = {
   },
 };
 
+/** Without a rate there is no range to draw: one estimate and a prompt for a rate. */
+export const NoRate: Story = {
+  args: { initial: { monthly: 300, rate: null, years: 5, todaysMoney: false, goal: null } },
+};
+
 export const NothingPaidIn: Story = {
   args: { initial: { monthly: null, rate: null, years: 5, todaysMoney: false, goal: null } },
 };
