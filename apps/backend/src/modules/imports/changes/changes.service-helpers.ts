@@ -227,10 +227,7 @@ export async function validateChanges(
   }
   const accepted: Array<StagedChange> = [];
   const errors: Array<ChangeError> = [];
-  const newIds: NewIds = new Map();
-  for (const change of existing) {
-    noteNewId(change, newIds);
-  }
+  const newIds: NewIds = new Map(existing.flatMap(newIdOf));
   const naming = new Set(incoming.filter((row) => namesStagedRef(handlers, row)));
   // A row that names an add of the set is checked after the adds it can name.
   for (const row of [...incoming.filter((r) => !naming.has(r)), ...naming]) {
@@ -259,7 +256,9 @@ export async function validateChanges(
       targets.add(targetKey(result.kind, result.targetId));
     }
     noteLinks(handlers, result, links);
-    noteNewId(result, newIds);
+    for (const [key, id] of newIdOf(result)) {
+      newIds.set(key, id);
+    }
     accepted.push(result);
   }
   // Back in the order sent: drafts take their numbers, and the review lists rows, in that order.
@@ -415,11 +414,8 @@ const namesStagedRef = (handlers: ChangeHandlers, row: IncomingRow): boolean =>
 /** The id each staged add will be saved at, by its targetKey of kind and ref. */
 type NewIds = Map<string, string>;
 
-function noteNewId(change: StagedChange, newIds: NewIds): void {
-  if (change.newId !== undefined) {
-    newIds.set(targetKey(change.kind, change.ref), change.newId);
-  }
-}
+const newIdOf = (change: StagedChange): Array<[string, string]> =>
+  change.newId === undefined ? [] : [[targetKey(change.kind, change.ref), change.newId]];
 
 /** The row with each ref in its id fields swapped for the id the add it names will be saved at. */
 function withStagedIds(handlers: ChangeHandlers, row: IncomingRow, newIds: NewIds): IncomingRow {
