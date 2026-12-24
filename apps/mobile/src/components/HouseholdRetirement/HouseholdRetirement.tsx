@@ -14,9 +14,12 @@ import {
   yearlyPounds,
 } from "@flump/copy/household";
 import { useMemo, useState } from "react";
+import type { RefObject } from "react";
 import { View } from "react-native";
+import type { ViewInstance } from "react-native";
 import { CHECK_IN } from "../../copy/checkIn";
 import type { SharingFailure } from "../../data/household";
+import { useShowAnswerInPage } from "../../navigation/showInPage";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -88,6 +91,9 @@ export function HouseholdRetirement({
   const { wide } = usePageLayout();
   // So the switch does not vanish from under a screen reader once it is turned off.
   const [sharedAtFirst] = useState(sharesRetirementEstimate);
+  // A first target adds a line for each case above its form. Kept here, not in the form: that is
+  // drawn anew when the target changes, and an old answer would then be shown again.
+  const targetAnswer = useShowAnswerInPage(targetError ?? targetSuccess);
 
   const sharing = (
     <View style={styles.section} testID={`${testID}-sharing`}>
@@ -327,6 +333,7 @@ export function HouseholdRetirement({
           saveError={targetError}
           saveSuccess={targetSuccess}
           onSave={onSaveTarget}
+          answerRef={targetAnswer}
           testID={`${testID}-target`}
         />
       </View>
@@ -342,11 +349,21 @@ interface TargetFormProps {
   saveError: string | null;
   saveSuccess: string | null;
   onSave: (yearlyGbp: number | null) => void;
+  /** The save's answer and the buttons under it. */
+  answerRef: RefObject<ViewInstance | null>;
   testID: string;
 }
 
 /** The household target's field, Save target and (with a target saved) Clear target. */
-function TargetForm({ saved, saving, saveError, saveSuccess, onSave, testID }: TargetFormProps) {
+function TargetForm({
+  saved,
+  saving,
+  saveError,
+  saveSuccess,
+  onSave,
+  answerRef,
+  testID,
+}: TargetFormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [value, setValue] = useState<number | null>(saved);
@@ -388,28 +405,32 @@ function TargetForm({ saved, saving, saveError, saveSuccess, onSave, testID }: T
           testID={`${testID}-input`}
         />
       </FormField>
-      {problem ? <InlineAlert tone="danger" message={problem} testID={`${testID}-error`} /> : null}
-      {saveSuccess && !problem ? (
-        <Text color="secondary" accessibilityLiveRegion="polite" testID={`${testID}-success`}>
-          {saveSuccess}
-        </Text>
-      ) : null}
-      <View style={styles.actions}>
-        <Button
-          label={HOUSEHOLD_RETIREMENT.saveTarget}
-          pending={saving}
-          testID={`${testID}-save`}
-          onPress={save}
-        />
-        {saved !== null ? (
-          <Button
-            label={HOUSEHOLD_RETIREMENT.clearTarget}
-            variant="secondary"
-            disabled={saving}
-            testID={`${testID}-clear`}
-            onPress={clear}
-          />
+      <View ref={answerRef} style={styles.form} testID={`${testID}-answer`}>
+        {problem ? (
+          <InlineAlert tone="danger" message={problem} testID={`${testID}-error`} />
         ) : null}
+        {saveSuccess && !problem ? (
+          <Text color="secondary" accessibilityLiveRegion="polite" testID={`${testID}-success`}>
+            {saveSuccess}
+          </Text>
+        ) : null}
+        <View style={styles.actions}>
+          <Button
+            label={HOUSEHOLD_RETIREMENT.saveTarget}
+            pending={saving}
+            testID={`${testID}-save`}
+            onPress={save}
+          />
+          {saved !== null ? (
+            <Button
+              label={HOUSEHOLD_RETIREMENT.clearTarget}
+              variant="secondary"
+              disabled={saving}
+              testID={`${testID}-clear`}
+              onPress={clear}
+            />
+          ) : null}
+        </View>
       </View>
     </View>
   );

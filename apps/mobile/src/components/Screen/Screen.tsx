@@ -329,6 +329,11 @@ function TitleInPage({
 const FOLLOW_FRAMES = 20;
 /** How long after a press a new bottom overlay still counts as its answer (a save's round trip). */
 const PRESS_ANSWER_MS = 5000;
+/**
+ * How long a line that answers a press is kept in view as the page grows. The figures a save
+ * changed are drawn within 50 ms of its answer (device trace), so this leaves a slow phone room.
+ */
+const ANSWER_SETTLES_MS = 1000;
 
 /**
  * The page around every screen: the canvas colour, safe areas, the gutter and spacing. On a tablet
@@ -625,6 +630,12 @@ export function Screen({
   // up (device trace, 27 November 2026: 6 tries in 12 stopped at 115.8 for 212.6).
   const wanted = useRef<number | null>(null);
   const frame = useRef<number | null>(null);
+  // The line that last answered a press, kept in view while what the press changed is still being
+  // drawn: a save can say it saved before the page draws the new figures above it, which push it
+  // down again (device trace, 24 December 2026: 304 lower within 50 ms). `from` to `to` is as far as
+  // the page has scrolled to keep it in view, so outside that something else scrolled the page,
+  // such as a screen reader, which sends no touch or drag.
+  const answer = useRef<{ line: ViewInstance; from: number; to: number; at: number } | null>(null);
   const stopFollowing = useCallback(() => {
     wanted.current = null;
     if (frame.current !== null) {
@@ -633,6 +644,7 @@ export function Screen({
     frame.current = null;
   }, []);
   const scrollToTop = useCallback(() => {
+    answer.current = null;
     stopFollowing();
     const focused = TextInput.State.currentlyFocusedInput();
     if (focused) {
@@ -670,10 +682,15 @@ export function Screen({
     },
     [stopFollowing],
   );
-  useImperativeHandle(ref, () => ({ scrollToTop, scrollTo: scrollUntilThere }), [
-    scrollToTop,
-    scrollUntilThere,
-  ]);
+  // A page that scrolls itself somewhere means to be there, whatever answered the last press.
+  const scrollTo = useCallback(
+    (to: number) => {
+      answer.current = null;
+      scrollUntilThere(to);
+    },
+    [scrollUntilThere],
+  );
+  useImperativeHandle(ref, () => ({ scrollToTop, scrollTo }), [scrollToTop, scrollTo]);
   useEffect(() => stopFollowing, [stopFollowing]);
   // The frame (`FormField`) of the field that last gained focus, kept with that field so every
   // later try (the keyboard opening, a content-size change as its error line appears) brings the
@@ -685,6 +702,8 @@ export function Screen({
     (frame?: ViewInstance | null, options?: { keepEnd?: boolean }) => {
       if (frame !== undefined) {
         const focused = TextInput.State.currentlyFocusedInput();
+        // A field was just reached, so it matters more than what answered the last press.
+        answer.current = null;
         focusedFrame.current =
           frame && focused ? { field: focused, frame, keepEnd: options?.keepEnd ?? false } : null;
       }
@@ -800,6 +819,40 @@ export function Screen({
     );
     // `overlay` too: a second message of the same height is a new answer to a new press.
   }, [overlay, overlayRoom, scrolls, margin, coveredTop, scrollUntilThere]);
+  const showLine = useCallback(
+    (line: ViewInstance) => {
+      const inner = own.current?.getInnerViewRef?.();
+      if (!inner) {
+        return;
+      }
+      line.measureLayout(
+        inner,
+        (_x, y, _w, height) => {
+          const to = scrollToShowField({
+            fieldY: y,
+            fieldHeight: height,
+            scrollY: scrollY.current,
+            viewport: viewport.current,
+            // An earlier save's "Saved" toast can still be over the bottom of the page.
+            inset: room + overlayRoom + quickActionsRoom,
+            margin,
+            covered: coveredTop(),
+          });
+          if (to !== null) {
+            const held = answer.current;
+            if (held) {
+              held.from = Math.min(held.from, to);
+              held.to = Math.max(held.to, to);
+            }
+            scrollUntilThere(to);
+          }
+        },
+        // Taken off the page since.
+        () => {},
+      );
+    },
+    [room, overlayRoom, quickActionsRoom, margin, coveredTop, scrollUntilThere],
+  );
   // A line that answers a press (a save that failed) can appear below the bottom of the page, where
   // nobody would see why their switch went back. The page scrolls just far enough to show it, unless
   // what was pressed has been scrolled away. With no press (a screen reader's activation sends no
@@ -807,8 +860,7 @@ export function Screen({
   const showInPage = useCallback(
     (line: ViewInstance) => {
       const scroller = own.current;
-      const inner = scroller?.getInnerViewRef?.();
-      if (!scroller || !inner) {
+      if (!scroller) {
         return;
       }
       scroller.measureInWindow((_sx, viewportTop) => {
@@ -819,29 +871,26 @@ export function Screen({
             return;
           }
         }
-        line.measureLayout(
-          inner,
-          (_x, y, _w, height) => {
-            const to = scrollToShowField({
-              fieldY: y,
-              fieldHeight: height,
-              scrollY: scrollY.current,
-              viewport: viewport.current,
-              // An earlier save's "Saved" toast can still be over the bottom of the page.
-              inset: room + overlayRoom + quickActionsRoom,
-              margin,
-              covered: coveredTop(),
-            });
-            if (to !== null) {
-              scrollUntilThere(to);
-            }
-          },
-          () => {},
-        );
+        answer.current = { line, from: scrollY.current, to: scrollY.current, at: Date.now() };
+        showLine(line);
       });
     },
-    [room, overlayRoom, quickActionsRoom, margin, coveredTop, scrollUntilThere],
+    [showLine],
   );
+  /** Whether a line is still being kept in view, which it then is. */
+  const keepAnswerInView = () => {
+    const held = answer.current;
+    if (!held) {
+      return false;
+    }
+    const scrolledAway = scrollY.current < held.from - 1 || scrollY.current > held.to + 1;
+    if (scrolledAway || Date.now() - held.at > ANSWER_SETTLES_MS) {
+      answer.current = null;
+      return false;
+    }
+    showLine(held.line);
+    return true;
+  };
   const refresh = useCallback(async () => {
     if (!onRefresh) {
       return;
@@ -876,6 +925,7 @@ export function Screen({
       }
     },
     onTouchStart: (e: GestureResponderEvent) => {
+      answer.current = null;
       const press = { y: e.nativeEvent.pageY, scrollY: scrollY.current };
       // React hands a sheet's touches on to the page under it, which was not pressed: what opened
       // the sheet was.
@@ -893,7 +943,11 @@ export function Screen({
       lastTouch.current = null;
       lastPress.current = pressBefore.current;
     },
-    onContentSizeChange: keyboardAware || room > 0 ? () => showFocusedField() : undefined,
+    onContentSizeChange: () => {
+      if (!keepAnswerInView() && (keyboardAware || room > 0)) {
+        showFocusedField();
+      }
+    },
   };
   const page = scrolls ? (
     <StickyPinnedContext.Provider value={sticky}>
