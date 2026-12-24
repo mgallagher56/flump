@@ -357,6 +357,14 @@ describe("AppHeader", () => {
       expect(titleStyle("Accounts").paddingRight).toBeUndefined();
     });
 
+    it("none at large text on a wide screen either, where the title would leave them room", async () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 744, height: 1133, scale: 2, fontScale: 1.5 });
+      await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
+      expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+    });
+
     it("none in Settings, and none where no area is given", async () => {
       phone(1);
       await draw({ title: "Settings", onBack: () => {}, orbArea: "settings" });

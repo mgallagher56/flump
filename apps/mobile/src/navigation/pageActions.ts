@@ -52,6 +52,12 @@ export const PageActionsContext = createContext<PageActionsRegistry | null>(null
 export const QuickActionsRoomContext = createContext(0);
 
 /**
+ * Whether something runs across the whole of that room, such as the switch between examples. With
+ * the plus alone the room is empty but for its right end, so a page may decorate the rest.
+ */
+export const QuickActionsRoomFilledContext = createContext(false);
+
+/**
  * Tells the plus's host how far the page is scrolled, on every scroll event, so the plus can fade
  * while the page scrolls down. Null where no plus shows.
  */

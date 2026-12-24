@@ -43,6 +43,10 @@ const RISING = [
   },
 ] as const;
 
+/** How many bubbles stand beside the hero's links. */
+const linksBubbles = () =>
+  screen.queryByTestId("home-links-bubble", { includeHiddenElements: true })?.children.length ?? 0;
+
 async function home(
   api: ReturnType<typeof fakeApi>,
   now: () => Date = NOW,
@@ -532,6 +536,27 @@ describe("Home", () => {
     expect(links).toHaveLength(2);
     const [first, second] = links.map((link) => viewStyle(link.props.style));
     expect(first).toEqual(second);
+  });
+
+  it("a bubble sits beside the hero's links once their room is known, never over them", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+    jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 1 });
+    await home(fakeApi(routes(household(RISING))));
+    const row = await screen.findByTestId("home-hero-links");
+    const layRowOut = (width: number) =>
+      act(async () => {
+        await fireEvent(row, "layout", {
+          nativeEvent: { layout: { x: 0, y: 200, width, height: 44 } },
+        });
+      });
+    expect(linksBubbles()).toBe(0);
+    await layRowOut(230);
+    expect(linksBubbles()).toBe(1);
+    await layRowOut(300);
+    expect(linksBubbles()).toBe(0);
   });
 
   it("with only closed accounts, the empty page still leads to the history", async () => {

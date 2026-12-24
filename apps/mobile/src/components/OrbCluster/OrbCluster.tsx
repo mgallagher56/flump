@@ -18,8 +18,8 @@ export interface OrbClusterProps {
   orbs: ReadonlyArray<ClusterOrb>;
   /** The width the orbs are placed across, in points. */
   width: number;
-  /** Fainter, for orbs behind a document with sample figures (AT3). */
-  behindFigures?: boolean;
+  /** Fainter, for orbs behind a page or a document with sample figures (AT3). */
+  quiet?: boolean;
   testID?: string;
 }
 
@@ -27,7 +27,7 @@ export interface OrbClusterProps {
 export function OrbCluster({
   orbs,
   width,
-  behindFigures = false,
+  quiet = false,
   testID = "orb-cluster",
 }: OrbClusterProps) {
   const theme = useTheme();
@@ -38,7 +38,7 @@ export function OrbCluster({
   }
   return (
     <View
-      style={[styles.cluster, behindFigures ? styles.behindFigures : null]}
+      style={[styles.cluster, quiet ? styles.quiet : null]}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

@@ -14,6 +14,14 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["3"],
     },
     checkInLine: { flexShrink: 1 },
+    /** The hero over its links, which the page would space the same. */
+    heroBlock: { gap: theme.spacing["density.gap"] },
     /** The hero's two links share a line where they fit, so the next figures sit higher. */
-    heroLinks: { flexDirection: "row", flexWrap: "wrap", columnGap: theme.spacing["6"] },
+    heroLinks: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      // As wide as its links, so the bubble beside them knows its room.
+      alignSelf: "flex-start",
+      columnGap: theme.spacing["6"],
+    },
   });

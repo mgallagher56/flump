@@ -9,6 +9,7 @@ import { netWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
 import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
 import { useContext, useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
+import type { LayoutRectangle } from "react-native";
 import { BottomSheet } from "../../components/BottomSheet/BottomSheet";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -25,6 +26,8 @@ import {
   TREND_PLOT_HEIGHT,
   trendFillHeight,
 } from "../../components/NetWorthTrendBars/NetWorthTrendBars.styles";
+import { OrbCluster } from "../../components/OrbCluster/OrbCluster";
+import { rowBubble } from "../../components/OrbCluster/pageBubbles";
 import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
 import { Screen } from "../../components/Screen/Screen";
 import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
@@ -58,7 +61,7 @@ import type { ProfileSaves } from "../../features/settings/useProfileSaves";
 import type { IconName } from "../../navigation/navItems";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
-import { usePageLayout } from "../../theme/pageColumn";
+import { PageSideContext, usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -282,6 +285,7 @@ function HomeBody({
     <Screen
       edges={TAB_EDGES}
       column="wide"
+      opensWithCard={home.status !== "error"}
       testID="home"
       onRefresh={() =>
         Promise.all([onRefresh(), imports.refresh(), connected.refresh()]).then(notices.catchUp)
@@ -387,12 +391,15 @@ function NetWorth({
   const offline = useContext(ShellContext)?.offline ?? false;
   // On a wide page the bars are the hero's aside, beside the figure and larger.
   const layout = usePageLayout();
+  const side = useContext(PageSideContext);
   const { wide } = layout;
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { fontScale } = useWindowDimensions();
   const accounts = useAccounts({ enabled: !offline });
   const [editing, setEditing] = useState(false);
+  // Where the links are, so the bubble beside them keeps clear.
+  const [linksRow, setLinksRow] = useState<LayoutRectangle | null>(null);
   if (home.status === "error") {
     // Never "Add an account" or £0 for a failed read; out of step never blames the connection.
     return (
@@ -463,8 +470,21 @@ function NetWorth({
   const choices = accounts.data ? netWorthChoicesAvailable(accounts.data) : null;
   const homeValueMissing = hero.leftOut.includes("homeValueMissing");
   const { working } = hero;
+  const showsLinks = open.accounts || (hero.trend !== null && open.history);
   return (
-    <>
+    <View style={styles.heroBlock}>
+      {showsLinks && linksRow ? (
+        <OrbCluster
+          orbs={rowBubble("home", linksRow, {
+            contentWidth: layout.contentWidth,
+            side,
+            gap: theme.spacing["density.gap"],
+          })}
+          width={layout.contentWidth}
+          quiet
+          testID="home-links-bubble"
+        />
+      ) : null}
       <HeroFigure
         label={hero.homeCounted ? HOME.heroLabelWithHome : HOME.heroLabel}
         value={hero.netWorth}
@@ -494,8 +514,12 @@ function NetWorth({
         }
         testID="home-hero"
       />
-      {open.accounts || (hero.trend && open.history) ? (
-        <View style={styles.heroLinks} testID="home-hero-links">
+      {showsLinks ? (
+        <View
+          style={styles.heroLinks}
+          onLayout={(event) => setLinksRow(event.nativeEvent.layout)}
+          testID="home-hero-links"
+        >
           {open.accounts ? (
             <Button
               label={HOME.yourAccounts}
@@ -548,7 +572,7 @@ function NetWorth({
           </>
         ) : null}
       </BottomSheet>
-    </>
+    </View>
   );
 }
 

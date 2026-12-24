@@ -4,7 +4,14 @@ import { Keyboard } from "react-native";
 import type { KeyboardEvent } from "react-native";
 import { Text } from "../components/Text/Text";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
-import { QuickActionsRoomContext, QuickActionsScrollContext, usePlusHeld } from "./pageActions";
+import { ExampleContext } from "./exampleMode";
+import type { ExampleMode } from "./exampleMode";
+import {
+  QuickActionsRoomContext,
+  QuickActionsRoomFilledContext,
+  QuickActionsScrollContext,
+  usePlusHeld,
+} from "./pageActions";
 import { QuickActionsHost } from "./quickActionsHost";
 import { ShellContext } from "./shell";
 import type { Shell } from "./shell";
@@ -104,6 +111,31 @@ const taskHost = (held: boolean, under: number | null = 80) => (
   </ThemeProvider>
 );
 
+const IN_EXAMPLE: ExampleMode = {
+  id: "renting",
+  offered: ["renting", "mortgage"],
+  pick: jest.fn(),
+  createAccount: jest.fn(),
+};
+
+/** Whether something runs across the room under the page, as the page reads it. */
+function Filled() {
+  return <Text testID="filled">{String(useContext(QuickActionsRoomFilledContext))}</Text>;
+}
+
+/** Its tab bar is not measured yet, so the switch, which needs a real route, is not drawn. */
+const hostIn = (example: ExampleMode | null) => (
+  <ThemeProvider scheme="light">
+    <ShellContext.Provider value={shellWith(false)}>
+      <ExampleContext.Provider value={example}>
+        <QuickActionsHost under={null}>
+          <Filled />
+        </QuickActionsHost>
+      </ExampleContext.Provider>
+    </ShellContext.Provider>
+  </ThemeProvider>
+);
+
 describe("QuickActionsHost", () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -122,6 +154,14 @@ describe("QuickActionsHost", () => {
     expect(plusLayer().props.pointerEvents).toBe("none");
     await userEvent.press(screen.getByText("Scroll up"));
     expect(plusLayer().props.pointerEvents).toBe("box-none");
+  });
+
+  it("tells the page that the switch between examples fills the plus's room", async () => {
+    fakeKeyboard();
+    const view = await render(hostIn(null));
+    expect(screen.getByTestId("filled")).toHaveTextContent("false");
+    await view.rerender(hostIn(IN_EXAMPLE));
+    expect(screen.getByTestId("filled")).toHaveTextContent("true");
   });
 
   it("no plus, and no room for one, while the page shows a step by step task", async () => {

@@ -49,7 +49,7 @@ export const showsOrbs = (area: OrbArea): boolean => area !== "settings" && area
  * W1's orb images, read where W1 keeps them (no copy in the app). Metro bundles each `require` as
  * an image asset; Expo's Metro watches the whole workspace, as it does for
  * `@repo/ui/illustration-data`. One file per tone and theme serves every density: the largest
- * phone title orb is 34 points drawn at 140%, 143 pixels at 3x, inside the 256 pixel file. `OrbBand` draws
+ * phone title orb from these files is 60 points drawn at 140%, 252 pixels at 3x, inside the 256 pixel file. `OrbBand` draws
  * them larger than the file; soft glass with a clipped edge stands that.
  */
 export const ORB_IMAGES: Record<OrbTone, Record<Theme["scheme"], ImageSourcePropType>> = {
@@ -70,6 +70,13 @@ export const ORB_IMAGES: Record<OrbTone, Record<Theme["scheme"], ImageSourceProp
     dark: require("../../../../../packages/ui/src/assets/orbs/rose-dark.webp"),
   },
 };
+
+/** An orb's size and place, in points from its group's top right corner. */
+export interface OrbSlot {
+  readonly size: number;
+  readonly right: number;
+  readonly top: number;
+}
 
 /**
  * The phone geometry: web's phone group (`orbGroup` and `orbSlots` `base` in packages/ui
@@ -158,11 +165,7 @@ export const createStyles = (_theme: Theme) =>
   });
 
 /** One slot's box and its picture's, the picture centred at 140% of the slot. */
-export function slotLayout(slot: {
-  readonly size: number;
-  readonly right: number;
-  readonly top: number;
-}) {
+export function slotLayout(slot: OrbSlot) {
   const picture = slot.size * ORB_IMAGE_SCALE;
   const offset = (slot.size - picture) / 2;
   return {

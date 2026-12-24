@@ -141,9 +141,7 @@ function AreaPanel({ area, fill, testID }: { area: TourAreaKey; fill: boolean; t
       >
         <View style={[styles.wash, { backgroundColor: theme.colors[PANEL_LOOK[area].tint] }]} />
         <GrainLayer />
-        {fill && room && layout ? (
-          <OrbCluster orbs={layout.orbs} width={room.width} behindFigures />
-        ) : null}
+        {fill && room && layout ? <OrbCluster orbs={layout.orbs} width={room.width} quiet /> : null}
       </View>
       <View
         style={[styles.document, layout ? null : styles.unmeasured]}

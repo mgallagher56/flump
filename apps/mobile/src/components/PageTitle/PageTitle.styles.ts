@@ -1,6 +1,14 @@
 import { StyleSheet } from "react-native";
+import { textStyle } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ORB_GROUP_BOX } from "../OrbGroup/OrbGroup.styles";
+
+/** The room under the title's words: the heading font's g and y reach a little below its tight line. */
+const roomBelow = (theme: Theme, textScale: number) => theme.spacing["1"] * Math.max(textScale, 1);
+
+/** The height of a title of one line beside its orbs. */
+export const titleLineHeight = (theme: Theme, textScale: number) =>
+  (textStyle("pageTitle").lineHeight ?? 0) * textScale + roomBelow(theme, textScale);
 
 export const createStyles = (theme: Theme, textScale: number) =>
   StyleSheet.create({
@@ -8,10 +16,8 @@ export const createStyles = (theme: Theme, textScale: number) =>
     // hang over the rows under it; the clip keeps anything ornamental inside too.
     withOrbs: { minHeight: ORB_GROUP_BOX.height, overflow: "hidden" },
     // The title stops the orb group's width short of the edge, as web's does (PageHeader.styles).
-    // The heading font's g and y reach a little below its tight line, so the clip leaves them room,
-    // growing with the text.
     besideOrbs: {
       paddingRight: ORB_GROUP_BOX.width,
-      paddingBottom: theme.spacing["1"] * Math.max(textScale, 1),
+      paddingBottom: roomBelow(theme, textScale),
     },
   });
