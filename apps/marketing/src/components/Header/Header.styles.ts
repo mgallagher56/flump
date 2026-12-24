@@ -68,10 +68,11 @@ export const drawerLinkHint = cva({
   base: { textStyle: "label.sm", fontWeight: "normal", color: "text.muted", whiteSpace: "nowrap" },
 });
 
-/** Full-width CTAs at the bottom of the drawer. */
-export const drawerCtas = cva({
+export const drawerStores = cva({
   base: { display: "flex", flexDirection: "column", gap: "2.5" },
 });
+
+export const drawerSignIn = cva({ base: { display: "flex", flexDirection: "column", pb: "2" } });
 
 export const drawerCta = cva({ base: { width: "100%", textDecoration: "none" } });
 

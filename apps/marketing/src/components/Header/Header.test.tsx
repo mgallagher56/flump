@@ -255,7 +255,7 @@ describe("Header", () => {
     const mobileNav = screen.getByRole("navigation", { name: /mobile navigation/i });
     expect(mobileNav).toBeDefined();
     expect(within(mobileNav).getByRole("link", { name: /pricing/i })).toBeDefined();
-    // The menu ends with Sign in alone: no call to action (owner, 28 Nov 2026).
+    // The menu opens with Sign in alone: no call to action (owner, 28 Nov 2026).
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("link", { name: "Sign in" })).toBeDefined();
     expect(dialog.queryByText("Request an invite")).toBeNull();
@@ -382,6 +382,9 @@ describe("Header", () => {
     const drawer = screen.getByRole("dialog");
     expect(within(drawer).getByRole("link", { name: /Connect AI/ })).toBeDefined();
     expect(within(drawer).getByRole("link", { name: /Sign in/ })).toBeDefined();
+    const menuNav = within(drawer).getByRole("navigation", { name: /mobile navigation/i });
+    const menuLinks = within(menuNav);
+    expect(menuLinks.getAllByRole("link")[0]?.textContent).toBe("Sign in");
     // The theme switch lives in the top bar at every width, so the drawer leaves it out.
     expect(within(drawer).queryByRole("group", { name: "Colour theme" })).toBeNull();
     // So does "Reduce motion": it fits in the bar down to 320px (measured), so it is never in the

@@ -27,7 +27,7 @@ import { StoreBadges } from "../StoreBadges/StoreBadges";
 import {
   belowWide,
   drawerCta,
-  drawerCtas,
+  drawerStores,
   drawerDivided,
   drawerGroup,
   drawerGroupHeading,
@@ -35,6 +35,7 @@ import {
   drawerLinkHint,
   drawerLinkLabel,
   drawerLinkRow,
+  drawerSignIn,
   drawerSoon,
   fullLabel,
   headerAuth,
@@ -219,8 +220,8 @@ export const Header: FC = () => {
                 </Button>
               ) : (
                 // The header's only action signed out: no call to action (owner, 28 Nov 2026).
-                // From 1024px only: at 768px the bar has no room for it. On tablets "Sign in" is in
-                // the footer, on phones in the menu. The wrapper owns the display swap, so it never
+                // From 1024px only: at 768px the bar has no room for it. Below that "Sign in" is at
+                // the top of the menu and in the footer. The wrapper owns the display swap, so it never
                 // competes with the button's own display.
                 <span className={wideOnly()}>
                   <Button asChild className={headerButton()} size="sm" variant="ghost">
@@ -249,7 +250,18 @@ export const Header: FC = () => {
       />
       <NavDrawer
         footer={
-          <div className={drawerCtas()}>
+          <div className={drawerStores()}>
+            {/* The app's stores at the bottom of the phone menu (owner feedback, 20 Dec 2026). */}
+            <StoreBadges data-testid="drawer-store-badges" size="compact" />
+          </div>
+        }
+        id={DRAWER_ID}
+        isOpen={mobileMenuOpen}
+        logo={<HomeLogo renderLink={renderHomeLogoLink} />}
+        onClose={closeMenu}
+      >
+        <nav aria-label="Mobile navigation" className={navDrawerBody()}>
+          <div className={drawerSignIn()}>
             {hasSession ? (
               <Button asChild className={drawerCta()} size="md" variant="primary">
                 <a href={`${appUrl}/`} onClick={closeMenu}>
@@ -264,16 +276,7 @@ export const Header: FC = () => {
                 </a>
               </Button>
             )}
-            {/* The app's stores at the bottom of the phone menu (owner feedback, 20 Dec 2026). */}
-            <StoreBadges data-testid="drawer-store-badges" size="compact" />
           </div>
-        }
-        id={DRAWER_ID}
-        isOpen={mobileMenuOpen}
-        logo={<HomeLogo renderLink={renderHomeLogoLink} />}
-        onClose={closeMenu}
-      >
-        <nav aria-label="Mobile navigation" className={navDrawerBody()}>
           <p className={drawerGroupHeading()} id="drawer-features-heading">
             {FEATURES_INDEX.navLabel}
           </p>
