@@ -311,7 +311,7 @@ const SelfAssessmentPage: FC<{
     () =>
       taxPotOn
         ? selectTaxPot({
-            years: page.years,
+            years: page.recordYears,
             estimates: page.estimates,
             currentTaxYear,
             today,
@@ -319,7 +319,15 @@ const SelfAssessmentPage: FC<{
             accountId: taxPotAccountId,
           })
         : null,
-    [taxPotOn, page.years, page.estimates, currentTaxYear, today, taxAccounts, taxPotAccountId],
+    [
+      taxPotOn,
+      page.recordYears,
+      page.estimates,
+      currentTaxYear,
+      today,
+      taxAccounts,
+      taxPotAccountId,
+    ],
   );
 
   const [taxYearToDelete, setTaxYearToDelete] = useState<string | null>(null);
@@ -679,10 +687,10 @@ const SelfAssessmentPage: FC<{
           </CollapsibleDrawer>
         ) : null}
 
-        {availableYears.length > 1 ? (
+        {page.recordYears.length > 1 ? (
           <CollapsibleDrawer title="Year by year" variant="quiet">
             <TaxYearComparison
-              years={availableYears}
+              years={page.recordYears}
               selectedYear={selectedTaxYear}
               refusedYears={page.estimates.refused}
               results={page.estimates.results}

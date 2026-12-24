@@ -630,7 +630,7 @@ function Ready({
           <Text textStyle="label.md" color="secondary">
             {WEBSITE.heading}
           </Text>
-          {page.years.length > 1 ? (
+          {page.recordYears.length > 1 ? (
             <WebsiteLink
               link={yearLink}
               label={WEBSITE.yearByYear}
@@ -708,7 +708,7 @@ function useTaxPot({ page, accounts, facts, rates, today }: ReadyData, offline: 
     () =>
       on
         ? selectTaxPot({
-            years: page.years,
+            years: page.recordYears,
             estimates: page.estimates,
             currentTaxYear: rates.ratesYear,
             today,
@@ -716,7 +716,7 @@ function useTaxPot({ page, accounts, facts, rates, today }: ReadyData, offline: 
             accountId: facts.taxPotAccountId,
           })
         : null,
-    [on, page.years, page.estimates, rates.ratesYear, today, accounts, facts.taxPotAccountId],
+    [on, page.recordYears, page.estimates, rates.ratesYear, today, accounts, facts.taxPotAccountId],
   );
 }
 

@@ -497,9 +497,9 @@ describe("TaxContainer, opted in", () => {
     expect(screen.queryByRole("note")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Add income or expense" })).toHaveLength(1);
     expectPageRules(container, { projectionNotices: 0, maxNotSet: 1 });
-    // Only the current tax year is offered.
     const options = Array.from((screen.getByLabelText("Tax year") as HTMLSelectElement).options);
-    expect(options.map((o) => o.value)).toEqual([getCurrentUKTaxYear()]);
+    expect(options[0]?.value).toBe("2020/21");
+    expect(options.at(-1)?.value).toBe(getCurrentUKTaxYear());
     unmount();
     mockLoaderRecords = mockRecords;
   });
@@ -764,7 +764,9 @@ describe("TaxContainer, opted in", () => {
     const { unmount } = render(<TaxContainer />);
     const options = Array.from((screen.getByLabelText("Tax year") as HTMLSelectElement).options);
     expect(options.map((o) => o.value)).toContain("2023/24");
-    expect(options.map((o) => o.value)).not.toContain("2024/25");
+    fireEvent.change(screen.getByLabelText("Tax year"), { target: { value: "2023/24" } });
+    openDrawer(/^Records$/);
+    expect(screen.getByRole("button", { name: "Flat rent (2024/25)" })).toBeDefined();
     unmount();
     mockLoaderRecords = mockRecords;
   });
@@ -1383,7 +1385,6 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       Array.from((screen.getByLabelText("Tax year") as HTMLSelectElement).options).map(
         (o) => o.value,
       );
-    expect(options()).not.toContain(previousYear);
     mockLoaderRecords = [
       ...mockRecords,
       record({

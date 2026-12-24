@@ -912,6 +912,24 @@ describe("selectMortgagePageFromRows", () => {
     });
   });
 
+  it("opens on buy to let when the only mortgage account is one, whatever the profile says", () => {
+    const flat = {
+      id: "b1",
+      name: "Flat",
+      type: "Mortgage",
+      accountSubtype: "btl_mortgage",
+      balance: -150_000,
+      interestRate: 5,
+    };
+    const profile = { hasMortgage: true, housingStatus: "mortgage", mortgageBalance: 150_000 };
+    expect(shown([flat], null, { profile })).toEqual(["btl", "b1", 150_000, 5]);
+    expect(shown([flat], { category: "residential", accountId: null }, { profile })[0]).toBe(
+      "residential",
+    );
+    const home = { id: "m1", name: "Home", type: "Mortgage", balance: -1000, interestRate: 4 };
+    expect(shown([flat, home], null, { profile })).toEqual(["residential", "m1", 1000, 4]);
+  });
+
   describe("the person's choice", () => {
     const home = {
       id: "m1",
