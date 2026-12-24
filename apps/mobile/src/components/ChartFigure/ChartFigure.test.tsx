@@ -1,7 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { processColor } from "react-native";
-import { stringProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -31,6 +30,16 @@ const segment = (i: number) =>
 
 const dot = (id: string) => screen.queryByTestId(id, { includeHiddenElements: true });
 
+const plotStyle = () =>
+  viewStyle(screen.getByTestId("c-plot", { includeHiddenElements: true }).props.style);
+
+const labelledLine = (...fractions: Array<number>) => ({
+  title: "t",
+  summary: "s",
+  endLabel: "£0",
+  points: fractions.map((fraction) => ({ fraction, carried: false })),
+});
+
 describe("ChartFigure", () => {
   it("draws its line in only where it is named, with the end figure there from the start", async () => {
     await draw({ ...chartFigureStates.falling, drawOnce: "sample" });
@@ -50,7 +59,7 @@ describe("ChartFigure", () => {
       "Residential mortgage balance history. Down £3,300 since May 2026. The open dot is this month's saved balance, not yet recorded.",
     );
     // The drawing and its end label inside are not read on their own.
-    const drawing = screen.getByTestId("c-drawing", { includeHiddenElements: true });
+    const drawing = screen.getByTestId("c-plot", { includeHiddenElements: true });
     expect(drawing.props.accessibilityElementsHidden).toBe(true);
     expect(drawing.props.importantForAccessibility).toBe("no-hide-descendants");
   });
@@ -97,7 +106,7 @@ describe("ChartFigure", () => {
   });
 
   it("draws a forecast as one dashed line, so its dashes never bunch, and nothing else dashed", async () => {
-    await draw({ ...chartFigureStates.growing, grow: false });
+    await draw(chartFigureStates.growing);
     expect(dot("c-forecast")?.props.strokeDasharray).toEqual(["6", "4"]);
     expect(dot("c-segment-0")).toBeNull();
   });
@@ -120,119 +129,80 @@ describe("ChartFigure", () => {
     expect(screen.queryByTestId("c-segment-0", { includeHiddenElements: true })).toBeNull();
   });
 
-  describe("grow (a wide page's column, tablet plan piece 3)", () => {
-    it.each([
-      // A quarter of the width, from 120 to 200: 400 / 4 = 100 is held at 120, 479 / 4 = 119.75
-      // too, 480 / 4 = 120 exactly, 640 / 4 = 160, 800 / 4 = 200 and 1000 / 4 = 250 is held at 200.
-      [400, 120],
-      [479, 120],
-      [480, 120],
-      [640, 160],
-      [800, 200],
-      [1000, 200],
-    ])("at %i wide it is %i high", async (width, height) => {
-      await draw({ ...chartFigureStates.falling, grow: true }, width);
-      expect(rootHeight()).toBe(height);
-    });
-
-    it("without grow it keeps the phone's 120 at any width", async () => {
-      await draw(chartFigureStates.falling, 1000);
-      expect(rootHeight()).toBe(120);
-    });
-
-    it("places the points in the taller plot", async () => {
-      await draw(
-        {
-          title: "t",
-          summary: "s",
-          grow: true,
-          points: [
-            { fraction: 0, carried: false },
-            { fraction: 1, carried: false },
-          ],
-        },
-        640,
-      );
-      // 640 wide: 160 high, a plot of 628 by 148 inside the 6 point insets. Point 0: x 6, y 6 + 148
-      // = 154. Point 1: x 6 + 628 = 634, y 6.
-      expect([segment(0).x1, segment(0).y1, segment(0).x2, segment(0).y2]).toEqual([
-        6, 154, 634, 6,
-      ]);
-    });
+  it.each([
+    // 0.3 of the width, from 120 to 200: 350 x 0.3 = 105 is held at 120, 400 x 0.3 is 120 exactly,
+    // 557 x 0.3 = 167.1 and 800 x 0.3 = 240 is held at 200.
+    [350, 120],
+    [400, 120],
+    [557, 167],
+    [800, 200],
+  ])("at %i wide it is %i high", async (width, height) => {
+    await draw(chartFigureStates.falling, width);
+    expect(rootHeight()).toBe(height);
   });
 
-  it.each([
-    ["ends low", 1.4, 0, true, ["c-drawing", "c-end-label"]],
-    ["ends low", 1.5, 0, false, ["c-drawing", "c-end-label"]],
-    ["ends high", 1.4, 1, true, ["c-drawing", "c-end-label"]],
-    ["ends high", 1.5, 1, false, ["c-end-label", "c-drawing"]],
-  ] as const)(
-    "%s at %s times text: the end figure is over the plot, or on its own line by the end",
-    async (_end, scale, fraction, over, order) => {
-      const points = [
-        { fraction: 1 - fraction, carried: false },
-        { fraction, carried: false },
-      ];
-      await draw({ title: "t", summary: "s", endLabel: "~£429,000", points }, 212, scale);
-      const all = { includeHiddenElements: true };
-      const found = screen.getAllByTestId(/^c-(drawing|end-label)$/, all);
-      expect(found.map((node) => stringProp(node, "testID"))).toEqual(order);
-      const plot = within(screen.getByTestId("c-drawing", all));
-      expect(plot.queryByTestId("c-end-label", all) !== null).toBe(over);
-      // Never read on its own: the chart's name says it.
-      expect(screen.queryByTestId("c-end-label")).toBeNull();
-      expect(rootHeight()).toBe(120);
-    },
-  );
+  it("places the points in a taller plot", async () => {
+    const points = [0, 1].map((fraction) => ({ fraction, carried: false }));
+    await draw({ title: "t", summary: "s", points }, 600);
+    // 600 wide: 180 high, a plot of 588 by 168 inside the 6 point insets, so y 6 + 168 = 174 to 6.
+    expect([segment(0).x1, segment(0).y1, segment(0).x2, segment(0).y2]).toEqual([6, 174, 594, 6]);
+  });
 
-  // 212 wide at 1.4 times text: the label's 14 points draw at 19.6, so a character takes 12.74 and
-  // its line 27.4. With the 6 points round a dot the top corner is 33.4 deep and, for "£0" (25.48 wide),
-  // starts at 212 - 6 - 25.48 - 6 = 174.52 across.
+  // 212 wide at 1.4 times text. A label's 14 points draw at 19.6, so a character takes 12.74 and its
+  // line 27.44. The end dot is at x 206 and the label keeps 6 points off the line. "£0" (25.48 wide)
+  // starts at x 186.52.
   it.each([
-    // 33 steps of 6.06: the last point but one is at x 199.9, y 6, in the top corner.
-    ["falls from the top in its last month", chartFigureStates.closed.points, "£0", "below"],
-    // The same upside down: at the bottom until its last month, so the figure goes above.
-    [
-      "rises from the bottom in its last month",
-      chartFigureStates.closed.points.map((p) => ({ ...p, fraction: 1 - p.fraction })),
-      "£0",
-      "above",
-    ],
-    // Two points: at x 174.52 the line is at 6 + 108 * 0.843 = 97, clear of the corner.
-    [
-      "falls all the way across",
-      [1, 0].map((fraction) => ({ fraction, carried: false })),
-      "£0",
-      "over",
-    ],
-    [
-      "falls all the way across, 11 characters: from x 59.86, where it is at 35.1, just clear",
-      [1, 0].map((fraction) => ({ fraction, carried: false })),
-      "£12,345,678",
-      "over",
-    ],
-    [
-      "falls all the way across, 12 characters: from x 47.12, where it is at 28.2, in the corner",
-      [1, 0].map((fraction) => ({ fraction, carried: false })),
-      "£123,456,789",
-      "below",
-    ],
-    // Upside down: at x 47.12 it is at 91.8, below the bottom corner's top edge at 120 - 33.4 = 86.6.
-    [
-      "rises all the way across, 12 characters",
-      [0, 1].map((fraction) => ({ fraction, carried: false })),
-      "£123,456,789",
-      "above",
-    ],
-  ] as const)("a line that %s", async (_name, points, endLabel, where) => {
+    // The end is the highest point: 6 - 6 - 27.44.
+    ["rises to its end: over the point", [0, 1], "£0", -27.44],
+    // At x 186.52 the line is at 6 + 108 x 180.52 / 200 = 103.48, above the end at 114: 114 + 6.
+    ["falls to its end: under the point", [1, 0], "£0", 120],
+    ["is flat: over the point", [0.5, 0.5], "£0", 26.56],
+    // Up to the top at x 106, then down to 60: under the end, 60 + 6.
+    ["turns down at its end: under the point", [0, 1, 0.5], "£0", 66],
+    // Nine characters are 114.66 wide, from x 97.34, so the label spans the low turn at x 106, y 114.
+    // The end, at 60, is the highest point there: 60 - 6 - 27.44.
+    ["comes up from a low turn under a long figure", [0.6, 0, 0.5], "~£429,000", 26.56],
+    // The same upside down: under the end, 60 + 6.
+    ["comes down from a high turn over a long figure", [0.4, 1, 0.5], "~£429,000", 66],
+  ] as const)("a line that %s", async (_name, fractions, endLabel, top) => {
+    const points = fractions.map((fraction) => ({ fraction, carried: false }));
     await draw({ title: "t", summary: "s", endLabel, points });
-    const all = { includeHiddenElements: true };
-    const over =
-      within(screen.getByTestId("c-drawing", all)).queryByTestId("c-end-label", all) !== null;
-    const order = screen
-      .getAllByTestId(/^c-(drawing|end-label)$/, all)
-      .map((node) => stringProp(node, "testID"));
-    expect(over ? "over" : order[0] === "c-drawing" ? "below" : "above").toBe(where);
+    const style = viewStyle(
+      screen.getByTestId("c-end", { includeHiddenElements: true }).props.style,
+    );
+    expect(style.top).toBeCloseTo(top, 1);
+    expect(style.right).toBe(0);
+    // Never read on its own: the chart's name says it.
+    expect(screen.queryByTestId("c-end-label")).toBeNull();
+  });
+
+  it("makes room over or under the plot for a figure past its edge", async () => {
+    await draw(labelledLine(0, 1));
+    expect(plotStyle().marginTop).toBeCloseTo(27.44, 1);
+    expect(plotStyle().marginBottom).toBe(0);
+    // From 120 to 147.44, past the 120 of the plot.
+    await draw(labelledLine(1, 0));
+    expect(plotStyle().marginTop).toBe(0);
+    expect(plotStyle().marginBottom).toBeCloseTo(27.44, 1);
+  });
+
+  it("draws the line beside its value scale", async () => {
+    await draw({
+      title: "t",
+      summary: "s",
+      ticks: [
+        { fraction: 0, label: "£0" },
+        { fraction: 1, label: "£20k" },
+      ],
+      points: [
+        { fraction: 0, carried: false },
+        { fraction: 1, carried: false },
+      ],
+    });
+    // "£20k" at 12 points x 1.4 x 0.65 x 4 characters = 43.68, so 44 and 8 clear: 52. The plot is
+    // 212 - 52 = 160 wide, and the line runs to 160 - 6 = 154.
+    expect([segment(0).x1, segment(0).x2]).toEqual([6, 154]);
+    expect(screen.getByText("£20k", { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
   it.each(Object.entries(chartFigureStates))("%s holds at 200%% text", async (_name, props) => {

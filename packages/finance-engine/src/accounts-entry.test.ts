@@ -45,7 +45,7 @@ describe("the accounts entry", () => {
       "netWorthChoicesAvailable",
       "offersAnyNetWorthChoice",
       "resolveNetWorthScope",
-      "selectChartFractions",
+      "selectChartScale",
       "selectRecordedMonthComparison",
       "selectAccountDeltas",
     ]) {

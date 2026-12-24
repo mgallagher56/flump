@@ -1,8 +1,9 @@
 import type { RetirementAccumulationPoint } from "@flump/finance-engine";
+import { zeroBasedAxis } from "@flump/finance-engine";
 import { countFigures } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { evenTicks, potChartRows, RetirementPotChart, zeroBasedAxis } from "./RetirementPotChart";
+import { evenTicks, potChartRows, RetirementPotChart } from "./RetirementPotChart";
 
 vi.mock("recharts", async () => {
   const actual = await vi.importActual<typeof import("recharts")>("recharts");

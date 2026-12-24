@@ -8,13 +8,19 @@ export const chartFigureStates = {
       "Down £3,300 since May 2026. The open dot is this month's saved balance, not yet recorded.",
     endLabel: "£186,000",
     ends: ["May", "Nov"],
+    ticks: [
+      { fraction: 0, label: "£186k" },
+      { fraction: 0.2857, label: "£187k" },
+      { fraction: 0.5714, label: "£188k" },
+      { fraction: 0.8571, label: "£189k" },
+    ],
     points: [
-      { fraction: 1, carried: false },
-      { fraction: 0.8333, carried: false },
-      { fraction: 0.6667, carried: false },
-      { fraction: 0.5, carried: false },
-      { fraction: 0.3333, carried: false },
-      { fraction: 0.1667, carried: false },
+      { fraction: 0.9429, carried: false },
+      { fraction: 0.7857, carried: false },
+      { fraction: 0.6286, carried: false },
+      { fraction: 0.4714, carried: false },
+      { fraction: 0.3143, carried: false },
+      { fraction: 0.1571, carried: false },
       { fraction: 0, carried: true },
     ],
   },
@@ -53,12 +59,10 @@ export const chartFigureStates = {
       { fraction: 0.5, carried: false },
     ],
   },
-  /** In a wide page's column: the height grows with the width (a quarter of it, 120 to 200). */
   growing: {
     title: "Pot each year",
     summary: "From £40,000 at 45 to an estimated £310,000 at 67.",
     endLabel: "£310,000",
-    grow: true,
     forecast: true,
     points: [
       { fraction: 0, carried: false },

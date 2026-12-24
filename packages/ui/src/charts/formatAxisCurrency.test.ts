@@ -1,7 +1,7 @@
 // @vitest-environment node
+import { formatAxisCurrency } from "@flump/format";
 import { describe, expect, it } from "vite-plus/test";
 import { capSeriesWithOther } from "./capSeriesWithOther";
-import { formatAxisCurrency } from "./formatAxisCurrency";
 
 describe("formatAxisCurrency non-finite options", () => {
   it("falls back to one fraction digit when maxFractionDigits is NaN", () => {

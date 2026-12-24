@@ -1,7 +1,7 @@
 import { setDisplayCurrency } from "@flump/format";
+import { formatAxisCurrency } from "@flump/format";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { formatAxisCurrency } from "../../charts/formatAxisCurrency";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { Money } from "./Money";
 

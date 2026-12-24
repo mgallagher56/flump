@@ -25,7 +25,8 @@ export {
 } from "./account-balance.js";
 export { accountCategory, categorizeAccountType, takesChildMoney } from "./account-category.js";
 export type { AccountCategoryInput } from "./account-category.js";
-export { selectChartFractions } from "./chart-fractions.js";
+export { selectChartScale } from "./chart-scale.js";
+export type { ChartTick } from "./chart-scale.js";
 export { isClosedAccount, splitClosedAccounts, withClosedAccounts } from "./closed-accounts.js";
 export {
   FIGURE_WORKING_TITLE,

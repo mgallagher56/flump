@@ -1,10 +1,13 @@
+import type { ChartTick } from "@flump/finance-engine/accounts";
 import type { ColorKey } from "@flump/tokens/native";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Polyline } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { useLargeText, useTextScale } from "../../theme/useTextScale";
+import { useTextScale } from "../../theme/useTextScale";
+import { ChartScale, useScaleGutter } from "../ChartScale/ChartScale";
+import { figureSize } from "../ChartScale/ChartScale.styles";
 import { DrawIn } from "../DrawIn/DrawIn";
 import { Text } from "../Text/Text";
 import {
@@ -12,7 +15,6 @@ import {
   chartHeight,
   createStyles,
   DOT_RING,
-  endLabelSize,
   FORECAST_DASH,
   POINT_RADIUS,
   STROKE,
@@ -20,7 +22,7 @@ import {
 
 /** One month on the line: the engine's height fraction, and whether its figure is carried. */
 interface MonthLinePoint {
-  /** 0 is the bottom of the plot, 1 the top (`selectChartFractions`). */
+  /** 0 is the bottom of the plot, 1 the top (`selectChartScale`). */
   fraction: number;
   /** Not recorded: it has no dot, or an open one as the last month. */
   carried: boolean;
@@ -35,15 +37,12 @@ export interface ChartFigureProps {
   summary: string;
   /** The last point's figure, already formatted ("£232,000"), drawn by the end (web's end label). */
   endLabel?: string;
+  /** The value scale left of the line, from the same `selectChartScale` as the points. */
+  ticks?: ReadonlyArray<ChartTick>;
   /** Every point after the first is an estimate, so the line is dashed (UX C5). */
   forecast?: boolean;
   /** The first and last month ("Sep 25", "Nov 26"), named under the line's two ends. */
   ends?: readonly [string, string];
-  /**
-   * Grows with its width: a quarter of it, from 120 to 200 points, for a chart in a wide page's
-   * column (tablet plan, piece 3). Left out, the phone's 120 whatever the width.
-   */
-  grow?: boolean;
   /**
    * The chart's name: its line draws in the first time it is seen on a visit (STYLE-GUIDE 11.1). For
    * a chart near the top of its page; left out (a what-if, a chart far down), it is drawn complete.
@@ -54,6 +53,7 @@ export interface ChartFigureProps {
 
 /** With more months than this the dots halve, so they stay apart (web's `monthDots`). */
 const MANY_MONTHS = 24;
+const NO_TICKS: ReadonlyArray<ChartTick> = [];
 
 interface MonthLineProps {
   points: ReadonlyArray<MonthLinePoint>;
@@ -159,31 +159,32 @@ function place(index: number, count: number, fraction: number, width: number, he
 }
 
 /**
- * Whether the line passes through the right-hand corner the end figure would take: the top one when
- * the line ends low, the bottom one when it ends high. The end point alone does not say: an account
- * just closed falls from the top to £0 in its last month, right through the top corner.
+ * Where the end figure's top edge goes, beside the last point and clear of the line under or over it:
+ * whichever side is nearer the point, above when equal. It may be past the plot's edge, and the
+ * drawing makes room there.
  */
-function meetsLine(
+function endLabelTop(
   points: ReadonlyArray<MonthLinePoint>,
   plot: { width: number; height: number },
   label: { width: number; height: number },
-  endsLow: boolean,
-): boolean {
+): number {
   const reach = POINT_RADIUS + DOT_RING;
-  const left = plot.width - CHART_INSET - label.width - reach;
-  const depth = label.height + reach;
-  const inCorner = (y: number) => (endsLow ? y < depth : y > plot.height - depth);
+  const left = plot.width - label.width;
   const placed = points.map((p, i) => place(i, points.length, p.fraction, plot.width, plot.height));
-  return placed.some((to, i) => {
+  const end = placed.at(-1)?.y ?? 0;
+  const over = placed.flatMap((to, i) => {
     const from = placed[i - 1];
     if (to.x < left) {
-      return false;
+      return [];
     }
-    // A straight part is nearest the corner at one of its ends, or where it comes in at the left.
-    const entry =
-      from && from.x < left ? from.y + ((to.y - from.y) * (left - from.x)) / (to.x - from.x) : to.y;
-    return inCorner(to.y) || inCorner(entry);
+    // A straight part is highest and lowest at its ends, or where it comes in at the label's left.
+    return from && from.x < left
+      ? [from.y + ((to.y - from.y) * (left - from.x)) / (to.x - from.x), to.y]
+      : [to.y];
   });
+  const highest = Math.min(...over);
+  const lowest = Math.max(...over);
+  return end - highest <= lowest - end ? highest - reach - label.height : lowest + reach;
 }
 
 /** The first and last month under a line's two ends, for the eye: a chart's months are listed in "Show data". */
@@ -211,9 +212,9 @@ export const SAID_BY_CHART = {
 } as const;
 
 /**
- * A balance or net worth over the months, as web's `MonthLinePlot` without its scale: one solid line
- * between the engine's point heights (`MonthLine` for its dots), the latest month labelled with its
- * figure, the first and last months named under it. In one colour, so a fall has none of its own. A screen reader meets one image named by the title and summary, as web's figure is
+ * A balance or net worth over the months, as web's `MonthLinePlot`: a value scale, one solid line
+ * between the engine's point heights (`MonthLine` for its dots), the latest month's figure
+ * beside its point, the first and last months named under it. In one colour, so a fall has none of its own. A screen reader meets one image named by the title and summary, as web's figure is
  * (`aria-labelledby` its title, `aria-describedby` its summary); the drawing inside is hidden.
  */
 export function ChartFigure({
@@ -222,8 +223,8 @@ export function ChartFigure({
   summary,
   endLabel,
   ends,
+  ticks = NO_TICKS,
   forecast = false,
-  grow = false,
   drawOnce,
   testID = "month-line-chart",
 }: ChartFigureProps) {
@@ -231,28 +232,16 @@ export function ChartFigure({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
-  const height = chartHeight(width, grow);
-  const endsLow = (points.at(-1)?.fraction ?? 0) < 0.5;
-  const largeText = useLargeText();
+  const height = chartHeight(width);
   const textScale = useTextScale();
-  const beside =
-    largeText ||
-    (!!endLabel &&
-      width > 0 &&
-      meetsLine(points, { width, height }, endLabelSize(theme, endLabel, textScale), endsLow));
-  const figure =
-    endLabel && points.length > 1 ? (
-      <View
-        {...SAID_BY_CHART}
-        style={
-          beside ? styles.endLabelBeside : endsLow ? styles.endLabelTop : styles.endLabelBottom
-        }
-      >
-        <Text textStyle="label.md" tabular testID={`${testID}-end-label`}>
-          {endLabel}
-        </Text>
-      </View>
-    ) : null;
+  const gutter = useScaleGutter(ticks);
+  const plotWidth = Math.max(0, width - gutter);
+  const drawn = plotWidth > 0 && points.length > 1;
+  const label = figureSize(theme, "label.md", endLabel ?? "", textScale);
+  const labelled = endLabel && points.length > 1;
+  const labelTop = drawn && labelled ? endLabelTop(points, { width: plotWidth, height }, label) : 0;
+  const roomAbove = Math.max(0, -labelTop);
+  const roomBelow = Math.max(0, labelTop + label.height - height);
   return (
     <View
       accessible
@@ -262,29 +251,49 @@ export function ChartFigure({
       style={styles.root}
       testID={testID}
     >
-      {beside && !endsLow ? figure : null}
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.drawing, { height }]}
-        testID={`${testID}-drawing`}
+        style={{ marginTop: roomAbove, marginBottom: roomBelow }}
+        testID={`${testID}-plot`}
       >
-        {width > 0 && points.length > 1 ? (
-          <DrawIn once={drawOnce} from="left" testID={`${testID}-draw`}>
-            <MonthLine
-              points={points}
-              width={width}
+        <View style={{ height }} testID={`${testID}-drawing`}>
+          {drawn && ticks.length > 0 ? (
+            <ChartScale
+              ticks={ticks}
               height={height}
-              color="chart.primary"
-              dashed={forecast}
-              testID={testID}
+              inset={CHART_INSET}
+              testID={`${testID}-scale`}
             />
-          </DrawIn>
+          ) : null}
+          {drawn ? (
+            <View style={{ marginLeft: gutter }}>
+              <DrawIn once={drawOnce} from="left" testID={`${testID}-draw`}>
+                <MonthLine
+                  points={points}
+                  width={plotWidth}
+                  height={height}
+                  color="chart.primary"
+                  dashed={forecast}
+                  testID={testID}
+                />
+              </DrawIn>
+            </View>
+          ) : null}
+        </View>
+        {labelled ? (
+          <View style={[styles.endLabel, { top: labelTop }]} testID={`${testID}-end`}>
+            <Text textStyle="label.md" tabular testID={`${testID}-end-label`}>
+              {endLabel}
+            </Text>
+          </View>
         ) : null}
-        {beside ? null : figure}
       </View>
-      {beside && endsLow ? figure : null}
-      {ends && points.length > 1 ? <MonthEnds ends={ends} /> : null}
+      {ends && points.length > 1 ? (
+        <View style={{ marginLeft: gutter }}>
+          <MonthEnds ends={ends} />
+        </View>
+      ) : null}
     </View>
   );
 }

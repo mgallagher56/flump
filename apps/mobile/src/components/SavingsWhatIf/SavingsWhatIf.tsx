@@ -12,7 +12,7 @@ import {
   stillToSave,
   ZONE,
 } from "@flump/copy/savings";
-import { selectChartFractions } from "@flump/finance-engine/accounts";
+import { selectChartScale } from "@flump/finance-engine/accounts";
 import { formatSavingsDuration } from "@flump/finance-engine/savings";
 import type {
   CalendarMonth,
@@ -138,8 +138,8 @@ function Grow({
     goal: values.goal,
   });
   const result = forecast.projection;
-  const fractions = useMemo(
-    () => selectChartFractions(result.points.map((p) => p.balance)),
+  const { fractions, ticks } = useMemo(
+    () => selectChartScale(result.points.map((p) => p.balance)),
     [result.points],
   );
   const goal = goalSentence(forecast.goal, forecast.goalSearchYears);
@@ -258,6 +258,7 @@ function Grow({
       </View>
       <ChartFigure
         points={fractions.map((fraction) => ({ fraction, carried: false }))}
+        ticks={ticks}
         forecast
         title={FORECAST.chartTitle}
         summary={forecastChartSummary(values.todaysMoney)}

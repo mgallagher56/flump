@@ -1,3 +1,4 @@
+import { niceStep } from "@flump/finance-engine";
 import { CHART_RULES } from "./chartRules";
 
 /**
@@ -91,18 +92,6 @@ export function formatMonthTick(
   return normaliseMonthAbbreviation(tickFormatter(year).format(date));
 }
 
-/** A round step (1, 2, 2.5 or 5 times a power of ten) at least `raw` wide. */
-export const niceStep = (raw: number): number => {
-  if (!Number.isFinite(raw) || raw <= 0) {
-    return 1;
-  }
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const fraction = raw / power;
-  const nice =
-    fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
-  return nice * power;
-};
-
 export interface NiceYDomainOptions {
   /** Share of the data range added either side. Defaults to 0.1. */
   padRatio?: number;
@@ -165,3 +154,5 @@ export function niceYDomain(
   // Normalise -0 so the axis never reads "-£0".
   return [niceLo === 0 ? 0 : niceLo, niceHi === 0 ? 0 : niceHi];
 }
+
+export { niceStep };

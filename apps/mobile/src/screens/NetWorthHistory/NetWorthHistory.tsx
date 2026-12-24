@@ -49,7 +49,6 @@ import { useNetWorthHistory } from "../../features/accounts/useAccountsData";
 import type { NetWorthHistoryState } from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
-import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -258,7 +257,6 @@ function Loaded({
   };
   const styles = useMemo(() => createStyles(theme), [theme]);
   const basisText = basisSentence(history.leftOut);
-  const { wide } = usePageLayout();
   const { comparison, latestRecorded, previousRecorded } = history;
   const changesMonths =
     latestRecorded && previousRecorded && history.accountChanges.length > 0
@@ -328,13 +326,11 @@ function Loaded({
       {enoughForChart ? (
         <ChartFigure
           points={history.chart}
+          ticks={history.chartTicks}
           title={HISTORY.chartTitle}
           summary={summary}
           endLabel={lastPoint ? pounds(lastPoint.netWorth) : undefined}
           ends={monthEndsOf(history.series)}
-          // On a wide page, taller as it widens (up to 200), as web's chart fills its column; under
-          // 840 the phone's 120, as before.
-          grow={wide}
           drawOnce="net-worth-history"
           testID="history-chart"
         />

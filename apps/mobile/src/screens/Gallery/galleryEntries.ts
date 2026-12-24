@@ -60,6 +60,8 @@ import { ChangesToCheck } from "../../components/ChangesToCheck/ChangesToCheck";
 import { changesToCheckStates } from "../../components/ChangesToCheck/ChangesToCheck.states";
 import { ChartFigure } from "../../components/ChartFigure/ChartFigure";
 import { chartFigureStates } from "../../components/ChartFigure/ChartFigure.states";
+import { ChartScale } from "../../components/ChartScale/ChartScale";
+import { chartScaleStates } from "../../components/ChartScale/ChartScale.states";
 import { CheckInEmailReminder } from "../../components/CheckInEmailReminder/CheckInEmailReminder";
 import { checkInEmailReminderStates } from "../../components/CheckInEmailReminder/CheckInEmailReminder.states";
 import { ChildBenefit } from "../../components/ChildBenefit/ChildBenefit";
@@ -900,6 +902,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SectionHeader", SectionHeader, sectionHeaderStates),
   entry("DataList", DataList, dataListStates),
   entry("ChartFigure", ChartFigure, chartFigureStates),
+  entry("ChartScale", ChartScale, chartScaleStates),
   entry("MonthPanels", MonthPanels, monthPanelsStates),
   entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
   entry("YearBars", YearBars, yearBarsStates),

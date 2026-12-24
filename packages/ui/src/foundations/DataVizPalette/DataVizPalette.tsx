@@ -1,9 +1,9 @@
+import { formatAxisCurrency } from "@flump/format";
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
 import { chartColor, SERIES_ROLES } from "../../charts/chartColor";
 import type { ChartColorRole } from "../../charts/chartColor";
 import { CHART_RULES } from "../../charts/chartRules";
-import { formatAxisCurrency } from "../../charts/formatAxisCurrency";
 import {
   axisText,
   caption,

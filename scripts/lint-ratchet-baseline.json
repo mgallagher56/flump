@@ -1689,7 +1689,6 @@
     "packages/ui/src/calculators/StudentLoanCalculator/StudentLoanCalculator.tsx": 1,
     "packages/ui/src/calculators/TaxTrapCalculator/TaxTrapCalculator.tsx": 1,
     "packages/ui/src/charts/chartColor.ts": 1,
-    "packages/ui/src/charts/formatAxisCurrency.ts": 1,
     "packages/ui/src/foundations/MarketingTokens/MarketingTokens.tsx": 1,
     "packages/ui/src/foundations/TypographyScale/TypographyScale.tsx": 1,
     "packages/ui/src/hooks/useScenePower.test.ts": 3,

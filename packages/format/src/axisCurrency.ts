@@ -1,4 +1,4 @@
-import { currencySymbol } from "@flump/format";
+import { currencySymbol, formatCurrency } from "./currency.js";
 
 export type FormatAxisCurrencyOptions = {
   /** Maximum decimal places on the compact figure. Default 1 ("£1.2m"). */
@@ -40,7 +40,7 @@ export function formatAxisCurrency(value: number, opts: FormatAxisCurrencyOption
   }
 
   const round = (i: number) => {
-    const unit = UNITS[i] as (typeof UNITS)[number];
+    const unit = UNITS[i] ?? UNITS[3];
     const digits = unit.divisor === 1 ? 0 : maxDigits;
     const factor = 10 ** digits;
     // Multiply before dividing so half-way cases such as 999_950 stay exact.
@@ -57,4 +57,20 @@ export function formatAxisCurrency(value: number, opts: FormatAxisCurrencyOption
   const number = (r.scaled / r.factor).toLocaleString("en-GB", { maximumFractionDigits: r.digits });
   const sign = value < 0 && r.scaled !== 0 ? "-" : "";
   return `${sign}${currencySymbol()}${number}${r.unit.suffix}`;
+}
+
+/**
+ * One axis's labels together: compact ("£1.25m", "£20k") only when that loses nothing, else whole
+ * pounds ("£10,020"), so close ticks never read the same.
+ */
+export function axisTickLabels(ticks: ReadonlyArray<number>): Array<string> {
+  const millions = ticks.some((tick) => Math.abs(tick) >= 1e6);
+  for (const maxFractionDigits of millions ? [1, 2] : [1]) {
+    const labels = ticks.map((tick) => formatAxisCurrency(tick, { maxFractionDigits }));
+    const exact = ticks.map((tick) => formatAxisCurrency(tick, { maxFractionDigits: 4 }));
+    if (labels.every((label, i) => label === exact[i])) {
+      return labels;
+    }
+  }
+  return ticks.map((tick) => formatCurrency(tick));
 }

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { MAX_Y_TICKS, nearDataAxis } from "./yAxisTicks";
+import { MAX_Y_TICKS, nearDataAxis } from "./chart-scale.js";
 
 describe("nearDataAxis", () => {
   it("starts near the data, not at £0", () => {

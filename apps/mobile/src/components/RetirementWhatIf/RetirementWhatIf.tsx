@@ -389,7 +389,6 @@ function Outcome({
         <RetirementPotChart
           points={result.accumulation}
           growthCase={values.growthCase}
-          grow={wide}
           testID={`${testID}-chart`}
         />
       ) : null}

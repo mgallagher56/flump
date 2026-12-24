@@ -21,6 +21,7 @@ export * from "./budget-page.js";
 export * from "./budget-ring.js";
 export * from "./calculated-tax-figures.js";
 export * from "./chart-panels.js";
+export * from "./chart-scale.js";
 export * from "./check-in.js";
 export * from "./check-in-day.js";
 export * from "./child-benefit.js";

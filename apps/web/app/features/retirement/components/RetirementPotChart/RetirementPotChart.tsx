@@ -1,3 +1,4 @@
+import { zeroBasedAxis } from "@flump/finance-engine";
 import {
   potChartRows,
   potChartSummary,
@@ -14,7 +15,6 @@ import {
   ChartLegend,
   chartColor,
   formatAxisCurrency,
-  niceStep,
   Table,
   TBody,
   Td,
@@ -44,9 +44,6 @@ const MAX_TICKS = Math.min(4, CHART_AXIS_DEFAULTS.maxXTicks);
 /** Three below this chart width (in px), so ticks never touch on a phone. */
 const NARROW_WIDTH = 480;
 const NARROW_MAX_TICKS = 3;
-/** Most y ticks, counting £0. */
-const MAX_Y_TICKS = 5;
-
 /** Chip geometry for the annotation, in SVG units (one unit per CSS pixel). */
 const CHIP_HEIGHT = 22;
 const CHIP_PADDING = 8;
@@ -83,29 +80,6 @@ export const evenTicks = (
     ticks.unshift(value);
   }
   return ticks;
-};
-
-/**
- * A y axis from £0: the chart stacks two filled areas, and an axis starting near the data would
- * make the growth look larger than it is.
- */
-export interface ZeroBasedAxis {
-  domain: [number, number];
-  ticks: Array<number>;
-}
-
-export const zeroBasedAxis = (max: number): ZeroBasedAxis => {
-  const top = Number.isFinite(max) && max > 0 ? max : 1;
-  let step = niceStep(top / 4);
-  while (Math.ceil(top / step) + 1 > MAX_Y_TICKS) {
-    step = niceStep(step * 1.5);
-  }
-  const end = Math.ceil(top / step) * step;
-  const ticks: Array<number> = [];
-  for (let v = 0; v <= end + step / 1e6; v += step) {
-    ticks.push(Math.round(v));
-  }
-  return { domain: [0, end], ticks };
 };
 
 /** Today's row is a saved figure; every later year is an estimate, rounded with "~". */
