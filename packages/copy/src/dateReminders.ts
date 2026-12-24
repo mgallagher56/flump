@@ -30,7 +30,7 @@ const taxYearInWords = (taxYear: string) => {
 export const DATE_REMINDERS = {
   title: "Date reminders",
   get description() {
-    return `Choose the dates to be reminded of. Each reminder comes once, at 9am or later, on ${thisDevice()}. It names the kind of date and the date, never an account, a lender or an amount, and can show on a locked screen.`;
+    return `Choose the dates to be reminded of. Each reminder comes once, at 9am or later, if ${thisDevice()} is switched on at 9am. It names the kind of date and the date, never an account, a lender or an amount, and can show on a locked screen.`;
   },
   channelName: "Date reminders",
 } as const;

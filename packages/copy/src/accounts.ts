@@ -311,6 +311,8 @@ export const HISTORY = {
   emptyTitle: "No monthly balances yet",
   emptyWithAccounts:
     "Record this month's balances to start your history. You can add earlier months too.",
+  /** While the monthly check-in is not open to the person. */
+  emptyNoCheckIn: "Add balances for earlier months to start your history.",
   emptyNoAccounts:
     "Add your accounts first. Their balances then become your first month of history.",
   /** Phone. Opens the website until the app has the form. */
@@ -337,9 +339,12 @@ export const HISTORY = {
 
 const MONTH_WORDS = ["no months", "one month", "two months"] as const;
 
-/** "You have one month of history. The chart appears after your third check-in." */
-export const fewMonthsPrompt = (recordedMonths: number): string =>
-  `You have ${MONTH_WORDS[recordedMonths] ?? `${recordedMonths} months`} of history. The chart appears after your third check-in.`;
+/**
+ * "You have one month of history. The chart appears after your third check-in.", or "after three
+ * recorded months" while the check-in is not open to the person.
+ */
+export const fewMonthsPrompt = (recordedMonths: number, checkInOpen = true): string =>
+  `You have ${MONTH_WORDS[recordedMonths] ?? `${recordedMonths} months`} of history. The chart appears after ${checkInOpen ? "your third check-in" : "three recorded months"}.`;
 
 /** "September to October 2026", or across a year with both years. */
 export const comparedMonthsText = (comparison: RecordedMonthComparison): string => {

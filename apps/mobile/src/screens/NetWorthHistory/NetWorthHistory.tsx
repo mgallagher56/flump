@@ -39,7 +39,7 @@ import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import { useFeatures } from "../../data/features";
+import { isFeatureOn, useFeatures } from "../../data/features";
 import { useCsvShare } from "../../data/invoicingExport";
 import type { CsvShareDeps } from "../../data/invoicingExport";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -144,6 +144,7 @@ function Body({
 >) {
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
+  const offersCheckIn = isFeatureOn(useFeatures({ enabled: !offline }), "checkIn");
   const skeleton = useDelayedLoading(state.status === "loading");
   if (state.status === "error") {
     return (
@@ -176,15 +177,25 @@ function Body({
       <>
         <EmptyState
           title={HISTORY.emptyTitle}
-          description={history.hasAccounts ? HISTORY.emptyWithAccounts : HISTORY.emptyNoAccounts}
+          description={
+            history.hasAccounts
+              ? offersCheckIn
+                ? HISTORY.emptyWithAccounts
+                : HISTORY.emptyNoCheckIn
+              : HISTORY.emptyNoAccounts
+          }
           actions={
             history.hasAccounts
               ? [
-                  {
-                    label: ACCOUNTS.startCheckIn,
-                    onPress: onOpenCheckIn,
-                    testID: "history-check-in",
-                  },
+                  ...(offersCheckIn
+                    ? [
+                        {
+                          label: ACCOUNTS.startCheckIn,
+                          onPress: onOpenCheckIn,
+                          testID: "history-check-in",
+                        },
+                      ]
+                    : []),
                   {
                     label: website(links.addEarlierMonths, HISTORY.addEarlierMonths),
                     accessibilityLabel: websiteButtonName(
@@ -245,7 +256,9 @@ function Loaded({
 >) {
   // Offered only when the flags were read and it is on: unknown never opens an unopened page.
   const offline = useContext(ShellContext)?.offline ?? false;
-  const yourYear = useFeatures({ enabled: !offline })?.includes("yourYear") === true;
+  const features = useFeatures({ enabled: !offline });
+  const yourYear = features?.includes("yourYear") === true;
+  const offersCheckIn = isFeatureOn(features, "checkIn");
   const theme = useTheme();
   const shareCsv = useCsvShare(csvShare);
   const [shareFailed, setShareFailed] = useState(false);
@@ -280,14 +293,14 @@ function Loaded({
       : "";
   // One primary button on the page (web's P7.4): under the title once the chart shows, otherwise
   // after the "chart appears after your third check-in" prompt.
-  const checkIn = (
+  const checkIn = offersCheckIn ? (
     <Button
       label={history.checkedIn ? HISTORY.seeCheckIn : ACCOUNTS.startCheckIn}
       style={styles.action}
       testID="history-check-in"
       onPress={onOpenCheckIn}
     />
-  );
+  ) : null;
   return (
     <>
       {enoughForChart ? checkIn : null}
@@ -305,7 +318,7 @@ function Loaded({
         captionWorking={comparison?.working}
         testID="history-hero"
       />
-      {comparison && !history.checkedIn ? (
+      {comparison && !history.checkedIn && offersCheckIn ? (
         <Button
           label={notRecordedPrompt(history.currentMonthName, history.currentMonthRecorded)}
           variant="link"
@@ -340,7 +353,7 @@ function Loaded({
       ) : null}
       {enoughForChart ? null : (
         <Text color="secondary" testID="history-few-months">
-          {fewMonthsPrompt(history.recordedMonths)}
+          {fewMonthsPrompt(history.recordedMonths, offersCheckIn)}
         </Text>
       )}
       {enoughForChart ? null : checkIn}
@@ -366,7 +379,7 @@ function Loaded({
         <InlineAlert message={OVER_TIME.downloadFailed} testID="history-download-failed" />
       ) : null}
       <OnWebsite />
-      {history.nextCheckIn ? (
+      {history.nextCheckIn && offersCheckIn ? (
         <Text textStyle="body.sm" color="secondary" tabular testID="history-next-check-in">
           {nextCheckInLine(history.nextCheckIn)}
         </Text>

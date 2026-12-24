@@ -157,6 +157,9 @@ describe("the net worth history sentences", () => {
     expect(fewMonthsPrompt(3)).toBe(
       "You have 3 months of history. The chart appears after your third check-in.",
     );
+    expect(fewMonthsPrompt(1, false)).toBe(
+      "You have one month of history. The chart appears after three recorded months.",
+    );
   });
 
   it("names the months compared, with both years across a year", () => {

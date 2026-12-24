@@ -72,6 +72,8 @@ export interface CheckInReminder extends ReminderTaps {
   reschedule(day: number): Promise<void>;
   /** Tops up days 29 to 31 and notices permission revocations on launch / foreground. */
   syncOnOpen(day: number): Promise<void>;
+  /** Cancels what is scheduled and keeps the choice: the next `syncOnOpen` schedules it again. */
+  pause(): Promise<void>;
   /**
    * Sign-out, session end, account deletion and data reset: cancels Flump's reminders, wipes the
    * keys, forgets the last tap and removes Flump's reminders from the notification list.
@@ -405,6 +407,11 @@ export function createCheckInReminder(deps: CheckInReminderDeps): CheckInReminde
     disable: () => serialise(() => wipe(false)),
     reschedule: (day) => serialise(() => keepScheduled(day, false)),
     syncOnOpen: (day) => serialise(() => keepScheduled(day, true)),
+    pause: () =>
+      serialise(async () => {
+        await cancelOwn();
+        lastSyncKey = null;
+      }),
     clear: () =>
       serialise(async () => {
         await wipe(false);

@@ -30,6 +30,7 @@ import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import YourYearRoute from "../../app/(app)/accounts/your-year";
 import BusinessRoute from "../../app/(app)/business";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
+import CheckInRoute from "../../app/(app)/check-in";
 import ImportReviewRoute from "../../app/(app)/imports/[id]";
 import ImportsRoute from "../../app/(app)/imports/index";
 import LearnGuideRoute from "../../app/(app)/learn/[slug]";
@@ -219,7 +220,7 @@ async function openApp(
       "(app)/settings/change-email": SettingsChangeEmailRoute,
       "(app)/settings/delete-account": SettingsDeleteAccountRoute,
       "(app)/+not-found": NotFoundRoute,
-      "(app)/check-in": () => <Text>Check-in stand-in</Text>,
+      "(app)/check-in": CheckInRoute,
       "(app)/onboarding": OnboardingRoute,
       "auth/callback": AuthCallback,
     },
@@ -894,6 +895,15 @@ describe("the signed-in routes", () => {
       await screen.findByRole("header", { name: "Your year is coming soon" }),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("your-year")).toBeNull();
+  });
+
+  it("flump://check-in says it is coming soon while closed", async () => {
+    await openApp("/check-in", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: ["pay", "accountsList"] }),
+    });
+    expect(
+      await screen.findByRole("header", { name: "Monthly check-in is coming soon" }),
+    ).toBeOnTheScreen();
   });
 
   it("/budget?setup=common while Budget is not open yet drops the request, so the wizard never opens later", async () => {
@@ -2487,7 +2497,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await openApp("/");
     await screen.findByTestId("home");
     await act(async () => appRouter.push("/check-in"));
-    expect(screen.getByText("Check-in stand-in")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Monthly check-in" })).toBeOnTheScreen();
     expect(screen.queryByTestId("sidebar")).toBeNull();
     await act(async () => appRouter.back());
     expect(screen.getByTestId("sidebar")).toBeOnTheScreen();

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { CsvShareDeps } from "../../data/invoicingExport";
@@ -197,6 +197,43 @@ describe("NetWorthHistory", () => {
     await screen.findByTestId("history-few-months");
     const order = ["history-description", "history-hero", "history-few-months", "history-check-in"];
     expect(idsInOrder().filter((id) => order.includes(id))).toEqual(order);
+  });
+
+  describe("while the check-in is closed to the person", () => {
+    const closed = (h: Parameters<typeof routes>[0]) =>
+      fakeApi({
+        ...routes(h),
+        "GET /features": () => ({ features: ["accountsList", "netWorthHistory"] }),
+      });
+    const gone = () => waitFor(() => expect(screen.queryByTestId("history-check-in")).toBeNull());
+
+    it("offers earlier months alone with none recorded", async () => {
+      await history(
+        closed(household([{ name: "Current account", type: "Current", balance: 900 }])),
+      );
+      await screen.findByTestId("history-empty");
+      await gone();
+      expect(
+        screen.getByText("Add balances for earlier months to start your history."),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId("history-add-earlier")).toBeOnTheScreen();
+    });
+
+    it("counts recorded months, not check-ins, before the chart", async () => {
+      await history(
+        closed(
+          household([
+            { name: "Current account", type: "Current", balance: 900, sep: 700, oct: 800 },
+          ]),
+        ),
+      );
+      await screen.findByTestId("history-few-months");
+      await gone();
+      expect(screen.getByTestId("history-few-months")).toHaveTextContent(
+        "You have two months of history. The chart appears after three recorded months.",
+      );
+      expect(screen.queryByTestId("history-hero-check-in")).toBeNull();
+    });
   });
 
   it("not checked in this month: the button starts the check-in", async () => {

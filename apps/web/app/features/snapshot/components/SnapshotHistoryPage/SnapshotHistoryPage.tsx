@@ -127,6 +127,8 @@ export interface SnapshotHistoryPageProps {
   householdView?: HouseholdPageViewData | null;
   /** Offers the link to "Your year" (its rollout switch is on). */
   yourYear?: boolean;
+  /** Offers the monthly check-in (its rollout switch is on). Earlier months can be added either way. */
+  checkInOpen?: boolean;
 }
 
 /* The over-time sections load after the page, keeping its first load inside its weight budget
@@ -177,8 +179,11 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   lastCheckInMonth,
   householdView = null,
   yourYear = false,
+  checkInOpen = true,
 }) => {
-  const [sheet, setSheet] = useState<CheckInMode | null>(initialSheet);
+  const [sheet, setSheet] = useState<CheckInMode | null>(
+    initialSheet === "checkIn" && !checkInOpen ? null : initialSheet,
+  );
   const [chosenView, setViewMode] = useState<HouseholdViewMode>("me");
   // The switch goes with the household, so a reload without it puts the whole page back on Me.
   const viewMode: HouseholdViewMode = householdView ? chosenView : "me";
@@ -242,7 +247,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   const heroSubline = comparison ? (
     <>
       {changeMonths(comparison, currentMonth)}.
-      {checkedIn ? null : (
+      {checkedIn || !checkInOpen ? null : (
         <>
           {" "}
           <Link
@@ -261,7 +266,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
     </>
   ) : null;
 
-  const checkInButton = (
+  const checkInButton = checkInOpen ? (
     <Button
       disabled={!hasAccounts}
       id="snapshot-open-check-in"
@@ -270,6 +275,15 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
       type="button"
     >
       {checkedIn ? HISTORY_COPY.seeCheckIn : HISTORY_COPY.startCheckIn}
+    </Button>
+  ) : undefined;
+  const addEarlierButton = (
+    <Button
+      onClick={() => setSheet("backfill")}
+      type="button"
+      variant={checkInOpen ? "secondary" : "primary"}
+    >
+      {HISTORY_COPY.addEarlierMonths}
     </Button>
   );
 
@@ -313,24 +327,32 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
         <EmptyState
           action={
             hasAccounts ? (
-              <Button id="snapshot-open-check-in" onClick={() => setSheet("checkIn")} type="button">
-                Start monthly check-in
-              </Button>
+              checkInOpen ? (
+                <Button
+                  id="snapshot-open-check-in"
+                  onClick={() => setSheet("checkIn")}
+                  type="button"
+                >
+                  Start monthly check-in
+                </Button>
+              ) : (
+                addEarlierButton
+              )
             ) : (
               <Button asChild>
                 <Link to="/app/accounts">Add an account</Link>
               </Button>
             )
           }
-          description={hasAccounts ? HISTORY_COPY.emptyWithAccounts : HISTORY_COPY.emptyNoAccounts}
-          id="snapshot-empty"
-          secondaryAction={
-            hasAccounts ? (
-              <Button onClick={() => setSheet("backfill")} type="button" variant="secondary">
-                {HISTORY_COPY.addEarlierMonths}
-              </Button>
-            ) : undefined
+          description={
+            hasAccounts
+              ? checkInOpen
+                ? HISTORY_COPY.emptyWithAccounts
+                : HISTORY_COPY.emptyNoCheckIn
+              : HISTORY_COPY.emptyNoAccounts
           }
+          id="snapshot-empty"
+          secondaryAction={hasAccounts && checkInOpen ? addEarlierButton : undefined}
           title={HISTORY_COPY.emptyTitle}
         />
       ) : (
@@ -361,7 +383,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               dataActions={enoughForChart ? undefined : checkInButton}
               dataNote={
                 // Before then the hero says it is not done yet, which a date would contradict.
-                checkedIn
+                checkedIn && checkInOpen
                   ? nextCheckInSentence(
                       nextCheckInDate({
                         today: today ?? londonDateIn(currentMonth),
@@ -371,7 +393,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
                     )
                   : undefined
               }
-              notEnoughDataText={fewMonthsPrompt(recordedMonths)}
+              notEnoughDataText={fewMonthsPrompt(recordedMonths, checkInOpen)}
               points={toChartPoints(series)}
               recordedMonths={recordedMonths}
               summary={summary}

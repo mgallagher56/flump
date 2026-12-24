@@ -12,6 +12,7 @@ import {
 } from "~/components/dialogs/addEditAccountsDialog/addEditAccountsDialogFile";
 import type { HouseholdPageViewData } from "~/features/household/household";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import customRender from "~/testUtils/customRender";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import AccountsContainer from "./AccountsContainer";
@@ -501,6 +502,22 @@ describe("<AccountsContainer />", () => {
       mocks.mockUseLoaderData.mockReturnValue(oneAccount());
       const { getByRole } = customRender(<AccountsContainer />);
       expect(getByRole("dialog", { name: "Monthly check-in" })).toBeDefined();
+      const [next] = setParams.mock.calls[0] as [URLSearchParams];
+      expect(next.has("checkIn")).toBe(false);
+    });
+
+    test("a closed check-in is not offered, and its link opens nothing", () => {
+      const setParams = withParams("checkIn=1");
+      mocks.mockUseLoaderData.mockReturnValue(oneAccount());
+      const { getByTestId, queryByRole, queryByTestId, getByRole } = customRender(
+        <RolloutFeaturesContext value={["accountsList", "netWorthHistory"]}>
+          {pageWithActions()}
+        </RolloutFeaturesContext>,
+      );
+      expect(getByTestId("add-account-link")).toBeDefined();
+      expect(queryByTestId("accounts-open-check-in")).toBeNull();
+      expect(getByRole("list", { name: "Registered" }).textContent).not.toContain("check-in");
+      expect(queryByRole("dialog")).toBeNull();
       const [next] = setParams.mock.calls[0] as [URLSearchParams];
       expect(next.has("checkIn")).toBe(false);
     });

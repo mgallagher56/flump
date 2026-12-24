@@ -55,6 +55,8 @@ describe("the lines on Preferences", () => {
 
   it("names the device in hand", () => {
     setDeviceNoun("iPad");
-    expect(DATE_REMINDERS.description).toContain("at 9am or later, on this iPad.");
+    expect(DATE_REMINDERS.description).toContain(
+      "at 9am or later, if this iPad is switched on at 9am.",
+    );
   });
 });

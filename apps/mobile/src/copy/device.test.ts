@@ -47,7 +47,7 @@ function expected(noun: DeviceNoun) {
     signOutLoses: `1 change on this ${noun} is not sent yet. Signing out deletes it.`,
     themeHint: `System follows your ${noun}'s setting. Your choice stays on this ${noun}.`,
     hideAmounts: `Hides the figures on Home and Accounts on this ${noun}. The check-in and anything you are editing stay readable.`,
-    reminder: `Sends a reminder on this ${noun} at 9am or later on your check-in day.`,
+    reminder: `Sends a reminder at 9am or later on your check-in day, if this ${noun} is switched on at 9am.`,
     permissionDenied: `Notifications are off for Flump. Allow them in your ${noun}'s settings to turn on reminders.`,
     openSettings: `Open ${noun} settings`,
     exportShared: `Flump has removed its copy of the file from this ${noun}.`,

@@ -5,7 +5,7 @@ title: Your accounts
 auth: required
 purpose: |-
   The Accounts tab (E12 S6, S8, S18), as web's accounts list.
-  The line under the title and Add account, net worth with Home's trend bars from the first check-in (a tap names a month's figure) and what it leaves out (Change what counts opens Settings, Profile; Add an estimate opens the add form as an estimate), the ways to net worth history and the monthly check-in, then what you own, what you owe and what is not counted, each row one account opening its page.
+  The line under the title and Add account, net worth with Home's trend bars from the first check-in (a tap names a month's figure) and what it leaves out (Change what counts opens Settings, Profile; Add an estimate opens the add form as an estimate), the ways to net worth history and the monthly check-in (while its rollout flag is on), then what you own, what you owe and what is not counted, each row one account opening its page.
   In the UK the first ISA in a group links to the ISA allowance on Savings.
   A swipe to the left on a row (or a screen reader's Actions menu) offers Update balance, which opens the account's page with its quick update open, and Edit, which opens the edit form.
   With Hide amounts on, every amount here is the mask.
