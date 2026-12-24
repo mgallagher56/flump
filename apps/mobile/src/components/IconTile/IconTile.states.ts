@@ -9,6 +9,7 @@ export const iconTileStates = {
   violet: { name: "coins", tone: "violet" },
   rose: { name: "briefcase", tone: "rose" },
   sky: { name: "wallet", tone: "sky" },
+  slate: { name: "folder", tone: "slate" },
   accent: { name: "scale", tone: "accent" },
   neutral: { name: "file-text", tone: "neutral" },
   small: { name: "trending-down", tone: "apricot", size: 24 },

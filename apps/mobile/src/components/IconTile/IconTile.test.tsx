@@ -48,6 +48,7 @@ describe("IconTile", () => {
     ["sage", "#64885c", "#9ad0a0"],
     ["apricot", "#c26a18", "#eda45f"],
     ["sky", "#2f7fa0", "#6db5d6"],
+    ["slate", "#758f9d", "#7c8cae"],
     ["accent", "#1a596c", "#84d7e4"],
     ["neutral", "#0b6b5d", "#6fd0ba"],
     ["secondary", "#2f4a4a", "#cdd1d7"],

@@ -1,4 +1,4 @@
-import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -16,6 +16,16 @@ const draw = (props: BudgetCategoryListProps) =>
     </ThemeProvider>,
   );
 
+const middle = () => stringProp(screen.getByTestId("budget-ring-middle"), "accessibilityLabel");
+const press = (id: string) =>
+  userEvent.setup().press(screen.getByTestId(`budget-categories-${id}`));
+// At 200% text the ring stays its own size, with its words under it. Its right edge is a quarter of
+// the way round, inside Housing's 47.5%.
+const touch = () =>
+  fireEvent.press(screen.getByTestId("budget-ring-touch", HIDDEN), {
+    nativeEvent: { locationX: 193, locationY: 104 },
+  });
+
 describe("BudgetCategoryList", () => {
   it("draws the ledger: web's stamp per category and the amount bold in its own column (A7)", async () => {
     // Web's categoryIcons.ts; a custom category takes the folder.
@@ -32,9 +42,10 @@ describe("BudgetCategoryList", () => {
     expect(screen.getByRole("header", { name: "Where your money goes" })).toBeOnTheScreen();
     const rows = screen.getAllByRole("button");
     expect(rows.map((r) => stringProp(r, "accessibilityLabel"))).toEqual([
-      "Housing, Renting, £950",
-      "Expenses, £565",
-      "Bills, £295",
+      // Of 1,810: 950 is 52.5%, 295 is 16.3%, 565 is 31.2%.
+      "Housing, Renting, £950, 52% of going out",
+      "Bills, £295, 16% of going out",
+      "Expenses, £565, 31% of going out",
     ]);
     // No edit action unless the screen offers one.
     expect(screen.queryByRole("button", { name: "Edit budget" })).toBeNull();
@@ -43,33 +54,33 @@ describe("BudgetCategoryList", () => {
   it("opens one category at a time, its entries read only with their figures", async () => {
     await draw(budgetCategoryListStates.renter);
     const user = userEvent.setup();
-    const expenses = screen.getByRole("button", { name: "Expenses, £565" });
+    const expenses = screen.getByRole("button", { name: /^Expenses, £565/ });
     expect(expenses.props.accessibilityState).toMatchObject({ expanded: false });
     expect(screen.queryByText("Groceries")).toBeNull();
     await user.press(expenses);
     expect(
-      screen.getByRole("button", { name: "Expenses, £565" }).props.accessibilityState,
+      screen.getByRole("button", { name: /^Expenses, £565/ }).props.accessibilityState,
     ).toMatchObject({ expanded: true });
     expect(screen.getByLabelText("Groceries, £250")).toBeOnTheScreen();
     expect(screen.getByLabelText("Travel, £120")).toBeOnTheScreen();
     // Opening another closes the first.
-    await user.press(screen.getByRole("button", { name: "Bills, £295" }));
+    await user.press(screen.getByRole("button", { name: /^Bills, £295/ }));
     expect(screen.queryByText("Groceries")).toBeNull();
     expect(screen.getByLabelText("Council tax, £115")).toBeOnTheScreen();
     // Pressing the open one closes it.
-    await user.press(screen.getByRole("button", { name: "Bills, £295" }));
+    await user.press(screen.getByRole("button", { name: /^Bills, £295/ }));
     expect(screen.queryByText("Council tax")).toBeNull();
   });
 
   it("a single entry shows its name only: its figure would repeat the row's", async () => {
     await draw(budgetCategoryListStates.renter);
-    await userEvent.setup().press(screen.getByRole("button", { name: "Housing, Renting, £950" }));
+    await userEvent.setup().press(screen.getByRole("button", { name: /^Housing, Renting, £950/ }));
     expect(screen.getByLabelText("Rent")).toBeOnTheScreen();
   });
 
   it("a linked line that is not set reads Not set with its source, never £0", async () => {
     await draw(budgetCategoryListStates.notSet);
-    const row = screen.getByRole("button", { name: "Savings, Not set" });
+    const row = screen.getByRole("button", { name: "Savings, Not part of going out, Not set" });
     await userEvent.setup().press(row);
     expect(
       screen.getByLabelText(
@@ -83,11 +94,64 @@ describe("BudgetCategoryList", () => {
     const go = jest.fn();
     await draw({ ...budgetCategoryListStates.mortgageLink, linkFor: () => go });
     const link = screen.getByRole("link", {
-      name: "Housing, Mortgage, £1,250 a month, open the mortgage page on the website",
+      name: "Housing, Mortgage, £1,250 a month, 100% of going out, open the mortgage page on the website",
     });
     await userEvent.setup().press(link);
     expect(go).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Rent")).toBeNull();
+  });
+
+  describe("with the person's own categories", () => {
+    it("groups them in Other, which opens to list them, with savings last", async () => {
+      await draw(budgetCategoryListStates.ownCategories);
+      // Other: 120 + 70 = 190, 9.5% of 2,000, so 10%.
+      const other = screen.getByRole("button", {
+        name: "Other, Car and Pets, £190, 10% of going out",
+      });
+      expect(middle()).toBe("Going out, £2,000 a month");
+      expect(screen.queryByTestId("budget-categories-car")).toBeNull();
+      await userEvent.setup().press(other);
+      expect(middle()).toBe("Other, £190, 10% of going out");
+      expect(screen.getByRole("button", { name: "Car, £120, 6% of going out" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Pets, £70, 4% of going out" })).toBeOnTheScreen();
+      expect(
+        screen
+          .getAllByRole("button")
+          .map((b) => stringProp(b, "accessibilityLabel"))
+          .at(-1),
+      ).toBe("Savings, Not part of going out, £150");
+      await press("group-other");
+      expect(screen.queryByTestId("budget-categories-car")).toBeNull();
+      expect(middle()).toBe("Going out, £2,000 a month");
+    });
+
+    it("keeps Other open while one of its categories is, and closes it for another row", async () => {
+      await draw(budgetCategoryListStates.ownCategories);
+      await press("group-other");
+      await press("car");
+      expect(screen.getByTestId("budget-categories-car-entries")).toBeOnTheScreen();
+      expect(middle()).toBe("Other, £190, 10% of going out");
+      await press("bills");
+      expect(screen.queryByTestId("budget-categories-car")).toBeNull();
+      // 295 of 2,000 is 14.75%.
+      expect(middle()).toBe("Bills, £295, 15% of going out");
+    });
+
+    it("shows a touched slice's figures without opening its row, and lets it go when touched again", async () => {
+      await draw(budgetCategoryListStates.ownCategories);
+      await touch();
+      expect(middle()).toBe("Housing, £950, 48% of going out");
+      expect(screen.queryByText("Rent")).toBeNull();
+      await touch();
+      expect(middle()).toBe("Going out, £2,000 a month");
+    });
+  });
+
+  it("draws no ring for one category or an unknown total", async () => {
+    await draw(budgetCategoryListStates.mortgageLink);
+    expect(screen.queryByTestId("budget-ring", HIDDEN)).toBeNull();
+    await draw({ ...budgetCategoryListStates.renter, goingOut: null });
+    expect(screen.queryByTestId("budget-ring", HIDDEN)).toBeNull();
   });
 
   it("Edit budget calls back", async () => {
@@ -111,13 +175,14 @@ describe("BudgetCategoryList", () => {
         <BudgetCategoryList {...budgetCategoryListStates.renter} />
       </ThemeProvider>,
     );
-    await userEvent.setup().press(screen.getByRole("button", { name: "Expenses, £565" }));
+    await userEvent.setup().press(screen.getByRole("button", { name: /^Expenses, £565/ }));
     const row = within(screen.getByTestId("budget-categories-expenses-words", HIDDEN));
     expect(row.queryByText("£565", HIDDEN) !== null).toBe(under);
     const entry = within(screen.getByTestId("budget-categories-entry-travel-words", HIDDEN));
     expect(entry.queryByText("£120", HIDDEN) !== null).toBe(under);
     // Shown once either way.
-    expect(screen.getAllByText("£565", HIDDEN)).toHaveLength(1);
+    const head = within(screen.getByTestId("budget-categories-expenses", HIDDEN));
+    expect(head.getAllByText("£565", HIDDEN)).toHaveLength(1);
     expect(screen.getAllByText("£120", HIDDEN)).toHaveLength(1);
   });
 });

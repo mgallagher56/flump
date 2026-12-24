@@ -191,7 +191,7 @@ describe("the budget overview (characterisation)", () => {
 });
 
 describe("where your money goes (characterisation)", () => {
-  it("ranks by monthly amount, counts weekly, annual and joint rows at their monthly share", () => {
+  it("keeps the fixed order, counts weekly, annual and joint rows at their monthly share", () => {
     const rows = rankCategories(
       ["housing", "bills", "expenses", "savings", "income"],
       [
@@ -203,7 +203,6 @@ describe("where your money goes (characterisation)", () => {
         // Joint 900 at 40%: 360. Plus a sole 40: housing 400.
         entry({ category: "housing", amount: 900, ownership: "joint", sharePercent: 40 }),
         entry({ category: "housing", amount: 40 }),
-        // Savings 400 exactly: ties with housing, and savings comes after housing in the list.
         entry({ category: "savings", amount: 400 }),
         // A £0 suggestion: its category has no amount, so it is left out.
         entry({ category: "gym", amount: 0 }),
@@ -214,10 +213,10 @@ describe("where your money goes (characterisation)", () => {
     expect(
       rows.map((r) => [r.category, Math.round(r.total * 100) / 100, r.count, r.notSet]),
     ).toEqual([
-      ["expenses", 433.33, 1, false],
       ["housing", 400, 2, false],
-      ["savings", 400, 1, false],
       ["bills", 100, 1, false],
+      ["expenses", 433.33, 1, false],
+      ["savings", 400, 1, false],
     ]);
   });
 

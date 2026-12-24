@@ -160,6 +160,7 @@ const CHART_LINES = [
   "chart.accent",
   "chart.projection",
   "chart.baseline",
+  "chart.other",
   ...CHART_SERIES,
 ];
 
@@ -294,15 +295,21 @@ export const GRAIN_PAIRS: Array<Pair> = [
       role: "text",
     })),
   ),
-  ...[...CHART_SERIES.slice(0, 6), "accent", "chart.accounts", "primary", "text.muted"].flatMap(
-    (fg) =>
-      ["material.stamp.paper", "material.stamp.highlight"].map((bg): Pair => ({
-        fg,
-        bg,
-        themes: BOTH,
-        min: 3,
-        role: "graphic",
-      })),
+  ...[
+    ...CHART_SERIES.slice(0, 6),
+    "chart.other",
+    "accent",
+    "chart.accounts",
+    "primary",
+    "text.muted",
+  ].flatMap((fg) =>
+    ["material.stamp.paper", "material.stamp.highlight"].map((bg): Pair => ({
+      fg,
+      bg,
+      themes: BOTH,
+      min: 3,
+      role: "graphic",
+    })),
   ),
 ];
 

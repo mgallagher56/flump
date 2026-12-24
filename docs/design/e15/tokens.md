@@ -206,6 +206,7 @@ Source: the `--*` variables of `docs/design/e15/directions/c/index.html` (light 
 | `chart.accentCyan`, `series6`                | `#2f7fa0`                                     | `#6db5d6`                                     |
 | `chart.warning`, `series7`                   | `#94750f`                                     | `#e3b452`                                     |
 | `series8`                                    | `#7a7064`                                     | `#a59d90`                                     |
+| `other` (24 Dec 2026)                        | `#758f9d`                                     | `#7c8cae`                                     |
 | `chart.projection` (dashed)                  | `#6b3f2a`                                     | `#ffd2a8`                                     |
 | `chart.band` (teal alpha)                    | `rgba(15,107,94,.14)`                         | `rgba(92,196,174,.15)`                        |
 | `chart.baseline`                             | `#867c6e`                                     | `#8f8678`                                     |

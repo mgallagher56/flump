@@ -489,6 +489,7 @@ Chart behaviour rules are in UX-GUIDELINES section 8 and [`docs/design/data-viz.
 | `chart.wealth` (`series2`) | `#64885c` | `#9ad0a0` | Savings |
 | `chart.debt` (`series3`) | `#c26a18` | `#eda45f` | What you owe |
 | `series4` to `series8` | purple, rose, blue, olive-gold, grey |  | Further entities, in this order |
+| `chart.other` | `#758f9d` | `#7c8cae` | Everything else in a split: Budget's Other slice |
 | `chart.projection` | `#6b3f2a` | `#ffd2a8` | Forecast lines, always dashed |
 | `chart.band` | teal at 14% | teal at 15% | The range behind a forecast line; a fill, never a line |
 | `chart.baseline` | `#5e837a` | `#737c88` | Zero line, targets, reference lines |

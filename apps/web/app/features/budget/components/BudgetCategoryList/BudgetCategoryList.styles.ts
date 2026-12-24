@@ -1,20 +1,7 @@
 import { cva, sva } from "@repo/ui/styled-system/css";
 
 export const categoryList = sva({
-  slots: [
-    "header",
-    "title",
-    "list",
-    "item",
-    "row",
-    "identity",
-    "icon",
-    "text",
-    "name",
-    "meta",
-    "savings",
-    "groupLabel",
-  ],
+  slots: ["header", "title", "list", "item", "row", "identity", "icon", "text", "name", "meta"],
   base: {
     header: {
       display: "flex",
@@ -26,15 +13,6 @@ export const categoryList = sva({
     },
     title: { margin: "0", textStyle: "heading.sm", color: "text.primary" },
     list: { listStyle: "none", margin: "0", p: "0" },
-    // Savings sit apart from the spending they are not part of (owner answer 3B).
-    savings: {
-      mt: "3",
-      pt: "3",
-      borderTopWidth: "1px",
-      borderTopStyle: "solid",
-      borderTopColor: "border",
-    },
-    groupLabel: { margin: "0", mb: "1", textStyle: "label.sm", color: "text.secondary" },
     item: {
       "&:not(:last-child)": {
         borderBottomWidth: "1px",
@@ -54,7 +32,6 @@ export const categoryList = sva({
       boxSizing: "content-box",
       textAlign: "left",
       cursor: "pointer",
-      background: "transparent",
       border: "none",
       borderRadius: "md",
       color: "text.primary",
@@ -86,6 +63,31 @@ export const categoryList = sva({
   },
 });
 
+/** The ring above the list, or beside it once the entries still have room. */
+export const ringAndList = cva({
+  base: {
+    display: "grid",
+    gridTemplateColumns: { base: "minmax(0, 1fr)", xl: "16.25rem minmax(0, 1fr)" },
+    alignItems: "start",
+    gap: { base: "6", xl: "7" },
+  },
+});
+
+/** Centres the ring on the closed list, so opening a category never moves it. */
+export const ringSpace = cva({
+  base: { display: "flex", alignItems: "center" },
+  variants: {
+    rows: {
+      four: { minHeight: { xl: "21.25rem" } },
+      five: { minHeight: { xl: "26.5rem" } },
+      six: { minHeight: { xl: "31.75rem" } },
+    },
+  },
+});
+
+/** The categories inside Other, set in a little so they read as its parts. */
+export const otherPanel = cva({ base: { pl: { base: "3", md: "6" } } });
+
 export const rowEnd = cva({
   base: {
     display: "inline-flex",
@@ -98,6 +100,7 @@ export const rowEnd = cva({
 export const rowAmount = cva({
   base: {
     minWidth: "6ch",
+    justifyContent: "flex-end",
     textAlign: "right",
   },
   variants: {
@@ -121,11 +124,14 @@ export const chevron = cva({
 });
 
 /**
- * An open category's own row (owner item 33c): a tinted band, so the category reads as the
- * heading of the entries under it. Semantic tokens, so it follows light and dark.
+ * An open category's own row (owner item 33c), and the row of the chosen slice: a tinted band, so
+ * the category reads as the heading of the entries under it. Semantic tokens, so it follows light
+ * and dark.
  */
-export const openRow = cva({
-  base: { bg: "surface.subtle" },
+export const rowFace = cva({
+  variants: {
+    marked: { true: { bg: "surface.subtle" }, false: { bg: "transparent" } },
+  },
 });
 
 /**

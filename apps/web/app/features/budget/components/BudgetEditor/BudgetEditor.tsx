@@ -985,7 +985,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   const editor = budgetEditor();
   const section = editorSection();
 
-  // The read view's order: money in first, then spending ranked by amount, empty categories at the
+  // The read view's order: money in first, then spending in its fixed order, empty categories at the
   // foot. Taken once on opening, so a section never jumps while its amount is being typed; a
   // category added while editing joins the foot. Empty categories stay here so they can be filled.
   const [rankedOrder] = useState(() =>

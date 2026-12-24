@@ -137,10 +137,25 @@ export interface BudgetCategoryRank {
   notSet: boolean;
 }
 
+/** Where a category sits in the list: the ring's slice order, then the person's own, then savings. */
+const LIST_ORDER: ReadonlyArray<string> = ["housing", DEBT_CATEGORY, "bills", "expenses"];
+
+function listPosition(category: string): number {
+  if (category === SAVINGS_CATEGORY) {
+    return LIST_ORDER.length + 1;
+  }
+  const at = LIST_ORDER.indexOf(category);
+  return at < 0 ? LIST_ORDER.length : at;
+}
+
+const hasAmount = (row: BudgetCategoryRank): boolean => row.notSet || Math.round(row.total) > 0;
+
 /**
- * Where the money goes: categories ranked by their monthly amount, largest first, ties in the
- * order given. Income categories are left out. A category with no amount (no entries, or only £0
- * ones) is left out too, unless `keepEmpty` (the editor keeps them, so they can be filled in).
+ * Where the money goes, in one fixed order so a category keeps its place and its ring colour as
+ * amounts change: housing, debt, bills, expenses, the person's own categories (largest first, ties
+ * in the order given), then savings. Income categories are left out. A category with no amount (no
+ * entries, or only £0 ones) is left out too, unless `keepEmpty` (the editor keeps them at the foot,
+ * so they can be filled in).
  */
 export function rankBudgetCategories(
   categories: ReadonlyArray<string>,
@@ -149,11 +164,16 @@ export function rankBudgetCategories(
 ): Array<BudgetCategoryRank> {
   const ranked = categoryTotals(categories, entries)
     .map((row, index) => ({ index, row }))
-    .sort((a, b) => b.row.total - a.row.total || a.index - b.index)
+    .sort(
+      (a, b) =>
+        Number(hasAmount(b.row)) - Number(hasAmount(a.row)) ||
+        (hasAmount(a.row)
+          ? listPosition(a.row.category) - listPosition(b.row.category) || b.row.total - a.row.total
+          : 0) ||
+        a.index - b.index,
+    )
     .map(({ row }) => row);
-  return options.keepEmpty
-    ? ranked
-    : ranked.filter((row) => row.notSet || Math.round(row.total) > 0);
+  return options.keepEmpty ? ranked : ranked.filter(hasAmount);
 }
 
 /** Each spending category's monthly total, in the order given (income categories left out). */
@@ -833,7 +853,7 @@ export interface BudgetPage<A, E> extends BudgetPageFigures {
   ended: Array<E | LinkedBudgetPageRow>;
   /** "What changes next": the next 12 months in which a line starts, ends or changes. */
   changesAhead: Array<BudgetMonthChange>;
-  /** "Where your money goes", ranked, each with its entries and their source lines. */
+  /** "Where your money goes", in its fixed order, each with its entries and their source lines. */
   categories: Array<
     BudgetCategoryRank & {
       entries: Array<{

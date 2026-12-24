@@ -39,7 +39,7 @@ import type {
   BudgetMonth,
   RunwayScenarioInputs,
 } from "@flump/finance-engine/budget";
-import { missingWizardCommonItems } from "@flump/finance-engine/budget";
+import { budgetGoingOutTotal, missingWizardCommonItems } from "@flump/finance-engine/budget";
 import type { LearnSlug } from "@repo/ui/learn";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
@@ -629,6 +629,7 @@ function Ready({
                 ),
               })),
             }))}
+            goingOut={budgetGoingOutTotal(page.budget)}
             metaFor={(c) => (c === "housing" ? housingTenureLabel(housingStatus) : undefined)}
             linkFor={(c) =>
               c === "housing" && housingStatus === "mortgage" ? onOpenMortgage : undefined

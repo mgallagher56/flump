@@ -187,6 +187,7 @@
   --color-chart-baseline: #5e837a;
   --color-chart-debt: #c26a18;
   --color-chart-grid: rgba(15, 42, 42, 0.08);
+  --color-chart-other: #758f9d;
   --color-chart-primary: #0b6b5d;
   --color-chart-projection: #6b3f2a;
   --color-chart-series1: #0b6b5d;
@@ -363,6 +364,7 @@
   --color-chart-baseline: #737c88;
   --color-chart-debt: #eda45f;
   --color-chart-grid: rgba(241, 238, 232, 0.08);
+  --color-chart-other: #7c8cae;
   --color-chart-primary: #6fd0ba;
   --color-chart-projection: #ffd2a8;
   --color-chart-series1: #6fd0ba;
@@ -539,6 +541,7 @@
   --color-chart-baseline: #737c88;
   --color-chart-debt: #eda45f;
   --color-chart-grid: rgba(241, 238, 232, 0.08);
+  --color-chart-other: #7c8cae;
   --color-chart-primary: #6fd0ba;
   --color-chart-projection: #ffd2a8;
   --color-chart-series1: #6fd0ba;
@@ -714,6 +717,7 @@
   --color-chart-baseline: #5e837a;
   --color-chart-debt: #c26a18;
   --color-chart-grid: rgba(15, 42, 42, 0.08);
+  --color-chart-other: #758f9d;
   --color-chart-primary: #0b6b5d;
   --color-chart-projection: #6b3f2a;
   --color-chart-series1: #0b6b5d;
@@ -894,6 +898,7 @@
   --color-chart-baseline: #5e837a;
   --color-chart-debt: #c26a18;
   --color-chart-grid: rgba(15, 42, 42, 0.08);
+  --color-chart-other: #758f9d;
   --color-chart-primary: #0b6b5d;
   --color-chart-projection: #6b3f2a;
   --color-chart-series1: #0b6b5d;
@@ -1069,6 +1074,7 @@
   --color-chart-baseline: #737c88;
   --color-chart-debt: #eda45f;
   --color-chart-grid: rgba(241, 238, 232, 0.08);
+  --color-chart-other: #7c8cae;
   --color-chart-primary: #6fd0ba;
   --color-chart-projection: #ffd2a8;
   --color-chart-series1: #6fd0ba;
@@ -3911,6 +3917,7 @@ tr:last-child td {
     --colors-chart-series6: #2f7fa0;
     --colors-chart-series7: #94750f;
     --colors-chart-series8: #5f7470;
+    --colors-chart-other: #758f9d;
     --colors-chart-accounts: #1a596c;
     --colors-chart-projection: #6b3f2a;
     --colors-chart-band: rgba(11, 107, 93, 0.14);
@@ -4095,6 +4102,7 @@ tr:last-child td {
     --colors-chart-series6: #6db5d6;
     --colors-chart-series7: #e3b452;
     --colors-chart-series8: #a9afb9;
+    --colors-chart-other: #7c8cae;
     --colors-chart-accounts: #84d7e4;
     --colors-chart-projection: #ffd2a8;
     --colors-chart-band: rgba(111, 208, 186, 0.15);
@@ -4262,6 +4270,7 @@ tr:last-child td {
       --colors-chart-series6: #6db5d6;
       --colors-chart-series7: #e3b452;
       --colors-chart-series8: #a9afb9;
+      --colors-chart-other: #7c8cae;
       --colors-chart-accounts: #84d7e4;
       --colors-chart-projection: #ffd2a8;
       --colors-chart-band: rgba(111, 208, 186, 0.15);
@@ -4872,6 +4881,9 @@ tr:last-child td {
   }
   .c_chart\.accounts {
     color: var(--colors-chart-accounts);
+  }
+  .c_chart\.other {
+    color: var(--colors-chart-other);
   }
   .c_chart\.series1 {
     color: var(--colors-chart-series1);
@@ -5992,6 +6004,7 @@ tr:last-child td {
   --color-chart-baseline: #5e837a;
   --color-chart-debt: #c26a18;
   --color-chart-grid: rgba(15, 42, 42, 0.08);
+  --color-chart-other: #758f9d;
   --color-chart-primary: #0b6b5d;
   --color-chart-projection: #6b3f2a;
   --color-chart-series1: #0b6b5d;
@@ -6166,6 +6179,7 @@ tr:last-child td {
   --color-chart-baseline: #5e837a;
   --color-chart-debt: #c26a18;
   --color-chart-grid: rgba(15, 42, 42, 0.08);
+  --color-chart-other: #758f9d;
   --color-chart-primary: #0b6b5d;
   --color-chart-projection: #6b3f2a;
   --color-chart-series1: #0b6b5d;
@@ -10427,7 +10441,7 @@ tr:last-child td {
             <h3 class="card-title">Structure and accessibility</h3>
             <ul class="plain-list">
               <li>Every chart pairs a plain takeaway title with a visible one-sentence summary (at most two figures) and a "Show data" table.</li>
-              <li>Use lines for change over time, sorted horizontal bars for parts of a whole, and progress bars against a limit; cap donut charts at five slices including "Other".</li>
+              <li>Use lines for change over time, sorted horizontal bars for parts of a whole, and progress bars against a limit; cap donut charts at five slices including "Other". Budget's ring uses its category list as its key, with each row's icon in its slice's colour and the same order whatever the amounts.</li>
               <li>Label up to three series directly at the end of the line so readers never have to bounce between chart and legend.</li>
               <li>Tap or keyboard focus selects a data point with a fixed readout, and arrow keys step cleanly from point to point.</li>
             </ul>
@@ -12609,7 +12623,7 @@ tr:last-child td {
           <details class="ref-section">
     <summary class="ref-summary">
       <span>Chart colours</span>
-      <span class="ref-summary-meta">19 tokens</span>
+      <span class="ref-summary-meta">20 tokens</span>
     </summary>
     <div class="ref-body">
       <div class="swatch-grid"><div class="swatch-card" data-path="chart.primary" data-light="#0b6b5d" data-dark="#6fd0ba">
@@ -12761,6 +12775,16 @@ tr:last-child td {
         <span class="swatch-val">Dark: <strong>#a9afb9</strong></span>
       </div>
       <p class="swatch-note">Entity series 8 (slate-grey)</p>
+    </div>
+  </div><div class="swatch-card" data-path="chart.other" data-light="#758f9d" data-dark="#7c8cae">
+    <div class="swatch-chip" style="background:var(--color-chart-other)" aria-hidden="true"></div>
+    <div class="swatch-meta">
+      <div><code>chart.other</code></div>
+      <div class="swatch-values">
+        <span class="swatch-val">Light: <strong>#758f9d</strong></span>
+        <span class="swatch-val">Dark: <strong>#7c8cae</strong></span>
+      </div>
+      <p class="swatch-note">Everything else in a split (slate)</p>
     </div>
   </div><div class="swatch-card" data-path="chart.projection" data-light="#6b3f2a" data-dark="#ffd2a8">
     <div class="swatch-chip" style="background:var(--color-chart-projection)" aria-hidden="true"></div>

@@ -14,6 +14,7 @@ export const CHART_COLOR_ROLES = [
   "series6",
   "series7",
   "series8",
+  "other",
   "projection",
   "band",
   "baseline",

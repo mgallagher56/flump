@@ -16,6 +16,7 @@ export type IconTileTone =
   | "sky"
   | "rose"
   | "violet"
+  | "slate"
   | "accent"
   | "neutral";
 

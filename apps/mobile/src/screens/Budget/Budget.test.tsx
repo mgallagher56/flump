@@ -260,8 +260,9 @@ describe("Budget", () => {
       expect(screen.getByTestId("budget-hero-working-body")).toHaveTextContent(
         /^How this is worked outMoney in£2,085−Going out£1,810−Saved£150=Left over each month£125(?![\d.,])/,
       );
-      // Where the money goes, ranked: housing 950; expenses 250 + 120 + 90 + 25 + 80 = 565;
-      // bills 115 + 80 + 40 + 60 = 295; savings 150. Income is not a spending category.
+      // Where the money goes, in its fixed order: housing 950; bills 115 + 80 + 40 + 60 = 295;
+      // expenses 250 + 120 + 90 + 25 + 80 = 565; savings 150. Income is not a spending category.
+      // Of the 1,810 going out: 950 is 52.5%, 295 is 16.3%, 565 is 31.2%.
       expect(
         screen
           .getAllByRole("button")
@@ -269,7 +270,12 @@ describe("Budget", () => {
           .filter(
             (l: string | undefined) => l && /^(Housing|Expenses|Bills|Savings|Income)/.test(l),
           ),
-      ).toEqual(["Housing, Renting, £950", "Expenses, £565", "Bills, £295", "Savings, £150"]);
+      ).toEqual([
+        "Housing, Renting, £950, 52% of going out",
+        "Bills, £295, 16% of going out",
+        "Expenses, £565, 31% of going out",
+        "Savings, Not part of going out, £150",
+      ]);
     });
 
     it("gives each calculated figure web has a working its own button", async () => {

@@ -69,6 +69,11 @@ const KEY_SWATCHES = [
   { token: "chart.series7", fill: css({ backgroundColor: "chart.series7" }) },
   { token: "chart.series8", fill: css({ backgroundColor: "chart.series8" }) },
   {
+    token: "chart.other",
+    note: "Everything else in a split",
+    fill: css({ backgroundColor: "chart.other" }),
+  },
+  {
     token: "chart.projection",
     note: "Draw dashed",
     fill: css({ backgroundColor: "chart.projection" }),

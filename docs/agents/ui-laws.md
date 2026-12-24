@@ -36,7 +36,7 @@ Direction of travel (E15 phase 3 target, not yet enforced): web pages move from 
   - `primary.*` (`DEFAULT`, `solid`, `hover`, `emphasis`, `subtle`, `border`, `foreground`; `solid`/`hover` are fills behind `primary.foreground` only, graphic-only fills use `primary` or `chart.primary`)
     - `primary.subtleHover` (W4): the hover fill of the check-in Update and No change buttons, over `surface.card` or `surface.overlay` only, with `primary` ink.
   - `status.{positive|warning|danger|info|neutral}.{text|bg|border|solid}`
-  - `chart.*` (`primary`, `wealth`, `debt`, `warning`, `accentPurple`, `accentCyan`, `grid`, `series1`..`series8`, `projection`, `band`, `baseline`)
+  - `chart.*` (`primary`, `wealth`, `debt`, `warning`, `accentPurple`, `accentCyan`, `grid`, `series1`..`series8`, `other`, `projection`, `band`, `baseline`)
   - `accent.*` (`DEFAULT`, `subtle`, `border`, `onHero`; decoration and wayfinding only: never a figure, button, link or notice, and never a signal of good or bad)
 - **Tabular Numbers on All Financial Data:** Every currency value, percentage, date, table cell, and slider badge MUST apply `fontVariantNumeric: 'tabular-nums'` (`tabular-nums`) and format numbers via standard UK formatting (`Intl.NumberFormat('en-GB')` / `useFormatCurrency()`).
 

@@ -1,13 +1,30 @@
-import { CATEGORIES, categoryLabel, MORTGAGE_PAGE, openPage } from "@flump/copy/budget";
+import {
+  CATEGORIES,
+  categoryLabel,
+  MORTGAGE_PAGE,
+  openPage,
+  otherCategoryNames,
+  shareOfGoingOut,
+} from "@flump/copy/budget";
+import {
+  budgetGroupKey,
+  budgetRingSlices,
+  goingOutShare,
+  groupBudgetCategories,
+} from "@flump/finance-engine/budget";
+import type { BudgetGroupKey } from "@flump/finance-engine/budget";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
+import { BudgetRing } from "../BudgetRing/BudgetRing";
+import { BUDGET_SLICE_TONE } from "../BudgetRing/BudgetRing.styles";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { Icon } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
+import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -39,8 +56,10 @@ interface CategoryRow {
 }
 
 export interface BudgetCategoryListProps {
-  /** The engine's ranked rows (`selectBudgetPageFromRows().categories`), largest first. */
+  /** The engine's rows, in its order (`selectBudgetPageFromRows().categories`). */
   rows: ReadonlyArray<CategoryRow>;
+  /** What every share is a share of, as the "Going out" card shows it; null while unknown. */
+  goingOut: number | null;
   /** A quiet line under a row's name: the housing row names the tenure (web's `metaFor`). */
   metaFor?: (category: string) => string | undefined;
   /**
@@ -67,23 +86,42 @@ const CATEGORY_ICON = new Map<string, IconName>([
 export const categoryIcon = (category: string): IconName => CATEGORY_ICON.get(category) ?? "folder";
 
 /** "£295", or "Not set" for a row with a linked line that is not set: never £0. */
-function rowFigure(row: CategoryRow): string | null {
+function rowFigure(row: Pick<CategoryRow, "count" | "notSet" | "total">): string | null {
   if (row.count === 0) {
     return null;
   }
   return row.notSet ? formatWholePounds(null) : formatWholePounds(row.total);
 }
 
+/** What one row shows, whether a category or the person's own categories together. */
+interface RowView {
+  id: string;
+  label: string;
+  meta: string | undefined;
+  icon: IconName;
+  tone: IconTileTone;
+  figures: Pick<CategoryRow, "count" | "notSet" | "total">;
+  /** "28%", or null for savings and while going out is unknown. */
+  share: string | null;
+  isOpen: boolean;
+  /** Open, or its slice is chosen. */
+  marked: boolean;
+  onPress: () => void;
+  isLink?: boolean;
+}
+
 /**
- * Where the money goes, as web's `BudgetCategoryList`: the engine's ranked categories, one figure
- * a row, and the row opens its entries, one category at a time. Each row is one control (its
- * name, tenure and figure read as its name); each entry is one item. Neutral ink throughout.
- * The approved ledger (A7, layout A): each row's stamp in the budget's ink, the name, and the
- * amount bold and tabular in its own right-aligned column, on the standard grain. At large text the
- * amount goes under the name, as an account row's does, so neither squeezes the other.
+ * Where the money goes, as web's `BudgetCategoryList`: the ring, then the engine's categories in
+ * its slice order, one figure a row, and the row opens its entries, one category at a time. The
+ * list is the ring's only key: each row's stamp takes its slice's colour. The person's own
+ * categories share one slice, Other, whose row opens to list them. Savings are not part of going
+ * out, so they have no slice or share. Each row is one control (its name, tenure, figure and share
+ * read as its name); each entry is one item. At large text the amount goes under the name, as an
+ * account row's does, so neither squeezes the other.
  */
 export function BudgetCategoryList({
   rows,
+  goingOut,
   metaFor,
   linkFor,
   onEditBudget,
@@ -93,6 +131,132 @@ export function BudgetCategoryList({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
   const [open, setOpen] = useState<string | null>(null);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [pressed, setPressed] = useState<BudgetGroupKey | null>(null);
+
+  const { spending, savings } = groupBudgetCategories(rows);
+  const slices = budgetRingSlices(spending, goingOut);
+  const other = spending.find((group) => group.key === "other" && group.rows.length > 1);
+  const openKey = open && open !== savings?.category ? budgetGroupKey(open) : null;
+  const chosen = pressed ?? openKey ?? (otherOpen ? "other" : null);
+
+  const toggleRow = (category: string) => {
+    setPressed(null);
+    setOtherOpen(other?.rows.some((row) => row.category === category) ?? false);
+    setOpen((was) => (was === category ? null : category));
+  };
+  const toggleOther = () => {
+    setPressed(null);
+    setOpen(null);
+    setOtherOpen((was) => !was);
+  };
+  const nameFor = (key: BudgetGroupKey): string => {
+    const only = spending.find((group) => group.key === key)?.rows;
+    return only?.length === 1 && only[0] ? categoryLabel(only[0].category) : CATEGORIES.other;
+  };
+
+  const renderHead = (view: RowView) => {
+    const { figures } = view;
+    const words = [
+      view.label,
+      view.meta,
+      [rowFigure(figures), view.isLink && figures.count > 0 ? CATEGORIES.aMonth : null]
+        .filter(Boolean)
+        .join(" "),
+      view.share ? shareOfGoingOut(view.share) : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const share = view.share ? (
+      <Text textStyle="body.sm" color="secondary" tabular>
+        {view.share}
+      </Text>
+    ) : null;
+    const amount =
+      figures.count > 0 ? (
+        <View style={stacked ? null : styles.amount} testID={`${testID}-${view.id}-amount`}>
+          <Money
+            value={figures.notSet ? null : figures.total}
+            size={figures.notSet ? "sm" : "row"}
+            color={figures.notSet ? "secondary" : "primary"}
+          />
+        </View>
+      ) : null;
+    return (
+      <Pressable
+        accessibilityRole={view.isLink ? "link" : "button"}
+        accessibilityLabel={view.isLink ? `${words}, ${openPage(MORTGAGE_PAGE)}` : words}
+        accessibilityState={view.isLink ? undefined : { expanded: view.isOpen }}
+        testID={`${testID}-${view.id}`}
+        style={[
+          styles.row,
+          stacked ? styles.rowStacked : null,
+          view.marked ? styles.openRow : null,
+        ]}
+        onPress={view.onPress}
+      >
+        {/* A fixed size at large text, as an account row's tile: the name needs the width more. */}
+        <IconTile name={view.icon} tone={view.tone} size={32} growWithText={false} />
+        <View style={styles.name} testID={`${testID}-${view.id}-words`}>
+          <Text wholeWords>{view.label}</Text>
+          {stacked ? amount : null}
+          {stacked ? share : null}
+          {view.meta ? (
+            <Text textStyle="body.sm" color="secondary" wholeWords>
+              {view.meta}
+            </Text>
+          ) : null}
+        </View>
+        {stacked ? null : share}
+        {stacked ? null : amount}
+        <View style={view.isLink ? null : view.isOpen ? styles.up : styles.down}>
+          <Icon name="chevron-right" size="sm" color="secondary" />
+        </View>
+      </Pressable>
+    );
+  };
+
+  const renderRow = (row: CategoryRow) => {
+    const saved = row === savings;
+    const key = budgetGroupKey(row.category);
+    const link = linkFor?.(row.category);
+    const isOpen = !link && open === row.category;
+    const inOther = other?.rows.includes(row) ?? false;
+    return (
+      <View
+        key={row.category}
+        style={[row === rows[0] ? null : styles.divided, inOther ? styles.inOther : null]}
+      >
+        {renderHead({
+          id: row.category,
+          label: categoryLabel(row.category),
+          meta: metaFor?.(row.category) ?? (saved ? CATEGORIES.savingsNote : undefined),
+          icon: categoryIcon(row.category),
+          tone: saved ? "sage" : BUDGET_SLICE_TONE[key],
+          figures: row,
+          share: saved || row.notSet ? null : (goingOutShare(row.total, goingOut)?.label ?? null),
+          isOpen,
+          marked: isOpen || (!saved && !inOther && pressed === key),
+          onPress: link ?? (() => toggleRow(row.category)),
+          isLink: Boolean(link),
+        })}
+        {isOpen ? (
+          <View style={styles.entries} testID={`${testID}-${row.category}-entries`}>
+            {row.entries.map((entry) => (
+              <EntryLine
+                key={entry.id}
+                entry={entry}
+                stacked={stacked}
+                styles={styles}
+                testID={testID}
+              />
+            ))}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+
   return (
     <View style={styles.base} testID={testID}>
       <View style={styles.heading}>
@@ -113,94 +277,41 @@ export function BudgetCategoryList({
         ) : null}
       </View>
       <Card padding="none" grain="standard">
-        {rows.map((row, i) => {
-          const label = categoryLabel(row.category);
-          const meta = metaFor?.(row.category);
-          const figure = rowFigure(row);
-          const link = linkFor?.(row.category);
-          const isOpen = !link && open === row.category;
-          const words = [label, meta, figure].filter(Boolean).join(", ");
-          const amount =
-            row.count > 0 ? (
-              <View
-                style={stacked ? null : styles.amount}
-                testID={`${testID}-${row.category}-amount`}
-              >
-                <Money
-                  value={row.notSet ? null : row.total}
-                  size={row.notSet ? "sm" : "row"}
-                  color={row.notSet ? "secondary" : "primary"}
-                />
+        {slices && goingOut !== null ? (
+          <BudgetRing
+            slices={slices}
+            goingOut={goingOut}
+            chosen={chosen}
+            nameFor={nameFor}
+            onChoose={(key) => setPressed((was) => (was === key ? null : key))}
+          />
+        ) : null}
+        <>
+          {spending.map((group) =>
+            group === other ? (
+              <View key="group-other" style={group === spending[0] ? null : styles.divided}>
+                {renderHead({
+                  id: "group-other",
+                  label: CATEGORIES.other,
+                  meta: otherCategoryNames(group.rows.map((row) => row.category)),
+                  icon: "folder",
+                  tone: BUDGET_SLICE_TONE.other,
+                  figures: { count: group.rows.length, notSet: group.notSet, total: group.total },
+                  share: group.notSet
+                    ? null
+                    : (goingOutShare(group.total, goingOut)?.label ?? null),
+                  isOpen: otherOpen,
+                  marked: otherOpen || pressed === "other",
+                  onPress: toggleOther,
+                })}
+                {otherOpen ? group.rows.map(renderRow) : null}
               </View>
-            ) : null;
-          const identity = (
-            <>
-              {/* A fixed size at large text, as an account row's tile: the name needs the width more. */}
-              <IconTile
-                name={categoryIcon(row.category)}
-                tone="rose"
-                size={32}
-                growWithText={false}
-              />
-              <View style={styles.name} testID={`${testID}-${row.category}-words`}>
-                <Text wholeWords>{label}</Text>
-                {stacked ? amount : null}
-                {meta ? (
-                  <Text textStyle="body.sm" color="secondary" wholeWords>
-                    {meta}
-                  </Text>
-                ) : null}
-              </View>
-              {stacked ? null : amount}
-              <View style={link ? null : isOpen ? styles.up : styles.down}>
-                <Icon name="chevron-right" size="sm" color="secondary" />
-              </View>
-            </>
-          );
-          return (
-            <View key={row.category} style={i > 0 ? styles.divided : null}>
-              {link ? (
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={`${words}${row.count > 0 ? ` ${CATEGORIES.aMonth}` : ""}, ${openPage(MORTGAGE_PAGE)}`}
-                  testID={`${testID}-${row.category}`}
-                  style={[styles.row, stacked ? styles.rowStacked : null]}
-                  onPress={link}
-                >
-                  {identity}
-                </Pressable>
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={words}
-                  accessibilityState={{ expanded: isOpen }}
-                  testID={`${testID}-${row.category}`}
-                  style={[
-                    styles.row,
-                    stacked ? styles.rowStacked : null,
-                    isOpen ? styles.openRow : null,
-                  ]}
-                  onPress={() => setOpen((was) => (was === row.category ? null : row.category))}
-                >
-                  {identity}
-                </Pressable>
-              )}
-              {isOpen ? (
-                <View style={styles.entries} testID={`${testID}-${row.category}-entries`}>
-                  {row.entries.map((entry) => (
-                    <EntryLine
-                      key={entry.id}
-                      entry={entry}
-                      stacked={stacked}
-                      styles={styles}
-                      testID={testID}
-                    />
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
+            ) : (
+              group.rows.map(renderRow)
+            ),
+          )}
+          {savings ? renderRow(savings) : null}
+        </>
       </Card>
     </View>
   );

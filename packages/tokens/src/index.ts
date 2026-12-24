@@ -418,6 +418,7 @@ export const semanticTokens = {
       series6: { value: { base: "#2f7fa0", _dark: "#6db5d6" } },
       series7: { value: { base: "#94750f", _dark: "#e3b452" } },
       series8: { value: { base: "#5f7470", _dark: "#a9afb9" } },
+      other: { value: { base: "#758f9d", _dark: "#7c8cae" } },
       // The Accounts area's own ink (STYLE-GUIDE 2.4), beside the series the other areas use: one
       // blue-teal family in both themes. It was the accent, which is pink in dark, so Accounts looked
       // like Budget there (owner, 22 Dec 2026). Tiles, headers and card edges only, never a series.

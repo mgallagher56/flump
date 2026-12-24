@@ -24,9 +24,9 @@ const meta: Meta<typeof BudgetCategoryList> = {
   args: {
     categories: ["housing", "bills", "expenses", "savings", "income", "transport", "pets"],
     entries: sampleBudgetEntries(),
-    // The sample's spending rows: 1,150 + 168 + 130 + 32 + 18 + 380 + 140 + 90 + 250 + 160 + 28
-    // + 120 + 75 = 2,741.
-    goingOut: 2741,
+    // The sample's spending rows, without its 250 of savings: 1,150 + 168 + 130 + 32 + 18 + 380 + 140 + 90 + 160 + 28
+    // + 120 + 75 = 2,491.
+    goingOut: 2491,
     openCategory: null,
     renderEntries: (cat: string) => <p>Entries for {cat}</p>,
     onAddCategory: fn(),
@@ -87,12 +87,27 @@ export const FewCategories: Story = {
   },
 };
 
-/** Savings in their own "Saved" line after the spending, with no share of going out. */
-export const SavingsOnTheirOwn: Story = {
+/** A pressed slice is thicker, with its figures in the middle and its row marked. */
+export const SliceChosen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("list", { name: "Saved" })[0]).toBeDefined();
-    await expect(canvasElement.querySelector("#budget-share-savings")).toBeNull();
+    for (const slice of canvas.getAllByTestId("budget-ring-hit-housing")) {
+      await userEvent.click(slice);
+    }
+    await expect(canvas.getAllByTestId("budget-ring-middle")[0]).toHaveTextContent(
+      /^Housing£[\d,]+\d+% of going out$/,
+    );
+  },
+};
+
+/** The person's own categories, listed once Other is open. */
+export const OtherOpen: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const other of canvas.getAllByTestId("budget-group-other")) {
+      await userEvent.click(other);
+    }
+    await expect(canvas.getAllByTestId("budget-category-pets")[0]).toBeDefined();
   },
 };
 

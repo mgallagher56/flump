@@ -339,11 +339,11 @@ describe("phone equals web: a September to November 2026 sample", () => {
     // = 50. Saving: the saver's 250. Car loan: 300 at the account's 50% = 150. Housing: rent 1,100.
     expect(phone.categories.map((c) => [c.category, Math.round(c.total * 100) / 100])).toEqual([
       ["housing", 1100],
-      ["expenses", 383.33],
-      ["savings", 250],
       ["debt", 150],
       ["bills", 50],
+      ["expenses", 383.33],
       ["pets", 25],
+      ["savings", 250],
     ]);
   });
 });

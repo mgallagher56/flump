@@ -190,6 +190,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ["chart.series6", "Entity series 6 (sky)"],
     ["chart.series7", "Entity series 7 (olive-gold)"],
     ["chart.series8", "Entity series 8 (slate-grey)"],
+    ["chart.other", "Everything else in a split (slate)"],
     ["chart.projection", "Estimate lines (always dashed)"],
     ["chart.band", "Range fill behind an estimate line"],
     ["chart.baseline", "Zero line, targets and reference lines"],
