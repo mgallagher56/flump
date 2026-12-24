@@ -44,10 +44,12 @@ function reversingManager(dropAll = false) {
 }
 
 const inputs = [1, 2, 3].map((day) => ({
-  date: "2026-01-05",
-  description: `Work ${day}`,
-  hoursWorked: 1,
-  hourlyRate: 50,
+  fields: {
+    date: "2026-01-05",
+    description: `Work ${day}`,
+    hoursWorked: 1,
+    hourlyRate: 50,
+  },
 }));
 
 describe("createWorkLogsIn", () => {

@@ -128,6 +128,7 @@ export {
   invoiceLines,
   type InvoicingPageVoidedLine,
   isInvoiceNumberTaken,
+  isSequenceInvoiceNumber,
   shownInvoiceRefusal,
   voidedLinesMissing,
   INVOICING_FIELD_MESSAGES,

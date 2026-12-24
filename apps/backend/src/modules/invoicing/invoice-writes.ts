@@ -215,6 +215,9 @@ async function saveEntry(
   return saved;
 }
 
+const numberTakenConflict = () =>
+  withChangeRefusal(invoiceStateConflict(INVOICE_REFUSALS.numberTaken), "number_taken");
+
 /** The person's own number, which leaves the sequence where it is, or the next free one in it. */
 async function numberForNewInvoice(
   em: EntityManager,
@@ -225,7 +228,7 @@ async function numberForNewInvoice(
   const taken = await takenInvoiceNumbers(em, userId);
   if (ownNumber !== undefined) {
     if (isInvoiceNumberTaken(ownNumber, taken)) {
-      throw invoiceStateConflict(INVOICE_REFUSALS.numberTaken);
+      throw numberTakenConflict();
     }
     return ownNumber.trim();
   }
@@ -331,7 +334,7 @@ export async function updateInvoiceIn(
 
   if (input.invoiceNumber !== undefined) {
     if (isInvoiceNumberTaken(input.invoiceNumber, await takenInvoiceNumbers(em, userId, id))) {
-      throw invoiceStateConflict(INVOICE_REFUSALS.numberTaken);
+      throw numberTakenConflict();
     }
     invoice.invoiceNumber = input.invoiceNumber.trim();
   }

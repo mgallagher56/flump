@@ -557,6 +557,10 @@ export function isInvoiceNumberTaken(
   return takenNumbers.some((taken) => invoiceNumberKey(taken) === key);
 }
 
+/** True for a number the sequence gives: the prefix and digits. False for one typed by hand. */
+export const isSequenceInvoiceNumber = (invoiceNumber: string, prefix: string): boolean =>
+  invoiceNumber.startsWith(prefix) && /^\d+$/.test(invoiceNumber.slice(prefix.length));
+
 /** The next number in the sequence that no invoice has: numbers typed by hand are stepped over. */
 export function nextInvoiceNumberInSequence(
   settings: Pick<InvoicingPageSettings, "invoicePrefix" | "nextInvoiceSequence">,

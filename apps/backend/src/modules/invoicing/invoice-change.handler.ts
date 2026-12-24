@@ -1,16 +1,22 @@
 import {
-  AgentCreateInvoiceRequest,
-  AgentUpdateInvoiceRequest,
+  CreateInvoiceRequest,
   etagFor,
   IsoDate,
   IsoDateTime,
+  UpdateInvoiceRequest,
   Uuid,
 } from "@flump/api-contract";
-import { calculateInvoiceTotals, isInvoiceNumberTaken } from "@flump/finance-engine/invoicing";
+import {
+  calculateInvoiceTotals,
+  isInvoiceNumberTaken,
+  isSequenceInvoiceNumber,
+} from "@flump/finance-engine/invoicing";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
+import { newChangeScope } from "../../changes/change-handler";
 import type {
+  ChangeCall,
   ChangeHandler,
   ChangeScope,
   FieldsRefusal,
@@ -24,6 +30,7 @@ import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import {
   createInvoiceIn,
+  DEFAULT_INVOICE_PREFIX,
   DEFAULT_PAYMENT_TERMS_DAYS,
   defaultDueDate,
   deleteInvoiceIn,
@@ -59,11 +66,12 @@ export const InvoiceSnapshot = z.strictObject({
 });
 export type InvoiceSnapshot = z.infer<typeof InvoiceSnapshot>;
 
-type Add = z.infer<typeof AgentCreateInvoiceRequest>;
-type Edit = z.infer<typeof AgentUpdateInvoiceRequest>;
+type Add = z.infer<typeof CreateInvoiceRequest>;
+type Edit = z.infer<typeof UpdateInvoiceRequest>;
 
 /** The fields an agent may set, in the draft form's order, with how each is formatted. */
 const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
+  ["invoiceNumber", "text"],
   ["clientName", "text"],
   ["clientEmail", "text"],
   ["clientAddress", "text"],
@@ -147,12 +155,36 @@ const ENTRY_COLUMNS = {
   description: true,
 } as const;
 
+/** What the review and the entry checks read of an entry: a saved one, or one the set adds. */
+type NamedEntry = Pick<WorkLogEntry, keyof typeof ENTRY_COLUMNS>;
+
+/** The entries the change set adds that these ids name, as the commit will save them. */
+const addedEntries = (
+  changes: ReadonlyArray<StagedChange>,
+  ids: ReadonlySet<string>,
+): Array<NamedEntry> =>
+  changes.flatMap((change) => {
+    const values = change.newId && ids.has(change.newId) ? stagedWorkLogValues(change) : null;
+    return values && change.newId
+      ? [
+          {
+            id: change.newId,
+            invoiceId: null,
+            hoursWorked: values.hoursWorked,
+            amount: values.amount,
+            date: values.date ?? "",
+            description: values.description ?? "",
+          },
+        ]
+      : [];
+  });
+
 /** The user's own entries with these ids (any other id is left out). */
 async function ownEntries(
   em: EntityManager,
   userId: string,
   ids: ReadonlyArray<string>,
-): Promise<Array<WorkLogEntry>> {
+): Promise<Array<NamedEntry>> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) {
     return [];
@@ -171,7 +203,7 @@ function idsNamed(change: StagedChange): Array<string> {
 }
 
 interface EntryMemo {
-  rows: Map<string, WorkLogEntry>;
+  rows: Map<string, NamedEntry>;
   asked: Set<string>;
 }
 
@@ -181,21 +213,24 @@ const termsMemos = new WeakMap<ChangeScope, Promise<number>>();
 
 /**
  * The user's own entries with these ids, from one query over every entry the scope's invoice
- * changes name (then one more only for an id that query did not ask for). Missing ids are left out.
+ * changes name (then one more only for an id that query did not ask for), and the entries the scope
+ * adds. Missing ids are left out.
  */
 async function scopedEntries(
   em: EntityManager,
   userId: string,
   scope: ChangeScope,
   ids: ReadonlyArray<string>,
-): Promise<Array<WorkLogEntry>> {
+): Promise<Array<NamedEntry>> {
   let pending = entryMemos.get(scope);
   if (!pending) {
     const asked = new Set(
       scope.changes.flatMap((change) => (change.kind === "invoice" ? idsNamed(change) : [])),
     );
     pending = ownEntries(em, userId, [...asked]).then((rows) => ({
-      rows: new Map(rows.map((row) => [row.id, row])),
+      rows: new Map(
+        [...addedEntries(scope.changes, asked), ...rows].map((row) => [row.id, row] as const),
+      ),
       asked,
     }));
     entryMemos.set(scope, pending);
@@ -245,7 +280,7 @@ interface ReviewEntry {
  * edited, so it keeps its saved values.
  */
 function afterWorkLogEdits(
-  entries: ReadonlyArray<WorkLogEntry>,
+  entries: ReadonlyArray<NamedEntry>,
   scope: ChangeScope,
 ): Array<ReviewEntry> {
   const edited = new Map(
@@ -323,6 +358,55 @@ async function entryRefusal(
   return claimedBefore ? { field: "workLogEntryIds", code: "entry_linked" } : null;
 }
 
+interface SavedNumbers {
+  rows: Array<{ id: string; number: string }>;
+  prefix: string;
+}
+
+const numbersMemos = new WeakMap<ChangeCall, Promise<SavedNumbers>>();
+
+/** The user's saved invoice numbers and prefix, read once per staging, review or commit call. */
+function savedNumbers(em: EntityManager, userId: string, call: ChangeCall): Promise<SavedNumbers> {
+  let pending = numbersMemos.get(call);
+  if (!pending) {
+    pending = (async () => {
+      const rows = await em
+        .getRepository(Invoice)
+        .find({ where: { userId }, select: { id: true, invoiceNumber: true } });
+      const settings = await em
+        .getRepository(InvoicingSettings)
+        .findOne({ where: { userId }, select: { id: true, invoicePrefix: true } });
+      return {
+        rows: rows.map((row) => ({ id: row.id, number: row.invoiceNumber })),
+        prefix: settings?.invoicePrefix ?? DEFAULT_INVOICE_PREFIX,
+      };
+    })();
+    numbersMemos.set(call, pending);
+  }
+  return pending;
+}
+
+const takenBySaved = (saved: SavedNumbers, number: string, targetId: string | undefined) =>
+  isInvoiceNumberTaken(
+    number,
+    saved.rows.flatMap((row) => (row.id === targetId ? [] : row.number)),
+  );
+
+const ownNumberOf = (change: StagedChange): string | null =>
+  change.kind === "invoice" && typeof change.fields?.invoiceNumber === "string"
+    ? change.fields.invoiceNumber
+    : null;
+
+const NUMBER_TAKEN = { field: "invoiceNumber", code: "number_taken" } as const;
+
+function numberClaimedBefore(change: StagedChange, number: string, scope: ChangeScope): boolean {
+  const at = scope.changes.findIndex((other) => other.ref === change.ref);
+  const earlier = scope.changes
+    .slice(0, Math.max(at, 0))
+    .flatMap((other) => ownNumberOf(other) ?? []);
+  return isInvoiceNumberTaken(number, earlier);
+}
+
 /** The entries row of the review: the draft's entries before and after the change. */
 function entriesField(change: StagedChange, context: JsonObject): ReviewField {
   return {
@@ -398,12 +482,14 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   // draft's totals are worked out from the edited amounts. Settings (-1) still come first.
   commitOrder: 1,
   idFields: { workLogEntryIds: "work_log" },
-  // list_invoices never returns a draft's client email, client address or notes, so staging
-  // never answers no_change to a guess at them, and a staged edit keeps them only when it edits them.
-  unreadFields: ["clientEmail", "clientAddress", "notes"],
+  commitsFirst: (change) => ownNumberOf(change) !== null,
+  // list_invoices never returns a draft's client email, client address or notes, and hides a number
+  // of its own without personal details, so staging never answers no_change to a guess at them, and
+  // a staged edit keeps them only when it edits them.
+  unreadFields: ["invoiceNumber", "clientEmail", "clientAddress", "notes"],
   actions: ["add", "edit", "delete"],
-  addSchema: AgentCreateInvoiceRequest,
-  editSchema: AgentUpdateInvoiceRequest,
+  addSchema: CreateInvoiceRequest,
+  editSchema: UpdateInvoiceRequest,
   snapshotSchema: InvoiceSnapshot,
 
   async listIds(em, userId) {
@@ -427,7 +513,24 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     };
   },
 
-  async checkFields(em, userId, change) {
+  async checkSet(_em, _userId, change, scope) {
+    const number = ownNumberOf(change);
+    return number !== null && numberClaimedBefore(change, number, scope) ? NUMBER_TAKEN : null;
+  },
+
+  async checkFields(em, userId, change, scope) {
+    const number = change.fields.invoiceNumber;
+    if (number !== undefined) {
+      const saved = await savedNumbers(em, userId, (scope ?? newChangeScope([])).call);
+      // Only a number any AI app can read is refused here. For one the person typed, which can name
+      // a client, the review says it is taken, so an app without personal details learns nothing.
+      if (
+        isSequenceInvoiceNumber(number, saved.prefix) &&
+        takenBySaved(saved, number, change.action === "edit" ? change.targetId : undefined)
+      ) {
+        return NUMBER_TAKEN;
+      }
+    }
     const ids = change.fields.workLogEntryIds;
     if (ids === undefined) {
       return null;
@@ -436,7 +539,10 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     // staging takes no lock on the settings row and never moves the invoice number on. Staging
     // refuses an entry another row of the change set names (validateChanges, over idFields).
     const unique = [...new Set(ids)];
-    const found = await ownEntries(em, userId, unique);
+    const found = [
+      ...addedEntries(scope?.changes ?? [], new Set(unique)),
+      ...(await ownEntries(em, userId, unique)),
+    ];
     if (found.length !== unique.length) {
       return { field: "workLogEntryIds" };
     }
@@ -448,30 +554,40 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   },
 
   async recheck(em, userId, change, scope) {
-    // An entry deleted, or put on another invoice, since staging: review flags the row and the
-    // commit refuses it before writing anything.
-    if (change.action === "delete" || change.fields?.workLogEntryIds === undefined) {
+    // An entry deleted, or put on another invoice, or a number taken, since staging: review flags
+    // the row and the commit refuses it before writing anything.
+    if (change.action === "delete") {
       return null;
     }
-    return entryRefusal(em, userId, change, scope);
+    const refused =
+      change.fields?.workLogEntryIds === undefined
+        ? null
+        : await entryRefusal(em, userId, change, scope);
+    const number = ownNumberOf(change);
+    if (refused || number === null) {
+      return refused;
+    }
+    const saved = await savedNumbers(em, userId, scope.call);
+    return takenBySaved(saved, number, change.targetId) ? NUMBER_TAKEN : null;
   },
 
   uses(change, staged) {
-    // The work log edits of the entries this draft names: its review totals use their staged
-    // values, so it is saved only with them (an edit that cannot be saved is not used).
+    // The work log adds and edits of the entries this draft names: its review totals use their
+    // staged values, so it is saved only with them (an edit that cannot be saved is not used).
     if (change.action === "delete") {
       return [];
     }
     const named = IdList.safeParse(change.fields?.workLogEntryIds ?? change.prior?.workLogEntryIds);
     const ids = new Set(named.success ? named.data : []);
-    return staged.flatMap((other) =>
-      other.kind === "work_log" &&
-      other.action === "edit" &&
-      other.targetId !== undefined &&
-      ids.has(other.targetId)
+    return staged.flatMap((other) => {
+      const entry = other.action === "add" ? other.newId : other.targetId;
+      return other.kind === "work_log" &&
+        other.action !== "delete" &&
+        entry !== undefined &&
+        ids.has(entry)
         ? [other.ref]
-        : [],
-    );
+        : [];
+    });
   },
 
   async findDuplicate(em, userId, fields) {
@@ -512,7 +628,7 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   async undoEdit(em, userId, id, raw, expected) {
     // Through the app's own update: the draft-only rule holds, and an entry that has since gone
     // to another invoice or been deleted keeps the draft as it is now (409 or 400: kept).
-    const fields = AgentUpdateInvoiceRequest.parse(raw);
+    const fields = UpdateInvoiceRequest.parse(raw);
     const { invoice, moved } = await updateInvoiceIn(em, userId, id, fields, expected);
     return { updatedAt: invoice.updatedAt, moved: entryMoves(moved) };
   },
@@ -609,7 +725,7 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
       return { entriesBefore: await heldBefore() };
     }
     if (change.action === "add") {
-      const parsed = AgentCreateInvoiceRequest.safeParse(change.fields);
+      const parsed = CreateInvoiceRequest.safeParse(change.fields);
       if (!parsed.success) {
         return null;
       }
@@ -628,7 +744,7 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
         total: totals.total,
       };
     }
-    const parsed = AgentUpdateInvoiceRequest.safeParse(change.fields);
+    const parsed = UpdateInvoiceRequest.safeParse(change.fields);
     if (!parsed.success || !priorIds.success || !priorRate.success) {
       return null;
     }
@@ -650,9 +766,10 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     const fields = change.fields ?? {};
     const live = current ?? change.prior ?? {};
     if (change.action === "add") {
-      const client = fields.clientName;
+      const client = typeof fields.clientName === "string" ? fields.clientName.trim() : "";
+      const own = ownNumberOf(change);
       return {
-        title: typeof client === "string" ? client.trim() : "",
+        title: own === null ? client : `${own}: ${client}`,
         fields: projectFields(change, current, context ?? null),
       };
     }

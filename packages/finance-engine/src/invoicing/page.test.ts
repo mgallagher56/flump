@@ -63,6 +63,7 @@ import {
   INVOICE_RESTORE_REFUSALS,
   invoiceLines,
   isInvoiceNumberTaken,
+  isSequenceInvoiceNumber,
   nextInvoiceNumberInSequence,
   shownInvoiceRefusal,
   voidedLinesMissing,
@@ -1819,6 +1820,13 @@ describe("an invoice's own number", () => {
     });
     expect(isInvoiceNumberTaken(" inv-0003 ", ["INV-0003"])).toBe(true);
     expect(isInvoiceNumberTaken("INV-0003A", ["INV-0003"])).toBe(false);
+  });
+
+  it("tells a number the sequence gives from one typed by hand", () => {
+    expect(isSequenceInvoiceNumber("INV-0003", "INV-")).toBe(true);
+    expect(isSequenceInvoiceNumber("INV-", "INV-")).toBe(false);
+    expect(isSequenceInvoiceNumber("INV-3A", "INV-")).toBe(false);
+    expect(isSequenceInvoiceNumber("HARBOUR-1", "INV-")).toBe(false);
   });
 
   it("shows a next number no invoice has", () => {

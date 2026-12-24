@@ -130,8 +130,10 @@ describe("set-up and work log prompt text (owner, 20 Dec 2026)", () => {
     expect(text).toContain("never assume one");
     expect(text).toContain("Call list_work_log for those dates.");
     expect(text).toContain("Only if I ask for an invoice");
-    // A draft can name saved entries only (references_staged_add), so it waits for the save.
-    expect(text).toContain("a draft invoice can name only entries already saved in Flump");
+    expect(text).toContain("Its workLogEntryIds are the refs of the work_log adds it bills.");
+    expect(text).toContain(
+      "Send invoiceNumber only if I say the invoice already went out with that number.",
+    );
   });
 
   it("monthly check-in reads the check-in history when it can", () => {

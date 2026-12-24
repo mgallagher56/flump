@@ -86,17 +86,17 @@ export async function createWorkLogIn(
 /**
  * Creates the entries, in order, as createWorkLogIn creates each (the same row), in one INSERT a
  * thousand entries (insertRowsIn). The change-set commit's batch of work log adds. Returns each
- * entry's id and version, in the same order.
+ * entry's id (the one given, when there is one) and version, in the same order.
  */
 export function createWorkLogsIn(
   em: EntityManager,
   userId: string,
-  inputs: ReadonlyArray<CreateWorkLogEntryRequest>,
+  adds: ReadonlyArray<{ fields: CreateWorkLogEntryRequest; id?: string }>,
 ): Promise<Array<{ id: string; updatedAt: Date }>> {
   return insertRowsIn(
     em,
     WorkLogEntry,
-    inputs.map((input) => newWorkLogRow(userId, input)),
+    adds.map(({ fields, id }) => ({ ...newWorkLogRow(userId, fields), ...(id && { id }) })),
   );
 }
 

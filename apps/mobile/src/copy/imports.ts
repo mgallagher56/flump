@@ -220,6 +220,7 @@ const FIELD_LABEL = new Map([
   ["ownership", "Ownership"],
   ["sharePercent", "Your share (%)"],
   ["linkKind", "Linked to"],
+  ["invoiceNumber", "Invoice number"],
   ["clientEmail", "Client email"],
   ["clientAddress", "Client address"],
   ["issueDate", "Issue date"],
@@ -584,6 +585,8 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
       return "This record has a receipt attached, so it cannot be deleted here.";
     case "entry_linked":
       return "A work log entry on this invoice is now on another invoice, so this change cannot be saved.";
+    case "number_taken":
+      return "Another invoice already has this number, so this change cannot be saved.";
     case "no_change":
       return "This change matches what is already saved.";
     case "kind_not_available":
