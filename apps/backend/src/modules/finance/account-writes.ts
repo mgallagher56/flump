@@ -196,7 +196,7 @@ function assertJuniorIsaIsChilds(subtype: string | null | undefined, sent: boole
 }
 
 /** A card's limit, or a current account's arranged overdraft limit. */
-function takesCreditLimit(type: string | undefined): boolean {
+export function takesCreditLimit(type: string | undefined): boolean {
   return Boolean(type && (CREDIT_LIMIT_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
 }
 

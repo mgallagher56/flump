@@ -4,7 +4,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   CHANGES_UNDO_CONFIRM,
   changeReason,
-  changesCommitLabel,
   changesDescription,
   changesExpiryLine,
   changesUndoneSentence,
@@ -186,12 +185,6 @@ describe("change set copy", () => {
     expect(deleteDialogTitle(2, ["invoice"])).toBe("Delete 2 draft invoices?");
     expect(deleteDialogLead(1)).toBe("This deletes this entry from Flump:");
     expect(deleteDialogLead(2)).toBe("This deletes these entries from Flump:");
-  });
-
-  it("states the plan and the commit button", () => {
-    expect(changesCommitLabel(0)).toBe("Nothing to save");
-    expect(changesCommitLabel(1)).toBe("Save 1 change");
-    expect(changesCommitLabel(1200)).toBe("Save 1,200 changes");
   });
 
   it("explains why a change cannot be saved", () => {

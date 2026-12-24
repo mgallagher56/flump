@@ -506,14 +506,42 @@ describe("stage_changes", () => {
     expect(h.imports.stagedChanges).toHaveLength(2);
   });
 
-  it("will not mix a change set and an import in one batch", async () => {
+  it("joins the accounts and balances of an open batch, for one review", async () => {
     h = await connectTestClient(emptyUser);
-    const changes = await stage({ changes: [ADD] });
-    const res: unknown = await h.callJson("stage_import", {
-      batchId: changes.result.batchId,
+    const accounts = await callResult(importBatchResult, h, "stage_import", {
       idempotencyKey: key(),
-      accounts: [{ ref: "acc1", name: "Everyday", type: "Current" }],
-      balances: [],
+      more: true,
+      accounts: [
+        {
+          ref: "card",
+          name: "Everyday card",
+          type: "Credit Card",
+          details: { creditLimit: 3000, promoZeroPercentUntil: "2027-06-30" },
+        },
+      ],
+      balances: [{ accountRef: "card", month: "2026-01", value: 250 }],
+    });
+    const joined = await stage({ batchId: accounts.result.batchId, changes: [ADD] });
+    expect(joined.result).toMatchObject({
+      batchId: accounts.result.batchId,
+      mode: "import",
+      rows: 3,
+      stillArriving: false,
+      counts: { staged: 1, changes: { add: 1 } },
+    });
+    expect(h.imports.staged[0]?.input.accounts[0]?.details).toEqual({
+      creditLimit: 3000,
+      promoZeroPercentUntil: "2027-06-30",
+    });
+  });
+
+  it("refuses a key stage_import used", async () => {
+    h = await connectTestClient(emptyUser);
+    const shared = key();
+    await h.callJson("stage_import", { idempotencyKey: shared, accounts: [], balances: [] });
+    const res: unknown = await h.callJson("stage_changes", {
+      idempotencyKey: shared,
+      changes: [ADD],
     });
     expect(res).toMatchObject({ error: { code: "CONFLICT" } });
   });

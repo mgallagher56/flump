@@ -87,10 +87,10 @@ export function setUpFromSpreadsheetText(currentMonth: string, ukRules = true): 
     "Steps:",
     `1. Read what I already have, so nothing is added twice: get_data_coverage, list_accounts, list_balances, list_budget_entries, list_savings_goals, get_debt_overview, get_profile_and_plan, ${ukRules ? "list_tax_records, " : ""}list_work_log and list_invoices. Skip any tool you do not have. Anything already in Flump takes an edit, or nothing, never a second add.`,
     "2. Map the sheet and tell me in a short list what you found for each part below, and what you will leave out. Wait for me to agree before staging.",
-    `3. Accounts and month-end balances: stage_import, as the import-spreadsheet prompt does. Give each account a short ref, keep its name as written, and pick its type from: ${accountTypes(ukRules)}. Drop months after ${currentMonth} and skip blank cells. Send at most 1,000 rows a call, passing the batchId from the first call on later ones and more: true on every call but the last.`,
-    "4. Once I have saved the accounts in Flump, call list_accounts again for their ids. Then stage the rest with stage_changes, one kind at a time, in chunks of at most 1,000 changes, passing the batchId from the first call on later ones, a new idempotencyKey each call and more: true on every call but the last:",
+    `3. Accounts and month-end balances: stage_import, as the import-spreadsheet prompt does. Give each account a short ref, keep its name as written, and pick its type from: ${accountTypes(ukRules)}. Put a debt's interest rate, monthly payment, credit limit and other terms in its details where the sheet gives them. Drop months after ${currentMonth} and skip blank cells. Send at most 1,000 rows a call, passing the batchId from the first call on every later one.`,
+    "4. Stage the rest in the same batch with stage_changes, so I review everything once: pass the same batchId, and do not wait for me to save the accounts. Send one kind at a time, in chunks of at most 1,000 changes, with a new idempotencyKey each call. Send more: true on every staging call, of either tool, but the very last. A goal on an account from step 3 takes that account's ref as its accountId:",
     "   - budget entries (budget_entry): name, category, amount, how often, income or spending and, for spending, whether it is essential (isEssential; ask me when it is unclear). Use defaults for fields that every line shares;",
-    "   - debt details (account edits: interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, termMonths, and repaymentType on a mortgage) and a debt's paid-off-by month (debt_payoff_goal) only where the sheet gives one;",
+    "   - details of debts I already have in Flump (account edits: interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, termMonths, and repaymentType on a mortgage) and a debt's paid-off-by month (debt_payoff_goal) only where the sheet gives one;",
     "   - savings goals (savings_goal) on savings and investment accounts;",
     ...(ukRules
       ? [
@@ -100,7 +100,7 @@ export function setUpFromSpreadsheetText(currentMonth: string, ukRules = true): 
       : ["   - my financial details (profile_finance);"]),
     "   - work log entries (work_log) and draft invoices (invoice) for work I have not invoiced in Flump yet.",
     "5. After each call, tell me how many changes were staged and list any changeErrors by ref, code and field. Fix only what I confirm.",
-    "6. Give me the reviewUrl and say that nothing is saved until I review, tick and save the changes in Flump. When I say I have saved them, call get_import_status and say they are saved only if status is committed.",
+    "6. Give me the reviewUrl and say that nothing is saved until I review and save it in Flump. Flump asks me there which figures to keep where I already have a total for the same thing. When I say I have saved, call get_import_status and say they are saved only if status is committed.",
   ].join("\n");
 }
 

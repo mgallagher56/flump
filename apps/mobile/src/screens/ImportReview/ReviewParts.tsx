@@ -2,7 +2,9 @@ import { NOTHING_TO_REVIEW } from "@flump/copy/importReview";
 import { importStatusName } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useEffect, useMemo } from "react";
+import type { Ref } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
+import type { HostInstance } from "react-native";
 import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { Screen } from "../../components/Screen/Screen";
@@ -28,12 +30,20 @@ export const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
 };
 
 /** The page's title and the import's status, as web's `PageHeader` with its badge. */
-export function ReviewHeading({ title, batch }: { title: string; batch: ImportBatch }) {
+export function ReviewHeading({
+  title,
+  batch,
+  headingRef,
+}: {
+  title: string;
+  batch: ImportBatch;
+  headingRef?: Ref<HostInstance>;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.heading}>
-      <Text accessibilityRole="header" textStyle="heading.lg" style={styles.title}>
+      <Text ref={headingRef} accessibilityRole="header" textStyle="heading.lg" style={styles.title}>
         {title}
       </Text>
       <StatusBadge

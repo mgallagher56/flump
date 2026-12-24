@@ -1,9 +1,14 @@
 import { PreviewImportRequest } from "@flump/api-contract";
+import { SAVED_IMPORT } from "@flump/copy/importReview";
 import type { ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
 import {
   BUSINESS_DETAILS_PREVIEW,
   INVOICE_STATUS_PREVIEW,
   INVOICE_STATUS_ROWS,
+  JOINED_BATCH,
+  JOINED_COMMITTED_BATCH,
+  JOINED_PREVIEW,
+  joinedPreviewFor,
   TAX_RECORD_ROW,
   CHANGE_COMMITTED_BATCH,
   CHANGE_EXPIRED_BATCH,
@@ -23,7 +28,7 @@ import {
   REVERTED_BATCH,
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import type { ComponentProps } from "react";
 import { AccessibilityInfo, Alert } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
@@ -160,7 +165,7 @@ describe("ImportReview, accounts and balances", () => {
   it("opens on the suggested account matches: one dry run for them, then one with them", async () => {
     const { api } = await openBalances();
     expect(posts(api, "/preview")).toEqual([
-      { accountMap: {} },
+      {},
       // Easy access saver is suggested the saver account (a...02); Stocks ISA has no match.
       { accountMap: { saver: SAVER, isa: null } },
     ]);
@@ -461,7 +466,7 @@ describe("ImportReview, accounts and balances", () => {
     await openBalances({
       previewAnswer: () => {
         calls += 1;
-        return calls <= 2
+        return calls <= 1
           ? PREVIEW
           : new Promise((resolve) => {
               release = () => resolve(PREVIEW);
@@ -624,7 +629,7 @@ describe("ImportReview, change sets", () => {
     });
     await user.press(screen.getByRole("button", { name: "Check again" }));
     await waitFor(() =>
-      expect(screen.getByTestId("change-conflict")).toHaveTextContent(
+      expect(screen.getByTestId("import-notice")).toHaveTextContent(
         /Some of these changes can no longer be saved. They are marked below./,
       ),
     );
@@ -648,13 +653,13 @@ describe("ImportReview, change sets", () => {
     });
     await user.press(screen.getByRole("button", { name: "Check again" }));
     await waitFor(() =>
-      expect(screen.getByTestId("change-conflict")).toHaveTextContent(
+      expect(screen.getByTestId("import-notice")).toHaveTextContent(
         /More changes have arrived. Check them before you save./,
       ),
     );
     await user.press(screen.getByRole("button", { name: "Check again" }));
     await waitFor(() =>
-      expect(screen.getByTestId("change-conflict")).toHaveTextContent(
+      expect(screen.getByTestId("import-notice")).toHaveTextContent(
         /That is everything your assistant sent. You can save it now./,
       ),
     );
@@ -1008,7 +1013,7 @@ describe("ImportReview, change sets", () => {
     });
     await user.press(screen.getByRole("button", { name: "Save 4 changes" }));
     await user.press(screen.getByRole("button", { name: "Delete and save" }));
-    await waitFor(() => expect(screen.getByTestId("change-conflict")).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByTestId("import-notice")).toBeOnTheScreen());
     // The edit c3 and the delete c5 changed: 2 entries.
     expect(
       screen.getByText(
@@ -1047,7 +1052,7 @@ describe("ImportReview, change sets", () => {
     await user.press(screen.getByRole("checkbox", { name: "Delete: Test entry" }));
     await user.press(screen.getByRole("button", { name: "Save 3 changes" }));
     await user.press(screen.getByRole("button", { name: "Delete and save" }));
-    await waitFor(() => expect(screen.getByTestId("change-conflict")).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByTestId("import-notice")).toBeOnTheScreen());
     expect(
       screen.getByText(
         "More changes arrived after you opened this page, so nothing was saved. Check them, then save again.",
@@ -1164,6 +1169,195 @@ describe("ImportReview, change sets", () => {
     await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
     expect(screen.queryByRole("checkbox", { name: "Add: Entry 149" })).toBeNull();
     expect(screen.getByRole("button", { name: "Save 150 changes" })).toBeOnTheScreen();
+  });
+});
+
+const JOINED_ID = JOINED_BATCH.batchId;
+
+const openJoined = async (over: RouteOptions = {}) => {
+  const shown = await show(
+    importRoutes(JOINED_ID, {
+      batch: JOINED_BATCH,
+      previewAnswer: (body) => joinedPreviewFor(JOINED_PREVIEW, PreviewImportRequest.parse(body)),
+      ...over,
+    }),
+    JOINED_ID,
+    BALANCES_NOW,
+  );
+  await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+  return shown;
+};
+const next = (user: ReturnType<typeof userEvent.setup>) =>
+  user.press(screen.getByRole("button", { name: "Next" }));
+/** Save takes no press for half a second after Next, so a double press cannot save. */
+const settle = () => {
+  const later = Date.now() + 550;
+  jest.spyOn(Date, "now").mockReturnValue(later);
+};
+
+describe("ImportReview, accounts and other records together", () => {
+  it("asks about set-up answers first, with one of each picked", async () => {
+    await openJoined();
+    expect(
+      screen.getByRole("header", { name: "You already have some of these" }),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("import-net-worth")).toHaveTextContent(
+      "Net worth now£3,800After saving£9,530",
+    );
+    const cash = within(screen.getByTestId("import-match-cash"));
+    expect(cash.getByRole("radio", { name: "Use my file" }).props.accessibilityState).toMatchObject(
+      { checked: true },
+    );
+    expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
+      "Next: check 4 new accounts, 5 monthly balances and 5 changes.",
+    );
+    expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+  });
+
+  it("saves everything together, with the choices that were shown", async () => {
+    const user = userEvent.setup();
+    const { api } = await openJoined();
+    await user.press(
+      within(screen.getByTestId("import-match-debts")).getByRole("radio", { name: "Keep both" }),
+    );
+    await waitFor(() =>
+      expect(posts(api, "/preview").at(-1)).toMatchObject({
+        matches: { cash: "file", debts: "both", housing: "saved", living: "file" },
+      }),
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toBeEnabled());
+    const clock = jest.spyOn(Date, "now").mockReturnValue(Date.now());
+    await next(user);
+    expect(screen.getByRole("header", { name: "Review import" })).toBeOnTheScreen();
+    const save = "Save 4 new accounts, 5 monthly balances and 5 changes";
+    await user.press(screen.getByRole("button", { name: save }));
+    expect(posts(api, "/commit")).toEqual([]);
+    clock.mockRestore();
+    settle();
+    await user.press(
+      screen.getByRole("button", {
+        name: "Save 4 new accounts, 5 monthly balances and 5 changes",
+      }),
+    );
+    expect(posts(api, "/commit")).toEqual([]);
+    const list = within(screen.getByTestId("delete-changes-sheet-list"));
+    expect(list.getByText("Cash and emergency savings")).toBeOnTheScreen();
+    expect(list.getByText("General living and outgoings")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Delete and save" }));
+    await waitFor(() =>
+      expect(posts(api, "/commit")).toEqual([
+        {
+          version: 4,
+          parts: ["accounts", "changes"],
+          matches: [
+            { id: "cash", choice: "file", version: "v-cash" },
+            { id: "debts", choice: "both", version: "v-debts" },
+            { id: "housing", choice: "saved", version: "v-housing" },
+            { id: "living", choice: "file", version: "v-living" },
+          ],
+          accountMap: { current: null, easy: null, "cash-isa": null, card: null },
+          overwriteManual: [],
+          rows: ["food", "energy", "car", "phone", "goal"],
+          confirmDeletes: true,
+        },
+      ]),
+    );
+  });
+
+  it("says when only part of what replaces a set-up answer is saved, and drops the net worth", async () => {
+    const user = userEvent.setup();
+    await openJoined();
+    expect(screen.getByTestId("import-net-worth")).toBeOnTheScreen();
+    await next(user);
+    expect(screen.queryByTestId("import-partly")).toBeNull();
+    await user.press(screen.getByTestId("import-tick-account-cash-isa"));
+    expect(screen.getByTestId("import-partly")).toHaveTextContent(
+      /^You left out some of what takes the place of Cash and emergency savings\./,
+    );
+    await user.press(screen.getByTestId("import-back-step"));
+    expect(screen.queryByTestId("import-net-worth")).toBeNull();
+  });
+
+  it("asks before saving when a set-up answer comes up only once more has arrived", async () => {
+    const user = userEvent.setup();
+    let isFirst = true;
+    await openJoined({
+      previewAnswer: (body) => {
+        const shown = joinedPreviewFor(JOINED_PREVIEW, PreviewImportRequest.parse(body));
+        const early = { ...shown, stillArriving: true, matches: [], netWorth: null };
+        const answer = isFirst ? early : shown;
+        isFirst = false;
+        return answer;
+      },
+    });
+    expect(screen.getByRole("header", { name: "Review import" })).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("header", { name: "You already have some of these" }),
+      ).toBeOnTheScreen(),
+    );
+    expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toBeEnabled());
+  });
+
+  it("offers another try when a choice could not be checked", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    await openJoined({
+      previewAnswer: (body) => {
+        calls += 1;
+        return calls === 3
+          ? fail("client", 400)
+          : joinedPreviewFor(JOINED_PREVIEW, PreviewImportRequest.parse(body));
+      },
+    });
+    await user.press(
+      within(screen.getByTestId("import-match-cash")).getByRole("radio", { name: "Keep both" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("import-error")).toHaveTextContent(
+        /Your choices could not be checked/,
+      ),
+    );
+    await user.press(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toBeEnabled());
+  });
+
+  it("goes back to the answers from the check", async () => {
+    const user = userEvent.setup();
+    await openJoined();
+    await next(user);
+    expect(screen.queryByTestId("import-match-cash")).toBeNull();
+    await user.press(screen.getByTestId("import-back-step"));
+    expect(screen.getByTestId("import-match-cash")).toBeOnTheScreen();
+  });
+
+  it("returns to the answers when the figures in Flump changed since", async () => {
+    const user = userEvent.setup();
+    await openJoined({ commit: () => fail("client", 409, "import_changed") });
+    await next(user);
+    settle();
+    await user.press(screen.getByRole("button", { name: /^Save 4 new accounts/ }));
+    await user.press(screen.getByRole("button", { name: "Delete and save" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("import-notice")).toHaveTextContent(
+        /^Your figures in Flump changed after you opened this import, so nothing was saved\./,
+      ),
+    );
+    expect(screen.getByTestId("import-match-cash")).toBeOnTheScreen();
+  });
+
+  it("a saved one says what it held and that undoing takes everything back", async () => {
+    const user = userEvent.setup();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await show(importRoutes(JOINED_ID, { batch: JOINED_COMMITTED_BATCH }), JOINED_ID, BALANCES_NOW);
+    await waitFor(() => expect(screen.getByTestId("import-undo")).toBeOnTheScreen());
+    expect(
+      screen.getByText("4 new accounts created, 5 new balances saved, 5 changes saved, 1 skipped."),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByTestId("import-undo"));
+    expect(alert.mock.calls.at(-1)?.[1]).toBe(SAVED_IMPORT.undoAll);
   });
 });
 

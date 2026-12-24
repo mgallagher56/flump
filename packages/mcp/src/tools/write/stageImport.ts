@@ -32,7 +32,7 @@ export const stageImport = defineFlumpTool({
   name: "stage_import",
   title: "Stage an import for review",
   description:
-    "Stages the user's own account list and month-end balances (for example mapped from a spreadsheet) as an import batch for the user to review in Flump. Nothing is saved to their Flump data: the user opens reviewUrl, matches each ref to a new or existing account and commits there. Send large sheets in chunks: the first call returns batchId, pass it on later calls, with more: true on every call but the last; give each call its own idempotencyKey (resending the same key returns the same batch without adding rows). Leave out months after the current month and, on a bank-connected account, past months from the bank's first one on (they are not saved). Rows the server refuses come back in validationErrors as ref, month and code. Up to 5,000 rows and 200 accounts per batch, 3 open batches and 30 calls an hour.",
+    "Stages the user's own account list and month-end balances (for example mapped from a spreadsheet) as an import batch for the user to review in Flump. Nothing is saved to their Flump data: the user opens reviewUrl, matches each ref to a new or existing account and commits there. Send large sheets in chunks: the first call returns batchId, pass it on later calls, with more: true on every call but the last; give each call its own idempotencyKey (resending the same key returns the same batch without adding rows). Leave out months after the current month and, on a bank-connected account, past months from the bank's first one on (they are not saved). A batch can also hold changes to other records: send them to stage_changes with this batchId, so the user reviews everything once. Rows the server refuses come back in validationErrors as ref, month and code. Up to 5,000 rows, changes included, and 200 accounts per batch, 3 open batches and 30 calls an hour.",
   input: {
     batchId: batchIdSchema
       .optional()
@@ -58,6 +58,15 @@ export const stageImport = defineFlumpTool({
                 .regex(/^\d{4}-\d{2}-\d{2}$/, "must be YYYY-MM-DD")
                 .optional(),
               repaymentType: MortgageRepaymentType.optional().describe("Mortgages only"),
+              creditLimit: money
+                .refine((v) => v >= 0, "must not be negative")
+                .optional()
+                .describe("Credit cards and current accounts only"),
+              promoZeroPercentUntil: z
+                .string()
+                .regex(/^\d{4}-\d{2}-\d{2}$/, "must be YYYY-MM-DD")
+                .optional()
+                .describe("The day a card's 0% rate ends. Credit cards only"),
             })
             .optional(),
         }),

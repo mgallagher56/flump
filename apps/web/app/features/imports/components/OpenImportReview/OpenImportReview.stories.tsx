@@ -4,19 +4,21 @@ import {
   MANY_INVOICE_STATUS_ROWS,
   changePreview,
   CHANGE_COMMITTED_BATCH,
-  CHANGE_EXPIRED_BATCH,
   CHANGE_PREVIEW,
   CHANGE_PREVIEW_AFTER_CONFLICT,
   CHANGE_REVERTED_BATCH,
   CHANGE_STAGED_BATCH,
-  COMMITTED_BATCH,
-  PREVIEW,
   DISCARDED_BATCH,
+  EXISTING_ACCOUNTS,
+  JOINED_BATCH,
+  JOINED_PREVIEW,
+  joinedPreviewFor,
 } from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { BackendError } from "~/services/backend-error";
-import { ChangeSetReview } from "./ChangeSetReview";
+import type { ImportActions } from "../../useImportActions";
+import { OpenImportReview } from "./OpenImportReview";
 
 const conflict = () => {
   const err = new BackendError("client", "/imports/x/commit", 409);
@@ -24,19 +26,20 @@ const conflict = () => {
   return err;
 };
 
-const meta: Meta<typeof ChangeSetReview> = {
-  title: "6. Pages/Imports/ChangeSetReview",
-  component: ChangeSetReview,
+const meta: Meta<typeof OpenImportReview> = {
+  title: "6. Pages/Imports/OpenImportReview",
+  component: OpenImportReview,
   parameters: { layout: "fullscreen" },
   args: {
     batch: CHANGE_STAGED_BATCH,
     initialPreview: CHANGE_PREVIEW,
+    existingAccounts: EXISTING_ACCOUNTS,
+    onSaved: fn(),
+    onDiscarded: fn(),
     now: new Date("2026-12-10T12:00:00Z"),
     actions: {
-      preview: fn(async () => PREVIEW),
-      commit: fn(async () => COMMITTED_BATCH),
-      previewChanges: fn(async () => CHANGE_PREVIEW),
-      commitChanges: fn(async () => CHANGE_COMMITTED_BATCH),
+      preview: fn(async () => CHANGE_PREVIEW),
+      commit: fn(async () => CHANGE_COMMITTED_BATCH),
       revert: fn(async () => CHANGE_REVERTED_BATCH),
       discard: fn(async () => DISCARDED_BATCH),
     },
@@ -44,7 +47,7 @@ const meta: Meta<typeof ChangeSetReview> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof ChangeSetReview>;
+type Story = StoryObj<typeof OpenImportReview>;
 
 export const Review: Story = {
   tags: ["visual"],
@@ -61,7 +64,7 @@ export const DeleteWarning: Story = {
     await userEvent.click(canvas.getByTestId("import-commit"));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("Delete 2 work log entries?")).toBeDefined();
-    await expect(args.actions.commitChanges).not.toHaveBeenCalled();
+    await expect(args.actions.commit).not.toHaveBeenCalled();
   },
 };
 
@@ -81,7 +84,7 @@ export const BusinessDetailsWarning: Story = {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole("alertdialog", { name: "Change your business details?" });
     await expect(within(dialog).getByText("North Studio Ltd")).toBeDefined();
-    await expect(args.actions.commitChanges).not.toHaveBeenCalled();
+    await expect(args.actions.commit).not.toHaveBeenCalled();
   },
 };
 
@@ -95,7 +98,7 @@ export const InvoiceWarning: Story = {
     await userEvent.click(canvas.getByTestId("import-commit"));
     const body = within(canvasElement.ownerDocument.body);
     await body.findByRole("alertdialog", { name: "Issue or mark 3 invoices as paid?" });
-    await expect(args.actions.commitChanges).not.toHaveBeenCalled();
+    await expect(args.actions.commit).not.toHaveBeenCalled();
   },
 };
 
@@ -117,10 +120,8 @@ export const ManyInvoicesWarning: Story = {
 export const ChangedSinceOpened: Story = {
   args: {
     actions: {
-      preview: fn(async () => PREVIEW),
-      commit: fn(async () => COMMITTED_BATCH),
-      previewChanges: fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT),
-      commitChanges: fn(async () => {
+      preview: fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT),
+      commit: fn(async () => {
         throw conflict();
       }),
       revert: fn(async () => CHANGE_REVERTED_BATCH),
@@ -132,22 +133,37 @@ export const ChangedSinceOpened: Story = {
     await userEvent.click(canvas.getByTestId("change-tick-c5"));
     await userEvent.click(canvas.getByTestId("change-tick-c6"));
     await userEvent.click(canvas.getByTestId("import-commit"));
-    await expect(await canvas.findByTestId("change-conflict")).toBeDefined();
+    await expect(await canvas.findByTestId("import-notice")).toBeDefined();
   },
 };
 
-export const Saved: Story = {
-  args: { batch: CHANGE_COMMITTED_BATCH, initialPreview: null },
+const JOINED_ARGS = {
+  batch: JOINED_BATCH,
+  initialPreview: JOINED_PREVIEW,
+  now: new Date("2026-11-14T10:00:00Z"),
+  actions: {
+    preview: fn<ImportActions["preview"]>(async (ask) => joinedPreviewFor(JOINED_PREVIEW, ask)),
+    commit: fn(async () => CHANGE_COMMITTED_BATCH),
+    revert: fn(async () => CHANGE_REVERTED_BATCH),
+    discard: fn(async () => DISCARDED_BATCH),
+  },
+};
+
+export const SetUpAnswers: Story = {
+  tags: ["visual"],
+  args: JOINED_ARGS,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByTestId("import-undo")).toBeDefined();
+    await expect(canvas.getByTestId("import-net-worth").textContent).toContain("9,530");
   },
 };
 
-export const Undone: Story = {
-  args: { batch: CHANGE_REVERTED_BATCH, initialPreview: null },
-};
-
-export const Expired: Story = {
-  args: { batch: CHANGE_EXPIRED_BATCH, initialPreview: null },
+export const Joined: Story = {
+  tags: ["visual"],
+  args: JOINED_ARGS,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId("import-next-step"));
+    await expect(canvas.getByTestId("import-commit")).toBeEnabled();
+  },
 };

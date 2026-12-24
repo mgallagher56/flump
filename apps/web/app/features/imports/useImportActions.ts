@@ -1,21 +1,14 @@
 import { ImportBatchResponse, ImportPreviewResponse } from "@flump/api-contract";
 import type {
-  AccountMap,
   ImportBatch,
-  ImportCommit,
   ImportPreview,
+  PreviewAsk,
+  ReviewCommit,
 } from "@flump/finance-engine/imports";
 import { useCallback, useMemo } from "react";
 import { useRevalidator } from "react-router";
 import { apiFetch } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
-
-/** The warnings the user confirmed before a change set commit. */
-export interface CommitConfirmations {
-  deletes?: boolean;
-  businessDetails?: boolean;
-  invoiceStatus?: boolean;
-}
 
 /** The `version` of the preview on screen; none from an older backend, whose commit refuses one. */
 type SeenVersion = ImportPreview["version"];
@@ -29,22 +22,13 @@ export const arrivalRefusal = (error: unknown) =>
     : null;
 
 export interface ImportActions {
-  /** Dry run of the commit for this account map. Writes nothing. */
-  preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
-  /** Commits under the web session, then reloads the route's data. */
-  commit: (choices: ImportCommit, version: SeenVersion) => Promise<ImportBatch>;
-  /** Dry run of a change set: each staged change and whether it can be saved now. */
-  previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
+  /** Dry run of the commit for these choices. Writes nothing. */
+  preview: (ask: PreviewAsk, signal?: AbortSignal) => Promise<ImportPreview>;
   /**
-   * Commits the ticked changes of a change set, then reloads the route's data. `confirm.deletes`
-   * is set only from the delete warning, and `confirm.businessDetails` and `confirm.invoiceStatus`
-   * only from theirs; a 409 `import_conflict` writes nothing and is thrown.
+   * Commits under the web session, then reloads the route's data. A 409 `import_conflict` or
+   * `import_changed` writes nothing and is thrown.
    */
-  commitChanges: (
-    rows: Array<string>,
-    confirm: CommitConfirmations,
-    version: SeenVersion,
-  ) => Promise<ImportBatch>;
+  commit: (body: ReviewCommit, version: SeenVersion) => Promise<ImportBatch>;
   /** Batch-level undo, then reloads the route's data. */
   revert: () => Promise<ImportBatch>;
   /** Drops an open import without saving any of it, then reloads the route's data either way. */
@@ -61,11 +45,11 @@ export function useImportActions(batchId: string): ImportActions {
   return useMemo<ImportActions>(() => {
     const id = encodeURIComponent(batchId);
     return {
-      preview: (accountMap, signal) =>
+      preview: (ask, signal) =>
         apiFetch(`/imports/${id}/preview`, {
           method: "POST",
           schema: ImportPreviewResponse,
-          body: { accountMap },
+          body: ask,
           signal,
         }),
       commit: async (choices, version) => {
@@ -74,29 +58,6 @@ export function useImportActions(batchId: string): ImportActions {
           method: "POST",
           schema: ImportBatchResponse,
           body,
-          timeoutMs: 60_000,
-        });
-        void revalidator.revalidate();
-        return done;
-      },
-      previewChanges: (signal) =>
-        apiFetch(`/imports/${id}/preview`, {
-          method: "POST",
-          schema: ImportPreviewResponse,
-          body: {},
-          signal,
-        }),
-      commitChanges: async (rows, confirm, version) => {
-        const done = await apiFetch(`/imports/${id}/commit`, {
-          method: "POST",
-          schema: ImportBatchResponse,
-          body: {
-            ...(version != null && { version }),
-            rows,
-            ...(confirm.deletes === true && { confirmDeletes: true }),
-            ...(confirm.businessDetails === true && { confirmBusinessDetails: true }),
-            ...(confirm.invoiceStatus === true && { confirmInvoiceStatus: true }),
-          },
           timeoutMs: 60_000,
         });
         void revalidator.revalidate();

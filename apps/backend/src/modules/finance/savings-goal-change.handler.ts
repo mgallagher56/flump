@@ -323,6 +323,7 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
   shortIdKind: "goal",
   actions: ["add", "edit", "delete"],
   refFields: { accountId: "account" },
+  takesStagedAccounts: true,
   addSchema: CreateSavingsGoalChangeRequest,
   editSchema: UpdateSavingsGoalChangeRequest,
   snapshotSchema: SavingsGoalSnapshot,

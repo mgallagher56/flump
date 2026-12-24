@@ -31,6 +31,7 @@ const view = (overrides: Partial<ImportBatchView> = {}): ImportBatchView => ({
   batchId: BATCH,
   status: "staged",
   mode: "import",
+  parts: ["accounts"],
   counts: {
     staged: 2,
     accounts: null,

@@ -25,12 +25,15 @@ export interface StagedAccount {
    * "Overdraft" as their type.
    */
   importedAs?: string;
+  newId?: string;
   details?: {
     interestRate?: number;
     monthlyContribution?: number;
     termMonths?: number;
     fixedRateEndDate?: string;
     repaymentType?: "repayment" | "interest-only";
+    creditLimit?: number;
+    promoZeroPercentUntil?: string;
   };
 }
 
@@ -78,8 +81,8 @@ export interface ImportPayload {
   moreUntil?: string;
   /** Set when the person discarded the set; its status is then `expired`. */
   discardedAt?: string;
-  /** Absent on rows written before change sets: those are all `import`. A batch is one mode. */
   mode?: ImportMode;
+  changeKeys?: Array<string>;
   changes?: Array<StagedChange>;
 }
 
@@ -114,7 +117,6 @@ export interface ImportCounts {
   /** Rows not written because they would overwrite a protected value (not ticked). */
   skipped: number | null;
   errors: number;
-  /** Change sets only. saved, skipped and conflicts are null until commit. */
   changes?: {
     add: number;
     edit: number;

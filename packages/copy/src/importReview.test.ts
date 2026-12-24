@@ -1,60 +1,112 @@
-import { reviewSections } from "@flump/finance-engine/imports";
-import { FIRST_LOAD_ROWS } from "@flump/finance-engine/imports-fixtures";
+import { openReview, reviewSections } from "@flump/finance-engine/imports";
+import type { ImportPreview, ReviewArrival } from "@flump/finance-engine/imports";
+import {
+  CHANGE_COMMITTED_BATCH,
+  CHANGE_PREVIEW,
+  CHANGE_STAGED_BATCH,
+  FIRST_LOAD_ROWS,
+  JOINED_BATCH,
+  JOINED_COMMITTED_BATCH,
+  JOINED_PREVIEW,
+  PREVIEW,
+  STAGED_BATCH,
+} from "@flump/finance-engine/imports-fixtures";
+import type { COMMITTED_BATCH } from "@flump/finance-engine/imports-fixtures";
 import { describe, expect, it } from "vite-plus/test";
 import {
   accountCountsLine,
+  arrivedNotice,
   changeKindsLine,
-  changePlanSentence,
-  changesSavedSentence,
   groupDates,
   groupTitle,
   IMPORT_ACCOUNTS,
-  importPlanSentence,
-  importSavedSentence,
-  importSaveLabel,
+  importOutcomeLine,
+  importTitle,
+  joinedDescription,
+  MATCHES,
+  matchFileRows,
+  matchOptions,
   REVIEW_TABLE,
   reviewAmount,
+  reviewPlanSentence,
+  reviewSavedSentence,
+  reviewSaveLabel,
   SAVED_IMPORT,
 } from "./importReview.js";
-import { importListTitle } from "./imports.js";
 import { WAITING_IMPORTS } from "./importsWaiting.js";
 
 const PLAN = { accounts: 0, new: 0, overwrite: 0, unchanged: 0, skipped: 0 };
 const CHANGES = { add: 0, edit: 0, delete: 0, skipped: 0, unavailable: 0 };
 
+const plan = (balances: Partial<typeof PLAN>, changes: Partial<typeof CHANGES> = {}) => ({
+  balances: { ...PLAN, ...balances },
+  changes: { ...CHANGES, ...changes },
+  writes: 0,
+});
+
+const savedLine = (counts: Partial<typeof COMMITTED_BATCH.counts>) =>
+  reviewSavedSentence({ mode: "import", counts: { staged: 0, errors: 0, ...counts } });
+const changesLine = (n: number, skipped: number) =>
+  reviewSavedSentence({
+    mode: "changes",
+    counts: {
+      staged: 0,
+      errors: 0,
+      changes: { add: 5, edit: 0, delete: 0, saved: n, skipped, conflicts: 0 },
+    },
+  });
+const arrival = (preview: ImportPreview, over: Partial<ReviewArrival> = {}): ReviewArrival => ({
+  review: openReview(preview),
+  hasMore: false,
+  hasLostReplaceTick: false,
+  unticked: [],
+  ...over,
+});
+
 describe("the sentence beside Save", () => {
   it("names only what there is, so it never mentions edits or deletes nobody sent", () => {
-    expect(changePlanSentence({ ...CHANGES, add: 12 })).toBe("12 to add.");
-    expect(changePlanSentence({ add: 1, edit: 2, delete: 3, skipped: 1, unavailable: 2 })).toBe(
-      "1 to add, 2 to edit, 3 to delete, 1 skipped, 2 cannot be saved.",
-    );
-    expect(changePlanSentence(CHANGES)).toBe("Nothing to save.");
-    expect(importPlanSentence({ ...PLAN, new: 1 })).toBe("1 new balance.");
+    expect(reviewPlanSentence(plan({}, { add: 12 }))).toBe("12 to add.");
     expect(
-      importPlanSentence({ accounts: 2, new: 1200, overwrite: 1, unchanged: 3, skipped: 4 }),
+      reviewPlanSentence(plan({}, { add: 1, edit: 2, delete: 3, skipped: 1, unavailable: 2 })),
+    ).toBe("1 to add, 2 to edit, 3 to delete, 1 skipped, 2 cannot be saved.");
+    expect(reviewPlanSentence(plan({}))).toBe("Nothing to save.");
+    expect(reviewPlanSentence(plan({ new: 1 }))).toBe("1 new balance.");
+    expect(
+      reviewPlanSentence(plan({ accounts: 2, new: 1200, overwrite: 1, unchanged: 3, skipped: 4 })),
     ).toBe("2 new accounts, 1,200 new balances, 1 replaced, 3 unchanged, 4 skipped.");
-    expect(importPlanSentence(PLAN)).toBe("Nothing to save.");
+    expect(
+      reviewPlanSentence(plan({ accounts: 2, new: 6, skipped: 1 }, { add: 3, skipped: 2 })),
+    ).toBe("2 new accounts, 6 new balances, 3 to add, 3 skipped.");
   });
 
   it("says on the button what will be saved, accounts with no balances included", () => {
-    expect(importSaveLabel({ ...PLAN, new: 3, overwrite: 1, accounts: 1 })).toBe(
+    expect(reviewSaveLabel(plan({ new: 3, overwrite: 1, accounts: 1 }))).toBe(
       "Save 1 new account and 4 monthly balances",
     );
-    expect(importSaveLabel({ ...PLAN, new: 1 })).toBe("Save 1 monthly balance");
-    expect(importSaveLabel({ ...PLAN, accounts: 1 })).toBe("Save 1 new account");
-    expect(importSaveLabel(PLAN)).toBe("Nothing to save");
+    expect(reviewSaveLabel(plan({ new: 1 }))).toBe("Save 1 monthly balance");
+    expect(reviewSaveLabel(plan({ accounts: 1 }))).toBe("Save 1 new account");
+    expect(reviewSaveLabel(plan({}, { add: 1200 }))).toBe("Save 1,200 changes");
+    expect(reviewSaveLabel(plan({ accounts: 5, new: 120 }, { add: 12, edit: 1, delete: 1 }))).toBe(
+      "Save 5 new accounts, 120 monthly balances and 14 changes",
+    );
+    expect(reviewSaveLabel(plan({ skipped: 2 }))).toBe("Nothing to save");
   });
 
   it("says what was saved the same way", () => {
-    const counts = { staged: 6, new: 1, overwrite: 0, unchanged: null, skipped: 2, errors: 0 };
-    expect(importSavedSentence({ counts })).toBe("1 new balance saved, 2 skipped.");
-    expect(importSavedSentence({ counts: { staged: 0, errors: 0 } })).toBe(
-      "No balances were saved.",
+    expect(savedLine({ new: 1, overwrite: 0, unchanged: null, skipped: 2 })).toBe(
+      "1 new balance saved, 2 skipped.",
     );
-    const accountsOnly = { staged: 0, accounts: 2, new: 0, errors: 0 };
-    expect(importSavedSentence({ counts: accountsOnly })).toBe("2 new accounts created.");
-    expect(changesSavedSentence(4, 1)).toBe("4 changes saved, 1 skipped.");
-    expect(changesSavedSentence(1, 0)).toBe("1 change saved.");
+    expect(savedLine({})).toBe("No balances were saved.");
+    expect(savedLine({ accounts: 2, new: 0 })).toBe("2 new accounts created.");
+    expect(changesLine(4, 1)).toBe("4 changes saved, 1 skipped.");
+    expect(changesLine(1, 0)).toBe("1 change saved.");
+    expect(changesLine(0, 0)).toBe("0 changes saved.");
+    expect(reviewSavedSentence(JOINED_COMMITTED_BATCH)).toBe(
+      "4 new accounts created, 5 new balances saved, 5 changes saved, 1 skipped.",
+    );
+    expect(
+      reviewSavedSentence({ parts: ["accounts", "changes"], counts: { staged: 0, errors: 0 } }),
+    ).toBe("Nothing was saved.");
   });
 
   it("counts one account's rows, or says nothing for an account with none", () => {
@@ -115,9 +167,41 @@ describe("the list and the signs", () => {
     expect(changeKindsLine(undefined)).toBeNull();
   });
 
-  it("names an import whose contents are not known by what it was for", () => {
-    expect(importListTitle("changes")).toBe("Changes to your records");
-    expect(importListTitle("import")).toBe("Accounts and balances");
+  it("names an import by what it is about, or by what it was for when that is not known", () => {
+    const holds = { accounts: ["Easy saver"], accountCount: 1, from: "2026-12", to: "2026-12" };
+    const changeKinds = [{ kind: "budget_entry", count: 14 }];
+    const unknown = { holds: null, changeKinds: [] };
+    expect(importTitle({ mode: "import", holds })).toBe("Easy saver, December 2026");
+    expect(importTitle({ mode: "changes", changeKinds })).toBe("14 budget entries");
+    expect(importTitle({ mode: "import", holds, changeKinds })).toBe(
+      "Easy saver, December 2026, with 14 budget entries",
+    );
+    expect(importTitle({ ...unknown, mode: "changes" })).toBe("Changes to your records");
+    expect(importTitle({ ...unknown, mode: "import" })).toBe("Accounts and balances");
+    expect(importTitle({ ...unknown, parts: ["accounts", "changes"] })).toBe(
+      "Accounts, balances and other records",
+    );
+  });
+
+  it("says what a row holds while it waits, and what it did after", () => {
+    expect(importOutcomeLine(JOINED_BATCH)).toBe("5 monthly balances and 6 changes to review");
+    expect(importOutcomeLine(JOINED_COMMITTED_BATCH)).toBe("10 saved");
+    expect(importOutcomeLine({ ...JOINED_COMMITTED_BATCH, status: "reverted" })).toBe(
+      "5 monthly balances and 5 changes",
+    );
+    expect(importOutcomeLine({ ...JOINED_BATCH, status: "expired" })).toBe(
+      "Cleared without saving",
+    );
+    const { staged } = STAGED_BATCH.counts;
+    expect(importOutcomeLine(STAGED_BATCH)).toBe(`${staged} monthly balances to review`);
+    const held = CHANGE_STAGED_BATCH.counts.changes;
+    const all = (held?.add ?? 0) + (held?.edit ?? 0) + (held?.delete ?? 0);
+    expect(importOutcomeLine(CHANGE_STAGED_BATCH)).toBe(`${all} changes to review`);
+    expect(importOutcomeLine(CHANGE_COMMITTED_BATCH)).toBe(
+      `${CHANGE_COMMITTED_BATCH.counts.changes?.saved ?? 0} saved`,
+    );
+    const one = { ...STAGED_BATCH, counts: { ...STAGED_BATCH.counts, staged: 1 } };
+    expect(importOutcomeLine(one)).toBe("1 monthly balance to review");
   });
 
   it("counts what is waiting, and names the months of a saved import", () => {
@@ -130,5 +214,77 @@ describe("the list and the signs", () => {
     expect(WAITING_IMPORTS.badge(3)).toBe("3 waiting");
     expect(SAVED_IMPORT.monthRange("2026-08", "2026-10")).toBe("August 2026 to October 2026");
     expect(SAVED_IMPORT.monthRange("2026-08", "2026-08")).toBe("August 2026");
+  });
+});
+
+describe("set-up answers beside the file", () => {
+  const matches = JOINED_PREVIEW.matches ?? [];
+
+  it("lists a few rows of the file, and adds up many", () => {
+    expect(matches.map((match) => matchFileRows(match).map((r) => [r.name, r.value]))).toEqual([
+      [
+        ["Easy access saver", 6250],
+        ["Cash ISA", 3000],
+      ],
+      [["Credit card", -1140]],
+      [["Rent", 850]],
+      // By hand: 340 + 145 + 210 + 60 = 755.
+      [["4 budget lines", 755]],
+    ]);
+    const [cash] = matches;
+    const row = cash?.rows[0];
+    if (!cash || !row) {
+      throw new Error("no match");
+    }
+    expect(matchFileRows({ ...cash, rows: [row, row, row, row] })[0]?.name).toBe("4 accounts");
+  });
+
+  it("offers only the choices a match has, and says what comes next", () => {
+    expect(matchOptions({ choices: ["file", "both"] })).toEqual([
+      { value: "file", label: "Use my file" },
+      { value: "both", label: "Keep both" },
+    ]);
+    expect(MATCHES.choiceFor("Rent")).toBe("Which to keep for Rent");
+    expect(MATCHES.nextLine(plan({ accounts: 2, new: 120 }))).toBe(
+      "Next: check 2 new accounts and 120 monthly balances.",
+    );
+    expect(MATCHES.nextLine(plan({}))).toBe("Next: nothing else to check.");
+    expect(joinedDescription({ accounts: 1, balances: 120, changes: 14 })).toBe(
+      "1 account, 120 monthly balances and 14 other changes. Nothing is saved until you confirm.",
+    );
+  });
+});
+
+describe("after the import is read again", () => {
+  const draft = (CHANGE_PREVIEW.changes ?? []).slice(0, 1);
+
+  it("says that more came, and that a refused save wrote nothing", () => {
+    expect(arrivedNotice(arrival(PREVIEW, { hasMore: true }), false)).toMatch(
+      /^More of this import has arrived/,
+    );
+    expect(arrivedNotice(arrival(CHANGE_PREVIEW, { hasMore: true }), false)).toMatch(
+      /^More changes have arrived/,
+    );
+    expect(arrivedNotice(arrival(PREVIEW, { hasMore: true }), true)).toMatch(
+      /^More of this import arrived after you opened it, so nothing was saved/,
+    );
+    expect(arrivedNotice(arrival(CHANGE_PREVIEW, { unticked: draft }), true)).toMatch(
+      /^More changes arrived after .* A draft you had ticked needs another change/,
+    );
+    expect(arrivedNotice(arrival(JOINED_PREVIEW), true)).toMatch(/^Your figures in Flump changed/);
+  });
+
+  it("says what changed in Flump meanwhile, or that nothing did", () => {
+    const review = { ...openReview(CHANGE_PREVIEW), changed: new Set(["c1"]) };
+    expect(arrivedNotice(arrival(CHANGE_PREVIEW, { review }), false)).toMatch(
+      /can no longer be saved/,
+    );
+    expect(arrivedNotice(arrival(PREVIEW, { hasLostReplaceTick: true }), false)).toMatch(
+      /is no longer ticked/,
+    );
+    expect(arrivedNotice(arrival({ ...PREVIEW, stillArriving: true }), false)).toBe(
+      "Nothing new has arrived yet.",
+    );
+    expect(arrivedNotice(arrival(PREVIEW), false)).toMatch(/^That is everything/);
   });
 });

@@ -28,14 +28,14 @@ import {
   RevertImportRequest,
 } from "@flump/api-contract";
 import { splitClosedAccounts } from "@flump/finance-engine/check-in";
-import { initialAccountMap } from "@flump/finance-engine/imports";
+import { isCurrent, openReview, previewAsk } from "@flump/finance-engine/imports";
 import type {
-  AccountMap,
   ExistingAccount,
   ImportBatch,
-  ImportCommit,
   ImportPreview,
   ImportStatus,
+  PreviewAsk,
+  ReviewCommit,
 } from "@flump/finance-engine/imports";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -120,14 +120,14 @@ export interface ImportReviewData {
   existingAccounts: Array<ExistingAccount>;
 }
 
-/** `POST /imports/:id/preview`. A change set takes no account map (the backend refuses one). */
+/** `POST /imports/:id/preview`: what these choices would save. */
 async function previewRequest(
   api: ApiClient | null,
   id: string,
-  accountMap: AccountMap | undefined,
+  ask: PreviewAsk,
   signal?: AbortSignal,
 ): Promise<ImportPreview> {
-  const body = PreviewImportRequest.parse(accountMap === undefined ? {} : { accountMap });
+  const body = PreviewImportRequest.parse(ask);
   return need(api).request(`/imports/${encodeURIComponent(id)}/preview`, {
     method: "POST",
     body,
@@ -138,8 +138,8 @@ async function previewRequest(
 
 /**
  * One import for review, as web's `loadImportReview`: for an open import it runs the dry run twice
- * at most (once to get the suggested matches, then again with them) so the screen opens on the
- * suggested mapping; for a change set once, with no map. A 409 means the batch expired or was
+ * at most (once to get the suggested choices, then again with them) so the screen opens on what they
+ * would save. A 409 means the batch expired or was
  * committed since it was read: its current state is read again and shown.
  */
 async function fetchImportReview(
@@ -167,17 +167,10 @@ async function fetchImportReview(
     return { batch, initialPreview: null, existingAccounts };
   }
   try {
-    if (batch.mode === "changes") {
-      return {
-        batch,
-        initialPreview: await previewRequest(api, id, undefined, signal),
-        existingAccounts,
-      };
-    }
     let initialPreview = await previewRequest(api, id, {}, signal);
-    const map = initialAccountMap(initialPreview.accounts);
-    if (Object.values(map).some((v) => v !== null)) {
-      initialPreview = await previewRequest(api, id, map, signal);
+    const review = openReview(initialPreview);
+    if (!isCurrent(review)) {
+      initialPreview = await previewRequest(api, id, previewAsk(review), signal);
     }
     return { batch, initialPreview, existingAccounts };
   } catch (error) {
@@ -256,13 +249,6 @@ export function useImportReviewQuery(
   });
 }
 
-/** The warnings the person confirmed before a change set commit. */
-export interface CommitConfirmations {
-  deletes?: boolean;
-  businessDetails?: boolean;
-  invoiceStatus?: boolean;
-}
-
 /** The `version` of the preview on screen; none from an older backend, whose commit refuses one. */
 type SeenVersion = ImportPreview["version"];
 const seen = (version: SeenVersion) => (version == null ? {} : { version });
@@ -283,22 +269,13 @@ export const arrivalRefusal = (error: unknown) =>
 const STATUS_AFTER = { commit: "committed", revert: "reverted", discard: "expired" } as const;
 
 export interface ImportActions {
-  /** Dry run of the commit for this account map. Writes nothing. */
-  preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
-  /** Commits an import, then reads again what it can have changed. */
-  commit: (choices: ImportCommit, version: SeenVersion) => Promise<ImportBatch>;
-  /** Dry run of a change set: each staged change and whether it can be saved now. */
-  previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
+  /** Dry run of the commit for these choices. Writes nothing. */
+  preview: (ask: PreviewAsk, signal?: AbortSignal) => Promise<ImportPreview>;
   /**
-   * Commits the ticked changes of a change set. `confirm.deletes` is set only from the delete
-   * warning, and `confirm.businessDetails` and `confirm.invoiceStatus` only from theirs; a 409
-   * `import_conflict` writes nothing and is thrown.
+   * Commits an import, then reads again what it can have changed. A 409 `import_conflict` or
+   * `import_changed` writes nothing and is thrown.
    */
-  commitChanges: (
-    rows: Array<string>,
-    confirm: CommitConfirmations,
-    version: SeenVersion,
-  ) => Promise<ImportBatch>;
+  commit: (body: ReviewCommit, version: SeenVersion) => Promise<ImportBatch>;
   /** Batch-level undo, then reads again what it can have changed. */
   revert: () => Promise<ImportBatch>;
   /** Drops an open import without saving any of it, then reads the list again. */
@@ -381,21 +358,9 @@ export function useImportActions(batchId: string): ImportActions {
       return done(batch);
     };
     return {
-      preview: (accountMap, signal) => previewRequest(api, batchId, accountMap, signal),
-      commit: async (choices, version) =>
-        send("commit", CommitImportRequest.parse({ ...seen(version), ...choices })),
-      previewChanges: (signal) => previewRequest(api, batchId, undefined, signal),
-      commitChanges: async (rows, confirm, version) =>
-        send(
-          "commit",
-          CommitImportRequest.parse({
-            ...seen(version),
-            rows,
-            ...(confirm.deletes === true && { confirmDeletes: true }),
-            ...(confirm.businessDetails === true && { confirmBusinessDetails: true }),
-            ...(confirm.invoiceStatus === true && { confirmInvoiceStatus: true }),
-          }),
-        ),
+      preview: (ask, signal) => previewRequest(api, batchId, ask, signal),
+      commit: async (body, version) =>
+        send("commit", CommitImportRequest.parse({ ...seen(version), ...body })),
       revert: async () => send("revert", RevertImportRequest.parse({})),
       discard: async () => send("discard", DiscardImportRequest.parse({})),
     };

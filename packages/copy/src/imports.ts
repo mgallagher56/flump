@@ -122,10 +122,6 @@ export const IMPORT_STATUS_FILTER = {
   empty: "No imports match this filter.",
 } as const;
 
-/** An import whose accounts or changes are not known, such as one cleared without saving. */
-export const importListTitle = (mode: ImportBatch["mode"]) =>
-  mode === "changes" ? "Changes to your records" : "Accounts and balances";
-
 /** The note on a draft invoice that carries, or changes to, a number of its own. Null on others. */
 export function ownNumberNote(row: Pick<ChangeRow, "kind" | "action" | "fields">): string | null {
   const number = row.fields.find((field) => field.name === "invoiceNumber");

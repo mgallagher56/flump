@@ -1,12 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import {
-  EXISTING_ACCOUNTS,
-  PREVIEW,
-  PREVIEW_ACCOUNTS,
-  PREVIEW_ROWS,
-  previewFor,
-} from "./fixtures.js";
+import { EXISTING_ACCOUNTS, PREVIEW_ACCOUNTS, PREVIEW_ROWS } from "./fixtures.js";
 import {
   commitPlan,
   daysLeft,
@@ -14,7 +8,6 @@ import {
   addsMortgage,
   initialAccountMap,
   mapAfterArrival,
-  isPreviewOf,
   keepOverwriteTicks,
   monthRange,
   overwriteKeys,
@@ -66,13 +59,6 @@ describe("import review model", () => {
     expect(keepOverwriteTicks(flagged, moved({ value: 1 }), ticked).size).toBe(0);
     expect(keepOverwriteTicks(flagged, moved({ prior: 1 }), ticked).size).toBe(0);
     expect(keepOverwriteTicks([], flagged, ticked).size).toBe(0);
-  });
-
-  it("knows whether a preview was worked out with the account map", () => {
-    const map = { saver: SAVER, isa: null };
-    expect(isPreviewOf(previewFor(PREVIEW, map), map)).toBe(true);
-    expect(isPreviewOf(previewFor(PREVIEW, map), { saver: null, isa: null })).toBe(false);
-    expect(isPreviewOf(previewFor(PREVIEW, map), { saver: SAVER })).toBe(false);
   });
 
   it("adds a mortgage only for one that no saved account is chosen for", () => {

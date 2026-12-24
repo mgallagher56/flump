@@ -8,12 +8,7 @@ import {
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine";
 import { formatImportDate } from "@flump/finance-engine/imports";
-import type {
-  ChangeAction,
-  ChangeRow,
-  ImportStatus,
-  PreviewRow,
-} from "@flump/finance-engine/imports";
+import type { ChangeAction, ChangeRow, PreviewRow } from "@flump/finance-engine/imports";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import {
@@ -45,15 +40,8 @@ const formatCount = (n: number) => new Intl.NumberFormat("en-GB").format(n);
 const plural = (n: number, one: string, other: string) =>
   `${formatCount(n)} ${n === 1 ? one : other}`;
 
-export const balancesLabel = (n: number) => plural(n, "monthly balance", "monthly balances");
+const balancesLabel = (n: number) => plural(n, "monthly balance", "monthly balances");
 const accountsLabel = (n: number) => plural(n, "account", "accounts");
-
-export const STATUS_TONE: Record<ImportStatus, "info" | "positive" | "neutral" | "warning"> = {
-  staged: "info",
-  committed: "positive",
-  reverted: "neutral",
-  expired: "warning",
-};
 
 export function reviewDescription(
   balances: number,
@@ -113,10 +101,6 @@ export const FLAGGED_HELP =
 
 export const COMMIT_ERROR =
   "The import could not be saved. Nothing has changed. Try again in a moment.";
-export const IMPORT_ARRIVED =
-  "More of this import has arrived. Check the new rows and figures before you save.";
-export const IMPORT_CHANGED =
-  "More of this import arrived after you opened it, so nothing was saved. Check the new rows and figures, then save again.";
 export const IMPORT_STILL_ARRIVING =
   "This import is still arriving, so nothing was saved. Try again in a few minutes.";
 /** The import adds a mortgage while the Mortgage area is off for the person. */
@@ -145,17 +129,11 @@ export const EXPIRED_TITLE = "This import has expired";
 export const EXPIRED_BODY =
   "Imports wait 7 days for review and are then cleared. Nothing from this one was saved. Ask your assistant to prepare it again if you still want it.";
 
-export const LIST_DESCRIPTION =
-  "Balances and other changes prepared for you to review, for example by an AI assistant. Nothing is saved until you review the changes and save them. Anything you do not save is cleared after 7 days.";
-export const LIST_EMPTY_TITLE = "No imports yet";
-export const LIST_EMPTY_BODY =
-  "When an AI assistant you have connected prepares an import or proposes changes, they appear here for you to review.";
-
 export const formatDate = formatImportDate;
 
 // --- Change sets (agent change sets, spec section 5) ---
 
-export const changesLabel = (n: number) => plural(n, "change", "changes");
+const changesLabel = (n: number) => plural(n, "change", "changes");
 
 /** The section heading for each kind of record a change set can change. */
 const KIND_LABEL = new Map([
@@ -489,6 +467,8 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     return "Your details have changed since the change was prepared, so this change cannot be saved.";
   }
   switch (row.code) {
+    case "account_left_out":
+      return "The account this change is on is left out, so this change is not saved.";
     case "bank_connected":
       return "This account is connected to your bank, so it cannot be deleted here.";
     case "has_mortgage":
@@ -563,16 +543,8 @@ export const changesExpiryLine = (days: number) =>
 export const invalidChangesLine = (n: number) =>
   `${n === 1 ? "1 change was" : `${formatCount(n)} changes were`} not valid and will not be saved.`;
 
-export const changesCommitLabel = (n: number) =>
-  n === 0 ? "Nothing to save" : `Save ${changesLabel(n)}`;
-
 export const CHANGES_COMMIT_ERROR =
   "The changes could not be saved, so your records are as they were. Try again in a moment.";
-export const CHANGES_ARRIVED =
-  "More changes arrived after you opened this page, so nothing was saved. Check them, then save again.";
-/** Follows CHANGES_ARRIVED when a ticked draft lost its tick. */
-export const DRAFTS_UNTICKED =
-  "A draft you had ticked needs another change that is not ticked, so it is no longer ticked.";
 export const CHANGES_STILL_ARRIVING =
   "These changes are still arriving, so nothing was saved. Try again in a few minutes.";
 export const CHANGES_PREVIEW_ERROR =
@@ -666,5 +638,3 @@ export function changesUndoneSentence(r: {
 export const CHANGES_EXPIRED_TITLE = "These changes have expired";
 export const CHANGES_EXPIRED_BODY =
   "Changes wait 7 days for review and are then cleared. None of these were saved. Ask your assistant to prepare them again if you still want them.";
-
-export const changesToReview = (n: number) => `${changesLabel(n)} to review`;

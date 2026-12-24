@@ -449,6 +449,8 @@ export interface McpImportAccount {
     termMonths?: number;
     fixedRateEndDate?: string;
     repaymentType?: "repayment" | "interest-only";
+    creditLimit?: number;
+    promoZeroPercentUntil?: string;
   };
 }
 
@@ -509,7 +511,7 @@ export const MCP_IMPORT_VALIDATION_CODES = [
 export interface McpImportBatch {
   batchId: string;
   status: (typeof MCP_IMPORT_STATUSES)[number];
-  /** "import" for accounts and balances (stage_import), "changes" for a change set (stage_changes). */
+  /** "changes" for a batch of changes alone, else "import", which may hold changes too. */
   mode: "import" | "changes";
   /** Where the user reviews and commits the batch in Flump. */
   reviewUrl: string;

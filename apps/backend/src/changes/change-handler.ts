@@ -273,6 +273,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * refused the same way; unlike `idFields`, many changes may name the same record.
    */
   refFields?: Readonly<Record<string, ChangeKind>>;
+  takesStagedAccounts?: true;
   /**
    * Ids of the user's records of another kind held in a list inside a field, deeper than
    * `refFields` reach (a retirement plan's budget line target: `target.lineSettings[].budgetEntryId`

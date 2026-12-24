@@ -2,6 +2,7 @@
  * Illustrative import fixtures for stories and tests (`@flump/finance-engine/imports-fixtures`),
  * shared by web and the phone. Example figures only; no real data. Never imported by app code.
  */
+import type { PreviewAsk } from "./open-review.js";
 import type {
   AccountMap,
   ChangeField,
@@ -618,3 +619,166 @@ export const CHANGE_REVERTED_BATCH: ImportBatch = {
 };
 
 export const CHANGE_EXPIRED_BATCH: ImportBatch = { ...CHANGE_STAGED_BATCH, status: "expired" };
+
+const goalOnSaver: ChangeRow = {
+  ref: "goal",
+  kind: "savings_goal",
+  action: "add",
+  status: "ready",
+  possibleDuplicate: false,
+  requires: [],
+  accountRefs: ["cash-isa"],
+  title: "Cash ISA",
+  fields: [{ name: "targetAmount", before: null, after: 9000, format: "money" }],
+};
+const budgetLine = (ref: string, title: string, amount: number, isIncome = false): ChangeRow => ({
+  ref,
+  kind: "budget_entry",
+  action: "add",
+  status: "ready",
+  possibleDuplicate: false,
+  requires: [],
+  accountRefs: [],
+  title,
+  fields: [
+    { name: "name", before: null, after: title, format: "text" },
+    { name: "amount", before: null, after: amount, format: "money" },
+    { name: "frequency", before: null, after: "monthly", format: "text" },
+    { name: "isIncome", before: null, after: isIncome, format: "text" },
+  ],
+});
+const LIVING: ReadonlyArray<readonly [ref: string, title: string, amount: number]> = [
+  ["food", "Groceries", 340],
+  ["energy", "Energy", 145],
+  ["car", "Car", 210],
+  ["phone", "Phone and broadband", 60],
+];
+const joinedAccount = (ref: string, name: string, type: string): PreviewAccount => ({
+  ref,
+  name,
+  type,
+  mappedAccountId: null,
+  suggestedAccountId: null,
+  details: {},
+});
+
+/** Accounts, balances and other records in one import, over the figures set-up saved. */
+export const JOINED_PREVIEW: ImportPreview = {
+  batchId: BATCH_ID,
+  status: "staged",
+  expiresAt: "2026-11-20T10:00:00.000Z",
+  version: 4,
+  mode: "import",
+  parts: ["accounts", "changes"],
+  // By hand: set-up has 5,000 - 1,200 = 3,800. The file has 1,420 + 6,250 + 3,000 - 1,140 = 9,530.
+  netWorth: { now: 3800, after: 9530 },
+  matches: [
+    {
+      id: "cash",
+      area: "accounts",
+      name: "Cash and emergency savings",
+      value: 5000,
+      rows: [
+        { part: "accounts", ref: "easy", name: "Easy access saver", value: 6250 },
+        { part: "accounts", ref: "cash-isa", name: "Cash ISA", value: 3000 },
+      ],
+      choices: ["file", "saved", "both"],
+      suggested: "file",
+      choice: "file",
+      deletes: "account",
+      version: "v-cash",
+    },
+    {
+      id: "debts",
+      area: "accounts",
+      name: "Cards and loans",
+      value: -1200,
+      rows: [{ part: "accounts", ref: "card", name: "Credit card", value: -1140 }],
+      choices: ["file", "saved", "both"],
+      suggested: "file",
+      choice: "file",
+      deletes: "account",
+      version: "v-debts",
+    },
+    {
+      id: "housing",
+      area: "budget",
+      name: "Rent Payment",
+      value: 850,
+      rows: [{ part: "changes", ref: "rent", name: "Rent", value: 850 }],
+      choices: ["file", "saved", "both"],
+      suggested: "saved",
+      choice: "saved",
+      deletes: null,
+      version: "v-housing",
+    },
+    {
+      id: "living",
+      area: "budget",
+      name: "General living and outgoings",
+      value: 900,
+      rows: LIVING.map(([ref, name, value]) => ({ part: "changes", ref, name, value })),
+      choices: ["file", "saved", "both"],
+      suggested: "file",
+      choice: "file",
+      deletes: "budget_entry",
+      version: "v-living",
+    },
+  ],
+  accounts: [
+    joinedAccount("current", "Current account", "Current"),
+    joinedAccount("easy", "Easy access saver", "Saving"),
+    joinedAccount("cash-isa", "Cash ISA", "Saving"),
+    joinedAccount("card", "Credit card", "Credit Card"),
+  ],
+  rows: [
+    row({ ref: "current", month: "2026-10", value: 1420 }),
+    row({ ref: "easy", month: "2026-09", value: 6000 }),
+    row({ ref: "easy", month: "2026-10", value: 6250 }),
+    row({ ref: "cash-isa", month: "2026-10", value: 3000 }),
+    row({ ref: "card", month: "2026-10", value: -1140 }),
+  ],
+  changes: [
+    budgetLine("rent", "Rent", 850),
+    ...LIVING.map(([ref, title, amount]) => budgetLine(ref, title, amount)),
+    goalOnSaver,
+  ],
+  totals: { new: 5, overwrite: 0, unchanged: 0, needsTick: 0, errors: 0 },
+};
+
+/** `preview` as the backend answers it for these choices. */
+export const joinedPreviewFor = (preview: ImportPreview, ask: PreviewAsk): ImportPreview => ({
+  ...previewFor(preview, ask.accountMap),
+  matches: (preview.matches ?? []).map((match) => ({
+    ...match,
+    choice: ask.matches?.[match.id] ?? "both",
+  })),
+});
+
+export const JOINED_BATCH: ImportBatch = {
+  ...base,
+  mode: "import",
+  parts: ["accounts", "changes"],
+  rows: 15,
+  counts: {
+    ...base.counts,
+    staged: 5,
+    changes: { add: 6, edit: 0, delete: 0, saved: null, skipped: null, conflicts: null },
+  },
+};
+
+export const JOINED_COMMITTED_BATCH: ImportBatch = {
+  ...JOINED_BATCH,
+  status: "committed",
+  committedAt: "2026-11-13T10:05:00.000Z",
+  counts: {
+    staged: 5,
+    accounts: 4,
+    new: 5,
+    overwrite: 0,
+    unchanged: 0,
+    skipped: 0,
+    errors: 0,
+    changes: { add: 6, edit: 0, delete: 0, saved: 5, skipped: 1, conflicts: 0 },
+  },
+};

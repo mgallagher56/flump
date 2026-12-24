@@ -48,14 +48,13 @@ import { FREQUENCY_LABEL, SOURCE_LABEL, TYPE_OPTIONS } from "~/features/tax/tax-
  */
 const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
-type Web = typeof import("./importCopy");
+type Web = typeof import("./importCopy") & typeof import("./importsListCopy");
 
 type StatusOf = Pick<ImportBatch, "status" | "discardedAt">;
 
 /** What the phone's copy file has that `importCopy.ts` does not, as the tests below read it. */
 interface MobileOnly {
   formatMonth(month: string): string;
-  outcomeLine(batch: unknown): string;
   reviewFieldLine(
     row: Pick<ChangeRow, "kind" | "action">,
     field: ChangeField,
@@ -78,7 +77,7 @@ interface MobileOnly {
   PHONE: { changeTickName(action: ChangeAction, title: string): string };
 }
 
-const web = await import("./importCopy");
+const web: Web = { ...(await import("./importCopy")), ...(await import("./importsListCopy")) };
 const mobile: Web & MobileOnly = await import(
   /* @vite-ignore */ fileURLToPath(new URL("copy/imports.ts", MOBILE_SRC))
 );
@@ -89,7 +88,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), "u
 const WEB = [
   "./components/ImportsListPage/ImportsListPage.tsx",
   "./components/ImportReviewPage/ImportReviewPage.tsx",
-  "./components/ChangeSetReview/ChangeSetReview.tsx",
+  "./components/OpenImportReview/OpenImportReview.tsx",
   "./components/AccountsReviewTable/AccountsReviewTable.tsx",
   "./components/FlaggedBalances/FlaggedBalances.tsx",
   "./components/SavedImport/SavedImport.tsx",
@@ -139,9 +138,6 @@ describe("constants and labels in importCopy.ts", () => {
     "NEW_ACCOUNT_OPTION",
     "FLAGGED_HELP",
     "COMMIT_ERROR",
-    "IMPORT_ARRIVED",
-    "IMPORT_CHANGED",
-    "DRAFTS_UNTICKED",
     "IMPORT_STILL_ARRIVING",
     "COMMIT_MORTGAGE_CLOSED",
     "PREVIEW_ERROR",
@@ -159,7 +155,6 @@ describe("constants and labels in importCopy.ts", () => {
     "CHANGED_BADGE",
     "CHANGES_TITLE",
     "CHANGES_COMMIT_ERROR",
-    "CHANGES_ARRIVED",
     "CHANGES_STILL_ARRIVING",
     "CHANGES_PREVIEW_ERROR",
     "CHANGES_REVERT_ERROR",
@@ -221,7 +216,6 @@ describe("sentences and labels built from a count or a row", () => {
     for (const n of COUNTS) {
       expect(mobile.invalidRowsLine(n)).toBe(web.invalidRowsLine(n));
       expect(mobile.invalidChangesLine(n)).toBe(web.invalidChangesLine(n));
-      expect(mobile.changesCommitLabel(n)).toBe(web.changesCommitLabel(n));
       expect(mobile.expiryLine(n)).toBe(web.expiryLine(n));
       expect(mobile.changesExpiryLine(n)).toBe(web.changesExpiryLine(n));
       expect(mobile.deleteDialogLead(n)).toBe(web.deleteDialogLead(n));
@@ -509,48 +503,6 @@ describe("the words web's components say inline", () => {
     expect(WEB).toContain('b.status === "staged" ? "Review: " : "View: "');
   });
 
-  it("pins the outcome line of each row to web's", () => {
-    const base = {
-      counts: { staged: 6, new: 3, overwrite: 1, changes: undefined },
-      status: "staged",
-      mode: "import",
-    };
-    const changeCounts = { add: 2, edit: 2, delete: 3, saved: 4 };
-    for (const status of ["staged", "committed", "reverted", "expired"] as const) {
-      for (const mode of ["import", "changes"] as const) {
-        const batch = {
-          ...base,
-          status,
-          mode,
-          counts: { ...base.counts, changes: mode === "changes" ? changeCounts : undefined },
-        };
-        expect([status, mode, mobile.outcomeLine(batch)]).toEqual([
-          status,
-          mode,
-          // Web's own sentence for each, by hand: 6 balances; 7 changes; 3 + 1 saved or 4 saved.
-          expectedOutcome(status, mode),
-        ]);
-      }
-    }
-    for (const text of ["Cleared without saving", "to review"]) {
-      expect(WEB).toContain(text);
-    }
-  });
-
-  it("says what is waiting in a row as web's count sentences do, singular and plural", () => {
-    for (const n of [0, 1, 2, 1200]) {
-      const balances = { status: "staged", mode: "import", counts: { staged: n } };
-      expect(mobile.outcomeLine(balances)).toBe(`${web.balancesLabel(n)} to review`);
-      const changes = {
-        status: "staged",
-        mode: "changes",
-        counts: { changes: { add: n, edit: 0, delete: 0 } },
-      };
-      expect(mobile.outcomeLine(changes)).toBe(web.changesToReview(n));
-    }
-    expect(web.changesToReview(1)).toBe("1 change to review");
-  });
-
   it("pins the review page's titles and buttons to its source", () => {
     const { REVIEW } = mobile;
     for (const key of [
@@ -593,19 +545,3 @@ describe("words only the phone needs", () => {
     }
   });
 });
-
-function expectedOutcome(status: string, mode: string): string {
-  const changes = mode === "changes";
-  switch (status) {
-    case "staged":
-      // 2 + 2 + 3 = 7 changes, or 6 monthly balances.
-      return changes ? "7 changes to review" : "6 monthly balances to review";
-    case "committed":
-      return changes ? "4 saved" : "4 saved";
-    case "reverted":
-      // What had been saved (4), not everything the import proposed.
-      return changes ? "4 changes" : "4 monthly balances";
-    default:
-      return "Cleared without saving";
-  }
-}

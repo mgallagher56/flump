@@ -7,7 +7,8 @@ import { Column, Entity, Index, PrimaryColumn } from "typeorm";
  * same statement that writes the row. An income line is never shared. Both foreign keys cascade:
  * closing the household (FK_household_shared_budget_entries_household) or deleting the line
  * (FK_household_shared_budget_entries_entry) removes the share. Read only through
- * householdBudgetSources (modules/household/household-visibility.ts) and the person's own export.
+ * householdBudgetSources (modules/household/household-visibility.ts), the person's own export and
+ * the owner's own import review (modules/imports/set-up-matches.ts).
  */
 @Entity("household_shared_budget_entries")
 @Index("IDX_household_shared_budget_entries_entry_id", ["budgetEntryId"])

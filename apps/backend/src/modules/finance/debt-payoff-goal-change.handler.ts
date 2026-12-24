@@ -77,6 +77,7 @@ export const debtPayoffGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot
   shortIdKind: "goal",
   actions: ["add", "edit", "delete"],
   refFields: { accountId: "account" },
+  takesStagedAccounts: true,
   addSchema: CreateDebtPayoffGoalChangeRequest,
   editSchema: UpdateDebtPayoffGoalChangeRequest,
   snapshotSchema: SavingsGoalSnapshot,

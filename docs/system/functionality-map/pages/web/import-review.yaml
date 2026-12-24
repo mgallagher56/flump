@@ -7,6 +7,8 @@ purpose: |-
   Review one import before any of it is saved.
   For accounts and balances, each account is one row that opens to its months: match it to an account in Flump, rename a new one, or leave out an account or a month.
   Balances that would replace a value already saved are listed on their own and stay out unless ticked.
+  An import can hold accounts, balances and other records together, reviewed and saved once.
+  When the import repeats answers the person gave in set-up, a first step shows each answer beside the rows from the file, with net worth now and after saving, and lets them use the file, keep Flump's or keep both.
   A bar at the foot says what will be saved, with Save and Discard.
   A saved import says what it saved, links to net worth history and the next import waiting, and can be undone.
   For a change set an AI connection proposed with stage_changes (work log entries, Self Assessment records, budget entries, invoices, invoicing settings, accounts, month-end balances, savings goals, the retirement plan and the profile's financial details), review the proposed adds, edits and deletes (plain new records of one kind are summed up in one row that opens to a tick for each; everything else is listed one by one), tick and save rows (any delete needs the delete warning confirmed; a change to the business name, email, address or VAT number starts unticked and needs the business details warning confirmed; an invoice to issue or mark as paid starts unticked and needs the invoice warning confirmed), or undo the saved set within 30 days, which puts back only the records not changed since and keeps later changes.
@@ -37,8 +39,14 @@ sections:
       - account-balance
       - balance-history
 
-  - id: change-set-review
-    component: apps/web/app/features/imports/components/ChangeSetReview/ChangeSetReview.tsx
+  - id: open-review
+    component: apps/web/app/features/imports/components/OpenImportReview/OpenImportReview.tsx
+
+  - id: set-up-matches
+    component: apps/web/app/features/imports/components/MatchReview/MatchReview.tsx
+    facts_read:
+      - account-name
+      - account-balance
 
   - id: change-review-table
     component: apps/web/app/features/imports/components/ChangeReviewTable/ChangeReviewTable.tsx

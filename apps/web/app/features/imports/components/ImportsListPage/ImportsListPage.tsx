@@ -1,11 +1,6 @@
-import { changeKindsLine } from "@flump/copy/importReview";
-import {
-  DISCARD_IMPORT,
-  IMPORT_STATUS_FILTER,
-  importHoldsLine,
-  importListTitle,
-  importStatusName,
-} from "@flump/copy/imports";
+import { importOutcomeLine, importTitle } from "@flump/copy/importReview";
+import { DISCARD_IMPORT, IMPORT_STATUS_FILTER, importStatusName } from "@flump/copy/imports";
+import { formatImportDate } from "@flump/finance-engine/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import {
   Card,
@@ -29,15 +24,7 @@ import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
-import {
-  balancesLabel,
-  changesLabel,
-  changesToReview,
-  formatDate,
-  LIST_DESCRIPTION,
-  LIST_EMPTY_BODY,
-  LIST_EMPTY_TITLE,
-} from "../../importCopy";
+import { LIST_DESCRIPTION, LIST_EMPTY_BODY, LIST_EMPTY_TITLE } from "../../importsListCopy";
 import { DiscardImport } from "../DiscardImport/DiscardImport";
 import { ImportStatusBadge } from "../ImportStatusBadge/ImportStatusBadge";
 import { actionCell, openLink, row, tableCard, titleCell } from "./ImportsListPage.styles";
@@ -50,27 +37,6 @@ export interface ImportsListPageProps {
   onDiscard: (batchId: string) => Promise<ImportBatch>;
 }
 
-function outcome(b: ImportBatch): string {
-  const changes = b.mode === "changes" ? b.counts.changes : undefined;
-  if (b.status === "staged") {
-    return changes
-      ? changesToReview(changes.add + changes.edit + changes.delete)
-      : `${balancesLabel(b.counts.staged)} to review`;
-  }
-  const saved = changes ? (changes.saved ?? 0) : (b.counts.new ?? 0) + (b.counts.overwrite ?? 0);
-  if (b.status === "committed") {
-    return `${saved} saved`;
-  }
-  if (b.status === "reverted") {
-    // The status beside it already says "Undone": this says how much had been saved.
-    return changes ? changesLabel(saved) : balancesLabel(saved);
-  }
-  return "Cleared without saving";
-}
-
-const titleOf = (b: ImportBatch) =>
-  importHoldsLine(b.holds) ?? changeKindsLine(b.changeKinds) ?? importListTitle(b.mode);
-
 /** The user's imports, newest first. The whole row opens the import it is about. */
 export const ImportsListPage: FC<ImportsListPageProps> = ({ batches, onDiscard }) => {
   const [said, setSaid] = useState("");
@@ -81,10 +47,10 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches, onDiscard }
   const { sortedRows, getSortProps } = useTableSort({
     rows: filteredRows,
     columns: {
-      title: { value: titleOf },
+      title: { value: importTitle },
       received: { value: (b) => new Date(b.createdAt), firstDirection: "desc" },
       status: { value: importStatusName },
-      outcome: { value: outcome },
+      outcome: { value: importOutcomeLine },
     },
   });
   const table = (
@@ -127,24 +93,24 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches, onDiscard }
                   to={`/app/imports/${b.batchId}`}
                 >
                   <VisuallyHidden>{b.status === "staged" ? "Review: " : "View: "}</VisuallyHidden>
-                  {titleOf(b)}
+                  {importTitle(b)}
                 </Link>
               </Th>
-              <Td label="Received">{formatDate(b.createdAt)}</Td>
+              <Td label="Received">{formatImportDate(b.createdAt)}</Td>
               <Td label="Status">
                 <ImportStatusBadge batch={b} size="sm" />
               </Td>
-              <Td label="Outcome">{outcome(b)}</Td>
+              <Td label="Outcome">{importOutcomeLine(b)}</Td>
               <Td align="end" className={actionCell()} label="Action">
                 {b.status === "staged" ? (
                   <DiscardImport
                     of={{
                       id: b.batchId,
-                      name: titleOf(b),
+                      name: importTitle(b),
                       focusAfterId: `import-open-${b.batchId}`,
                     }}
                     onDiscard={() => onDiscard(b.batchId)}
-                    onDiscarded={() => setSaid(`${DISCARD_IMPORT.doneTitle}: ${titleOf(b)}`)}
+                    onDiscarded={() => setSaid(`${DISCARD_IMPORT.doneTitle}: ${importTitle(b)}`)}
                   />
                 ) : null}
               </Td>

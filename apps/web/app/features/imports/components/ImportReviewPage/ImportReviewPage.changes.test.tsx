@@ -12,9 +12,7 @@ import {
   CHANGE_REVERTED_BATCH,
   CHANGE_STAGED_BATCH,
   changePreview,
-  COMMITTED_BATCH,
   INVOICE_ENTRY_SWAP,
-  PREVIEW,
   REVERTED_BATCH,
   DISCARDED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
@@ -24,30 +22,29 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "~/services/backend-error";
 import type { ImportActions } from "../../useImportActions";
-import { ChangeSetReview } from "./ChangeSetReview";
-import type { ChangeSetReviewProps } from "./ChangeSetReview";
+import { ImportReviewPage } from "./ImportReviewPage";
+import type { ImportReviewPageProps } from "./ImportReviewPage";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 
 const makeActions = (over: Partial<ImportActions> = {}): ImportActions => ({
-  preview: vi.fn(async () => PREVIEW),
-  commit: vi.fn(async () => COMMITTED_BATCH),
-  previewChanges: vi.fn(async () => CHANGE_PREVIEW),
-  commitChanges: vi.fn(async () => CHANGE_COMMITTED_BATCH),
+  preview: vi.fn(async () => CHANGE_PREVIEW),
+  commit: vi.fn(async () => CHANGE_COMMITTED_BATCH),
   revert: vi.fn(async () => REVERTED_BATCH),
   discard: vi.fn(async () => DISCARDED_BATCH),
   ...over,
 });
 
-const renderPage = (props: Partial<ChangeSetReviewProps> = {}) => {
+const renderPage = (props: Partial<ImportReviewPageProps> = {}) => {
   const actions = props.actions ?? makeActions();
   render(
     <MemoryRouter>
-      <ChangeSetReview
+      <ImportReviewPage
         actions={actions}
         batch={CHANGE_STAGED_BATCH}
+        existingAccounts={[]}
         initialPreview={CHANGE_PREVIEW}
         now={NOW}
         {...props}
@@ -77,7 +74,7 @@ const tickInvoices = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByTestId("import-commit"));
 };
 
-describe("ChangeSetReview", () => {
+describe("ImportReviewPage, for changes to records", () => {
   it("opens on the staged changes with nothing written", () => {
     const actions = renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Review changes" })).toBeDefined();
@@ -90,7 +87,7 @@ describe("ChangeSetReview", () => {
       "1 to add, 1 to edit, 2 to delete, 1 skipped, 2 cannot be saved.",
     );
     expect(screen.getByTestId("import-commit").textContent).toBe("Save 4 changes");
-    expect(actions.commitChanges).not.toHaveBeenCalled();
+    expect(actions.commit).not.toHaveBeenCalled();
   });
 
   it("saves without the delete warning when no delete is ticked", async () => {
@@ -100,7 +97,7 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], {}, 3);
+    expect(actions.commit).toHaveBeenCalledWith({ rows: ["c1", "c3"] }, 3);
     expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
     expect(document.activeElement?.id).toBe("import-result");
   });
@@ -110,21 +107,18 @@ describe("ChangeSetReview", () => {
     const actions = renderPage();
     await user.click(screen.getByTestId("import-commit"));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete 2 work log entries?" });
-    expect(actions.commitChanges).not.toHaveBeenCalled();
+    expect(actions.commit).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(actions.commitChanges).not.toHaveBeenCalled();
+    expect(actions.commit).not.toHaveBeenCalled();
     await user.click(screen.getByTestId("import-commit"));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Delete and save",
       }),
     );
-    expect(actions.commitChanges).toHaveBeenCalledTimes(1);
-    expect(actions.commitChanges).toHaveBeenCalledWith(
-      ["c1", "c3", "c5", "c6"],
-      {
-        deletes: true,
-      },
+    expect(actions.commit).toHaveBeenCalledTimes(1);
+    expect(actions.commit).toHaveBeenCalledWith(
+      { rows: ["c1", "c3", "c5", "c6"], confirmDeletes: true },
       3,
     );
     expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
@@ -149,11 +143,10 @@ describe("ChangeSetReview", () => {
         "INV-0006: Slipway LtdThis draft for £144.00, dated 1 Mar 2026, will be issued and marked as paid on 6 Apr 2026. It will count as paid in the 2026/27 tax year.",
       ]);
       expect(within(dialog).getByText(/does not add it to Self Assessment/)).toBeDefined();
-      expect(actions.commitChanges).not.toHaveBeenCalled();
+      expect(actions.commit).not.toHaveBeenCalled();
       await confirmInvoices(user);
-      expect(actions.commitChanges).toHaveBeenCalledWith(
-        ["c1", "c3", "p1", "p2", "p3"],
-        { invoiceStatus: true },
+      expect(actions.commit).toHaveBeenCalledWith(
+        { rows: ["c1", "c3", "p1", "p2", "p3"], confirmInvoiceStatus: true },
         3,
       );
     });
@@ -164,7 +157,7 @@ describe("ChangeSetReview", () => {
       limit.code = "plan_limit_reached";
       renderPage({
         initialPreview: INVOICE_STATUS_PREVIEW,
-        actions: makeActions({ commitChanges: vi.fn(() => Promise.reject(limit)) }),
+        actions: makeActions({ commit: vi.fn(() => Promise.reject(limit)) }),
       });
       await tickInvoices(user);
       await confirmInvoices(user);
@@ -192,13 +185,17 @@ describe("ChangeSetReview", () => {
         ["Mark 1 invoice as paid?", "Confirm and save"],
         ["Delete 2 work log entries?", "Delete and save"],
       ] as const) {
-        expect(actions.commitChanges).not.toHaveBeenCalled();
+        expect(actions.commit).not.toHaveBeenCalled();
         const dialog = await screen.findByRole("alertdialog", { name });
         await user.click(within(dialog).getByRole("button", { name: button }));
       }
-      expect(actions.commitChanges).toHaveBeenCalledWith(
-        ["c1", "c3", "c5", "c6", "s1", "p2"],
-        { businessDetails: true, invoiceStatus: true, deletes: true },
+      expect(actions.commit).toHaveBeenCalledWith(
+        {
+          rows: ["c1", "c3", "c5", "c6", "s1", "p2"],
+          confirmBusinessDetails: true,
+          confirmInvoiceStatus: true,
+          confirmDeletes: true,
+        },
         3,
       );
     });
@@ -238,7 +235,7 @@ describe("ChangeSetReview", () => {
       await user.click(tick("c6"));
       await user.click(screen.getByTestId("import-commit"));
       expect(screen.queryByRole("alertdialog")).toBeNull();
-      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], {}, 3);
+      expect(actions.commit).toHaveBeenCalledWith({ rows: ["c1", "c3"] }, 3);
     });
 
     it("asks before saving it, and only the warning's confirm sends confirmBusinessDetails", async () => {
@@ -254,19 +251,16 @@ describe("ChangeSetReview", () => {
       expect(within(dialog).getByText(/including ones already issued or sent/)).toBeDefined();
       expect(within(dialog).getByText("North Studio Ltd")).toBeDefined();
       await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-      expect(actions.commitChanges).not.toHaveBeenCalled();
+      expect(actions.commit).not.toHaveBeenCalled();
       await user.click(screen.getByTestId("import-commit"));
       await user.click(
         within(await screen.findByRole("alertdialog")).getByRole("button", {
           name: "Change and save",
         }),
       );
-      expect(actions.commitChanges).toHaveBeenCalledTimes(1);
-      expect(actions.commitChanges).toHaveBeenCalledWith(
-        ["c1", "c3", "s1"],
-        {
-          businessDetails: true,
-        },
+      expect(actions.commit).toHaveBeenCalledTimes(1);
+      expect(actions.commit).toHaveBeenCalledWith(
+        { rows: ["c1", "c3", "s1"], confirmBusinessDetails: true },
         3,
       );
       expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
@@ -282,17 +276,17 @@ describe("ChangeSetReview", () => {
           await screen.findByRole("alertdialog", { name: "Change your business details?" }),
         ).getByRole("button", { name: "Change and save" }),
       );
-      expect(actions.commitChanges).not.toHaveBeenCalled();
+      expect(actions.commit).not.toHaveBeenCalled();
       const deletes = await screen.findByRole("alertdialog", {
         name: "Delete 2 work log entries?",
       });
       await user.click(within(deletes).getByRole("button", { name: "Delete and save" }));
-      expect(actions.commitChanges).toHaveBeenCalledTimes(1);
-      expect(actions.commitChanges).toHaveBeenCalledWith(
-        ["c1", "c3", "c5", "c6", "s1"],
+      expect(actions.commit).toHaveBeenCalledTimes(1);
+      expect(actions.commit).toHaveBeenCalledWith(
         {
-          deletes: true,
-          businessDetails: true,
+          rows: ["c1", "c3", "c5", "c6", "s1"],
+          confirmDeletes: true,
+          confirmBusinessDetails: true,
         },
         3,
       );
@@ -356,11 +350,8 @@ describe("ChangeSetReview", () => {
         ).getByRole("button", { name: "Delete and save" }),
       );
       // The business details change is no longer ticked, so its confirmation is not sent.
-      expect(actions.commitChanges).toHaveBeenCalledWith(
-        ["c1", "c3", "c5", "c6"],
-        {
-          deletes: true,
-        },
+      expect(actions.commit).toHaveBeenCalledWith(
+        { rows: ["c1", "c3", "c5", "c6"], confirmDeletes: true },
         3,
       );
     });
@@ -370,7 +361,7 @@ describe("ChangeSetReview", () => {
       renderPage({
         initialPreview: BUSINESS_DETAILS_PREVIEW,
         actions: makeActions({
-          commitChanges: vi.fn(async () => {
+          commit: vi.fn(async () => {
             throw new BackendError("server", "/imports/x/commit", 500);
           }),
         }),
@@ -392,10 +383,10 @@ describe("ChangeSetReview", () => {
     const user = userEvent.setup();
     const actions = renderPage({
       actions: makeActions({
-        commitChanges: vi.fn(async () => {
+        commit: vi.fn(async () => {
           throw conflictError();
         }),
-        previewChanges: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT),
+        preview: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT),
       }),
     });
     await user.click(screen.getByTestId("import-commit"));
@@ -404,10 +395,10 @@ describe("ChangeSetReview", () => {
         name: "Delete and save",
       }),
     );
-    const notice = await screen.findByTestId("change-conflict");
-    expect(actions.previewChanges).toHaveBeenCalledTimes(1);
+    const notice = await screen.findByTestId("import-notice");
+    expect(actions.preview).toHaveBeenCalledTimes(1);
     expect(notice.textContent).toContain("Nothing was saved. 2 entries have changed");
-    await waitFor(() => expect(document.activeElement?.id).toBe("change-conflict"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("import-notice"));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(tick("c3").disabled).toBe(true);
     expect(tick("c3").checked).toBe(false);
@@ -426,7 +417,7 @@ describe("ChangeSetReview", () => {
     const user = userEvent.setup();
     const actions = renderPage({
       actions: makeActions({
-        commitChanges: vi.fn(async () => {
+        commit: vi.fn(async () => {
           throw new BackendError("server", "/imports/x/commit", 500);
         }),
       }),
@@ -437,7 +428,7 @@ describe("ChangeSetReview", () => {
     expect((await screen.findByTestId("import-error")).textContent).toContain(
       "your records are as they were",
     );
-    expect(actions.previewChanges).not.toHaveBeenCalled();
+    expect(actions.preview).not.toHaveBeenCalled();
   });
 
   it("ticks and unticks a draft together with the work log change its totals use", async () => {
@@ -452,7 +443,7 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c5"));
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], {}, 3);
+    expect(actions.commit).toHaveBeenCalledWith({ rows: ["i1", "c1", "c3"] }, 3);
   });
 
   it("says so when a refused commit unticks a draft that needs a work log change not ticked", async () => {
@@ -462,24 +453,22 @@ describe("ChangeSetReview", () => {
     const actions = renderPage({
       initialPreview: changePreview([draft, ...CHANGE_ROWS]),
       actions: makeActions({
-        commitChanges: vi.fn(async () => {
+        commit: vi.fn(async () => {
           throw conflictError();
         }),
-        previewChanges: vi.fn(async () =>
-          changePreview([{ ...draft, requires: ["c2"] }, ...CHANGE_ROWS]),
-        ),
+        preview: vi.fn(async () => changePreview([{ ...draft, requires: ["c2"] }, ...CHANGE_ROWS])),
       }),
     });
     await user.click(tick("c5"));
     await user.click(tick("c6"));
     expect([tick("i1").checked, tick("c2").checked]).toEqual([true, false]);
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], {}, 3);
-    const notice = await screen.findByTestId("change-conflict");
+    expect(actions.commit).toHaveBeenCalledWith({ rows: ["i1", "c1", "c3"] }, 3);
+    const notice = await screen.findByTestId("import-notice");
     expect(notice.textContent).toContain(
       "Nothing was saved. A draft invoice could not be saved without the work log change it uses, so it is no longer ticked. Tick it again to save both.",
     );
-    await waitFor(() => expect(document.activeElement?.id).toBe("change-conflict"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("import-notice"));
     expect(screen.queryByTestId("import-error")).toBeNull();
     expect([tick("i1").checked, tick("c2").checked]).toEqual([false, false]);
     // The work log row says the draft uses it.
@@ -556,9 +545,10 @@ describe("ChangeSetReview", () => {
     // Invalid changes alone.
     const { unmount } = render(
       <MemoryRouter>
-        <ChangeSetReview
+        <ImportReviewPage
           actions={makeActions()}
           batch={CHANGE_STAGED_BATCH}
+          existingAccounts={[]}
           initialPreview={invalid}
           now={NOW}
         />
@@ -572,10 +562,10 @@ describe("ChangeSetReview", () => {
     renderPage({
       initialPreview: invalid,
       actions: makeActions({
-        commitChanges: vi.fn(async () => {
+        commit: vi.fn(async () => {
           throw conflictError();
         }),
-        previewChanges: vi.fn(async () => ({
+        preview: vi.fn(async () => ({
           ...CHANGE_PREVIEW_AFTER_CONFLICT,
           totals: invalid.totals,
         })),
@@ -584,8 +574,8 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c5"));
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
-    await screen.findByTestId("change-conflict");
-    expect(screen.getByTestId("change-conflict").textContent).toContain("Nothing was saved");
+    await screen.findByTestId("import-notice");
+    expect(screen.getByTestId("import-notice").textContent).toContain("Nothing was saved");
     expect(screen.queryByText(/not valid and will not be saved/)).toBeNull();
   });
 
@@ -594,33 +584,33 @@ describe("ChangeSetReview", () => {
     let calls = 0;
     renderPage({
       actions: makeActions({
-        commitChanges: vi.fn(async () => {
+        commit: vi.fn(async () => {
           calls += 1;
           if (calls === 1) {
             throw conflictError();
           }
           throw new BackendError("server", "/imports/x/commit", 500);
         }),
-        previewChanges: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT),
+        preview: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT),
       }),
     });
     await user.click(tick("c5"));
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
-    await screen.findByTestId("change-conflict");
+    await screen.findByTestId("import-notice");
     await user.click(screen.getByTestId("import-commit"));
     await screen.findByTestId("import-error");
-    expect(screen.queryByTestId("change-conflict")).toBeNull();
+    expect(screen.queryByTestId("import-notice")).toBeNull();
   });
 
   it("moves focus to the notice again on a second conflict with the same text", async () => {
     const user = userEvent.setup();
     renderPage({
       actions: makeActions({
-        commitChanges: vi.fn(async () => {
+        commit: vi.fn(async () => {
           throw conflictError();
         }),
-        previewChanges: vi
+        preview: vi
           .fn()
           .mockResolvedValueOnce(CHANGE_PREVIEW_AFTER_CONFLICT)
           .mockResolvedValueOnce(
@@ -637,23 +627,24 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c5"));
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
-    await waitFor(() => expect(document.activeElement?.id).toBe("change-conflict"));
-    const first = screen.getByTestId("change-conflict").textContent;
+    await waitFor(() => expect(document.activeElement?.id).toBe("import-notice"));
+    const first = screen.getByTestId("import-notice").textContent;
     // Make the second conflict report the same two changes: the text is identical.
-    screen.getByTestId("change-conflict").blur();
-    expect(document.activeElement?.id).not.toBe("change-conflict");
+    screen.getByTestId("import-notice").blur();
+    expect(document.activeElement?.id).not.toBe("import-notice");
     await user.click(screen.getByTestId("import-commit"));
-    await waitFor(() => expect(document.activeElement?.id).toBe("change-conflict"));
-    expect(screen.getByTestId("change-conflict").textContent).toBe(first);
+    await waitFor(() => expect(document.activeElement?.id).toBe("import-notice"));
+    expect(screen.getByTestId("import-notice").textContent).toBe(first);
   });
 
   it("links back to the imports list in every state", () => {
     for (const batch of [CHANGE_STAGED_BATCH, CHANGE_COMMITTED_BATCH, CHANGE_EXPIRED_BATCH]) {
       const { unmount } = render(
         <MemoryRouter>
-          <ChangeSetReview
+          <ImportReviewPage
             actions={makeActions()}
             batch={batch}
+            existingAccounts={[]}
             initialPreview={batch === CHANGE_STAGED_BATCH ? CHANGE_PREVIEW : null}
             now={NOW}
           />
@@ -673,8 +664,8 @@ describe("ChangeSetReview", () => {
     const c1 = CHANGE_ROWS.find((c) => c.ref === "c1");
     const actions = renderPage({
       actions: makeActions({
-        commitChanges: vi.fn().mockRejectedValueOnce(err).mockResolvedValue(CHANGE_COMMITTED_BATCH),
-        previewChanges: vi.fn(async () => ({
+        commit: vi.fn().mockRejectedValueOnce(err).mockResolvedValue(CHANGE_COMMITTED_BATCH),
+        preview: vi.fn(async () => ({
           ...changePreview([...CHANGE_ROWS, { ...c1, ref: "late", title: "Late entry" }]),
           version: 4,
         })),
@@ -683,13 +674,13 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c5"));
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
-    expect((await screen.findByTestId("change-conflict")).textContent).toContain(
+    expect((await screen.findByTestId("import-notice")).textContent).toContain(
       "More changes arrived after you opened this page, so nothing was saved. Check them, then save again.",
     );
     expect(tick("late").checked).toBe(true);
     expect(tick("c5").checked).toBe(false);
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commitChanges).toHaveBeenLastCalledWith(["c1", "c3", "late"], {}, 4);
+    expect(actions.commit).toHaveBeenLastCalledWith({ rows: ["c1", "c3", "late"] }, 4);
   });
 
   it("says a set still arriving cannot be saved yet, in the warning that was confirmed", async () => {
@@ -697,7 +688,7 @@ describe("ChangeSetReview", () => {
     const err = new BackendError("client", "/imports/x/commit", 409);
     err.code = "import_still_arriving";
     const actions = renderPage({
-      actions: makeActions({ commitChanges: vi.fn().mockRejectedValue(err) }),
+      actions: makeActions({ commit: vi.fn().mockRejectedValue(err) }),
     });
     await user.click(screen.getByTestId("import-commit"));
     const dialog = await screen.findByRole("alertdialog");
@@ -707,7 +698,7 @@ describe("ChangeSetReview", () => {
         "These changes are still arriving, so nothing was saved. Try again in a few minutes.",
       ),
     ).toBeDefined();
-    expect(actions.previewChanges).not.toHaveBeenCalled();
+    expect(actions.preview).not.toHaveBeenCalled();
   });
 
   describe("Check again, while the app is still sending", () => {
@@ -719,7 +710,7 @@ describe("ChangeSetReview", () => {
       renderPage({
         initialPreview: waiting,
         actions: makeActions({
-          previewChanges: vi.fn(async () => ({
+          preview: vi.fn(async () => ({
             ...changePreview(first ? [first, ...rest] : rest),
             version: 4,
           })),
@@ -727,10 +718,10 @@ describe("ChangeSetReview", () => {
       });
       await user.click(tick(first?.ref ?? ""));
       await user.click(screen.getByTestId("import-check-again"));
-      expect((await screen.findByTestId("change-conflict")).textContent).toContain(
+      expect((await screen.findByTestId("import-notice")).textContent).toContain(
         "More changes have arrived. Check them before you save.",
       );
-      expect(document.activeElement?.id).toBe("change-conflict");
+      expect(document.activeElement?.id).toBe("import-notice");
       expect(tick(first?.ref ?? "").checked).toBe(false);
       expect(rest.some((c) => tick(c.ref).checked)).toBe(true);
     });
@@ -739,10 +730,10 @@ describe("ChangeSetReview", () => {
       const user = userEvent.setup();
       renderPage({
         initialPreview: { ...CHANGE_PREVIEW, stillArriving: true },
-        actions: makeActions({ previewChanges: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT) }),
+        actions: makeActions({ preview: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT) }),
       });
       await user.click(screen.getByTestId("import-check-again"));
-      const notice = await screen.findByTestId("change-conflict");
+      const notice = await screen.findByTestId("import-notice");
       expect(notice.textContent).toContain(
         "Some of these changes can no longer be saved. They are marked below.",
       );
@@ -755,10 +746,10 @@ describe("ChangeSetReview", () => {
       const user = userEvent.setup();
       renderPage({
         initialPreview: waiting,
-        actions: makeActions({ previewChanges: vi.fn(async () => waiting) }),
+        actions: makeActions({ preview: vi.fn(async () => waiting) }),
       });
       await user.click(screen.getByTestId("import-check-again"));
-      expect((await screen.findByTestId("change-conflict")).textContent).toContain(
+      expect((await screen.findByTestId("import-notice")).textContent).toContain(
         "Nothing new has arrived yet.",
       );
       expect(screen.getByTestId("import-check-again")).toBeDefined();
@@ -769,12 +760,12 @@ describe("ChangeSetReview", () => {
       const { promise, resolve } = Promise.withResolvers<typeof waiting>();
       renderPage({
         initialPreview: waiting,
-        actions: makeActions({ previewChanges: vi.fn(() => promise) }),
+        actions: makeActions({ preview: vi.fn(() => promise) }),
       });
       await user.click(screen.getByTestId("import-check-again"));
       expect(tick(first?.ref ?? "").disabled).toBe(true);
       resolve({ ...waiting, stillArriving: false });
-      expect((await screen.findByTestId("change-conflict")).textContent).toContain(
+      expect((await screen.findByTestId("import-notice")).textContent).toContain(
         "That is everything your assistant sent.",
       );
       expect(tick(first?.ref ?? "").disabled).toBe(false);

@@ -121,10 +121,6 @@ export const FLAGGED_HELP =
 
 export const COMMIT_ERROR =
   "The import could not be saved. Nothing has changed. Try again in a moment.";
-export const IMPORT_ARRIVED =
-  "More of this import has arrived. Check the new rows and figures before you save.";
-export const IMPORT_CHANGED =
-  "More of this import arrived after you opened it, so nothing was saved. Check the new rows and figures, then save again.";
 export const IMPORT_STILL_ARRIVING =
   "This import is still arriving, so nothing was saved. Try again in a few minutes.";
 /** The import adds a mortgage while the Mortgage area is off for the person. */
@@ -562,6 +558,8 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     return "Your details have changed since the change was prepared, so this change cannot be saved.";
   }
   switch (row.code) {
+    case "account_left_out":
+      return "The account this change is on is left out, so this change is not saved.";
     case "bank_connected":
       return "This account is connected to your bank, so it cannot be deleted here.";
     case "has_mortgage":
@@ -633,16 +631,8 @@ export const changesExpiryLine = (days: number) =>
 export const invalidChangesLine = (n: number) =>
   `${n === 1 ? "1 change was" : `${formatCount(n)} changes were`} not valid and will not be saved.`;
 
-export const changesCommitLabel = (n: number) =>
-  n === 0 ? "Nothing to save" : `Save ${changesLabel(n)}`;
-
 export const CHANGES_COMMIT_ERROR =
   "The changes could not be saved, so your records are as they were. Try again in a moment.";
-export const CHANGES_ARRIVED =
-  "More changes arrived after you opened this page, so nothing was saved. Check them, then save again.";
-/** Follows CHANGES_ARRIVED when a ticked draft lost its tick. */
-export const DRAFTS_UNTICKED =
-  "A draft you had ticked needs another change that is not ticked, so it is no longer ticked.";
 export const CHANGES_STILL_ARRIVING =
   "These changes are still arriving, so nothing was saved. Try again in a few minutes.";
 export const CHANGES_PREVIEW_ERROR =
@@ -737,39 +727,7 @@ export const CHANGES_EXPIRED_TITLE = "These changes have expired";
 export const CHANGES_EXPIRED_BODY =
   "Changes wait 7 days for review and are then cleared. None of these were saved. Ask your assistant to prepare them again if you still want them.";
 
-const changesToReview = (n: number) => `${changesLabel(n)} to review`;
-
 // --- The words web's components say inline (its pages, not `importCopy.ts`) ---
-
-/** Web's `ImportsListPage`: what each row says about its outcome. */
-export function outcomeLine(batch: {
-  status: ImportStatus;
-  mode?: "import" | "changes";
-  counts: {
-    staged: number;
-    new?: number | null;
-    overwrite?: number | null;
-    changes?: { add: number; edit: number; delete: number; saved?: number | null };
-  };
-}): string {
-  const changes = batch.mode === "changes" ? batch.counts.changes : undefined;
-  if (batch.status === "staged") {
-    return changes
-      ? changesToReview(changes.add + changes.edit + changes.delete)
-      : `${balancesLabel(batch.counts.staged)} to review`;
-  }
-  const saved = changes
-    ? (changes.saved ?? 0)
-    : (batch.counts.new ?? 0) + (batch.counts.overwrite ?? 0);
-  if (batch.status === "committed") {
-    return `${saved} saved`;
-  }
-  if (batch.status === "reverted") {
-    // The status beside it already says "Undone": this says how much had been saved.
-    return changes ? changesLabel(saved) : balancesLabel(saved);
-  }
-  return "Cleared without saving";
-}
 
 /** Web's `ImportsListPage`: the title and the way into each row. */
 export const LIST = {

@@ -23,6 +23,7 @@ describe("the imports entry", () => {
     expect(relative).toEqual([
       "imports-entry.ts",
       "imports/import-choices.ts",
+      "imports/open-review.ts",
       "imports/review-groups.ts",
       "imports/review.ts",
       "types.ts",
@@ -42,7 +43,8 @@ describe("the imports entry", () => {
     const review = await import("./imports/review.js");
     const groups = await import("./imports/review-groups.js");
     const choices = await import("./imports/import-choices.js");
+    const open = await import("./imports/open-review.js");
     // toEqual compares functions by reference, so each name must be the review model's own.
-    expect({ ...entry }).toEqual({ ...review, ...groups, ...choices });
+    expect({ ...entry }).toEqual({ ...review, ...groups, ...choices, ...open });
   });
 });

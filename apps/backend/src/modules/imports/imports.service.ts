@@ -1,4 +1,9 @@
-import type { ChangeConfirmation, ErrorCode } from "@flump/api-contract";
+import type {
+  ChangeConfirmation,
+  ErrorCode,
+  ImportMatchChoice,
+  ImportPart,
+} from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
 import {
   BadRequestException,
@@ -18,7 +23,7 @@ import { CHANGE_HANDLERS, handlerFor } from "../../changes/change-registry";
 import type { ChangeHandlers } from "../../changes/change-registry";
 import { finishSetUpIn } from "../../common/finish-set-up";
 import { parseRows } from "../../common/parse-rows";
-import { lockPersonCurrency } from "../../common/person-currency";
+import { lockPersonCurrency, personCurrency } from "../../common/person-currency";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
@@ -32,11 +37,11 @@ import type {
   ImportPayload,
   RevertData,
   RevertRow,
-  StagedBalance,
+  StagedChange,
 } from "../../entities/import-batch.entity";
+import { UserProfile } from "../../entities/user-profile.entity";
 import { assertChangeAreasOn } from "../../features/change-kind-areas";
 import { FeatureStatesService } from "../../features/feature-states.service";
-import { newAccountFields } from "../finance/account-writes";
 import { keepHouseholdOpen } from "../privacy/household-leave";
 import { syncBalancesToNewestRecord } from "../snapshots/balance-rule";
 import { londonYearMonth } from "../snapshots/london-date";
@@ -47,14 +52,21 @@ import { storedBalance } from "../snapshots/stored-balance";
 import { assertAccountCapsBeforeChecks, assertAccountMonthsBound } from "./changes/account-months";
 import {
   applyChanges,
+  importConflict,
+  lockAccountsTogether,
   parseStageChanges,
   previewChanges,
   revertChanges,
   validateChanges,
 } from "./changes/changes.service-helpers";
 import {
-  assertMode,
+  accountClashes,
+  accountVersions,
+  assertInputIsFor,
+  assertKeyIsFor,
+  assertPartsShown,
   assertSeenWhole,
+  atSavedVersion,
   cellKey,
   classifyRows,
   expireStale,
@@ -62,7 +74,9 @@ import {
   isExpired,
   isStillArriving,
   lockUser,
+  matchedIds,
   modeOf,
+  monthOf,
   moreUntil,
   NOT_FOUND,
   parseAccountMap,
@@ -71,12 +85,15 @@ import {
   overdrawnValue,
   parseStageInput,
   parseTickedRefs,
+  partsOf,
   readChangeErrors,
   readExisting,
   refAccountOf,
+  refsByNewId,
   resolveAccountMap,
   rowKey,
   suggestAccount,
+  changeKeysOf,
   changeKindsOf,
   holdsOf,
   savedMonths,
@@ -103,6 +120,27 @@ import {
   StageChangesInput,
   StageImportInput,
 } from "./imports.types";
+import {
+  applyWithMatches,
+  assertAllSent,
+  choicesFor,
+  effectsOf,
+  isMatchRef,
+  findMatches,
+  lockLines,
+  matchChanges,
+  netWorthWith,
+  previewChoices,
+} from "./set-up-matches";
+import {
+  accountRefsOf,
+  latestBalances,
+  namedAccounts,
+  newAccountOf,
+  withMatchedAccounts,
+  withNewIds,
+  withTrialAccounts,
+} from "./staged-accounts";
 
 /** How a staged change's confirmation is given at commit, and the refusal without it. */
 interface ConfirmationRule {
@@ -131,6 +169,12 @@ const CONFIRMATION_FLAGS: Record<ChangeConfirmation, ConfirmationRule> = {
 };
 
 /** Row shapes of the raw queries below, as `pg` returns them (int4 as number). */
+const deletesUnconfirmed = () =>
+  new BadRequestException({
+    code: "delete_confirmation_required",
+    message: "Confirm the deletes in Flump before saving them.",
+  });
+
 const IdRow = z.object({ id: z.string() });
 const AnyRow = z.object({});
 const StampedRow = z.object({
@@ -199,7 +243,7 @@ export class ImportsService {
           throw new ConflictException("idempotencyKey belongs to another import");
         }
         const batch = await m.findOneByOrFail(ImportBatchEntity, { id: prior.id });
-        assertMode(batch, "import");
+        assertKeyIsFor(batch, key, "accounts");
         return toView(
           batch,
           now,
@@ -219,7 +263,6 @@ export class ImportsService {
         if (batch.status !== "staged") {
           throw new ConflictException("Import is not open");
         }
-        assertMode(batch, "import");
       } else {
         const open = await m.count(ImportBatchEntity, { where: { userId, status: "staged" } });
         if (open >= MAX_OPEN_BATCHES) {
@@ -265,17 +308,24 @@ export class ImportsService {
           value: aliased ? overdrawnValue(b.value) : b.value,
         });
       }
-      const rows = accountByRef.size + balanceByKey.size;
+      const staged = batch?.payload.changes ?? [];
+      const rows = accountByRef.size + balanceByKey.size + staged.length;
       if (rows > MAX_IMPORT_ROWS) {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
       }
 
       const expiresAt = batch?.expiresAt ?? new Date(now.getTime() + IMPORT_EXPIRY_MS);
+      const holdsAccounts = accountByRef.size + balanceByKey.size > 0;
       const payload: ImportPayload = {
-        accounts: [...accountByRef.values()],
+        accounts: withNewIds(accountByRef.values(), batch?.payload.accounts),
         balances: [...balanceByKey.values()],
         chunkKeys: batch ? [...batch.payload.chunkKeys, key] : [],
         ...moreUntil(input.more, expiresAt, now),
+        ...(batch?.payload.changes && {
+          mode: holdsAccounts ? ("import" as const) : modeOf(batch),
+          changeKeys: changeKeysOf(batch),
+          changes: batch.payload.changes,
+        }),
       };
       // Nothing is mapped to an existing account until review, so new, overwrite, unchanged and
       // skipped are unknown (null) until commit.
@@ -287,6 +337,7 @@ export class ImportsService {
         unchanged: null,
         skipped: null,
         errors: (batch?.counts.errors ?? 0) + errors.length,
+        ...(batch?.counts.changes && { changes: batch.counts.changes }),
       };
       const listed = errors.slice(0, MAX_ERRORS_LISTED);
       let saved: ImportBatch;
@@ -356,7 +407,7 @@ export class ImportsService {
           throw new ConflictException("idempotencyKey belongs to another import");
         }
         const replayed = await m.findOneByOrFail(ImportBatchEntity, { id: prior.id });
-        assertMode(replayed, "changes");
+        assertKeyIsFor(replayed, key, "changes");
         return toView(replayed, now, [], readChangeErrors(replayed, key));
       }
 
@@ -372,7 +423,6 @@ export class ImportsService {
         if (batch.status !== "staged") {
           throw new ConflictException("Import is not open");
         }
-        assertMode(batch, "changes");
       } else {
         const open = await m.count(ImportBatchEntity, { where: { userId, status: "staged" } });
         if (open >= MAX_OPEN_BATCHES) {
@@ -385,30 +435,37 @@ export class ImportsService {
       // and a type change's dry run re-signs every month of the account while holding its locks.
       // The rows the checks accept are some of these, so the caps need no second check after them.
       await assertAccountCapsBeforeChecks(m, userId, existing, changes);
-      const { accepted, errors } = await validateChanges(
-        this.handlers,
+      const accounts = withNewIds(batch?.payload.accounts ?? []);
+      const balances = batch?.payload.balances ?? [];
+      const { accepted, errors } = await withTrialAccounts(
         m,
         userId,
-        existing,
-        changes,
+        {
+          accounts: namedAccounts(this.handlers, accounts, existing, changes),
+          balances,
+          currency: await personCurrency(m.getRepository(UserProfile), userId),
+        },
+        (trial) => validateChanges(this.handlers, trial, userId, existing, changes, accounts),
       );
       const all = [...existing, ...accepted];
-      if (all.length > MAX_IMPORT_ROWS) {
+      const rows = accounts.length + balances.length + all.length;
+      if (rows > MAX_IMPORT_ROWS) {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
       }
 
       const expiresAt = batch?.expiresAt ?? new Date(now.getTime() + IMPORT_EXPIRY_MS);
       const payload: ImportPayload = {
-        accounts: [],
-        balances: [],
+        accounts,
+        balances,
         chunkKeys: batch ? [...batch.payload.chunkKeys, key] : [],
         ...moreUntil(more, expiresAt, now),
-        mode: "changes",
+        mode: accounts.length + balances.length > 0 ? "import" : "changes",
+        changeKeys: [...(batch ? changeKeysOf(batch) : []), key],
         changes: all,
       };
       const counts: ImportCounts = {
-        rows: all.length,
-        staged: 0,
+        rows,
+        staged: balances.length,
         new: null,
         overwrite: null,
         unchanged: null,
@@ -588,7 +645,6 @@ export class ImportsService {
     input: PreviewImportInput = {},
     now: Date = new Date(),
   ): Promise<ImportPreviewView> {
-    const accountMap = parseAccountMap(input?.accountMap);
     const m = this.dataSource.manager;
     const batch = await findOwned(m, userId, id);
     if (!batch) {
@@ -601,29 +657,21 @@ export class ImportsService {
     if (batch.status !== "staged") {
       throw new ConflictException("Import is not open");
     }
-    if (modeOf(batch) === "changes") {
-      if (input?.accountMap !== undefined) {
-        throw new BadRequestException("accountMap is for accounts and balances imports");
-      }
-      return {
-        batchId: batch.id,
-        status: "staged",
-        expiresAt: batch.expiresAt.toISOString(),
-        version: versionOf(batch),
-        stillArriving: isStillArriving(batch, now),
-        mode: "changes",
-        changes: await previewChanges(this.handlers, m, userId, batch.payload.changes ?? []),
-        accounts: [],
-        rows: [],
-        totals: { new: 0, overwrite: 0, unchanged: 0, needsTick: 0, errors: batch.counts.errors },
-      };
+    const parts = partsOf(batch);
+    if (input?.accountMap !== undefined && !parts.includes("accounts")) {
+      throw new BadRequestException("accountMap is for accounts and balances imports");
     }
+    const accountMap = parseAccountMap(input?.accountMap);
+    const staged = batch.payload.changes ?? [];
+    const matches = await findMatches(m, userId, { ...batch.payload, changes: staged, accountMap });
+    const choices = previewChoices(matches, input?.matches ?? {});
+    const effects = effectsOf(matches, choices);
 
     const { mappedIds, ownedById, bankMonths } = await resolveAccountMap(
       m,
       userId,
       batch,
-      accountMap,
+      new Map([...accountMap, ...effects.onto]),
     );
     const existing = await readExisting(m, mappedIds, false);
 
@@ -634,30 +682,35 @@ export class ImportsService {
     });
     const accountByRef = new Map<string, RefAccount>();
     const accounts: ImportPreviewView["accounts"] = [];
-    for (const staged of batch.payload.accounts) {
-      const mapped = accountMap.get(staged.ref) ?? null;
+    for (const account of batch.payload.accounts) {
+      const mapped = effects.onto.get(account.ref) ?? accountMap.get(account.ref) ?? null;
       const owned = mapped ? ownedById.get(mapped) : undefined;
-      accountByRef.set(staged.ref, refAccountOf(staged, owned, bankMonths));
+      accountByRef.set(account.ref, refAccountOf(account, owned, bankMonths));
       accounts.push({
-        ref: staged.ref,
-        name: staged.name,
-        type: staged.type,
+        ref: account.ref,
+        name: account.name,
+        type: account.type,
         mappedAccountId: owned ? owned.id : null,
-        suggestedAccountId: suggestAccount(staged, userAccounts),
-        details: staged.details ?? {},
+        suggestedAccountId: suggestAccount(account, userAccounts),
+        details: account.details ?? {},
       });
     }
 
     const rows: ImportPreviewView["rows"] = [];
-    const totals = { new: 0, overwrite: 0, unchanged: 0, needsTick: 0, errors: 0 };
+    const written = new Set<string>();
+    const errors = changeKeysOf(batch).length > 0 ? batch.counts.errors : 0;
+    const totals = { new: 0, overwrite: 0, unchanged: 0, needsTick: 0, errors };
     for (const row of classifyRows(batch.payload.balances, accountByRef, existing, now)) {
       if (row.status === "error") {
         totals.errors++;
         continue;
       }
       totals[row.status]++;
-      if (row.needsTick) {
+      const needsTick = row.needsTick && !effects.onto.has(row.ref);
+      if (needsTick) {
         totals.needsTick++;
+      } else if (row.status !== "unchanged") {
+        written.add(monthOf(row.write.accountId, row.month));
       }
       rows.push({
         key: row.key,
@@ -667,20 +720,60 @@ export class ImportsService {
         prior: row.prior?.value ?? null,
         priorSource: row.prior?.source ?? null,
         status: row.status,
-        needsTick: row.needsTick,
+        needsTick,
       });
     }
     rows.sort((a, b) =>
       a.month === b.month ? a.ref.localeCompare(b.ref) : a.month < b.month ? -1 : 1,
     );
+
+    const refByNewId = refsByNewId(batch.payload.accounts);
+    const matched = matchedIds(batch.payload.accounts, accountByRef);
+    const changes = staged.map((c) => withMatchedAccounts(this.handlers, c, matched));
+    const clashes = accountClashes(changes, new Set(mappedIds), written);
+    const previewed = await withTrialAccounts(
+      m,
+      userId,
+      {
+        accounts: namedAccounts(this.handlers, batch.payload.accounts, changes),
+        balances: batch.payload.balances,
+        currency: await personCurrency(m.getRepository(UserProfile), userId),
+      },
+      (trial) => previewChanges(this.handlers, trial, userId, changes),
+    );
+    const isWholeSum =
+      [...accountMap.values()].every((mapped) => mapped === null) &&
+      !staged.some((c) => c.kind === "account" || c.kind === "balance");
     return {
       batchId: batch.id,
       status: "staged",
       expiresAt: batch.expiresAt.toISOString(),
       version: versionOf(batch),
       stillArriving: isStillArriving(batch, now),
-      mode: "import",
-      changes: [],
+      mode: modeOf(batch),
+      parts,
+      matches: matches.map(({ targetId: _id, targetEtag: _etag, ...match }) => ({
+        ...match,
+        choice: choices.get(match.id) ?? "both",
+      })),
+      netWorth:
+        matches.length > 0 && isWholeSum
+          ? await netWorthWith(
+              m,
+              userId,
+              { ...batch.payload, changes: staged, accountMap },
+              effects,
+            )
+          : null,
+      changes: previewed.map((row, i) => {
+        const clash = clashes.get(row.ref);
+        const change = staged[i];
+        return {
+          ...row,
+          ...(row.status === "ready" && clash && { status: "conflict" as const, code: clash }),
+          accountRefs: change ? accountRefsOf(this.handlers, change, refByNewId) : [],
+        };
+      }),
       accounts,
       rows,
       totals,
@@ -693,9 +786,6 @@ export class ImportsService {
     input: CommitImportInput = {},
     now: Date = new Date(),
   ): Promise<ImportBatchView> {
-    const accountMap = parseAccountMap(input?.accountMap);
-    const ticked = parseKeys(input?.overwriteManual, "overwriteManual");
-
     const result = await this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
       // Before any account or budget line goes, with its share: the other member may be leaving.
@@ -713,202 +803,10 @@ export class ImportsService {
         throw new ConflictException("Import is not open");
       }
       assertSeenWhole(batch, input?.version, now);
-      if (modeOf(batch) === "changes") {
-        return { batch: await this.commitChanges(m, userId, batch, input, now) };
-      }
-      if (input?.rows !== undefined || input?.confirmDeletes !== undefined) {
-        throw new BadRequestException("rows and confirmDeletes are for change sets");
-      }
-      if (input?.confirmBusinessDetails !== undefined) {
-        throw new BadRequestException("confirmBusinessDetails is for change sets");
-      }
-      if (input?.confirmInvoiceStatus !== undefined) {
-        throw new BadRequestException("confirmInvoiceStatus is for change sets");
-      }
-
-      const chosen = parseChoices(batch, input, accountMap);
-      const { mappedIds, ownedById, bankMonths } = await resolveAccountMap(
-        m,
-        userId,
-        batch,
-        accountMap,
-        true,
-      );
-
-      const latestByRef = new Map<string, StagedBalance>();
-      for (const b of chosen.balances) {
-        const prev = latestByRef.get(b.accountRef);
-        if (!prev || b.month > prev.month) {
-          latestByRef.set(b.accountRef, b);
-        }
-      }
-
-      const accountByRef = new Map<string, RefAccount>();
-      const toCreate: Array<{ ref: string; account: Account }> = [];
-      for (const staged of chosen.accounts) {
-        const mapped = accountMap.get(staged.ref);
-        if (mapped) {
-          accountByRef.set(staged.ref, refAccountOf(staged, ownedById.get(mapped), bankMonths));
-          continue;
-        }
-        const latest = latestByRef.get(staged.ref);
-        // The account form's create rules (AI-9): field checks, the sign rule, the ownership,
-        // share and currency defaults. Saved below in one insert, as before.
-        let fields: Partial<Account>;
-        try {
-          fields = await newAccountFields(
-            m.getRepository(Account),
-            userId,
-            {
-              name: staged.name,
-              type: staged.type,
-              balance: latest ? latest.value : 0,
-              isCurrent: true,
-              interestRate: staged.details?.interestRate ?? null,
-              monthlyContribution: staged.details?.monthlyContribution ?? null,
-              termMonths: staged.details?.termMonths ?? null,
-              fixedRateEndDate: staged.details?.fixedRateEndDate ?? null,
-              repaymentType: staged.details?.repaymentType ?? null,
-            },
-            currency,
-          );
-        } catch (error) {
-          // Name the failing row (AI-9): the whole commit still rolls back, but the 400 says which
-          // staged row broke which rule. Only the row's ref is shown: import responses carry no
-          // account names or values (api-contract imports.ts).
-          if (error instanceof BadRequestException) {
-            throw new BadRequestException(
-              `Imported account in row ${staged.ref}: ${error.message}`,
-            );
-          }
-          throw error;
-        }
-        toCreate.push({ ref: staged.ref, account: m.create(Account, { ...fields, userId }) });
-      }
-      // One insert for every new account instead of one per account (audit L13); the saved
-      // entities come back in input order, so each ref keeps its own id.
-      const createdAccounts = toCreate.length
-        ? await m.save(
-            Account,
-            toCreate.map((c) => c.account),
-          )
-        : [];
-      const createdAccountIds = createdAccounts.map((a) => a.id);
-      for (const [i, created] of createdAccounts.entries()) {
-        const entry = toCreate[i];
-        if (!entry) {
-          throw new Error("saved accounts out of step with the accounts to create");
-        }
-        accountByRef.set(entry.ref, { id: created.id, type: created.type, connected: false });
-      }
-
-      // Existing values for the mapped accounts, locked for the rest of the transaction. Rows
-      // inserted after this read are protected by the conditional upsert instead.
-      const existing = await readExisting(m, mappedIds, true);
-
-      const current = londonYearMonth(now);
-      let errors = batch.counts.errors;
-      let unchanged = 0;
-      const skippedManual: Array<string> = [];
-      const planned: Array<{ write: SnapshotRowWrite; key: string; prior: RevertRow["prior"] }> =
-        [];
-      const force: Array<{ accountId: string; year: number; month: number }> = [];
-      for (const row of classifyRows(chosen.balances, accountByRef, existing, now)) {
-        if (row.status === "error") {
-          errors++;
-          continue;
-        }
-        if (row.status === "unchanged") {
-          unchanged++;
-          continue;
-        }
-        const isTicked = ticked.has(row.key);
-        if (!isTicked && row.needsTick) {
-          skippedManual.push(row.key);
-          continue;
-        }
-        const w = row.write;
-        if (isTicked) {
-          force.push({ accountId: w.accountId, year: w.year, month: w.month });
-        }
-        planned.push({ key: row.key, prior: row.prior, write: w });
-      }
-
-      // Rows left out are counted as the review counted them: one that could not have been saved
-      // is an error, not a skip.
-      const asReviewed = new Map(
-        batch.payload.accounts.map((a) => [
-          a.ref,
-          refAccountOf(a, ownedById.get(accountMap.get(a.ref) ?? ""), bankMonths),
-        ]),
-      );
-      const leftOut = classifyRows(chosen.leftOutBalances, asReviewed, existing, now);
-      const leftOutErrors = leftOut.filter((row) => row.status === "error").length;
-      errors += leftOutErrors;
-
-      const written = await writeSnapshotRows(
-        m,
-        userId,
-        planned.map((p) => p.write),
-        { source: "agent", importBatchId: batch.id, current, forceOverwrite: force },
-      );
-      const writtenKeys = new Set(written.map((w) => cellKey(w.accountId, w.year, w.month)));
-
-      let created = 0;
-      let overwritten = 0;
-      const revertRows: Array<RevertRow> = [];
-      const balances: RevertData["balances"] = [];
-      for (const p of planned) {
-        const w = p.write;
-        if (!writtenKeys.has(cellKey(w.accountId, w.year, w.month))) {
-          // A protected value appeared after the read: the database kept it.
-          skippedManual.push(p.key);
-          continue;
-        }
-        if (p.prior) {
-          overwritten++;
-        } else {
-          created++;
-        }
-        revertRows.push({
-          accountId: w.accountId,
-          year: w.year,
-          month: w.month,
-          written: w.value,
-          prior: p.prior,
-        });
-        const a = ownedById.get(w.accountId);
-        if (a && w.year === current.year && w.month === current.month) {
-          balances.push({
-            accountId: a.id,
-            year: w.year,
-            month: w.month,
-            prior: Number(a.balance),
-            written: w.value,
-          });
-        }
-      }
-
-      if (createdAccountIds.length > 0 || written.length > 0) {
-        await finishSetUpIn(m, userId);
-      }
-
-      batch.status = "committed";
-      batch.committedAt = now;
-      batch.counts = {
-        rows: batch.counts.rows,
-        staged: batch.counts.staged,
-        accounts: createdAccountIds.length,
-        new: created,
-        overwrite: overwritten,
-        unchanged,
-        skipped: skippedManual.length + leftOut.length - leftOutErrors,
-        errors,
-      };
-      batch.revertData = { rows: revertRows, createdAccountIds, balances, skippedManual };
-      // Names and values are not kept once committed; revert_data holds what revert needs.
-      batch.payload = { accounts: [], balances: [], chunkKeys: batch.payload.chunkKeys };
-      return { batch: await m.save(batch) };
+      const parts = partsOf(batch);
+      assertPartsShown(parts, input?.parts);
+      assertInputIsFor(parts, input);
+      return { batch: await this.save(m, userId, batch, parts, input, currency, now) };
     });
 
     if ("expired" in result) {
@@ -921,6 +819,344 @@ export class ImportsService {
       result.batch,
       toView(result.batch, now),
     );
+  }
+
+  private async save(
+    m: EntityManager,
+    userId: string,
+    batch: ImportBatch,
+    parts: ReadonlyArray<ImportPart>,
+    input: CommitImportInput,
+    currency: string,
+    now: Date,
+  ): Promise<ImportBatch> {
+    const holdsAccounts = parts.includes("accounts");
+    const holdsChanges = parts.includes("changes");
+    const staged = batch.payload.changes ?? [];
+    const accountMap = parseAccountMap(input.accountMap);
+    const ticked = holdsChanges
+      ? await this.tickedChanges(m, userId, staged, input, holdsAccounts)
+      : [];
+
+    const sent = input.matches;
+    const readMatches = async () => {
+      if (!sent) {
+        return { matches: [], choices: new Map<string, ImportMatchChoice>() };
+      }
+      const matches = await findMatches(m, userId, {
+        ...batch.payload,
+        changes: staged,
+        accountMap,
+      });
+      assertAllSent(matches, sent);
+      return { matches, choices: choicesFor(matches, sent) };
+    };
+    const { matches, choices } = await readMatches();
+    const leftOut = parseKeys(input.leaveOutAccounts, "leaveOutAccounts");
+    const tickedRefs = new Set(ticked.map((c) => c.ref));
+    const effects = effectsOf(matches, choices, (row) =>
+      row.part === "accounts" ? !leftOut.has(row.ref) : tickedRefs.has(row.ref),
+    );
+    if (effects.replaced.some((match) => match.deletes) && input.confirmDeletes !== true) {
+      throw deletesUnconfirmed();
+    }
+    const leaveOutAccounts = [...leftOut, ...effects.leaveAccounts];
+    const chosenChanges = ticked.filter((c) => !effects.leaveChanges.has(c.ref));
+
+    const limits = Object.values(this.handlers).flatMap(({ planLimit }) => {
+      const adding = planLimit ? chosenChanges.filter((c) => planLimit.counts(c)).length : 0;
+      return planLimit && adding > 0 ? [{ planLimit, adding }] : [];
+    });
+    for (const { planLimit } of limits) {
+      await planLimit.lock(m, userId);
+    }
+
+    const fullMap = new Map([...accountMap, ...effects.onto]);
+    if (holdsAccounts) {
+      await lockAccountsTogether(this.handlers, m, userId, { changes: chosenChanges }, [
+        ...[...fullMap.values()].filter((v) => v !== null),
+        ...effects.replaced.flatMap((match) => (match.area === "accounts" ? [match.targetId] : [])),
+      ]);
+    }
+    if (effects.replaced.length > 0) {
+      await lockLines(
+        m,
+        userId,
+        effects.replaced.flatMap((match) => (match.area === "budget" ? [match.targetId] : [])),
+      );
+      await readMatches();
+    }
+    const saved = holdsAccounts
+      ? await this.saveAccounts(m, userId, batch, {
+          accountMap: fullMap,
+          input: { ...input, leaveOutAccounts },
+          onto: effects.onto,
+          currency,
+          now,
+        })
+      : null;
+
+    const refByNewId = refsByNewId(batch.payload.accounts);
+    const leftRefs = new Set(leaveOutAccounts);
+    const lacking = chosenChanges.filter((c) =>
+      accountRefsOf(this.handlers, c, refByNewId).some((ref) => leftRefs.has(ref)),
+    );
+    const matched = saved?.accountByRef ?? new Map<string, RefAccount>();
+    const changes = chosenChanges
+      .map((c) =>
+        withMatchedAccounts(this.handlers, c, matchedIds(batch.payload.accounts, matched)),
+      )
+      .map((c) => atSavedVersion(c, saved?.moved ?? new Map()));
+    const clashes = accountClashes(
+      changes,
+      saved?.mappedIds ?? new Set(),
+      saved?.written ?? new Set(),
+    );
+    if (lacking.length + clashes.size > 0) {
+      throw importConflict([
+        ...lacking.map(({ ref }) => ({ ref, code: "requires_change" as const })),
+        ...[...clashes].map(([ref, code]) => ({ ref, code })),
+      ]);
+    }
+    const byMatch = await matchChanges(
+      this.handlers,
+      m,
+      userId,
+      effects.replaced,
+      { ...batch.payload, batchId: batch.id },
+      changes,
+    );
+    const applied = [...byMatch.ticked, ...byMatch.made];
+    const undo =
+      applied.length > 0
+        ? await applyWithMatches(() =>
+            applyChanges(
+              this.handlers,
+              m,
+              userId,
+              applied,
+              [...staged, ...byMatch.made],
+              async () => {
+                for (const { planLimit, adding } of limits) {
+                  await this.plan.assertWithinLimit(userId, planLimit.limit, {
+                    manager: m,
+                    adding,
+                  });
+                }
+              },
+            ),
+          )
+        : [];
+
+    if (saved?.hasWritten || applied.some((c) => c.action === "add")) {
+      await finishSetUpIn(m, userId);
+    }
+
+    const { counts } = batch;
+    const inPlace = effects.replaced.filter(({ id }) => id === "housing").length;
+    batch.status = "committed";
+    batch.committedAt = now;
+    batch.counts = {
+      ...counts,
+      ...saved?.counts,
+      ...(counts.changes && {
+        changes: {
+          ...counts.changes,
+          saved: undo.filter(({ ref }) => !isMatchRef(ref)).length + inPlace,
+          skipped: staged.length - changes.length - inPlace,
+          conflicts: 0,
+        },
+      }),
+    };
+    batch.revertData = {
+      ...(saved?.revertData ?? {
+        rows: [],
+        createdAccountIds: [],
+        balances: [],
+        skippedManual: [],
+      }),
+      ...((holdsChanges || undo.length > 0) && { changes: undo }),
+    };
+    await m.save(batch);
+    await m.query(
+      `UPDATE "import_batches" SET ${BLANK_STAGED_PAYLOAD_SQL} WHERE "id" = $1 AND "user_id" = $2`,
+      [batch.id, userId],
+    );
+    if (undo.length > 0) {
+      await recordAuditEvent(m, { userId, action: "change_set.committed", targetId: batch.id });
+    }
+    return m.findOneByOrFail(ImportBatchEntity, { id: batch.id });
+  }
+
+  private async saveAccounts(
+    m: EntityManager,
+    userId: string,
+    batch: ImportBatch,
+    how: {
+      accountMap: Map<string, string | null>;
+      input: CommitImportInput;
+      onto: ReadonlyMap<string, string>;
+      currency: string;
+      now: Date;
+    },
+  ) {
+    const { accountMap, input, onto, currency, now } = how;
+    const ticked = parseKeys(input.overwriteManual, "overwriteManual");
+    const chosen = parseChoices(batch, input, accountMap);
+    const { mappedIds, ownedById, bankMonths } = await resolveAccountMap(
+      m,
+      userId,
+      batch,
+      accountMap,
+      true,
+    );
+
+    const latestByRef = latestBalances(chosen.balances);
+    const accountByRef = new Map<string, RefAccount>();
+    const toCreate: Array<{ ref: string; account: Account }> = [];
+    for (const staged of chosen.accounts) {
+      const mapped = accountMap.get(staged.ref);
+      if (mapped) {
+        accountByRef.set(staged.ref, refAccountOf(staged, ownedById.get(mapped), bankMonths));
+        continue;
+      }
+      const balance = latestByRef.get(staged.ref)?.value ?? 0;
+      const account = await newAccountOf(m, userId, staged, balance, currency);
+      toCreate.push({ ref: staged.ref, account });
+    }
+    // One insert for every new account instead of one per account (audit L13); the saved
+    // entities come back in input order, so each ref keeps its own id.
+    const createdAccounts = toCreate.length
+      ? await m.save(
+          Account,
+          toCreate.map((c) => c.account),
+        )
+      : [];
+    const createdAccountIds = createdAccounts.map((a) => a.id);
+    for (const [i, created] of createdAccounts.entries()) {
+      const entry = toCreate[i];
+      if (!entry) {
+        throw new Error("saved accounts out of step with the accounts to create");
+      }
+      accountByRef.set(entry.ref, { id: created.id, type: created.type, connected: false });
+    }
+
+    // Existing values for the mapped accounts, locked for the rest of the transaction. Rows
+    // inserted after this read are protected by the conditional upsert instead.
+    const existing = await readExisting(m, mappedIds, true);
+
+    const current = londonYearMonth(now);
+    let errors = batch.counts.errors;
+    let unchanged = 0;
+    const skippedManual: Array<string> = [];
+    const planned: Array<{
+      write: SnapshotRowWrite;
+      key: string;
+      month: string;
+      prior: RevertRow["prior"];
+    }> = [];
+    const force: Array<{ accountId: string; year: number; month: number }> = [];
+    for (const row of classifyRows(chosen.balances, accountByRef, existing, now)) {
+      if (row.status === "error") {
+        errors++;
+        continue;
+      }
+      if (row.status === "unchanged") {
+        unchanged++;
+        continue;
+      }
+      const isTicked = ticked.has(row.key) || onto.has(row.ref);
+      if (!isTicked && row.needsTick) {
+        skippedManual.push(row.key);
+        continue;
+      }
+      const w = row.write;
+      if (isTicked) {
+        force.push({ accountId: w.accountId, year: w.year, month: w.month });
+      }
+      planned.push({ key: row.key, month: row.month, prior: row.prior, write: w });
+    }
+
+    // Rows left out are counted as the review counted them: one that could not have been saved
+    // is an error, not a skip.
+    const asReviewed = new Map(
+      batch.payload.accounts.map((a) => [
+        a.ref,
+        refAccountOf(a, ownedById.get(accountMap.get(a.ref) ?? ""), bankMonths),
+      ]),
+    );
+    const leftOut = classifyRows(chosen.leftOutBalances, asReviewed, existing, now);
+    const leftOutErrors = leftOut.filter((row) => row.status === "error").length;
+    errors += leftOutErrors;
+
+    const versionsBefore = await accountVersions(m, userId, mappedIds);
+    const written = await writeSnapshotRows(
+      m,
+      userId,
+      planned.map((p) => p.write),
+      { source: "agent", importBatchId: batch.id, current, forceOverwrite: force },
+    );
+    const writtenKeys = new Set(written.map((w) => cellKey(w.accountId, w.year, w.month)));
+
+    let created = 0;
+    let overwritten = 0;
+    const revertRows: Array<RevertRow> = [];
+    const balances: RevertData["balances"] = [];
+    const writtenMonths = new Set<string>();
+    for (const p of planned) {
+      const w = p.write;
+      if (!writtenKeys.has(cellKey(w.accountId, w.year, w.month))) {
+        // A protected value appeared after the read: the database kept it.
+        skippedManual.push(p.key);
+        continue;
+      }
+      writtenMonths.add(monthOf(w.accountId, p.month));
+      if (p.prior) {
+        overwritten++;
+      } else {
+        created++;
+      }
+      revertRows.push({
+        accountId: w.accountId,
+        year: w.year,
+        month: w.month,
+        written: w.value,
+        prior: p.prior,
+      });
+      const a = ownedById.get(w.accountId);
+      if (a && w.year === current.year && w.month === current.month) {
+        balances.push({
+          accountId: a.id,
+          year: w.year,
+          month: w.month,
+          prior: Number(a.balance),
+          written: w.value,
+        });
+      }
+    }
+
+    const versionsAfter = await accountVersions(m, userId, mappedIds);
+    return {
+      accountByRef,
+      mappedIds: new Set(mappedIds),
+      written: writtenMonths,
+      hasWritten: createdAccountIds.length > 0 || written.length > 0,
+      moved: new Map(
+        [...versionsBefore].map(([accountId, from]) => [
+          accountId,
+          { from, to: versionsAfter.get(accountId) ?? from },
+        ]),
+      ),
+      counts: {
+        accounts: createdAccountIds.length,
+        new: created,
+        overwrite: overwritten,
+        unchanged,
+        skipped: skippedManual.length + leftOut.length - leftOutErrors,
+        errors,
+      },
+      revertData: { rows: revertRows, createdAccountIds, balances, skippedManual },
+    };
   }
 
   /**
@@ -976,10 +1212,20 @@ export class ImportsService {
       if (batch.status !== "committed" || !batch.revertData) {
         throw new ConflictException("Only a committed import can be reverted");
       }
-      if (modeOf(batch) === "changes") {
-        return toView(await this.revertChangeSet(m, userId, batch, batch.revertData, now), now);
-      }
       const data = batch.revertData;
+      const entries = data.changes ?? [];
+      const committedAt = batch.committedAt?.getTime() ?? 0;
+      if (data.changes && committedAt + CHANGE_UNDO_MS <= now.getTime()) {
+        throw new ConflictException("Changes can be undone for 30 days after they are saved");
+      }
+      const ownIds = [...data.rows.map((r) => r.accountId), ...data.createdAccountIds];
+      if (ownIds.length > 0 && entries.length > 0) {
+        await lockAccountsTogether(this.handlers, m, userId, { entries }, ownIds);
+      }
+      const undoneChanges = await revertChanges(this.handlers, m, userId, entries);
+      if (data.changes) {
+        await recordAuditEvent(m, { userId, action: "change_set.reverted", targetId: batch.id });
+      }
 
       const stamped = parseRows(
         "imports.revert.stamped",
@@ -1092,6 +1338,7 @@ export class ImportsService {
              WHERE a."id" = ANY($1::uuid[]) AND a."user_id" = $2 AND a."connection_id" IS NULL
                AND NOT EXISTS (SELECT 1 FROM "account_details" d WHERE d."account_id" = a."id")
                AND NOT EXISTS (SELECT 1 FROM "transactions" t WHERE t."account_id" = a."id")
+               AND NOT EXISTS (SELECT 1 FROM "account_goals" g WHERE g."account_id" = a."id")
              RETURNING a."id"
            )
            SELECT "id"::text AS "id" FROM "gone"`,
@@ -1106,41 +1353,32 @@ export class ImportsService {
 
       const removed = removeIds.length;
       batch.status = "reverted";
-      batch.revertedAt = new Date();
+      batch.revertedAt = data.changes ? now : new Date();
       // Prior values are not kept after the undo; only the outcome is.
       batch.revertData = {
         rows: [],
         createdAccountIds: [],
         balances: [],
         skippedManual: data.skippedManual,
-        result: { restored, removed, kept: data.rows.length - restored - removed },
+        ...(data.changes && { changes: [] }),
+        result: {
+          restored: restored + undoneChanges.restored,
+          removed: removed + undoneChanges.removed,
+          kept: data.rows.length - restored - removed + undoneChanges.kept,
+        },
       };
       return toView(await m.save(batch), now);
     });
   }
 
-  /**
-   * Commits the ticked changes of a change set (spec section 4), inside commit's transaction and
-   * per-user lock. Everything is checked before anything is written: the ticks, the delete
-   * confirmation, then every ticked change against its record (a conflict refuses the whole
-   * commit with 409 `import_conflict`). The staged changes are then dropped from the payload; the
-   * undo data and the outcome stay.
-   */
-  private async commitChanges(
+  private async tickedChanges(
     m: EntityManager,
     userId: string,
-    batch: ImportBatch,
+    changes: ReadonlyArray<StagedChange>,
     input: CommitImportInput,
-    now: Date,
-  ): Promise<ImportBatch> {
-    if (input?.accountMap !== undefined || input?.overwriteManual !== undefined) {
-      throw new BadRequestException("accountMap and overwriteManual are for imports");
-    }
-    if (input.leaveOutAccounts ?? input.leaveOutRows ?? input.accountNames) {
-      throw new BadRequestException("leaving out or naming accounts is for imports");
-    }
-    const refs = parseTickedRefs(input?.rows);
-    const changes = batch.payload.changes ?? [];
+    mayBeEmpty: boolean,
+  ): Promise<Array<StagedChange>> {
+    const refs = parseTickedRefs(input?.rows, mayBeEmpty);
     const known = new Set(changes.map((c) => c.ref));
     if ([...refs].some((ref) => !known.has(ref))) {
       throw new BadRequestException("rows names a ref not in the import");
@@ -1160,10 +1398,7 @@ export class ImportsService {
       ticked.map((c) => c.kind),
     );
     if (ticked.some((c) => c.action === "delete") && input?.confirmDeletes !== true) {
-      throw new BadRequestException({
-        code: "delete_confirmation_required",
-        message: "Confirm the deletes in Flump before saving them.",
-      });
+      throw deletesUnconfirmed();
     }
     for (const c of ticked) {
       const handler = handlerFor(this.handlers, c.kind);
@@ -1183,82 +1418,6 @@ export class ImportsService {
         });
       }
     }
-
-    const limits = Object.values(this.handlers).flatMap(({ planLimit }) => {
-      const adding = planLimit ? ticked.filter((c) => planLimit.counts(c)).length : 0;
-      return planLimit && adding > 0 ? [{ planLimit, adding }] : [];
-    });
-    for (const { planLimit } of limits) {
-      await planLimit.lock(m, userId);
-    }
-
-    const undo = await applyChanges(this.handlers, m, userId, ticked, changes, async () => {
-      for (const { planLimit, adding } of limits) {
-        await this.plan.assertWithinLimit(userId, planLimit.limit, { manager: m, adding });
-      }
-    });
-    if (ticked.some((c) => c.action === "add")) {
-      await finishSetUpIn(m, userId);
-    }
-
-    batch.status = "committed";
-    batch.committedAt = now;
-    batch.counts = {
-      ...batch.counts,
-      changes: {
-        add: batch.counts.changes?.add ?? 0,
-        edit: batch.counts.changes?.edit ?? 0,
-        delete: batch.counts.changes?.delete ?? 0,
-        saved: undo.length,
-        skipped: changes.length - ticked.length,
-        conflicts: 0,
-      },
-    };
-    batch.revertData = {
-      rows: [],
-      createdAccountIds: [],
-      balances: [],
-      skippedManual: [],
-      changes: undo,
-    };
-    await m.save(batch);
-    // The staged text is not kept once committed: the same blanking as expiry and retention.
-    await m.query(
-      `UPDATE "import_batches" SET ${BLANK_STAGED_PAYLOAD_SQL} WHERE "id" = $1 AND "user_id" = $2`,
-      [batch.id, userId],
-    );
-    await recordAuditEvent(m, { userId, action: "change_set.committed", targetId: batch.id });
-    return m.findOneByOrFail(ImportBatchEntity, { id: batch.id });
-  }
-
-  /**
-   * Undoes a committed change set within 30 days of its commit (the retention job removes the
-   * batch at about that time, but the limit does not rest on it). Each change is undone only while
-   * its record is unchanged since the commit; the rest are kept. The undo data is then dropped.
-   */
-  private async revertChangeSet(
-    m: EntityManager,
-    userId: string,
-    batch: ImportBatch,
-    data: RevertData,
-    now: Date,
-  ): Promise<ImportBatch> {
-    const committedAt = batch.committedAt?.getTime() ?? 0;
-    if (committedAt + CHANGE_UNDO_MS <= now.getTime()) {
-      throw new ConflictException("Changes can be undone for 30 days after they are saved");
-    }
-    const result = await revertChanges(this.handlers, m, userId, data.changes ?? []);
-    await recordAuditEvent(m, { userId, action: "change_set.reverted", targetId: batch.id });
-    batch.status = "reverted";
-    batch.revertedAt = now;
-    batch.revertData = {
-      rows: [],
-      createdAccountIds: [],
-      balances: [],
-      skippedManual: [],
-      changes: [],
-      result,
-    };
-    return m.save(batch);
+    return ticked;
   }
 }

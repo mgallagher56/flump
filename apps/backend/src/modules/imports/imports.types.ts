@@ -5,7 +5,10 @@ import type {
   ChangeKind,
   ChangeValidationCode,
   ImportHolds,
+  ImportMatch,
+  ImportMatchChoice,
   ImportMode,
+  ImportPart,
   StageChangesRequest,
 } from "@flump/api-contract";
 import type {
@@ -135,6 +138,8 @@ export interface ChangeError {
 
 export interface CommitImportInput {
   version?: number;
+  parts?: Array<ImportPart>;
+  matches?: Array<{ id: string; choice: ImportMatchChoice; version: string }>;
   accountMap?: Record<string, string | null>;
   overwriteManual?: Array<string>;
   leaveOutAccounts?: Array<string>;
@@ -170,6 +175,7 @@ export interface ImportBatchView {
   batchId: string;
   status: ImportBatch["status"];
   mode: ImportMode;
+  parts: Array<ImportPart>;
   counts: Omit<ImportCounts, "rows" | "accounts" | "changes"> & {
     accounts: number | null;
     changes: ChangeCountsView;
@@ -198,6 +204,7 @@ export interface ListedImportView extends ImportBatchView {
 
 export interface PreviewImportInput {
   accountMap?: Record<string, string | null>;
+  matches?: Record<string, ImportMatchChoice>;
 }
 
 /** POST /imports/:id/preview (session auth only): the review page's dry run of a commit. */
@@ -211,6 +218,7 @@ export interface ChangePreview {
   possibleDuplicate: boolean;
   /** Ready rows of the set whose staged values this row's review uses: saved only with them. */
   requires: Array<string>;
+  accountRefs: Array<string>;
   /** Saving this row needs a warning the user confirms (see ChangeHandler.confirmFields). */
   confirm?: ChangeConfirmation;
   title: string;
@@ -229,6 +237,9 @@ export interface ImportPreviewView {
   version: number;
   stillArriving: boolean;
   mode: ImportMode;
+  parts: Array<ImportPart>;
+  matches: Array<ImportMatch>;
+  netWorth: { now: number; after: number } | null;
   changes: Array<ChangePreview>;
   accounts: Array<{
     ref: string;

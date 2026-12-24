@@ -97,6 +97,8 @@ const ImportAccountDetails = z.strictObject({
   fixedRateEndDate: IsoDate.optional(),
   /** Mortgages only. */
   repaymentType: MortgageRepaymentType.optional(),
+  creditLimit: MoneyNonNegative.optional(),
+  promoZeroPercentUntil: IsoDate.optional(),
 });
 
 export const ImportAccount = z.strictObject({
@@ -132,6 +134,17 @@ export const StageImportRequest = z.strictObject({
 /** Goes up with every part added to a set, so a save covers only the rows the person was shown. */
 const ImportVersion = z.number().int().min(1);
 
+const IMPORT_PARTS = ["accounts", "changes"] as const;
+const ImportPart = z.enum(IMPORT_PARTS);
+/** What an import holds: accounts with their balances, and changes to other records. */
+export type ImportPart = z.infer<typeof ImportPart>;
+
+const ImportMatchId = z.string().regex(/^[a-z][a-z_]{0,39}$/, "must be a match id");
+const ImportMatchChoice = z.enum(["file", "saved", "both"]);
+/** Which figures to keep where set-up and the file both have them. */
+export type ImportMatchChoice = z.infer<typeof ImportMatchChoice>;
+const MAX_IMPORT_MATCHES = 20;
+
 export const ImportIdParams = z.strictObject({ id: Uuid });
 
 /**
@@ -154,10 +167,17 @@ export const CommitImportRequest = z.strictObject({
   leaveOutRows: z.array(ImportRowKey).max(MAX_IMPORT_ROWS).optional(),
   /** The name to give a new account in place of the staged one. Refused for a matched account. */
   accountNames: z.record(ImportRef, EncryptedStoreName).optional(),
-  /**
-   * Change sets only: the refs of the staged changes the user ticked. Unticked changes are skipped.
-   * Required (non-empty) for a change set, refused on an accounts and balances import.
-   */
+  parts: z.array(ImportPart).max(IMPORT_PARTS.length).optional(),
+  matches: z
+    .array(
+      z.strictObject({
+        id: ImportMatchId,
+        choice: ImportMatchChoice,
+        version: z.string().max(64),
+      }),
+    )
+    .max(MAX_IMPORT_MATCHES)
+    .optional(),
   rows: z.array(ImportRef).max(MAX_IMPORT_ROWS).optional(),
   /**
    * Change sets only: sent by the delete warning dialog alone. A commit that ticks any delete
@@ -321,6 +341,8 @@ export type StageChangesRequest = z.infer<typeof StageChangesRequest>;
  */
 export const PreviewImportRequest = z.strictObject({
   accountMap: z.record(ImportRef, Uuid.nullable()).optional(),
+  /** The choices to work the preview out with. Send only for matches an earlier preview listed. */
+  matches: z.record(ImportMatchId, ImportMatchChoice).optional(),
 });
 
 /** POST /imports/:id/revert takes no options. */
@@ -342,7 +364,7 @@ export const IMPORT_VALIDATION_CODES = [
 
 const Count = z.number().int().min(0);
 
-/** `import`: accounts and month-end balances. `changes`: a change set (adds, edits, deletes). */
+/** `changes` holds changes alone; `import` holds accounts, and changes too when `parts` says so. */
 export const IMPORT_MODES = ["import", "changes"] as const;
 export const ImportMode = z.enum(IMPORT_MODES);
 export type ImportMode = z.infer<typeof ImportMode>;
@@ -376,6 +398,8 @@ export const ImportBatchResponse = z.strictObject({
   status: ImportBatchStatus,
   /** Defaults to `import`: an older backend has only accounts and balances imports. */
   mode: ImportMode.default("import"),
+  /** What it holds. Empty from an older backend, whose `mode` says it: one or the other. */
+  parts: z.array(ImportPart).default([]),
   /**
    * `staged`: monthly values held by the batch. new, overwrite, unchanged and skipped are null
    * until commit (nothing can be compared with live data before accounts are mapped), then say
@@ -507,6 +531,7 @@ const ChangePreviewRow = z.strictObject({
    * ticked without them (`requires_change` in `import_conflict`). An older backend sends none.
    */
   requires: z.array(ImportRef).default([]),
+  accountRefs: z.array(ImportRef).default([]),
   /**
    * Present when saving this row needs a warning the user confirms (see CHANGE_CONFIRMATIONS):
    * the row starts unticked, and the commit needs the matching confirm flag. Any other text is
@@ -529,6 +554,25 @@ const ChangePreviewRow = z.strictObject({
   ),
 });
 
+const ImportMatch = z.strictObject({
+  id: ImportMatchId,
+  area: z.enum(["accounts", "budget"]),
+  name: z.string(),
+  value: z.number(),
+  rows: z.array(
+    z.strictObject({ part: ImportPart, ref: ImportRef, name: z.string(), value: z.number() }),
+  ),
+  choices: z.array(ImportMatchChoice),
+  suggested: ImportMatchChoice,
+  /** The choice this preview was worked out with: `both` when none was sent. */
+  choice: ImportMatchChoice,
+  /** The kind of record that choosing the file deletes, for the delete warning. */
+  deletes: z.enum(["account", "balance", "budget_entry"]).nullable().default(null),
+  version: z.string(),
+});
+/** A figure set-up saved and the rows of the file that cover it. */
+export type ImportMatch = z.infer<typeof ImportMatch>;
+
 /**
  * POST /imports/:id/preview. Session auth only (never an MCP token), so unlike the other import
  * responses it carries the user's own staged account names and values for the review page.
@@ -543,7 +587,12 @@ export const ImportPreviewResponse = z.strictObject({
   stillArriving: z.boolean().default(false),
   /** Defaults to `import`: an older backend has only accounts and balances imports. */
   mode: ImportMode.default("import"),
-  /** A change set's staged changes, in staged order (empty on an import, and from older backends). */
+  /** As ImportBatchResponse's. */
+  parts: z.array(ImportPart).default([]),
+  /** What set-up saved that the file covers too. An older backend finds none. */
+  matches: z.array(ImportMatch).default([]),
+  netWorth: z.strictObject({ now: z.number(), after: z.number() }).nullable().default(null),
+  /** The staged changes, in staged order (empty with none, and from older backends). */
   changes: z.array(ChangePreviewRow).default([]),
   accounts: z.array(
     z.strictObject({

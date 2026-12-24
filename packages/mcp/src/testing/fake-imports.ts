@@ -29,6 +29,7 @@ interface FakeBatch {
   balances: Map<string, number>;
   /** Change sets: proposed changes by ref, with the fields the caller sent. */
   changes: Map<string, McpStagedChange>;
+  changeKeys: Set<string>;
 }
 
 const NO_CHANGES: McpImportBatch["counts"]["changes"] = {
@@ -93,6 +94,8 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
   const refresh = (b: FakeBatch) => {
     b.view.rows = rows(b);
     b.view.counts.staged = b.balances.size;
+    b.view.mode =
+      b.changes.size > 0 && b.accounts.size + b.balances.size === 0 ? "changes" : "import";
     const all = [...b.changes.values()];
     b.view.counts.changes = {
       ...b.view.counts.changes,
@@ -118,7 +121,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
   const replayOf = (
     token: VerifiedToken,
     input: { batchId?: string; idempotencyKey: string },
-    mode: McpImportBatch["mode"],
+    tool: "stage_import" | "stage_changes",
   ): McpImportBatch | undefined => {
     const replay = byKey.get(`${token.userId}|${input.idempotencyKey}`);
     if (!replay) {
@@ -131,18 +134,14 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
     if (!replayed) {
       throw new Error(`no batch ${replay} for a known idempotency key`);
     }
-    if (replayed.view.mode !== mode) {
-      throw new FlumpToolError("CONFLICT", "This batch holds another kind of import.");
+    if (replayed.changeKeys.has(input.idempotencyKey) !== (tool === "stage_changes")) {
+      throw new FlumpToolError("CONFLICT", "idempotencyKey belongs to another staging call.");
     }
     return structuredClone(replayed.view);
   };
 
   /** The open batch to append to, or a new one under the open-batch cap. */
-  const openBatch = (
-    token: VerifiedToken,
-    batchId: string | undefined,
-    mode: McpImportBatch["mode"],
-  ): FakeBatch => {
+  const openBatch = (token: VerifiedToken, batchId: string | undefined): FakeBatch => {
     if (batchId) {
       const found = batches.get(batchId);
       if (!found || found.userId !== token.userId) {
@@ -150,9 +149,6 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       }
       if (found.view.status !== "staged") {
         throw new FlumpToolError("CONFLICT", "Import is not open.");
-      }
-      if (found.view.mode !== mode) {
-        throw new FlumpToolError("CONFLICT", "This batch holds another kind of import.");
       }
       return found;
     }
@@ -169,10 +165,11 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       accounts: new Map(),
       balances: new Map(),
       changes: new Map(),
+      changeKeys: new Set(),
       view: {
         batchId: id,
         status: "staged",
-        mode,
+        mode: "import",
         reviewUrl: `https://flump.test/app/imports/${id}`,
         rows: 0,
         stillArriving: false,
@@ -202,6 +199,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
     accounts: new Map([["acc1", "Seeded account"]]),
     balances: new Map([["acc1:2026-01", 100]]),
     changes: new Map(),
+    changeKeys: new Set(),
     view: {
       batchId: SEEDED_BATCH_ID,
       status: "committed",
@@ -253,11 +251,11 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       requireScope(token);
       charge(token);
       staged.push({ userId: token.userId, input });
-      const replayed = replayOf(token, input, "import");
+      const replayed = replayOf(token, input, "stage_import");
       if (replayed) {
         return replayed;
       }
-      const batch = openBatch(token, input.batchId, "import");
+      const batch = openBatch(token, input.batchId);
 
       const accounts = new Map(batch.accounts);
       const balances = new Map(batch.balances);
@@ -272,7 +270,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
         }
         balances.set(`${b.accountRef}:${b.month}`, b.value);
       }
-      if (accounts.size + balances.size > MAX_IMPORT_ROWS) {
+      if (accounts.size + balances.size + batch.changes.size > MAX_IMPORT_ROWS) {
         throw new FlumpToolError("LIMIT_EXCEEDED", `At most ${MAX_IMPORT_ROWS} rows per import.`);
       }
 
@@ -292,11 +290,11 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       requireScope(token);
       charge(token);
       stagedChanges.push({ userId: token.userId, input });
-      const replayed = replayOf(token, input, "changes");
+      const replayed = replayOf(token, input, "stage_changes");
       if (replayed) {
         return replayed;
       }
-      const batch = openBatch(token, input.batchId, "changes");
+      const batch = openBatch(token, input.batchId);
       const changes = new Map(batch.changes);
       const errors: McpImportBatch["changeErrors"] = [];
       for (const c of input.changes) {
@@ -317,7 +315,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
         }
         changes.set(c.ref, structuredClone(c));
       }
-      if (changes.size > MAX_IMPORT_ROWS) {
+      if (batch.accounts.size + batch.balances.size + changes.size > MAX_IMPORT_ROWS) {
         throw new FlumpToolError("LIMIT_EXCEEDED", `At most ${MAX_IMPORT_ROWS} rows per import.`);
       }
       if ([...changes.values()].filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
@@ -334,6 +332,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       }
       batch.changes = changes;
       batch.keys.add(input.idempotencyKey);
+      batch.changeKeys.add(input.idempotencyKey);
       batch.view.stillArriving = input.more === true;
       batch.view.changeErrors = errors;
       batch.view.counts.errors += errors.length;

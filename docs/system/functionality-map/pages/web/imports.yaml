@@ -5,6 +5,7 @@ title: Imports
 auth: required
 purpose: |-
   View balance imports and change sets prepared for review (by an AI connection allowed to propose changes, with stage_import or stage_changes) as staged, saved, undone, discarded or expired, and open any one to review or revisit it.
+  One import can hold balances and other records together.
   One still waiting can be discarded, once confirmed, without saving any of it.
   Each balances import names its accounts and months while it waits and once saved.
   Reached from Settings, Connect AI, and while one waits from Home and the menu, which say how many wait.
