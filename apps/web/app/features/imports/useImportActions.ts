@@ -14,6 +14,7 @@ import { BackendError } from "~/services/backend-error";
 export interface CommitConfirmations {
   deletes?: boolean;
   businessDetails?: boolean;
+  invoiceStatus?: boolean;
 }
 
 /** The `version` of the preview on screen; none from an older backend, whose commit refuses one. */
@@ -36,8 +37,8 @@ export interface ImportActions {
   previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
   /**
    * Commits the ticked changes of a change set, then reloads the route's data. `confirm.deletes`
-   * is set only from the delete warning and `confirm.businessDetails` only from the business
-   * details warning; a 409 `import_conflict` writes nothing and is thrown.
+   * is set only from the delete warning, and `confirm.businessDetails` and `confirm.invoiceStatus`
+   * only from theirs; a 409 `import_conflict` writes nothing and is thrown.
    */
   commitChanges: (
     rows: Array<string>,
@@ -94,6 +95,7 @@ export function useImportActions(batchId: string): ImportActions {
             rows,
             ...(confirm.deletes === true && { confirmDeletes: true }),
             ...(confirm.businessDetails === true && { confirmBusinessDetails: true }),
+            ...(confirm.invoiceStatus === true && { confirmInvoiceStatus: true }),
           },
           timeoutMs: 60_000,
         });

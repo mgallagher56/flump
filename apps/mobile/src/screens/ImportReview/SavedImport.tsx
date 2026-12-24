@@ -1,4 +1,5 @@
 import { changesSavedSentence, importSavedSentence, SAVED_IMPORT } from "@flump/copy/importReview";
+import { backToDraftLines } from "@flump/copy/imports";
 import { canUndoChanges, undoDeadline } from "@flump/finance-engine/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useMemo, useState } from "react";
@@ -180,7 +181,7 @@ export function SavedImport({
       <ConfirmDialog
         visible={open}
         title={words.undoTitle}
-        message={words.undoBody}
+        message={[words.undoBody, ...backToDraftLines(batch.backToDraft ?? [])].join("\n\n")}
         confirmLabel={words.undo}
         onConfirm={() => void undo()}
         onCancel={() => setOpen(false)}

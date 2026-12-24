@@ -58,7 +58,11 @@ import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
-import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
+import {
+  allowAllPlanService,
+  countingRevenueCatCleanup,
+  countingStripeCleanup,
+} from "../../testing/billingDeps";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
@@ -2325,7 +2329,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       // Shared in the other order, so the leave reaches the second line's share first.
       await households.updateSharedBudgetLine(joiner, b.id, true);
       await households.updateSharedBudgetLine(joiner, a.id, true);
-      const imports = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      const imports = new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      );
       const staged = await imports.stageChanges(joiner, {
         idempotencyKey: "delete-shared-lines",
         changes: [a, b].map((line, i) => ({

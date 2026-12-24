@@ -1,5 +1,9 @@
 import {
   BUSINESS_DETAILS_PREVIEW,
+  BUSINESS_DETAILS_ROW,
+  INVOICE_STATUS_PREVIEW,
+  INVOICE_STATUS_ROWS,
+  TAX_RECORD_ROW,
   CHANGE_COMMITTED_BATCH,
   CHANGE_EXPIRED_BATCH,
   CHANGE_PREVIEW,
@@ -63,6 +67,16 @@ const conflictError = () => {
   return err;
 };
 
+const invoiceWarning = () => screen.findByRole("alertdialog", { name: /as paid\?$/ });
+const confirmInvoices = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(within(await invoiceWarning()).getByRole("button", { name: "Confirm and save" }));
+const tickInvoices = async (user: ReturnType<typeof userEvent.setup>) => {
+  for (const ref of ["c5", "c6", "p1", "p2", "p3"]) {
+    await user.click(tick(ref));
+  }
+  await user.click(screen.getByTestId("import-commit"));
+};
+
 describe("ChangeSetReview", () => {
   it("opens on the staged changes with nothing written", () => {
     const actions = renderPage();
@@ -110,11 +124,109 @@ describe("ChangeSetReview", () => {
       ["c1", "c3", "c5", "c6"],
       {
         deletes: true,
-        businessDetails: false,
       },
       3,
     );
     expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
+  });
+
+  describe("invoices to issue or mark as paid", () => {
+    it("starts them unticked, and names each invoice, its dates and tax year before saving", async () => {
+      const user = userEvent.setup();
+      const actions = renderPage({ initialPreview: INVOICE_STATUS_PREVIEW });
+      expect(["p1", "p2", "p3"].map((ref) => tick(ref).checked)).toEqual([false, false, false]);
+      await tickInvoices(user);
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Issue or mark 3 invoices as paid?",
+      });
+      expect(
+        within(dialog)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual([
+        "INV-0007: Harbour LtdThis draft for £144.00, dated 1 Mar 2026, will be issued.",
+        "INV-0005: Quayside LtdThis invoice for £144.00, dated 1 Mar 2026, will be marked as paid on 5 Apr 2026. It will count as paid in the 2025/26 tax year.",
+        "INV-0006: Slipway LtdThis draft for £144.00, dated 1 Mar 2026, will be issued and marked as paid on 6 Apr 2026. It will count as paid in the 2026/27 tax year.",
+      ]);
+      expect(within(dialog).getByText(/does not add it to Self Assessment/)).toBeDefined();
+      expect(actions.commitChanges).not.toHaveBeenCalled();
+      await confirmInvoices(user);
+      expect(actions.commitChanges).toHaveBeenCalledWith(
+        ["c1", "c3", "p1", "p2", "p3"],
+        { invoiceStatus: true },
+        3,
+      );
+    });
+
+    it("says on the page, where rows can be unticked, that the free plan's limit refused the save", async () => {
+      const user = userEvent.setup();
+      const limit = new BackendError("client", "/imports/x/commit", 403);
+      limit.code = "plan_limit_reached";
+      renderPage({
+        initialPreview: INVOICE_STATUS_PREVIEW,
+        actions: makeActions({ commitChanges: vi.fn(() => Promise.reject(limit)) }),
+      });
+      await tickInvoices(user);
+      await confirmInvoices(user);
+      expect((await screen.findByTestId("import-error")).textContent).toContain(
+        "The drafts you ticked to issue would pass the free plan's limit for this month.",
+      );
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(tick("p1").checked).toBe(true);
+    });
+
+    it("asks about the business details, the invoices, then the deletes, and sends each flag", async () => {
+      const user = userEvent.setup();
+      const actions = renderPage({
+        initialPreview: changePreview([
+          ...CHANGE_ROWS,
+          BUSINESS_DETAILS_ROW,
+          ...INVOICE_STATUS_ROWS,
+        ]),
+      });
+      await user.click(tick("s1"));
+      await user.click(tick("p2"));
+      await user.click(screen.getByTestId("import-commit"));
+      for (const [name, button] of [
+        ["Change your business details?", "Change and save"],
+        ["Mark 1 invoice as paid?", "Confirm and save"],
+        ["Delete 2 work log entries?", "Delete and save"],
+      ] as const) {
+        expect(actions.commitChanges).not.toHaveBeenCalled();
+        const dialog = await screen.findByRole("alertdialog", { name });
+        await user.click(within(dialog).getByRole("button", { name: button }));
+      }
+      expect(actions.commitChanges).toHaveBeenCalledWith(
+        ["c1", "c3", "c5", "c6", "s1", "p2"],
+        { businessDetails: true, invoiceStatus: true, deletes: true },
+        3,
+      );
+    });
+
+    it("warns about Self Assessment records only while one is ticked in the same save", async () => {
+      const user = userEvent.setup();
+      renderPage({ initialPreview: changePreview([TAX_RECORD_ROW, ...INVOICE_STATUS_ROWS]) });
+      const check = /Check that none of them is for these invoices/;
+      await user.click(tick("p2"));
+      await user.click(screen.getByTestId("import-commit"));
+      expect(within(await invoiceWarning()).getByText(check)).toBeDefined();
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      await user.click(tick("t1"));
+      await user.click(screen.getByTestId("import-commit"));
+      expect(within(await invoiceWarning()).queryByText(check)).toBeNull();
+    });
+
+    it("names the invoices an undo puts back to draft", async () => {
+      const user = userEvent.setup();
+      renderPage({
+        batch: { ...CHANGE_COMMITTED_BATCH, backToDraft: ["INV-0006", "INV-0007"] },
+        initialPreview: null,
+      });
+      await user.click(screen.getByTestId("import-undo"));
+      expect((await screen.findByRole("alertdialog")).textContent).toContain(
+        "2 invoices will go back to draft. If you have sent any of them to a client, keep them issued instead.INV-0006, INV-0007",
+      );
+    });
   });
 
   describe("a change to the business details (owner decision, 11 December 2026)", () => {
@@ -248,7 +360,6 @@ describe("ChangeSetReview", () => {
         ["c1", "c3", "c5", "c6"],
         {
           deletes: true,
-          businessDetails: false,
         },
         3,
       );

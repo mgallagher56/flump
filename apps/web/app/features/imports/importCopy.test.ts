@@ -68,7 +68,7 @@ describe("change set copy", () => {
     expect(kindLabel("work_log")).toBe("Work log");
     expect(kindLabel("tax_record")).toBe("Self Assessment records");
     expect(kindLabel("budget_entry")).toBe("Budget");
-    expect(kindLabel("invoice")).toBe("Draft invoices");
+    expect(kindLabel("invoice")).toBe("Invoices");
     expect(kindLabel("invoicing_settings")).toBe("Invoicing settings");
     expect(kindLabel("account")).toBe("Accounts");
     expect(kindLabel("transaction")).toBe("Other records");

@@ -152,6 +152,8 @@ export interface CommitImportInput {
    * contract's literal for the same reason as confirmDeletes.
    */
   confirmBusinessDetails?: boolean;
+  /** Change sets: true only from the invoice warning dialog, typed wider for the same reason. */
+  confirmInvoiceStatus?: boolean;
 }
 
 interface ChangeCountsView {
@@ -178,6 +180,8 @@ export interface ImportBatchView {
   changeErrors: Array<ChangeError>;
   skippedManual: Array<string>;
   revert: { restored: number; removed: number; kept: number } | null;
+  /** Invoices an undo would put back to draft: read by `get` and `commit` only. */
+  backToDraft: Array<string>;
   createdAt: string;
   expiresAt: string;
   committedAt: string | null;

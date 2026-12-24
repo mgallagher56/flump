@@ -1,5 +1,5 @@
 import { REVIEW_TABLE } from "@flump/copy/importReview";
-import { ownNumberNote } from "@flump/copy/imports";
+import { invoiceStatusNote, ownNumberNote } from "@flump/copy/imports";
 import { isPlainField, paymentDetailFields, reviewCells } from "@flump/finance-engine/imports";
 import type { ChangeAction, ChangeRow } from "@flump/finance-engine/imports";
 import { useMemo } from "react";
@@ -76,6 +76,7 @@ export function ChangeReviewRow({
   const notes = [
     row.possibleDuplicate ? duplicateNote(row.kind) : null,
     ownNumberNote(row),
+    invoiceStatusNote(row),
     row.confirm === "business_details" ? BUSINESS_DETAILS_NOTE : null,
     payment.length > 0 ? paymentDetailsNote(payment) : null,
     (row.requires ?? []).length > 0 ? requiresNote(row.kind) : null,

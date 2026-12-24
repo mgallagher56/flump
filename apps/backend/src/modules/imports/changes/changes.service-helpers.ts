@@ -559,6 +559,9 @@ async function validateOne(
   if (separate !== null) {
     return { ref, code: "separate_change", field: separate };
   }
+  if (load.locksEdit?.(fields)) {
+    return { ref, code: "locked" };
+  }
   // An edit naming a field the agent cannot read (a business detail, an invoice's client email)
   // is never refused as no_change: that answer would tell the agent its guess matches what is saved.
   const unread = namesUnreadField(handler, fields);
@@ -631,8 +634,8 @@ async function checkChange(
   if (load.etag !== change.baseEtag) {
     return { status: "conflict", code: "stale_target", current: load.prior };
   }
-  if (load.blocked) {
-    return { status: "blocked", code: load.blocked, current: load.prior };
+  if (load.blocked || load.locksEdit?.(change.fields ?? {})) {
+    return { status: "blocked", code: load.blocked ?? "locked", current: load.prior };
   }
   if (change.action === "delete" && load.refusesDelete) {
     return { status: "blocked", code: load.refusesDelete, current: load.prior };
@@ -1238,7 +1241,8 @@ async function missingRequired(
  * Applies the ticked changes in one transaction (the caller's): every one is checked first, so a
  * conflict refuses the commit before anything is written; then adds, edits and deletes, each
  * through its domain write at the version read at staging. A refusal at apply time (a race) is a
- * conflict too, and the caller's transaction rolls back whole.
+ * conflict too, and the caller's transaction rolls back whole. `beforeWrites` runs between the two:
+ * a plan limit counts only changes that can still be saved.
  */
 export async function applyChanges(
   handlers: ChangeHandlers,
@@ -1246,6 +1250,7 @@ export async function applyChanges(
   userId: string,
   ticked: ReadonlyArray<StagedChange>,
   staged: ReadonlyArray<StagedChange> = ticked,
+  beforeWrites?: () => Promise<void>,
 ): Promise<Array<UndoEntry>> {
   const conflicts: Array<{ ref: string; code: CommitConflictCode }> = [];
   // The checks read without the write locks: every write checks again under them (a version claim,
@@ -1271,6 +1276,7 @@ export async function applyChanges(
   if (others.length + missing.length > 0) {
     throw importConflict([...others, ...missing]);
   }
+  await beforeWrites?.();
   const ordered = orderForCommit(handlers, ticked);
   const undo: Array<UndoEntry> = [];
   const moves = new RecordMoves();

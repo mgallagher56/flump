@@ -5,6 +5,8 @@ import {
   CHANGE_PREVIEW_AFTER_CONFLICT,
   CHANGE_ROWS,
   INVOICE_NOTES_WITH_IBAN,
+  INVOICE_STATUS_ROWS,
+  TAX_RECORD_ROW,
 } from "./fixtures.js";
 import {
   businessDetailFields,
@@ -21,6 +23,8 @@ import {
   paymentDetailFields,
   tickedBusinessDetails,
   tickedDeletes,
+  savesTaxRecords,
+  tickedInvoiceStatus,
   tickedRefs,
   ticksAfterArrival,
   toggleChange,
@@ -31,6 +35,9 @@ import {
 import type { ChangeRow } from "./review.js";
 
 const AFTER = CHANGE_PREVIEW_AFTER_CONFLICT.changes ?? [];
+
+const saves = (over: Partial<ChangeRow>, ticked = ["t1"]) =>
+  savesTaxRecords([...INVOICE_STATUS_ROWS, { ...TAX_RECORD_ROW, ...over }], new Set(ticked));
 
 /** A ready work log edit, changed by `over`. */
 const row = (ref: string, over: Partial<ChangeRow> = {}): ChangeRow => ({
@@ -258,6 +265,31 @@ describe("business details changes (owner decision, 11 December 2026)", () => {
     expect(tickedBusinessDetails(rows, new Set(["c1", "s1"]))).toEqual([BUSINESS_DETAILS_ROW]);
     const conflict = { ...BUSINESS_DETAILS_ROW, status: "conflict" as const };
     expect(tickedBusinessDetails([conflict], new Set(["s1"]))).toEqual([]);
+  });
+
+  it("lists the ticked, ready invoices to issue or mark as paid, which start unticked", () => {
+    const [first, second] = INVOICE_STATUS_ROWS;
+    expect(initialChangeSelection(INVOICE_STATUS_ROWS).size).toBe(0);
+    expect(tickedInvoiceStatus(INVOICE_STATUS_ROWS, new Set(["p2"]))).toEqual([second]);
+    expect(
+      tickedInvoiceStatus(
+        [first, BUSINESS_DETAILS_ROW].flatMap((row) =>
+          row ? [{ ...row, status: "conflict" as const }] : [],
+        ),
+        new Set(["p1", "s1"]),
+      ),
+    ).toEqual([]);
+    expect(tickedBusinessDetails(INVOICE_STATUS_ROWS, new Set(["p1", "p2", "p3"]))).toEqual([]);
+  });
+
+  it("says whether the save adds or edits a Self Assessment record", () => {
+    expect([saves({}), saves({ action: "edit" })]).toEqual([true, true]);
+    expect([
+      saves({ action: "delete" }),
+      saves({ status: "conflict" }),
+      saves({ kind: "work_log" }),
+      saves({}, ["p2"]),
+    ]).toEqual([false, false, false, false]);
   });
 
   it("shows only the business detail fields in the warning", () => {

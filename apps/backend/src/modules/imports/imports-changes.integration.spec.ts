@@ -8,6 +8,7 @@ import { AuditEvent } from "../../entities/audit-event.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
 import { RETENTION_POLICIES, purgeTable } from "../../jobs/retention";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -64,7 +65,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await ds.query("CREATE SCHEMA public");
       await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
       await ds.runMigrations();
-      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON, allowAllPlanService());
     });
 
     afterEach(async () => {

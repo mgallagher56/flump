@@ -3,11 +3,16 @@ import {
   etagFor,
   IsoDate,
   IsoDateTime,
+  plainLine,
+  ProposedInvoice,
+  ProposedInvoiceEdit,
   UpdateInvoiceRequest,
   Uuid,
 } from "@flump/api-contract";
+import { getUkCalendarDate } from "@flump/finance-engine";
 import {
   calculateInvoiceTotals,
+  checkPaidDate,
   invoiceNumberKey,
   isInvoiceNumberTaken,
   isSequenceInvoiceNumber,
@@ -37,19 +42,25 @@ import {
   DEFAULT_PAYMENT_TERMS_DAYS,
   defaultDueDate,
   deleteInvoiceIn,
+  issueInvoiceIn,
+  lockInvoiceIssuing,
+  invoiceStateConflict,
   lockInvoiceNumbering,
   lockWorkLogEntries,
+  markInvoicePaidIn,
   takenInvoiceNumbers,
+  undoInvoiceStatusIn,
   updateInvoiceIn,
 } from "./invoice-writes";
 import type { EntryMove } from "./invoice-writes";
 import { stagedWorkLogValues } from "./work-log-change.handler";
 
 /**
- * Draft invoices only. An agent can propose a new draft, an edit of a draft or the delete of a
- * draft; it can never issue, send, mark paid, void or sync an invoice to Self Assessment (owner,
- * 10 Dec). A change to an invoice that is not a draft is refused at staging and again at review
- * and commit (`locked`), and the domain write refuses it a third time.
+ * An agent can propose a new draft, an edit or delete of a draft, and that a saved invoice is issued
+ * or marked as paid, which the person confirms in a warning of its own (owner, 24 December 2026). It
+ * can never void, send or sync an invoice to Self Assessment. Any other change to an invoice that is
+ * not a draft is refused at staging and again at review and commit (`locked`), and the domain write
+ * refuses it a third time.
  */
 
 /** A deleted draft invoice, re-parsed before it is put back. */
@@ -70,7 +81,7 @@ export const InvoiceSnapshot = z.strictObject({
 export type InvoiceSnapshot = z.infer<typeof InvoiceSnapshot>;
 
 type Add = z.infer<typeof CreateInvoiceRequest>;
-type Edit = z.infer<typeof UpdateInvoiceRequest>;
+type Edit = z.infer<typeof ProposedInvoiceEdit>;
 
 /** The fields an agent may set, in the draft form's order, with how each is formatted. */
 const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
@@ -118,6 +129,7 @@ function toPrior(row: Invoice, entries: ReadonlyArray<WorkLogEntry>): JsonObject
   return {
     invoiceNumber: row.invoiceNumber,
     status: row.status,
+    paidDate: row.paidDate,
     clientName: row.clientName,
     clientEmail: row.clientEmail,
     clientAddress: row.clientAddress,
@@ -453,6 +465,59 @@ function entriesField(change: StagedChange, context: JsonObject): ReviewField {
   };
 }
 
+/** What an undo of a proposed issue or payment puts back. */
+const StatusSnapshot = z.strictObject({
+  status: z.enum(["draft", "issued"]),
+  paidDate: z.null(),
+});
+
+const statusOf = (change: Pick<StagedChange, "fields">) => change.fields?.status;
+
+/** Why a proposed issue or payment cannot be saved: the form's rules, on the invoice as it is now. */
+async function statusRefusal(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  { paidDate }: Edit,
+  prior: JsonObject,
+): Promise<FieldsRefusal | null> {
+  if (prior.status === "draft") {
+    const held = await em.getRepository(WorkLogEntry).exists({ where: { userId, invoiceId: id } });
+    if (!held) {
+      return { field: "status" };
+    }
+  }
+  const problem =
+    paidDate !== undefined && typeof prior.issueDate === "string"
+      ? checkPaidDate(paidDate, prior.issueDate, getUkCalendarDate(new Date()))
+      : null;
+  return problem ? { field: "paidDate" } : null;
+}
+
+const STATUS_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
+  ["status", "text"],
+  ["paidDate", "date"],
+  ["issueDate", "date"],
+  ["total", "money"],
+];
+
+/** An issue or payment as the review shows it, beside the date and total the invoice has. */
+function statusFields(change: StagedChange, before: JsonObject): Array<ReviewField> {
+  const after = { ...before, ...change.fields };
+  return STATUS_FORMATS.flatMap(([name, format]) =>
+    name === "paidDate" && statusOf(change) !== "paid"
+      ? []
+      : [
+          {
+            name,
+            before: reviewValue(before[name] ?? null),
+            after: reviewValue(after[name] ?? null),
+            format,
+          },
+        ],
+  );
+}
+
 function projectFields(
   change: StagedChange,
   current: JsonObject | null,
@@ -461,6 +526,9 @@ function projectFields(
   const fields = change.fields ?? {};
   const before = current ?? change.prior ?? {};
   const after = context ?? {};
+  if (statusOf(change) !== undefined) {
+    return statusFields(change, before);
+  }
   if (change.action === "delete") {
     const values = (formats: ReadonlyArray<[string, ReviewField["format"]]>) =>
       formats.map(([name, format]) => ({
@@ -524,9 +592,35 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   // a staged edit keeps them only when it edits them.
   unreadFields: ["invoiceNumber", "clientEmail", "clientAddress", "notes"],
   actions: ["add", "edit", "delete"],
-  addSchema: CreateInvoiceRequest,
-  editSchema: UpdateInvoiceRequest,
+  addSchema: ProposedInvoice,
+  editSchema: ProposedInvoiceEdit,
   snapshotSchema: InvoiceSnapshot,
+  confirmFields: { fields: ["status", "paidDate"], confirm: "invoice_status" },
+  planLimit: {
+    limit: "invoices_per_month",
+    counts: (change) =>
+      change.kind === "invoice" &&
+      statusOf(change) !== undefined &&
+      change.prior?.status === "draft",
+    lock: lockInvoiceIssuing,
+  },
+
+  async backToDraft(em, userId, entries) {
+    const written = new Map(
+      entries.flatMap((entry) => {
+        const before = StatusSnapshot.safeParse(entry.snapshot);
+        return entry.kind === "invoice" && before.data?.status === "draft"
+          ? [[entry.targetId, entry.writtenEtag] as const]
+          : [];
+      }),
+    );
+    const rows = await em
+      .getRepository(Invoice)
+      .find({ where: { userId, id: In([...written.keys()]) }, order: { invoiceNumber: "ASC" } });
+    return rows.flatMap((row) =>
+      etagFor(row.updatedAt) === written.get(row.id) ? [row.invoiceNumber] : [],
+    );
+  },
 
   async listIds(em, userId) {
     return em.getRepository(Invoice).find({ where: { userId }, select: { id: true } });
@@ -544,8 +638,12 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     return {
       etag: etagFor(row.updatedAt),
       prior: toPrior(row, entries),
-      // Draft only: an issued, paid or void invoice is never changed by an agent.
-      ...(row.status !== "draft" && { blocked: "locked" as const }),
+      // An issued invoice can only be marked as paid; a paid or void one never changes.
+      ...((row.status === "paid" || row.status === "void") && { blocked: "locked" as const }),
+      ...(row.status === "issued" && {
+        refusesDelete: "locked" as const,
+        locksEdit: (fields: JsonObject) => fields.status !== "paid",
+      }),
     };
   },
 
@@ -555,6 +653,9 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   },
 
   async checkFields(em, userId, change, scope) {
+    if (change.action === "edit" && change.fields.status !== undefined) {
+      return statusRefusal(em, userId, change.targetId, change.fields, change.prior);
+    }
     const number = change.fields.invoiceNumber;
     if (number !== undefined) {
       const saved = await savedNumbers(em, userId, (scope ?? newChangeScope([])).call);
@@ -599,6 +700,12 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     // the row and the commit refuses it before writing anything.
     if (change.action === "delete") {
       return null;
+    }
+    if (statusOf(change) !== undefined) {
+      const fields = ProposedInvoiceEdit.safeParse(change.fields);
+      return fields.success && change.targetId
+        ? statusRefusal(em, userId, change.targetId, fields.data, change.prior ?? {})
+        : { field: "status" };
     }
     const refused =
       change.fields?.workLogEntryIds === undefined
@@ -656,12 +763,34 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     return { id: invoice.id, updatedAt: invoice.updatedAt };
   },
 
-  async applyEdit(em, userId, id, fields, expected) {
+  async applyEdit(em, userId, id, { status, paidDate, ...fields }, expected) {
+    if (status !== undefined) {
+      const invoice = await em.getRepository(Invoice).findOne({
+        where: { id, userId },
+        select: { id: true, status: true },
+      });
+      // A draft marked as paid is issued first, by the same rules, in the same save.
+      const issued =
+        status === "issued" || invoice?.status === "draft"
+          ? (await issueInvoiceIn(em, userId, id, expected)).invoice
+          : null;
+      const saved =
+        paidDate === undefined
+          ? issued
+          : await markInvoicePaidIn(em, userId, id, paidDate, issued ? undefined : expected);
+      if (!saved) {
+        throw invoiceStateConflict("An invoice is marked as paid with a paid date.");
+      }
+      return { updatedAt: saved.updatedAt };
+    }
     const { invoice } = await updateInvoiceIn(em, userId, id, fields, expected);
     return { updatedAt: invoice.updatedAt };
   },
 
   editSnapshot(prior, edited) {
+    if (edited.status !== undefined) {
+      return { status: prior.status ?? null, paidDate: null };
+    }
     const snapshot: JsonObject = {};
     for (const key of Object.keys(edited)) {
       snapshot[key] = prior[key] ?? null;
@@ -670,6 +799,11 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   },
 
   async undoEdit(em, userId, id, raw, expected) {
+    const status = StatusSnapshot.safeParse(raw);
+    if (status.success) {
+      const saved = await undoInvoiceStatusIn(em, userId, id, status.data.status, expected);
+      return { updatedAt: saved.updatedAt };
+    }
     // Through the app's own update: the draft-only rule holds, and an entry that has since gone
     // to another invoice or been deleted keeps the draft as it is now (409 or 400: kept).
     const fields = UpdateInvoiceRequest.parse(raw);
@@ -810,15 +944,15 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     const fields = change.fields ?? {};
     const live = current ?? change.prior ?? {};
     if (change.action === "add") {
-      const client = typeof fields.clientName === "string" ? fields.clientName.trim() : "";
+      const client = typeof fields.clientName === "string" ? plainLine(fields.clientName) : "";
       const own = ownNumberOf(change);
       return {
         title: own === null ? client : `${own}: ${client}`,
         fields: projectFields(change, current, context ?? null),
       };
     }
-    const number = typeof live.invoiceNumber === "string" ? live.invoiceNumber : "";
-    const client = typeof live.clientName === "string" ? live.clientName.trim() : "";
+    const number = typeof live.invoiceNumber === "string" ? plainLine(live.invoiceNumber) : "";
+    const client = typeof live.clientName === "string" ? plainLine(live.clientName) : "";
     return {
       title: number && client ? `${number}: ${client}` : number || client,
       fields: projectFields(change, current, context ?? null),

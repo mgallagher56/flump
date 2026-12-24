@@ -4,12 +4,14 @@
  * `importCopyParity.test.ts`.
  */
 import { MORTGAGE_REPAYMENT_OPTIONS } from "@flump/finance-engine/account-form";
+import { formatReviewValue } from "@flump/finance-engine/imports";
 import type {
   ChangeRow,
   ImportBatch,
   ImportStatus,
   NewAccountDetails,
 } from "@flump/finance-engine/imports";
+import { paidDateTaxYearLine } from "@flump/finance-engine/invoicing";
 import { formatCurrency, formatDate, formatMonthYear } from "@flump/format";
 
 const month = (key: string) => formatMonthYear(`${key}-01`, { month: "long" });
@@ -138,4 +140,98 @@ export function ownNumberNote(row: Pick<ChangeRow, "kind" | "action" | "fields">
       ? `This draft keeps its own number, ${number.after}.`
       : `This changes the draft's number from ${number.before} to ${number.after}.`;
   return `${what} Use this only for an invoice you already sent with that number. New invoices carry on with your usual numbering.`;
+}
+
+type StatusRow = Pick<ChangeRow, "fields">;
+
+const fieldOf = (row: StatusRow, name: string) => row.fields.find((field) => field.name === name);
+const issues = (row: StatusRow) => fieldOf(row, "status")?.before === "draft";
+const marksPaid = (row: StatusRow) => fieldOf(row, "status")?.after === "paid";
+
+export const INVOICE_STATUS_WARNING = {
+  lead: "An AI connection proposed these changes. Check each one against your own records.",
+  issued:
+    "An issued invoice cannot be edited unless you restore it to draft. Flump does not send it to your client.",
+  notInTax: "Marking an invoice as paid does not add it to Self Assessment.",
+  addToTax: "To add this income, open the invoice afterwards and choose Add to Self Assessment.",
+  taxRecordsToo:
+    "This save also changes Self Assessment records. Check that none of them is for these invoices.",
+  countedAlready: "If Self Assessment already includes this money, do not add it again.",
+  undo: "You can undo this for 30 days. An invoice that has changed since is kept as it is.",
+  confirm: "Confirm and save",
+  limit:
+    "Nothing was saved. The drafts you ticked to issue would pass the free plan's limit for this month. Untick some of them. Flump Plus has no limit.",
+} as const;
+
+const INVOICE_STATUS_STARTS_UNTICKED =
+  "It starts unticked, so it is saved only if you tick it. You confirm a warning before it is saved.";
+
+/** The note on an invoice to issue or mark as paid. Null on others. */
+export const invoiceStatusNote = (row: Pick<ChangeRow, "confirm" | "fields">): string | null =>
+  row.confirm === "invoice_status"
+    ? `${marksPaid(row) ? (issues(row) ? "This issues the draft and marks it as paid." : "This marks the invoice as paid.") : "This issues the draft."} ${INVOICE_STATUS_STARTS_UNTICKED}`
+    : null;
+
+/** "Issue 2 invoices?", "Mark 1 invoice as paid?", or both. */
+export function invoiceStatusTitle(rows: ReadonlyArray<StatusRow>): string {
+  const count = `${rows.length} ${rows.length === 1 ? "invoice" : "invoices"}`;
+  if (!rows.some(marksPaid)) {
+    return `Issue ${count}?`;
+  }
+  if (rows.every((row) => issues(row) && marksPaid(row))) {
+    return `Issue ${count} and mark ${rows.length === 1 ? "it" : "them"} as paid?`;
+  }
+  return rows.some(issues) ? `Issue or mark ${count} as paid?` : `Mark ${count} as paid?`;
+}
+
+/** What saving one invoice does, from the invoice's own date and total. The tax year is for UK rules only. */
+export function invoiceStatusLine(row: StatusRow, ukRules: boolean): string {
+  const total = fieldOf(row, "total")?.after ?? null;
+  const issueDate = String(fieldOf(row, "issueDate")?.after ?? "");
+  const what = `${formatReviewValue(total, "money", "")}, dated ${formatDate(issueDate)}`;
+  const paidDate = String(fieldOf(row, "paidDate")?.after ?? "");
+  const paid = marksPaid(row)
+    ? `marked as paid on ${formatDate(paidDate)}. ${(ukRules ? paidDateTaxYearLine(paidDate) : null) ?? ""}`.trim()
+    : null;
+  if (!issues(row)) {
+    return `This invoice for ${what}, will be ${paid ?? "issued."}`;
+  }
+  return `This draft for ${what}, will be issued${paid === null ? "." : ` and ${paid}`}`;
+}
+
+/** The general lines of the warning, only those that apply to the ticked invoices. */
+export const invoiceStatusFootnotes = (
+  rows: ReadonlyArray<StatusRow>,
+  tax: { selfAssessmentOn: boolean; taxRecordsToo: boolean },
+): Array<string> => [
+  ...(rows.some(issues) ? [INVOICE_STATUS_WARNING.issued] : []),
+  ...(rows.some(marksPaid) && (tax.selfAssessmentOn || tax.taxRecordsToo)
+    ? [
+        INVOICE_STATUS_WARNING.notInTax,
+        tax.taxRecordsToo ? INVOICE_STATUS_WARNING.taxRecordsToo : INVOICE_STATUS_WARNING.addToTax,
+        INVOICE_STATUS_WARNING.countedAlready,
+      ]
+    : []),
+  INVOICE_STATUS_WARNING.undo,
+];
+
+/** How many invoices the warning shows before "Show all". */
+export const INVOICE_STATUS_SHOWN = 8;
+
+export const invoiceStatusToggle = (count: number, all: boolean): string =>
+  all ? "Show fewer" : `Show all ${count} invoices`;
+
+/** The undo's warning about invoices that go back to draft, a paragraph each. Empty when none does. */
+export function backToDraftLines(numbers: ReadonlyArray<string>): Array<string> {
+  if (numbers.length === 0) {
+    return [];
+  }
+  return numbers.length === 1
+    ? [
+        `${numbers.join("")} will go back to draft. If you have sent it to a client, keep it issued instead.`,
+      ]
+    : [
+        `${numbers.length} invoices will go back to draft. If you have sent any of them to a client, keep them issued instead.`,
+        numbers.join(", "),
+      ];
 }

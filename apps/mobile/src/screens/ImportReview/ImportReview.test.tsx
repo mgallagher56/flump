@@ -2,6 +2,9 @@ import { PreviewImportRequest } from "@flump/api-contract";
 import type { ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
 import {
   BUSINESS_DETAILS_PREVIEW,
+  INVOICE_STATUS_PREVIEW,
+  INVOICE_STATUS_ROWS,
+  TAX_RECORD_ROW,
   CHANGE_COMMITTED_BATCH,
   CHANGE_EXPIRED_BATCH,
   CHANGE_PREVIEW,
@@ -895,6 +898,102 @@ describe("ImportReview, change sets", () => {
         screen.getByRole("header", { name: "Change your business details?" }),
       ).toBeOnTheScreen();
     });
+  });
+
+  it("asks about the invoices to issue or mark as paid, then the deletes, and sends both flags", async () => {
+    const user = userEvent.setup();
+    const { api } = await show(
+      changeRoutes({
+        preview: INVOICE_STATUS_PREVIEW,
+        commit: () => onTheWire(CHANGE_COMMITTED_BATCH),
+      }),
+      CHANGES_ID,
+      CHANGES_NOW,
+    );
+    await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+    const box = screen.getByRole("checkbox", { name: "Edit: INV-0006: Slipway Ltd" });
+    expect(box.props.accessibilityState).toMatchObject({ checked: false });
+    await user.press(box);
+    await user.press(screen.getByRole("button", { name: "Save 5 changes" }));
+    expect(
+      screen.getByRole("header", { name: "Issue 1 invoice and mark it as paid?" }),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Confirm and save" }));
+    expect(posts(api, "/commit")).toEqual([]);
+    await finishClosing("invoice-status-sheet");
+    await waitFor(() =>
+      expect(screen.getByRole("header", { name: "Delete 2 work log entries?" })).toBeOnTheScreen(),
+    );
+    await user.press(screen.getByRole("button", { name: "Delete and save" }));
+    await waitFor(() =>
+      expect(screen.getByRole("header", { name: "Changes saved" })).toBeOnTheScreen(),
+    );
+    expect(posts(api, "/commit")).toEqual([
+      {
+        version: 3,
+        rows: ["c1", "c3", "c5", "c6", "p3"],
+        confirmInvoiceStatus: true,
+        confirmDeletes: true,
+      },
+    ]);
+  });
+
+  it("says on the page, where rows can be unticked, that the free plan's limit refused the save", async () => {
+    const user = userEvent.setup();
+    await openChanges({
+      preview: changePreview([...INVOICE_STATUS_ROWS]),
+      commit: () => fail("client", 403, "plan_limit_reached"),
+    });
+    await user.press(screen.getByRole("checkbox", { name: "Edit: INV-0006: Slipway Ltd" }));
+    await user.press(screen.getByRole("button", { name: "Save 1 change" }));
+    await user.press(screen.getByRole("button", { name: "Confirm and save" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("import-error")).toHaveTextContent(
+        /would pass the free plan's limit for this month/,
+      ),
+    );
+    expect(isTicked("Edit: INV-0006: Slipway Ltd")).toBe(true);
+  });
+
+  it("warns about Self Assessment records saved with an invoice, and not while that area is off", async () => {
+    const user = userEvent.setup();
+    const openWarning = async (features: Array<string>) => {
+      const shown = await show(
+        {
+          ...changeRoutes({ preview: changePreview([TAX_RECORD_ROW, ...INVOICE_STATUS_ROWS]) }),
+          "GET /features": () => ({ features }),
+        },
+        CHANGES_ID,
+        CHANGES_NOW,
+      );
+      await user.press(
+        await screen.findByRole("checkbox", { name: "Edit: INV-0005: Quayside Ltd" }),
+      );
+      return shown;
+    };
+    await openWarning(["selfAssessment", "invoicing"]);
+    await user.press(screen.getByRole("button", { name: "Save 2 changes" }));
+    expect(screen.getByText(/Check that none of them is for these invoices/)).toBeOnTheScreen();
+    await screen.unmount();
+    await openWarning(["invoicing"]);
+    await user.press(screen.getByRole("checkbox", { name: "Add: Design work" }));
+    await user.press(screen.getByRole("button", { name: "Save 1 change" }));
+    expect(screen.getByRole("header", { name: "Mark 1 invoice as paid?" })).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText(/add it to Self Assessment/)).toBeNull());
+  });
+
+  it("names the invoices an undo puts back to draft", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const user = userEvent.setup();
+    await show(
+      changeRoutes({ batch: { ...CHANGE_COMMITTED_BATCH, backToDraft: ["INV-0006", "INV-0007"] } }),
+      CHANGES_ID,
+      CHANGES_NOW,
+    );
+    await user.press(await screen.findByTestId("import-undo"));
+    expect(alert.mock.lastCall?.[1]).toContain(
+      "2 invoices will go back to draft. If you have sent any of them to a client, keep them issued instead.\n\nINV-0006, INV-0007",
+    );
   });
 
   it("a commit refused because records changed writes nothing: it checks again and marks what changed", async () => {

@@ -18196,6 +18196,13 @@
                   "items": {
                     "additionalProperties": false,
                     "properties": {
+                      "backToDraft": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
                       "batchId": {
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -18581,6 +18588,7 @@
                       "changeErrors",
                       "skippedManual",
                       "revert",
+                      "backToDraft",
                       "createdAt",
                       "expiresAt",
                       "committedAt",
@@ -18804,6 +18812,13 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "backToDraft": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "batchId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -19121,6 +19136,7 @@
                     "changeErrors",
                     "skippedManual",
                     "revert",
+                    "backToDraft",
                     "createdAt",
                     "expiresAt",
                     "committedAt",
@@ -19264,6 +19280,13 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "backToDraft": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "batchId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -19581,6 +19604,7 @@
                     "changeErrors",
                     "skippedManual",
                     "revert",
+                    "backToDraft",
                     "createdAt",
                     "expiresAt",
                     "committedAt",
@@ -19732,6 +19756,10 @@
                     "const": true,
                     "type": "boolean"
                   },
+                  "confirmInvoiceStatus": {
+                    "const": true,
+                    "type": "boolean"
+                  },
                   "leaveOutAccounts": {
                     "items": {
                       "pattern": "^[A-Za-z0-9_.-]{1,64}$",
@@ -19783,6 +19811,13 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "backToDraft": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "batchId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -20100,6 +20135,7 @@
                     "changeErrors",
                     "skippedManual",
                     "revert",
+                    "backToDraft",
                     "createdAt",
                     "expiresAt",
                     "committedAt",
@@ -20255,6 +20291,13 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "backToDraft": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "batchId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -20572,6 +20615,7 @@
                     "changeErrors",
                     "skippedManual",
                     "revert",
+                    "backToDraft",
                     "createdAt",
                     "expiresAt",
                     "committedAt",
@@ -20894,7 +20938,7 @@
                           "confirm": {
                             "anyOf": [
                               {
-                                "enum": ["business_details"],
+                                "enum": ["business_details", "invoice_status"],
                                 "type": "string"
                               },
                               {
@@ -21266,6 +21310,13 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "backToDraft": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "batchId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -21583,6 +21634,7 @@
                     "changeErrors",
                     "skippedManual",
                     "revert",
+                    "backToDraft",
                     "createdAt",
                     "expiresAt",
                     "committedAt",

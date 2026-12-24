@@ -518,6 +518,51 @@ export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
 export const CHANGE_PREVIEW = changePreview(CHANGE_ROWS);
 
 export const FIRST_LOAD_PREVIEW = changePreview(FIRST_LOAD_ROWS);
+const invoiceStatusRow = (
+  ref: string,
+  title: string,
+  before: "draft" | "issued",
+  paidDate: string | null,
+): ChangeRow => ({
+  ref,
+  kind: "invoice",
+  action: "edit",
+  status: "ready",
+  possibleDuplicate: false,
+  confirm: "invoice_status",
+  title,
+  fields: [
+    { name: "status", before, after: paidDate === null ? "issued" : "paid", format: "text" },
+    ...(paidDate === null
+      ? []
+      : [{ name: "paidDate", before: null, after: paidDate, format: "date" as const }]),
+    { name: "issueDate", before: "2026-03-01", after: "2026-03-01", format: "date" },
+    { name: "total", before: 144, after: 144, format: "money" },
+  ],
+});
+
+/** An AI app's proposals: one to issue, one to mark as paid, and a draft to do both to. */
+export const INVOICE_STATUS_ROWS: ReadonlyArray<ChangeRow> = [
+  invoiceStatusRow("p1", "INV-0007: Harbour Ltd", "draft", null),
+  invoiceStatusRow("p2", "INV-0005: Quayside Ltd", "issued", "2026-04-05"),
+  invoiceStatusRow("p3", "INV-0006: Slipway Ltd", "draft", "2026-04-06"),
+];
+/** A Self Assessment record added in the same set: the invoice warning then says to check it. */
+export const TAX_RECORD_ROW: ChangeRow = {
+  ref: "t1",
+  kind: "tax_record",
+  action: "add",
+  status: "ready",
+  possibleDuplicate: false,
+  title: "Design work",
+  fields: [{ name: "amount", before: null, after: 144, format: "money" }],
+};
+/** Twelve invoices to mark as paid: the warning shows eight, then the rest behind "Show all". */
+export const MANY_INVOICE_STATUS_ROWS: ReadonlyArray<ChangeRow> = Array.from(
+  { length: 12 },
+  (_, i) => invoiceStatusRow(`q${i + 1}`, `INV-${101 + i}: Harbour Ltd`, "issued", "2026-04-05"),
+);
+export const INVOICE_STATUS_PREVIEW = changePreview([...CHANGE_ROWS, ...INVOICE_STATUS_ROWS]);
 
 /** The work log changes with a change to the business details after them. */
 export const BUSINESS_DETAILS_PREVIEW = changePreview([...CHANGE_ROWS, BUSINESS_DETAILS_ROW]);

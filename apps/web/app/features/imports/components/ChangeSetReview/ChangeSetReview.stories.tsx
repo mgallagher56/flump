@@ -1,5 +1,8 @@
 import {
   BUSINESS_DETAILS_PREVIEW,
+  INVOICE_STATUS_PREVIEW,
+  MANY_INVOICE_STATUS_ROWS,
+  changePreview,
   CHANGE_COMMITTED_BATCH,
   CHANGE_EXPIRED_BATCH,
   CHANGE_PREVIEW,
@@ -79,6 +82,34 @@ export const BusinessDetailsWarning: Story = {
     const dialog = await body.findByRole("alertdialog", { name: "Change your business details?" });
     await expect(within(dialog).getByText("North Studio Ltd")).toBeDefined();
     await expect(args.actions.commitChanges).not.toHaveBeenCalled();
+  },
+};
+
+export const InvoiceWarning: Story = {
+  args: { initialPreview: INVOICE_STATUS_PREVIEW },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const ref of ["c5", "c6", "p1", "p2", "p3"]) {
+      await userEvent.click(canvas.getByTestId(`change-tick-${ref}`));
+    }
+    await userEvent.click(canvas.getByTestId("import-commit"));
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByRole("alertdialog", { name: "Issue or mark 3 invoices as paid?" });
+    await expect(args.actions.commitChanges).not.toHaveBeenCalled();
+  },
+};
+
+export const ManyInvoicesWarning: Story = {
+  args: { initialPreview: changePreview([...MANY_INVOICE_STATUS_ROWS]) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const { ref } of MANY_INVOICE_STATUS_ROWS) {
+      await userEvent.click(canvas.getByTestId(`change-tick-${ref}`));
+    }
+    await userEvent.click(canvas.getByTestId("import-commit"));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "Show all 12 invoices" }));
+    await expect(body.getByText("INV-112: Harbour Ltd")).toBeDefined();
   },
 };
 

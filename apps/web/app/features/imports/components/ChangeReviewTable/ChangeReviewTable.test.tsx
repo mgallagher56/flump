@@ -193,7 +193,7 @@ describe("ChangeReviewTable", () => {
       ],
     };
     renderTable([row], new Set(["i1"]));
-    expect(screen.getByRole("heading", { level: 2, name: "Draft invoices" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 2, name: "Invoices" })).toBeDefined();
     // By hand: VAT 20% of £427.75 = £85.55; total £427.75 + £85.55 = £513.30.
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "VAT rate (%): 20, was Not set",

@@ -1,4 +1,9 @@
-import type { ChangeAction, ChangeConfirmation, ChangeKind } from "@flump/api-contract";
+import type {
+  ChangeAction,
+  ChangeConfirmation,
+  ChangeKind,
+  PlanLimitKind,
+} from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
 import type { EntityManager } from "typeorm";
 import type { z } from "zod";
@@ -31,11 +36,18 @@ export interface StageLoad {
   prior: JsonObject;
   /** A domain rule refuses any change to it now (for example a work log entry on a live invoice). */
   blocked?: "locked";
+  /** Whether a rule refuses an edit of these fields now, though another edit may go ahead. */
+  locksEdit?: (fields: JsonObject) => boolean;
   /**
    * A rule refuses a delete of it now, though an edit may go ahead (for example a Self Assessment
    * record with a receipt attached, which an agent may not delete).
    */
-  refusesDelete?: "has_receipt" | "bank_connected" | "has_mortgage" | "too_large_to_undo";
+  refusesDelete?:
+    | "locked"
+    | "has_receipt"
+    | "bank_connected"
+    | "has_mortgage"
+    | "too_large_to_undo";
 }
 
 /** The refusal codes a domain write can name itself (see withChangeRefusal). */
@@ -295,6 +307,24 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     readonly fields: ReadonlyArray<string>;
     readonly confirm: ChangeConfirmation;
   };
+  /**
+   * Optional: the plan limit a change counts against (an invoice issued), checked for every ticked
+   * change together before anything is written, under `lock`, which the kind's own route holds too.
+   */
+  planLimit?: {
+    readonly limit: PlanLimitKind;
+    counts(change: StagedChange): boolean;
+    lock(em: EntityManager, userId: string): Promise<void>;
+  };
+  /**
+   * Optional: the numbers of the invoices an undo of these entries would put back to draft, for the
+   * undo's own warning. Only those the undo would change; the person may have sent them since.
+   */
+  backToDraft?(
+    em: EntityManager,
+    userId: string,
+    entries: ReadonlyArray<UndoEntry>,
+  ): Promise<Array<string>>;
   /**
    * Optional: fields no MCP tool returns, so an agent cannot read them (the business details, an
    * invoice's client email, client address and notes). Staging never refuses an edit naming one

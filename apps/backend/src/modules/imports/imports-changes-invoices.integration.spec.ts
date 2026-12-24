@@ -128,7 +128,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await ds.query("CREATE SCHEMA public");
       await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
       await ds.runMigrations();
-      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON, allowAllPlanService());
       invoicing = new InvoicingService(
         ds.getRepository(InvoicingSettings),
         ds.getRepository(WorkLogEntry),
