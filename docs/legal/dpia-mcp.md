@@ -1,15 +1,15 @@
 # DPIA: MCP and AI context pack
 
-> **DRAFT v0.33, agent-drafted, unreviewed, not legal advice; for owner sign-off, then solicitor review at launch (E29b).**
+> **v0.33, agent-drafted, not legal advice. Accepted by the owner on 24 December 2026 (sections 10 and 11.9); no solicitor has reviewed it, and that review comes at launch (E29b).**
 >
-> This document was written by an agent from the code at `origin/main` `5cfe3ef0` and from [`data-map.md`](./data-map.md). Nobody has reviewed it. It poses legal questions; it does not answer them. It is the MCP annex to the E19 B2 DPIA and is the document E26 and E17 phase 4 wait on (E29-T9). Where it cites planned work (E17, E20, E29-T6, E29-T8), that work has **not landed** unless stated.
+> This document was written by an agent from the code at `origin/main` `5cfe3ef0` and from [`data-map.md`](./data-map.md). No solicitor has reviewed it. It poses legal questions; it does not answer them. It is the MCP annex to the E19 B2 DPIA and is the document E26 and E17 phase 4 wait on (E29-T9). Where it cites planned work (E17, E20, E29-T6, E29-T8), that work has **not landed** unless stated.
 
 ## 0. Status and how to read this
 
 | Item             | State                                                             |
 | ---------------- | ----------------------------------------------------------------- |
 | Prepared         | 2026-11-12, agent draft                                           |
-| Owner sign-off   | Not signed (see section 10)                                       |
+| Owner sign-off   | v0.33 accepted on 24 December 2026 (see sections 10 and 11.9)     |
 | Solicitor review | Not done. Scheduled with the fixed-fee launch engagement (E29b)   |
 | Evidence base    | Code paths cited as `path:line`; re-verify before relying on them |
 
@@ -291,18 +291,18 @@ Free text and descriptions can reveal health, religion, trade-union membership, 
 
 Likelihood and severity are an agent estimate on a low, medium, high scale, for the owner to challenge. "Mitigation status" is as at the date of this draft.
 
-| #   | Risk                                                                                              | Likelihood | Severity                                 | Mitigation (planned item)                                                                                                 | Status                                                                                                                                                                                                                                                              |
-| --- | ------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1  | Free-text notes or descriptions reveal sensitive data to the provider                             | Medium     | High                                     | Exclude notes by default; stronger anonymisation (E17 N4, N9)                                                             | Partly done (v0.2): no tool returns notes, but budget entry names still pass on anonymised tokens; the context pack with `anonymize=false` still carries notes                                                                                                      |
-| R2  | A non-allowlisted user creates a PAT or downloads the context pack before this DPIA is signed     | Medium     | Medium                                   | The `connectAi` rollout area at Testers or Off, with a check order of kill switch, sign-in, rollout flag                  | Changed (v0.22): the owner allowlist landed with E29-T8 and was removed on 23 December 2026. The rollout state is the only limit on who can connect, so the owner must not set it to On before this document is signed. Set to Testers on 24 December 2026 (v0.30). |
-| R3  | Token leaked or used after the user thinks it is revoked                                          | Low        | High                                     | Hash-only storage, revoke, expiry, rate limits, failed-auth limiter (present); audit log and revoke review (E17 N16, N17) | Partly done (v0.3): the audit log is built and records every call per token (section 2.5); a revoke review is not built                                                                                                                                             |
-| R4  | Broad scope granted by default                                                                    | Low        | Medium                                   | Default read-anonymised and simulate scopes (present); scope model (E20-N17, N18)                                         | Partly done                                                                                                                                                                                                                                                         |
-| R5  | Model turns calculations into personal product advice                                             | Medium     | Medium (regulatory, not data protection) | Output policy `assertToolOutputPolicy` and prompt wording rules (E29-T6, E17 N11, N12, N14)                               | Partly done (v0.2): `packages/mcp/src/policy/output-policy.ts` is enforced by tests over every tool; the advisor prompts were deleted (#637).                                                                                                                       |
-| R6  | Provider retains or trains on the data                                                            | Unknown    | High                                     | Not controllable by Flump. Consent copy and plain statement (section 8; E17-N19)                                          | Not done                                                                                                                                                                                                                                                            |
-| R7  | Role and transfer analysis is wrong, leaving Flump without needed contracts or transfer mechanism | Unknown    | High                                     | Solicitor review (section 3, E29b)                                                                                        | Open                                                                                                                                                                                                                                                                |
-| R8  | Data not deleted with the account (tokens, audit log)                                             | Medium     | Medium                                   | Include in deletion and export work (E12 F40); retention schedule (E19)                                                   | Done in code (v0.3): account deletion and the data export cover `mcp_tokens`, `agent_audit_events` and `import_batches`, and the retention job purges them (section 7). Periods await solicitor confirmation                                                        |
-| R9  | Outputs and unverified tax figures taken as reliable                                              | Medium     | Medium                                   | `MCP_NOTICE` in every result (E29-T7, E17-N8)                                                                             | Done for every read and simulate tool (v0.2, `MCP_NOTICE`)                                                                                                                                                                                                          |
-| R10 | Users cannot tell what has been shared                                                            | Medium     | Medium                                   | Audit log view (E17-N17); consent screen (E17-N19)                                                                        | Partly done (v0.3): the audit log is built with a per-token activity route (section 2.5) but no web view; the token card shows the staging choice; the consent copy (`docs/mcp/consent.md`) is unsigned                                                             |
+| #   | Risk                                                                                              | Likelihood | Severity                                 | Mitigation (planned item)                                                                                                 | Status                                                                                                                                                                                                                                                                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Free-text notes or descriptions reveal sensitive data to the provider                             | Medium     | High                                     | Exclude notes by default; stronger anonymisation (E17 N4, N9)                                                             | Partly done (v0.2): no tool returns notes, but budget entry names still pass on anonymised tokens; the context pack with `anonymize=false` still carries notes                                                                                                                                                                                     |
+| R2  | A non-allowlisted user creates a PAT or downloads the context pack before this DPIA is signed     | Medium     | Medium                                   | The `connectAi` rollout area at Testers or Off, with a check order of kill switch, sign-in, rollout flag                  | Changed (v0.22): the owner allowlist landed with E29-T8 and was removed on 23 December 2026. The rollout state is the only limit on who can connect, so the owner must not set it to On before this document is signed. Set to Testers on 24 December 2026 (v0.30). Accepted by the owner the same day (v0.33); this does not move the area to On. |
+| R3  | Token leaked or used after the user thinks it is revoked                                          | Low        | High                                     | Hash-only storage, revoke, expiry, rate limits, failed-auth limiter (present); audit log and revoke review (E17 N16, N17) | Partly done (v0.3): the audit log is built and records every call per token (section 2.5); a revoke review is not built                                                                                                                                                                                                                            |
+| R4  | Broad scope granted by default                                                                    | Low        | Medium                                   | Default read-anonymised and simulate scopes (present); scope model (E20-N17, N18)                                         | Partly done                                                                                                                                                                                                                                                                                                                                        |
+| R5  | Model turns calculations into personal product advice                                             | Medium     | Medium (regulatory, not data protection) | Output policy `assertToolOutputPolicy` and prompt wording rules (E29-T6, E17 N11, N12, N14)                               | Partly done (v0.2): `packages/mcp/src/policy/output-policy.ts` is enforced by tests over every tool; the advisor prompts were deleted (#637).                                                                                                                                                                                                      |
+| R6  | Provider retains or trains on the data                                                            | Unknown    | High                                     | Not controllable by Flump. Consent copy and plain statement (section 8; E17-N19)                                          | Not done                                                                                                                                                                                                                                                                                                                                           |
+| R7  | Role and transfer analysis is wrong, leaving Flump without needed contracts or transfer mechanism | Unknown    | High                                     | Solicitor review (section 3, E29b)                                                                                        | Open                                                                                                                                                                                                                                                                                                                                               |
+| R8  | Data not deleted with the account (tokens, audit log)                                             | Medium     | Medium                                   | Include in deletion and export work (E12 F40); retention schedule (E19)                                                   | Done in code (v0.3): account deletion and the data export cover `mcp_tokens`, `agent_audit_events` and `import_batches`, and the retention job purges them (section 7). Periods await solicitor confirmation                                                                                                                                       |
+| R9  | Outputs and unverified tax figures taken as reliable                                              | Medium     | Medium                                   | `MCP_NOTICE` in every result (E29-T7, E17-N8)                                                                             | Done for every read and simulate tool (v0.2, `MCP_NOTICE`)                                                                                                                                                                                                                                                                                         |
+| R10 | Users cannot tell what has been shared                                                            | Medium     | Medium                                   | Audit log view (E17-N17); consent screen (E17-N19)                                                                        | Partly done (v0.3): the audit log is built with a per-token activity route (section 2.5) but no web view; the token card shows the staging choice; the consent copy (`docs/mcp/consent.md`) is unsigned                                                                                                                                            |
 
 ## 10. Residual risk and sign-off
 
@@ -311,7 +311,7 @@ Likelihood and severity are an agent estimate on a low, medium, high scale, for 
 1. the `connectAi` and `imports` rollout areas are at Testers or Off (this replaces the owner allowlist, removed on 23 December 2026). Both are at Testers since 24 December 2026;
 2. free-text notes are excluded from output by default;
 3. the owner has decided the open questions in sections 3, 4 and 7;
-4. this document has been read and signed.
+4. this document has been read and signed. Done on 24 December 2026 (v0.33).
 
 If residual risk remains high after mitigation, asking the ICO before going ahead must be considered. That is a decision for the owner and the solicitor.
 
@@ -319,16 +319,20 @@ If residual risk remains high after mitigation, asking the ICO before going ahea
 
 ### Sign-off
 
-| Role                                   | Name | Decision                              | Date | Notes |
-| -------------------------------------- | ---- | ------------------------------------- | ---- | ----- |
-| Owner, for Flump Tech Ltd (controller) |      | Accept / Accept with changes / Reject |      |       |
-| Solicitor (E29b review)                |      |                                       |      |       |
+| Role                                   | Name | Decision | Date       | Notes                              |
+| -------------------------------------- | ---- | -------- | ---------- | ---------------------------------- |
+| Owner, for Flump Tech Ltd (controller) | Marc | Accept   | 2026-12-24 | v0.33, sections 0 to 10. See below |
+| Solicitor (E29b review)                |      |          |            |                                    |
 
 Sign-off here records the owner's acceptance of the residual risk for a friends-only beta. It is not a legal opinion and does not replace solicitor review.
 
+The owner accepted this document in the Flump project on 24 December 2026. The owner had been sent a link to v0.33 with the two tables named, and chose "Yes, accept both" on a card that asked whether the owner accepts both tables in this assessment (sections 10 and 11.9). An AI model recorded it here. This acceptance covers v0.33 only.
+
+The acceptance does not widen who can connect an AI app. The `connectAi` and `imports` areas stay at Testers until the owner changes them, and the questions for the solicitor stay open.
+
 ## 11. Addendum: staged imports written by an AI client
 
-> **DRAFT, agent-drafted, unreviewed, not legal advice. Pending owner signature (section 11.9).** v0.2 described a design. At v0.3 the import backend (re-plan PR C), the MCP staging tools (PR D) and the review pages (PR E) are built on `origin/main` `bff1f3e`, behind the owner allowlist. Each statement below cites the code. "Proposed" marks what is still not built. The design is the one approved in DECISIONS round 9 and [`E17-mcp-replan-2026-11.md`](../audit/plans/E17-mcp-replan-2026-11.md) sections 5 to 7.
+> **Agent-drafted, not legal advice. Accepted by the owner on 24 December 2026 (section 11.9); no solicitor has reviewed it.** v0.2 described a design. At v0.3 the import backend (re-plan PR C), the MCP staging tools (PR D) and the review pages (PR E) are built on `origin/main` `bff1f3e`, behind the owner allowlist. Each statement below cites the code. "Proposed" marks what is still not built. The design is the one approved in DECISIONS round 9 and [`E17-mcp-replan-2026-11.md`](../audit/plans/E17-mcp-replan-2026-11.md) sections 5 to 7.
 
 ### 11.1 What changes
 
@@ -345,7 +349,7 @@ Before re-plan PRs C to E, the MCP connection only read data out of Flump. It no
 
 **New categories of processing:** staged rows held by Flump before commit; a provenance marker on committed rows; an audit record of every agent call. The data categories themselves (account names and types, balances) are ones Flump already holds (section 2.2).
 
-### 11.2.1 Change sets: work log entries (v0.4, as built, not signed)
+### 11.2.1 Change sets: work log entries (v0.4, as built)
 
 Built on branch `claude/agent-changes-mcp` (change-set spec PR C) and behind the same owner allowlist. Not yet merged to `origin/main` at the time of writing.
 
@@ -360,7 +364,7 @@ Built on branch `claude/agent-changes-mcp` (change-set spec PR C) and behind the
 
 **Not decided here:** whether 30 days is the right undo window for deletes, and whether the consent copy for change sets (`docs/mcp/consent.md` section 1) is acceptable. Both are for the owner; neither is signed.
 
-### 11.2.2 Change sets: Self Assessment records and budget entries (v0.5, as built, not signed)
+### 11.2.2 Change sets: Self Assessment records and budget entries (v0.5, as built)
 
 Built on branch `claude/agent-changes-tax-budget` (change-set spec PRs D and E), behind the same owner allowlist. Not merged at the time of writing. The flow is that of section 11.2.1; only what differs is listed.
 
@@ -371,9 +375,9 @@ Built on branch `claude/agent-changes-tax-budget` (change-set spec PRs D and E),
 
 **What this adds to the processing:** edits and deletes of the user's own Self Assessment records and budget entries, made only by the user's save and confirmation in Flump. Undo data holds the prior record, including its name and notes, for the period in section 11.2.1. The read of budget entries with ids is new; its data is already sent in part by `get_budget_summary`.
 
-**Not decided here:** as in section 11.2.1. Nothing in this subsection is signed.
+**Not decided here:** as in section 11.2.1.
 
-### 11.2.3 Change sets: draft invoices and invoicing settings (v0.6, as built, not signed)
+### 11.2.3 Change sets: draft invoices and invoicing settings (v0.6, as built)
 
 Built as change-set spec PR F, which adds the `invoice` and `invoicing_settings` kinds and the `list_invoices` read, behind the same owner allowlist. Not merged at the time of writing. The flow is that of section 11.2.1; only what differs is listed.
 
@@ -384,9 +388,9 @@ Built as change-set spec PR F, which adds the `invoice` and `invoicing_settings`
 
 **What this adds to the processing:** adds, edits and deletes of the user's own draft invoices, and edits of their invoicing settings, made only by the user's save and confirmation in Flump. Undo data holds the prior draft, including client details, and the prior values of the edited settings, for the period in section 11.2.1. The read of invoices is new; client contact details and business details are not sent.
 
-**Not decided here:** as in section 11.2.1. Nothing in this subsection is signed.
+**Not decided here:** as in section 11.2.1.
 
-### 11.2.4 Change sets: accounts, month-end balances and savings goals (v0.7, as built, not signed)
+### 11.2.4 Change sets: accounts, month-end balances and savings goals (v0.7, as built)
 
 Built as change-set spec PR G on branch `claude/agent-changes-accounts`, which adds the `account` (edit and delete), `balance` and `savings_goal` kinds and the `list_balances` and `list_savings_goals` reads, behind the same owner allowlist. Not merged at the time of writing. The flow is that of section 11.2.1; only what differs is listed. Accounts are still added only through the staged import of section 11.2.
 
@@ -400,9 +404,9 @@ Built as change-set spec PR G on branch `claude/agent-changes-accounts`, which a
 
 **What this adds to the processing:** edits of the user's own accounts (not the type of one connected to a bank), adds, edits and deletes of their month-end balances and savings goals, and deletes of accounts not connected to a bank, made only by the user's save and confirmation in Flump. Undo data for an account delete holds the account's encrypted name, its full balance history, its goals with encrypted labels and the ids of linked budget entries and records, for the period in section 11.2.1. Undo data for an account type change holds every month-end value of the account and its balance as they were, with the version the edit wrote to each month. The reads of balances and goals with ids are new; balances are already sent by `get_balance_history`.
 
-**Not decided here:** as in section 11.2.1. Nothing in this subsection is signed.
+**Not decided here:** as in section 11.2.1.
 
-### 11.2.5 Change sets: retirement plan and profile financial details (v0.8, as built, not signed)
+### 11.2.5 Change sets: retirement plan and profile financial details (v0.8, as built)
 
 Built as change-set spec PR H on branch `claude/agent-changes-retirement`, which adds the `retirement_plan` and `profile_finance` kinds, both edit only, and the `get_profile_and_plan` read, behind the same owner allowlist. Not merged at the time of writing. The flow is that of section 11.2.1; only what differs is listed. Both kinds are singletons, like the invoicing settings: each user has one plan and one profile, so a change names no record (section 11.2.3).
 
@@ -418,9 +422,9 @@ Built as change-set spec PR H on branch `claude/agent-changes-retirement`, which
 
 **What this adds to the processing:** edits of the user's own retirement plan (including which accounts it counts and which budget lines continue in retirement) and of eighteen financial fields of their profile, and the first save of a plan, made only by the user's save and confirmation in Flump. Undo data holds the values of the edited fields as they were, for the period in section 11.2.1. Age, salary, tax region and plan rates already reach the AI client in other tools. Housing status, student loan plans, salary sacrifice, pension percentages, property share, other and rental income, other spending, the accounts left out and the budget lines that stop are sent as separate values for the first time.
 
-**Not decided here:** as in section 11.2.1. Nothing in this subsection is signed.
+**Not decided here:** as in section 11.2.1.
 
-### 11.2.6 One batch for accounts, balances and other records, and set-up answers (v0.33, as built, not signed)
+### 11.2.6 One batch for accounts, balances and other records, and set-up answers (v0.33, as built)
 
 1. `stage_import` and `stage_changes` can add to the same batch by `batchId`. The batch lists its `parts`. The limits in section 11.4 are unchanged and cover the whole batch, up to 5,000 rows and changes together.
 2. A savings goal, a debt payoff goal or the retirement plan can name an account staged in the same batch by its ref. The backend resolves refs inside that batch only, so a ref cannot reach another batch or another user.
@@ -492,13 +496,13 @@ Agent view, for the owner to challenge: **low to medium** now that PRs C, D and 
 1. PR C (import backend, audit table, provenance migration) has merged: **met** (migration `AddImportBatchesAndAgentAudit1794356200000.ts`). Whether a backup drill ran before the migration is not recorded in the repo.
 2. The terms line for agent-staged data entry ([`fca-perimeter-brief.md`](./fca-perimeter-brief.md), "Proposed terms line") is approved by the owner and the solicitor: **not recorded** as met.
 3. The owner has confirmed with the launch solicitor that data-entry writes are gated by this addendum and the terms line, not by a written FCA opinion (DECISIONS round 9 item 2): **not recorded** as met.
-4. This section has been re-verified against the code and signed below: re-verified by an agent at v0.3; **not signed**.
+4. This section has been re-verified against the code and signed below: re-verified by an agent at v0.3; accepted by the owner on 24 December 2026 (section 11.9).
 
-The write path is built and reachable for whoever the `imports` and `connectAi` rollout states allow (testers only while both are saved at Testers), while preconditions 2 to 4 are not recorded as met. This is stated as a fact for the owner, not as a judgement.
+The write path is built and reachable for whoever the `imports` and `connectAi` rollout states allow (testers only while both are saved at Testers), while preconditions 2 and 3 are not recorded as met. This is stated as a fact for the owner, not as a judgement.
 
 ### 11.9 Sign-off for the addendum
 
-| Role                                   | Name | Decision                              | Date | Notes |
-| -------------------------------------- | ---- | ------------------------------------- | ---- | ----- |
-| Owner, for Flump Tech Ltd (controller) |      | Accept / Accept with changes / Reject |      |       |
-| Solicitor (E29b review)                |      |                                       |      |       |
+| Role                                   | Name | Decision | Date       | Notes                             |
+| -------------------------------------- | ---- | -------- | ---------- | --------------------------------- |
+| Owner, for Flump Tech Ltd (controller) | Marc | Accept   | 2026-12-24 | v0.33, section 11. See section 10 |
+| Solicitor (E29b review)                |      |          |            |                                   |

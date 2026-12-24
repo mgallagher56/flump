@@ -67,7 +67,7 @@ Refreshed on 2026-11-20 against `origin/main` and the merged pull requests up to
 | E3 D-12 | Done: the WorkOS key was rotated on 2026-11-13 |
 | Backend | Set `DELETION_TOMBSTONE_KEY` (never rotate it), `WEB_CLIENT_IP_HMAC_KEY` and `WORKOS_API_KEY`; add the WorkOS logout redirects (BE-04); run the retention cron service; apply the required checks and secret scanning on GitHub; choose the terms version for consent |
 | E19, E29b | ICO fee; legal text; data region move; FCA perimeter view from the solicitor |
-| E29a, E17 PR F | Sign the advice-boundary policy and the MCP DPIA; send the Innovation Hub enquiry |
+| E29a, E17 PR F | Sign the advice-boundary policy; send the Innovation Hub enquiry |
 | E24 | Custom domain and email; real company details and mailboxes; launch attestations |
 | E30 PR3 | Choose the email provider and get a PECR opinion for reminders |
 | E15, E16 | Approve screens in light and dark; attest that the E16 cuts are removed |
