@@ -22,6 +22,7 @@ export const monthsLayout = sva({
     "scroll",
     "grid",
     "labels",
+    "corner",
     "label",
     "list",
     "month",
@@ -47,6 +48,7 @@ export const monthsLayout = sva({
       py: { lg: "2" },
     },
     labels: { display: { base: "none", lg: "contents" } },
+    corner: { gridRow: "1", gridColumn: "1" },
     label: {
       ...ROW_LINE,
       ...GRID_ROWS,

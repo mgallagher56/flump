@@ -69,6 +69,7 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
       <div className={slots.scroll}>
         <div className={slots.grid}>
           <div aria-hidden="true" className={slots.labels}>
+            <span className={slots.corner} />
             {ROWS.map(({ key, label }) => (
               <span className={slots.label} data-row={key} key={key}>
                 {label}
