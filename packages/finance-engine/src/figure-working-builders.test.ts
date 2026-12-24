@@ -37,6 +37,10 @@ import {
   selectPensionRateShare,
 } from "./workplace-pension.js";
 
+/**
+ * The Pay sweep and the budget property test each take 14 to 17 seconds on a CI runner (run
+ * 47247434731), well past the 5 second default. Their full coverage stays; they get more time.
+ */
 const SWEEP_TIMEOUT_MS = 60_000;
 
 /** A monthly budget row that is not income and not essential, in everyday spending. */
