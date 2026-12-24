@@ -89,6 +89,7 @@ import {
   ListedImportView,
   ImportPreviewView,
   ImportValidationError,
+  IMPORT_DISCARDED,
   MAX_ACCOUNT_CHANGES,
   MAX_ERRORS_LISTED,
   MAX_IMPORT_ACCOUNTS,
@@ -201,6 +202,9 @@ export class ImportsService {
         batch = await findOwned(m, userId, input.batchId, true);
         if (!batch) {
           throw new NotFoundException(NOT_FOUND);
+        }
+        if (batch.payload.discardedAt !== undefined) {
+          throw new ConflictException(IMPORT_DISCARDED);
         }
         if (batch.status !== "staged") {
           throw new ConflictException("Import is not open");
@@ -351,6 +355,9 @@ export class ImportsService {
         batch = await findOwned(m, userId, batchId, true);
         if (!batch) {
           throw new NotFoundException(NOT_FOUND);
+        }
+        if (batch.payload.discardedAt !== undefined) {
+          throw new ConflictException(IMPORT_DISCARDED);
         }
         if (batch.status !== "staged") {
           throw new ConflictException("Import is not open");
@@ -904,7 +911,7 @@ export class ImportsService {
       );
       await m.query(
         `UPDATE "import_batches"
-         SET "status" = 'expired', "updated_at" = now(),
+         SET "status" = 'expired', "updated_at" = now(), "validation_errors" = '{}',
              "payload" = jsonb_set("payload", '{discardedAt}', to_jsonb($3::text))
          WHERE "id" = $1 AND "user_id" = $2`,
         [batch.id, userId, now.toISOString()],

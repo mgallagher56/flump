@@ -13,7 +13,7 @@ import { ABSENT_VERSION } from "../../changes/change-handler";
 import { RateLimitStore } from "../../security/rate-limit.store";
 import { caught } from "../../testing/caught";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
-import { ACCOUNT_CHANGE_MONTHS_CAP } from "../imports/imports.service";
+import { ACCOUNT_CHANGE_MONTHS_CAP, IMPORT_DISCARDED } from "../imports/imports.service";
 import type { ImportBatchView } from "../imports/imports.service";
 import { retirementPlanHandler } from "../retirement/retirement-plan-change.handler";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
@@ -212,6 +212,19 @@ describe("McpImportsAdapter (E17 re-plan PR D)", () => {
     const { adapter, imports } = make();
     imports.stage.mockRejectedValueOnce(thrown);
     expect(await code(adapter.stageImport(STAGER, input()))).toBe(expected);
+  });
+
+  it("tells an app to stop, not start again, once the person has discarded the import", async () => {
+    const { adapter, imports } = make();
+    imports.stage.mockRejectedValueOnce(new ConflictException(IMPORT_DISCARDED));
+    await expect(adapter.stageImport(STAGER, input())).rejects.toMatchObject({
+      code: "CONFLICT",
+      init: { hint: "Send no more of it, and do not stage it again unless the user asks." },
+    });
+    imports.stage.mockResolvedValueOnce(
+      view({ status: "expired", discardedAt: "2026-11-14T10:05:00.000Z" }),
+    );
+    expect(await adapter.stageImport(STAGER, input())).toMatchObject({ discarded: true });
   });
 
   it.each([

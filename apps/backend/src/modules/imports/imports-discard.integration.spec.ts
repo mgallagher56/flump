@@ -8,7 +8,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
-import { ImportsService } from "./imports.service";
+import { IMPORT_DISCARDED, ImportsService } from "./imports.service";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const NOW = new Date("2026-11-14T12:00:00.000Z");
@@ -124,8 +124,33 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { batchId, idempotencyKey: "discard-work-2", changes: [work("Later")] },
           NOW,
         ),
-      ).rejects.toMatchObject(CONFLICT);
+      ).rejects.toMatchObject({ ...CONFLICT, message: IMPORT_DISCARDED });
       expect(await count("work_log_entries")).toBe(0);
+    });
+
+    it("clears the rows it refused too, and a retried part stages nothing", async () => {
+      const first = {
+        idempotencyKey: "discard-errors",
+        accounts: [isa],
+        balances: [balance, { ...balance, month: "2099-01" }],
+      };
+      const { batchId, validationErrors } = await svc.stage(OWNER_ID, first, NOW);
+      expect(validationErrors).toHaveLength(1);
+      await svc.discard(OWNER_ID, batchId, NOW);
+      const again = await svc.stage(OWNER_ID, first, NOW);
+      expect(again).toMatchObject({ batchId, status: "expired", validationErrors: [] });
+      expect(again.discardedAt).toBe(NOW.toISOString());
+      expect(await payloadOf(batchId)).not.toContain("Stocks ISA");
+    });
+
+    it("refuses a part that lands beside a discard, or clears it", async () => {
+      const { batchId } = await stageBalances("discard-beside-1", true);
+      await Promise.allSettled([
+        svc.discard(OWNER_ID, batchId, NOW),
+        stageBalances("discard-beside-2", false, batchId),
+      ]);
+      expect(await payloadOf(batchId)).not.toMatch(/Stocks ISA|1234/);
+      expect((await svc.get(OWNER_ID, batchId, NOW)).discardedAt).toBe(NOW.toISOString());
     });
 
     it("frees a place among the open imports", async () => {

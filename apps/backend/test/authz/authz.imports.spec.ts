@@ -245,6 +245,18 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     expect(await batches().count()).toBe(1);
   });
 
+  it("the owner discards an open import: nothing is saved and it can no longer be saved", async () => {
+    const staged = await stage(h.tokens.a, simple());
+    const id = parseBody(ImportBatchResponse, staged.body).batchId;
+    const done = await discard(h.tokens.a, id);
+    expect(done.status).toBe(200);
+    const body = parseBody(ImportBatchResponse, done.body);
+    expect(body.status).toBe("expired");
+    expect(body.discardedAt).not.toBeNull();
+    expect((await commit(h.tokens.a, id)).status).toBe(409);
+    expect(await details().count()).toBe(0);
+  });
+
   it("another user's batch is the same 404 as a missing one on every route", async () => {
     const a = await stage(h.tokens.a, simple());
     const id = parseBody(ImportBatchResponse, a.body).batchId;

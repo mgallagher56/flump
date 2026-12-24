@@ -84,7 +84,7 @@ export const DISCARD_IMPORT = {
   body: "Nothing from it will be saved, and what it holds is cleared. You cannot get it back, but your assistant can prepare it again.",
   confirm: "Discard import",
   cancel: "Keep it",
-  failed: "The import was not discarded. Check your connection and try again.",
+  failed: "The import was not discarded. Check your connection, then open it again.",
   status: "Discarded",
   doneTitle: "You discarded this import",
   doneBody: "Nothing from it was saved.",
