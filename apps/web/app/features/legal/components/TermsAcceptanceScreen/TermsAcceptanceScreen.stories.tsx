@@ -1,3 +1,4 @@
+import { termsScreenWords } from "@flump/copy/terms";
 import type { Meta, StoryObj } from "@storybook/react";
 import { createRoutesStub } from "react-router";
 import { expect, within } from "storybook/test";
@@ -25,6 +26,7 @@ const meta: Meta<typeof TermsAcceptanceScreen> = {
   component: TermsAcceptanceScreen,
   args: {
     status: firstTime,
+    words: termsScreenWords(firstTime),
     marketingOrigin: "https://example.com",
     next: "/app",
     download: async () => undefined,
@@ -142,28 +144,28 @@ export const FirstTimeForcedColours: Story = {
   },
 };
 
+const termsChanged: TermsStatus = {
+  ...firstTime,
+  firstTime: false,
+  terms: page("0.2", "/terms", true),
+};
+
 export const TermsChanged: Story = {
-  args: {
-    status: {
-      ...firstTime,
-      firstTime: false,
-      terms: page("0.2", "/terms", true),
-    },
-  },
+  args: { status: termsChanged, words: termsScreenWords(termsChanged) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId("terms-welcome-panel")).toBeNull();
   },
 };
 
+const privacyChanged: TermsStatus = {
+  ...firstTime,
+  firstTime: false,
+  privacyNotice: page("0.3", "/privacy", true),
+};
+
 export const PrivacyNoticeChanged: Story = {
-  args: {
-    status: {
-      ...firstTime,
-      firstTime: false,
-      privacyNotice: page("0.3", "/privacy", true),
-    },
-  },
+  args: { status: privacyChanged, words: termsScreenWords(privacyChanged) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: "Continue" })).toBeDefined();
@@ -171,19 +173,19 @@ export const PrivacyNoticeChanged: Story = {
   },
 };
 
+const changeComingUp: TermsStatus = {
+  ...firstTime,
+  required: false,
+  firstTime: false,
+  terms: { ...page("0.2", "/terms", true), effectiveFrom: "2026-12-09" },
+};
+
 export const ChangeComingUp: Story = {
-  args: {
-    status: {
-      ...firstTime,
-      required: false,
-      firstTime: false,
-      terms: { ...page("0.2", "/terms", true), effectiveFrom: "2026-12-09" },
-    },
-  },
+  args: { status: changeComingUp, words: termsScreenWords(changeComingUp) },
 };
 
 export const ChangedWhileReading: Story = {
-  args: { error: "changed" },
+  args: { words: termsScreenWords(firstTime, "changed") },
 };
 
 /** A brand-new account has nothing to download: the line and the sections offer deletion only. */

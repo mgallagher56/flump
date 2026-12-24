@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  flumpUserIdFrom,
+  ownUserIdFrom,
   productFor,
   planRevenueCatEvent,
   revenueCatAllowsSandbox,
@@ -58,14 +58,14 @@ describe("productFor", () => {
   });
 });
 
-describe("flumpUserIdFrom", () => {
+describe("ownUserIdFrom", () => {
   it("refuses anonymous, blank and oversized ids and keeps a Flump id", () => {
-    expect(flumpUserIdFrom(USER)).toBe(USER);
-    expect(flumpUserIdFrom("$RCAnonymousID:8b1c")).toBeNull();
-    expect(flumpUserIdFrom("  ")).toBeNull();
-    expect(flumpUserIdFrom(undefined)).toBeNull();
-    expect(flumpUserIdFrom("u".repeat(255))).toBe("u".repeat(255));
-    expect(flumpUserIdFrom("u".repeat(256))).toBeNull();
+    expect(ownUserIdFrom(USER)).toBe(USER);
+    expect(ownUserIdFrom("$RCAnonymousID:8b1c")).toBeNull();
+    expect(ownUserIdFrom("  ")).toBeNull();
+    expect(ownUserIdFrom(undefined)).toBeNull();
+    expect(ownUserIdFrom("u".repeat(255))).toBe("u".repeat(255));
+    expect(ownUserIdFrom("u".repeat(256))).toBeNull();
   });
 });
 
