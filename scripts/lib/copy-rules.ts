@@ -45,7 +45,7 @@ const SUBMIT_TO_HMRC = new RegExp(
   "i",
 );
 const CLIPPED_PAIR_SKIP =
-  /\/legal(?:Terms|Privacy)\.ts$|\/CookiesPage\/|\/moneyHelp\.ts$|^packages\/mcp\/|\/test-vectors\/|\.states\.ts$/;
+  /\/legal(?:Terms|Privacy)\.ts$|\/CookiesPage\/|^packages\/mcp\/|\/test-vectors\/|\.states\.ts$/;
 const word = (source: string, flags = "i") => new RegExp(`\\b(?:${source})\\b`, flags);
 const banned = (id: string, guide: string, source: string, use: string, flags = "i"): CopyRule => {
   const re = word(source, flags);
