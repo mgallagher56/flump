@@ -21,7 +21,6 @@ import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
@@ -52,7 +51,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         type: "postgres",
         url: TEST_DATABASE_URL,
         entities: ENTITIES,
-        migrations: await discoverMigrations(),
+        migrations: [],
         migrationsTransactionMode: "each",
         extra: { options: "-c TimeZone=UTC" },
       });

@@ -18,7 +18,6 @@ import {
 import { AddSplitLinks1798475300000 } from "../../migrations/AddSplitLinks1798475300000";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { forgetSplitCosts } from "../privacy/split-costs-leave";
@@ -65,7 +64,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
     assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
     ds = new DataSource({
       ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL }),
-      migrations: await discoverMigrations(),
+      migrations: [],
       synchronize: false,
       migrationsRun: false,
     });

@@ -14,7 +14,6 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
@@ -153,7 +152,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       ds = new DataSource({
         ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL }),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });

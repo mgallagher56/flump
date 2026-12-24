@@ -1,15 +1,13 @@
 import "reflect-metadata";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
-import type { MigrationClass } from "../../testing/discoverMigrations";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { at } from "../../testing/must";
 import { AccountIntakeService } from "../finance/account-intake.service";
@@ -30,11 +28,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "slice 4 balance rule and linked pair (real Postgres)",
   () => {
     let ds: DataSource;
-    let migrations: Array<MigrationClass> = [];
-
-    beforeAll(async () => {
-      migrations = await discoverMigrations();
-    });
 
     beforeEach(async () => {
       assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
@@ -42,7 +35,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         NODE_ENV: "test",
         DATABASE_URL: TEST_DATABASE_URL,
       }) as DataSourceOptions;
-      ds = new DataSource({ ...options, migrations, synchronize: false, migrationsRun: false });
+      ds = new DataSource({ ...options, migrations: [], synchronize: false, migrationsRun: false });
       await ds.initialize();
       await resetToMigrated(ds);
       // Only Date is faked, so the database driver's own timers keep running.

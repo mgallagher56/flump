@@ -5,7 +5,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
-import { discoverMigrations } from "../testing/discoverMigrations";
 import { resetToMigrated } from "../testing/migratedDatabase";
 import { rateLimitStorageKey } from "./keyed-ref";
 import { PgRateLimitStore, SWEEP_EVERY } from "./pg-rate-limit.store";
@@ -34,7 +33,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url });
       const ds = new DataSource({
         ...(options as DataSourceOptions),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });

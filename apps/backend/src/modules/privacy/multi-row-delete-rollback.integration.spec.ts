@@ -24,7 +24,6 @@ import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { resetToMigrated } from "../../testing/migratedDatabase";
@@ -58,7 +57,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url });
       ds = new DataSource({
         ...(options as DataSourceOptions),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });

@@ -23,7 +23,6 @@ import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receip
 import { writeName } from "../../security/name-cipher";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { at, must } from "../../testing/must";
 import { AccountExportService } from "./account-export.service";
@@ -121,7 +120,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       ds = new DataSource({
         ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL }),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });

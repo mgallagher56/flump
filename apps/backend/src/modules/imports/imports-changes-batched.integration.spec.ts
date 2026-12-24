@@ -13,7 +13,6 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { balanceHandler } from "../snapshots/balance-change.handler";
@@ -251,7 +250,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ds = new DataSource({
         ...options,
         type: "postgres",
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
         logger: counter,

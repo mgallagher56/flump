@@ -16,7 +16,6 @@ import type { RevenueCatEvent } from "../../billing/revenuecat";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { RevenueCatWebhookService } from "./revenuecat-webhook.service";
@@ -88,7 +87,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       ds = new DataSource({
         ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL }),
-        migrations: await discoverMigrations(),
+        migrations: [],
       });
       await ds.initialize();
       await resetToMigrated(ds);

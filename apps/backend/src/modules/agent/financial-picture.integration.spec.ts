@@ -18,7 +18,6 @@ import {
   countingStripeCleanup,
 } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
@@ -55,7 +54,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url });
       ds = new DataSource({
         ...(options as DataSourceOptions),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });

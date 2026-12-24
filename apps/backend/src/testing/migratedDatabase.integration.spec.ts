@@ -6,6 +6,8 @@ import { migratedDatabaseName, resetToMigrated } from "./migratedDatabase";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 
+const named = (length: number) => `postgres://u:p@localhost:5432/${"a".repeat(length)}`;
+
 describe("migratedDatabaseName", () => {
   it("sits beside the base database and keeps the word the safety check looks for", () => {
     expect(migratedDatabaseName("postgres://u:p@localhost:5432/flump_ci_test")).toBe(
@@ -18,7 +20,6 @@ describe("migratedDatabaseName", () => {
       "letters, digits",
     );
     // 54 characters + "_migrated" = 63 bytes, Postgres's limit; 55 is one past it.
-    const named = (length: number) => `postgres://u:p@localhost:5432/${"a".repeat(length)}`;
     expect(migratedDatabaseName(named(54))).toHaveLength(63);
     expect(() => migratedDatabaseName(named(55))).toThrow("too long");
   });

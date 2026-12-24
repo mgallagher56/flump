@@ -17,7 +17,6 @@ import { grantConsent, withdrawConsent } from "../audit/consents";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
-import { discoverMigrations } from "../testing/discoverMigrations";
 import { emptyTables } from "../testing/emptyTables";
 import { resetToMigrated } from "../testing/migratedDatabase";
 import { must } from "../testing/must";
@@ -61,7 +60,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
       ds = new DataSource({
         ...(options as DataSourceOptions),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });

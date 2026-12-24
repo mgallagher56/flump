@@ -1,5 +1,4 @@
 import { DataSource } from "typeorm";
-import type { DataSourceOptions } from "typeorm";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "./assertSafeTestDatabase";
 import { discoverMigrations } from "./discoverMigrations";
@@ -34,7 +33,7 @@ async function onDatabase(url: string, run: (ds: DataSource) => Promise<void>): 
   }
 }
 
-/** Builds the migrated database afresh, so a changed migration is never missed. */
+/** Builds the migrated database afresh on each run, so it never holds an older migration. */
 export async function buildMigratedDatabase(baseUrl: string): Promise<void> {
   assertSafeTestDatabase(baseUrl, process.env);
   const name = migratedDatabaseName(baseUrl);
@@ -45,11 +44,13 @@ export async function buildMigratedDatabase(baseUrl: string): Promise<void> {
 
   const url = new URL(baseUrl);
   url.pathname = `/${name}`;
+  const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url.toString() });
+  if (options.type !== "postgres") {
+    throw new Error("the test database is Postgres");
+  }
   const ds = new DataSource({
-    ...(typeOrmOptionsFromEnv({
-      NODE_ENV: "test",
-      DATABASE_URL: url.toString(),
-    }) as DataSourceOptions),
+    ...options,
+    type: "postgres",
     migrations: await discoverMigrations(),
     synchronize: false,
     migrationsRun: false,
@@ -77,7 +78,7 @@ export async function dropMigratedDatabase(baseUrl: string): Promise<void> {
 /**
  * Gives a spec an empty database with every migration applied: replaces the worker's own database,
  * which `ds` is connected to, with a copy of the migrated one. `ds` is connected again on return;
- * repositories taken from it before the call are not.
+ * query runners taken from it before the call are not.
  */
 export async function resetToMigrated(ds: DataSource): Promise<void> {
   const workerUrl = must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL");

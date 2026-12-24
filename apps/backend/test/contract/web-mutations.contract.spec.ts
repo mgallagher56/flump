@@ -106,7 +106,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       process.env.DB_SSL = "false";
       process.env.DB_SYNCHRONIZE = "false";
 
-      // Empty schema; the app then runs the real migrations on boot (migrationsRun, see the mock).
+      // No rows, every migration applied: the app finds none pending on boot (see the mock).
       // Same host/port/db fields as typeOrmOptionsFromEnv (the query string is rejected above), never
       // the raw URL.
       const target = new URL(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"));

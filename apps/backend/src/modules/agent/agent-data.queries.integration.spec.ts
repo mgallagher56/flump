@@ -10,7 +10,6 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { agentDataWith } from "../../testing/agent-data";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 
@@ -33,7 +32,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         type: "postgres",
         url,
         entities: ENTITIES,
-        migrations: await discoverMigrations(),
+        migrations: [],
         migrationsTransactionMode: "each",
       });
       await ds.initialize();

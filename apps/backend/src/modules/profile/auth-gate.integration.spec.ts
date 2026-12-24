@@ -16,7 +16,6 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
@@ -125,7 +124,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
     assertSafeTestDatabase(url, process.env);
     ds = new DataSource({
       ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: url }),
-      migrations: await discoverMigrations(),
+      migrations: [],
       synchronize: false,
       migrationsRun: false,
       logger,

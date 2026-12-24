@@ -21,7 +21,6 @@ import { newsAddressCode } from "../../security/keyed-ref";
 import { MemorySharedRateLimitStore } from "../../security/rate-limit.store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { FakeResendContacts } from "../../testing/fakeResendContacts";
 import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
@@ -129,7 +128,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       ds = new DataSource({
         ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL }),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });
