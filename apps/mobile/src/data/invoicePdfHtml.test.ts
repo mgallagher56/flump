@@ -127,6 +127,17 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
     expect(page.endsWith("Subtotal (12.50 hours) £1,000.50 Total due £1,000.50")).toBe(true);
   });
 
+  it("a void invoice asks for no payment: neither due nor paid, and no payment details", () => {
+    const page = text(
+      buildInvoicePdfHtml(
+        buildInvoicePrintModel({ ...INVOICE, status: "void", paidDate: null }, SETTINGS),
+      ),
+    );
+    expect(page).toContain("Due date 9 Nov 2026 Status Void Amount £1,200.60 Date");
+    expect(page).toContain("VAT (20%) £200.10 Total £1,200.60");
+    expect(page).not.toMatch(/(Amount|Total) due|Payment details|BACS/);
+  });
+
   it("shows one shared rate once, with no Rate column", () => {
     const oneRate = {
       ...INVOICE,

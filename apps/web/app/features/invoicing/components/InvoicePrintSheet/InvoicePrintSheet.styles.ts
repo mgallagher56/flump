@@ -76,7 +76,7 @@ export const clientName = cva({
   base: { textStyle: "label.md", fontWeight: "semibold", color: "material.document.ink" },
 });
 
-/** The client on the left, the dates, rate and amount due on the right. */
+/** The client on the left, the dates, rate and amount on the right. */
 export const details = cva({
   base: {
     display: "grid",

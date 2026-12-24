@@ -274,6 +274,7 @@ export const INVOICE_PDF = {
   subtotal: "Subtotal",
   totalDue: "Total due",
   totalPaid: "Total paid",
+  total: "Total",
   paymentDetails: "Payment details",
   /** The choice before the PDF is made: each entry's extra detail under its description. */
   showExtraDetail: "Show extra detail",
@@ -285,6 +286,23 @@ export const INVOICE_PDF = {
   shareDescription: "Check the invoice, then share it as a PDF.",
   close: "Close",
 } as const;
+
+/** The heading over an invoice's amount: a void invoice is neither due nor paid. */
+export const invoiceAmountLabel = (status: keyof typeof INVOICE_STATUS_LABELS) =>
+  ({
+    draft: INVOICE_PDF.amountDue,
+    issued: INVOICE_PDF.amountDue,
+    paid: INVOICE_PDF.amountPaid,
+    void: INVOICE_PDF.amount,
+  })[status];
+/** The last line of an invoice's totals, worded as its amount is. */
+export const invoiceTotalLabel = (status: keyof typeof INVOICE_STATUS_LABELS) =>
+  ({
+    draft: INVOICE_PDF.totalDue,
+    issued: INVOICE_PDF.totalDue,
+    paid: INVOICE_PDF.totalPaid,
+    void: INVOICE_PDF.total,
+  })[status];
 
 /** Web. The print preview's title. */
 export const printInvoiceTitle = (invoiceNumber: string) => `Print invoice ${invoiceNumber}`;
