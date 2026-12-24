@@ -45,6 +45,8 @@ export interface BudgetEntry {
   endMonth?: string | null;
   /** New amounts from later months, earliest first. A page row holds none (`pageBudgetRows`). */
   amountChanges?: Array<BudgetAmountChange>;
+  dueMonths?: Array<number>;
+  oneOff?: boolean;
   createdAt: string;
   updatedAt: string;
 }

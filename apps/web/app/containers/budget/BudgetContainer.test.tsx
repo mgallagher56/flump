@@ -2943,4 +2943,31 @@ describe("BudgetContainer behaviour around saved data", () => {
       expect(screen.queryByRole("tab", { name: "Household" })).toBeNull();
     });
   });
+
+  describe("yearly and one-off bills", () => {
+    const insurance = row({
+      id: "ins",
+      name: "Car insurance",
+      category: "bills",
+      amount: 600,
+      frequency: "annual",
+    });
+
+    it("lists a yearly bill with no month, and opens its months in the editor", async () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: [insurance] };
+      showBudget(["budget", "yearlyBills"]);
+      fireEvent.click(await screen.findByRole("button", { name: "Add months, Car insurance" }));
+      await waitFor(() => expect(document.activeElement?.id).toBe("budget-editor-ins-months-btn"));
+    });
+
+    it("while the area is off, shows the card only for months already saved", async () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: [insurance] };
+      const { unmount } = showBudget(["budget"]);
+      expect(screen.queryByText("Yearly and one-off bills")).toBeNull();
+      unmount();
+      mockLoaderData = { ...baseLoaderData, budgetEntries: [{ ...insurance, dueMonths: [3] }] };
+      showBudget(["budget"]);
+      expect(await screen.findByText("Yearly and one-off bills")).toBeDefined();
+    });
+  });
 });

@@ -1,18 +1,30 @@
 import { budgetDatesText, DATES } from "@flump/copy/budget";
-import { NO_BUDGET_DATES } from "@flump/finance-engine";
-import type { BudgetDatesValues, BudgetMonth } from "@flump/finance-engine";
+import { DUE_MONTHS, ONE_OFF } from "@flump/copy/budgetBills";
+import { NO_BUDGET_DATES, oneOffDraftFor } from "@flump/finance-engine";
+import type { BudgetMonth } from "@flump/finance-engine";
 import { Button } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { BudgetDatesDialog } from "../BudgetDatesDialog/BudgetDatesDialog";
+import { BudgetDueMonthsDialog } from "../BudgetDueMonthsDialog/BudgetDueMonthsDialog";
+import { BudgetOneOffDialog } from "../BudgetOneOffDialog/BudgetOneOffDialog";
 import { entryDates } from "./EntryDates.styles";
+
+export type EntryWhen = Partial<
+  Pick<
+    BudgetEntry,
+    "amount" | "frequency" | "startMonth" | "endMonth" | "amountChanges" | "dueMonths" | "oneOff"
+  >
+>;
 
 export interface EntryDatesProps {
   /** Prefix for the control ids and test ids, unique on the page. */
   idPrefix: string;
   /** The entry as saved, never a page row: those hold this month's amount and no changes. */
-  entry: Pick<BudgetEntry, "name" | "frequency" | "startMonth" | "endMonth" | "amountChanges">;
+  entry: Pick<BudgetEntry, "name" | "frequency"> &
+    Partial<Pick<BudgetEntry, "isIncome">> &
+    Omit<EntryWhen, "amount"> & { amount?: number | null };
   /** This month. */
   month: BudgetMonth;
   /**
@@ -20,69 +32,115 @@ export interface EntryDatesProps {
    * count, so they are still said and can be removed.
    */
   canSetDates: boolean;
+  canSetBills?: boolean;
   /** True on a line that reads a saved figure: it holds a first and last month only. */
   linked?: boolean;
-  /** Saves the dates. Left out on a line Flump adds itself, which has nothing saved to change. */
-  onSave?: (dates: BudgetDatesValues) => Promise<boolean>;
+  /** Saves the change. Left out on a line Flump adds itself, which has nothing saved to change. */
+  onSave?: (when: EntryWhen) => Promise<boolean>;
 }
 
-/** When an entry starts, ends and changes, in words, with the button that opens its dates. */
+type Part = "dates" | "months" | "once";
+
+interface PartAction {
+  part: Part;
+  label: string;
+  clears?: { when: EntryWhen; done: string };
+}
+
 export const EntryDates: FC<EntryDatesProps> = ({
   idPrefix,
   entry,
   month,
   canSetDates,
+  canSetBills = false,
   linked = false,
   onSave,
 }) => {
-  const [open, setOpen] = useState(false);
-  const [removing, setRemoving] = useState(false);
+  const [open, setOpen] = useState<Part | null>(null);
+  const [removing, setRemoving] = useState<Part | null>(null);
   // Said in place of the button that has gone, and focused, so focus never falls to the page.
-  const [removed, setRemoved] = useState(false);
+  const [removed, setRemoved] = useState<string | null>(null);
   const removedRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (removed) {
       removedRef.current?.focus();
     }
   }, [removed]);
-  const text = budgetDatesText({ ...entry, madeFromSavedFigure: !onSave }, month);
-  if (!text && !(canSetDates && onSave)) {
-    return removed ? (
-      <span className={entryDates()} ref={removedRef} tabIndex={-1}>
-        {DATES.removed}
-      </span>
-    ) : null;
+  const madeFromSavedFigure = !onSave;
+  const text = budgetDatesText({ ...entry, madeFromSavedFigure }, month);
+  const hasDates = Boolean(
+    budgetDatesText({ ...entry, dueMonths: [], oneOff: false, madeFromSavedFigure }, month),
+  );
+  const hasMonths = (entry.dueMonths ?? []).length > 0;
+
+  const actions: Array<PartAction> = [];
+  if (onSave && entry.oneOff) {
+    if (canSetBills) {
+      actions.push({ part: "once", label: ONE_OFF.change });
+    }
+  } else if (onSave) {
+    if (entry.frequency === "annual" && !linked && canSetBills) {
+      actions.push({ part: "months", label: hasMonths ? DUE_MONTHS.change : DUE_MONTHS.add });
+    } else if (hasMonths) {
+      actions.push({
+        part: "months",
+        label: DUE_MONTHS.remove,
+        clears: { when: { dueMonths: [] }, done: DUE_MONTHS.removed },
+      });
+    }
+    if (canSetDates) {
+      actions.push({ part: "dates", label: hasDates ? DATES.change : DATES.add });
+    } else if (hasDates) {
+      actions.push({
+        part: "dates",
+        label: DATES.remove,
+        clears: { when: NO_BUDGET_DATES, done: DATES.removed },
+      });
+    }
+  }
+  if (!text && actions.length === 0 && !removed) {
+    return null;
   }
 
-  const remove = async () => {
+  const press = async ({ part, clears }: PartAction) => {
+    if (!clears) {
+      setOpen(part);
+      return;
+    }
     if (!onSave || removing) {
       return;
     }
-    setRemoving(true);
-    const done = await onSave(NO_BUDGET_DATES);
-    setRemoving(false);
-    setRemoved(done);
+    setRemoving(part);
+    const done = await onSave(clears.when);
+    setRemoving(null);
+    setRemoved(done ? clears.done : null);
   };
-  const label = canSetDates ? (text ? DATES.change : DATES.add) : DATES.remove;
+  const close = () => setOpen(null);
 
   return (
     <div className={entryDates()} data-testid={`${idPrefix}-dates`} id={`${idPrefix}-dates`}>
       {text ? <span>{text}</span> : null}
-      {onSave ? (
+      {removed ? (
+        <span ref={removedRef} tabIndex={-1}>
+          {removed}
+        </span>
+      ) : null}
+      {actions.map((action) => (
         <Button
-          aria-label={entry.name ? `${label}, ${entry.name}` : label}
-          data-testid={`${idPrefix}-dates-btn`}
-          id={`${idPrefix}-dates-btn`}
-          pending={removing}
+          key={action.part}
+          aria-label={entry.name ? `${action.label}, ${entry.name}` : action.label}
+          data-testid={`${idPrefix}-${action.part}-btn`}
+          id={`${idPrefix}-${action.part}-btn`}
+          pending={removing === action.part}
           size="sm"
           type="button"
           variant="link"
-          onClick={() => (canSetDates ? setOpen(true) : void remove())}
+          onClick={() => void press(action)}
         >
-          {label}
+          {action.label}
         </Button>
-      ) : null}
-      {open && onSave ? (
+      ))}
+      {open === "dates" && onSave ? (
         <BudgetDatesDialog
           allowChanges={!linked}
           entryName={entry.name}
@@ -92,7 +150,25 @@ export const EntryDates: FC<EntryDatesProps> = ({
             amountChanges: entry.amountChanges ?? [],
           }}
           today={month}
-          onClose={() => setOpen(false)}
+          onClose={close}
+          onSave={onSave}
+        />
+      ) : null}
+      {open === "months" && onSave ? (
+        <BudgetDueMonthsDialog
+          entryName={entry.name}
+          initial={entry.dueMonths ?? []}
+          onClose={close}
+          onSave={(dueMonths) => onSave({ dueMonths })}
+        />
+      ) : null}
+      {open === "once" && onSave ? (
+        <BudgetOneOffDialog
+          entryName={entry.name}
+          initial={oneOffDraftFor(entry, entry.amount ?? null, month)}
+          isIncome={entry.isIncome ?? false}
+          today={month}
+          onClose={close}
           onSave={onSave}
         />
       ) : null}

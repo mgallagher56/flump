@@ -359,18 +359,21 @@ export function listedEntryDates(
   row: BudgetLineDates &
     BudgetBillFields & {
       frequency: string;
+      isIncome?: boolean;
       linked?: string | null;
       linkedRowId?: string | null;
     },
   saved:
     | (BudgetLineDates & BudgetEntryShareInput & BudgetBillFields & { frequency: string })
     | undefined,
-): BudgetLineDates & BudgetBillFields & { frequency: string; madeFromSavedFigure: boolean } {
+): BudgetLineDates &
+  BudgetBillFields & { frequency: string; isIncome?: boolean; madeFromSavedFigure: boolean } {
   const { startMonth, endMonth, frequency, amountChanges, dueMonths, oneOff } = saved ?? row;
   return {
     startMonth,
     endMonth,
     frequency,
+    isIncome: row.isIncome,
     dueMonths,
     oneOff,
     amountChanges: amountChanges?.map((change) => ({

@@ -166,6 +166,7 @@ describe("the Budget page's words", () => {
     expect(perFrequency("monthly")).toBe("a month");
     expect(perFrequency("annual")).toBe("a year");
     expect(perFrequency("weekly")).toBe("a week");
+    expect(perFrequency("annual", true)).toBe("once");
   });
 
   it("asks before deleting and says what goes", () => {
@@ -178,6 +179,9 @@ describe("the Budget page's words", () => {
     );
     expect(deleteMessage("Insurance", 360, "annual")).toBe(
       "Insurance, £360 a year, will be deleted from your budget. This cannot be undone.",
+    );
+    expect(deleteMessage("Boiler", 2400, "annual", true)).toBe(
+      "Boiler, £2,400 once, will be deleted from your budget. This cannot be undone.",
     );
   });
 });
@@ -238,6 +242,59 @@ describe("the dates of a budget line", () => {
         notSet: true,
       }),
     ).toBe("Starts");
+  });
+
+  it("says the months a yearly line is paid in, before its dates", () => {
+    const yearly = { frequency: "annual" };
+    expect(budgetDatesText({ ...yearly, dueMonths: [] }, "2027-01")).toBeUndefined();
+    expect(budgetDatesText({ ...yearly, dueMonths: [3] }, "2027-01")).toBe("Paid in March.");
+    expect(
+      budgetDatesText({ ...yearly, dueMonths: [3, 6, 9], endMonth: "2027-12" }, "2027-01"),
+    ).toBe("Paid in March, June and September. Ends December 2027.");
+  });
+
+  it("says when a one-off is set aside from and due, and when money in arrives", () => {
+    const boiler = {
+      frequency: "annual",
+      oneOff: true,
+      startMonth: "2027-01",
+      endMonth: "2027-08",
+    };
+    expect(budgetDatesText(boiler, "2026-12")).toBe(
+      "Set aside from January 2027. Due August 2027.",
+    );
+    expect(budgetDatesText(boiler, "2027-08")).toBe(
+      "Set aside from January 2027. Due August 2027.",
+    );
+    expect(budgetDatesText(boiler, "2027-09")).toBe(
+      "Set aside from January 2027. Was due August 2027.",
+    );
+    const oneMonth = { ...boiler, startMonth: "2027-08" };
+    expect(budgetDatesText(oneMonth, "2027-01")).toBe("Due August 2027.");
+    expect(budgetDatesText({ ...oneMonth, isIncome: true }, "2027-08")).toBe(
+      "Arrives August 2027.",
+    );
+    expect(budgetDatesText({ ...oneMonth, isIncome: true }, "2027-09")).toBe(
+      "Arrived August 2027.",
+    );
+  });
+
+  it("says what a one-off does in what changes next, in its own words", () => {
+    const line = { id: "b", name: "Boiler", isIncome: false, notSet: false };
+    const oneOff = { month: "2027-08", amount: 2400 };
+    const starts = { ...line, oneOff, kind: "starts" as const, monthlyBefore: 0 };
+    const ends = { ...line, oneOff, kind: "ends" as const, monthlyAfter: 0 };
+    expect(budgetChangeText({ ...starts, monthlyAfter: 300 })).toBe(
+      "Set aside from this month, £300 a month",
+    );
+    expect(budgetChangeText({ ...ends, monthlyBefore: 300 })).toBe(
+      "Due August 2027, so £300 a month is no longer set aside",
+    );
+    expect(budgetChangeText({ ...starts, monthlyAfter: 2400 })).toBe("Due this month, £2,400");
+    expect(budgetChangeText({ ...starts, monthlyAfter: 2400, isIncome: true })).toBe(
+      "Arrives this month, £2,400",
+    );
+    expect(budgetChangeText({ ...ends, monthlyBefore: 2400 })).toBe("Only counted in August 2027");
   });
 
   it("counts entries", () => {

@@ -78,6 +78,7 @@ import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/
 import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
 import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
+import type { YearlyBillsProps } from "~/features/budget/components/YearlyBills/YearlyBills";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
 import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
@@ -148,6 +149,12 @@ const BreathingRoomTargetPart = lazy<FC<BreathingRoomTargetPartProps>>(() =>
     () => nothing,
   ),
 );
+const YearlyBills = lazy<FC<YearlyBillsProps>>(() =>
+  import("~/features/budget/components/YearlyBills/YearlyBills").then(
+    (module) => ({ default: module.YearlyBills }),
+    () => nothing,
+  ),
+);
 
 /* The Household view (E34 C5), only for someone in a household. */
 const loadHouseholdView = () =>
@@ -173,6 +180,7 @@ const BudgetContainer: FC = () => {
   const features = useRolloutFeatures();
   // Setting dates is behind its own area; dates already saved count and show whether it is on.
   const canSetDates = isFeatureOn(features, "budgetDates");
+  const canSetBills = features?.includes("yearlyBills") === true;
   // Unknown flags (null) count as off: the note stays hidden until the owner opens it.
   const showLivingCostsHelp = ukRules && features?.includes("helpSignposts") === true;
   // The person's own Breathing room target. Unread flags (null) hide it: it is not open yet.
@@ -332,6 +340,8 @@ const BudgetContainer: FC = () => {
     () => budgetLinesOutsideMonth(entries, picture.budgetRowsEveryMonth, month),
     [entries, picture, month],
   );
+  const showsBills =
+    canSetBills || entries.some((entry) => entry.oneOff || (entry.dueMonths ?? []).length > 0);
   const changesAhead = useMemo(
     () => selectBudgetChangesAhead(picture.budgetRowsEveryMonth, month),
     [picture, month],
@@ -695,6 +705,14 @@ const BudgetContainer: FC = () => {
     });
   };
 
+  const addMonths = (id: string) => {
+    showEditor(() => {
+      setChoosingEntry(false);
+      setAddRequest(0);
+      focusAfterSwitch.current = `[id="budget-editor-${id}-months-btn"]`;
+    });
+  };
+
   /** The pressed button goes with the editor, so focus returns to the page's edit or set-up button. */
   const finishEditing = () => {
     focusAfterSwitch.current = "#where-money-goes-edit-btn, #add-suggested-defaults-btn";
@@ -936,6 +954,7 @@ const BudgetContainer: FC = () => {
                 onSaveHousing={handleSaveHousing}
                 onFinishEditing={finishEditing}
                 addRequest={addRequest}
+                canSetBills={canSetBills}
                 canSetDates={canSetDates}
                 month={month}
               />
@@ -988,6 +1007,16 @@ const BudgetContainer: FC = () => {
               onToggleCategory={(cat) => setOpenCategory((prev) => (prev === cat ? null : cat))}
             />
           )}
+
+          {view === "budget" && showsBills ? (
+            <Suspense fallback={null}>
+              <YearlyBills
+                month={month}
+                rows={picture.budgetRowsEveryMonth}
+                onAddMonths={canSetBills ? addMonths : undefined}
+              />
+            </Suspense>
+          ) : null}
 
           {view === "budget" && !isBudgetEmpty && (
             <DatedBudgetLines changes={changesAhead} month={month} {...outsideMonth} />
