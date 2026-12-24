@@ -4,15 +4,14 @@ import { numericTransformer } from "./numeric.transformer";
 
 /**
  * One payment for a business, as typed. What the business owes its owner is worked out by the
- * finance engine when it is shown, never stored. The migration declares the foreign keys, each on
- * the row and its owner together: the business, and the cost it was for (ON DELETE SET NULL, so a
- * payment outlives its cost). It also has the trigger that queues a dropped receipt's object for
+ * finance engine when it is shown, never stored. The migration declares the foreign keys: the
+ * business it belongs to, and the cost it was for, which must be the same business's (ON DELETE SET
+ * NULL, so a payment outlives its cost). It also has the trigger that queues a dropped receipt's object for
  * deletion, as `tax_records` has.
  */
 @Entity("business_payments")
-@Index("IDX_business_payments_user", ["userId"])
-@Index("IDX_business_payments_business", ["businessId", "userId"])
-@Index("IDX_business_payments_cost", ["costId", "userId"])
+@Index("IDX_business_payments_business", ["businessId"])
+@Index("IDX_business_payments_cost", ["costId", "businessId"])
 @Check("CHK_business_payments_amount", `"amount" > 0`)
 @Check(
   "CHK_business_payments_original",
@@ -33,13 +32,10 @@ export class BusinessPayment {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
-  @Column({ name: "user_id", type: "varchar" })
-  userId: string;
-
   @Column({ name: "business_id", type: "uuid" })
   businessId: string;
 
-  /** The cost it was for, always the same owner's. Null when it was for none on the list. */
+  /** The cost it was for, always the same business's. Null when it was for none on the list. */
   @Column({ name: "cost_id", type: "uuid", nullable: true })
   costId: string | null;
 

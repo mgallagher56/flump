@@ -6,7 +6,7 @@ import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { must } from "../../testing/must";
 import { AccountExportService, ExportDeadlineError } from "./account-export.service";
-import { USER_DATA_REGISTRY } from "./user-data-registry";
+import { rowsOfUser, USER_DATA_REGISTRY } from "./user-data-registry";
 
 const PERSON = ["user", "export", "rules"].join("_");
 
@@ -44,11 +44,12 @@ const BOOKKEEPING_SECTIONS: ReadonlyArray<AccountExportKey> = [
   "newsEmails",
 ];
 
-const entityOf = (key: AccountExportKey) =>
+const tableOf = (key: AccountExportKey) =>
   must(
     USER_DATA_REGISTRY.find((table) => table.key === key),
     key,
-  ).entity;
+  );
+const entityOf = (key: AccountExportKey) => tableOf(key).entity;
 
 const answerWhenRowsAreIn = async (holder: unknown) => {
   const ds = new DataSource({ type: "postgres" });
@@ -87,7 +88,7 @@ describe("what counts as data to export", () => {
     expect(asked[0]).toEqual([SplitPerson, { where: { memberUserId: PERSON } }]);
     expect(asked).toHaveLength(DATA_SECTIONS.length + 1);
     for (const key of DATA_SECTIONS) {
-      expect(asked).toContainEqual([entityOf(key), { where: { userId: PERSON } }]);
+      expect(asked).toContainEqual([entityOf(key), { where: rowsOfUser(tableOf(key), PERSON) }]);
     }
   });
 });

@@ -15,8 +15,8 @@ export async function lockReceiptUploads(em: Queryable, userId: string): Promise
 }
 
 /**
- * Bytes of receipt files the person keeps on tax records and business payments other than
- * `exceptId`. Receipts still in the legacy `receipt_data` column have no size and count as nothing
+ * Bytes of receipt files the person keeps on tax records and on their business's payments,
+ * other than `exceptId`. Receipts still in the legacy `receipt_data` column have no size and count as nothing
  * until the move job stores them.
  */
 async function receiptBytesUsed(em: Queryable, userId: string, exceptId: string): Promise<number> {
@@ -26,7 +26,8 @@ async function receiptBytesUsed(em: Queryable, userId: string, exceptId: string)
        WHERE "user_id" = $1 AND "receipt_key" IS NOT NULL AND "id" <> $2::uuid
        UNION ALL
        SELECT "receipt_size" FROM "business_payments"
-       WHERE "user_id" = $1 AND "receipt_key" IS NOT NULL AND "id" <> $2::uuid
+       WHERE "business_id" IN (SELECT "id" FROM "businesses" WHERE "user_id" = $1)
+         AND "receipt_key" IS NOT NULL AND "id" <> $2::uuid
      ) AS "receipts"`,
     [userId, exceptId],
   );

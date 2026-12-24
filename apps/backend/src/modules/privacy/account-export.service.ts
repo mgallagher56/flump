@@ -20,7 +20,7 @@ import { formatCsvRow, sanitizeCsvFormula } from "./csv-export";
 import { splitCostsNotes } from "./split-costs-notes";
 import { revertDataForExport } from "./undo-data-names";
 import { withoutWriteFence } from "./user-data-lock";
-import { USER_DATA_REGISTRY } from "./user-data-registry";
+import { rowsOfUser, USER_DATA_REGISTRY } from "./user-data-registry";
 import type { UserDataTable } from "./user-data-registry";
 
 /** Plain-English notes written into every export. */
@@ -325,7 +325,7 @@ export class AccountExportService {
       .exists({ where: { memberUserId: userId } });
     for (const table of tables) {
       const repo = this.dataSource.getRepository(table.entity);
-      if (await repo.exists({ where: { userId } as never })) {
+      if (await repo.exists({ where: rowsOfUser(table, userId) })) {
         found = true;
       }
     }
@@ -401,6 +401,7 @@ export class AccountExportService {
   ): Promise<void> {
     const { orderBy, batchSize, shape } = table.export;
     const repo = manager.getRepository(table.entity);
+    const where = rowsOfUser(table, userId);
     const select: Record<string, boolean> = Object.fromEntries(
       storedExportColumns(table).map((c) => [c, true]),
     );
@@ -422,7 +423,7 @@ export class AccountExportService {
     const order = Object.fromEntries(orderBy.map((c) => [c, "ASC"])) as FindOptionsOrder<never>;
 
     if (shape === "object") {
-      const row = await repo.findOne({ where: { userId }, select, order });
+      const row = await repo.findOne({ where, select, order });
       if (row) {
         await emit(row);
       }
@@ -430,7 +431,7 @@ export class AccountExportService {
     }
 
     for (let skip = 0; ; skip += batchSize) {
-      const rows = await repo.find({ where: { userId }, select, order, skip, take: batchSize });
+      const rows = await repo.find({ where, select, order, skip, take: batchSize });
       for (const row of rows) {
         await emit(row);
       }

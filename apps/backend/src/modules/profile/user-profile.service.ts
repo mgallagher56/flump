@@ -20,7 +20,7 @@ import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 import { stopSharingHousing } from "../privacy/household-leave";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
-import { CASCADE_ONLY_TABLES, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
+import { CASCADE_ONLY_TABLES, rowsOfUser, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
 
 /**
  * Before-image tables whose rows hang off the profile row (CASCADE_ONLY_TABLES with parent
@@ -327,7 +327,7 @@ export class UserProfileService implements ProfileLifecycle {
           counts[t.key] = n;
           continue;
         }
-        counts[t.key] = removed(await repo.delete({ userId }));
+        counts[t.key] = removed(await repo.delete(rowsOfUser(t, userId)));
       }
 
       if (!profile) {

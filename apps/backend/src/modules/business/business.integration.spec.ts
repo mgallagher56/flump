@@ -24,6 +24,10 @@ import {
   AddBusinessPayments1798480000000,
   BUSINESS_PAYMENTS_DOWN_REFUSAL,
 } from "../../migrations/AddBusinessPayments1798480000000";
+import {
+  BUSINESS_OWNER_REFUSAL,
+  BusinessOwnsItsRecords1798670000000,
+} from "../../migrations/BusinessOwnsItsRecords1798670000000";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
@@ -39,6 +43,7 @@ import { BusinessService } from "./business.service";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const SAM = `sam_${randomUUID()}`;
 const PRIYA = `priya_${randomUUID()}`;
+const NO_BUSINESS = randomUUID();
 
 const cost = (over: Partial<SaveBusinessCostRequest> = {}): SaveBusinessCostRequest => ({
   name: "Hosting",
@@ -126,7 +131,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
 
   const row = (over: Partial<BusinessCost>, businessId: string) =>
     ds.getRepository(BusinessCost).insert({
-      userId: SAM,
       businessId,
       name: "Cost",
       amount: 1,
@@ -134,6 +138,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
       status: "active",
       ...over,
     });
+
+  /** Rows of a table whose user, once the column is back, is their business's owner. */
+  const owners = (table: string) =>
+    ds.query(
+      `SELECT count(*)::int AS "n" FROM "${table}" JOIN "businesses" ON "businesses"."id" = "business_id"
+       WHERE "${table}"."user_id" = "businesses"."user_id"`,
+    );
 
   const migrate = (
     step: "up" | "down",
@@ -236,9 +247,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
     it("stops at the ceiling, even for two at once", async () => {
       const { business } = await start();
       await ds.query(
-        `INSERT INTO "business_costs" ("user_id", "business_id", "name", "amount", "frequency", "status")
-         SELECT $1, $2, 'Cost', 1, 'once', 'active' FROM generate_series(1, $3::int)`,
-        [SAM, business.id, BUSINESS_COSTS_MAX - 1],
+        `INSERT INTO "business_costs" ("business_id", "name", "amount", "frequency", "status")
+         SELECT $1, 'Cost', 1, 'once', 'active' FROM generate_series(1, $2::int)`,
+        [business.id, BUSINESS_COSTS_MAX - 1],
       );
       const results = await Promise.allSettled([
         service.addCost(SAM, cost()),
@@ -307,9 +318,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
     it("stops at the ceiling, even for two at once", async () => {
       const { business } = await start();
       await ds.query(
-        `INSERT INTO "business_payments" ("user_id", "business_id", "name", "amount", "paid_on", "paid_by")
-         SELECT $1, $2, 'Paid', 1, '2026-12-01', 'owner' FROM generate_series(1, $3::int)`,
-        [SAM, business.id, BUSINESS_PAYMENTS_MAX - 1],
+        `INSERT INTO "business_payments" ("business_id", "name", "amount", "paid_on", "paid_by")
+         SELECT $1, 'Paid', 1, '2026-12-01', 'owner' FROM generate_series(1, $2::int)`,
+        [business.id, BUSINESS_PAYMENTS_MAX - 1],
       );
       const results = await Promise.allSettled([add(), add()]);
       expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
@@ -485,7 +496,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
     it("refuse what the API would never send", async () => {
       const { id } = (await start()).business;
       const refused: Array<[string, Partial<BusinessCost>]> = [
-        ["FK_business_costs_business", { userId: PRIYA }],
+        ["FK_business_costs_business", { businessId: NO_BUSINESS }],
         ["CHK_business_costs_amount", { amount: null }],
         ["CHK_business_costs_amount", { amount: 0 }],
         ["CHK_business_costs_original", { originalAmount: 1 }],
@@ -511,7 +522,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
       };
       const insert = (over: Partial<BusinessPayment>) =>
         ds.getRepository(BusinessPayment).insert({
-          userId: SAM,
           businessId,
           name: "Paid",
           amount: 1,
@@ -520,7 +530,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
           ...over,
         });
       const refused: Array<[string, Partial<BusinessPayment>]> = [
-        ["FK_business_payments_business", { userId: PRIYA }],
+        ["FK_business_payments_business", { businessId: NO_BUSINESS }],
         ["FK_business_payments_cost", { costId: hers }],
         ["CHK_business_payments_amount", { amount: 0 }],
         ["CHK_business_payments_original", { originalAmount: 1 }],
@@ -536,10 +546,50 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
       await insert(receipt);
     });
 
+    it("keep every row when the owner's column comes back and goes again", async () => {
+      const owned = new BusinessOwnsItsRecords1798670000000();
+      for (const person of [SAM, PRIYA]) {
+        await start(person);
+        const { id: costId } = (await service.addCost(person, cost())).cost;
+        await add({ costId }, person);
+      }
+      const before = [await service.get(SAM), await service.get(PRIYA)];
+      await migrate("down", owned);
+      expect(await owners("business_costs")).toEqual([{ n: 2 }]);
+      expect(await owners("business_payments")).toEqual([{ n: 2 }]);
+      await migrate("up", owned);
+      expect([await service.get(SAM), await service.get(PRIYA)]).toEqual(before);
+    });
+
+    it.each(["business_costs", "business_payments"])(
+      "keep the owner's column while a row in %s names somebody else",
+      async (table) => {
+        const owned = new BusinessOwnsItsRecords1798670000000();
+        await start();
+        await service.addCost(SAM, cost());
+        await add();
+        await migrate("down", owned);
+        const change = (user: string) =>
+          ds.transaction(async (em) => {
+            // The foreign keys refuse such a row, so they are off while it is made.
+            await em.query("SET LOCAL session_replication_role = replica");
+            await em.query(`UPDATE "${table}" SET "user_id" = $1`, [user]);
+          });
+        await change(PRIYA);
+        await expect(migrate("up", owned)).rejects.toThrow(`${table} ${BUSINESS_OWNER_REFUSAL}`);
+        expect(await ds.query(`SELECT "user_id" FROM "${table}"`)).toEqual([{ user_id: PRIYA }]);
+        await change(SAM);
+        await migrate("up", owned);
+        expect((await service.get(SAM)).costs).toHaveLength(1);
+      },
+    );
+
     it("go back only while they are empty, and can be made again", async () => {
       const payments = new AddBusinessPayments1798480000000();
+      const owned = new BusinessOwnsItsRecords1798670000000();
       await start();
       await service.addPayment(SAM, payment());
+      await migrate("down", owned);
       await expect(migrate("down", payments)).rejects.toThrow(BUSINESS_PAYMENTS_DOWN_REFUSAL);
       await ds.query(`DELETE FROM "business_payments"`);
       await migrate("down", payments);
@@ -552,6 +602,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
       await migrate("up");
       await migrate("up", payments);
       await migrate("up", payments);
+      await migrate("up", owned);
       expect((await start()).business.name).toBe("Acme Ltd");
     });
   });

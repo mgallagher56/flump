@@ -83,7 +83,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
   const addCost = (n: number, over: Partial<BusinessCost> = {}) =>
     costs().insert({
       id: uuid(n),
-      userId: SAM,
       businessId: SAMS,
       name: `Cost ${n}`,
       amount: 10,
@@ -96,7 +95,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
   const addPayment = (n: number, over: Partial<BusinessPayment> = {}) =>
     payments().insert({
       id: uuid(n),
-      userId: SAM,
       businessId: SAMS,
       name: `Payment ${n}`,
       amount: 10,
@@ -237,8 +235,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
 
   describe("refusals", () => {
     it("names what was not found", async () => {
-      await addCost(1, { userId: PRIYA, businessId: PRIYAS });
-      await addPayment(2, { userId: PRIYA, businessId: PRIYAS });
+      await addCost(1, { businessId: PRIYAS });
+      await addPayment(2, { businessId: PRIYAS });
       await addPayment(3);
       const nobody = `${SAM}_nobody`;
       const file = {
@@ -287,14 +285,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
 
     it("counts only the person's own costs and payments towards the most they can have", async () => {
       await ds.query(
-        `INSERT INTO "business_costs" ("user_id", "business_id", "name", "amount", "frequency", "status")
-         SELECT $1, $2, 'Cost', 1, 'once', 'active' FROM generate_series(1, $3::int)`,
-        [SAM, SAMS, BUSINESS_COSTS_MAX],
+        `INSERT INTO "business_costs" ("business_id", "name", "amount", "frequency", "status")
+         SELECT $1, 'Cost', 1, 'once', 'active' FROM generate_series(1, $2::int)`,
+        [SAMS, BUSINESS_COSTS_MAX],
       );
       await ds.query(
-        `INSERT INTO "business_payments" ("user_id", "business_id", "name", "amount", "paid_on", "paid_by")
-         SELECT $1, $2, 'Paid', 1, '2026-12-01', 'owner' FROM generate_series(1, $3::int)`,
-        [SAM, SAMS, BUSINESS_PAYMENTS_MAX],
+        `INSERT INTO "business_payments" ("business_id", "name", "amount", "paid_on", "paid_by")
+         SELECT $1, 'Paid', 1, '2026-12-01', 'owner' FROM generate_series(1, $2::int)`,
+        [SAMS, BUSINESS_PAYMENTS_MAX],
       );
       await expect(service.addCost(SAM, costBody())).rejects.toMatchObject(
         clash(`You can have up to ${BUSINESS_COSTS_MAX} costs.`),
@@ -304,8 +302,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
       );
       expect((await service.addCost(PRIYA, costBody())).cost.name).toBe("Hosting");
       expect((await service.addPayment(PRIYA, paymentBody())).payment.name).toBe("Hosting");
-      expect(await costs().countBy({ userId: SAM })).toBe(BUSINESS_COSTS_MAX);
-      expect(await payments().countBy({ userId: SAM })).toBe(BUSINESS_PAYMENTS_MAX);
+      expect(await costs().countBy({ businessId: SAMS })).toBe(BUSINESS_COSTS_MAX);
+      expect(await payments().countBy({ businessId: SAMS })).toBe(BUSINESS_PAYMENTS_MAX);
     });
   });
 
@@ -429,6 +427,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
       );
       expect(error).toMatchObject(clash("What the business owes you has changed."));
       expect((await service.get(SAM)).payments[0]?.repaidOn).toBe("2026-12-20");
+    });
+
+    it("neither repays nor changes a payment for someone with no business", async () => {
+      await addPayment(1);
+      const nobody = `${SAM}_nobody`;
+      await expect(
+        service.repayPayments(nobody, { paymentIds: [uuid(1)], total: 10, repaidOn: REPAID }),
+      ).rejects.toMatchObject(clash("What the business owes you has changed."));
+      await expect(service.deletePayment(nobody, uuid(1))).rejects.toMatchObject(
+        missing("Payment"),
+      );
+      expect((await service.get(SAM)).payments).toMatchObject([{ id: uuid(1), repaidOn: null }]);
     });
 
     it("refuses to repay a payment that is not there", async () => {

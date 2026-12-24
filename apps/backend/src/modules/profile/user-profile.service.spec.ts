@@ -8,6 +8,7 @@ import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { at } from "../../testing/must";
 import { withProfileManager } from "../../testing/profile-manager";
 import { DATA_LOCK_STATEMENT } from "../privacy/user-data-lock";
+import { rowsOfUser } from "../privacy/user-data-registry";
 import { EMAIL_LOOKUP_TIMEOUT_MS, UserProfileService } from "./user-profile.service";
 
 type DeleteRepo = { delete: Mock };
@@ -319,8 +320,10 @@ describe("UserProfileService (Deep Module)", () => {
     // Registry table (BE-09): stored create responses echo the erased rows.
     expect(mockIdempotencyRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     expect(mockBusinessRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
-    expect(mockBusinessCostRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
-    expect(mockBusinessPaymentRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
+    // Rows of the business, picked by its owner.
+    const theirs = rowsOfUser({ businessColumn: "businessId" }, "user-123");
+    expect(mockBusinessCostRepo.delete).toHaveBeenCalledWith(theirs);
+    expect(mockBusinessPaymentRepo.delete).toHaveBeenCalledWith(theirs);
 
     expect(result.success).toBe(true);
     expect(result.profile.hasResetFinancialData).toBe(true);

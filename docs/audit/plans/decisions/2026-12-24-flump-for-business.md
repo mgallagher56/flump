@@ -1,0 +1,15 @@
+# Flump for Business (24 December 2026)
+
+The owner asked whether Flump for Business should be a switch inside the app, between personal and business, or a separate app on the shared base.
+
+- **For whom:** "I mean business as in a limited company/partnership, not self-employed/freelance". The first case is a solo founder "managing everything". Companies and partnerships with several people "need to be included as well as they add complications". Self-employed people keep what they have today.
+- **The answer:** "Switch in Flump, start now". One app, with a switch between Personal and the business. Only the owner sees it while it is built (rollout area `business`).
+- **Approved so far:** records owned by the business, then the switch. Dates and money, a year pack, people and roles, business invoices and a paid plan each need the owner's say first.
+
+What follows from it:
+
+- **A cost or a payment belongs to the business, not to a person.** `business_costs` and `business_payments` name only their business, and `businesses` names its owner. A second person can then join a business without any record moving.
+- **Who may use a business is decided in one place,** `businessOf` in `business.service.ts`. Today it is the owner.
+- **The owner's account deletion and financial reset still remove the business and all its records,** and their export still holds them. What happens to a business with several people is a question for the people and roles step.
+- **No record is lost in the move** (signed by `fable-decider`, 24 December 2026). The old foreign keys made each row's user the owner of its business. The migration counts any row where that is not so and, if there is one, stops with nothing changed. It was rehearsed on a database built by every earlier migration, with rows in it: every row was the same after it, and the same with its user after a revert. The two older migrations it touches are matched by name, so a database that has run them never runs them again.
+- **Receipts still count towards the owner's own limits,** as decided on 22 December.

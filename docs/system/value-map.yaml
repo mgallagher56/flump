@@ -2973,7 +2973,7 @@ facts:
     readers:
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
-    note: "Owner, 22 Dec 2026: one a person. Not the business name on invoices (invoicing_settings.business_name), which is for a sole trader."
+    note: "Owner, 22 Dec 2026: one a person. It owns its costs and payments, which carry no user_id (24 Dec 2026). Not the business name on invoices (invoicing_settings.business_name), which is for a sole trader."
 
   - id: business-costs
     name: What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes)

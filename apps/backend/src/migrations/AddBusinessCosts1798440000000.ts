@@ -17,6 +17,16 @@ export class AddBusinessCosts1798440000000 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
+    // A database built from the entities already has both tables, as they are after
+    // BusinessOwnsItsRecords1798670000000: with no user_id on a cost to index.
+    const costs = parseFirstRow(
+      "businessCosts.up.table",
+      z.object({ present: z.boolean() }),
+      await queryRunner.query(`SELECT to_regclass('"business_costs"') IS NOT NULL AS "present"`),
+    );
+    if (costs.present) {
+      return;
+    }
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "businesses" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),

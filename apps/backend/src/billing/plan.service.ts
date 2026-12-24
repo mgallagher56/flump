@@ -224,7 +224,8 @@ export class PlanService {
          UNION ALL
          SELECT 1
          FROM "business_payments"
-         WHERE "id" = $1 AND "user_id" = $2 AND "receipt_key" IS NOT NULL
+         WHERE "id" = $1 AND "receipt_key" IS NOT NULL
+           AND "business_id" IN (SELECT "id" FROM "businesses" WHERE "user_id" = $2)
          LIMIT 1`,
         [options.receiptOn, userId],
       );
@@ -246,7 +247,8 @@ export class PlanService {
            UNION ALL
            SELECT "receipt_attached_at"
            FROM "business_payments"
-           WHERE "user_id" = $1 AND "receipt_key" IS NOT NULL
+           WHERE "business_id" IN (SELECT "id" FROM "businesses" WHERE "user_id" = $1)
+             AND "receipt_key" IS NOT NULL
          ) AS "receipts"
          WHERE "receipt_attached_at" >= $2 AND "receipt_attached_at" < $3`,
         [userId, taxWindow.startUtc, taxWindow.endUtc],

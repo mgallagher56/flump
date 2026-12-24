@@ -44,6 +44,7 @@ const notFound = (what: string) =>
   new NotFoundException({ code: "not_found", message: `${what} not found.` });
 const badRequest = (message: string) => new BadRequestException({ code: "bad_request", message });
 const conflict = (message: string) => new ConflictException({ code: "conflict", message });
+const owedChanged = () => conflict("What the business owes you has changed.");
 
 const businessDto = (row: Business): BusinessDto => ({
   id: row.id,
@@ -114,14 +115,19 @@ async function storedFields<Body extends SaveBusinessCostRequest | SaveBusinessP
   };
 }
 
-/** The columns of a payment, whose cost, if it names one, must be the person's own. */
-async function paymentFields(em: EntityManager, userId: string, body: SaveBusinessPaymentRequest) {
+/** The columns of a payment, whose cost, if it names one, must be the same business's. */
+async function paymentFields(
+  em: EntityManager,
+  userId: string,
+  businessId: string,
+  body: SaveBusinessPaymentRequest,
+) {
   const { costId } = body;
   // Locked against a delete at the same moment, which would leave the payment naming no cost.
   if (
     costId !== null &&
     !(await em.getRepository(BusinessCost).findOne({
-      where: { id: costId, userId },
+      where: { id: costId, businessId },
       lock: { mode: "pessimistic_read" },
     }))
   ) {
@@ -134,8 +140,9 @@ async function paymentFields(em: EntityManager, userId: string, body: SaveBusine
  * What a person's company pays for, and what was paid (owner, 22 Dec 2026). Kept apart from their own money: no other
  * module reads these rows, and this one reads nothing of theirs but their currency.
  *
- * Every query carries the caller's user id, so somebody else's cost answers as one that does not
- * exist.
+ * A cost or payment belongs to the business. Every method finds the caller's business first
+ * (`businessOf`) and looks for the row in that business, so another business's cost answers as one
+ * that does not exist.
  */
 @Injectable()
 export class BusinessService {
@@ -148,16 +155,17 @@ export class BusinessService {
 
   /** The business first, so a reset landing between the reads never leaves rows with none. */
   async get(userId: string): Promise<BusinessOverviewResponse> {
-    const business = await this.dataSource.getRepository(Business).findOne({ where: { userId } });
+    const business = await businessOf(this.dataSource.manager, userId);
     if (!business) {
       return { business: null, costs: [], payments: [] };
     }
     const costs = await this.dataSource
       .getRepository(BusinessCost)
-      .find({ where: { userId }, order: { createdAt: "ASC", id: "ASC" } });
-    const payments = await this.dataSource
-      .getRepository(BusinessPayment)
-      .find({ where: { userId }, order: { paidOn: "DESC", createdAt: "DESC", id: "ASC" } });
+      .find({ where: { businessId: business.id }, order: { createdAt: "ASC", id: "ASC" } });
+    const payments = await this.dataSource.getRepository(BusinessPayment).find({
+      where: { businessId: business.id },
+      order: { paidOn: "DESC", createdAt: "DESC", id: "ASC" },
+    });
     return {
       business: businessDto(business),
       costs: costs.map(costDto),
@@ -194,17 +202,17 @@ export class BusinessService {
   addCost(userId: string, body: SaveBusinessCostRequest): Promise<BusinessCostResponse> {
     return this.dataSource.transaction(async (em) => {
       // Locked, so two adds at once cannot both take the last place.
-      const business = await lockBusiness(em, userId);
-      if (!business) {
+      const businessId = (await lockBusiness(em, userId))?.id;
+      if (!businessId) {
         throw notFound("Business");
       }
       const repo = em.getRepository(BusinessCost);
-      if ((await repo.count({ where: { userId } })) >= BUSINESS_COSTS_MAX) {
+      if ((await repo.count({ where: { businessId } })) >= BUSINESS_COSTS_MAX) {
         throw conflict(`You can have up to ${BUSINESS_COSTS_MAX} costs.`);
       }
       const fields = await storedFields(em, userId, body);
-      const { id } = await repo.save(repo.create({ ...fields, userId, businessId: business.id }));
-      return { cost: costDto(await repo.findOneByOrFail({ id, userId })) };
+      const { id } = await repo.save(repo.create({ ...fields, businessId }));
+      return { cost: costDto(await repo.findOneByOrFail({ id })) };
     });
   }
 
@@ -216,8 +224,9 @@ export class BusinessService {
   ): Promise<BusinessCostResponse> {
     return this.dataSource.transaction(async (em) => {
       const repo = em.getRepository(BusinessCost);
+      const businessId = await businessIdOf(em, userId, "Cost");
       const row = await repo.findOne({
-        where: { id, userId },
+        where: { id, businessId },
         lock: { mode: "pessimistic_write" },
       });
       if (!row) {
@@ -236,18 +245,19 @@ export class BusinessService {
   deleteCost(userId: string, id: string): Promise<BusinessCostRemovedResponse> {
     return this.dataSource.transaction(async (em) => {
       const costs = em.getRepository(BusinessCost);
-      if (!(await costs.findOne({ where: { id, userId }, lock: { mode: "pessimistic_write" } }))) {
+      const where = { id, businessId: await businessIdOf(em, userId, "Cost") };
+      if (!(await costs.findOne({ where, lock: { mode: "pessimistic_write" } }))) {
         throw notFound("Cost");
       }
       // Locked in id order, as `repayPayments` locks them: the delete itself would write them in
       // any order, and the two could each hold a payment the other waits for.
       await em.getRepository(BusinessPayment).find({
-        where: { costId: id, userId },
+        where: { costId: id },
         select: { id: true },
         order: { id: "ASC" },
         lock: { mode: "pessimistic_write" },
       });
-      await costs.delete({ id, userId });
+      await costs.delete(where);
       return { id };
     });
   }
@@ -255,17 +265,17 @@ export class BusinessService {
   addPayment(userId: string, body: SaveBusinessPaymentRequest): Promise<BusinessPaymentResponse> {
     return this.dataSource.transaction(async (em) => {
       // Locked, so two adds at once cannot both take the last place.
-      const business = await lockBusiness(em, userId);
-      if (!business) {
+      const businessId = (await lockBusiness(em, userId))?.id;
+      if (!businessId) {
         throw notFound("Business");
       }
       const repo = em.getRepository(BusinessPayment);
-      if ((await repo.count({ where: { userId } })) >= BUSINESS_PAYMENTS_MAX) {
+      if ((await repo.count({ where: { businessId } })) >= BUSINESS_PAYMENTS_MAX) {
         throw conflict(`You can have up to ${BUSINESS_PAYMENTS_MAX} payments.`);
       }
-      const fields = await paymentFields(em, userId, body);
-      const { id } = await repo.save(repo.create({ ...fields, userId, businessId: business.id }));
-      return { payment: paymentDto(await repo.findOneByOrFail({ id, userId })) };
+      const fields = await paymentFields(em, userId, businessId, body);
+      const { id } = await repo.save(repo.create({ ...fields, businessId }));
+      return { payment: paymentDto(await repo.findOneByOrFail({ id })) };
     });
   }
 
@@ -278,8 +288,9 @@ export class BusinessService {
     return this.dataSource.transaction(async (em) => {
       // The cost is locked before the payment, as deleting the cost locks them, so the two never
       // hold one each and wait on the other.
-      const fields = await paymentFields(em, userId, body);
-      const row = await lockPayment(em, userId, id);
+      const businessId = await businessIdOf(em, userId, "Payment");
+      const fields = await paymentFields(em, userId, businessId, body);
+      const row = await lockPayment(em, businessId, id);
       assertVersion(row.updatedAt, expected);
       Object.assign(row, fields, {
         updatedAt: versionAfter(row.updatedAt),
@@ -291,9 +302,9 @@ export class BusinessService {
 
   /** The trigger on business_payments queues the receipt's object in the same statement. */
   async deletePayment(userId: string, id: string): Promise<BusinessPaymentRemovedResponse> {
-    const { affected } = await this.dataSource
-      .getRepository(BusinessPayment)
-      .delete({ id, userId });
+    const { manager } = this.dataSource;
+    const businessId = await businessIdOf(manager, userId, "Payment");
+    const { affected } = await manager.getRepository(BusinessPayment).delete({ id, businessId });
     if (!affected) {
       throw notFound("Payment");
     }
@@ -312,8 +323,12 @@ export class BusinessService {
     return this.dataSource.transaction(async (em) => {
       const repo = em.getRepository(BusinessPayment);
       // In id order, as `deleteCost` does, so two at once wait for each other rather than deadlock.
+      const business = await businessOf(em, userId);
+      if (!business) {
+        throw owedChanged();
+      }
       const rows = await repo.find({
-        where: { id: In(paymentIds), userId },
+        where: { id: In(paymentIds), businessId: business.id },
         order: { id: "ASC" },
         lock: { mode: "pessimistic_write" },
       });
@@ -322,7 +337,7 @@ export class BusinessService {
         !rows.every(isOwedBack) ||
         businessPaymentTotals(rows).owedBack !== total
       ) {
-        throw conflict("What the business owes you has changed.");
+        throw owedChanged();
       }
       for (const row of rows) {
         row.repaidOn = repaidOn;
@@ -333,10 +348,12 @@ export class BusinessService {
     });
   }
 
-  /** The receipt file of the person's own payment. */
+  /** The receipt file of one of the business's payments. */
   async readReceipt(userId: string, id: string): Promise<ReceiptFile> {
-    const row = await this.dataSource.getRepository(BusinessPayment).findOne({
-      where: { id, userId },
+    const { manager } = this.dataSource;
+    const businessId = await businessIdOf(manager, userId, "Receipt");
+    const row = await manager.getRepository(BusinessPayment).findOne({
+      where: { id, businessId },
       select: { id: true, receiptFilename: true, receiptKey: true },
     });
     if (!row?.receiptKey) {
@@ -368,14 +385,18 @@ export class BusinessService {
       upload,
       {
         check: async (size) => {
-          if (!(await manager.getRepository(BusinessPayment).exists({ where: { id, userId } }))) {
+          const businessId = await businessIdOf(manager, userId, "Payment");
+          if (
+            !(await manager.getRepository(BusinessPayment).exists({ where: { id, businessId } }))
+          ) {
             throw notFound("Payment");
           }
           await checkRoom(manager, size);
         },
         save: async (em, receipt) => {
           await lockReceiptUploads(em, userId);
-          const row = await lockPayment(em, userId, id);
+          const businessId = await businessIdOf(em, userId, "Payment");
+          const row = await lockPayment(em, businessId, id);
           assertVersion(row.updatedAt, upload.expected);
           await checkRoom(em, receipt.size);
           const replaced = row.receiptFilename !== null;
@@ -388,7 +409,10 @@ export class BusinessService {
           };
           await em
             .getRepository(BusinessPayment)
-            .update({ id, userId }, replaced ? saved : { ...saved, receiptAttachedAt: new Date() });
+            .update(
+              { id, businessId },
+              replaced ? saved : { ...saved, receiptAttachedAt: new Date() },
+            );
           return { row: { payment: paymentDto(Object.assign(row, saved)) }, replaced };
         },
       },
@@ -398,7 +422,8 @@ export class BusinessService {
   /** Takes the receipt off a payment. The trigger queues its object for deletion. */
   async deleteReceipt(userId: string, id: string): Promise<BusinessPaymentResponse> {
     const response = await this.dataSource.transaction(async (em) => {
-      const row = await lockPayment(em, userId, id);
+      const businessId = await businessIdOf(em, userId, "Payment");
+      const row = await lockPayment(em, businessId, id);
       if (row.receiptFilename === null) {
         throw notFound("Receipt");
       }
@@ -410,7 +435,7 @@ export class BusinessService {
         receiptAttachedAt: null,
         updatedAt: versionAfter(row.updatedAt),
       };
-      await em.getRepository(BusinessPayment).update({ id, userId }, cleared);
+      await em.getRepository(BusinessPayment).update({ id, businessId }, cleared);
       return { payment: paymentDto(Object.assign(row, cleared)) };
     });
     this.receiptCleanup.kick();
@@ -418,14 +443,14 @@ export class BusinessService {
   }
 }
 
-/** The person's own payment, locked for the transaction, else a 404. */
+/** The business's payment, locked for the transaction, else a 404. */
 async function lockPayment(
   em: EntityManager,
-  userId: string,
+  businessId: string,
   id: string,
 ): Promise<BusinessPayment> {
   const row = await em.getRepository(BusinessPayment).findOne({
-    where: { id, userId },
+    where: { id, businessId },
     lock: { mode: "pessimistic_write" },
   });
   if (!row) {
@@ -434,5 +459,22 @@ async function lockPayment(
   return row;
 }
 
+/** The business a person may use. The one place that decides it: for now, the one they own. */
+const businessOf = (
+  em: EntityManager,
+  userId: string,
+  lock?: { mode: "pessimistic_write" },
+): Promise<Business | null> => em.getRepository(Business).findOne({ where: { userId }, lock });
+
+/** Its id, else a 404 for the thing asked for, which cannot exist without a business. */
+async function businessIdOf(em: EntityManager, userId: string, what: string): Promise<string> {
+  const business = await businessOf(em, userId);
+  if (!business) {
+    throw notFound(what);
+  }
+  return business.id;
+}
+
+/** The same business, locked for the transaction. */
 const lockBusiness = (em: EntityManager, userId: string): Promise<Business | null> =>
-  em.getRepository(Business).findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
+  businessOf(em, userId, { mode: "pessimistic_write" });
