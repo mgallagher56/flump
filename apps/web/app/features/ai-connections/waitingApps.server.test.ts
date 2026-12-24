@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { forgetRootFeatures } from "~/services/root-features.server";
-import { loadWaitingApps } from "./waitingApps.server";
+import { loadHomeApps } from "./waitingApps.server";
 
 const app = (id: number, status: string) => ({
   id: `00000000-0000-4000-8000-00000000000${id}`,
@@ -32,7 +32,7 @@ const answer = (features: Array<string>, connections: () => Response) =>
         : json({ features }),
     );
 
-describe("loadWaitingApps", () => {
+describe("loadHomeApps", () => {
   beforeEach(forgetRootFeatures);
   afterEach(() => {
     vi.restoreAllMocks();
@@ -40,18 +40,37 @@ describe("loadWaitingApps", () => {
 
   it("gives only the apps that wait for approval", async () => {
     answer(["connectAi"], () => json([app(1, "approved"), app(2, "pending")]));
-    expect((await loadWaitingApps("token-a")).map((a) => a.clientName)).toEqual(["App 2"]);
+    const { waiting, hasApproved } = await loadHomeApps("token-a");
+    expect(waiting?.map((a) => a.clientName)).toEqual(["App 2"]);
+    expect(hasApproved).toBe(true);
+  });
+
+  it("says when no app is approved, so Home can offer to bring figures in", async () => {
+    answer(["connectAi"], () => json([app(1, "revoked")]));
+    expect(await loadHomeApps("token-d")).toEqual({
+      waiting: [],
+      hasApproved: false,
+      features: ["connectAi"],
+    });
   });
 
   it("asks for nothing while Connect AI is closed", async () => {
     const fetchSpy = answer(["budget"], () => json([app(2, "pending")]));
-    expect(await loadWaitingApps("token-b")).toEqual([]);
+    expect(await loadHomeApps("token-b")).toEqual({
+      waiting: [],
+      hasApproved: false,
+      features: ["budget"],
+    });
     expect(fetchSpy.mock.calls.some(([url]) => String(url).includes("mcp"))).toBe(false);
   });
 
   it("says when they cannot be read, so Home opens and the browser reads them", async () => {
     const fetchSpy = answer(["connectAi"], () => json({}, 503));
-    expect(await loadWaitingApps("token-c")).toBeNull();
+    expect(await loadHomeApps("token-c")).toEqual({
+      waiting: null,
+      hasApproved: null,
+      features: ["connectAi"],
+    });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });

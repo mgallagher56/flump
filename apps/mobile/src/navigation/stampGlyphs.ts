@@ -6,6 +6,10 @@
  */
 import {
   arrowUpDown,
+  clock,
+  copy,
+  laptop,
+  walletCards,
   banknote,
   bot,
   braces,
@@ -136,4 +140,8 @@ export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   download,
   "table-2": table2,
   braces,
+  laptop,
+  copy,
+  clock,
+  "wallet-cards": walletCards,
 };

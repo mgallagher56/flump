@@ -6,13 +6,13 @@ import { FinishSetupRow } from "./FinishSetupRow";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-it("leads back to set-up", () => {
+it("leads back to set-up, where the page says it starts", () => {
   render(
     <MemoryRouter>
-      <FinishSetupRow />
+      <FinishSetupRow to="/app/start" />
     </MemoryRouter>,
   );
   expect(screen.getByRole("link", { name: FINISH_SETUP.action }).getAttribute("href")).toBe(
-    "/app/onboarding",
+    "/app/start",
   );
 });

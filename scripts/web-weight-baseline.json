@@ -205,6 +205,18 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.start._index": {
+      "baseline": {
+        "firstLoadJsGzip": 273678,
+        "cssGzip": 41406
+      }
+    },
+    "routes/app.start.ai": {
+      "baseline": {
+        "firstLoadJsGzip": 444031,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.take-home": {
       "baseline": {
         "firstLoadJsGzip": 407654,

@@ -60,29 +60,15 @@ import type {
   StepId,
   StepOutcome,
 } from "@flump/finance-engine/onboarding";
-import {
-  Children,
-  Fragment,
-  isValidElement,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Platform, useWindowDimensions, View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Button } from "../../components/Button/Button";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
-import { DashRule } from "../../components/DashRule/DashRule";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
-import { GrainLayer } from "../../components/GrainLayer/GrainLayer";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
-import { svgId } from "../../components/Icon/Icon.styles";
 import { IconTile } from "../../components/IconTile/IconTile";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { IntroTour } from "../../components/IntroTour/IntroTour";
@@ -95,12 +81,14 @@ import {
   TotalWorkings,
 } from "../../components/OnboardingTotal/OnboardingTotal";
 import { OptionList } from "../../components/OptionList/OptionList";
+import { PageWash } from "../../components/PageWash/PageWash";
 import { PercentInput } from "../../components/PercentInput/PercentInput";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionSwitchList } from "../../components/SectionSwitchList/SectionSwitchList";
 import { SelectField } from "../../components/SelectField/SelectField";
+import { SetupSheet, SheetRows } from "../../components/SetupSheet/SetupSheet";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
@@ -109,6 +97,7 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { SAVED_FIGURES } from "../../copy/offline";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
+import { useImportsQuery } from "../../data/imports";
 import { useOnboardingWrites } from "../../data/onboarding";
 import { classifyApiError } from "../../data/problems";
 import { parseOnboardingProfile, useProfile } from "../../data/profile";
@@ -117,6 +106,8 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { trackAppEvent } from "../../data/visitCounting";
 import { useKeyboardInset } from "../../device/keyboardInset";
 import { useHardwareBack } from "../../device/useHardwareBack";
+import { useAiSetUpOffer } from "../../features/ai-set-up/useAiSetUpOffer";
+import { useAiSetUpVisit } from "../../features/ai-set-up/useAiSetUpVisit";
 import { tourDue, pagesToSaveOnFinish } from "../../features/intro/introProfile";
 import { useFinishTour } from "../../features/intro/useFinishTour";
 import { useShownOnline } from "../../features/offline/useShownOnline";
@@ -127,6 +118,9 @@ import type { IntroTile } from "../../illustrations/introVisuals";
 import { useScreenFocused } from "../../navigation/screenFocus";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
+import { AiSetUp } from "../AiSetUp/AiSetUp";
+import { SetUpBar } from "../AiSetUp/SetUpBar";
+import { StartChoice } from "../AiSetUp/StartChoice";
 import { StatusMessage } from "../StatusMessage/StatusMessage";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles, detailOver, PINNED_FROM, ROOMY_FROM } from "./Onboarding.styles";
@@ -147,6 +141,10 @@ export interface OnboardingProps {
   onAlreadyFinished: () => void;
   /** Back from the tour's welcome or the first step: leaves set-up. */
   onLeave: () => void;
+  address?: string;
+  onRetry?: () => void;
+  onOpenImports?: () => void;
+  onOpenHistory?: () => void;
   /** The route's header: hidden while the tour or a step shows, as each has its own bar. */
   header?: (shown: boolean) => ReactNode;
 }
@@ -168,6 +166,10 @@ export function Onboarding({
   onSavedAndExit,
   onAlreadyFinished,
   onLeave,
+  address,
+  onRetry = () => undefined,
+  onOpenImports = () => undefined,
+  onOpenHistory = () => undefined,
   header,
 }: OnboardingProps) {
   const profile = useProfile({ enabled: !offline });
@@ -175,17 +177,45 @@ export function Onboarding({
   const flags = useFeaturesRead({ enabled: !offline });
   const tour = useFinishTour(profile.data, flags.features, onGoStraightTo);
   const loading = !offline && ((profile.data === undefined && !profile.isError) || flags.waiting);
-  const skeleton = useDelayedLoading(loading);
+  const { visit, change } = useAiSetUpVisit();
+  const inFile = visit.way === "file";
+  const pastTour = profile.data !== undefined && !tourDue(profile.data) && !tour.leaving;
+  const offer = useAiSetUpOffer(flags.features, {
+    offline,
+    wanted: pastTour && address !== undefined,
+  });
+  const canOffer = offer.open;
+  const imports = useImportsQuery({ enabled: canOffer && !offline });
+  const choosing =
+    !offline &&
+    visit.way === null &&
+    (offer.waiting || (canOffer && imports.data === undefined && !imports.error));
+  const skeleton = useDelayedLoading(loading || choosing);
+  const importWaits = imports.data?.some((batch) => batch.status === "staged") === true;
+  const undecided =
+    visit.way !== null || loading || choosing || !pastTour
+      ? null
+      : canOffer
+        ? importWaits
+          ? "file"
+          : "start"
+        : "questions";
+  useEffect(() => {
+    if (undecided) {
+      change({ way: undecided });
+    }
+  }, [undecided, change]);
   const shownOnline = useShownOnline(offline);
   // Set before leaving after Finish, so the saved `onboardingCompleted` is not a second redirect.
   const leaving = useRef(false);
+  const [entered, setEntered] = useState(false);
   const finished = profile.data?.onboardingCompleted === true;
   useEffect(() => {
-    if (finished && !leaving.current) {
+    if (finished && !inFile && !leaving.current) {
       leaving.current = true;
       onAlreadyFinished();
     }
-  }, [finished, onAlreadyFinished]);
+  }, [finished, inFile, onAlreadyFinished]);
 
   if (offline && !shownOnline) {
     return <StatusMessage heading={HEADER.title} body={ONBOARDING_APP.offline} edges={EDGES} />;
@@ -216,7 +246,13 @@ export function Onboarding({
       </Screen>
     );
   }
-  if (loading || skeleton || profile.data === undefined || finished) {
+  if (
+    loading ||
+    choosing ||
+    skeleton ||
+    profile.data === undefined ||
+    (finished && !(inFile && canOffer))
+  ) {
     return (
       <Screen edges={EDGES}>
         {skeleton ? <Skeleton label={ONBOARDING_APP.loading} testID="onboarding-loading" /> : null}
@@ -245,25 +281,126 @@ export function Onboarding({
       </>
     );
   }
+  const stepEdges = header ? undefined : EDGES;
+  const way = visit.way ?? undecided;
+  const enter = (next: "start" | "questions" | "file") => () => {
+    setEntered(true);
+    change({ way: next, asked: null });
+  };
+  const left = (go: () => void) => () => {
+    leaving.current = true;
+    go();
+  };
+  if (canOffer && address !== undefined && way === "file") {
+    return (
+      <>
+        {header?.(false)}
+        <AiSetUp
+          setUpDone={false}
+          profile={profile.data}
+          features={flags.features}
+          address={address}
+          offline={offline}
+          marketingOrigin={marketingOrigin}
+          edges={stepEdges}
+          moved={entered}
+          onStart={enter("start")}
+          onQuestions={enter("questions")}
+          onFinished={left(onFinished)}
+          onLeave={left(onSavedAndExit)}
+          onRetry={onRetry}
+          onSignOut={onSignOut}
+          onOpenImports={onOpenImports}
+          onOpenHistory={onOpenHistory}
+        />
+      </>
+    );
+  }
+  if (canOffer && way === "start") {
+    return (
+      <>
+        {header?.(false)}
+        <StartWay
+          offline={offline}
+          edges={stepEdges}
+          moved={entered}
+          onQuestions={enter("questions")}
+          onFile={enter("file")}
+          onLeave={left(onLeave)}
+          onSavedAndExit={left(onSavedAndExit)}
+        />
+      </>
+    );
+  }
   // Answers saved with "Save and exit" come back, as web's `valuesFromProfile`.
   const initial = valuesFromProfile(saved);
   return (
     <>
       {header?.(false)}
       <Flow
-        edges={header ? undefined : EDGES}
-        onLeave={onLeave}
+        edges={stepEdges}
+        onLeave={canOffer ? enter("start") : onLeave}
         initial={initial}
         saved={saved}
         features={flags.features}
         offline={offline}
-        onFinished={() => {
-          leaving.current = true;
-          onFinished();
-        }}
-        onSavedAndExit={onSavedAndExit}
+        onFinished={left(onFinished)}
+        onSavedAndExit={left(onSavedAndExit)}
       />
     </>
+  );
+}
+
+function StartWay({
+  offline,
+  edges,
+  moved,
+  onQuestions,
+  onFile,
+  onLeave,
+  onSavedAndExit,
+}: {
+  offline: boolean;
+  edges: ReadonlyArray<Edge> | undefined;
+  moved: boolean;
+  onQuestions: () => void;
+  onFile: () => void;
+  onLeave: () => void;
+  onSavedAndExit: () => void;
+}) {
+  const writes = useOnboardingWrites();
+  const [leaving, setLeaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const saveAndExit = async () => {
+    setLeaving(true);
+    setFailed(false);
+    if ((await writes.saveDraft({})) === "saved") {
+      onSavedAndExit();
+      return;
+    }
+    setLeaving(false);
+    setFailed(true);
+  };
+  return (
+    <StartChoice
+      page={{
+        bar: (
+          <SetUpBar
+            onBack={onLeave}
+            leaveLabel={HEADER.saveAndExit}
+            leaving={leaving}
+            disabled={offline}
+            onExit={() => void saveAndExit()}
+          />
+        ),
+        edges,
+        offline,
+        moved,
+        alert: failed ? SAVE_ERRORS.saveAndExit : null,
+      }}
+      onQuestions={onQuestions}
+      onFile={onFile}
+    />
   );
 }
 
@@ -499,7 +636,7 @@ function Flow({
       edges={edges}
       keyboardAware
       ref={screenRef}
-      backdrop={<Wash tint={look.wash} />}
+      backdrop={<PageWash tint={look.wash} />}
       header={
         <OnboardingStepper
           labels={stepper}
@@ -528,7 +665,7 @@ function Flow({
       ) : null}
       <OnboardingHeading step={stepId} title={STEP_LABELS[stepId]} description={description} />
       <View>
-        <Sheet styles={styles} title={SETUP_SHEET[stepId]} tile={look.tile}>
+        <SetupSheet title={SETUP_SHEET[stepId]} tile={look.tile}>
           {stepId === "income" ? (
             <IncomeFields
               styles={styles}
@@ -581,7 +718,7 @@ function Flow({
               <TotalWorkings total={comesTo} />
             </View>
           ) : null}
-        </Sheet>
+        </SetupSheet>
         {pinned ? null : total}
       </View>
     </Screen>
@@ -606,62 +743,6 @@ const STEP_LOOK: Readonly<
   savings: { tile: { name: "landmark", tone: "sky" }, wash: "surface.tint.sky" },
   review: { tile: { name: "trending-up", tone: "teal" }, wash: "surface.tint.teal" },
 };
-
-/** The step's tint from the top of the page, gone by the middle. */
-function Wash({ tint }: { tint: (typeof STEP_LOOK)[StepId]["wash"] }) {
-  const theme = useTheme();
-  const id = svgId(useId(), "setup-wash");
-  return (
-    <Svg width="100%" height="50%">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={theme.colors[tint]} stopOpacity={0.6} />
-          <Stop offset="0.5" stopColor={theme.colors[tint]} stopOpacity={0.5} />
-          <Stop offset="1" stopColor={theme.colors[tint]} stopOpacity={0} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
-  );
-}
-
-/** The paper a step is written on. The total under it is its last part. */
-function Sheet({
-  styles,
-  title,
-  tile,
-  children,
-}: {
-  styles: Styles;
-  title: string;
-  tile: IntroTile;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.sheet}>
-      <View style={styles.grain} pointerEvents="none">
-        <GrainLayer />
-      </View>
-      <View style={styles.sheetTitle}>
-        <Text textStyle="heading.md" accessibilityRole="header" style={styles.grow}>
-          {title}
-        </Text>
-        <IconTile name={tile.name} tone={tile.tone} growWithText={false} />
-      </View>
-      {children}
-    </View>
-  );
-}
-
-/** Rows of the sheet, each under a dashed line. */
-function Rows({ styles, children }: { styles: Styles; children: ReactNode }) {
-  return Children.toArray(children).map((row, index) => (
-    <Fragment key={isValidElement(row) ? row.key : index}>
-      <DashRule />
-      <View style={styles.row}>{row}</View>
-    </Fragment>
-  ));
-}
 
 function IncomeFields({
   styles,
@@ -741,7 +822,7 @@ function IncomeFields({
           ) : null}
         </View>
       ) : null}
-      <Rows styles={styles}>
+      <SheetRows>
         <View style={largeText ? styles.pairStacked : styles.pair}>
           {/* Kept as views of their own, or TalkBack reads both labels before either box. */}
           <View collapsable={false} style={largeText ? null : styles.age}>
@@ -761,7 +842,7 @@ function IncomeFields({
             ) : null}
           </View>
         </View>
-      </Rows>
+      </SheetRows>
     </>
   );
 }
@@ -844,7 +925,7 @@ function HousingFields({
           />
         </View>
       ) : null}
-      <Rows styles={styles}>
+      <SheetRows>
         {comesIn === null ? null : (
           <View style={styles.readOnly} testID="onboarding-comes-in">
             <Text textStyle="label.md">{SETUP_SHEET.comesIn}</Text>
@@ -894,7 +975,7 @@ function HousingFields({
             testID="onboarding-other"
           />
         ) : null}
-      </Rows>
+      </SheetRows>
     </>
   );
 }
@@ -927,7 +1008,7 @@ function SavingsFields({
   return (
     <>
       {has ? <GroupTitle styles={styles}>{SETUP_TOTAL.have}</GroupTitle> : null}
-      <Rows styles={styles}>
+      <SheetRows>
         {isShown("cashSavings") ? (
           <AmountRow
             label={SAVINGS.cashLabel}
@@ -957,11 +1038,11 @@ function SavingsFields({
             />
           </FormField>
         ) : null}
-      </Rows>
+      </SheetRows>
       {isShown("unsecuredDebt") ? (
         <>
           <GroupTitle styles={styles}>{SETUP_TOTAL.owe}</GroupTitle>
-          <Rows styles={styles}>
+          <SheetRows>
             <AmountRow
               label={SAVINGS.debtLabel}
               hint={SAVINGS.debtHint}
@@ -969,7 +1050,7 @@ function SavingsFields({
               onChange={(unsecuredDebt) => update({ unsecuredDebt })}
               testID="onboarding-debt"
             />
-          </Rows>
+          </SheetRows>
         </>
       ) : null}
     </>
@@ -1040,7 +1121,7 @@ function Review({
           </Text>
         </View>
       ) : null}
-      <Rows styles={styles}>
+      <SheetRows>
         {steps
           .filter((id) => id !== "review")
           .map((id) => (
@@ -1066,7 +1147,7 @@ function Review({
               />
             </View>
           ))}
-      </Rows>
+      </SheetRows>
       <GroupTitle styles={styles}>{SETUP_REVIEW.switchesTitle}</GroupTitle>
       {switches.length > 0 ? (
         <SectionSwitchList

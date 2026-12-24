@@ -23,6 +23,10 @@ sections:
   - id: finish-setup-row
     component: apps/web/app/features/dashboard/components/FinishSetupRow/FinishSetupRow.tsx
 
+  # Last of the notices, for someone who has finished set-up and has no AI app connected.
+  - id: bring-figures-offer
+    component: apps/web/app/features/dashboard/components/BringFiguresOffer/BringFiguresOffer.tsx
+
   - id: check-in-row
     component: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx
     facts_read:

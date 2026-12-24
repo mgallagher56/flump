@@ -1,10 +1,12 @@
-import { canUseBeforeSetup, isSetUpDue } from "@flump/api-contract";
+import { canUseBeforeSetup, isAiSetUpOpen, isSetUpDue } from "@flump/api-contract";
 import type { FeatureKey, IntroKey } from "@flump/api-contract";
 
 /** The intro for new users: the tour shown once before set-up (Marc, 16 Dec 2026). */
 export const WELCOME_ROUTE = "/app/welcome";
 /** Set-up: the onboarding steps. */
 export const ONBOARDING_ROUTE = "/app/onboarding";
+export const START_ROUTE = "/app/start";
+export const AI_SET_UP_ROUTE = "/app/start/ai";
 
 /** The profile fields the intro reads. */
 export interface IntroProfile {
@@ -34,12 +36,26 @@ export function introsSeenWith(profile: unknown, key: IntroKey): Array<string> {
   return seen.includes(key) ? seen : [...seen, key];
 }
 
-/**
- * Where someone who has not finished set-up goes: the tour first, until they have seen it (skipped
- * or finished), then the set-up steps. The one rule for every loader that sends people to set-up.
- */
-export function setupRouteFor(profile: unknown): string {
-  return hasSeenIntro(profile, "tour") ? ONBOARDING_ROUTE : WELCOME_ROUTE;
+type OpenAreas = ReadonlyArray<FeatureKey> | null;
+
+export const setupStartRoute = (features: OpenAreas): string =>
+  isAiSetUpOpen(features) ? START_ROUTE : ONBOARDING_ROUTE;
+
+export const canOfferFigures = (
+  profile: unknown,
+  features: OpenAreas,
+  hasApprovedApp: boolean | null,
+): boolean =>
+  isAiSetUpOpen(features) &&
+  typeof profile === "object" &&
+  profile !== null &&
+  "onboardingCompleted" in profile &&
+  profile.onboardingCompleted === true &&
+  !hasSeenIntro(profile, "aiSetUp") &&
+  hasApprovedApp === false;
+
+export function setupRouteFor(profile: unknown, features: OpenAreas): string {
+  return hasSeenIntro(profile, "tour") ? setupStartRoute(features) : WELCOME_ROUTE;
 }
 
 /** Whether this profile's set-up was started and never finished. No profile is not unfinished. */
@@ -60,7 +76,7 @@ export function isSetupUnfinished(profile: unknown): profile is object {
  */
 export async function homeRedirectFor(
   profile: unknown,
-  readFeatures: () => Promise<ReadonlyArray<FeatureKey> | null>,
+  readFeatures: () => Promise<OpenAreas>,
 ): Promise<string | null> {
   if (!isSetupUnfinished(profile) || !isSetUpDue(profile)) {
     return null;
@@ -71,7 +87,6 @@ export async function homeRedirectFor(
   const enabledPages = "enabledPages" in profile ? stringsIn(profile.enabledPages) : [];
   const country =
     "country" in profile && typeof profile.country === "string" ? profile.country : null;
-  return canUseBeforeSetup({ enabledPages, country }, await readFeatures())
-    ? null
-    : ONBOARDING_ROUTE;
+  const features = await readFeatures();
+  return canUseBeforeSetup({ enabledPages, country }, features) ? null : setupStartRoute(features);
 }

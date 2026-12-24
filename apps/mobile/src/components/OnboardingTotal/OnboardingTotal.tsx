@@ -6,8 +6,8 @@ import type { ViewStyle } from "react-native";
 import type { StepTotal, TotalPart } from "../../features/onboarding/stepTotal";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
-import { DashRule } from "../DashRule/DashRule";
 import { formatWholePounds, Money } from "../Money/Money";
+import { SetupStub } from "../SetupStub/SetupStub";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { createStyles, PART_FILL } from "./OnboardingTotal.styles";
@@ -42,12 +42,7 @@ export function OnboardingTotal({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const known = total.value !== null;
   return (
-    <View style={[styles.stub, detail === "full" ? null : styles.compact]} testID={testID}>
-      <View style={styles.tear}>
-        <DashRule weight="tear" />
-      </View>
-      <View style={[styles.notch, styles.notchStart]} />
-      <View style={[styles.notch, styles.notchEnd]} />
+    <SetupStub compact={detail !== "full"} testID={testID}>
       <View style={styles.line}>
         <View style={styles.name}>
           <Text textStyle="label.md">{total.label}</Text>
@@ -69,7 +64,7 @@ export function OnboardingTotal({
       {detail === "figure" || total.typed ? null : <Bars total={total} testID={testID} />}
       {detail === "full" ? <TotalWorkings total={total} /> : null}
       {detail === "figure" ? null : children}
-    </View>
+    </SetupStub>
   );
 }
 

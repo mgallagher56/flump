@@ -76,7 +76,11 @@ export type StampIconName =
   | "key-round"
   | "download"
   | "table-2"
-  | "braces";
+  | "braces"
+  | "laptop"
+  | "copy"
+  | "clock"
+  | "wallet-cards";
 
 /**
  * A direction glyph (spec 3.5) or the close mark: these stay lucide's line shapes, as on web

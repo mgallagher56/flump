@@ -14,7 +14,7 @@ export interface OnboardingStepperProps {
   /** The current step, counting from 1. */
   current: number;
   /** The step before, or out of set-up from the first. */
-  onBack: () => void;
+  onBack?: () => void;
   /** While a save is on its way. */
   busy?: boolean;
   /** The way out at the end of the bar (Save and exit). */
@@ -41,39 +41,45 @@ export function OnboardingStepper({
   const index = Math.min(Math.max(Math.round(current), 1), Math.max(total, 1)) - 1;
   return (
     <View style={styles.bar} testID={testID}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={STEP_ACTIONS.back}
-        disabled={busy}
-        style={styles.back}
-        onPress={onBack}
-        testID="onboarding-back"
-      >
-        <Icon name="chevron-left" />
-      </Pressable>
-      <View
-        style={styles.progress}
-        accessible
-        accessibilityLabel={`${STEPPER.label}. ${STEPPER.stepOf(index + 1, total)}: ${labels[index] ?? ""}`}
-      >
-        <View
-          style={styles.segments}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          testID={`${testID}-segments`}
+      {onBack ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={STEP_ACTIONS.back}
+          disabled={busy}
+          style={styles.back}
+          onPress={onBack}
+          testID="onboarding-back"
         >
-          {labels.map((label, i) => (
-            <View
-              key={label}
-              style={[styles.segment, i <= index ? styles.filled : null]}
-              testID={`${testID}-segment-${i <= index ? "filled" : "empty"}`}
-            />
-          ))}
+          <Icon name="chevron-left" />
+        </Pressable>
+      ) : null}
+      {total === 0 ? (
+        <View style={styles.progress} />
+      ) : (
+        <View
+          style={styles.progress}
+          accessible
+          accessibilityLabel={`${STEPPER.label}. ${STEPPER.stepOf(index + 1, total)}: ${labels[index] ?? ""}`}
+        >
+          <View
+            style={styles.segments}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            testID={`${testID}-segments`}
+          >
+            {labels.map((label, i) => (
+              <View
+                key={label}
+                style={[styles.segment, i <= index ? styles.filled : null]}
+                testID={`${testID}-segment-${i <= index ? "filled" : "empty"}`}
+              />
+            ))}
+          </View>
+          <Text textStyle="label.sm" color="secondary" tabular>
+            {STEPPER.stepOf(index + 1, total)}
+          </Text>
         </View>
-        <Text textStyle="label.sm" color="secondary" tabular>
-          {STEPPER.stepOf(index + 1, total)}
-        </Text>
-      </View>
+      )}
       {children}
     </View>
   );

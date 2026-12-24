@@ -29,6 +29,8 @@ const NOT_LISTED: Record<string, string> = {
   flump_setup_checklist_dismissed: "no longer written or read, only removed on sign-out",
   flump_runway_calculator_settings: "no longer written, only removed",
   flump_example: "set only while `exampleView` is open; the page must list it before that opens",
+  flump_ai_set_up:
+    "set only when set-up with an AI app is switched on (off until the owner opens it); listed here then",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */

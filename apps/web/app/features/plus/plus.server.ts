@@ -19,6 +19,7 @@ export function readEntitlements(
 }
 
 const ALREADY_PLUS: ErrorCode = "already_plus";
+const PLUS_CONFIRMING: ErrorCode = "plus_confirming";
 const NO_BILLING_CUSTOMER: ErrorCode = "no_billing_customer";
 
 const failed = (intent: BillingIntent, outcome: BillingOutcome, status: number) =>
@@ -28,6 +29,9 @@ const failed = (intent: BillingIntent, outcome: BillingOutcome, status: number) 
 function outcomeOf(error: BackendError): BillingOutcome {
   if (error.code === ALREADY_PLUS) {
     return "already_plus";
+  }
+  if (error.code === PLUS_CONFIRMING) {
+    return "plus_confirming";
   }
   if (error.code === NO_BILLING_CUSTOMER) {
     return "no_customer";

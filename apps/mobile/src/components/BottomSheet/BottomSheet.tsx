@@ -4,9 +4,11 @@ import type { ComponentRef, ReactNode } from "react";
 import { Platform, ScrollView, StatusBar, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import type { IntroTile } from "../../illustrations/introVisuals";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
+import { IconTile } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
 import { SheetModal } from "../SheetModal/SheetModal";
 import { Text } from "../Text/Text";
@@ -29,6 +31,7 @@ export interface BottomSheetProps {
    * a form, and a tap outside leaves it up: its own Cancel closes it.
    */
   isForm?: boolean;
+  tile?: IntroTile;
   testID: string;
 }
 
@@ -42,6 +45,7 @@ export function BottomSheet({
   foot,
   step = title,
   isForm = false,
+  tile,
   testID,
 }: BottomSheetProps) {
   const theme = useTheme();
@@ -92,8 +96,20 @@ export function BottomSheet({
           testID={`${testID}-sheet`}
         >
           <ScrollView key={step} style={styles.list} contentContainerStyle={styles.listContent}>
-            <View ref={heading} accessible accessibilityRole="header" accessibilityLabel={title}>
-              <Text textStyle="heading.sm">{title}</Text>
+            <View
+              ref={heading}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={title}
+              style={tile ? styles.stamped : null}
+            >
+              {tile ? <IconTile name={tile.name} tone={tile.tone} growWithText={false} /> : null}
+              <Text
+                textStyle={tile ? "heading.lg" : "heading.sm"}
+                style={tile ? styles.stampedTitle : null}
+              >
+                {title}
+              </Text>
             </View>
             {children}
           </ScrollView>

@@ -8,7 +8,13 @@ import type { OnboardingValues } from "@flump/finance-engine/onboarding";
 import { bodyField, bodyList, savedFrom } from "../testing/bodies";
 import { fail, fakeApi, fakePage, testQueryClient } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
-import { finishOnboarding, newFinishMemory, saveOnboardingDraft } from "./onboarding";
+import {
+  finishAfterFile,
+  finishOnboarding,
+  newFinishMemory,
+  saveOnboardingDraft,
+} from "./onboarding";
+import type { FinishAfterFileInput } from "./onboarding";
 import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 
@@ -392,5 +398,141 @@ describe("saveOnboardingDraft", () => {
     expect(await saveOnboardingDraft(api.client, cachedProfile(), draftFromValues(values()))).toBe(
       "failed",
     );
+  });
+});
+
+const typed = { age: null, grossSalary: null, monthlyTakeHome: null, taxRegion: null };
+const after = (over: Partial<FinishAfterFileInput> = {}): FinishAfterFileInput => ({
+  typed,
+  budgetOpen: true,
+  picked: [],
+  sawHome: false,
+  ...over,
+});
+const profileWith = (
+  over: Readonly<Record<string, string | number | boolean | ReadonlyArray<string>>> = {},
+) => {
+  const queryClient = testQueryClient();
+  queryClient.setQueryData(queryKeys.userProfile(), {
+    onboardingCompleted: true,
+    updatedAt: V1,
+    country: "GB",
+    ...over,
+  });
+  return queryClient;
+};
+const posts = (api: ReturnType<typeof backend>) => api.calls.filter((c) => c.method === "POST");
+const account = () => ({
+  id: "00000000-0000-4000-8000-000000000009",
+  name: "Workplace pension",
+  type: "Pension",
+  balance: 40_000,
+});
+
+describe("finishAfterFile", () => {
+  beforeEach(() =>
+    jest.useFakeTimers({ now: new Date("2026-12-24T12:00:00Z"), advanceTimers: true }),
+  );
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    // Income tax: 3,967 at 19% + 12,989 at 20% + 14,136 at 21% + 16,338 at 42% = 13,182.05.
+    // National Insurance: 37,700 at 8% + 9,730 at 2% = 3,210.60. 43,607.35 / 12 = 3,633.95, saved as 3,634.
+    ["a saved Scottish tax region", {}, 3634],
+    // As above, less Plan 4: 9% of (60,000 - 33,795) = 2,358 a year. 41,249.35 / 12 = 3,437.45, saved as 3,437.
+    ["a saved student loan", { studentLoanPlans: ["PLAN_4"] }, 3437],
+  ])("works the take-home line out with %s", async (_what, saved, amount) => {
+    const api = backend();
+    await finishAfterFile(
+      api.client,
+      profileWith({ taxRegion: "SCOTLAND", ...saved }),
+      after({ typed: { ...typed, grossSalary: 60_000 } }),
+      newFinishMemory(),
+      keys(),
+    );
+    expect(posts(api).map((c) => bodyField(c.body, "amount"))).toEqual([amount]);
+  });
+
+  it("clears nothing the file brought when every answer is skipped", async () => {
+    const api = backend();
+    const result = await finishAfterFile(
+      api.client,
+      profileWith({ annualSalary: 41_000 }),
+      after(),
+      newFinishMemory(),
+      keys(),
+    );
+    expect(result).toEqual({ status: "saved" });
+    const saves = api.calls.filter((c) => c.method === "PATCH").map((c) => c.body);
+    expect(saves[0]).not.toHaveProperty("annualSalary");
+    expect(saves[0]).not.toHaveProperty("taxRegion");
+    expect(saves[0]).not.toHaveProperty("birthYear");
+    expect(saves[1]).toEqual({ onboardingCompleted: true });
+    expect(posts(api)).toEqual([]);
+  });
+
+  it("switches on the pages for the accounts the file brought and the areas picked", async () => {
+    const api = backend({ "GET /accounts": () => [account()] });
+    await finishAfterFile(
+      api.client,
+      profileWith(),
+      after({ picked: ["mortgage"] }),
+      newFinishMemory(),
+      keys(),
+    );
+    const pages = bodyList(api.calls.find((c) => c.method === "PATCH")?.body, "enabledPages");
+    expect(pages).toEqual(expect.arrayContaining(["pension", "mortgage"]));
+    expect(pages).not.toContain("debt");
+  });
+
+  it("adds the take-home line only for pay that was typed, with Budget open", async () => {
+    const paid = { ...typed, grossSalary: 48_000, taxRegion: "ENGLAND" as const };
+    const api = backend();
+    await finishAfterFile(
+      api.client,
+      profileWith(),
+      after({ typed: paid }),
+      newFinishMemory(),
+      keys(),
+    );
+    expect(posts(api).map((c) => bodyField(c.body, "name"))).toEqual(["Monthly Take-Home Income"]);
+    // Income tax: 35,430 at 20% = 7,086. National Insurance: 35,430 at 8% = 2,834.40.
+    // 48,000 - 9,920.40 = 38,079.60 a year, 3,173.30 a month, saved as 3,173.
+    expect(posts(api).map((c) => bodyField(c.body, "amount"))).toEqual([3173]);
+    const closed = backend();
+    await finishAfterFile(
+      closed.client,
+      profileWith(),
+      after({ typed: paid, budgetOpen: false }),
+      newFinishMemory(),
+      keys(),
+    );
+    expect(posts(closed)).toEqual([]);
+  });
+
+  it("a retry sends the same line with the same key, and finishes only then", async () => {
+    let down = true;
+    const api = backend({
+      "POST /budget-entries": (body) =>
+        down
+          ? fail("server", 500)
+          : savedFrom({ id: "00000000-0000-4000-8000-000000000002" }, body),
+    });
+    const queryClient = profileWith();
+    const memory = newFinishMemory();
+    const make = keys();
+    const paid = after({ typed: { ...typed, grossSalary: 48_000, taxRegion: "ENGLAND" } });
+    expect(await finishAfterFile(api.client, queryClient, paid, memory, make)).toEqual({
+      status: "failed",
+      profileSaved: true,
+    });
+    expect(api.calls.some((c) => bodyField(c.body, "onboardingCompleted") === true)).toBe(false);
+    down = false;
+    expect(await finishAfterFile(api.client, queryClient, paid, memory, make)).toEqual({
+      status: "saved",
+    });
+    const sent = posts(api).map((c) => c.idempotencyKey);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toBe(sent[1]);
   });
 });

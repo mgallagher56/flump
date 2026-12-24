@@ -8,7 +8,6 @@ import { Button } from "../../components/Button/Button";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { DataList } from "../../components/DataList/DataList";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
-import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import {
   CHANGES_REVERT_ERROR,
@@ -28,7 +27,7 @@ import {
 import type { ImportActions } from "../../data/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ImportReview.styles";
-import { REVIEW_EDGES, ReviewHeading, useAnnounceAfterAction } from "./ReviewParts";
+import { ReviewHeading, ReviewScreen, useAnnounceAfterAction } from "./ReviewParts";
 
 export interface SavedImportProps {
   batch: ImportBatch;
@@ -138,7 +137,7 @@ export function SavedImport({
   };
 
   return (
-    <Screen edges={REVIEW_EDGES} testID="import-review">
+    <ReviewScreen testID="import-review">
       <ReviewHeading title={isUndone ? words.undone : words.saved} batch={batch} />
       <Text accessibilityLiveRegion="polite" testID="import-result">
         {sentence}
@@ -187,6 +186,6 @@ export function SavedImport({
         onConfirm={() => void undo()}
         onCancel={() => setOpen(false)}
       />
-    </Screen>
+    </ReviewScreen>
   );
 }

@@ -74,7 +74,7 @@ So disconnecting an app, and resetting financial data, revoke the connection in 
 
 Log lines: `AI app authorization not ended` is a failure; `WorkOS knew no authorization to end` is a 404, which counts as ended; `mcp_oauth_authorization_reused` means a new sign-in still carried an authorization WorkOS had confirmed as ended, and Flump ended it again. If the last one repeats for a person, WorkOS is not ending the consent and the account has to be looked at by hand.
 
-Still to confirm on the live site: that ending one authorization, not the whole app entry, gives the next sign-in a new consent id. Step 5 above checks it.
+Confirmed on the live site on 25 December 2026: ending one authorization, not the whole app entry, gives the next sign-in a new consent id. Step 5 above checks it.
 
 ## Turning it off
 

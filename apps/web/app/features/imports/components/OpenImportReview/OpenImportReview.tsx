@@ -87,6 +87,7 @@ export interface OpenImportReviewProps {
   onSaved: (batch: ImportBatch) => void;
   onDiscarded: (batch: ImportBatch) => void;
   now?: Date;
+  heading?: { title: string; description: string };
 }
 
 const UPDATING = "Updating changes…";
@@ -134,6 +135,7 @@ export const OpenImportReview: FC<OpenImportReviewProps> = ({
   onSaved,
   onDiscarded,
   now,
+  heading,
 }) => {
   const [review, setReview] = useState(() => openReview(initialPreview));
   const [isBack, setIsBack] = useState(false);
@@ -399,12 +401,12 @@ export const OpenImportReview: FC<OpenImportReviewProps> = ({
   );
   const header = (
     <>
-      <BackLink to="/app/imports">Back to imports</BackLink>
+      {heading ? null : <BackLink to="/app/imports">Back to imports</BackLink>}
       <PageHeader
         actions={hasRows ? discard : null}
-        badge={<ImportStatusBadge batch={batch} />}
-        description={description}
-        title={isMatching ? MATCHES.title : words.title}
+        badge={heading ? null : <ImportStatusBadge batch={batch} />}
+        description={isMatching ? description : (heading?.description ?? description)}
+        title={isMatching ? MATCHES.title : (heading?.title ?? words.title)}
       />
     </>
   );

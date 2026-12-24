@@ -62,6 +62,7 @@ async function moveB(h: AuthzHarness, country: string, currency: string): Promis
 
 /** Closed with nothing set: household by its older switch, and the areas that start off. */
 const CLOSED_HERE: ReadonlyArray<string> = [
+  "aiSetUp",
   "allowances",
   "ask",
   "breathingRoomTarget",

@@ -1,4 +1,5 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
+import { AI_SET_UP, SET_UP_START } from "@flump/copy/aiSetUp";
 import {
   COMMITTED_BATCH,
   EXISTING_ACCOUNTS,
@@ -28,6 +29,7 @@ import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import YourYearRoute from "../../app/(app)/accounts/your-year";
+import AiSetUpRoute from "../../app/(app)/ai-set-up";
 import BusinessRoute from "../../app/(app)/business";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import CheckInRoute from "../../app/(app)/check-in";
@@ -234,6 +236,7 @@ async function openApp(
       "(app)/+not-found": NotFoundRoute,
       "(app)/check-in": CheckInRoute,
       "(app)/onboarding": OnboardingRoute,
+      "(app)/ai-set-up": AiSetUpRoute,
       "auth/callback": AuthCallback,
     },
     { initialUrl },
@@ -825,6 +828,42 @@ describe("the signed-in routes", () => {
       expect(router.getPathname()).toBe("/onboarding");
       expect(await screen.findByTestId("onboarding")).toBeOnTheScreen();
       expect(screen.queryByTestId("intro-tour")).toBeNull();
+    });
+  });
+
+  describe("bringing figures in with an AI app", () => {
+    const AI_AREAS = ["aiSetUp", "connectAi", "imports", "plus", "accountsList"];
+    const withAi = (features = AI_AREAS): Record<string, FakeRoute> => ({
+      "GET /features": () => ({ features }),
+      "GET /me/entitlements": () => ({ plus: true, until: null, source: null, shared: false }),
+      "GET /mcp-connections": () => fakePage([], null),
+      "GET /imports": () => [],
+    });
+    const openAi = (over = withAi(), h = household()) =>
+      openApp("/ai-set-up", { status: "signedIn" }, h, undefined, over);
+
+    it("opens on its own page once set-up is done, and starts again on the next visit", async () => {
+      const { router } = await openAi();
+      await userEvent.setup().press(await screen.findByRole("radio", { name: /^Claude/ }));
+      await userEvent.setup().press(screen.getByRole("button", { name: AI_SET_UP.next }));
+      expect(await screen.findByText(AI_SET_UP.before.hasPlus)).toBeOnTheScreen();
+      await userEvent.setup().press(screen.getByRole("button", { name: AI_SET_UP.close }));
+      await waitFor(() => expect(router.getPathname()).toBe("/"));
+      await act(async () => appRouter.push("/ai-set-up"));
+      expect(await screen.findByRole("radio", { name: /^Claude/ })).not.toBeChecked();
+    });
+
+    it("goes Home while the switch is off", async () => {
+      const { router } = await openAi(withAi(AI_AREAS.slice(1)));
+      await waitFor(() => expect(router.getPathname()).toBe("/"));
+    });
+
+    it("goes to set-up when that is not finished", async () => {
+      const h = household();
+      const profile = { ...h.profile, onboardingCompleted: false, introsSeen: ["tour"] };
+      const { router } = await openAi(withAi(), { ...h, profile });
+      await waitFor(() => expect(router.getPathname()).toBe("/onboarding"));
+      expect(await screen.findByText(SET_UP_START.title)).toBeOnTheScreen();
     });
   });
 

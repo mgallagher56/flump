@@ -1,4 +1,5 @@
 import { EXPORT, LOCKED } from "@flump/copy/accountData";
+import { AI_SET_UP } from "@flump/copy/aiSetUp";
 import { router as appRouter, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { AppState, Dimensions, Linking } from "react-native";
@@ -7,6 +8,7 @@ import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import HomeTab from "../../app/(app)/(tabs)/index";
 import MoreTab from "../../app/(app)/(tabs)/more";
 import * as signedInLayout from "../../app/(app)/_layout";
+import AiSetUpRoute from "../../app/(app)/ai-set-up";
 import OnboardingRoute from "../../app/(app)/onboarding";
 import SettingsDataRoute from "../../app/(app)/settings/data";
 import SettingsRoute from "../../app/(app)/settings/index";
@@ -58,7 +60,13 @@ let current: { app: FakeApp; api: ReturnType<typeof fakeApi> };
 function Root() {
   return (
     <ThemeProvider scheme="light">
-      <SessionProvider app={{ ...current.app.app, api: current.api.client }}>
+      <SessionProvider
+        app={{
+          ...current.app.app,
+          apiBaseUrl: "https://api.test.invalid",
+          api: current.api.client,
+        }}
+      >
         <ApiProvider client={current.api.client} queryClient={testQueryClient()} signedIn>
           <Stack screenOptions={{ headerShown: false }} />
         </ApiProvider>
@@ -67,9 +75,13 @@ function Root() {
   );
 }
 
-async function openLocked(initialUrl: string, person = household()) {
+async function openLocked(
+  initialUrl: string,
+  person = household(),
+  over: Parameters<typeof routes>[1] = {},
+) {
   const app = fakeApp({ status: "signedIn" }, { appLock: testLock() });
-  current = { app, api: fakeApi(routes(person)) };
+  current = { app, api: fakeApi(routes(person, over)) };
   const router = await renderRouter(
     {
       _layout: Root,
@@ -93,6 +105,7 @@ async function openLocked(initialUrl: string, person = household()) {
       // Every screen the signed-in stack declares is in the map, as in the app's own folder.
       "(app)/check-in": () => null,
       "(app)/onboarding": OnboardingRoute,
+      "(app)/ai-set-up": AiSetUpRoute,
       "(app)/accounts/history": () => null,
       "(app)/accounts/your-year": () => null,
       "(app)/accounts/[id]": () => null,
@@ -195,6 +208,21 @@ describe("app lock with the signed-in routes", () => {
     expect(router.getPathname()).toBe("/settings/data");
     expect(screen.getByText(EXPORT.shared)).toBeOnTheScreen();
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
+  });
+
+  it("keeps the AI app picked through a lock while the person was in that app", async () => {
+    await openLocked("/ai-set-up", household(), {
+      "GET /features": () => ({ features: ["aiSetUp", "connectAi", "imports", "plus"] }),
+      "GET /me/entitlements": () => ({ plus: true, until: null, source: null, shared: false }),
+      "GET /imports": () => [],
+    });
+    const claude = await screen.findByRole("radio", { name: /^Claude/ });
+    await act(async () => fireEvent.press(claude));
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: AI_SET_UP.next })));
+    expect(await screen.findByText(AI_SET_UP.before.hasPlus)).toBeOnTheScreen();
+    await timedLockThenUnlock();
+    expect(await screen.findByText(AI_SET_UP.before.hasPlus)).toBeOnTheScreen();
+    expect(screen.getByText(/who make Claude/)).toBeOnTheScreen();
   });
 
   it("a system sheet while unlocked keeps the page", async () => {

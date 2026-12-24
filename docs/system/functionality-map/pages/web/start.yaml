@@ -1,0 +1,13 @@
+id: start
+app: web
+route: /app/start
+title: How would you like to start?
+auth: required
+purpose: |-
+  The choice after the tour, while set-up with an AI app is open: answer the questions, or bring figures in from a file with an AI app.
+  With any part of that closed it goes straight on to the questions.
+route_file: apps/web/app/routes/app.start._index.tsx
+
+sections:
+  - id: ways
+    component: apps/web/app/features/ai-set-up/components/SetUpStart/SetUpStart.tsx

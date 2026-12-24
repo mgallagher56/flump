@@ -17,16 +17,22 @@
  */
 import { BackendError, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractSchema } from "@flump/api-client";
-import { setupSectionsToSave, usesUkRules } from "@flump/api-contract";
-import type { EnabledKey, UpdateProfileRequest } from "@flump/api-contract";
+import { setupPagesToSave, setupSectionsToSave, usesUkRules } from "@flump/api-contract";
+import type { EnabledKey, SettingsSwitchKey, UpdateProfileRequest } from "@flump/api-contract";
 import { splitClosedAccounts } from "@flump/finance-engine/accounts";
 import {
+  answersFromAccounts,
   buildOnboardingSeedJobs,
   heldSeedKeys,
+  inferModules,
   isHomeAccount,
+  leftOutAsAnswers,
+  leftOutProfileUpdate,
+  leftOutTakeHome,
   onboardingProfileUpdate,
 } from "@flump/finance-engine/onboarding";
 import type {
+  LeftOutValues,
   OnboardingProfilePatch,
   OnboardingSeedJob,
   OnboardingSummary,
@@ -41,7 +47,7 @@ import { postAccount, postMortgageWithProperty } from "./accountWrites";
 import { useApi } from "./ApiProvider";
 import { AppBudgetEntryList, createBudgetEntry } from "./budget";
 import { AppAccountList } from "./checkIn";
-import { patchProfile } from "./profile";
+import { parseOnboardingProfile, patchProfile } from "./profile";
 import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 import { writeAnswer } from "./writeAnswer";
@@ -276,6 +282,84 @@ export async function finishOnboarding(
   }
 }
 
+export interface FinishAfterFileInput {
+  typed: LeftOutValues;
+  budgetOpen: boolean;
+  picked: ReadonlyArray<SettingsSwitchKey>;
+  sawHome: boolean;
+}
+
+export async function finishAfterFile(
+  api: ApiClient | null,
+  queryClient: QueryClient,
+  { typed, budgetOpen, picked, sawHome }: FinishAfterFileInput,
+  memory: FinishMemory,
+  makeKey: () => string = () => Crypto.randomUUID(),
+): Promise<FinishResult> {
+  let profileSaved = false;
+  try {
+    const client = need(api);
+    const [everyAccount, entries] = await Promise.all([
+      fetchAll(client, "/accounts", AppAccountList, { details: "none" }),
+      fetchAll(client, "/budget-entries", AppBudgetEntryList),
+    ]);
+    const accounts = splitClosedAccounts(everyAccount).open;
+    const current = queryClient.getQueryData<AppProfile | null>(queryKeys.userProfile());
+    const profile = parseOnboardingProfile(current);
+    const ukRules = usesUkRules(profile?.country);
+    const answers = leftOutAsAnswers(typed, ukRules);
+    const modules = setupPagesToSave(
+      inferModules(
+        { ...answers, ...answersFromAccounts(accounts) },
+        { hasRentalIncome: profile?.hasRentalIncome ?? false, country: profile?.country },
+      ),
+      picked,
+    );
+    const saved = await patchProfile(
+      api,
+      {
+        ...asUpdate(leftOutProfileUpdate(typed, ukRules)),
+        enabledPages: [...modules],
+        dashboardWidgets: setupSectionsToSave(modules, current, sawHome),
+      },
+      current?.updatedAt,
+    );
+    profileSaved = true;
+    await writeProfile(queryClient, saved);
+
+    const monthlyTakeHome = leftOutTakeHome(typed, profile, { ukRules });
+    if (budgetOpen && monthlyTakeHome > 0) {
+      const jobs = buildOnboardingSeedJobs({
+        cash: 0,
+        pensionPot: 0,
+        mortgageBalance: 0,
+        propertyValue: 0,
+        unsecuredDebt: 0,
+        monthlyTakeHome,
+        housingStatus: null,
+        monthlyHousing: 0,
+        otherOutgoings: 0,
+      }).filter((job) => job.endpoint === "/budget-entries" && job.enabled);
+      for (const key of heldSeedKeys(jobs, accounts, entries)) {
+        memory.seeded.add(key);
+      }
+      for (const job of jobs) {
+        await runJob(client, job, memory, false, makeKey);
+      }
+      await queryClient
+        .invalidateQueries({ queryKey: queryKeys.budgetEntries() })
+        .catch(() => undefined);
+    }
+
+    const completed = await patchProfile(api, { onboardingCompleted: true }, saved.updatedAt);
+    await writeProfile(queryClient, completed);
+    return { status: "saved" };
+  } catch (error) {
+    await refreshOnConflict(queryClient, error);
+    return { status: "failed", profileSaved };
+  }
+}
+
 /** "Save and exit", as web's `useSaveAndExit`: the draft and that set-up was left, never `onboardingCompleted`. */
 export async function saveOnboardingDraft(
   api: ApiClient | null,
@@ -303,6 +387,7 @@ export async function saveOnboardingDraft(
 
 export interface OnboardingWrites {
   finish(input: FinishInput): Promise<FinishResult>;
+  finishAfterFile(input: FinishAfterFileInput): Promise<FinishResult>;
   saveDraft(draft: UpdateProfileRequest): Promise<"saved" | "failed">;
 }
 
@@ -315,9 +400,16 @@ export function useOnboardingWrites(): OnboardingWrites {
     (input: FinishInput) => finishOnboarding(api, queryClient, input, memory.current),
     [api, queryClient],
   );
+  const afterFile = useCallback(
+    (input: FinishAfterFileInput) => finishAfterFile(api, queryClient, input, memory.current),
+    [api, queryClient],
+  );
   const saveDraft = useCallback(
     (draft: UpdateProfileRequest) => saveOnboardingDraft(api, queryClient, draft),
     [api, queryClient],
   );
-  return useMemo(() => ({ finish, saveDraft }), [finish, saveDraft]);
+  return useMemo(
+    () => ({ finish, finishAfterFile: afterFile, saveDraft }),
+    [finish, afterFile, saveDraft],
+  );
 }

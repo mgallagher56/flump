@@ -176,6 +176,26 @@ export class StripeWebhookService {
     return { received: true };
   }
 
+  async syncSubscription(subscriptionId: string, stripeCustomerId: string): Promise<void> {
+    const stripe = this.stripe;
+    if (!stripe) {
+      throw billingUnavailableException();
+    }
+    await this.dataSource.transaction((manager) =>
+      this.applyTarget(
+        manager,
+        stripe,
+        { id: "none", type: "checkout.refused" },
+        {
+          kind: "sync_subscription",
+          subscriptionId,
+          fallbackCustomerId: stripeCustomerId,
+          fallbackUserId: null,
+        },
+      ),
+    );
+  }
+
   private async discoverTarget(
     stripe: BillingStripeClient,
     event: BillingStripeEvent,

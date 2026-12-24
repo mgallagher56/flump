@@ -99,6 +99,12 @@ export interface BillingPlanChangeSessionInput extends BillingPortalSessionInput
   priceId: string;
 }
 
+interface ListedSubscription {
+  id: string;
+  status: string;
+  isEnding: boolean;
+}
+
 export interface BillingStripeClient {
   createCustomer(userId: string): Promise<{ id: string }>;
   findPriceByLookupKey(lookupKey: string): Promise<{ id: string } | null>;
@@ -120,7 +126,8 @@ export interface BillingStripeClient {
   retrieveDispute(disputeId: string): Promise<BillingDispute>;
   findPaymentIntentInvoiceId(paymentIntentId: string): Promise<string | null>;
   retrieveEarlyFraudWarning(warningId: string): Promise<BillingEarlyFraudWarning>;
-  listCustomerSubscriptions(customerId: string): Promise<Array<{ id: string; status: string }>>;
+  listCustomerSubscriptions(customerId: string): Promise<Array<ListedSubscription>>;
+  expireOpenCheckoutSessions(customerId: string): Promise<void>;
   cancelSubscription(subscriptionId: string): Promise<void>;
   deleteCustomer(customerId: string): Promise<void>;
 }
@@ -155,8 +162,8 @@ export function invoiceSubscriptionId(invoice: BillingInvoice): string | null {
 export class StripeSdkClient implements BillingStripeClient {
   private readonly sdk: Stripe;
 
-  constructor(secretKey: string) {
-    this.sdk = new Stripe(secretKey, { apiVersion: STRIPE_API_VERSION });
+  constructor(secretKey: string, options: Pick<Stripe.StripeConfig, "httpClient"> = {}) {
+    this.sdk = new Stripe(secretKey, { ...options, apiVersion: STRIPE_API_VERSION });
   }
 
   async createCustomer(userId: string): Promise<{ id: string }> {
@@ -192,6 +199,17 @@ export class StripeSdkClient implements BillingStripeClient {
       automatic_tax: { enabled: false },
     });
     return { id: session.id, url: session.url };
+  }
+
+  async expireOpenCheckoutSessions(customerId: string): Promise<void> {
+    const open = await this.sdk.checkout.sessions.list({
+      customer: customerId,
+      status: "open",
+      limit: 100,
+    });
+    for (const session of open.data) {
+      await this.sdk.checkout.sessions.expire(session.id);
+    }
   }
 
   async createPortalSession(input: BillingPortalSessionInput): Promise<{ url: string }> {
@@ -282,16 +300,18 @@ export class StripeSdkClient implements BillingStripeClient {
     return this.sdk.radar.earlyFraudWarnings.retrieve(warningId);
   }
 
-  async listCustomerSubscriptions(
-    customerId: string,
-  ): Promise<Array<{ id: string; status: string }>> {
+  async listCustomerSubscriptions(customerId: string): Promise<Array<ListedSubscription>> {
     try {
       const list = await this.sdk.subscriptions.list({
         customer: customerId,
         status: "all",
         limit: 100,
       });
-      return list.data.map((s) => ({ id: s.id, status: s.status }));
+      return list.data.map((s) => ({
+        id: s.id,
+        status: s.status,
+        isEnding: s.cancel_at_period_end || Boolean(s.cancel_at),
+      }));
     } catch (error) {
       if (isStripeMissingError(error)) {
         return [];

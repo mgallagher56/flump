@@ -2,7 +2,6 @@ import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useState } from "react";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
-import { Screen } from "../../components/Screen/Screen";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { PHONE } from "../../copy/imports";
 import {
@@ -17,10 +16,8 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { Offline } from "../Offline/Offline";
 import { ClosedImport } from "./ClosedImport";
 import { OpenImportReview } from "./OpenImportReview";
+import { ReviewScreen } from "./ReviewParts";
 import { SavedImport } from "./SavedImport";
-
-/** Under the stack header, which pads the top. */
-const EDGES = ["right", "bottom", "left"] as const;
 
 export interface ImportReviewProps {
   /** The import's id from `flump://imports/<id>`. Not a UUID is not found, with nothing sent. */
@@ -35,6 +32,8 @@ export interface ImportReviewProps {
   onOpenHistory: () => void;
   /** Opens another import waiting for review, in place of this one. */
   onOpenNext: (id: string) => void;
+  onSaved?: () => void;
+  onDiscarded?: () => void;
   /** Injected clock for tests. */
   now?: Date;
 }
@@ -44,6 +43,8 @@ interface OneImportProps extends Omit<ImportReviewData, "batch"> {
   actions: ImportActions;
   onOpenHistory: () => void;
   onOpenNext?: () => void;
+  onSaved?: () => void;
+  onDiscarded?: () => void;
   now?: Date;
 }
 
@@ -55,6 +56,8 @@ function OneImport({
   actions,
   onOpenHistory,
   onOpenNext,
+  onSaved,
+  onDiscarded,
   now,
 }: OneImportProps) {
   const [acted, setActed] = useState(false);
@@ -80,7 +83,11 @@ function OneImport({
       initialPreview={initialPreview}
       existingAccounts={existingAccounts}
       actions={actions}
-      onSaved={() => setActed(true)}
+      onSaved={() => {
+        setActed(true);
+        onSaved?.();
+      }}
+      onDiscarded={onDiscarded}
       now={now}
     />
   );
@@ -100,6 +107,8 @@ export function ImportReview({
   onOpenList,
   onOpenHistory,
   onOpenNext,
+  onSaved,
+  onDiscarded,
   now,
 }: ImportReviewProps) {
   const valid = isImportId(id);
@@ -114,14 +123,14 @@ export function ImportReview({
   const skeleton = useDelayedLoading(loading && !offline);
   if (!valid || isImportNotFound(query.error)) {
     return (
-      <Screen edges={EDGES} testID="import-not-found">
+      <ReviewScreen testID="import-not-found">
         <EmptyState
           title={PHONE.notFoundHeading}
           description={PHONE.notFoundBody}
           actions={[{ label: PHONE.backToImports, onPress: onOpenList, testID: "import-back" }]}
           testID="import-not-found-state"
         />
-      </Screen>
+      </ReviewScreen>
     );
   }
   if (offline) {
@@ -129,7 +138,7 @@ export function ImportReview({
   }
   if (query.data === undefined) {
     return (
-      <Screen edges={EDGES} testID="import-review">
+      <ReviewScreen testID="import-review">
         {query.error !== null ? (
           <ErrorState
             heading={PHONE.reviewLoadErrorHeading}
@@ -142,7 +151,7 @@ export function ImportReview({
         ) : skeleton ? (
           <Skeleton label={PHONE.loading} testID="import-loading" />
         ) : null}
-      </Screen>
+      </ReviewScreen>
     );
   }
   const { batch, initialPreview, existingAccounts } = query.data;
@@ -158,6 +167,8 @@ export function ImportReview({
       actions={actions}
       onOpenHistory={onOpenHistory}
       onOpenNext={next ? () => onOpenNext(next.batchId) : undefined}
+      onSaved={onSaved}
+      onDiscarded={onDiscarded}
       now={now}
     />
   );

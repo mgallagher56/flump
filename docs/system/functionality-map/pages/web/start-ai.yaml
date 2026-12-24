@@ -1,0 +1,45 @@
+id: start-ai
+app: web
+route: /app/start/ai
+title: Set up from a file
+auth: required
+purpose: |-
+  Set up from the person's own file with their AI app: pick the app, read where the file goes and what it costs, say what AI may read, add Flump and approve it, send the file, check the figures that come in, then give only the answers the file left out.
+  The server says how far they have got, so leaving and coming back carries on from there.
+  Open after set-up too, from the offer on Home, where it ends once the figures are saved.
+route_file: apps/web/app/routes/app.start.ai.tsx
+
+sections:
+  - id: choose-app
+    component: apps/web/app/features/ai-set-up/components/ChooseAiApp/ChooseAiApp.tsx
+
+  - id: before-you-start
+    component: apps/web/app/features/ai-set-up/components/BeforeYouStart/BeforeYouStart.tsx
+    facts_read:
+      - plus-entitlement
+
+  - id: what-ai-can-read
+    component: apps/web/app/features/ai-set-up/components/FileContents/FileContents.tsx
+
+  - id: add-flump
+    component: apps/web/app/features/ai-set-up/components/AddFlump/AddFlump.tsx
+
+  - id: approve-app
+    component: apps/web/app/features/ai-set-up/components/ApproveApp/ApproveApp.tsx
+
+  - id: send-file
+    component: apps/web/app/features/ai-set-up/components/SendFile/SendFile.tsx
+
+  - id: figures-arriving
+    component: apps/web/app/features/ai-set-up/components/FiguresArriving/FiguresArriving.tsx
+
+  - id: check-figures
+    component: apps/web/app/features/imports/components/OpenImportReview/OpenImportReview.tsx
+
+  - id: left-out
+    component: apps/web/app/features/ai-set-up/components/LeftOutStep/LeftOutStep.tsx
+    facts_read:
+      - salary
+      - typed-take-home
+      - tax-region
+      - birth-year

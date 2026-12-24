@@ -37,6 +37,7 @@ Web application (apps/web)
 ├── /                               # Signed in: Home dashboard. Signed out: redirects to the marketing site
 ├── /app                            # Redirects signed-in users to /app/welcome or /app/onboarding (if unfinished) or /, signed-out to /login
 ├── /app/welcome                    # Intro tour shown once before setup (one question, then the areas picked)
+├── /app/start, /app/start/ai       # Set-up by questions or from a file with an AI app; the file way step by step (aiSetUp flag, off)
 ├── /app/onboarding                 # 4-step setup flow (Income, Housing, Savings, Your Flump)
 ├── /app/accounts                   # Accounts list (what you own, what you owe, net worth) and monthly check-in sheet
 ├── /app/accounts/:account          # Single account details, quick balance update, goals, and monthly history
@@ -82,7 +83,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 ├── Tabs: Home, Accounts, Budget, Income, More
 ├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /accounts/your-year, /check-in
 ├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Year plan from Budget and More; Mortgage estimates from Mortgage, Savings and More
-├── /self-assessment/:source, /calculators/:slug, /onboarding
+├── /self-assessment/:source, /calculators/:slug, /onboarding, /ai-set-up
 └── /settings, /settings/profile, /settings/phone, /settings/widgets, /settings/security, /settings/plan, /settings/data, /settings/household, /settings/reset-data, /settings/change-email, /settings/delete-account
 ```
 
@@ -408,12 +409,13 @@ The phone app has the same page under More (`flump://page/moneyHelp`).
 Component: `_index.tsx` (`HomeDashboard`). Status: Usable.
 
 Signed-out visitors are redirected to the marketing site.
-Incomplete onboarding redirects to `/app/welcome` until the tour is seen (`introsSeen` holds "tour"), then to `/app/onboarding`. Finishing set-up completes it, and so does saving an import that adds a figure or a record. After "Save and exit" (`introsSeen` holds "setup") Home opens too, with a "Finish setting up" row in place of the checklist until an account or a budget line is added. Finishing set-up then never adds a figure of a kind the account already holds.
+Incomplete onboarding redirects to `/app/welcome` until the tour is seen (`introsSeen` holds "tour"), then to `/app/onboarding`, or `/app/start` while set-up with an AI app is open. Finishing set-up completes it, and so does saving an import that adds a figure or a record. After "Save and exit" (`introsSeen` holds "setup") Home opens too, with a "Finish setting up" row in place of the checklist until an account or a budget line is added. Finishing set-up then never adds a figure of a kind the account already holds.
 Signed-in users see, top to bottom (owner, 20 December 2026):
 
 - **Check-in row**: `CheckInRow` first under the page header when a monthly check-in is due or overdue, then `TaxRatesStatusBanner` when one is due and `SetupChecklist`.
 - **Net worth card**: `HeroFigure` heading the sections, full width, with net worth from the shared workspace picture (`loadWorkspacePicture`), one check-in delta (`netWorthPrior`) and `NetWorthTrendBars` when there is a trend.
   While Net worth history is open the whole card is a link to `/app/accounts/history` (chart and table); the info button says what the figure leaves out, and a pencil in its corner (`NetWorthEditButton`) opens Settings' `NetWorthChoices` in a dialog, saved in place.
+- **Bring figures in from a file** (`BringFiguresOffer`, `aiSetUp` flag, off): shown after set-up when no AI app is connected or waiting and no other notice shows. "Not now" puts it away for good (`introsSeen` gains "aiSetUp"), and "See how it works" opens `/app/start/ai`.
 - **Enabled section cards**: User-ordered sections (`Budget`, `Cards and loans`, `Savings`, `Pension`, `Mortgage`, `Self Assessment`) in two columns at every width, phones included; the Self Assessment card's "Unverified estimate" badge opens the full sentence; one `ProjectionNotice` under the cards when estimates appear.
   Cards and loans, Mortgage, Savings and Pension draw a small graph (`HomeLineGraph`): up to 12 recorded months, then a dotted estimate for the next 12 from the saved rates and monthly amounts (owner, 24 December 2026).
 - **Show, hide, and order**: "Choose what shows here" at the end of the cards opens `WidgetVisibilityPanel`, which persists visible sections and order to the user profile.
@@ -426,7 +428,7 @@ Signed-in users see, top to bottom (owner, 20 December 2026):
 Component: `app._index.tsx`. Status: Usable.
 
 Signed-out redirects to `/login`.
-Signed-in redirects, when set-up is due (`isSetUpDue`: not finished, and not left with "Save and exit"), to `/app/welcome` until the tour is seen and then to `/app/onboarding`; otherwise to `/`.
+Signed-in redirects, when set-up is due (`isSetUpDue`: not finished, and not left with "Save and exit"), to `/app/welcome` until the tour is seen and then to `/app/onboarding`, or `/app/start` while set-up with an AI app is open; otherwise to `/`.
 
 #### `/app/onboarding`
 
@@ -437,13 +439,29 @@ A step left with nothing entered shows as Skipped, by Next as by Skip. On a phon
 Hydrates only fields carried by an onboarding seed (reading the onboarding seed cookie first, with `localStorage` fallback), supports "Save and exit", and writes profile settings, accounts, budget rows, and enabled pages before redirecting to `/`.
 Redirects back to `/` once completed.
 
+#### `/app/start`
+
+Component: `app.start._index.tsx` (`SetUpStart`). Status: Behind the `aiSetUp` flag (off).
+
+Two ways to set up, shown after the tour: answer the questions (`/app/onboarding`, free) or bring figures in from a file with an AI app (`/app/start/ai`, needs Flump Plus).
+Open only while `aiSetUp`, `connectAi`, `imports` and `plus` are all on (`isAiSetUpOpen`); otherwise it redirects to `/app/onboarding`, so nobody is stopped part way when a flag goes off.
+
+#### `/app/start/ai`
+
+Component: `app.start.ai.tsx` (`AiSetUpFlow`). Status: Behind the `aiSetUp` flag (off).
+
+Set-up from the person's own file, a screen at a time: pick an AI app, where the file goes and the price, what AI may read, add Flump to the app and approve it, send the file with a message to copy, the figures arriving, the import review, then only the answers the file left out.
+The server says how far they have got (`aiSetUpScreen`), so a reload or a return carries on from there; `?step=` goes back to an earlier screen. The page checks for the app and the figures every 5 seconds while it is in front.
+Nothing is approved or saved without a press. The file itself never comes to Flump.
+Someone who has finished set-up can use it too, from Home's offer: it then ends at Home with no questions, and "Close" takes the place of "Save and exit".
+
 #### `/app/welcome`
 
 Component: `app.welcome.tsx` (`IntroTour`). Status: Usable.
 
 Focused intro tour shown once before setup, with no app navigation.
 A welcome, one question ("What would you like Flump to help with?", nothing ticked), then one to three screens with an example and two points: Budget, and the picked areas that have one. Skip keeps whatever is ticked. Someone who picks only Group expenses can go straight to it, with no figures typed; Home then opens with a "Finish setting up" row.
-"Skip" (every screen but the last) or "Start setting up" makes one profile save (`introsSeen` gains "tour", and every switch is saved on or off as ticked) and goes to `/app/onboarding`.
+"Skip" (every screen but the last) or "Start setting up" makes one profile save (`introsSeen` gains "tour", and every switch is saved on or off as ticked) and goes to `/app/onboarding`, or `/app/start` while set-up with an AI app is open.
 Redirects to `/` once setup is finished and to `/app/onboarding` once the tour is seen.
 Section pages (Self Assessment, Mortgage, Work log and invoicing) show a first-visit intro while their switch is on, and every main page has a "How this page works" help in its header.
 
@@ -818,6 +836,7 @@ Its action (`intent=checkout`, `change-to-two` or `portal`) also opens the custo
 #### `/app/plus/return`
 
 Component: `app.plus.return.tsx` (`PlusReturn`). Status: Usable.
+While set-up with an AI app is open, someone who has not finished set-up, or who paid from it in this tab, is taken back to `/app/start/ai` in place of Home.
 
 Where Stripe Checkout returns ("Confirming your payment").
 Reads the entitlement every 2 seconds for up to 30 seconds, then says "You have Flump Plus", or calmly that the payment can take a few minutes and Settings shows the plan later. "Go to Home" and "Go to Settings" show throughout.
@@ -948,6 +967,15 @@ Screen: `Onboarding`.
 
 Web's four steps (income, housing and spending, savings and debt, review) with a running take-home estimate, Save and exit, and Finish, which saves the profile, starting accounts and budget lines.
 After Save and exit the app opens as normal, as on web, with a "Finish setting up" row on Home in place of its checklist while nothing has been added.
+With the `aiSetUp` switch on, a choice of two ways to set up comes first: the questions, or `/ai-set-up`'s screens with a last step for what the file left out.
+Needs a connection.
+
+#### `/ai-set-up`
+
+Screen: `AiSetUpLater`, `AiSetUp`. Behind the `aiSetUp` switch, which is off for everyone.
+
+Bringing figures in with an AI app once set-up is finished, opened from a row on Home that "Not now" puts away. Pick the app, get Flump Plus if needed, pick what it may read, connect and approve it, send it the file, then check the figures. Nothing is approved or saved without a press.
+No price shows until "See plans" is pressed. A build that cannot sell Plus offers this only to someone who has it.
 Needs a connection.
 
 #### `/check-in`

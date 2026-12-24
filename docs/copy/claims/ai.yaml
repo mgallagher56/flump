@@ -43,6 +43,8 @@
     - 'It can then read the data sets you share under "What AI can use" and propose changes to them. Nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
     - 'It can then read what you share under "What AI can use": {…}. It can also propose changes, and nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
     - "Nothing changes until you say so"
+    - "You check those figures first. Nothing is saved until you say so."
+    - "{…} cannot save anything itself, and Flump has no way to make payments. You can disconnect it at any time."
     - "Nothing is saved yet."
     - "{…}. Nothing is saved until you confirm."
     - "You check it in Flump on your phone or the website."
@@ -121,8 +123,25 @@
       has: "refuses a revoked connection while AuthKit still issues its tokens, as genuine"
   lines:
     - "You can disconnect an AI app at any time."
+    - "{…} cannot save anything itself, and Flump has no way to make payments. You can disconnect it at any time."
     - 'It can then read the data sets you share under "What AI can use" and propose changes to them. Nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
     - 'It can then read what you share under "What AI can use": {…}. It can also propose changes, and nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
+- id: claude-custom-connectors
+  fact: "Claude takes a custom connector on every plan, and its free plan takes one."
+  proof:
+    - outside: https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp
+      checked: "2026-12-25"
+  lines:
+    - "Works on every plan. The free plan allows one custom connector."
+- id: ai-imports-need-plus
+  fact: "An AI app can send figures while the person has Flump Plus, and is refused without it."
+  proof:
+    - test: apps/backend/test/authz/authz.billing.spec.ts
+      has: "enforces plus_required on bank connect/refresh, MCP token creation, /mcp, and /mcp/input"
+    - test: apps/backend/test/authz/authz.mcp.spec.ts
+      has: "a staging PAT stages idempotently, never touches live data and never echoes names"
+  lines:
+    - "You can bring in more figures at any time while you have Plus. It renews until you cancel."
 - id: ai-figures-from-flump
   fact: "Tax and debt figures come from the same calculation code as the Flump app, not from the AI model."
   proof:

@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { data, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
+import { useCameFromSetUp } from "~/features/ai-set-up/useCarriesOnSetUp";
 import { PlusPage } from "~/features/plus/components/PlusPage/PlusPage";
 import { billingAction, readEntitlements } from "~/features/plus/plus.server";
 import { readPlusSharing } from "~/features/plus/plusSharing.server";
@@ -40,6 +41,7 @@ export default function PlusRoute(): ReactElement {
   const billing = useBillingSession();
   return (
     <PlusPage
+      cameFromSetUp={useCameFromSetUp()}
       canMoveTo={canMoveTo}
       entitlements={entitlements}
       outcome={billing.outcome}

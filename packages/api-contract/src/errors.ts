@@ -39,6 +39,7 @@ export const ERROR_CODES = [
   "plus_required",
   "plan_limit_reached",
   "already_plus",
+  "plus_confirming",
   "billing_unavailable",
   "no_billing_customer",
   "plan_change_unavailable",

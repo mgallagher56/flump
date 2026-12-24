@@ -16,6 +16,8 @@ export const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors["surface.card"],
       boxShadow: theme.shadows.overlay,
     },
+    stamped: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
+    stampedTitle: { flex: 1 },
     list: { flexGrow: 0, flexShrink: 1 },
     listContent: {
       gap: theme.spacing["3"],

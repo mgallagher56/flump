@@ -13,6 +13,7 @@ const saved = (entries: Array<[FeatureKey, FeatureState]>) => new Map(entries);
 
 /** The areas nobody has until the owner opens them. A new area joins this list and starts off. */
 const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
+  "aiSetUp",
   "allowances",
   "ask",
   "breathingRoomTarget",

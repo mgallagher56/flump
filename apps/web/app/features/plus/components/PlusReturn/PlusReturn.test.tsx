@@ -27,6 +27,23 @@ describe("<PlusReturn />", () => {
     expect(screen.getByRole("link", { name: "Go to Settings" })).toBeDefined();
   });
 
+  it("carries on with set-up from a file in place of Home, for someone who came from it", () => {
+    withFeatures(["plus"], <PlusReturn carriesOn status="plus" />);
+    expect(screen.getByRole("link", { name: "Carry on with your file" }).getAttribute("href")).toBe(
+      "/app/start/ai",
+    );
+    expect(screen.queryByRole("link", { name: "Go to Home" })).toBeNull();
+  });
+
+  it.each(["checking", "timeout"] as const)(
+    "never leads back to their file before the payment is confirmed (%s)",
+    (status) => {
+      withFeatures(["plus"], <PlusReturn carriesOn status={status} />);
+      expect(screen.queryByRole("link", { name: "Carry on with your file" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Go to Home" })).toBeDefined();
+    },
+  );
+
   it("after the limit, says calmly that it can take a few minutes and links to Settings", () => {
     withFeatures(["plus"], <PlusReturn status="timeout" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Confirming your payment");

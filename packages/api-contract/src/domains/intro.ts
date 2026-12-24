@@ -33,9 +33,10 @@ export type SettingsSwitchKey = (typeof SETTINGS_SWITCH_KEYS)[number];
 /**
  * The intros a person has seen, saved on the profile as `introsSeen` so web and phone agree:
  * `tour` is the tour before set-up; `setup` is set-up itself, left with "Save and exit" or gone past straight to one area; each
- * section key is that section's first-visit intro.
+ * section key is that section's first-visit intro; `aiSetUp` is Home's offer to bring figures in
+ * with an AI app, put away with "Not now".
  */
-export const INTRO_KEYS = ["tour", "setup", ...SECTION_SWITCH_KEYS] as const;
+export const INTRO_KEYS = ["tour", "setup", ...SECTION_SWITCH_KEYS, "aiSetUp"] as const;
 export type IntroKey = (typeof INTRO_KEYS)[number];
 
 export function isIntroKey(value: unknown): value is IntroKey {

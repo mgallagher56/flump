@@ -18,7 +18,15 @@ describe("isSetUpDue", () => {
 
 describe("intro keys", () => {
   it("are the tour, set-up and one per optional section", () => {
-    expect(INTRO_KEYS).toEqual(["tour", "setup", "tax", "mortgage", "landlord", "invoicing"]);
+    expect(INTRO_KEYS).toEqual([
+      "tour",
+      "setup",
+      "tax",
+      "mortgage",
+      "landlord",
+      "invoicing",
+      "aiSetUp",
+    ]);
   });
 
   it("isIntroKey accepts only known keys", () => {

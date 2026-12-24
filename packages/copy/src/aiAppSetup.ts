@@ -86,7 +86,7 @@ export function aiAppGuides(address: string): ReadonlyArray<AiAppGuide> {
         "OpenAI lists this for Business, Enterprise and Edu plans only. On Business, an admin or owner adds it.",
       steps: [
         {
-          text: "On chatgpt.com, open Plugins, press the plus button, then Add custom MCP server.",
+          text: "Open Plugins on chatgpt.com and press the plus button. Then choose Add custom MCP server.",
         },
         { text: "Fill in the boxes as below." },
         { text: "Tick the box to say you understand, then choose Create as a plugin." },
@@ -103,9 +103,9 @@ export function aiAppGuides(address: string): ReadonlyArray<AiAppGuide> {
       id: "codex",
       name: "Codex and the ChatGPT desktop app",
       steps: [
-        { text: "In the app, open Settings, then MCP servers, then Add server." },
+        { text: "Open Settings in the app and go to MCP servers. Then choose Add server." },
         {
-          text: "Fill in the boxes as below. If it asks for a type, choose Streamable HTTP. Save, then Restart.",
+          text: "Fill in the boxes as below. If it asks for a type, choose Streamable HTTP. Save it and then choose Restart.",
         },
         { text: "Choose Authenticate and sign in with your Flump account." },
         {

@@ -23,6 +23,7 @@ import {
   SelfAssessmentSectionPage,
   useOpenMortgageRateChange,
 } from "../../../src/navigation/sectionPages";
+import { aiServerAddress } from "../../../src/navigation/serverAddress";
 import { WhatYouUsePage } from "../../../src/navigation/settingsPages";
 import { AI_GUIDE_MARKETING_PATH, useShell } from "../../../src/navigation/shell";
 import { sitePage } from "../../../src/navigation/sitePage";
@@ -220,7 +221,7 @@ function MorePageBody({
           onSignOut={shell.signOut}
           marketingOrigin={shell.marketingOrigin}
           guideUrl={sitePage(shell.marketingOrigin, AI_GUIDE_MARKETING_PATH)}
-          serverUrl={shell.apiBaseUrl ? `${shell.apiBaseUrl.replace(/\/+$/, "")}/mcp` : undefined}
+          serverUrl={aiServerAddress(shell.apiBaseUrl)}
           onOpenImports={() => router.push("/imports")}
         />
       ) : page ? (

@@ -18,6 +18,7 @@ export const queryKeys = {
   emailChangeSentTo: () => ["email-change-sent-to"] as const,
   /** Outside `all`, and only remembered: the tour has been opened since this person signed in. */
   tourOpened: () => ["tour-opened"] as const,
+  aiSetUpVisit: (page: string) => ["ai-set-up-visit", page] as const,
   checkIns: () => [...all, "snapshots", "check-ins"] as const,
   budgetEntries: () => [...all, "budget-entries"] as const,
   /** Not in the offline cache (S13 decision 5): Self Assessment shows `Offline` instead. */

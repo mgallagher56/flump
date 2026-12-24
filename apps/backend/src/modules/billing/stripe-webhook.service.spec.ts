@@ -267,6 +267,7 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     findPaymentIntentInvoiceId: vi.fn(async () => null),
     retrieveEarlyFraudWarning: vi.fn(),
     listCustomerSubscriptions: vi.fn(),
+    expireOpenCheckoutSessions: vi.fn(),
     cancelSubscription: vi.fn(),
     deleteCustomer: vi.fn(),
     ...overrides,

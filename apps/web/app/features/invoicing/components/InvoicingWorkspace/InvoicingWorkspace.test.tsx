@@ -1122,6 +1122,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       paidDate,
       total,
     });
+    await import("~/components/charts/HistoryBars/HistoryBars");
     render(
       <InvoicingWorkspace
         settings={settingsFixture}

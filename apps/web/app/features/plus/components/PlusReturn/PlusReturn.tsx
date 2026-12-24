@@ -1,5 +1,7 @@
+import { AI_SET_UP } from "@flump/copy/aiSetUp";
 import { Button, Card, PageBody, PageHeader } from "@repo/ui";
 import type { FC } from "react";
+import { AI_SET_UP_ROUTE } from "~/features/intro/introRoutes";
 import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import type { PlusPollStatus } from "~/features/plus/useEntitlementPoll";
 import { usePlusOn } from "~/features/plus/usePlusOn";
@@ -24,13 +26,14 @@ const RETURN_COPY: Readonly<Record<PlusPollStatus, { title: string; text: string
 export interface PlusReturnProps {
   /** Where the check is: still reading, Plus found, or stopped after 30 seconds. */
   status: PlusPollStatus;
+  carriesOn?: boolean;
 }
 
 /**
  * Where Stripe Checkout sends people back: waits for the payment to show as Flump Plus, then says
  * so. Nothing while the `plus` area is off.
  */
-export const PlusReturn: FC<PlusReturnProps> = ({ status }) => {
+export const PlusReturn: FC<PlusReturnProps> = ({ status, carriesOn = false }) => {
   const plusOn = usePlusOn();
   if (!plusOn) {
     return null;
@@ -47,7 +50,11 @@ export const PlusReturn: FC<PlusReturnProps> = ({ status }) => {
         {/* Links from the start: nobody has to wait here for the payment to show. */}
         <div className={returnActions()}>
           <Button asChild size="sm" variant={status === "plus" ? "primary" : "outline"}>
-            <a href="/app">Go to Home</a>
+            {carriesOn && status === "plus" ? (
+              <a href={AI_SET_UP_ROUTE}>{AI_SET_UP.carryOn}</a>
+            ) : (
+              <a href="/app">Go to Home</a>
+            )}
           </Button>
           <Button asChild size="sm" variant="outline">
             <a href={PLAN_SETTINGS_PATH}>Go to Settings</a>

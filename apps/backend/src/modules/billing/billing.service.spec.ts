@@ -46,6 +46,7 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     findPaymentIntentInvoiceId: vi.fn(async () => null),
     retrieveEarlyFraudWarning: vi.fn(),
     listCustomerSubscriptions: vi.fn(async () => []),
+    expireOpenCheckoutSessions: vi.fn(async () => undefined),
     cancelSubscription: vi.fn(async () => undefined),
     deleteCustomer: vi.fn(async () => undefined),
     ...overrides,
@@ -117,6 +118,134 @@ describe("BillingService", () => {
       message: "You already have Flump Plus.",
     });
     expect(stripe.createCustomer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["active", false],
+    ["trialing", false],
+    ["canceled", true],
+    ["incomplete", true],
+    ["past_due", true],
+  ])("with a Stripe subscription %s and no Plus yet, opens checkout: %s", async (status, opens) => {
+    const customerId = ["cus", randHex()].join("_");
+    const ds: BillingTxDb = {
+      query: vi.fn(async () => [{ stripe_customer_id: customerId }]),
+      transaction: vi.fn(),
+    };
+    const plan = {
+      isForTwoOpenFor: vi.fn(async () => false),
+      getEntitlement: vi.fn(async () => ({
+        plus: false,
+        until: null,
+        source: null,
+        shared: false,
+      })),
+    };
+    const stripe = makeStripeStub({
+      listCustomerSubscriptions: vi.fn(async () => [
+        { id: ["sub", randHex()].join("_"), status, isEnding: false },
+      ]),
+    });
+    const service = new BillingService(ds, plan, stripe);
+
+    const checkout = service.createCheckoutSession("user_1", "monthly");
+    if (opens) {
+      expect((await checkout).url).toBe("https://checkout.stripe.com/session/test");
+    } else {
+      expect((await caught(checkout, ConflictException)).getResponse()).toEqual({
+        code: "plus_confirming",
+        message: "Your payment is still being confirmed.",
+      });
+    }
+    expect(stripe.listCustomerSubscriptions).toHaveBeenCalledWith(customerId);
+    expect(stripe.expireOpenCheckoutSessions).toHaveBeenCalledExactlyOnceWith(customerId);
+    expect(stripe.expireOpenCheckoutSessions).toHaveBeenCalledBefore(
+      vi.mocked(stripe.listCustomerSubscriptions),
+    );
+    expect(stripe.createCheckoutSession).toHaveBeenCalledTimes(opens ? 1 : 0);
+  });
+
+  it.each<[string, { status: string; isEnding: boolean; sync: "plus" | "none" | "fails" }, string]>(
+    [
+      [
+        "renews, sync gives Plus",
+        { status: "active", isEnding: false, sync: "plus" },
+        "already_plus",
+      ],
+      [
+        "renews, sync gives nothing",
+        { status: "active", isEnding: false, sync: "none" },
+        "plus_confirming",
+      ],
+      [
+        "renews, sync fails",
+        { status: "active", isEnding: false, sync: "fails" },
+        "plus_confirming",
+      ],
+      [
+        "is ending, sync gives Plus",
+        { status: "active", isEnding: true, sync: "plus" },
+        "already_plus",
+      ],
+      [
+        "is ending, sync gives nothing",
+        { status: "active", isEnding: true, sync: "none" },
+        "opens",
+      ],
+      [
+        "is ending, sync fails",
+        { status: "active", isEnding: true, sync: "fails" },
+        "plus_confirming",
+      ],
+      [
+        "is overdue, sync gives Plus",
+        { status: "past_due", isEnding: false, sync: "plus" },
+        "already_plus",
+      ],
+      [
+        "is overdue, sync gives nothing",
+        { status: "past_due", isEnding: false, sync: "none" },
+        "opens",
+      ],
+    ],
+  )("a subscription Flump missed that %s", async (_name, { status, isEnding, sync }, answer) => {
+    const customerId = ["cus", randHex()].join("_");
+    const subscriptionId = ["sub", randHex()].join("_");
+    const ds: BillingTxDb = {
+      query: vi.fn(async () => [{ stripe_customer_id: customerId }]),
+      transaction: vi.fn(),
+    };
+    const held = { plus: false };
+    const plan = {
+      isForTwoOpenFor: vi.fn(async () => false),
+      getEntitlement: vi.fn(async () => ({
+        plus: held.plus,
+        until: null,
+        source: null,
+        shared: false,
+      })),
+    };
+    const grants = {
+      syncSubscription: vi.fn(async () => {
+        if (sync === "fails") {
+          throw new Error("Stripe did not answer");
+        }
+        held.plus = sync === "plus";
+      }),
+    };
+    const stripe = makeStripeStub({
+      listCustomerSubscriptions: vi.fn(async () => [{ id: subscriptionId, status, isEnding }]),
+    });
+    const service = new BillingService(ds, plan, stripe, null, grants);
+    const checkout = service.createCheckoutSession("user_1", "monthly");
+    if (answer === "opens") {
+      expect((await checkout).url).toBe("https://checkout.stripe.com/session/test");
+    } else {
+      const refused = await caught(checkout, ConflictException);
+      expect(refused.getResponse()).toMatchObject({ code: answer });
+      expect(stripe.createCheckoutSession).not.toHaveBeenCalled();
+    }
+    expect(grants.syncSubscription).toHaveBeenCalledExactlyOnceWith(subscriptionId, customerId);
   });
 
   it("creates a customer once without queueing deletion, caches price lookup, and checks out each plan at its own price", async () => {

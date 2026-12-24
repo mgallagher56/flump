@@ -57,6 +57,8 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
   let nextSubId = "";
   let nextPiId = "";
   let nextChargeId = "";
+  let hasPaid = true;
+  let isEnding = false;
   let subStatus = "active";
   let subLookupKey = "flump_plus_monthly";
   let subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
@@ -132,7 +134,9 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       charge: nextChargeId,
       fraud_type: "unauthorized_use_of_card",
     }),
-    listCustomerSubscriptions: async () => (nextSubId ? [{ id: nextSubId, status: "active" }] : []),
+    expireOpenCheckoutSessions: async () => undefined,
+    listCustomerSubscriptions: async () =>
+      hasPaid ? [{ id: nextSubId, status: "active", isEnding }] : [],
     cancelSubscription: async (id) => {
       canceledSubscriptions.push(id);
     },
@@ -228,6 +232,8 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     nextSubId = tok("sub");
     nextPiId = "";
     nextChargeId = tok("ch");
+    hasPaid = true;
+    isEnding = false;
     subStatus = "active";
     subLookupKey = "flump_plus_monthly";
     subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
@@ -262,7 +268,27 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       exercised.add("GET /me/entitlements");
     });
 
+    it("gives Plus to someone whose payment message was lost, instead of a second checkout", async () => {
+      await setFeature("plus", "on");
+      hasPaid = false;
+      const first = await h.call("post", "/billing/checkout", h.tokens.a, { plan: "monthly" });
+      expect(first.status).toBe(200);
+      hasPaid = true;
+      const second = await h.call("post", "/billing/checkout", h.tokens.a, { plan: "monthly" });
+      expect(second.status).toBe(409);
+      expect(second.body).toMatchObject({ code: "already_plus" });
+      expect((await h.call("get", "/me/entitlements", h.tokens.a)).body).toMatchObject({
+        plus: true,
+        source: "stripe",
+        shared: false,
+      });
+      expect((await h.call("get", "/me/entitlements", h.tokens.b)).body).toMatchObject({
+        plus: false,
+      });
+    });
+
     it("checkout, portal and change to two respect plus gate, unconfigured 503, 409, 404 and happy paths", async () => {
+      hasPaid = false;
       expect(
         (await h.call("post", "/billing/checkout", undefined, { plan: "monthly" })).status,
       ).toBe(401);
@@ -303,6 +329,21 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect(parseBody(BillingSessionUrlResponse, okCheckout.body)).toEqual({
         url: "https://checkout.stripe.test/pay/annual",
       });
+
+      hasPaid = true;
+      subLookupKey = "not_flump_plus";
+      const confirming = await h.call("post", "/billing/checkout", h.tokens.a, { plan: "monthly" });
+      expect(confirming.status).toBe(409);
+      expect(confirming.body).toMatchObject({ code: "plus_confirming" });
+      expect((await h.call("get", "/me/entitlements", h.tokens.a)).body).toMatchObject({
+        plus: false,
+      });
+      isEnding = true;
+      const cancelled = await h.call("post", "/billing/checkout", h.tokens.a, { plan: "monthly" });
+      expect(cancelled.status).toBe(200);
+      isEnding = false;
+      hasPaid = false;
+      subLookupKey = "flump_plus_monthly";
 
       // Portal works now that billing_customers row exists
       const okPortal = await h.call("post", "/billing/portal", h.tokens.a);

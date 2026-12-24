@@ -27,6 +27,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   bankSync: "on",
   connectAi: "on",
   household: "on",
+  aiSetUp: "off",
   allowances: "off",
   ask: "off",
   breathingRoomTarget: "off",

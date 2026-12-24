@@ -6135,6 +6135,13 @@ browser_storage:
       note: "which illustrations have already played their entry animation",
     }
   - {
+      key: flump_ai_set_up,
+      storage: sessionStorage,
+      user_data: false,
+      path: apps/web/app/utils/userStorage.ts,
+      note: "the signed-in person's id, so another account on the same tab starts afresh, the AI app picked for set-up from a file, whether they went past the page that says where the file goes, and whether the last step is still to do, until set-up from a file is left or the tab closes",
+    }
+  - {
       key: flump-marketing-scroll,
       storage: sessionStorage,
       user_data: false,

@@ -8,6 +8,8 @@
 \*
 \*   Sync     apps/backend/src/modules/billing/stripe-webhook.service.ts,
 \*            applyTarget, "sync_subscription"
+\*   Checkout the same file, syncSubscription, called by BillingService when a
+\*            checkout finds a subscription that Flump does not know about
 \*   Dispute  the same file, applyDisputeClosed
 \*   Status   apps/backend/src/billing/entitlements.ts,
 \*            mapStripeSubscriptionStatus
@@ -90,6 +92,16 @@ Start(h, e) ==
     /\ pc' = [pc EXCEPT ![h] = "locked"] /\ ev' = [ev EXCEPT ![h] = e]
     /\ UNCHANGED <<sub, disputed, events, done, row, read>>
 
+\* A checkout finds the subscription running and brings the row up to date before it
+\* answers. No event is recorded.
+StartCheckout(h) ==
+    /\ pc[h] = "idle" /\ sub.status \in {"active", "past_due"}
+    /\ Lock => holder = "free"
+    /\ holder' = IF Lock THEN h ELSE holder
+    /\ pc' = [pc EXCEPT ![h] = "locked"]
+    /\ ev' = [ev EXCEPT ![h] = [kind |-> "checkout", n |-> 0, was |-> sub]]
+    /\ UNCHANGED <<sub, disputed, events, done, row, read>>
+
 ReadStripe(h) ==
     /\ pc[h] = "locked"
     /\ read' = [read EXCEPT ![h] = IF ReadsBack THEN sub ELSE ev[h].was]
@@ -104,7 +116,7 @@ Finish(h) ==
 
 \* INSERT ... ON CONFLICT DO UPDATE, the event recorded in the same transaction.
 WriteSync(h) ==
-    /\ pc[h] = "read" /\ ev[h].kind = "sync"
+    /\ pc[h] = "read" /\ ev[h].kind \in {"sync", "checkout"}
     /\ LET s == read[h] IN
        row' = IF LostSticks /\ row.lost THEN row
               ELSE [status |-> IF s.status \in {"active", "past_due"} THEN "active" ELSE "ended",
@@ -113,7 +125,8 @@ WriteSync(h) ==
                                  [] OTHER -> IF LateMoveWaits /\ row.people < s.people
                                                THEN row.people ELSE s.people,
                     lost |-> FALSE]
-    /\ done' = done \cup {ev[h]} /\ Finish(h)
+    /\ done' = IF ev[h].kind = "sync" THEN done \cup {ev[h]} ELSE done
+    /\ Finish(h)
     /\ UNCHANGED <<sub, disputed, events>>
 
 \* applyDisputeClosed: the row, if there is one, then the cancellation in Stripe,
@@ -135,7 +148,7 @@ Next ==
     \/ \E paid \in BOOLEAN : Move(paid)
     \/ RenewalLate \/ PaidLate \/ Cancelled \/ DisputeLost
     \/ \E h \in Handlers :
-          (\E e \in events : Start(h, e)) \/ ReadStripe(h) \/ WriteSync(h)
+          (\E e \in events : Start(h, e)) \/ StartCheckout(h) \/ ReadStripe(h) \/ WriteSync(h)
           \/ WriteDispute(h) \/ Fails(h)
 
 Spec == Init /\ [][Next]_vars
