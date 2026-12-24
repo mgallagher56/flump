@@ -1,6 +1,7 @@
 import {
   RUNWAY,
   runwayAnnouncement,
+  runwaySummaryKept,
   runwaySummaryModified,
   runwaySummarySaved,
 } from "@flump/copy/budget";
@@ -22,14 +23,11 @@ import {
 } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
 import {
   breathingRoomPhrase,
   describeBreathingRoom,
   MONEY_TO_DRAW_ON_LABEL,
-  DRAWN_A_MONTH_LABEL,
-  SPENDING_A_MONTH_LABEL,
 } from "~/utils/breathingRoom";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import type { RunwayScenario } from "~/utils/runwayStorage";
@@ -85,7 +83,6 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
   collapsible = false,
   headingAs = "h2",
 }) => {
-  const { formatCurrency: formatGbp } = useFormatCurrency();
   // The saved figure: the same engine selector the dashboard, Budget overview and MCP use.
   const baseline = useMemo(
     () =>
@@ -203,7 +200,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
         {
           id: "runway-spending",
           // With income kept, what is paid each month is drawn from savings net of it.
-          label: saved && saved.keptIncome > 0 ? DRAWN_A_MONTH_LABEL : SPENDING_A_MONTH_LABEL,
+          label: saved && saved.keptIncome > 0 ? RUNWAY.drawnAMonth : RUNWAY.spendingAMonth,
           value: <Money size="sm" value={monthlyBurn} />,
         },
       ]}
@@ -235,7 +232,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
             ? runwaySummaryModified(coverLabel)
             : saved
               ? saved.keptIncome > 0
-                ? `Starting from your savings of ${formatGbp(saved.liquidCash)} and ${formatGbp(saved.monthlyFromSavings)} a month drawn from them.`
+                ? runwaySummaryKept(saved.liquidCash, saved.monthlyFromSavings)
                 : runwaySummarySaved(saved.liquidCash, saved.monthlyEssentials)
               : RUNWAY.summaryUnsaved}
         </span>

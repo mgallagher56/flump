@@ -1,5 +1,4 @@
-import { housingTenureLabel } from "@flump/copy/budget";
-import { zeroAmount } from "@flump/format";
+import { EDITOR, HOUSING_FORM, housingFormWords, housingTenureLabel } from "@flump/copy/budget";
 import { Button, CurrencyInput, controlProps, Dialog, FormActions, FormField } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC, FormEvent } from "react";
@@ -19,66 +18,8 @@ export interface HousingDetailsProps {
   onSave: (monthly: number) => Promise<void>;
 }
 
-export const HOUSING_SAVE_ERROR = "We could not save that. Nothing has changed. Try again.";
-
 /** The short tenure word for the housing row in "Where your money goes". */
 export { housingTenureLabel };
-
-interface Copy {
-  text: string;
-  action?: string;
-  field?: string;
-  /** Says whose cost the amount is: the person's own, which the budget counts at 100%. */
-  hint?: string;
-  /** The dialog's description: what Save stores (P64). */
-  saves?: string;
-  /** £0 is a real answer when living with family or friends. */
-  allowZero?: boolean;
-}
-
-/** The saved rent is the whole rent; a shared rent's share is set on the budget's rent line. */
-const OWN_SHARE_HINT =
-  "The whole rent for your home. If you share it, mark the rent line joint in Edit budget.";
-/** Shown on Save when the amount is missing, or £0 where £0 is not an answer. */
-const housingAmountError = (allowZero: boolean | undefined): string =>
-  allowZero
-    ? `Enter an amount. ${zeroAmount()} is fine.`
-    : `Enter an amount more than ${zeroAmount()}.`;
-
-function copyFor(status: HousingTenure, hasAmount: boolean): Copy | null {
-  switch (status) {
-    case "renting":
-      return {
-        text: "Your rent is saved in your details and used across Flump.",
-        action: "Edit your rent",
-        field: "Rent each month",
-        hint: OWN_SHARE_HINT,
-        saves: "Saves your rent to your details.",
-      };
-    case "living_with_family":
-      return {
-        text: "You live with family or friends. What you pay towards the household is saved in your details.",
-        action: "Edit what you pay",
-        field: "What you pay each month",
-        saves: "Saves what you pay to your details.",
-        allowZero: true,
-      };
-    // A mortgage row links to the mortgage page itself, so it opens no panel.
-    case "mortgage":
-    case "own_outright":
-      return null;
-    default:
-      return {
-        text: hasAmount
-          ? "Your rent is saved in your details and used across Flump."
-          : "Add your rent to your details so Flump can use it across the app.",
-        action: hasAmount ? "Edit your rent" : "Add your rent",
-        field: "Rent each month",
-        hint: OWN_SHARE_HINT,
-        saves: "Saves your rent to your details.",
-      };
-  }
-}
 
 /**
  * Housing inside the budget's housing row (E16 R2-6). The row's amount is the one housing figure
@@ -103,7 +44,7 @@ export const HousingDetails: FC<HousingDetailsProps> = ({
     }
   }, [savedAmount, open]);
 
-  const copy = copyFor(housingStatus, savedAmount !== null && savedAmount > 0);
+  const copy = housingFormWords(housingStatus, savedAmount !== null && savedAmount > 0);
   if (!copy) {
     return null;
   }
@@ -114,7 +55,7 @@ export const HousingDetails: FC<HousingDetailsProps> = ({
     event.preventDefault();
     // Save stays enabled, as in every sheet (RC-12); a missing amount is explained on press.
     if (!valid || amount === null) {
-      setError(housingAmountError(copy.allowZero));
+      setError(HOUSING_FORM.amountProblem(copy.allowZero));
       return;
     }
     setSaving(true);
@@ -123,7 +64,7 @@ export const HousingDetails: FC<HousingDetailsProps> = ({
       await onSave(amount);
       setOpen(false);
     } catch {
-      setError(HOUSING_SAVE_ERROR);
+      setError(HOUSING_FORM.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -142,37 +83,34 @@ export const HousingDetails: FC<HousingDetailsProps> = ({
       >
         {copy.action}
       </Button>
-
-      {copy.field ? (
-        <Dialog
-          description={copy.saves}
-          open={open}
-          size="sm"
-          title={copy.action ?? "Housing"}
-          onOpenChange={setOpen}
-        >
-          <form className={slots.form} onSubmit={(event) => void submit(event)}>
-            <FormField error={error} hint={copy.hint} label={copy.field}>
-              {(field) => (
-                <CurrencyInput
-                  {...controlProps(field)}
-                  min={0}
-                  value={amount}
-                  onValueChange={(value) => setAmount(value)}
-                />
-              )}
-            </FormField>
-            <FormActions>
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button pending={saving} type="submit">
-                Save
-              </Button>
-            </FormActions>
-          </form>
-        </Dialog>
-      ) : null}
+      <Dialog
+        description={copy.saves}
+        open={open}
+        size="sm"
+        title={copy.action}
+        onOpenChange={setOpen}
+      >
+        <form className={slots.form} onSubmit={(event) => void submit(event)}>
+          <FormField error={error} hint={copy.hint} label={copy.field}>
+            {(field) => (
+              <CurrencyInput
+                {...controlProps(field)}
+                min={0}
+                value={amount}
+                onValueChange={(value) => setAmount(value)}
+              />
+            )}
+          </FormField>
+          <FormActions>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              {EDITOR.cancel}
+            </Button>
+            <Button pending={saving} type="submit">
+              {EDITOR.save}
+            </Button>
+          </FormActions>
+        </form>
+      </Dialog>
     </div>
   );
 };

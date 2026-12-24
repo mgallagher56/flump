@@ -74,11 +74,17 @@ function expectSameFigures(rows: Rows, today: string) {
     isEmpty: _isEmpty,
     month,
     housingPayment,
+    linkOffers,
+    accountLinkOffers,
+    accounts,
     rowsEveryMonth,
     ...phonePage
   } = phone;
   expect(month).toBe(today.slice(0, 7));
   expect(housingPayment).toEqual(picture.housingPayment);
+  expect(linkOffers).toEqual(picture.budgetLinkOffers);
+  expect(accountLinkOffers).toEqual(picture.budgetAccountLinkOffers);
+  expect(accounts.map((a) => a.id)).toEqual(rows.accounts.map((a) => String(a.id ?? "")));
   expect(rowsEveryMonth).toEqual(pageBudgetRows(input.budget, picture.budgetRowsEveryMonth));
   expect(phonePage).toEqual(web);
   return phone;

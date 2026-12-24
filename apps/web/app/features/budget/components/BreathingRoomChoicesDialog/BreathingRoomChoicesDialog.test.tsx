@@ -1,11 +1,8 @@
+import { BREATHING_ROOM_CHOICES } from "@flump/copy/budget";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
-import {
-  BREATHING_ROOM_CHOICES_ERROR,
-  BREATHING_ROOM_EDIT_LABEL,
-  BreathingRoomChoicesDialog,
-} from "./BreathingRoomChoicesDialog";
+import { BreathingRoomChoicesDialog } from "./BreathingRoomChoicesDialog";
 import type { BreathingRoomChoicesDialogProps } from "./BreathingRoomChoicesDialog";
 
 const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
@@ -56,10 +53,10 @@ const setup = (props: Partial<BreathingRoomChoicesDialogProps> = {}) => {
       {...props}
     />,
   );
-  const trigger = screen.getByRole("button", { name: BREATHING_ROOM_EDIT_LABEL });
+  const trigger = screen.getByRole("button", { name: BREATHING_ROOM_CHOICES.title });
   expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
   fireEvent.click(trigger);
-  const dialog = screen.getByRole("dialog", { name: BREATHING_ROOM_EDIT_LABEL });
+  const dialog = screen.getByRole("dialog", { name: BREATHING_ROOM_CHOICES.title });
   return { dialog, onSaveChoices, saveEssential };
 };
 
@@ -133,7 +130,9 @@ describe("<BreathingRoomChoicesDialog />", () => {
     const { dialog } = setup({ onSaveChoices: vi.fn().mockRejectedValue(new Error("down")) });
     fireEvent.click(box("breathing-room-income-lodger"));
     await waitFor(() =>
-      expect(within(dialog).getByRole("alert").textContent).toContain(BREATHING_ROOM_CHOICES_ERROR),
+      expect(within(dialog).getByRole("alert").textContent).toContain(
+        BREATHING_ROOM_CHOICES.saveFailed,
+      ),
     );
     expect(box("breathing-room-income-lodger").checked).toBe(false);
   });

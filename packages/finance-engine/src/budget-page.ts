@@ -14,7 +14,11 @@ import type { BudgetRowLike } from "./picture/budget-rows.js";
 import { isFigureKnown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
 import { profileFactsFromProfile } from "./picture/input.js";
-import { debtPaymentRowTest } from "./picture/selectors/account-link-offers.js";
+import {
+  debtPaymentRowTest,
+  selectBudgetAccountLinkOffers,
+} from "./picture/selectors/account-link-offers.js";
+import type { BudgetAccountLinkOffer } from "./picture/selectors/account-link-offers.js";
 import {
   budgetGoingOut,
   budgetRowMonthly,
@@ -27,7 +31,11 @@ import {
   accountFitsBudgetLink,
   isBudgetAccountLink,
 } from "./picture/selectors/linked-budget-rows.js";
-import type { BudgetAccountLink, BudgetRowLink } from "./picture/selectors/linked-budget-rows.js";
+import type {
+  BudgetAccountLink,
+  BudgetLinkOffer,
+  BudgetRowLink,
+} from "./picture/selectors/linked-budget-rows.js";
 import { monthsOfCoverFor, selectMonthsOfCover } from "./picture/selectors/months-of-cover.js";
 import type { MonthsOfCover } from "./picture/selectors/months-of-cover.js";
 import { selectSafeToSpend } from "./picture/selectors/safe-to-spend.js";
@@ -608,6 +616,8 @@ export interface BreathingRoomBasisFacts<A, E> {
   }>;
   /** How many spending rows count. */
   counted: number;
+  /** Income rows above £0 a month, which the person may choose to keep. */
+  income: Array<{ entry: E; monthly: number }>;
 }
 
 /** "What Breathing room counts": the accounts it draws on and the spending it covers. */
@@ -640,7 +650,11 @@ export function selectBreathingRoomBasis<A extends RawAccount, E extends BudgetP
       },
     ];
   });
-  return { drawOn, spending, counted: spending.filter((s) => s.counted).length };
+  const income = entries.flatMap((entry) => {
+    const monthly = entry.isIncome && !entry.notSet ? budgetRowMonthly(entry) : 0;
+    return monthly > 0 ? [{ entry, monthly }] : [];
+  });
+  return { drawOn, spending, counted: spending.filter((s) => s.counted).length, income };
 }
 
 /** The illustration's inputs. None is saved. */
@@ -975,8 +989,13 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
   rowsEveryMonth: Array<BudgetPageSavedRow | LinkedBudgetPageRow>;
   /** No budget to show yet (`isBudgetEmpty` over the saved rows): the empty state, never £0. */
   isEmpty: boolean;
+  /** Saved figures not in the budget yet, as `FinancialPicture.budgetLinkOffers`. */
+  linkOffers: Array<BudgetLinkOffer>;
+  /** Rows that match an account, as `FinancialPicture.budgetAccountLinkOffers`. */
+  accountLinkOffers: Array<BudgetAccountLinkOffer>;
+  accounts: Array<BudgetPageAccount>;
 } {
-  const accounts = Array.isArray(rows.accounts) ? [...rows.accounts] : [];
+  const accounts: Array<RawAccount> = Array.isArray(rows.accounts) ? [...rows.accounts] : [];
   const details = Array.isArray(rows.details) ? [...rows.details] : [];
   const savedRows = Array.isArray(rows.budgetEntries) ? rows.budgetEntries : [];
   const budget = savedRows.flatMap((row, index) =>
@@ -993,6 +1012,12 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
   );
   const budgetRows = figures.linked.rows;
   const custom = rows.profile?.customBudgetCategories;
+  const pageAccounts = accounts.map((a) => ({
+    ...a,
+    id: String(a.id ?? ""),
+    name: typeof a.name === "string" ? a.name : "",
+    type: typeof a.type === "string" ? a.type : "",
+  }));
   const page = selectBudgetPage({
     figures: {
       takeHome: figures.takeHome,
@@ -1008,12 +1033,7 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
     },
     saved: budget,
     month,
-    accounts: accounts.map((a) => ({
-      ...a,
-      id: String(a.id ?? ""),
-      name: typeof a.name === "string" ? a.name : "",
-      type: typeof a.type === "string" ? a.type : "",
-    })),
+    accounts: pageAccounts,
     details,
     customCategories: Array.isArray(custom)
       ? custom.filter((c): c is string => typeof c === "string")
@@ -1027,5 +1047,8 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
     ratesContext: rates,
     takeHomeRates: budgetCountsWorkedOutTakeHome(figures.takeHome, budgetRows) ? rates : null,
     isEmpty: isBudgetEmpty(savedRows),
+    linkOffers: figures.linked.offers,
+    accountLinkOffers: selectBudgetAccountLinkOffers(budget, snapshot, month),
+    accounts: pageAccounts,
   };
 }

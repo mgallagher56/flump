@@ -1,3 +1,5 @@
+import { EDITOR } from "@flump/copy/budget";
+import { ADD_CATEGORY } from "@flump/copy/budgetEdit";
 import { Button, controlProps, Dialog, FormActions, FormField, TextInput } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
@@ -15,17 +17,6 @@ export interface AddCategoryModalProps {
   onAddCategory: (categoryName: string) => Promise<void> | void;
   existingCategories?: Array<string>;
 }
-
-const SUGGESTIONS = [
-  "Holidays",
-  "Children",
-  "Transport",
-  "Pets",
-  "Subscriptions",
-  "Health and fitness",
-  "Education",
-  "Entertainment",
-];
 
 export const AddCategoryModal: FC<AddCategoryModalProps> = ({
   open,
@@ -48,11 +39,11 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
     const trimmed = categoryName.trim();
     check();
     if (!trimmed) {
-      setError("Enter a category name");
+      setError(ADD_CATEGORY.missing);
       return;
     }
     if (normalizedExisting.has(trimmed.toLowerCase())) {
-      setError("This category already exists");
+      setError(ADD_CATEGORY.exists);
       return;
     }
     setSaving(true);
@@ -63,9 +54,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
       onClose();
     } catch (error_) {
       setError(
-        error_ instanceof Error && error_.message
-          ? error_.message
-          : "We could not add that category. Nothing has changed. Try again.",
+        error_ instanceof Error && error_.message ? error_.message : EDITOR.addCategoryFailed,
       );
     } finally {
       setSaving(false);
@@ -76,7 +65,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
     <Dialog
       id="add-category-modal"
       open={open}
-      title="Add budget category"
+      title={ADD_CATEGORY.title}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
           onClose();
@@ -92,13 +81,13 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
         <FormField
           error={error ?? undefined}
           id="new-category-name-input"
-          label="Category name"
+          label={ADD_CATEGORY.name}
           required
         >
           {(field) => (
             <TextInput
               {...controlProps(field)}
-              placeholder="For example, holidays or pets"
+              placeholder={ADD_CATEGORY.example}
               value={categoryName}
               onChange={(e) => {
                 setCategoryName(e.target.value);
@@ -111,9 +100,9 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
         </FormField>
 
         <div>
-          <p className={suggestionLabel()}>Suggested categories</p>
+          <p className={suggestionLabel()}>{ADD_CATEGORY.suggestedHeading}</p>
           <div className={suggestionList()}>
-            {SUGGESTIONS.map((suggestion) => {
+            {ADD_CATEGORY.suggested.map((suggestion) => {
               const isExisting = normalizedExisting.has(suggestion.toLowerCase());
               return (
                 <button
@@ -144,7 +133,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
             variant="ghost"
             onClick={onClose}
           >
-            Cancel
+            {EDITOR.cancel}
           </Button>
           <Button
             data-testid="save-new-category-btn"
@@ -152,7 +141,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
             pending={saving}
             type="submit"
           >
-            Add category
+            {ADD_CATEGORY.add}
           </Button>
         </FormActions>
       </form>

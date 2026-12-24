@@ -12,7 +12,10 @@
  */
 import type {
   BreathingRoomFixedReason,
+  BudgetAccountLink,
+  BudgetAccountLinkOffer,
   BudgetLineChange,
+  BudgetLinkOffer,
   LinkedBudgetSource,
 } from "@flump/finance-engine/budget";
 import { budgetLineTiming, sortedAmountChanges } from "@flump/finance-engine/budget-dates";
@@ -22,7 +25,7 @@ import type {
   BudgetMonth,
 } from "@flump/finance-engine/budget-dates";
 import { PROJECTION_NOTICE, PROJECTION_NOTICE_SHORT } from "@flump/finance-engine/disclaimers";
-import { formatCurrency, formatMonthYear } from "@flump/format";
+import { formatCurrency, formatMonthYear, zeroAmount } from "@flump/format";
 import { BREATHING_ROOM_WORDS, categoryLabel } from "./budgetShared.js";
 import { CONFLICT_MESSAGE } from "./conflict.js";
 
@@ -70,6 +73,7 @@ export const OVERVIEW = {
   addSalaryInApp: "Add your salary",
   /** Outside the UK, where take-home pay is typed. */
   addTakeHome: "Add your take-home pay",
+  addMortgagePayment: "Add your mortgage payment",
   /** Phone. */
   addTakeHomeLine:
     "Add your take-home pay to see what you have each month after essential spending.",
@@ -168,7 +172,7 @@ export function linkedSourceText(source: LinkedBudgetSource | null): string | un
   if (source.kind === "accountGone") {
     return "The account this line used was removed or changed";
   }
-  const what = source.link === "savings" ? "monthly saving" : "monthly payment";
+  const what = accountAmountName(source.link);
   return source.kind === "accountNotSet"
     ? `Linked to ${source.accountName}, which has no ${what} saved`
     : `From ${source.accountName}`;
@@ -236,8 +240,30 @@ export const BASIS = {
   noSpending: "No spending entries yet.",
 } as const;
 
+/** What Breathing room counts, changed from its pencil: each change is saved as it is made. */
+export const BREATHING_ROOM_CHOICES = {
+  title: "Edit breathing room",
+  intro:
+    "Breathing room is the money in the accounts ticked here over your essential spending, less any income you keep. Changes are saved straight away.",
+  saveFailed: "We could not save that change. Nothing has changed. Try again.",
+  spendingHeading: "Essential spending it covers",
+  spendingHint: "Debt payments, and housing from your housing details, always count.",
+  counted: "Counted",
+  notCounted: "Not counted",
+  noSpending: "No spending entries yet.",
+  accountsHeading: "Accounts it draws on",
+  accountsHint: "Current, savings and investment accounts. Pensions are not counted.",
+  noAccounts: "No current, savings or investment accounts yet.",
+  incomeHeading: "Income you would keep",
+  incomeHint:
+    "Income that would carry on if your pay stopped. It is taken off what is drawn from your savings each month.",
+  noIncome: "No income in your budget yet.",
+  /** Phone, where the choices are a sheet: the way back to the page. */
+  done: "Done",
+} as const;
+
 /** Why a row always counts. */
-const FIXED_REASON: Record<BreathingRoomFixedReason, string> = {
+export const FIXED_REASON: Record<BreathingRoomFixedReason, string> = {
   housing: "From your housing details, always counted",
   debt: "Debt payments are always counted",
 };
@@ -292,6 +318,10 @@ export const RUNWAY = {
   options: "Accounts and income in this illustration",
   accounts: "Accounts to draw on",
   income: "Income you would keep",
+  /** Under the result: essential spending a month, less any spending reduction. */
+  spendingAMonth: "Essential spending a month",
+  /** The same line when some income is kept: what is left is drawn from savings. */
+  drawnAMonth: "Drawn from savings a month",
   result: "Breathing room in this illustration",
   noEndDate: "No end date",
   notSet: "Not set",
@@ -300,6 +330,11 @@ export const RUNWAY = {
 /** The closed summary with a saved figure and nothing changed. */
 export function runwaySummarySaved(liquidCash: number, monthlyEssentials: number): string {
   return `Starting from your savings of ${pounds(liquidCash)} and essentials of ${pounds(monthlyEssentials)} a month.`;
+}
+
+/** The same with income kept, so what is paid each month is drawn from savings net of it. */
+export function runwaySummaryKept(liquidCash: number, monthlyFromSavings: number): string {
+  return `Starting from your savings of ${pounds(liquidCash)} and ${pounds(monthlyFromSavings)} a month drawn from them.`;
 }
 
 /** The closed summary once an input changed: "Your illustration: Breathing room, about 2 months." */
@@ -395,6 +430,134 @@ export function optionHint(amount: number, perMonth: boolean): string {
 /** The illustration's outcome as one spoken item: its label, figure and money to draw on. */
 export function runwayResultSpoken(figure: string, pool: number): string {
   return `${RUNWAY.result}, ${figure}, ${BREATHING_ROOM.moneyToDrawOn} ${pounds(pool)}`;
+}
+
+type SavedFigure = Pick<BudgetLinkOffer, "kind" | "link" | "paymentEstimated">;
+
+/** The note on a saved figure (take-home pay, rent) that is not in the budget. */
+export const SAVED_FIGURES = {
+  label: "Saved figures not in this budget",
+  replace: "Replace one of your entries instead",
+  replaceOnEntry: "Or use the button on one of your entries to replace it with the saved figure.",
+} as const;
+
+const SAVED_FIGURE_NAME = {
+  take_home: "take-home pay",
+  rent: "rent",
+  mortgage: "mortgage payment",
+  household: "household contribution",
+} as const;
+
+function savedFigureName(offer: SavedFigure): string {
+  return SAVED_FIGURE_NAME[offer.link === "take_home" ? "take_home" : (offer.kind ?? "rent")];
+}
+
+/** Where a saved figure comes from: nothing for the mortgage accounts' estimate. */
+function savedFigureSource(offer: SavedFigure): string {
+  if (offer.link === "take_home") {
+    return " from Profile";
+  }
+  if (offer.paymentEstimated) {
+    return "";
+  }
+  return offer.kind === "mortgage" ? " from your saved details" : " from your housing details";
+}
+
+/** "Your rent of", then the figure, then "from your housing details is not in this budget yet." */
+export function savedFigureNote(offer: SavedFigure): readonly [before: string, after: string] {
+  return [
+    `Your ${savedFigureName(offer)} of ${offer.paymentEstimated ? "about " : ""}`,
+    `${savedFigureSource(offer)} is not in this budget yet.`,
+  ];
+}
+
+/** "Add your rent of £950". */
+export function addSavedFigure(offer: SavedFigure, figure: string): string {
+  return `Add your ${savedFigureName(offer)} of ${offer.paymentEstimated ? "about " : ""}${figure}`;
+}
+
+/** The note on an entry that matches an account's monthly amount. */
+export const ACCOUNT_LINK = {
+  about: (entry: string) => `About ${entry}`,
+  link: (account: string) => `Link to ${account}`,
+  keep: "Keep my own figure",
+} as const;
+
+/** "monthly saving" or "monthly payment": what an account's monthly amount is called. */
+export const accountAmountName = (link: BudgetAccountLink) =>
+  link === "savings" ? "monthly saving" : "monthly payment";
+
+/** Where to add the amount a savings or debt line reads: "Add the monthly saving". */
+export const addAccountAmount = (link: BudgetAccountLink) => `Add the ${accountAmountName(link)}`;
+
+/** "This matches the monthly saving of", then the figure, then the account and what linking does. */
+export function accountLinkNote(
+  offer: Pick<BudgetAccountLinkOffer, "accountName" | "link">,
+): readonly [before: string, after: string] {
+  return [
+    `This matches the ${accountAmountName(offer.link)} of `,
+    ` a month on ${offer.accountName}. Link it and it changes when the account does.`,
+  ];
+}
+
+/** The housing details' form: the rent, or what someone pays towards a household. */
+export const HOUSING_FORM = {
+  saveFailed: "We could not save that. Nothing has changed. Try again.",
+  /** What is wrong with a missing amount, or a £0 where £0 is not an answer. */
+  amountProblem: (allowZero: boolean) =>
+    allowZero
+      ? `Enter an amount. ${zeroAmount()} is fine.`
+      : `Enter an amount more than ${zeroAmount()}.`,
+} as const;
+
+interface HousingFormWords {
+  /** Under the housing row: where the saved figure lives. */
+  text: string;
+  action: string;
+  field: string;
+  /** Whose cost the amount is: the person's own, which the budget counts in full. */
+  hint?: string;
+  /** What Save stores. */
+  saves: string;
+  /** £0 is a real answer when living with family or friends. */
+  allowZero: boolean;
+}
+
+const RENT_FORM = {
+  field: "Rent each month",
+  hint: "The whole rent for your home. If you share it, mark the rent line joint in Edit budget.",
+  saves: "Saves your rent to your details.",
+  allowZero: false,
+} as const;
+
+/**
+ * The housing details' words for how the person pays, or null when no payment is saved there (a
+ * mortgage payment is on the mortgage page). Someone who has not said yet is asked for their rent.
+ */
+export function housingFormWords(
+  status: string | null,
+  hasAmount: boolean,
+): HousingFormWords | null {
+  if (status === "mortgage" || status === "own_outright") {
+    return null;
+  }
+  if (status === "living_with_family") {
+    return {
+      text: "You live with family or friends. What you pay towards the household is saved in your details.",
+      action: "Edit what you pay",
+      field: "What you pay each month",
+      saves: "Saves what you pay to your details.",
+      allowZero: true,
+    };
+  }
+  const saved = status === "renting" || hasAmount;
+  return {
+    ...RENT_FORM,
+    text: saved
+      ? "Your rent is saved in your details and used across Flump."
+      : "Add your rent to your details so Flump can use it across the app.",
+    action: saved ? "Edit your rent" : "Add your rent",
+  };
 }
 
 /**

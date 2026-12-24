@@ -1,4 +1,4 @@
-import { linkedSourceText as sourceText } from "@flump/copy/budget";
+import { addAccountAmount, linkedSourceText as sourceText, OVERVIEW } from "@flump/copy/budget";
 import {
   isBudgetAccountLink,
   linkedAccountFor,
@@ -44,16 +44,17 @@ export function notSetActionFor(
     return {
       to: "/app/profile#settings-age-and-pay",
       // Outside the UK take-home pay is typed, never worked out from a salary.
-      label: ukRules ? "Add your salary" : "Add your take-home pay",
+      label: ukRules ? OVERVIEW.addSalaryInApp : OVERVIEW.addTakeHome,
     };
   }
   if (entry.linked === "housing" && housingStatus === "mortgage") {
-    return { to: "/app/mortgage", label: "Add your mortgage payment" };
+    return { to: "/app/mortgage", label: OVERVIEW.addMortgagePayment };
   }
   if (isBudgetAccountLink(entry.linked) && linkedAccountFor(entry, accounts)) {
-    return entry.linked === "savings"
-      ? { to: "/app/savings", label: "Add the monthly saving" }
-      : { to: "/app/debt", label: "Add the monthly payment" };
+    return {
+      to: entry.linked === "savings" ? "/app/savings" : "/app/debt",
+      label: addAccountAmount(entry.linked),
+    };
   }
   return null;
 }

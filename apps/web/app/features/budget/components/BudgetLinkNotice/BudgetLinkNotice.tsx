@@ -1,3 +1,4 @@
+import { addSavedFigure, SAVED_FIGURES, savedFigureNote } from "@flump/copy/budget";
 import type { BudgetLinkOffer } from "@flump/finance-engine";
 import { Button, Card } from "@repo/ui";
 import { useState } from "react";
@@ -16,29 +17,6 @@ export interface BudgetLinkNoticeProps {
    */
   onChooseEntry?: () => void;
 }
-
-/** What the saved figure is called, by which fact it is. */
-const FIGURE_NAME: Record<NonNullable<BudgetLinkOffer["kind"]> | "take_home", string> = {
-  take_home: "take-home pay",
-  rent: "rent",
-  mortgage: "mortgage payment",
-  household: "household contribution",
-};
-
-const figureName = (offer: BudgetLinkOffer): string =>
-  FIGURE_NAME[offer.link === "take_home" ? "take_home" : (offer.kind ?? "rent")];
-
-/** Where the saved figure comes from, or nothing for the mortgage accounts' estimate. */
-const figureSource = (offer: BudgetLinkOffer): string =>
-  offer.link === "take_home"
-    ? " from Profile"
-    : offer.paymentEstimated
-      ? ""
-      : offer.kind === "mortgage"
-        ? // A saved mortgage payment is on the mortgage account, or in the details for a mortgage
-          // with no account payment yet (audit slice 5): both are saved details.
-          " from your saved details"
-        : " from your housing details";
 
 /**
  * One quiet note on the budget page when a saved figure (take-home pay, the rent or mortgage
@@ -77,7 +55,7 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
     <Card
       grain="standard"
       material="glass"
-      aria-label="Saved figures not in this budget"
+      aria-label={SAVED_FIGURES.label}
       className={slots.root}
       data-testid="budget-link-notice"
       id="budget-link-notice"
@@ -85,8 +63,7 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
       role="note"
     >
       {offers.map((offer) => {
-        const name = figureName(offer);
-        const about = offer.paymentEstimated ? "about " : "";
+        const [before, after] = savedFigureNote(offer);
         const figure = formatCurrency(offer.monthly, { maximumFractionDigits: 0 });
         return (
           <div
@@ -96,9 +73,9 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
             key={offer.link}
           >
             <p className={slots.text}>
-              Your {name} of {about}
+              {before}
               <span className={slots.amount}>{figure}</span>
-              {figureSource(offer)} is not in this budget yet.
+              {after}
             </p>
             <div className={slots.actions}>
               <Button
@@ -110,8 +87,7 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
                 variant="outline"
                 onClick={() => void add(offer)}
               >
-                Add your {name} of {about}
-                {figure}
+                {addSavedFigure(offer, figure)}
               </Button>
             </div>
           </div>
@@ -128,13 +104,11 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
             variant="link"
             onClick={onChooseEntry}
           >
-            Replace one of your entries instead
+            {SAVED_FIGURES.replace}
           </Button>
         </div>
       ) : (
-        <p className={slots.text}>
-          Or use the button on one of your entries to replace it with the saved figure.
-        </p>
+        <p className={slots.text}>{SAVED_FIGURES.replaceOnEntry}</p>
       )}
     </Card>
   );

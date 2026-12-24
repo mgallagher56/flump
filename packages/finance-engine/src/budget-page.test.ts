@@ -797,6 +797,23 @@ describe("what breathing room counts", () => {
       [tiny, 0.01, null, false],
     ]);
     expect(basis.counted).toBe(3);
+    // Money in above £0 a month: the salary. The £20 row is not marked as income.
+    expect(basis.income.map((s) => [s.entry, s.monthly])).toEqual([[entries[0], 3000]]);
+  });
+
+  it("offers only income with a known figure above £0 to be kept", () => {
+    const rental = row({ category: "income", amount: 6000, frequency: "annual", isIncome: true });
+    const basis = selectBreathingRoomBasis(
+      [
+        rental,
+        row({ category: "income", amount: 0, isIncome: true }),
+        row({ category: "income", amount: 0, isIncome: true, linked: "take_home", notSet: true }),
+      ],
+      [],
+      [],
+    );
+    // £6,000 a year is £500 a month.
+    expect(basis.income).toEqual([{ entry: rental, monthly: 500 }]);
   });
 
   it("counts a debt payment saved under Bills, in the list and the illustration", () => {
@@ -1282,5 +1299,40 @@ describe("selectBudgetOverview outside the UK", () => {
       kind: "typedTakeHomeNotSet",
     });
     expect(selectBudgetOverview(missing).subline).toBe("addTakeHome");
+  });
+});
+
+describe("the offers the page makes", () => {
+  const isa = {
+    id: "isa",
+    name: "Cash ISA",
+    type: "Saving",
+    balance: 500,
+    monthlyContribution: 200,
+  };
+  const offersFor = (
+    budgetEntries: Parameters<typeof selectBudgetPageFromRows>[0]["budgetEntries"],
+  ) =>
+    selectBudgetPageFromRows({
+      accounts: [isa],
+      budgetEntries,
+      profile: { housingStatus: "renting", monthlyHousingCost: 950 },
+      today: NOV_2026,
+    });
+
+  it("a saved rent beside the person's own housing row is offered, to add or to replace it", () => {
+    const own = { id: "own", category: "housing", name: "My rent", amount: 900 };
+    expect(offersFor([own]).linkOffers).toEqual([
+      { link: "housing", monthly: 950, kind: "rent", paymentEstimated: false, rowIds: ["own"] },
+    ]);
+  });
+
+  it("a savings row at an account's monthly saving is offered a link, unless its amount changes", () => {
+    const saving = { id: "s", category: "savings", name: "Cash ISA", amount: 200 };
+    expect(offersFor([saving]).accountLinkOffers).toEqual([
+      expect.objectContaining({ rowId: "s", accountId: "isa", link: "savings", monthly: 200 }),
+    ]);
+    const changing = { ...saving, amountChanges: [{ month: "2027-04", amount: 250 }] };
+    expect(offersFor([changing]).accountLinkOffers).toEqual([]);
   });
 });
