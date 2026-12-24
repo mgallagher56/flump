@@ -10,12 +10,11 @@ import { useRouteWideSide } from "../../navigation/routeColumn";
 import { setScrollingTitle, useTitleFolded, useTitleKept } from "../../navigation/scrollingTitle";
 import { useFill } from "../../theme/entrance";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
-import { useWindowPageSides } from "../../theme/pageColumn";
+import { useWindowPageSides, PageSideContext } from "../../theme/pageColumn";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { useWindowControlsRoom } from "../../theme/windowControls";
-import { AreaTabsSideContext } from "../AreaTabs/AreaTabs";
 import { Icon } from "../Icon/Icon";
 import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
@@ -248,7 +247,7 @@ export function AppHeader({
       ) : null}
       {/* A page with no name (an unknown link) has no heading, not an empty one. */}
       {titleScrolls || !areaPages ? null : (
-        <AreaTabsSideContext.Provider value={side}>{areaPages}</AreaTabsSideContext.Provider>
+        <PageSideContext.Provider value={side}>{areaPages}</PageSideContext.Provider>
       )}
       {title && !titleScrolls ? (
         <PageTitle

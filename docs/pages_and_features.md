@@ -775,7 +775,7 @@ Same-origin allow-listed backend API proxy (`/api/*`), container health check (`
 An Expo Router app for iOS and Android, rebuilt from late November to early December 2026 (epic E12) to match the web app's pages, words and figures.
 Routes live under `apps/mobile/app`, screens under `apps/mobile/src/screens`, and every figure comes from `@flump/finance-engine` over the same backend API as the web app.
 Most pages also open from `flump://` links.
-A link to a page that is not on the tab bar, such as `flump://debt`, opens it over the page the person was on, with Back to it (`linkedTab.ts`).
+A link to a page that is not on the tab bar, such as `flump://debt`, opens it over the page the person was on, with Back to it (`linkedTab.ts`). A page whose area's first page is on the bar opens in the tabs, as from the row of the area's pages: `flump://pension` while Savings is on the bar.
 Where the app does not have a part of a web page yet, it links to that page on the website in the system browser.
 
 ### 4.1 Signed out, sign-in and session screens

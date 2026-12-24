@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import type { ReactElement } from "react";
 import { AreaTabs } from "../components/AreaTabs/AreaTabs";
 import { useOpenTab } from "./openTab";
-import { areaHomeKey, areaPagesFor, isPageInClosedArea } from "./pageSwitches";
+import { areaHomeKey, areaPagesFor } from "./pageSwitches";
 import { areaTabPathFor, usePhoneTabs } from "./phoneTabs";
 import { useSidebarNav } from "./sidebarMode";
 
@@ -42,21 +42,17 @@ function pagesOfAreaBeneath(routes: ReadonlyArray<StackRoute>, home: string | un
  * them: where the area has a tab on the bar the page opens in the tabs, with the bar in view, and
  * elsewhere it takes the place of the stacked page the row is on, and of any page of the area under
  * that (Mortgage estimates opened from Mortgage), so Back leaves the area. From a
- * tab, a page with no tab route of its own (Group expenses, Business) is pushed, so Back returns. A
- * page not open yet opens as `/page/<key>`, which says it is coming soon.
+ * tab, a page with no tab route of its own (Group expenses, Business) is pushed, so Back returns.
  */
 function useOpenAreaPage(): (key: string) => void {
-  const { activeKeys, features, profile } = usePhoneTabs();
-  const country = profile.data?.country;
+  const { activeKeys } = usePhoneTabs();
   const openTab = useOpenTab();
   const navigation = useNavigation();
   const segments = useSegments();
   const onTab = (segments as ReadonlyArray<string>).includes("(tabs)");
   return useCallback(
     (key: string) => {
-      const tabPath = isPageInClosedArea(key, { features, country })
-        ? undefined
-        : areaTabPathFor(key, activeKeys);
+      const tabPath = areaTabPathFor(key, activeKeys);
       if (tabPath) {
         openTab(tabPath);
         return;
@@ -72,7 +68,7 @@ function useOpenAreaPage(): (key: string) => void {
       }
       router.replace(page);
     },
-    [activeKeys, features, country, openTab, onTab, navigation],
+    [activeKeys, openTab, onTab, navigation],
   );
 }
 

@@ -59,10 +59,10 @@ import {
   pageLayoutFor,
   PageLayoutContext,
   pageSide,
+  PageSideContext,
 } from "../../theme/pageColumn";
 import type { PageColumn } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { AreaTabsSideContext } from "../AreaTabs/AreaTabs";
 import { PageTitle } from "../PageTitle/PageTitle";
 import { InSheetContext } from "../SheetModal/inSheet";
 import { isSheetUp } from "../SheetModal/openSheets";
@@ -307,7 +307,7 @@ function TitleInPage({
   return (
     <View style={place} onLayout={onLayout}>
       <View style={areaPagesStyle}>
-        <AreaTabsSideContext.Provider value={side}>{areaPages}</AreaTabsSideContext.Provider>
+        <PageSideContext.Provider value={side}>{areaPages}</PageSideContext.Provider>
       </View>
       <PageTitle title={title} orbArea={orbArea} outOfSight={outOfSight} />
     </View>

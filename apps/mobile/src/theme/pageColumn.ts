@@ -129,6 +129,12 @@ export interface WindowPageSides {
 export const PageAreaWidthContext = createContext<number | null>(null);
 
 /**
+ * The room either side of the page's column, for a row in it that runs edge to edge (`AreaTabs`):
+ * what scrolls past is then cut by the screen, not by a margin. The header or page round it says it.
+ */
+export const PageSideContext = createContext(0);
+
+/**
  * Where a page's column sits across the box the pages fill (the window, or beside the sidebar the
  * area right of it), for something drawn above the page (a header, a notice) so it lines up with
  * the column of the page under it. A page pads the left and right safe areas, so the column is
