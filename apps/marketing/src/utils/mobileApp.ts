@@ -1,3 +1,5 @@
+import { MOBILE_APP_LINK } from "./featureLinks";
+
 /**
  * The Flump mobile app on the marketing site (feature review, owner, 9 Dec 2026): a page of its own
  * and a band on the home page, showing the app is on Android and iOS. The app is not in the stores
@@ -9,10 +11,7 @@
  * promises a feature that is not built.
  */
 export const MOBILE_APP = {
-  path: "/mobile-app",
-  /** The Features menu, the footer and the home band's link. */
-  navLabel: "Mobile app",
-  menuDescription: "Coming soon to Android and iOS",
+  ...MOBILE_APP_LINK,
   h1: "Flump on your phone",
   /**
    * The line under the h1 (owner, 20 Dec 2026, "Less fog, wherever you go"), with the brand line

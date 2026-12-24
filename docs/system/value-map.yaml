@@ -5878,7 +5878,7 @@ browser_storage:
       storage: cookie,
       user_data: false,
       path: apps/web/app/features/settings/sign-in-again-cookie.server.ts,
-      note: 'the page to come back to after "Sign in again", one of three fixed paths, because WorkOS returns people only to the bare app address; written by /logout, read and cleared by the home page, and cleared by any other sign-out; Path=/, HttpOnly, SameSite=Lax, Max-Age 600',
+      note: 'the page to come back to after "Sign in again", one of the fixed paths in `account.ts`, because WorkOS returns people only to the bare app address; written by /logout, read and cleared by the home page, and cleared by any other sign-out; Path=/, HttpOnly, SameSite=Lax, Max-Age 600',
     }
   - {
       key: flump_split_link,

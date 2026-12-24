@@ -12,8 +12,9 @@ import type { FC, RefObject } from "react";
 import { Link } from "react-router";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { AI_CONNECTION, FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
+import { AI_CONNECTION } from "../../utils/aiConnection";
 import type { FeatureSummary } from "../../utils/featureAreas";
+import { FEATURES, FEATURES_INDEX } from "../../utils/featuresPage";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import { TiltLight } from "../TiltLight/TiltLight";
 import {

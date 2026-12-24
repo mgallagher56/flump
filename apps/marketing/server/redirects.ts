@@ -1,7 +1,7 @@
 import { LEARN_SLUGS } from "@repo/ui/learn";
 import { resolveToolSlug, TOOL_SLUG_ALIASES, TOOL_SLUGS } from "@repo/ui/tools";
 import type { RequestHandler } from "express";
-import { AI_CONNECTION } from "../src/utils/featureAreas";
+import { AI_CONNECTION_LINK } from "../src/utils/featureLinks";
 import { resolveAppUrl } from "./security";
 
 /**
@@ -28,7 +28,7 @@ const toolRedirects = (appUrl: string) =>
  * `_redirects` file (`server/staticSite.ts`).
  */
 export const redirectTable = (appUrl: string): ReadonlyArray<readonly [string, string]> => [
-  ["/mcp", AI_CONNECTION.path],
+  ["/mcp", AI_CONNECTION_LINK.path],
   // The interactive preview page was dropped for Join the waitlist (owner, 20 Dec 2026).
   ["/preview", "/"],
   ["/tools", `${appUrl}/tools`],

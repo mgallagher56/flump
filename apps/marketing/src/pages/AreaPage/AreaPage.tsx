@@ -29,8 +29,9 @@ import { arriveMoment, dealInMoment, setPieceMoment } from "../../motion/moments
 import type { BandMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { AREA_HERO_TONES } from "../../utils/areaOrbTones";
-import { RETIREMENT_SECTION } from "../../utils/featureAreas";
+import { moneyArea, RETIREMENT_SECTION } from "../../utils/featureAreas";
 import type { MoneyArea } from "../../utils/featureAreas";
+import type { MoneyAreaKey } from "../../utils/featureLinks";
 import {
   depthCard,
   depthGroups,
@@ -52,7 +53,7 @@ import {
 } from "./AreaPage.styles";
 
 export interface AreaPageProps {
-  feature: MoneyArea;
+  area: MoneyAreaKey;
 }
 
 const next = (tone: MarketingSectionTone): MarketingSectionTone =>
@@ -245,7 +246,8 @@ const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ fe
  * canvas hero. Savings and retirement and Debt and borrowing carry the app's fixed MoneyHelper and
  * debt help lines word for word (D10). The server render is the finished, still page.
  */
-export const AreaPage: FC<AreaPageProps> = ({ feature }) => {
+export const AreaPage: FC<AreaPageProps> = ({ area }) => {
+  const feature = moneyArea(area);
   const hasSample = feature.sample !== "none";
   const tryItArea =
     feature.key === "pay" || feature.key === "debt-and-borrowing" ? feature.key : null;

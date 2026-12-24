@@ -2,7 +2,7 @@
 
 > **v0.2, written by an AI model, not legal advice. Approved by the owner on 24 December 2026 (sections 0 to 11); no solicitor has reviewed it.**
 >
-> This document was written on 25 November 2026 by Claude Fable (an AI model) from the plan [`E34-shared-finances-research.md`](../audit/plans/E34-shared-finances-research.md), [`data-map.md`](./data-map.md), [`ropa.md`](./ropa.md) and the legislation listed in section 13. No solicitor or specialist charity has reviewed any of it. The owner has approved sections 0 to 11 and addenda 12A, 12B and 12F (section 12); 12C to 12E are not approved yet. A separate AI reviewer read it; its verdict is in section 12 and is not a legal opinion. **v0.1 was written from the plan, not from code. v0.2 (23 December 2026) corrects sections 0 to 11 to what is built, and records the owner's answers to six of the seven decisions in section 11.** On 25 November 2026 the owner chose "Build it gated now": the feature is built behind a switch that is off by default, and only the owner turns it on (section 10). Nobody has used it.
+> This document was written on 25 November 2026 by Claude Fable (an AI model) from the plan [`E34-shared-finances-research.md`](../audit/plans/E34-shared-finances-research.md), [`data-map.md`](./data-map.md), [`ropa.md`](./ropa.md) and the legislation listed in section 13. No solicitor or specialist charity has reviewed any of it. The owner has approved sections 0 to 11 and addenda 12A to 12F (section 12). A separate AI reviewer read it; its verdict is in section 12 and is not a legal opinion. **v0.1 was written from the plan, not from code. v0.2 (23 December 2026) corrects sections 0 to 11 to what is built, and records the owner's answers to six of the seven decisions in section 11.** On 25 November 2026 the owner chose "Build it gated now": the feature is built behind a switch that is off by default, and only the owner turns it on (section 10). Nobody has used it.
 
 Wording edit, 23 December 2026: law references moved out at the owner's request, and nothing decided here changed, addenda 12A and 12B included. The laws behind it are listed in [`solicitor-questions.md`](./solicitor-questions.md), "The law behind the privacy assessments".
 
@@ -10,13 +10,13 @@ Decisions: H1 to H4, H6 and H7 answered by the owner on 22 December 2026, and H5
 
 ## 0. Status and how to read this
 
-| Item                    | State                                                                                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Prepared                | 2026-11-25, AI draft; corrected against the code 2026-12-23                                                                           |
-| Owner sign-off          | Sections 0 to 11: approved on 24 December 2026. Addenda 12A and 12B: on 22 December 2026. 12F: on 24 December 2026 (section 12)       |
-| Solicitor review        | Not done. Questions are in [`legal-pages-review.md`](./legal-pages-review.md), "E34 households"                                       |
-| Specialist charity view | None. The owner decided on 23 December 2026 not to ask for one (section 10)                                                           |
-| Evidence base           | The code behind the off switch, checked on 22 and 23 December 2026. Files are named by path, without line numbers, because lines move |
+| Item                    | State                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Prepared                | 2026-11-25, AI draft; corrected against the code 2026-12-23                                                                            |
+| Owner sign-off          | Sections 0 to 11: approved on 24 December 2026. Addenda 12A and 12B: on 22 December 2026. 12C to 12F: on 24 December 2026 (section 12) |
+| Solicitor review        | Not done. Questions are in [`legal-pages-review.md`](./legal-pages-review.md), "E34 households"                                        |
+| Specialist charity view | None. The owner decided on 23 December 2026 not to ask for one (section 10)                                                            |
+| Evidence base           | The code behind the off switch, checked on 22 and 23 December 2026. Files are named by path, without line numbers, because lines move  |
 
 What people can use today (slice C1): one person can mark an account, a debt or a budget entry as joint and record their own share. No second person is identified, linked or invited (`data-map.md`, "Joint items" row). Slice C2 is engine functions only and stores nothing. This DPIA covers what changes when a second person can join: C3 (household, invitation, leaving, "What I share") and C4 (sharing account by account and the "Me / Household" switch). Retirement for two, the income comparison and later slices each have an addendum after section 12. Section 7 covers a partner's AI connection (C7) because the plan asks this DPIA to settle the rule before anything is built.
 
@@ -256,7 +256,7 @@ Likelihood and severity are the AI drafter's estimate on a low, medium, high sca
 1. Not a condition: a specialist charity's view (CD7). The owner dropped it on 23 December 2026 ("let's not do the charity review"; [decision](../audit/plans/decisions/2026-12-23-household-launch-conditions.md)). So nobody who works with people in this position has checked the controls in section 9, and the open questions stay open: H10, H14, H17 and H19, section 5.5, and whether the join page should show a name (section 2.5).
 2. Not a condition: help line wording (CD10). The owner removed the line on 22 December 2026 and, asked on 23 December 2026 whether households may open without one, answered "Yes, no help line needed". So Flump offers no route to help on any screen (H10, H17).
 3. Not a condition: the solicitor's answers to the E34 questions. The owner chose on 22 December 2026 to open without waiting for them (H4); the page the owner answered from recommended waiting. That answer was given while the charity review was still planned. The questions stay on the list in `legal-pages-review.md`, and an answer that arrives later may mean a change or turning the switch off.
-4. The owner's decisions in section 11. Done on 24 December 2026. Addenda 12C to 12E also need the owner's approval, because the same switch opens what they describe.
+4. The owner's decisions in section 11. Done on 24 December 2026. Addenda 12C to 12F, which the same switch opens, were approved the same day.
 5. Privacy notice and terms updated for households (two data subjects, what the other person can see, silent leaving, the access request limits in 5.2), with a version bump and a review round.
 6. `data-map.md`, `ropa.md`, `USER_DATA_REGISTRY` and the value map kept in step with what is built. Done to 23 December 2026.
 7. The backup restore runbook step (5.6). Written 23 December 2026; not yet practised.
@@ -298,9 +298,12 @@ Each addendum is approved on its own. The approval of sections 0 to 11 does not 
 | --------------------------------------------------------- | -------------------------------------- | ---- | ------------------- | ---------- | ----------------------------------------------- |
 | 12A, retirement estimate sharing and the household target | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-22 | The addendum with corrections A1 to A4          |
 | 12B, income comparison for the Child Benefit charge       | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-22 | The addendum with corrections B1 to B6          |
+| 12C, shared budget and shared breathing room              | Owner, for Flump Tech Ltd (controller) | Marc | Accept              | 2026-12-24 | The addendum as it stands                       |
+| 12D, shared check-in                                      | Owner, for Flump Tech Ltd (controller) | Marc | Accept              | 2026-12-24 | The addendum as it stands                       |
+| 12E, two currencies in one household                      | Owner, for Flump Tech Ltd (controller) | Marc | Accept              | 2026-12-24 | The addendum as it stands                       |
 | 12F, the years between two retirements                    | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-24 | The addendum with a 30-day limit on the figures |
 
-The owner approved 12A and 12B in the Flump project on 22 December 2026, from a page that set out both addenda and their corrections in plain words and in full. The owner approved 12F there on 24 December 2026, from a card that put the question and three choices, and chose "Approve, with a 30-day limit". An AI model recorded them here.
+The owner approved 12A and 12B in the Flump project on 22 December 2026, from a page that set out both addenda and their corrections in plain words and in full. The owner approved 12C, 12D and 12E there on 24 December 2026 ("Approve all three"), from a card with a file that set out all three in full. The owner approved 12F the same day, from a card that put the question and three choices, and chose "Approve, with a 30-day limit". An AI model recorded them here.
 
 ### AI review record
 
@@ -375,9 +378,9 @@ The combined block carries the two incomes added together per case and a flag th
 - A missing salary empties the answer only when it is next worked out, not within the 30 days.
 - "At once and silent" above means unannounced. Stopping can still be noticed (B2).
 
-## 12C. Addendum: C5 shared budget and shared breathing room (unsigned)
+## 12C. Addendum: C5 shared budget and shared breathing room (approved by the owner)
 
-> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or any specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+> **AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Approved by the owner on 24 December 2026 (section 12, "Addenda"). Not reviewed by a solicitor or any specialist charity.
 
 **What is newly stored.** `household_shared_budget_entries` lists which of a person's own budget lines they share with their household. `household_members.shares_housing_line` (off by default) does the same for the line that reads a saved rent or mortgage, whether Budget added it or the person linked it. Both go when the household closes, on leaving or erasure, so a later household starts with nothing shared. A line that becomes income loses its share at once. Clearing financial data (a reset) keeps the household but stops every one of these shares.
 
@@ -403,9 +406,9 @@ The combined block carries the two incomes added together per case and a flag th
 
 **Risks for the owner to weigh.** The help line (G10) was taken off the household screens on 22 December 2026 (DECISIONS), and on 23 December 2026 the owner decided that households open without one ([decision](../audit/plans/decisions/2026-12-23-household-launch-conditions.md)). So the control for H10 is missing, and this addendum widens what can be shared under pressure. A budget line's name can say more than an account's ("Solicitor", "Counselling"), so sharing under pressure (H17) could reveal more here than in accounts. Nothing can tell a willing share from a demanded one. Leaving income out limits what can be demanded through this screen. A line's name is free text the other member sees (H19). Stopping and leaving are at once and silent (G5). No new risk ID is added.
 
-## 12D. Addendum: C5 shared check-in (unsigned)
+## 12D. Addendum: C5 shared check-in (approved by the owner)
 
-> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or any specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+> **AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Approved by the owner on 24 December 2026 (section 12, "Addenda"). Not reviewed by a solicitor or any specialist charity.
 
 **What is newly stored.** `household_shared_accounts.share_ref` is a random reference for each shared account, made when it is shared and gone when sharing stops. `household_account_matches` records that a person says one of their own joint accounts is the same as one the other member shares. The match belongs to the person who made it. Only two accounts of the same kind (both money held, or both money owed) and currency can be matched, and both must be marked joint. It ends when the other member stops sharing, when either leaves or is erased, when either account is deleted (a reset of financial data deletes them), when the other member closes theirs, or when the person removes it. If the person closes their own, or either account stops being joint, or its currency changes, the match is kept but not used or shown, and works again if that is put back or the account is opened again.
 
@@ -417,9 +420,9 @@ The combined block carries the two incomes added together per case and a flag th
 
 **Risks for the owner to weigh.** A person could watch for offers to learn when the other member keeps their records up to date (H4). If sharing stops and starts again, their match is gone, so they could tell that it had stopped. Matching adds no figure they could not already see. No new risk ID is added.
 
-## 12E. Addendum: two currencies in one household (unsigned)
+## 12E. Addendum: two currencies in one household (approved by the owner)
 
-> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the code behind the off switch.** Not reviewed by the owner, a solicitor or any specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+> **AI draft, 22 December 2026, written by Claude (an AI model) from the code behind the off switch.** Approved by the owner on 24 December 2026 (section 12, "Addenda"). Not reviewed by a solicitor or any specialist charity.
 
 **What changes.** Two people who use different currencies can share a household. Each sees the accounts and costs shared in it, household net worth and shared breathing room in their own currency. Flump converts them at the day's public exchange rate and shows the original amount, the rate and its date.
 

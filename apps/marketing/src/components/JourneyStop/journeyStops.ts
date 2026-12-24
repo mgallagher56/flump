@@ -1,6 +1,6 @@
 import { GROUP_TONES } from "../../utils/areaOrbTones";
 import { MONEY_AREAS } from "../../utils/featureAreas";
-import type { MoneyAreaKey } from "../../utils/featureAreas";
+import type { MoneyAreaKey } from "../../utils/featureLinks";
 import type { OrbTone } from "../GlassOrb/GlassOrb";
 
 /** A stop on the journey: one of the five areas, then the picture they make. */

@@ -1,7 +1,7 @@
 import { use } from "react";
 import type { ComponentType } from "react";
 import type { PageName, PageSet } from "./pageSet";
-import type { MoneyArea } from "./utils/featureAreas";
+import type { MoneyAreaKey } from "./utils/featureLinks";
 
 interface PageChunk<P> {
   /** The page component once its chunk has loaded. */
@@ -41,7 +41,7 @@ const chunks = {
   FeaturesIndexPage: pageChunk(() =>
     import("./pages/FeaturesIndexPage/FeaturesIndexPage").then((m) => m.FeaturesIndexPage),
   ),
-  AreaPage: pageChunk<{ feature: MoneyArea }>(() =>
+  AreaPage: pageChunk<{ area: MoneyAreaKey }>(() =>
     import("./pages/AreaPage/AreaPage").then((m) => m.AreaPage),
   ),
   AiConnectionPage: pageChunk(() =>

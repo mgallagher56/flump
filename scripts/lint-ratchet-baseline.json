@@ -1378,7 +1378,7 @@
     "apps/marketing/src/components/SceneStage/SceneStage.test.tsx": 6,
     "apps/marketing/src/components/StartHere/StartHere.test.tsx": 1,
     "apps/marketing/src/components/StillHeroOrbs/StillHeroOrbs.test.tsx": 1,
-    "apps/marketing/src/lazyPages.test.tsx": 3,
+    "apps/marketing/src/lazyPages.test.tsx": 2,
     "apps/marketing/src/motion/heroOrbs/heroOrbLayout.ts": 1,
     "apps/marketing/src/motion/heroOrbs/heroOrbScene.test.ts": 1,
     "apps/marketing/src/motion/journey/journeyScene.ts": 2,

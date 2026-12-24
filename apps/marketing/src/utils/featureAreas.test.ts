@@ -2,7 +2,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { AI_CONNECTION, FEATURES, FEATURES_INDEX, MONEY_AREAS } from "./featureAreas";
+import { AI_CONNECTION } from "./aiConnection";
+import { MONEY_AREAS } from "./featureAreas";
+import { FEATURES, FEATURES_INDEX } from "./featuresPage";
 
 /** The web app's own labels: the area names on the site must be the ones a tester sees there. */
 const appLabels = JSON.parse(

@@ -35,6 +35,7 @@ describe("TermsPage", () => {
       "Using Flump fairly",
       "Your figures stay yours",
       "The AI connection (preview)",
+      "Sharing a household",
       "Group expenses (preview)",
       "Flump Plus",
       "Flump Plus for two",
@@ -137,14 +138,14 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates versions 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
+  it("dates versions 0.11, 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
-    const [approvedApps, noAnswers, noInvite, forTwo, groups, latest, newest, previous] = within(
-      changes,
-    )
-      .getAllByRole("listitem")
-      .slice(-10);
+    const [household, approvedApps, noAnswers, noInvite, forTwo, groups, latest, newest, previous] =
+      within(changes).getAllByRole("listitem").slice(-11);
+    expect(household?.textContent).toBe(
+      "Version 0.11, 24 December 2026, applying from 12 January 2027: adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time.",
+    );
     expect(approvedApps?.textContent).toBe(
       "Version 0.10, 24 December 2026, applying from 12 January 2027: adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump.",
     );
@@ -169,12 +170,13 @@ describe("TermsPage", () => {
     expect(previous?.textContent).toMatch(
       /^Version 0\.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus/,
     );
-    // 24 December 2026 + 14 days = 7 January 2027, the earliest for 0.9; it applies with 0.5.
+    // 24 December 2026 + 14 days = 7 January 2027, the earliest for 0.9 to 0.11; they apply with 0.5.
     // 23 December 2026 + 14 days = 6 January 2027, the earliest for 0.6 to 0.8; they apply with 0.5.
     // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 8)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 9)).toEqual([
+      { version: "0.11", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.10", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.9", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.8", updated: "23 December 2026", effectiveFrom: "2027-01-12" },

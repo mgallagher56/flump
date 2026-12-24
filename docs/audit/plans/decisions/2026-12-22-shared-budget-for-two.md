@@ -8,4 +8,4 @@ The owner said of the roadmap that names this work (E34 slice C5), "We can start
 - **Shared breathing room** is worked out for each person's shared items first and then added, by the personal rule. Personal choices (accounts left out, income kept) are not read.
 - **Shared check-in** (its own PR) offers the other person's shared balance for an account the person has matched, and never fills it in. The research plan had one person's confirmation count for both, which would let one person write into the other's record.
 - **Figures.** The worked example was signed by `fable-decider` (an independent Fable decider, not the owner) on 22 December 2026.
-- **Open for the owner.** Privacy assessment addenda 12C and 12D are unsigned.
+- **Privacy assessment.** The owner approved addenda 12C and 12D on 24 December 2026.

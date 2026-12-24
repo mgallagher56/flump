@@ -92,6 +92,9 @@ describe("public calculator copy guard (E16 PR 11)", () => {
     join(__dirname, "pages", "HomePage", "HomePage.tsx"),
     // The headings and lines round the short forms ("Try it with your own numbers").
     join(__dirname, "utils", "featureAreas.ts"),
+    join(__dirname, "utils", "aiConnection.ts"),
+    join(__dirname, "utils", "featureLinks.ts"),
+    join(__dirname, "utils", "featuresPage.ts"),
   ];
   const toolSources = [
     ...marketingCalculatorFiles,

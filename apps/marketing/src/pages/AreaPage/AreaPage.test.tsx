@@ -13,7 +13,7 @@ const renderArea = (area: MoneyArea) =>
     <HelmetProvider>
       <ThemeProvider>
         <MemoryRouter initialEntries={[area.path]}>
-          <AreaPage feature={area} />
+          <AreaPage area={area.key} />
         </MemoryRouter>
       </ThemeProvider>
     </HelmetProvider>,

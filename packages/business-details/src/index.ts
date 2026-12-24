@@ -225,6 +225,13 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.20 (sharing a household, round 38) applies with 0.19 and terms 0.11, so people are asked
+    // once. The household switch stays off until both are released and in force.
+    {
+      version: "0.20",
+      updated: "24 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     // 0.19 (past pay, round 37 of docs/legal/legal-pages-review.md) applies with terms 0.10, so
     // people are asked once for both. It must be released before 12 January 2027, or it takes its
     // release day.
@@ -324,6 +331,13 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   terms: [
+    // 0.11 (sharing a household, round 38) applies with 0.5 to 0.10, on the same condition: released
+    // by 29 December 2026 for 14 days' notice, or its date moves.
+    {
+      version: "0.11",
+      updated: "24 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     // 0.10 (an approved AI app can propose changes, round 36) applies with 0.5 to 0.9, on the same
     // condition.
     {
@@ -380,6 +394,7 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   cookies: [
+    { version: "0.9", updated: "24 December 2026", effectiveFrom: "2026-12-24" },
     { version: "0.8", updated: "23 December 2026", effectiveFrom: "2026-12-23" },
     { version: "0.7", updated: "23 December 2026", effectiveFrom: "2026-12-23" },
     { version: "0.6", updated: "23 December 2026", effectiveFrom: "2026-12-23" },

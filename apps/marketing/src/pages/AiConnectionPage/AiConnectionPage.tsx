@@ -31,6 +31,8 @@ import { TiltLight } from "../../components/TiltLight/TiltLight";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import {
+  AI_CONNECTION,
+  AI_CONNECTION_PLUS_ACCESS,
   AI_SETUP_FIRST,
   AI_SETUP_WAYS,
   AI_TECH_FACTS,
@@ -39,7 +41,6 @@ import {
 } from "../../utils/aiConnection";
 import type { AiSetupWayId } from "../../utils/aiConnection";
 import { AI_HERO_TONES } from "../../utils/areaOrbTones";
-import { AI_CONNECTION, AI_CONNECTION_PLUS_ACCESS } from "../../utils/featureAreas";
 import { isConnectAiOpen, isPlusOpen } from "../../utils/openAreas";
 import {
   access,

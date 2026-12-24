@@ -6,9 +6,8 @@ import { SiteFooter, siteFooterLink } from "@repo/ui";
 import type { SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
+import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "../../utils/featureLinks";
 import { FIGURES_PAGE } from "../../utils/figuresPage";
-import { MOBILE_APP } from "../../utils/mobileApp";
 import { isMailingListOpen } from "../../utils/openAreas";
 import { mailto } from "../../utils/site";
 import { getAppUrl } from "../../utils/url";
@@ -57,14 +56,18 @@ export const Footer: FC = () => {
         {
           heading: "Product",
           links: [
-            ...FEATURES.map((feature) => ({
+            ...FEATURE_LINKS.map((feature) => ({
               key: feature.key,
               label: feature.name,
               href: feature.path,
             })),
             // After the areas, as in the Features menu (the approved features prototype).
-            { key: "features", label: FEATURES_INDEX.menuLabel, href: FEATURES_INDEX.path },
-            { key: "mobile-app", label: MOBILE_APP.navLabel, href: MOBILE_APP.path },
+            {
+              key: "features",
+              label: FEATURES_INDEX_LINK.menuLabel,
+              href: FEATURES_INDEX_LINK.path,
+            },
+            { key: "mobile-app", label: MOBILE_APP_LINK.navLabel, href: MOBILE_APP_LINK.path },
             { key: "pricing", label: "Pricing", href: "/pricing" },
             // The money guides' one home is the web app, as the calculators' is (feature review, 9 Dec 2026).
             { key: "learn", label: "Money guides", href: `${appUrl}/learn`, external: true },

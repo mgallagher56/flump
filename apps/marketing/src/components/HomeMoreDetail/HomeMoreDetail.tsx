@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MONEY_AREAS } from "../../utils/featureAreas";
-import type { MoneyAreaKey } from "../../utils/featureAreas";
+import type { MoneyAreaKey } from "../../utils/featureLinks";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import { SoftCard } from "../SoftCard/SoftCard";
 import { TiltLight } from "../TiltLight/TiltLight";

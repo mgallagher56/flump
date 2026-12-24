@@ -4,8 +4,8 @@ import type { FC } from "react";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { GROUP_TONES } from "../../utils/areaOrbTones";
-import { MONEY_AREAS } from "../../utils/featureAreas";
-import type { MoneyAreaKey } from "../../utils/featureAreas";
+import { MONEY_AREA_LINKS } from "../../utils/featureLinks";
+import type { MoneyAreaKey } from "../../utils/featureLinks";
 import { GlassOrb } from "../GlassOrb/GlassOrb";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import type { MarketingSectionTone } from "../MarketingSection/MarketingSection";
@@ -37,7 +37,7 @@ export const AreaPills: FC<AreaPillsProps> = ({ current, tone }) => {
       tone={tone}
     >
       <ul className={pills} data-testid="area-strip" ref={ref}>
-        {MONEY_AREAS.map((area) => {
+        {Object.values(MONEY_AREA_LINKS).map((area) => {
           const here = area.key === current;
           return (
             <li data-arrive-item="" key={area.key}>
