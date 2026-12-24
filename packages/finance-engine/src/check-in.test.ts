@@ -841,6 +841,27 @@ describe("the list form (any month)", () => {
     expect(rows.find((x) => x.accountId === CURRENT)?.prefill).toBe(1200.5);
   });
 
+  it("shows a student loan as the amount owed, like any other debt, and sends it so", () => {
+    const loan = [{ id: LOAN, name: "Student loan", type: "Student Loan", balance: -25_000 }];
+    const details = [{ accountId: LOAN, year: 2026, month: 8, value: -25_400 }];
+    const row = (month: string) =>
+      buildCheckInRows(loan, details, month, "2026-11", DEFAULT_NET_WORTH_BASIS);
+    expect(row("2026-09")[0]).toMatchObject({
+      isLiability: true,
+      prefill: null,
+      earlierValue: 25_400,
+    });
+    expect(row("2026-08")[0]?.prefill).toBe(25_400);
+    const { payload } = buildSnapshotPayload(
+      row("2026-09"),
+      { [LOAN]: 25_300 },
+      {
+        isCurrentMonth: false,
+      },
+    );
+    expect(payload.values).toEqual([{ accountId: LOAN, value: 25_300 }]);
+  });
+
   it("marks rows outside net worth exactly when the basis leaves their kind out", () => {
     const withLoan = [
       ...list,

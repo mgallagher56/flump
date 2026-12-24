@@ -292,6 +292,14 @@ describe("monthly check-ins (11 December 2026)", () => {
     expect(accountAsksOwed(queryClient, "unknown")).toBe(false);
   });
 
+  it("shows a student loan as the amount owed, as the check-in asks for it", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.accounts(), [
+      { id: CARD, name: "Student loan", type: "Student Loan" },
+    ]);
+    expect(accountAsksOwed(queryClient, CARD)).toBe(true);
+  });
+
   it("draws both balances as the mask while amounts are hidden", () => {
     const fields = clashFields(checkIn(), true);
     expect(fields.map((f) => [f.mine, f.theirs])).toEqual([[HIDE_AMOUNTS.mask, HIDE_AMOUNTS.mask]]);
