@@ -375,7 +375,7 @@ The owner asked on 24 December 2026 for the notice and the cookies page to cover
 - **Terms 0.11:** a new section, "Sharing a household"; the line in "Flump Plus for two" that said neither person can see the other's figures now says the plan does not let them, because two people can have both; the version line.
 - **Cookies page 0.9:** `flump_household_invite`. "Sign in again" can now return to more than three pages, so its line no longer gives a number.
 - **Dates:** terms 0.11 and notice 0.20 apply from 12 January 2027, with terms 0.5 to 0.10 and notice 0.19, so people are asked once. Both must be released by 29 December 2026, or their dates move.
-- **Before the switch goes on:** all three versions are released and in force; the shared budget, shared check-in and two currencies the notice describes are on in that release, or the notice loses the words for what is not; the owner has approved DPIA addenda 12C to 12F.
+- **Before the switch goes on:** all three versions are released and in force; the shared budget, shared check-in and two currencies the notice describes are on in that release, or the notice loses the words for what is not. The owner approved DPIA addenda 12C to 12F on 24 December 2026.
 - **Told on:** nobody to tell. The owner said on 24 December 2026 that only the owner has an account, and confirms it again at release.
 - **If a part misses the release:** without the shared check-in, the notice loses the item on matched accounts and the sentence on what a check-in offers. Without the budget in two currencies, the terms say that shared account balances are converted and that shared costs are not shown.
 - **A reset of financial data** leaves the retirement estimate and Child Benefit switches on. The notice says so.

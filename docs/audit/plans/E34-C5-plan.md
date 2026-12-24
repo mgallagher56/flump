@@ -2,7 +2,7 @@
 
 Decisions: accepted on 2026-12-22 for building behind the switch. The owner said "We can start these in parallel and all before launch" about the roadmap that names this work. Turning it on stays the owner's alone.
 
-**Status.** Built behind `HOUSEHOLD_ENABLED`, which stays off until the owner signs the household DPIA. Nothing outside the household screens depends on the switch. The privacy side is in [dpia-household.md](../../legal/dpia-household.md), addenda 12C and 12D, unsigned.
+**Status.** Built behind `HOUSEHOLD_ENABLED`, which stays off until a privacy notice and terms that cover households are in force (the owner approved the household DPIA on 24 December 2026). Nothing outside the household screens depends on the switch. The privacy side is in [dpia-household.md](../../legal/dpia-household.md), addenda 12C and 12D, unsigned.
 
 **Binding rules.** G1 to G10 in [E34-shared-finances-research.md](E34-shared-finances-research.md) section 3, and DECISIONS of 25 November 2026: partner mode never gains a second person's income fields. So C5 has no income in it at all, from either person.
 

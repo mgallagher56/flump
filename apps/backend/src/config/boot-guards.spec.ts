@@ -215,8 +215,10 @@ describe("household gate guard (E34 C3)", () => {
     expect(error.name).toBe("HouseholdGateError");
     // The owner dropped the charity review and the help line wording on 23 December 2026.
     expect(error.message).not.toContain("CD7");
-    expect(error.message).toContain("DPIA");
     expect(error.message).not.toContain("CD10");
+    // The owner approved the DPIA and all its addenda by 24 December 2026.
+    expect(error.message).not.toContain("DPIA");
+    expect(error.message).toContain("privacy notice and terms that cover households");
     expect(error.message).toContain("Only the owner");
   });
 });

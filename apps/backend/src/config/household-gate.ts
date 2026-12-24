@@ -9,8 +9,8 @@
  *
  * Only the owner turns it on, and only once these exist (owner ruling, 25 November
  * 2026, "Build it gated now"; plan docs/audit/plans/E34-shared-finances-research.md):
- * - The owner's approval of household DPIA addenda 12C to 12E (docs/legal/dpia-household.md). The
- *   owner approved sections 0 to 11 and 12F on 24 December 2026.
+ * - The owner's approval of the household DPIA (docs/legal/dpia-household.md) and its addenda 12A to
+ *   12F. Given on 22 and 24 December 2026.
  * - A privacy notice and terms that cover households, released and in force.
  * A specialist charity's review (CD7) and approved help line wording (CD10) were conditions too until
  * the owner dropped both on 23 December 2026
@@ -28,7 +28,6 @@ export const HOUSEHOLD_LAUNCH_CONDITIONS_MET = false;
 
 /** The conditions, for the boot guard's message and the check. */
 export const HOUSEHOLD_LAUNCH_CONDITIONS = [
-  "the owner's approval of household DPIA addenda 12C to 12E",
   "a privacy notice and terms that cover households, released and in force",
 ] as const;
 
