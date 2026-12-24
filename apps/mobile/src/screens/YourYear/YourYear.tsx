@@ -144,7 +144,6 @@ function Body({
   const hidden = pending === undefined ? state.hidden : pending;
   return (
     <>
-      <Loaded view={state.view} shown={shownYourYearParts(hidden)} onYearChange={onYearChange} />
       <YearPartsChooser
         hidden={hidden}
         busy={saves.busy.has("yourYear")}
@@ -155,6 +154,7 @@ function Body({
           void saves.save("yourYear", { yourYearHidden: next }, YOUR_YEAR.saveFailed)
         }
       />
+      <Loaded view={state.view} shown={shownYourYearParts(hidden)} onYearChange={onYearChange} />
     </>
   );
 }

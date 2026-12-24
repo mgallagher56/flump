@@ -93,6 +93,39 @@ describe("Settings", () => {
     expect(screen.queryByTestId("settings-row-household")).toBeNull();
   });
 
+  it("lists Plan straight after Security only while it is open, and opens its page", async () => {
+    const onOpen = await drawAt(400, { plan: true });
+    const ids = screen.getAllByRole("link").map((r) => stringProp(r, "testID"));
+    expect(ids.slice(5)).toEqual([
+      "settings-row-security",
+      "settings-row-plan",
+      "settings-row-data",
+    ]);
+    await userEvent.setup().press(screen.getByRole("link", { name: "Plan" }));
+    expect(onOpen.mock.calls).toEqual([["plan"]]);
+    await screen.unmount();
+    await drawAt(400);
+    expect(screen.queryByTestId("settings-row-plan")).toBeNull();
+  });
+
+  it("goes back to Profile beside the list, and to the list when narrow, once Plan closes", async () => {
+    const onOpen = jest.fn();
+    const withPlan = (plan: boolean) => (
+      <ThemeProvider scheme="light">
+        <Settings onOpen={onOpen} pane={pane} plan={plan} />
+      </ThemeProvider>
+    );
+    await render(withPlan(true));
+    await layOutScreen("settings", 1000);
+    await userEvent.setup().press(row("Plan"));
+    expect(paneShown()).toEqual(["plan"]);
+    await screen.rerender(withPlan(false));
+    expect(paneShown()).toEqual(["profile"]);
+    expect(row("Profile")).toBeSelected();
+    await layOutScreen("settings", 839);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
   it("lists Profile, Preferences, What you use, This phone, Connect AI, Security and Data, in order, each opening its page", async () => {
     const onOpen = jest.fn();
     await render(

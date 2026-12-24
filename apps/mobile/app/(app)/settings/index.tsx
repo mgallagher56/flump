@@ -6,11 +6,13 @@ import {
   DataSettingsPage,
   HouseholdSettingsPage,
   PhoneSettingsPage,
+  PlanSettingsPage,
   PreferencesSettingsPage,
   ProfileSettingsPage,
   SecuritySettingsPage,
   WhatYouUsePage,
   useHouseholdListed,
+  usePlanArea,
 } from "../../../src/navigation/settingsPages";
 import { Settings } from "../../../src/screens/Settings/Settings";
 import type { SettingsPageKey, SettingsPaneKey } from "../../../src/screens/Settings/Settings";
@@ -40,6 +42,8 @@ function settingsPane(key: SettingsPaneKey) {
       return <PhoneSettingsPage />;
     case "security":
       return <SecuritySettingsPage />;
+    case "plan":
+      return <PlanSettingsPage />;
     case "household":
       return <HouseholdSettingsPage />;
     case "data":
@@ -54,6 +58,7 @@ function settingsPane(key: SettingsPaneKey) {
 export default function SettingsRoute() {
   const navigation = useNavigation();
   const household = useHouseholdListed();
+  const { open: plan } = usePlanArea();
   // A page opened while Settings is not in view (the window narrowing under a page pushed from a
   // pane) would land on top of the wrong page.
   const open = useCallback(
@@ -67,7 +72,7 @@ export default function SettingsRoute() {
   return (
     <FocusedScreen>
       <Stack.Screen options={{ title: SETTINGS.title }} />
-      <Settings onOpen={open} pane={settingsPane} household={household} />
+      <Settings onOpen={open} pane={settingsPane} household={household} plan={plan} />
     </FocusedScreen>
   );
 }

@@ -14,7 +14,7 @@ import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Settings.styles";
 
-/** Settings pages: how Flump behaves, this phone, Connect AI, security and data. */
+/** Settings pages: how Flump behaves, this phone, Connect AI, security, the plan and data. */
 const SETTINGS_PAGES = [
   // First, so someone looking under Settings for their name finds it; Profile links back here.
   { key: "profile", label: SETTINGS.profile, testID: "settings-row-profile" },
@@ -31,6 +31,7 @@ const SETTINGS_PAGES = [
   },
   { key: "connectAi", label: SETTINGS.connectAi, testID: "settings-row-connect-ai" },
   { key: "security", label: SETTINGS.security, testID: "settings-row-security" },
+  { key: "plan", label: SETTINGS.plan, testID: "settings-row-plan" },
   // Only for someone in a household (`household`), as web's tab.
   { key: "household", label: SETTINGS.household, testID: "settings-row-household" },
   { key: "data", label: SETTINGS.data, testID: "settings-row-data" },
@@ -56,14 +57,15 @@ export interface SettingsProps {
   pane?: (key: SettingsPaneKey) => ReactNode;
   /** Whether the person is in a household, so the list has its page. Defaults to false. */
   household?: boolean;
+  plan?: boolean;
 }
 
 /**
  * Settings (E12 S9, plan 9.10): Profile (who you are), how Flump behaves (Preferences), which
  * features show (What you use), choices kept
- * on this phone (This phone), Connect AI, Security and Data. Motion lives in This phone.
+ * on this phone (This phone), Connect AI, Security, Plan (while the `plus` area is open) and Data. Motion lives in This phone.
  */
-export function Settings({ onOpen, pane, household = false }: SettingsProps) {
+export function Settings({ onOpen, pane, household = false, plan = false }: SettingsProps) {
   // Held here, outside the page: crossing 840 draws the page's content afresh (it stops or starts
   // scrolling), and the page picked has to outlive that.
   const [picked, setPicked] = useState<SettingsPaneKey | null>(null);
@@ -87,7 +89,7 @@ export function Settings({ onOpen, pane, household = false }: SettingsProps) {
   const onSplit = useCallback(
     (split: boolean) => {
       // Household after leaving is only the line that says so: the list, not a page with nothing on it.
-      const gone = picked === "household" && !household;
+      const gone = (picked === "household" && !household) || (picked === "plan" && !plan);
       if (
         wasSplit.current === true &&
         !split &&
@@ -100,7 +102,7 @@ export function Settings({ onOpen, pane, household = false }: SettingsProps) {
       turnedWhileCovered.current = false;
       wasSplit.current = split;
     },
-    [picked, onOpen, household],
+    [picked, onOpen, household, plan],
   );
   return (
     <Screen
@@ -113,6 +115,7 @@ export function Settings({ onOpen, pane, household = false }: SettingsProps) {
         onOpen={onOpen}
         pane={pane}
         household={household}
+        plan={plan}
         picked={picked}
         onPick={setPicked}
         onSplit={onSplit}
@@ -143,6 +146,7 @@ function SettingsBody({
   onOpen,
   pane,
   household = false,
+  plan = false,
   picked,
   onPick,
   onSplit,
@@ -151,10 +155,13 @@ function SettingsBody({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { wide } = usePageLayout();
   const split = wide && pane !== undefined;
-  const shown: SettingsPaneKey = picked ?? "profile";
+  const shown: SettingsPaneKey =
+    picked === null || (picked === "plan" && !plan) ? "profile" : picked;
   // Kept while it is the page picked, so leaving from the pane still shows that it is done.
   const pages = SETTINGS_PAGES.filter(
-    (page) => page.key !== "household" || household || (split && shown === "household"),
+    (page) =>
+      (page.key !== "household" || household || (split && shown === "household")) &&
+      (page.key !== "plan" || plan),
   );
   useEffect(() => onSplit(split), [split, onSplit]);
   // A picked row changes the page beside the list: move screen-reader focus to the new page's

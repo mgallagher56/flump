@@ -1,4 +1,5 @@
 import { NOTHING_TO_REVIEW } from "@flump/copy/importReview";
+import { importStatusName } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
@@ -7,7 +8,7 @@ import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { Screen } from "../../components/Screen/Screen";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
-import { statusLabel, statusTone } from "../../copy/imports";
+import { statusTone } from "../../copy/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ReviewParts.styles";
 
@@ -35,7 +36,11 @@ export function ReviewHeading({ title, batch }: { title: string; batch: ImportBa
       <Text accessibilityRole="header" textStyle="heading.lg" style={styles.title}>
         {title}
       </Text>
-      <StatusBadge label={statusLabel(batch)} tone={statusTone(batch)} testID="import-status" />
+      <StatusBadge
+        label={importStatusName(batch)}
+        tone={statusTone(batch)}
+        testID="import-status"
+      />
     </View>
   );
 }

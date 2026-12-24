@@ -1,5 +1,11 @@
 import { changeKindsLine } from "@flump/copy/importReview";
-import { DISCARD_IMPORT, importHoldsLine, importListTitle } from "@flump/copy/imports";
+import {
+  DISCARD_IMPORT,
+  IMPORT_STATUS_FILTER,
+  importHoldsLine,
+  importListTitle,
+  importStatusName,
+} from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import {
   Card,
@@ -31,7 +37,6 @@ import {
   LIST_DESCRIPTION,
   LIST_EMPTY_BODY,
   LIST_EMPTY_TITLE,
-  STATUS_LABEL,
 } from "../../importCopy";
 import { DiscardImport } from "../DiscardImport/DiscardImport";
 import { ImportStatusBadge } from "../ImportStatusBadge/ImportStatusBadge";
@@ -63,13 +68,6 @@ function outcome(b: ImportBatch): string {
   return "Cleared without saving";
 }
 
-const statusName = (b: ImportBatch) =>
-  b.discardedAt ? DISCARD_IMPORT.status : STATUS_LABEL[b.status];
-
-const STATUS_FILTER_OPTIONS = [...Object.values(STATUS_LABEL), DISCARD_IMPORT.status].map(
-  (label) => ({ value: label, label }),
-);
-
 const titleOf = (b: ImportBatch) =>
   importHoldsLine(b.holds) ?? changeKindsLine(b.changeKinds) ?? importListTitle(b.mode);
 
@@ -78,14 +76,14 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches, onDiscard }
   const [said, setSaid] = useState("");
   const { filteredRows, filterValues, setFilter } = useTableFilter({
     rows: batches,
-    filters: { status: statusName },
+    filters: { status: importStatusName },
   });
   const { sortedRows, getSortProps } = useTableSort({
     rows: filteredRows,
     columns: {
       title: { value: titleOf },
       received: { value: (b) => new Date(b.createdAt), firstDirection: "desc" },
-      status: { value: statusName },
+      status: { value: importStatusName },
       outcome: { value: outcome },
     },
   });
@@ -93,9 +91,9 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches, onDiscard }
     <>
       <TableToolbar>
         <TableFilterSelect
-          allLabel="All statuses"
-          label="Status"
-          options={STATUS_FILTER_OPTIONS}
+          allLabel={IMPORT_STATUS_FILTER.all}
+          label={IMPORT_STATUS_FILTER.label}
+          options={IMPORT_STATUS_FILTER.options}
           value={filterValues.status}
           onChange={(v) => setFilter("status", v)}
         />

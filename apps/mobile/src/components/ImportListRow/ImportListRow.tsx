@@ -1,7 +1,8 @@
+import { importStatusName } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
-import { LIST, PHONE, statusLabel, statusTone } from "../../copy/imports";
+import { LIST, PHONE, statusTone } from "../../copy/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { Card } from "../Card/Card";
@@ -51,7 +52,7 @@ export function ImportListRow({
   const name = [
     open ? PHONE.reviewButton(received) : PHONE.viewButton(received),
     title,
-    statusLabel(batch),
+    importStatusName(batch),
     outcome,
     expiry,
   ]
@@ -75,7 +76,7 @@ export function ImportListRow({
             {`${LIST.received} ${received}`}
           </Text>
           <StatusBadge
-            label={statusLabel(batch)}
+            label={importStatusName(batch)}
             tone={statusTone(batch)}
             testID={`${testID}-status`}
           />

@@ -78,6 +78,26 @@ describe("ImportsListPage", () => {
     expect(within(screen.getByRole("table")).queryByText("Expired")).toBeNull();
   });
 
+  it("filters by status, a discarded import apart from an expired one", async () => {
+    renderList([
+      ...BATCH_LIST,
+      { ...DISCARDED_BATCH, batchId: "b0000000-0000-4000-8000-000000000099" },
+    ]);
+    const filter = screen.getByRole("combobox", { name: "Status" });
+    expect([...filter.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "All statuses",
+      "Ready to review",
+      "Saved",
+      "Undone",
+      "Expired",
+      "Discarded",
+    ]);
+    await userEvent.selectOptions(filter, "Discarded");
+    const table = within(screen.getByRole("table"));
+    expect(table.getAllByTestId(/^import-open-/)).toHaveLength(1);
+    expect(table.getByText("Discarded")).toBeDefined();
+  });
+
   it("shows an empty state with no imports", () => {
     renderList([]);
     expect(screen.getByText("No imports yet")).toBeDefined();

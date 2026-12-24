@@ -6,24 +6,23 @@ import type { ReceiptReadingSettingProps } from "../components/ReceiptReadingSet
 import { loadUmamiConfig } from "../config";
 import { VISIT_COUNTING_OFF_KEY } from "../device/storageKeys";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
-import type { SettingsSecurityProps } from "../screens/SettingsSecurity/SettingsSecurity";
+import type { SettingsPlanProps } from "../screens/SettingsPlan/SettingsPlan";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
-import { DataSettingsPage, SecuritySettingsPage } from "./settingsPages";
+import { DataSettingsPage, PlanSettingsPage } from "./settingsPages";
 
 jest.mock("react-native-purchases", () => ({ __esModule: true, default: {} }));
 jest.mock("../features/plus/usePlusPurchase", () => ({ usePlusPurchase: jest.fn() }));
 jest.mock("./shell", () => ({
   ...jest.requireActual<typeof import("./shell")>("./shell"),
   useShell: () => ({ offline: false, marketingOrigin: "https://flump.example" }),
-  webLink: () => ({ url: "https://flump.test/app/profile?tab=security", exact: true }),
 }));
 
-/** The plan SettingsSecurity has read: null while "Your plan" is hidden or not read yet. */
+/** The plan SettingsPlan has read: null while "Your plan" is hidden or not read yet. */
 let mockPlanShown: EntitlementsResponse | null = null;
 
-jest.mock("../screens/SettingsSecurity/SettingsSecurity", () => ({
+jest.mock("../screens/SettingsPlan/SettingsPlan", () => ({
   // Draws the plan slot only once a plan is read, as PlanSection does inside the plus area.
-  SettingsSecurity: ({ planAction }: SettingsSecurityProps) =>
+  SettingsPlan: ({ planAction }: SettingsPlanProps) =>
     mockPlanShown && planAction ? planAction(mockPlanShown) : null,
 }));
 jest.mock("../components/PlanAction/PlanAction", () => {
@@ -97,21 +96,21 @@ const store = {
   reload: jest.fn(),
 };
 
-describe("SecuritySettingsPage", () => {
+describe("PlanSettingsPage", () => {
   beforeEach(() => {
     jest.mocked(usePlusPurchase).mockReset().mockReturnValue(store);
     mockPlanShown = null;
   });
 
   it("does not set up the store while Your plan is hidden or not read", async () => {
-    await render(<SecuritySettingsPage />);
+    await render(<PlanSettingsPage />);
     expect(screen.queryByTestId("plan-action")).toBeNull();
     expect(usePlusPurchase).not.toHaveBeenCalled();
   });
 
   it("sets up the store once Your plan shows a read plan", async () => {
     mockPlanShown = { plus: false, until: null, source: null, shared: false };
-    await render(<SecuritySettingsPage />);
+    await render(<PlanSettingsPage />);
     expect(screen.getByTestId("plan-action")).toHaveAccessibleName("true");
     expect(usePlusPurchase).toHaveBeenCalled();
     expect(store.seePlans).not.toHaveBeenCalled();

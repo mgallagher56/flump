@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { importHoldsLine, listedInFile, newAccountDetailsLine } from "./imports.js";
+import {
+  IMPORT_STATUS_FILTER,
+  importHoldsLine,
+  importStatusName,
+  listedInFile,
+  newAccountDetailsLine,
+} from "./imports.js";
 
 describe("importHoldsLine", () => {
   const one = { accounts: ["Easy saver"], accountCount: 1, from: "2026-12", to: "2026-12" };
@@ -56,4 +62,15 @@ it("says what a new account is saved with, and nothing when it brings nothing", 
   expect(newAccountDetailsLine("Loan", { termMonths: 1 })).toBe("Also saved: term left 1 month");
   expect(newAccountDetailsLine("Loan", {})).toBeNull();
   expect(newAccountDetailsLine("Loan", undefined)).toBeNull();
+});
+
+it("offers every status in the filter by the name its badge gives, a discarded import's included", () => {
+  const names = [
+    ...(["staged", "committed", "reverted", "expired"] as const).map((status) =>
+      importStatusName({ status }),
+    ),
+    importStatusName({ status: "expired", discardedAt: "2026-12-24T10:00:00.000Z" }),
+  ];
+  expect(names).toEqual(["Ready to review", "Saved", "Undone", "Expired", "Discarded"]);
+  expect(IMPORT_STATUS_FILTER.options.map((o) => o.value)).toEqual(names);
 });

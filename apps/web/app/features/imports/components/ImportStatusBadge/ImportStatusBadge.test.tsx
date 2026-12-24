@@ -6,14 +6,13 @@ import {
 } from "@flump/finance-engine/imports-fixtures";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { STATUS_LABEL } from "../../importCopy";
 import { ImportStatusBadge } from "./ImportStatusBadge";
 
 describe("ImportStatusBadge", () => {
   it.each([
-    [STAGED_BATCH, STATUS_LABEL.staged],
-    [COMMITTED_BATCH, STATUS_LABEL.committed],
-    [EXPIRED_BATCH, STATUS_LABEL.expired],
+    [STAGED_BATCH, "Ready to review"],
+    [COMMITTED_BATCH, "Saved"],
+    [EXPIRED_BATCH, "Expired"],
     [DISCARDED_BATCH, "Discarded"],
   ])(
     "says where the import has got to, a discarded one apart from an expired one",

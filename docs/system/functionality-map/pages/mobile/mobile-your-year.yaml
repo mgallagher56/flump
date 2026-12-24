@@ -13,6 +13,11 @@ purpose: |-
 route_file: apps/mobile/app/(app)/accounts/your-year.tsx
 
 sections:
+  - id: choose-what-shows
+    component: apps/mobile/src/components/YearPartsChooser/YearPartsChooser.tsx
+    facts_read:
+      - your-year-parts
+
   - id: hero
     component: apps/mobile/src/screens/YourYear/YourYear.tsx
     facts_read:
@@ -69,8 +74,3 @@ sections:
       - net-worth-choices
     figures_shown:
       - net-worth-by-year
-
-  - id: choose-what-shows
-    component: apps/mobile/src/components/YearPartsChooser/YearPartsChooser.tsx
-    facts_read:
-      - your-year-parts

@@ -1,0 +1,26 @@
+id: mobile-settings-plan
+app: mobile
+route: /settings/plan
+title: Plan
+auth: required
+purpose: |-
+  Web's Settings Plan tab on a phone, listed in Settings after Security only while the plus rollout area is open; a link to it while the area is closed opens Settings.
+  Your plan (read from GET /me/entitlements once the flags are known), showing Flump or Flump Plus and the line under it (No end date, Paid until a London date, or Until a date), and under it the store control (PlanAction).
+  On Flump See plans, which then shows what Plus adds, how it renews, the store's two plans at the store's prices with a buy button each and the links to the terms and the privacy notice, and Restore purchases, the plan read again after a purchase or a restore; on Plus from the App Store or Google Play a link to that store's subscription page on its own phone; on Plus from Stripe or a grant a line that it is managed on the website; nothing in a build without a RevenueCat key; pressing See plans or Restore purchases is what gives RevenueCat the person's Flump user id, never signing in or opening the page; offline it says the plan needs a connection.
+  Under it a plan for two (Flump Plus for two): the payer makes a link and passes it on with the phone's share sheet, sees since when the place is taken and can remove the person; the second person sees that somebody else pays and can leave; anybody else can paste a link they were given, read what it does and accept it.
+  Buying for two (See plans, Who it is for), making and using links need the rollout flag plusForTwo, Off by default; the ways out do not.
+route_file: apps/mobile/app/(app)/settings/plan.tsx
+
+sections:
+  - id: plan
+    component: apps/mobile/src/components/PlanSection/PlanSection.tsx
+    facts_read:
+      - plus-entitlement
+  - id: plan-action
+    component: apps/mobile/src/components/PlanAction/PlanAction.tsx
+    facts_read:
+      - plus-entitlement
+  - id: plan-for-two
+    component: apps/mobile/src/components/PlusForTwoSection/PlusForTwoSection.tsx
+    facts_read:
+      - plus-second-place

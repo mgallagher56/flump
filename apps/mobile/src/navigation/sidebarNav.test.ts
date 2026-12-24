@@ -23,6 +23,7 @@ describe("sidebarPlace", () => {
     ["/page/mortgage-estimates", "mortgage", false],
     ["/settings", "settings", true],
     ["/settings/security", "settings", false],
+    ["/settings/plan", "settings", false],
     ["/calculators/stamp-duty", "tools", false],
     ["/page/learn", "learn", true],
     ["/page/moneyHelp", "moneyHelp", true],

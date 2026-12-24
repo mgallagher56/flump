@@ -3,7 +3,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CHANGE_KINDS, CHANGE_VALIDATION_CODES } from "@flump/api-contract";
-import { DISCARD_IMPORT } from "@flump/copy/imports";
 import {
   ACCOUNT_SUBTYPE_LABEL,
   MORTGAGE_REPAYMENT_OPTIONS,
@@ -57,7 +56,6 @@ type StatusOf = Pick<ImportBatch, "status" | "discardedAt">;
 interface MobileOnly {
   formatMonth(month: string): string;
   outcomeLine(batch: unknown): string;
-  statusLabel(batch: StatusOf): string;
   reviewFieldLine(
     row: Pick<ChangeRow, "kind" | "action">,
     field: ChangeField,
@@ -185,21 +183,19 @@ describe("constants and labels in importCopy.ts", () => {
   ] as const;
 
   // Not words of their own on the phone: the action prefix is read through the tick box's name
-  // ("the words web's components say inline" below), and a status through `statusLabel`.
-  const ELSEWHERE = ["ACTION_PREFIX", "STATUS_LABEL", "STATUS_TONE"] as const;
+  // ("the words web's components say inline" below).
+  const ELSEWHERE = ["ACTION_PREFIX", "STATUS_TONE"] as const;
 
   it.each(SAME)("%s is word for word the same", (name) => {
     expect(typeof web[name]).not.toBe("undefined");
     expect(mobile[name]).toEqual(web[name]);
   });
 
-  it("names and colours each status as web does, a discarded import included", () => {
+  it("colours each status as web does, a discarded import included", () => {
     for (const status of ["staged", "committed", "reverted", "expired"] as const) {
-      expect(mobile.statusLabel({ status })).toBe(web.STATUS_LABEL[status]);
       expect(mobile.statusTone({ status })).toBe(web.STATUS_TONE[status]);
     }
     const discarded = { status: "expired", discardedAt: "2026-12-24T10:00:00.000Z" } as const;
-    expect(mobile.statusLabel(discarded)).toBe(DISCARD_IMPORT.status);
     expect(mobile.statusTone(discarded)).toBe("neutral");
   });
 
