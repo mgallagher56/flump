@@ -1,13 +1,12 @@
-import { importHoldsLine } from "@flump/copy/imports";
+import { changeKindsLine } from "@flump/copy/importReview";
+import { DISCARD_IMPORT, importHoldsLine, importListTitle } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import {
-  Button,
   Card,
   CollapsibleDrawer,
   EmptyState,
   PageBody,
   PageHeader,
-  StatusBadge,
   Table,
   TableFilterSelect,
   TableToolbar,
@@ -18,7 +17,9 @@ import {
   Tr,
   useTableFilter,
   useTableSort,
+  VisuallyHidden,
 } from "@repo/ui";
+import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
@@ -31,13 +32,17 @@ import {
   LIST_EMPTY_BODY,
   LIST_EMPTY_TITLE,
   STATUS_LABEL,
-  STATUS_TONE,
 } from "../../importCopy";
-import { MAX_OPEN_ROWS } from "../ImportDiffTable/ImportDiffTable";
-import { holdsLine, tableCard } from "./ImportsListPage.styles";
+import { DiscardImport } from "../DiscardImport/DiscardImport";
+import { ImportStatusBadge } from "../ImportStatusBadge/ImportStatusBadge";
+import { actionCell, openLink, row, tableCard, titleCell } from "./ImportsListPage.styles";
+
+/** Lists longer than this go inside a CollapsibleDrawer (AGENTS.md section 3). */
+const MAX_OPEN_ROWS = 8;
 
 export interface ImportsListPageProps {
   batches: ReadonlyArray<ImportBatch>;
+  onDiscard: (batchId: string) => Promise<ImportBatch>;
 }
 
 function outcome(b: ImportBatch): string {
@@ -58,21 +63,29 @@ function outcome(b: ImportBatch): string {
   return "Cleared without saving";
 }
 
-/** The user's imports, newest first, with a link to review or revisit each one. */
-const STATUS_FILTER_OPTIONS = (Object.keys(STATUS_LABEL) as Array<ImportBatch["status"]>).map(
-  (value) => ({ value, label: STATUS_LABEL[value] }),
+const statusName = (b: ImportBatch) =>
+  b.discardedAt ? DISCARD_IMPORT.status : STATUS_LABEL[b.status];
+
+const STATUS_FILTER_OPTIONS = [...Object.values(STATUS_LABEL), DISCARD_IMPORT.status].map(
+  (label) => ({ value: label, label }),
 );
 
-export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
+const titleOf = (b: ImportBatch) =>
+  importHoldsLine(b.holds) ?? changeKindsLine(b.changeKinds) ?? importListTitle(b.mode);
+
+/** The user's imports, newest first. The whole row opens the import it is about. */
+export const ImportsListPage: FC<ImportsListPageProps> = ({ batches, onDiscard }) => {
+  const [said, setSaid] = useState("");
   const { filteredRows, filterValues, setFilter } = useTableFilter({
     rows: batches,
-    filters: { status: (b) => b.status },
+    filters: { status: statusName },
   });
   const { sortedRows, getSortProps } = useTableSort({
     rows: filteredRows,
     columns: {
+      title: { value: titleOf },
       received: { value: (b) => new Date(b.createdAt), firstDirection: "desc" },
-      status: { value: (b) => STATUS_LABEL[b.status] },
+      status: { value: statusName },
       outcome: { value: outcome },
     },
   });
@@ -90,6 +103,9 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
       <Table caption="Your imports" stacked>
         <THead>
           <Tr>
+            <Th text {...getSortProps("title")}>
+              Import
+            </Th>
             <Th {...getSortProps("received")}>Received</Th>
             <Th text {...getSortProps("status")}>
               Status
@@ -97,37 +113,42 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
             <Th text {...getSortProps("outcome")}>
               Outcome
             </Th>
-            <Th align="end">Action</Th>
+            <Th align="end">
+              <VisuallyHidden>Action</VisuallyHidden>
+            </Th>
           </Tr>
         </THead>
         <TBody>
           {sortedRows.map((b) => (
-            <Tr key={b.batchId}>
-              <Th scope="row">
-                {formatDate(b.createdAt)}
-                {importHoldsLine(b.holds) === null ? null : (
-                  <span className={holdsLine()}>{importHoldsLine(b.holds)}</span>
-                )}
+            <Tr className={row()} key={b.batchId}>
+              <Th className={titleCell()} scope="row" text>
+                <Link
+                  className={openLink()}
+                  data-testid={`import-open-${b.batchId}`}
+                  id={`import-open-${b.batchId}`}
+                  to={`/app/imports/${b.batchId}`}
+                >
+                  <VisuallyHidden>{b.status === "staged" ? "Review: " : "View: "}</VisuallyHidden>
+                  {titleOf(b)}
+                </Link>
               </Th>
+              <Td label="Received">{formatDate(b.createdAt)}</Td>
               <Td label="Status">
-                <StatusBadge size="sm" variant={STATUS_TONE[b.status]}>
-                  {STATUS_LABEL[b.status]}
-                </StatusBadge>
+                <ImportStatusBadge batch={b} size="sm" />
               </Td>
               <Td label="Outcome">{outcome(b)}</Td>
-              <Td align="end" label="Action">
-                {/* Every row has one, so none is the page's solid button: outlined where there is
-                    something to do, a link where there is only something to read. */}
-                <Button asChild size="sm" variant={b.status === "staged" ? "outline" : "link"}>
-                  <Link
-                    aria-label={`${b.status === "staged" ? "Review" : "View"} import received ${[formatDate(b.createdAt), importHoldsLine(b.holds)].filter(Boolean).join(": ")}`}
-                    data-testid={`import-open-${b.batchId}`}
-                    id={`import-open-${b.batchId}`}
-                    to={`/app/imports/${b.batchId}`}
-                  >
-                    {b.status === "staged" ? "Review" : "View"}
-                  </Link>
-                </Button>
+              <Td align="end" className={actionCell()} label="Action">
+                {b.status === "staged" ? (
+                  <DiscardImport
+                    of={{
+                      id: b.batchId,
+                      name: titleOf(b),
+                      focusAfterId: `import-open-${b.batchId}`,
+                    }}
+                    onDiscard={() => onDiscard(b.batchId)}
+                    onDiscarded={() => setSaid(`${DISCARD_IMPORT.doneTitle}: ${titleOf(b)}`)}
+                  />
+                ) : null}
               </Td>
             </Tr>
           ))}
@@ -141,6 +162,11 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
       {/* Opened from Settings > Connect AI. */}
       <BackLink to="/app/settings?tab=connect-ai">Back to settings</BackLink>
       <PageHeader description={LIST_DESCRIPTION} title="Imports" />
+      <VisuallyHidden>
+        <span aria-live="polite" data-testid="imports-said" id="imports-said">
+          {said}
+        </span>
+      </VisuallyHidden>
       {batches.length === 0 ? (
         <EmptyState description={LIST_EMPTY_BODY} id="imports-empty" title={LIST_EMPTY_TITLE} />
       ) : batches.length > MAX_OPEN_ROWS ? (

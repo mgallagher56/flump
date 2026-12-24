@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import type { DebtSummary } from "~/utils/debtSummary";
 import type { HomeCardLineView } from "../../homeCardLines";
 import { HomeDashboard } from "./HomeDashboard";
@@ -164,6 +165,14 @@ const renderDashboard = (props: HomeDashboardProps) =>
       <HomeDashboard {...props} />
     </MemoryRouter>,
   );
+
+const homeWithWaiting = (props: HomeDashboardProps, waiting: number) => (
+  <MemoryRouter>
+    <WaitingImportsContext.Provider value={waiting}>
+      <HomeDashboard {...props} />
+    </WaitingImportsContext.Provider>
+  </MemoryRouter>
+);
 
 const FORBIDDEN = /module|widget|baseline|Welcome back|bank feeds/i;
 
@@ -643,6 +652,15 @@ describe("HomeDashboard", () => {
     );
     await waitFor(() => expect(screen.queryByTestId("setup-checklist")).toBeNull());
     expect(screen.getByText("Last check-in: October 2026")).toBeTruthy();
+  });
+
+  it("shows a waiting import in place of the check-in row, which comes back once none waits (P27)", () => {
+    const { rerender } = render(homeWithWaiting(noDebt, 1));
+    expect(screen.getByTestId("imports-waiting")).toBeTruthy();
+    expect(screen.queryByTestId("monthly-check-in-card")).toBeNull();
+    rerender(homeWithWaiting(noDebt, 0));
+    expect(screen.queryByTestId("imports-waiting")).toBeNull();
+    expect(screen.getByTestId("monthly-check-in-card")).toBeTruthy();
   });
 
   it("says Start monthly check-in, then Continue check-in once this month's is part done (CH-3)", () => {

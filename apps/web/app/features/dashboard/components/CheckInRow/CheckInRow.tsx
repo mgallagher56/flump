@@ -1,12 +1,9 @@
 import { CalendarCheck } from "@flump/icons/web";
-import { Button, Icon, usePointerLight, VisuallyHidden } from "@repo/ui";
-import { useId } from "react";
 import type { FC } from "react";
-import { Link } from "react-router";
 import { CHECK_IN_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
-import { row, rowIcon, rowText } from "./CheckInRow.styles";
+import { HomeNoticeRow } from "../HomeNoticeRow/HomeNoticeRow";
 
 export type CheckInRowProps = CheckInDueInput;
 
@@ -39,39 +36,14 @@ export const checkInLine = ({ currentMonth, lastCheckInMonth }: CheckInRowProps)
  * only while this month's check-in is not done. Matter-of-fact: no streaks, no "overdue", nothing
  * that counts missed months. The heading is for screen readers; the line says the rest.
  */
-export const CheckInRow: FC<CheckInRowProps> = (props) => {
-  const headingId = useId();
-  const lightRef = usePointerLight<HTMLElement>();
-  if (!isCheckInDue(props)) {
-    return null;
-  }
-
-  return (
-    <section
-      aria-labelledby={headingId}
-      className={row()}
-      data-card=""
-      data-elevation="resting"
-      data-grain="standard"
-      data-material="plain"
-      data-pointer-light=""
-      data-radius="card"
-      data-testid="monthly-check-in-card"
+export const CheckInRow: FC<CheckInRowProps> = (props) =>
+  isCheckInDue(props) ? (
+    <HomeNoticeRow
+      action={props.partDone ? "Continue check-in" : "Start monthly check-in"}
+      heading="Monthly check-in"
+      icon={CalendarCheck}
       id="monthly-check-in-card"
-      ref={lightRef}
-    >
-      <VisuallyHidden>
-        <h2 id={headingId}>Monthly check-in</h2>
-      </VisuallyHidden>
-      <span className={rowIcon()}>
-        <Icon icon={CalendarCheck} size="md" />
-      </span>
-      <p className={rowText()}>{checkInLine(props)}</p>
-      <Button asChild size="sm" variant="outline">
-        <Link to={CHECK_IN_ROUTE}>
-          {props.partDone ? "Continue check-in" : "Start monthly check-in"}
-        </Link>
-      </Button>
-    </section>
-  );
-};
+      line={checkInLine(props)}
+      to={CHECK_IN_ROUTE}
+    />
+  ) : null;

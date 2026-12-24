@@ -3,14 +3,11 @@ import { PREVIEW_ROWS } from "@flump/finance-engine/imports-fixtures";
 import { describe, expect, it } from "vite-plus/test";
 import {
   CHANGES_UNDO_CONFIRM,
-  changePlanSentence,
   changeReason,
   changesCommitLabel,
   changesDescription,
   changesExpiryLine,
-  changesSavedSentence,
   changesUndoneSentence,
-  commitButtonLabel,
   conflictNotice,
   refusedCommitNotice,
   requiresChangeLine,
@@ -23,12 +20,10 @@ import {
   expiryLine,
   fieldLabel,
   kindLabel,
-  planSentence,
   replaceLabel,
   reviewFieldLabel,
   reviewValueLabel,
   reviewDescription,
-  savedSentence,
   undoneSentence,
 } from "./importCopy";
 
@@ -59,14 +54,6 @@ describe("importCopy", () => {
   });
 
   it("summarises the plan and the outcome", () => {
-    expect(planSentence({ new: 3, overwrite: 1, unchanged: 1, kept: 1 })).toBe(
-      "3 new balances, 1 replaced, 1 unchanged, 1 skipped.",
-    );
-    expect(commitButtonLabel(0)).toBe("Nothing to save");
-    expect(commitButtonLabel(4)).toBe("Save 4 monthly balances");
-    expect(savedSentence({ new: 1, overwrite: 0, unchanged: 0, skipped: 0 })).toBe(
-      "1 new balance saved, 0 replaced, 0 unchanged.",
-    );
     expect(undoneSentence({ restored: 1, removed: 2, kept: 1 })).toBe(
       "Import undone: 1 restored, 2 removed, 1 left as they are now.",
     );
@@ -202,12 +189,6 @@ describe("change set copy", () => {
   });
 
   it("states the plan and the commit button", () => {
-    expect(changePlanSentence({ add: 1, edit: 1, delete: 2, skipped: 0, unavailable: 0 })).toBe(
-      "1 to add, 1 to edit, 2 to delete.",
-    );
-    expect(changePlanSentence({ add: 0, edit: 1, delete: 0, skipped: 1, unavailable: 2 })).toBe(
-      "0 to add, 1 to edit, 0 to delete, 1 skipped, 2 cannot be saved.",
-    );
     expect(changesCommitLabel(0)).toBe("Nothing to save");
     expect(changesCommitLabel(1)).toBe("Save 1 change");
     expect(changesCommitLabel(1200)).toBe("Save 1,200 changes");
@@ -321,8 +302,6 @@ describe("change set copy", () => {
   });
 
   it("describes the outcome of a commit, a refused commit and an undo", () => {
-    expect(changesSavedSentence(4, 1)).toBe("4 changes saved, 1 skipped.");
-    expect(changesSavedSentence(1, 0)).toBe("1 change saved.");
     expect(conflictNotice(1)).toContain("1 entry has changed");
     expect(conflictNotice(2)).toContain("2 entries have changed");
     // Undo keeps business details changed since, one by one, and puts the others back.

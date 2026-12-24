@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import type { RolloutFeatures } from "~/utils/rollout";
 import enCommon from "../../../../public/locales/en/common.json";
 import { AllFeatures } from "./AllFeatures";
@@ -15,12 +16,14 @@ vi.mock("~/hooks/useUserProfile", () => ({
   useSavedProfile: () => ({ enabledPages: ["budget", "debt", "mortgage"] }),
 }));
 
-const renderAt = (path: string, features: RolloutFeatures = null) =>
+const renderAt = (path: string, features: RolloutFeatures = null, waitingImports = 0) =>
   render(
     <RolloutFeaturesContext.Provider value={features}>
-      <MemoryRouter initialEntries={[path]}>
-        <AllFeatures open onOpenChange={() => {}} />
-      </MemoryRouter>
+      <WaitingImportsContext.Provider value={waitingImports}>
+        <MemoryRouter initialEntries={[path]}>
+          <AllFeatures open onOpenChange={() => {}} />
+        </MemoryRouter>
+      </WaitingImportsContext.Provider>
     </RolloutFeaturesContext.Provider>,
   );
 
@@ -47,6 +50,17 @@ describe("AllFeatures", () => {
     renderAt("/app/feedback");
     expect(marked()).toEqual([]);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+  });
+
+  it("lists Imports with how many wait, only while one does", () => {
+    renderAt("/app/imports", null, 2);
+    const account = screen.getByRole("list", { name: "Your account" });
+    const imports = within(account).getByRole("link", { name: /^Imports\s*2 waiting$/ });
+    expect(imports.getAttribute("href")).toBe("/app/imports");
+    expect(imports.getAttribute("aria-current")).toBe("page");
+    cleanup();
+    renderAt("/");
+    expect(screen.queryByRole("link", { name: /^Imports/ })).toBeNull();
   });
 
   it("says Coming soon in the name of a page that is not open yet", () => {

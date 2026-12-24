@@ -52,12 +52,37 @@ export const LongImport: Story = {
   args: { initialPreview: LONG_PREVIEW },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("All changes")).toBeDefined();
+    await userEvent.click(canvas.getByTestId("import-show-isa"));
+    await expect(canvas.getByTestId("import-month-isa:2025-12")).toBeVisible();
   },
 };
 
+/** The app is still sending: Save waits, with a button to look again. */
+export const StillArriving: Story = {
+  args: { initialPreview: { ...PREVIEW, stillArriving: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId("import-commit")).toBeDisabled();
+  },
+};
+
+export const NothingToSave: Story = {
+  args: { initialPreview: { ...PREVIEW, accounts: [], rows: [] } },
+};
+
+export const Discarded: Story = {
+  args: { batch: DISCARDED_BATCH, initialPreview: null },
+};
+
 export const Saved: Story = {
-  args: { batch: COMMITTED_BATCH, initialPreview: null },
+  args: {
+    batch: {
+      ...COMMITTED_BATCH,
+      holds: { accounts: ["Stocks ISA"], accountCount: 1, from: "2026-08", to: "2026-10" },
+    },
+    initialPreview: null,
+    nextId: "b0000000-0000-4000-8000-000000000004",
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId("import-undo")).toBeDefined();

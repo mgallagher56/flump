@@ -306,7 +306,7 @@ describe("ChangeSetReview", () => {
     // c4 was a conflict before, so it is not marked as changed.
     expect(within(screen.getByTestId("change-row-c4")).queryByText(/Changed since/)).toBeNull();
     expect(screen.getByTestId("import-plan").textContent).toBe(
-      "1 to add, 0 to edit, 1 to delete, 1 skipped, 4 cannot be saved.",
+      "1 to add, 1 to delete, 1 skipped, 4 cannot be saved.",
     );
     expect(screen.getByRole("heading", { level: 1, name: "Review changes" })).toBeDefined();
   });
@@ -402,7 +402,7 @@ describe("ChangeSetReview", () => {
       actions: makeActions({ revert: vi.fn(async () => CHANGE_REVERTED_BATCH) }),
     });
     expect(screen.getByText("4 changes saved, 1 skipped.")).toBeDefined();
-    expect(screen.getByText(/You can undo these changes until/)).toBeDefined();
+    expect(screen.getByText("Undo until")).toBeDefined();
     await user.click(screen.getByTestId("import-undo"));
     await user.click(await screen.findByRole("button", { name: "Undo changes" }));
     expect(actions.revert).toHaveBeenCalledTimes(1);
@@ -597,5 +597,88 @@ describe("ChangeSetReview", () => {
       ),
     ).toBeDefined();
     expect(actions.previewChanges).not.toHaveBeenCalled();
+  });
+
+  describe("Check again, while the app is still sending", () => {
+    const [first, ...rest] = CHANGE_ROWS.filter((c) => c.status === "ready");
+    const waiting = { ...changePreview(first ? [first] : []), stillArriving: true };
+
+    it("says that more came, marks nothing silently and takes the focus there", async () => {
+      const user = userEvent.setup();
+      renderPage({
+        initialPreview: waiting,
+        actions: makeActions({
+          previewChanges: vi.fn(async () => ({
+            ...changePreview(first ? [first, ...rest] : rest),
+            version: 4,
+          })),
+        }),
+      });
+      await user.click(tick(first?.ref ?? ""));
+      await user.click(screen.getByTestId("import-check-again"));
+      expect((await screen.findByTestId("change-conflict")).textContent).toContain(
+        "More changes have arrived. Check them before you save.",
+      );
+      expect(document.activeElement?.id).toBe("change-conflict");
+      expect(tick(first?.ref ?? "").checked).toBe(false);
+      expect(rest.some((c) => tick(c.ref).checked)).toBe(true);
+    });
+
+    it("says when a change shown can no longer be saved, though nothing new came", async () => {
+      const user = userEvent.setup();
+      renderPage({
+        initialPreview: { ...CHANGE_PREVIEW, stillArriving: true },
+        actions: makeActions({ previewChanges: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT) }),
+      });
+      await user.click(screen.getByTestId("import-check-again"));
+      const notice = await screen.findByTestId("change-conflict");
+      expect(notice.textContent).toContain(
+        "Some of these changes can no longer be saved. They are marked below.",
+      );
+      expect(screen.getByTestId("change-row-c5").textContent).toContain(
+        "Changed since you opened this page",
+      );
+    });
+
+    it("says when nothing new has come and it is still arriving", async () => {
+      const user = userEvent.setup();
+      renderPage({
+        initialPreview: waiting,
+        actions: makeActions({ previewChanges: vi.fn(async () => waiting) }),
+      });
+      await user.click(screen.getByTestId("import-check-again"));
+      expect((await screen.findByTestId("change-conflict")).textContent).toContain(
+        "Nothing new has arrived yet.",
+      );
+      expect(screen.getByTestId("import-check-again")).toBeDefined();
+    });
+
+    it("holds the ticks still while it looks, so none is undone", async () => {
+      const user = userEvent.setup();
+      const { promise, resolve } = Promise.withResolvers<typeof waiting>();
+      renderPage({
+        initialPreview: waiting,
+        actions: makeActions({ previewChanges: vi.fn(() => promise) }),
+      });
+      await user.click(screen.getByTestId("import-check-again"));
+      expect(tick(first?.ref ?? "").disabled).toBe(true);
+      resolve({ ...waiting, stillArriving: false });
+      expect((await screen.findByTestId("change-conflict")).textContent).toContain(
+        "That is everything your assistant sent.",
+      );
+      expect(tick(first?.ref ?? "").disabled).toBe(false);
+    });
+  });
+
+  it("lists every change that must be read alone, however many, with nothing to open first", () => {
+    const edits = CHANGE_ROWS.filter((c) => c.ref === "c3").flatMap((edit) =>
+      Array.from({ length: 12 }, (_, i) => ({ ...edit, ref: `e${i}` })),
+    );
+    expect(edits).toHaveLength(12);
+    renderPage({ initialPreview: changePreview(edits) });
+    for (const { ref } of edits) {
+      expect(tick(ref).closest("details, [data-state='closed']")).toBeNull();
+    }
+    expect(screen.queryByRole("button", { name: /Show/ })).toBeNull();
   });
 });

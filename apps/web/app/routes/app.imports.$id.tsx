@@ -14,7 +14,7 @@ export const meta: MetaFunction = () => [{ title: "Review import | Flump" }];
 export const loader = async (args: LoaderFunctionArgs) => data(await loadImportReview(args));
 
 const ImportReview = (): ReactElement => {
-  const { batch, initialPreview, existingAccounts } = useLoaderData<typeof loader>();
+  const { batch, initialPreview, existingAccounts, nextId } = useLoaderData<typeof loader>();
   const actions = useImportActions(batch.batchId);
   return (
     <ImportReviewPage
@@ -23,6 +23,7 @@ const ImportReview = (): ReactElement => {
       existingAccounts={existingAccounts}
       initialPreview={initialPreview}
       key={batch.batchId}
+      nextId={nextId}
     />
   );
 };

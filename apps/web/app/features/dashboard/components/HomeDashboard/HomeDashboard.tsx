@@ -47,6 +47,7 @@ import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { useWaitingImports } from "~/hooks/useWaitingImports";
 import type { DebtSummary } from "~/utils/debtSummary";
 import {
   ALL_DASHBOARD_WIDGET_KEYS,
@@ -70,6 +71,7 @@ import { SavingsWidget } from "../SavingsWidget/SavingsWidget";
 import { SetupChecklist } from "../SetupChecklist/SetupChecklist";
 import type { SetupChecklistProps } from "../SetupChecklist/SetupChecklist";
 import { TaxWidget, taxCardShowsEstimate } from "../TaxWidget/TaxWidget";
+import { WaitingImportsRow } from "../WaitingImportsRow/WaitingImportsRow";
 import type { WidgetVisibilityPanelProps } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
 import {
   dashboardHeader,
@@ -384,9 +386,15 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   // The links under the figure lead only to areas open to this person (rollout flags).
   const accountsListOn = isFeatureOn(features, "accountsList");
   const historyOn = isFeatureOn(features, "netWorthHistory");
-  // The check-in row, when due, is Home's one notice: the setup-finished row then stays away (P27).
+  const waitingImports = useWaitingImports();
+  // Home shows one notice (P27): an import waiting for review, which is cleared after a week, then
+  // the check-in while it is due, then the finished setup.
   const checkInShows = Boolean(
-    checkIn && hasAccounts && isCheckInDue(checkIn) && isFeatureOn(features, "checkIn"),
+    waitingImports === 0 &&
+    checkIn &&
+    hasAccounts &&
+    isCheckInDue(checkIn) &&
+    isFeatureOn(features, "checkIn"),
   );
 
   const hasData = (key: DashboardWidgetKey): boolean => {
@@ -527,6 +535,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         )
       ) : (
         <>
+          <WaitingImportsRow waiting={waitingImports} />
           {/* The monthly check-in, when due, first under the page header (H2). */}
           {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
 
@@ -535,7 +544,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           <div className={housekeepingGroup()}>
             <SetupChecklist
               {...checklistProps}
-              anotherNoticeShows={checkInShows}
+              anotherNoticeShows={checkInShows || waitingImports > 0}
               completedSteps={effectiveCompletedSteps}
               enabledPages={enabledPages}
               // Saved on the profile (decision 13).

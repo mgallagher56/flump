@@ -50,6 +50,7 @@ import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth
 import { CountryContext } from "./hooks/useUkRules";
 import { useSavedProfile } from "./hooks/useUserProfile";
 import type { UserProfile } from "./hooks/useUserProfile";
+import { WaitingImportsContext } from "./hooks/useWaitingImports";
 import i18n from "./i18n";
 import { registerSavedDataReload, revalidateRootData } from "./services/conflict";
 import { areaFor, hasOrbs } from "./utils/areaFor";
@@ -74,6 +75,7 @@ import { areaGateMiddleware } from "./services/area-gate.server";
 import { ACCOUNT_ERASED_PATH, BackendError, isAccountErased } from "./services/backend-error";
 import { displayCurrencyMiddleware } from "./services/display-currency.server";
 import { loadRootFeatures } from "./services/root-features.server";
+import { loadWaitingImports } from "./services/root-imports.server";
 import { loadRootProfile } from "./services/root-profile.server";
 import {
   isTermsExemptPath,
@@ -188,6 +190,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
     }
   }
 
+  const features = userProfile === null ? null : await featuresRead;
+  // Only people Imports is open to: nobody else can have one waiting.
+  const waitingImports =
+    accessToken && features?.includes("imports")
+      ? await loadWaitingImports(accessToken, args.url.pathname, args.request.signal)
+      : 0;
+
   return {
     isMobileClient: isMobileRequest(args.request),
     locale,
@@ -198,7 +207,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     user,
     userProfile,
     // The areas on for this person (rollout flags), or null when not known.
-    features: userProfile === null ? null : await featuresRead,
+    features,
+    waitingImports,
     termsUpcoming,
     // The browser's only public config channel (E20-N8): the three non-secret Sentry keys that
     // entry.client.tsx reads from `window.ENV`. Never add a token, API URL or other secret here.
@@ -390,6 +400,7 @@ export default function App() {
     termsUpcoming,
     shareImage,
     features,
+    waitingImports,
     umamiScript,
     userProfile,
   } = useLoaderData<typeof loader>();
@@ -461,18 +472,20 @@ export default function App() {
         <ThemeContext.Provider value={{ theme, preference, setPreference, toggleTheme }}>
           <RolloutFeaturesContext.Provider value={features ?? null}>
             <ResponsiveProvider serverIsMobile={isMobileClient}>
-              <AppShell key={currency} focused={focused} user={user}>
-                <RouteOutlet />
-                {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
-                {termsUpcoming && !focused ? (
-                  <Suspense fallback={null}>
-                    <TermsChangeNotice
-                      {...termsUpcoming}
-                      next={`${location.pathname}${location.search}`}
-                    />
-                  </Suspense>
-                ) : null}
-              </AppShell>
+              <WaitingImportsContext.Provider value={waitingImports ?? 0}>
+                <AppShell key={currency} focused={focused} user={user}>
+                  <RouteOutlet />
+                  {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
+                  {termsUpcoming && !focused ? (
+                    <Suspense fallback={null}>
+                      <TermsChangeNotice
+                        {...termsUpcoming}
+                        next={`${location.pathname}${location.search}`}
+                      />
+                    </Suspense>
+                  ) : null}
+                </AppShell>
+              </WaitingImportsContext.Provider>
             </ResponsiveProvider>
           </RolloutFeaturesContext.Provider>
         </ThemeContext.Provider>
@@ -540,10 +553,12 @@ function ErrorDocument() {
         <ThemeContext.Provider value={{ theme, preference, setPreference, toggleTheme }}>
           <RolloutFeaturesContext.Provider value={rootData?.features ?? null}>
             <ResponsiveProvider serverIsMobile={rootData?.isMobileClient}>
-              {/* useRootUser keeps a signed-in reader's shell when the root data was lost (P17). */}
-              <AppShell user={rootUser}>
-                <RouteErrorBoundary headingLevel="h1" />
-              </AppShell>
+              <WaitingImportsContext.Provider value={rootData?.waitingImports ?? 0}>
+                {/* useRootUser keeps a signed-in reader's shell when the root data was lost (P17). */}
+                <AppShell user={rootUser}>
+                  <RouteErrorBoundary headingLevel="h1" />
+                </AppShell>
+              </WaitingImportsContext.Provider>
             </ResponsiveProvider>
           </RolloutFeaturesContext.Provider>
         </ThemeContext.Provider>

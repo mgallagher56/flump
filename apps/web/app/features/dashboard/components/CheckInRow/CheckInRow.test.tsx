@@ -46,7 +46,9 @@ describe("CheckInRow", () => {
   // Started here and awaited in the generated CSS test, so the other tests run while Panda works.
   let generatedCss: Promise<string>;
   beforeAll(() => {
-    generatedCss = pandaCss("app/features/dashboard/components/CheckInRow/CheckInRow.styles.ts");
+    generatedCss = pandaCss(
+      "app/features/dashboard/components/HomeNoticeRow/HomeNoticeRow.styles.ts",
+    );
     // Reported by the test that awaits it, not as an unhandled rejection.
     generatedCss.catch(() => undefined);
   });

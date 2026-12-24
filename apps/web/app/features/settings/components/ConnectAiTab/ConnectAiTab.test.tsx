@@ -1,8 +1,19 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { McpConnectedApp } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import { ConnectAiTab } from "./ConnectAiTab";
+
+vi.mock("react-router", async () => ({
+  ...(await vi.importActual<typeof import("react-router")>("react-router")),
+  Link: ({ to, children, ...props }: { to: string; children: ReactNode }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 const mcp = {
   tokens: null as Array<unknown> | null,
@@ -212,5 +223,15 @@ describe("<ConnectAiTab />", () => {
     expect(reads.tokens).toBe(0);
     expect(reads.access).toBe(0);
     expect(reads.connections).toBe(0);
+  });
+
+  it("heads the tab with Imports and says what waits, even with no connection left", () => {
+    render(
+      <WaitingImportsContext.Provider value={1}>
+        <ConnectAiTab />
+      </WaitingImportsContext.Provider>,
+    );
+    expect(screen.getAllByRole("heading", { level: 2 })[0]?.textContent).toBe("Imports");
+    expect(screen.getByText(/^An import is waiting for your review/)).toBeDefined();
   });
 });

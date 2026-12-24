@@ -1,8 +1,9 @@
-import { initialChangeSelection } from "@flump/finance-engine/imports";
+import { initialChangeSelection, toggleAll } from "@flump/finance-engine/imports";
 import {
   ACCOUNT_CHANGE_ROWS,
   BUSINESS_DETAILS_ROW,
   CHANGE_ROWS,
+  FIRST_LOAD_ROWS,
   INVOICE_ENTRY_SWAP,
   INVOICE_NOTES_WITH_IBAN,
   PLAN_AND_PROFILE_CHANGE_ROWS,
@@ -18,6 +19,10 @@ const Stateful = (props: ChangeReviewTableProps) => {
   return (
     <ChangeReviewTable
       {...props}
+      onToggleAll={(rows, checked) => {
+        props.onToggleAll(rows, checked);
+        setTicked((prev) => toggleAll(props.changes, prev, rows, checked));
+      }}
       onToggle={(ref, checked) => {
         props.onToggle(ref, checked);
         setTicked((prev) => {
@@ -43,6 +48,7 @@ const meta: Meta<typeof ChangeReviewTable> = {
     changes: CHANGE_ROWS,
     ticked: initialChangeSelection(CHANGE_ROWS),
     onToggle: fn(),
+    onToggleAll: fn(),
   },
 };
 
@@ -66,6 +72,24 @@ export const ChangedSinceOpened: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Changed since you opened this page")).toBeDefined();
+  },
+};
+
+/**
+ * A first load by an AI assistant: plain new records summarised with their total and dates, every
+ * row one press away; a repeating record, a possible duplicate and a draft invoice on their own.
+ */
+export const FirstLoad: Story = {
+  tags: ["visual"],
+  args: { changes: FIRST_LOAD_ROWS, ticked: initialChangeSelection(FIRST_LOAD_ROWS) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /^Show all 4 in Rental property/ }));
+    await userEvent.click(canvas.getByTestId("change-tick-t2"));
+    await expect(canvas.getByText("3 of 4")).toBeVisible();
+    await expect(
+      canvas.getByRole<HTMLInputElement>("checkbox", { name: "Tick everything" }).indeterminate,
+    ).toBe(true);
   },
 };
 
@@ -97,7 +121,7 @@ export const DraftUsesWorkLogChange: Story = {
   },
 };
 
-/** Account, balance and goal edits together: each kind has its own Edit group. */
+/** Account, balance and goal edits together: one table for each kind. */
 export const AccountBalanceAndGoalChanges: Story = {
   tags: ["visual"],
   args: {
@@ -109,7 +133,6 @@ export const AccountBalanceAndGoalChanges: Story = {
     await expect(canvas.getByRole("heading", { name: "Accounts" })).toBeDefined();
     await expect(canvas.getByRole("heading", { name: "Month-end balances" })).toBeDefined();
     await expect(canvas.getByRole("heading", { name: "Savings goals" })).toBeDefined();
-    await expect(canvas.getAllByRole("heading", { name: "Edit" })).toHaveLength(3);
     await expect(canvas.getByText("Month-end balance (from your bank)")).toBeDefined();
   },
 };
@@ -132,15 +155,15 @@ export const RetirementPlanAndProfileChanges: Story = {
     await expect(canvas.getAllByRole("heading", { name: "Your details" }).length).toBeGreaterThan(
       0,
     );
-    await expect(canvas.getByText("Budget lines that stop in retirement")).toBeDefined();
-    await expect(canvas.getByText("Accounts that do not count towards retirement")).toBeDefined();
-    await expect(canvas.getByText("Paying a mortgage")).toBeDefined();
+    await expect(canvas.getByText(/^Budget lines that stop in retirement:/)).toBeDefined();
+    await expect(canvas.getByText(/^Accounts that do not count towards retirement:/)).toBeDefined();
+    await expect(canvas.getByText(/Paying a mortgage/)).toBeDefined();
     // The profile's mortgage type is never staged: the mortgage account holds the repayment type.
-    await expect(canvas.queryByText("Repayment type")).toBeNull();
+    await expect(canvas.queryByText(/Repayment type/)).toBeNull();
     // A rate reads as saved, to 4 places, so a small change never shows as no change.
-    await expect(canvas.getByText("4.5625")).toBeDefined();
-    await expect(canvas.getByText("£1,200.00")).toBeDefined();
-    await expect(canvas.getAllByText("None").length).toBeGreaterThan(0);
+    await expect(canvas.getByText(/4\.5625/)).toBeDefined();
+    await expect(canvas.getByText(/£1,200\.00/)).toBeDefined();
+    await expect(canvas.getAllByText(/None/).length).toBeGreaterThan(0);
   },
 };
 

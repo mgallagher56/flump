@@ -62,7 +62,7 @@ describe("ImportReviewPage", () => {
     const tick = screen.getByTestId("import-tick-saver:2026-09") as HTMLInputElement;
     expect(tick.checked).toBe(false);
     expect(screen.getByTestId("import-plan").textContent).toBe(
-      "3 new balances, 1 replaced, 1 unchanged, 1 skipped.",
+      "1 new account, 3 new balances, 1 replaced, 1 unchanged, 1 skipped.",
     );
     expect(actions.preview).not.toHaveBeenCalled();
     expect(actions.commit).not.toHaveBeenCalled();
@@ -73,12 +73,14 @@ describe("ImportReviewPage", () => {
     const actions = renderPage();
     await user.click(screen.getByTestId("import-tick-saver:2026-09"));
     expect(screen.getByTestId("import-plan").textContent).toBe(
-      "3 new balances, 2 replaced, 1 unchanged.",
+      "1 new account, 3 new balances, 2 replaced, 1 unchanged.",
     );
     await user.click(screen.getByTestId("import-commit"));
     expect(actions.commit).toHaveBeenCalledWith(
-      { saver: EXISTING_ACCOUNTS[1]?.id, isa: null },
-      ["saver:2026-09"],
+      {
+        accountMap: { saver: EXISTING_ACCOUNTS[1]?.id, isa: null },
+        overwriteManual: ["saver:2026-09"],
+      },
       3,
     );
     expect(await screen.findByRole("heading", { name: "Import saved" })).toBeDefined();
@@ -88,6 +90,7 @@ describe("ImportReviewPage", () => {
   it("re-runs the dry run when an account is re-matched", async () => {
     const user = userEvent.setup();
     const actions = renderPage();
+    await user.click(screen.getByTestId("import-edit-isa"));
     await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
     await waitFor(() =>
       expect(actions.preview).toHaveBeenCalledWith(
@@ -101,18 +104,22 @@ describe("ImportReviewPage", () => {
     const user = userEvent.setup();
     const { promise, resolve } = Promise.withResolvers<typeof PREVIEW>();
     renderPage({ actions: makeActions({ preview: vi.fn(() => promise) }) });
+    await user.click(screen.getByTestId("import-edit-isa"));
     await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
     expect(screen.getByTestId("import-status").textContent).toBe(
       "Updating changes… This import expires in 6 days.",
     );
     resolve(PREVIEW);
     await waitFor(() =>
-      expect(screen.getByTestId("import-status").textContent).toMatch(/^3 new balances/),
+      expect(screen.getByTestId("import-status").textContent).toMatch(
+        /^3 new balances, 1 replaced/,
+      ),
     );
   });
 
-  it("does not offer an existing account already chosen for another row", () => {
+  it("does not offer an existing account already chosen for another row", async () => {
     renderPage();
+    await userEvent.click(screen.getByTestId("import-edit-isa"));
     const isa = screen.getByTestId("import-map-isa");
     const labels = within(isa)
       .getAllByRole("option")
@@ -215,15 +222,17 @@ describe("ImportReviewPage", () => {
     await user.click(screen.getByTestId("import-commit"));
     const words =
       "More of this import arrived after you opened it, so nothing was saved. Check the new rows and figures, then save again.";
-    expect((await screen.findByTestId("import-error")).textContent).toContain(words);
+    expect((await screen.findByTestId("import-notice")).textContent).toContain(words);
+    expect(document.activeElement?.id).toBe("import-notice");
     const map = { saver: EXISTING_ACCOUNTS[1]?.id, isa: null, late: current };
     await waitFor(() => expect(actions.preview).toHaveBeenLastCalledWith(map, expect.anything()));
     await waitFor(() =>
       expect(screen.getByTestId<HTMLButtonElement>("import-commit").disabled).toBe(false),
     );
-    expect(screen.getByTestId("import-error").textContent).toContain(words);
+    expect(screen.getByTestId("import-notice").textContent).toContain(words);
+    expect(screen.queryByTestId("import-error")).toBeNull();
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commit).toHaveBeenLastCalledWith(map, [], 4);
+    expect(actions.commit).toHaveBeenLastCalledWith({ accountMap: map, overwriteManual: [] }, 4);
   });
 
   it("says an import still arriving cannot be saved yet", async () => {
@@ -250,19 +259,24 @@ describe("ImportReviewPage", () => {
     const actions = renderPage({
       actions: makeActions({ preview: vi.fn(async (map) => previewFor(grown, map)) }),
     });
-    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByTestId("import-tick-saver:2026-09"));
+    await user.click(screen.getByTestId("import-edit-isa"));
     await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
-    expect((await screen.findByTestId("import-error")).textContent).toContain(
+    expect((await screen.findByTestId("import-notice")).textContent).toContain(
       "More of this import has arrived. Check the new rows and figures before you save.",
     );
-    expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
+    expect(screen.getByTestId<HTMLInputElement>("import-tick-saver:2026-09").checked).toBe(false);
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commit).toHaveBeenLastCalledWith(expect.anything(), [], 4);
+    expect(actions.commit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ overwriteManual: [] }),
+      4,
+    );
   });
 
   it("cannot be saved when the changes for a new match could not be loaded", async () => {
     const user = userEvent.setup();
     renderPage({ actions: makeActions({ preview: vi.fn().mockRejectedValue(new Error("x")) }) });
+    await user.click(screen.getByTestId("import-edit-isa"));
     await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
     await screen.findByTestId("import-error");
     expect(screen.getByTestId<HTMLButtonElement>("import-commit").disabled).toBe(true);
@@ -287,5 +301,128 @@ describe("ImportReviewPage", () => {
         expect.anything(),
       ),
     );
+  });
+
+  it("leaves out an unticked account and month, and renames a new account", async () => {
+    const user = userEvent.setup();
+    const actions = renderPage();
+    await user.click(screen.getByTestId("import-edit-isa"));
+    const name = screen.getByTestId("import-name-isa");
+    await user.clear(name);
+    await user.type(name, "House ISA");
+    await user.click(screen.getByTestId("import-show-isa"));
+    await user.click(screen.getByTestId("import-row-isa:2026-08"));
+    expect(screen.getByTestId<HTMLInputElement>("import-tick-account-isa").indeterminate).toBe(
+      true,
+    );
+    await user.click(screen.getByTestId("import-tick-account-saver"));
+    expect(screen.getByTestId("import-plan").textContent).toBe(
+      "1 new account, 2 new balances, 4 skipped.",
+    );
+    await user.click(screen.getByTestId("import-commit"));
+    expect(actions.commit).toHaveBeenCalledWith(
+      {
+        accountMap: { saver: EXISTING_ACCOUNTS[1]?.id, isa: null },
+        overwriteManual: [],
+        leaveOutAccounts: ["saver"],
+        leaveOutRows: ["isa:2026-08"],
+        accountNames: { isa: "House ISA" },
+      },
+      3,
+    );
+  });
+
+  it("cannot be saved while it is still arriving, and looks again when asked", async () => {
+    const user = userEvent.setup();
+    const actions = renderPage({
+      initialPreview: { ...PREVIEW, stillArriving: true },
+      actions: makeActions({
+        preview: vi.fn(async (map) => previewFor({ ...PREVIEW, version: 4 }, map)),
+      }),
+    });
+    expect(screen.getByTestId<HTMLButtonElement>("import-commit").disabled).toBe(true);
+    await user.click(screen.getByTestId("import-check-again"));
+    expect(actions.preview).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByTestId("import-arriving")).toBeNull());
+    expect(screen.getByTestId("import-notice").textContent).toContain(
+      "More of this import has arrived.",
+    );
+    expect(document.activeElement?.id).toBe("import-notice");
+    expect(screen.getByTestId<HTMLButtonElement>("import-commit").disabled).toBe(false);
+  });
+
+  it("says when the app has finished and nothing new came", async () => {
+    const user = userEvent.setup();
+    renderPage({ initialPreview: { ...PREVIEW, stillArriving: true } });
+    await user.click(screen.getByTestId("import-check-again"));
+    expect((await screen.findByTestId("import-notice")).textContent).toContain(
+      "That is everything your assistant sent. You can save it now.",
+    );
+  });
+
+  it("keeps the focus on the match in use while its changes load", async () => {
+    const user = userEvent.setup();
+    const { promise, resolve } = Promise.withResolvers<typeof PREVIEW>();
+    renderPage({ actions: makeActions({ preview: vi.fn(() => promise) }) });
+    await user.click(screen.getByTestId("import-edit-isa"));
+    const match = screen.getByTestId<HTMLSelectElement>("import-map-isa");
+    await user.selectOptions(match, EXISTING_ACCOUNTS[0]?.id);
+    expect(match.disabled).toBe(false);
+    expect(document.activeElement).toBe(match);
+    expect(screen.getByTestId<HTMLInputElement>("import-tick-account-isa").disabled).toBe(true);
+    resolve(PREVIEW);
+  });
+
+  it("shows why a save failed in the save bar, which stays in view", async () => {
+    const user = userEvent.setup();
+    renderPage({ actions: makeActions({ commit: vi.fn().mockRejectedValue(new Error("x")) }) });
+    await user.click(screen.getByTestId("import-commit"));
+    const bar = screen.getByTestId("import-save-bar");
+    expect(await within(bar).findByTestId("import-error")).toBeDefined();
+  });
+
+  it("discards the import once confirmed, and says so", async () => {
+    const user = userEvent.setup();
+    const actions = renderPage();
+    await user.click(screen.getByTestId("import-discard"));
+    await user.click(await screen.findByRole("button", { name: "Keep it" }));
+    expect(actions.discard).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("import-discard"));
+    await user.click(await screen.findByRole("button", { name: "Discard import" }));
+    const outcome = await screen.findByText("You discarded this import");
+    await waitFor(() => expect(document.activeElement?.contains(outcome)).toBe(true));
+    expect(document.activeElement).not.toBe(document.body);
+    expect(screen.queryByTestId("import-commit")).toBeNull();
+    expect(actions.commit).not.toHaveBeenCalled();
+  });
+
+  it("says when nothing in it can be saved, and offers Discard", () => {
+    renderPage({ initialPreview: { ...PREVIEW, accounts: [], rows: [] } });
+    expect(screen.getByText("Nothing here can be saved")).toBeDefined();
+    expect(screen.getByTestId("import-discard")).toBeDefined();
+    expect(screen.queryByTestId("import-commit")).toBeNull();
+  });
+
+  it("saves new accounts that bring no balances", () => {
+    renderPage({
+      initialPreview: { ...PREVIEW, accounts: PREVIEW.accounts.slice(1), rows: [] },
+    });
+    const save = screen.getByTestId<HTMLButtonElement>("import-commit");
+    expect(save.textContent).toBe("Save 1 new account");
+    expect(save.disabled).toBe(false);
+  });
+
+  it("shows what a saved import was about and links to the next one waiting", () => {
+    renderPage({
+      batch: {
+        ...COMMITTED_BATCH,
+        holds: { accounts: ["Stocks ISA"], accountCount: 3, from: "2026-08", to: "2026-10" },
+      },
+      initialPreview: null,
+      nextId: "next",
+    });
+    expect(screen.getByText("Stocks ISA, 2 more")).toBeDefined();
+    expect(screen.getByText("August 2026 to October 2026")).toBeDefined();
+    expect(screen.getByTestId("import-next").getAttribute("href")).toBe("/app/imports/next");
   });
 });

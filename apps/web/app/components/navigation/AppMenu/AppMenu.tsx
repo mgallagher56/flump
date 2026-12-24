@@ -1,14 +1,16 @@
-import { LogOut, UserRound } from "@flump/icons/web";
+import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
+import { Inbox, LogOut, UserRound } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
-import { Icon, IconTile } from "@repo/ui";
+import { Icon, IconTile, StatusBadge } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
-import { navLabel } from "../buildNavManifest";
+import { useWaitingImports } from "~/hooks/useWaitingImports";
+import { isUnder, navLabel } from "../buildNavManifest";
 import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
-import { PROFILE_ROUTE } from "../navConfig";
+import { IMPORTS_ROUTE, PROFILE_ROUTE } from "../navConfig";
 import type { NavRouteItem } from "../navConfig";
 import { RailTooltip } from "../RailTooltip/RailTooltip";
 import {
@@ -32,11 +34,14 @@ const MenuLink: FC<{
   item: NavRouteItem & { route: string; icon?: IconComponent };
   current: boolean;
   inGroup?: boolean;
-}> = ({ item, current, inGroup = false }) => {
+  /** For Imports: how many wait there, said in the row, and in the tooltip when the menu shows icons alone. */
+  waiting?: string;
+}> = ({ item, current, inGroup = false, waiting }) => {
   const { t } = useTranslation();
-  const name = navLabel(t, item.label ?? item.key);
+  const name = waiting ? WAITING_IMPORTS.menu : navLabel(t, item.label ?? item.key);
+  const tag = item.comingSoon ? navLabel(t, "comingSoon") : waiting;
   return (
-    <RailTooltip label={item.comingSoon ? `${name}: ${navLabel(t, "comingSoon")}` : name}>
+    <RailTooltip label={tag ? `${name}: ${tag}` : name}>
       <Link
         aria-current={current ? "page" : undefined}
         className={menuRow({ current, inGroup })}
@@ -46,6 +51,11 @@ const MenuLink: FC<{
         <span className={menuText()}>
           <span>{name}</span>
           {item.comingSoon && <ComingSoonTag />}
+          {waiting ? (
+            <StatusBadge size="sm" variant="info">
+              {waiting}
+            </StatusBadge>
+          ) : null}
         </span>
       </Link>
     </RailTooltip>
@@ -64,6 +74,7 @@ const hasRoute = (item: NavRouteItem): item is NavRouteItem & { route: string } 
 export const AppMenu: FC<AppMenuProps> = ({ entries }) => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const waitingImports = useWaitingImports();
   const id = useId();
   const holdsCurrent = (group: NavRouteItem) =>
     group.children?.some((page) => isCurrentMenuItem(page, pathname)) ?? false;
@@ -125,6 +136,14 @@ export const AppMenu: FC<AppMenuProps> = ({ entries }) => {
         current={currentMenuRow(pathname) === "profile"}
         item={{ key: "profile", route: PROFILE_ROUTE, icon: UserRound }}
       />
+      {/* Listed only while one waits, as in the account menu. */}
+      {waitingImports > 0 ? (
+        <MenuLink
+          current={isUnder(pathname, IMPORTS_ROUTE)}
+          item={{ key: "imports", route: IMPORTS_ROUTE, icon: Inbox }}
+          waiting={WAITING_IMPORTS.badge(waitingImports)}
+        />
+      ) : null}
       <Form action="/logout" className={menuSignOut()} method="post">
         <RailTooltip label={navLabel(t, "logOut")}>
           <button className={menuRow({ current: false })} type="submit">

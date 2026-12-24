@@ -1,63 +1,58 @@
 import {
-  commitPlan,
-  daysLeft,
+  ARRIVED,
+  importPlanSentence,
+  importSaveLabel,
+  NOTHING_TO_REVIEW,
+} from "@flump/copy/importReview";
+import {
   addsMortgage,
+  choicesAfterArrival,
+  daysLeft,
+  importCommit,
+  importPlan,
+  INITIAL_CHOICES,
   initialAccountMap,
   isPreviewOf,
-  keepOverwriteTicks,
+  losesReplaceTick,
   mapAfterArrival,
   monthRange,
-  overwriteKeys,
 } from "@flump/finance-engine/imports";
 import type {
   AccountMap,
   ExistingAccount,
   ImportBatch,
+  ImportChoices,
   ImportPreview,
 } from "@flump/finance-engine/imports";
-import {
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  InlineAlert,
-  PageBody,
-  PageHeader,
-  StatusBadge,
-} from "@repo/ui";
+import { Button, EmptyState, InlineAlert, PageBody, PageHeader } from "@repo/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
-import { Link } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
+import { useAlertInView } from "~/hooks/useAlertInView";
 import { isAreaClosed } from "~/services/backend-error";
 import {
   COMMIT_ERROR,
+  COMMIT_MORTGAGE_CLOSED,
+  expiryLine,
   IMPORT_ARRIVED,
   IMPORT_CHANGED,
   IMPORT_STILL_ARRIVING,
-  COMMIT_MORTGAGE_CLOSED,
-  commitButtonLabel,
-  EXPIRED_BODY,
-  EXPIRED_TITLE,
-  expiryLine,
-  formatDate,
   invalidRowsLine,
   PREVIEW_ERROR,
-  planSentence,
-  REVERT_ERROR,
   reviewDescription,
-  STATUS_LABEL,
-  STATUS_TONE,
-  savedSentence,
-  UNDO_CONFIRM,
-  undoneSentence,
 } from "../../importCopy";
 import { arrivalRefusal } from "../../useImportActions";
 import type { ImportActions } from "../../useImportActions";
-import { AccountMappingPanel } from "../AccountMappingPanel/AccountMappingPanel";
+import { AccountsReviewTable } from "../AccountsReviewTable/AccountsReviewTable";
 import { ChangeSetReview } from "../ChangeSetReview/ChangeSetReview";
-import { ImportDiffTable } from "../ImportDiffTable/ImportDiffTable";
+import { ClosedImport } from "../ClosedImport/ClosedImport";
+import { DiscardImport } from "../DiscardImport/DiscardImport";
+import { FlaggedBalances } from "../FlaggedBalances/FlaggedBalances";
+import { ImportStatusBadge } from "../ImportStatusBadge/ImportStatusBadge";
 import { ReviewSaveArea } from "../ReviewSaveArea/ReviewSaveArea";
-import { actionsRow, statusLine } from "./ImportReviewPage.styles";
+import { SavedImport } from "../SavedImport/SavedImport";
+import { StillArriving } from "../StillArriving/StillArriving";
+import { statusLine } from "./ImportReviewPage.styles";
 
 export interface ImportReviewPageProps {
   batch: ImportBatch;
@@ -65,11 +60,10 @@ export interface ImportReviewPageProps {
   initialPreview: ImportPreview | null;
   existingAccounts: ReadonlyArray<ExistingAccount>;
   actions: ImportActions;
+  /** The next import waiting for review, if there is one. */
+  nextId?: string | null;
   now?: Date;
 }
-
-/** The way back to the list, above the heading in every state (one pattern for every sub-page). */
-const BACK_LINK = <BackLink to="/app/imports">Back to imports</BackLink>;
 
 /**
  * The review page of a staged batch. A change set (adds, edits and deletes) has its own flow; an
@@ -81,6 +75,7 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = (props) =>
       actions={props.actions}
       batch={props.batch}
       initialPreview={props.initialPreview}
+      nextId={props.nextId}
       now={props.now}
     />
   ) : (
@@ -89,14 +84,15 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = (props) =>
 
 /**
  * The review, commit and undo flow for a staged import (E17 re-plan PR E). Nothing is written
- * until the user confirms; the commit and the undo run under the web session. Flagged rows (a
- * value already saved in Flump) stay as they are unless ticked.
+ * until the user confirms; the commit and the undo run under the web session. An account or month
+ * can be left out, and a row that would replace a value already saved stays out unless ticked.
  */
 const BalancesImportReview: FC<ImportReviewPageProps> = ({
   batch: loadedBatch,
   initialPreview,
   existingAccounts,
   actions,
+  nextId,
   now,
 }) => {
   const [batch, setBatch] = useState<ImportBatch>(loadedBatch);
@@ -104,13 +100,12 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
   const [map, setMap] = useState<AccountMap>(() =>
     initialPreview ? initialAccountMap(initialPreview.accounts) : {},
   );
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [choices, setChoices] = useState<ImportChoices>(INITIAL_CHOICES);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
-  const [undoOpen, setUndoOpen] = useState(false);
-  const [undoing, setUndoing] = useState(false);
-  const [undoError, setUndoError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const resultRef = useRef<HTMLParagraphElement>(null);
   const movedByAction = useRef(false);
   const previewRef = useRef(preview);
@@ -127,11 +122,21 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
     }
   }, [batch.status]);
 
+  /** Says what arrived, above the rows, and takes the focus and the page there. */
+  const { alertProps: noticeProps, show: showNotice } = useAlertInView("import-notice");
+  const say = useCallback(
+    (words: string) => {
+      setNotice(words);
+      showNotice();
+    },
+    [showNotice],
+  );
+
   const showPreview = useCallback((shown: ImportPreview, next: ImportPreview) => {
     previewRef.current = next;
     setPreview(next);
     setMap((prev) => mapAfterArrival(next.accounts, prev));
-    setTicked((prev) => keepOverwriteTicks(shown.rows, next.rows, prev));
+    setChoices((prev) => choicesAfterArrival(shown.rows, next.rows, prev));
   }, []);
 
   // Run the dry run again whenever the preview on screen was not worked out with this account map.
@@ -151,7 +156,7 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
         }
         showPreview(shown, next);
         if (next.version !== shown.version) {
-          setError(IMPORT_ARRIVED);
+          say(IMPORT_ARRIVED);
         }
       })
       .catch(() => {
@@ -165,20 +170,44 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
         }
       });
     return () => controller.abort();
-  }, [map, showPreview]);
+  }, [map, say, showPreview]);
 
   const isCurrent = preview !== null && isPreviewOf(preview, map);
   const plan = useMemo(
-    () => (preview ? commitPlan(preview.rows, ticked) : null),
-    [preview, ticked],
+    () => (preview ? importPlan(preview, map, choices) : null),
+    [preview, map, choices],
   );
 
   const showArrived = async (shown: ImportPreview) => {
     try {
       showPreview(shown, await actions.preview(map));
-      setError(IMPORT_CHANGED);
+      say(IMPORT_CHANGED);
     } catch {
       setError(PREVIEW_ERROR);
+    }
+  };
+
+  const checkAgain = async () => {
+    if (!preview) {
+      return;
+    }
+    setChecking(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const next = await actions.preview(map);
+      showPreview(preview, next);
+      if (next.version !== preview.version) {
+        say(IMPORT_ARRIVED);
+      } else if (losesReplaceTick(preview.rows, next.rows, choices)) {
+        say(ARRIVED.unticked);
+      } else {
+        say(next.stillArriving === true ? ARRIVED.nothing : ARRIVED.everything);
+      }
+    } catch {
+      setError(PREVIEW_ERROR);
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -188,8 +217,9 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
     }
     setCommitting(true);
     setError(null);
+    setNotice(null);
     try {
-      const done = await actions.commit(map, overwriteKeys(preview.rows, ticked), preview.version);
+      const done = await actions.commit(importCommit(preview, map, choices), preview.version);
       movedByAction.current = true;
       setBatch(done);
     } catch (error_) {
@@ -203,7 +233,11 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
         return;
       }
       setError(
-        isAreaClosed(error_) && addsMortgage(preview.accounts, map)
+        isAreaClosed(error_) &&
+          addsMortgage(
+            preview.accounts.filter((a) => !choices.leftAccounts.has(a.ref)),
+            map,
+          )
           ? COMMIT_MORTGAGE_CLOSED
           : COMMIT_ERROR,
       );
@@ -212,153 +246,117 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
     }
   };
 
-  const onUndo = async () => {
-    setUndoing(true);
-    setUndoError(null);
-    try {
-      const done = await actions.revert();
-      movedByAction.current = true;
-      setUndoOpen(false);
-      setBatch(done);
-    } catch {
-      setUndoError(REVERT_ERROR);
-    } finally {
-      setUndoing(false);
-    }
-  };
-
-  const badge = (
-    <StatusBadge variant={STATUS_TONE[batch.status]}>{STATUS_LABEL[batch.status]}</StatusBadge>
-  );
-
-  if (batch.status === "expired" || (batch.status === "staged" && !preview)) {
+  if (batch.status === "committed" || batch.status === "reverted") {
     return (
-      <PageBody data-testid="import-review" id="import-review">
-        {BACK_LINK}
-        <PageHeader badge={badge} title="Review import" />
-        <EmptyState description={EXPIRED_BODY} id="import-expired" title={EXPIRED_TITLE} />
-      </PageBody>
+      <SavedImport
+        batch={batch}
+        nextId={nextId}
+        now={now}
+        onUndo={async () => {
+          const done = await actions.revert();
+          movedByAction.current = true;
+          setBatch(done);
+        }}
+        resultRef={resultRef}
+      />
     );
   }
 
-  if (batch.status === "committed" || batch.status === "reverted") {
-    const reverted = batch.status === "reverted";
+  if (batch.status === "expired" || !preview || !plan) {
+    return <ClosedImport batch={batch} isJustClosed={batch !== loadedBatch} />;
+  }
+
+  const isArriving = preview.stillArriving === true;
+  const isBusy = committing || checking;
+  const hasAccounts = preview.accounts.length > 0 || isArriving;
+  const discard = (
+    <DiscardImport disabled={isBusy} onDiscard={actions.discard} onDiscarded={setBatch} />
+  );
+  const header = (
+    <>
+      <BackLink to="/app/imports">Back to imports</BackLink>
+      <PageHeader
+        actions={hasAccounts ? discard : null}
+        badge={<ImportStatusBadge batch={batch} />}
+        description={reviewDescription(
+          preview.rows.length,
+          preview.accounts.length,
+          monthRange(preview.rows),
+        )}
+        title="Review import"
+      />
+    </>
+  );
+
+  if (!hasAccounts) {
     return (
       <PageBody data-testid="import-review" id="import-review">
-        {BACK_LINK}
-        <PageHeader badge={badge} title={reverted ? "Import undone" : "Import saved"} />
-        {reverted && batch.revertedAt ? (
-          <p className={statusLine()}>Undone on {formatDate(batch.revertedAt)}.</p>
-        ) : batch.committedAt ? (
-          <p className={statusLine()}>Saved on {formatDate(batch.committedAt)}.</p>
-        ) : null}
-        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
-        <p className={statusLine()} id="import-result" ref={resultRef} role="status" tabIndex={-1}>
-          {reverted && batch.revert ? undoneSentence(batch.revert) : savedSentence(batch.counts)}
-        </p>
-        {reverted ? null : (
-          <div className={actionsRow()}>
-            <Button asChild>
-              <Link to="/app/accounts/history">View net worth history</Link>
-            </Button>
-            <Button
-              data-testid="import-undo"
-              id="import-undo"
-              onClick={() => setUndoOpen(true)}
-              type="button"
-              variant="secondary"
-            >
-              Undo import
-            </Button>
-          </div>
-        )}
-        <ConfirmDialog
-          scope="bulk"
-          tone="danger"
-          cancelLabel="Cancel"
-          confirmLabel="Undo import"
-          description={UNDO_CONFIRM}
-          error={undoError}
-          id="import-undo-dialog"
-          onConfirm={onUndo}
-          onOpenChange={setUndoOpen}
-          open={undoOpen}
-          pending={undoing}
-          pendingLabel="Undoing…"
-          title="Undo this import?"
+        {header}
+        <EmptyState
+          action={discard}
+          description={NOTHING_TO_REVIEW.body}
+          id="import-empty"
+          title={NOTHING_TO_REVIEW.title}
         />
       </PageBody>
     );
   }
 
-  // Staged, with a preview.
-  const p = preview;
-  const writes = plan ? plan.new + plan.overwrite : 0;
+  const canSave = plan.new + plan.overwrite + plan.accounts > 0;
   return (
     <PageBody data-testid="import-review" id="import-review">
-      {BACK_LINK}
-      <PageHeader
-        badge={badge}
-        description={reviewDescription(p.rows.length, p.accounts.length, monthRange(p.rows))}
-        title="Review import"
-      />
+      {header}
       <p className={statusLine()} data-testid="import-status" id="import-status">
-        {loading ? "Updating changes… " : plan ? `${planSentence(plan)} ` : null}
-        {expiryLine(daysLeft(p.expiresAt, now))}
+        {loading ? "Updating changes… " : `${importPlanSentence(plan)} `}
+        {expiryLine(daysLeft(preview.expiresAt, now))}
       </p>
 
-      {p.totals.errors > 0 ? (
-        <InlineAlert tone="info">{invalidRowsLine(p.totals.errors)}</InlineAlert>
+      {isArriving ? <StillArriving checking={checking} onCheck={() => void checkAgain()} /> : null}
+      {notice ? (
+        <div {...noticeProps}>
+          <InlineAlert tone="info">{notice}</InlineAlert>
+        </div>
       ) : null}
-
-      <AccountMappingPanel
-        accounts={p.accounts}
-        disabled={committing}
-        existing={existingAccounts}
-        map={map}
-        onChange={(ref, id) => {
-          setError(null);
-          setMap((m) => ({ ...m, [ref]: id }));
-        }}
-      />
+      {preview.totals.errors > 0 ? (
+        <InlineAlert tone="info">{invalidRowsLine(preview.totals.errors)}</InlineAlert>
+      ) : null}
 
       <ReviewSaveArea
         action={
           <Button
             data-testid="import-commit"
             id="import-commit"
-            disabled={loading || committing || writes === 0 || !isCurrent}
+            disabled={loading || isBusy || !canSave || !isCurrent || isArriving}
             onClick={() => void onCommit()}
             type="button"
           >
-            {committing ? "Saving…" : commitButtonLabel(writes)}
+            {committing ? "Saving…" : importSaveLabel(plan)}
           </Button>
         }
-        summary={loading ? "Updating changes…" : plan ? planSentence(plan) : null}
+        error={error}
+        summary={loading ? "Updating changes…" : importPlanSentence(plan)}
       >
-        <ImportDiffTable
-          accounts={p.accounts}
-          disabled={committing || loading}
-          onToggle={(key, checked) =>
-            setTicked((prev) => {
-              const next = new Set(prev);
-              if (checked) {
-                next.add(key);
-              } else {
-                next.delete(key);
-              }
-              return next;
-            })
-          }
-          rows={p.rows}
-          ticked={ticked}
+        <FlaggedBalances
+          accounts={preview.accounts}
+          choices={choices}
+          disabled={isBusy || loading}
+          onChoices={setChoices}
+          rows={preview.rows}
         />
-
-        {error ? (
-          <InlineAlert data-testid="import-error" id="import-error" tone="danger">
-            {error}
-          </InlineAlert>
-        ) : null}
+        <AccountsReviewTable
+          choices={choices}
+          disabled={isBusy || loading}
+          existing={existingAccounts}
+          isMatchDisabled={isBusy}
+          map={map}
+          onChoices={setChoices}
+          onMatch={(ref, id) => {
+            setError(null);
+            setNotice(null);
+            setMap((m) => ({ ...m, [ref]: id }));
+          }}
+          preview={preview}
+        />
       </ReviewSaveArea>
     </PageBody>
   );
