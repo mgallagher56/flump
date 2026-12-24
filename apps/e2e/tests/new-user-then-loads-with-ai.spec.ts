@@ -10,7 +10,7 @@ import { paceReads } from "../support/read-budget";
 
 /**
  * Someone who has not finished set-up fills Flump through a connected AI app (owner, 24 Dec 2026):
- * four reviews, each staged through the real /mcp endpoint, then opened from the Imports list and
+ * five reviews, each staged through the real /mcp endpoint, then opened from the Imports list and
  * saved by the person. The app reads everything back, and Home opens rather than set-up. The
  * figures are made up.
  *
@@ -69,14 +69,18 @@ async function stage(
   return batchId;
 }
 
-/** Opens the waiting import from the Imports list and saves what it holds. */
-async function reviewAndSave(page: Page, batchId: string, button: string): Promise<void> {
+async function openReview(page: Page, batchId: string): Promise<void> {
   await page.goto("/app/imports");
   await waitForHydration(page);
   const review = page.getByTestId(`import-open-${batchId}`);
-  await expect(review).toHaveText("Review");
+  await expect(review).toHaveText(/^Review: /);
   await expect(review).toBeInViewport({ ratio: 1 });
   await review.click();
+}
+
+/** Opens the waiting import from the Imports list and saves what it holds. */
+async function reviewAndSave(page: Page, batchId: string, button: string): Promise<void> {
+  await openReview(page, batchId);
   const save = page.getByTestId("import-commit");
   await expect(save).toHaveText(button);
   // Down only, as a person scrolls: a button off to the side stays out of view.
@@ -119,7 +123,7 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
         ),
       },
     ]);
-    await reviewAndSave(page, batchId, "Save 9 monthly balances");
+    await reviewAndSave(page, batchId, "Save 3 new accounts and 9 monthly balances");
     expect(await call("get_import_status", { batchId })).toMatchObject({ status: "committed" });
     expect(await call("get_financial_snapshot")).toMatchObject({ netWorthGbp: NET_WORTH });
     for (const [at, netWorthGbp] of PAST_NET_WORTH.entries()) {
@@ -257,6 +261,36 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
     await reviewAndSave(page, batchId, "Save 2 changes");
   });
 
+  await test.step("the past invoice marked as paid, once ticked and confirmed", async () => {
+    const invoice = rowsOf(await call("list_invoices"), "rows").find(
+      (row) => row.invoiceNumber === "OLD-17",
+    );
+    const batchId = await stage(call, "stage_changes", [
+      {
+        changes: [
+          {
+            ref: "p1",
+            kind: "invoice",
+            action: "edit",
+            id: invoice?.id,
+            version: invoice?.version,
+            fields: { status: "paid", paidDate: INVOICE_DAY },
+          },
+        ],
+      },
+    ]);
+    await openReview(page, batchId);
+    const save = page.getByTestId("import-commit");
+    await expect(save).toBeDisabled();
+    await page.getByTestId("change-tick-p1").check();
+    await expect(save).toHaveText("Save 1 change");
+    await save.click();
+    const warning = page.getByRole("alertdialog", { name: "Issue 1 invoice and mark it as paid?" });
+    await expect(warning).toContainText("OLD-17");
+    await warning.getByRole("button", { name: "Confirm and save" }).click();
+    await expect(page.getByTestId("import-undo")).toBeVisible();
+  });
+
   await test.step("the app reads back what was saved", async () => {
     const invoices = rowsOf(await call("list_invoices"), "rows");
     // Due 14 days after the 28th, from the terms saved above.
@@ -276,7 +310,7 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
         }),
         expect.objectContaining({
           invoiceNumber: "OLD-17",
-          status: "draft",
+          status: "paid",
           lineCount: 2,
           totalGbp: 190,
           dueDate,
