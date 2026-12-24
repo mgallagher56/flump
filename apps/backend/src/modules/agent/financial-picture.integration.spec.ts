@@ -3,6 +3,7 @@ import type { ConfigService } from "@nestjs/config";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -18,7 +19,6 @@ import {
   countingStripeCleanup,
 } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
@@ -54,15 +54,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url });
       ds = new DataSource({
         ...(options as DataSourceOptions),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     }, 60_000);
 
     afterAll(async () => {

@@ -19,6 +19,7 @@ import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { at, must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
 import { parseResponseViolation } from "../authz/support";
+import { resetToMigrated } from "../support/migratedDatabase";
 import { parseBody } from "../support/parse-body";
 import {
   ACCOUNT_CREATE_PAYLOADS,
@@ -105,7 +106,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       process.env.DB_SSL = "false";
       process.env.DB_SYNCHRONIZE = "false";
 
-      // Empty schema; the app then runs the real migrations on boot (migrationsRun, see the mock).
+      // No rows, every migration applied: the app finds none pending on boot (see the mock).
       // Same host/port/db fields as typeOrmOptionsFromEnv (the query string is rejected above), never
       // the raw URL.
       const target = new URL(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"));
@@ -118,9 +119,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         database: decodeURIComponent(target.pathname.replace(/^\//, "")),
       });
       await reset.initialize();
-      await reset.query("DROP SCHEMA public CASCADE");
-      await reset.query("CREATE SCHEMA public");
-      await reset.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await resetToMigrated(reset);
       await reset.destroy();
 
       const warn = Logger.prototype.warn;

@@ -96,6 +96,8 @@ export default defineConfig({
           // own database on the same local server ("<name>_w<worker>"), so the files run in
           // parallel while each still has a database to itself (test/support/perWorkerDatabase.ts).
           setupFiles: ["./test/support/per-worker-database.setup.mts"],
+          // The migrations run once here, and resetToMigrated copies the result for each spec.
+          globalSetup: ["./test/support/migrated-database.global-setup.mts"],
         },
       },
     ],

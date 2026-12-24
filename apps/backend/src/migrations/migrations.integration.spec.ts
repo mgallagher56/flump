@@ -3,6 +3,7 @@ import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { AUDIT_ACTIONS } from "../entities/audit-event.entity";
 import type { ImportPayload } from "../entities/import-batch.entity";
@@ -216,8 +217,8 @@ const MIGRATION_ONLY_TABLES =
 
 /**
  * For the three slowest tests here (measured times on each). Like every test for an old migration,
- * they reach its legacy schema by running the whole chain up and undoing it back, well over 100
- * migrations, and they replay part of it again, so they take about twice as long as the rest. One
+ * they reach its legacy schema by undoing the whole chain back to it, well over 100 migrations, and
+ * they replay part of it again, so they take about twice as long as the rest. One
  * test of this file took 18 s in a full run on a loaded machine, past the 15 s default; the log did
  * not name it, and these are the ones that measure longest. A shorter route (migrating up only to
  * the one before) would stop running the later migrations' down() steps, which these tests exercise.
@@ -609,7 +610,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   });
 
   it("clears tokens on every connection and keeps disconnected ones disconnected", async () => {
-    await ds.runMigrations();
+    await resetToMigrated(ds);
     // Re-open the window: forget the clear migration so it runs against seeded rows.
     await ds.query("DELETE FROM migrations WHERE name = 'ClearBankTokens1794355300000'");
     await insertConnections([
@@ -636,7 +637,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   });
 
   it("runs the token clear once: a second instance does not wipe a reconnected token", async () => {
-    await ds.runMigrations();
+    await resetToMigrated(ds);
     expect(await applied()).toContain("ClearBankTokens1794355300000");
 
     // A user reconnects after the first instance cleared tokens.
@@ -740,7 +741,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     // Brings the database to the state just before this migration ran in production.
     const prepare = async (): Promise<void> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query("DELETE FROM migrations WHERE name = $1", [MIGRATION]);
     };
 
@@ -935,7 +936,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     // Brings the schema to the state before this migration (full up, then the downs back to and
     // including its own), so the legacy shape can be seeded and the real up() run on top of it.
     const legacy = async (): Promise<{ a: string; b: string }> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(MIGRATION);
       // Back to before E23's unique index too, so legacy duplicate rows can be seeded.
       await ds.query('DROP INDEX IF EXISTS "UQ_account_details_account_year_month"');
@@ -958,7 +959,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         timeout: CHAIN_REPLAY_TIMEOUT_MS,
       },
       async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         await undoThrough(MIGRATION);
         expect(await tables()).not.toContain("snapshot_checkins");
         const cols: Array<{ column_name: string }> = await ds.query(
@@ -1034,7 +1035,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     );
 
     it("enforces the unique key, the month key against as_of_date, and the source list", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const rows: Array<{ id: string }> = await ds.query(
         `INSERT INTO accounts (user_id, name, type, balance, currency)
          VALUES ('user-a', 'Acc', 'Current', 10, 'GBP') RETURNING id`,
@@ -1083,7 +1084,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const MIGRATION = "DeleteSyncedTransactions1794355500000";
 
     const prepare = async (): Promise<string> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(`DELETE FROM migrations WHERE name = '${MIGRATION}'`);
       const conn: Array<{ id: string }> = await ds.query(
         `INSERT INTO bank_connections (user_id, institution_id, status)
@@ -1134,7 +1135,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const MIGRATION = "AddMortgageTermColumns1794355600000";
 
     it("adds nullable integer and date columns and leaves existing rows NULL", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(`DELETE FROM migrations WHERE name = '${MIGRATION}'`);
       await ds.query('ALTER TABLE "accounts" DROP COLUMN "term_months"');
       await ds.query('ALTER TABLE "accounts" DROP COLUMN "fixed_rate_end_date"');
@@ -1164,7 +1165,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops both columns", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const runner = ds.createQueryRunner();
       try {
         await runner.startTransaction();
@@ -1205,7 +1206,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("adds nullable columns with no default and leaves existing profiles not set", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await rerunWithoutColumns();
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('u1')");
 
@@ -1256,7 +1257,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("rejects a region or housing status outside the allowed values", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(
         ds.query("INSERT INTO user_profiles (user_id, tax_region) VALUES ('u1', 'MARS')"),
       ).rejects.toThrow(/CHK_user_profiles_tax_region/);
@@ -1274,7 +1275,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops every column and constraint", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const runner = ds.createQueryRunner();
       try {
         await runner.startTransaction();
@@ -1305,7 +1306,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const MIGRATION = "AddAccountStudentLoanPlanAndCurrencyDefault1794355800000";
 
     it("adds a nullable plan column, defaults currency to GBP and keeps existing rows", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(`DELETE FROM migrations WHERE name = '${MIGRATION}'`);
       await ds.query(`ALTER TABLE "accounts" DROP CONSTRAINT "CHK_accounts_student_loan_plan"`);
       await ds.query(`ALTER TABLE "accounts" DROP COLUMN "student_loan_plan"`);
@@ -1332,7 +1333,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("rejects a plan outside the allowed values", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(
         ds.query(
           `INSERT INTO accounts (user_id, name, type, balance, student_loan_plan) VALUES ('u1', 'SL', 'Student Loan', -1, 'PLAN_9')`,
@@ -1351,7 +1352,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down removes the column, constraint and currency default", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const runner = ds.createQueryRunner();
       try {
         await runner.startTransaction();
@@ -1389,7 +1390,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("backfills only annual rows with NULL end_date, by the record rule", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const aug = await insert("annual", "2024-08-15", null);
       const mar = await insert("annual", "2025-03-31", null);
       const apr1 = await insert("annual", "2024-04-01", null);
@@ -1413,7 +1414,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const id = await insert("annual", "2023-06-01", null);
       await rerun();
       await ds.query(`UPDATE tax_records SET end_date = '2031-04-05' WHERE id = $1`, [id]);
@@ -1424,7 +1425,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("is safe on an empty database and down is a no-op", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await rerun();
       expect(await ds.query("SELECT count(*)::int AS n FROM tax_records")).toEqual([{ n: 0 }]);
       const id = await insert("annual", "2023-06-01", null);
@@ -1451,7 +1452,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AccountDetailsUserMonthIndex1794357300000", () => {
     it("replaces the user_id index with (user_id, account_id, year, month); down() restores it", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const defs: Array<{ indexdef: string }> = await ds.query(
         `SELECT indexdef FROM pg_indexes
          WHERE schemaname = 'public' AND indexname = 'IDX_account_details_user_account_year_month'`,
@@ -1478,7 +1479,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
 
     it("builds every index, valid and with the planned columns; down() drops them all", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const built = await userIdIndexes();
       expect(built.map((b) => b.name)).toEqual(NAMES);
       for (const index of USER_ID_INDEXES) {
@@ -1498,7 +1499,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("rebuilds an index a crashed concurrent build left INVALID", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         "UPDATE pg_index SET indisvalid = false WHERE indexrelid = '\"IDX_transactions_account\"'::regclass",
       );
@@ -1527,7 +1528,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   // The catalog twin of src/entities/table-laws.spec.ts: what the migrations really built.
   describe("table laws on the migrated schema", () => {
     it("every user_id column leads an index (unique and primary keys count)", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const missing: Array<{ table_name: string }> = await ds.query(
         `SELECT c.table_name FROM information_schema.columns c
          WHERE c.table_schema = 'public' AND c.column_name = 'user_id'
@@ -1542,7 +1543,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("every foreign key's first column leads an index", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const missing: Array<{ constraint: string }> = await ds.query(
         `SELECT con.conname AS constraint FROM pg_constraint con
          WHERE con.contype = 'f' AND con.connamespace = 'public'::regnamespace
@@ -1588,7 +1589,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("deletes duplicates keeping the max id per account and month, then creates the index", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await rerun();
       await insertAccounts();
       await insertDetail(A1, 2026, 1, 100); // dup, oldest
@@ -1634,7 +1635,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("is safe on an empty table", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await rerun();
       await expect(runUpInTransaction(new UniqueAccountDetailMonth1794356000000())).resolves.toBe(
         undefined,
@@ -1643,7 +1644,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the index and allows duplicates again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const runner = ds.createQueryRunner();
       try {
         await runner.startTransaction();
@@ -1680,7 +1681,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const MIGRATION = "AddImportBatchesAndAgentAudit1794356200000";
 
     it("allows source agent with a batch id, nulls it when the batch goes, and keys are unique per user", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const id = await account();
       const b = await batch();
       await ds.query(
@@ -1711,7 +1712,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         timeout: CHAIN_REPLAY_TIMEOUT_MS,
       },
       async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         const id = await account();
         await ds.query(
           `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
@@ -1759,7 +1760,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
 
     it("allows confirmed and calculated; down() relabels them manual; up again works", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const id = await account();
       await insert(id, 1, "confirmed");
       await insert(id, 2, "calculated");
@@ -1787,7 +1788,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const MIGRATION = "SalarySacrificeDefaultFalse1794357400000";
 
     it("leaves existing rows untouched; down() restores true", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(MIGRATION);
       // A chosen 6% keeps the row out of ClearDefaultPensionRates, whose run depends on the date.
       await ds.query("INSERT INTO user_profiles (user_id, pension_percent) VALUES ('before', 6)");
@@ -1807,7 +1808,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddAccountDeletionTombstones1794622492000 (BE-04)", () => {
     it("creates the tombstone table with a unique subject hash; down() drops it and up() runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO account_deletion_tombstones (subject_hash, deleted_at, expires_at)
          VALUES ('abc', now(), now() + interval '24 months')`,
@@ -1887,7 +1888,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "RemoveLifetimeEntitlementPlan1798013468149";
 
     it("turns lifetime rows into manual ones, keeping their state, then refuses lifetime; down allows it again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await insertGrant("lifetime", "pi_1");
       await insertGrant("lifetime", "pi_2", "ended");
@@ -1914,7 +1915,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddRateLimitBuckets1794632012000 (BE-07)", () => {
     it("creates the bucket table with a key primary key and an expiry index; down() drops it and up() runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await bucketTable()).toEqual(["rate_limit_buckets"]);
       const cols: Array<{ column_name: string; data_type: string; is_nullable: string }> =
         await ds.query(
@@ -1960,7 +1961,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("RetentionRuns1795660000000 (D5 revised)", () => {
     it("creates a one-row record that refuses a second row or an unknown outcome; down() drops it", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await runsTable()).toEqual(["retention_runs"]);
       await ds.query(
         "INSERT INTO retention_runs (last_attempt_at, last_outcome, last_trigger) VALUES (now(), 'ok', 'schedule')",
@@ -1997,7 +1998,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const MIGRATION = "AddIdempotencyKeysAndAccountVersion1794632100000";
 
     it("gives existing accounts a version, enforces one key per user and route; down() drops both", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(MIGRATION);
       expect(await tables()).not.toContain("idempotency_keys");
       expect(await accountColumns()).not.toContain("updated_at");
@@ -2034,7 +2035,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddLivingWithFamilyHousingStatus1794700000000 (E16 PR 9)", () => {
     it("allows living with family and still rejects values outside the list", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         "INSERT INTO user_profiles (user_id, housing_status) VALUES ('u1', 'living_with_family')",
       );
@@ -2044,7 +2045,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down sets living with family to not answered, keeps the amount and restores the old check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO user_profiles (user_id, housing_status, monthly_housing_cost)
          VALUES ('a', 'living_with_family', 150), ('b', 'renting', 900), ('c', NULL, NULL)`,
@@ -2068,7 +2069,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("is idempotent: up runs twice, and again after down", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(
         runUpInTransaction(new AddLivingWithFamilyHousingStatus1794700000000()),
       ).resolves.toBe(undefined);
@@ -2101,7 +2102,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   describe("AddNetWorthChoices1794800000000 (net worth choices)", () => {
     it("gives existing and new profiles today's defaults: property counts, student loans do not", async () => {
       // A profile saved before the columns existed, then the migration adds them.
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddNetWorthChoices1794800000000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
       await runUpInTransaction(new AddNetWorthChoices1794800000000());
@@ -2118,7 +2119,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops both columns, and up is idempotent before and after", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AddNetWorthChoices1794800000000())).resolves.toBe(
         undefined,
       );
@@ -2181,7 +2182,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddTaxPotAccount1798474000000 (Self Assessment tax pot)", () => {
     it("leaves every existing profile with none, takes only the person's own account, and clears it with the account", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddTaxPotAccount1798474000000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('a'), ('b')");
       await runUpInTransaction(new AddTaxPotAccount1798474000000());
@@ -2200,7 +2201,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the column, and up is idempotent before and after", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runUpInTransaction(new AddTaxPotAccount1798474000000());
       expect(await taxPotColumns()).toHaveLength(1);
       await runMigrationDown(new AddTaxPotAccount1798474000000());
@@ -2212,7 +2213,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddChildBenefitChildren1798400000000 (Child Benefit on Income)", () => {
     it("leaves every existing profile with none saved, and takes 1 to 12 or null only", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddChildBenefitChildren1798400000000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
       await runUpInTransaction(new AddChildBenefitChildren1798400000000());
@@ -2238,7 +2239,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the column, and up is idempotent before and after", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runUpInTransaction(new AddChildBenefitChildren1798400000000());
       expect(await hasChildrenColumn()).toBe(1);
       await runMigrationDown(new AddChildBenefitChildren1798400000000());
@@ -2263,7 +2264,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddBreathingRoomTarget1798472000000 (the person's own target)", () => {
     it("leaves existing profiles with none, and keeps 1 to 120 only", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddBreathingRoomTarget1798472000000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
       await runUpInTransaction(new AddBreathingRoomTarget1798472000000());
@@ -2287,7 +2288,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the column, and up is idempotent before and after", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runUpInTransaction(new AddBreathingRoomTarget1798472000000());
       expect(await targetColumn()).toEqual([{ is_nullable: "YES" }]);
       await runMigrationDown(new AddBreathingRoomTarget1798472000000());
@@ -2344,7 +2345,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddNetWorthCountsPension1797700100000 (the pension choice)", () => {
     it("leaves pensions out for existing and new profiles, and refuses null", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddNetWorthCountsPension1797700100000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
       await runUpInTransaction(new AddNetWorthCountsPension1797700100000());
@@ -2361,7 +2362,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the column, and up is idempotent before and after", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AddNetWorthCountsPension1797700100000())).resolves.toBe(
         undefined,
       );
@@ -2384,7 +2385,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddBreathingRoomChoices1797960000000 (Breathing room's choices)", () => {
     it("leaves every profile, existing and new, on the default (null)", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddBreathingRoomChoices1797960000000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
       await runUpInTransaction(new AddBreathingRoomChoices1797960000000());
@@ -2402,7 +2403,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops both columns, and up is idempotent before and after", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AddBreathingRoomChoices1797960000000())).resolves.toBe(
         undefined,
       );
@@ -2434,7 +2435,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddMortgageRatePeriods1797983000000 (mortgage rate start and end dates)", () => {
     it("leaves every account, existing and new, with no periods (null)", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddMortgageRatePeriods1797983000000());
       await ds.query(
         `INSERT INTO accounts (id, user_id, name, type, balance)
@@ -2449,7 +2450,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("keeps a set value a JSON array", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const periods = [{ startDate: "2026-04-06", endDate: "2026-09-30", ratePct: 2 }];
       await insertMortgage("00000000-0000-4000-8000-000000000003", JSON.stringify(periods));
       expect(
@@ -2463,7 +2464,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the column, and up is idempotent before and after", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AddMortgageRatePeriods1797983000000())).resolves.toBe(
         undefined,
       );
@@ -2485,7 +2486,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddBudgetEntryDates1798100000000 (budget lines that start, end or change)", () => {
     it("gives every line, existing and new, no dates, and up runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddBudgetEntryDates1798100000000());
       await insertBudgetLine("", "");
       await runUpInTransaction(new AddBudgetEntryDates1798100000000());
@@ -2496,7 +2497,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("keeps months real and in order, changes a list, and none on a linked line", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       // One month only is allowed: it starts and ends in it.
       await insertBudgetLine(", start_month, end_month", ", '2027-01', '2027-01'");
       await insertBudgetLine(", link_kind, end_month", ", 'housing', '2027-01'");
@@ -2520,7 +2521,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the columns", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddBudgetEntryDates1798100000000());
       expect(
         await ds.query(
@@ -2536,7 +2537,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const bills = `SELECT due_months, one_off FROM budget_entries ORDER BY name`;
 
     it("gives every line, existing and new, no months and no one-off mark, and up runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddBudgetEntryBills1798615000000());
       await insertBudgetLine("", "");
       await runUpInTransaction(new AddBudgetEntryBills1798615000000());
@@ -2547,7 +2548,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("keeps real months on yearly lines only, and a one-off whole", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const year = ", frequency, due_months";
       const once = ", frequency, one_off, start_month, end_month";
       await insertBudgetLine(year, ", 'annual', '[3, 9]'");
@@ -2576,7 +2577,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the columns", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddBudgetEntryBills1798615000000());
       await expect(ds.query(bills)).rejects.toThrow(/due_months/);
     });
@@ -2584,7 +2585,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddPayDayAmount1798410000000 (pay typed as an amount per pay day)", () => {
     it("gives existing profiles no amount, runs again, and refuses one below zero", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddPayDayAmount1798410000000());
       await ds.query(`INSERT INTO user_profiles (user_id) VALUES ('u1')`);
       await runUpInTransaction(new AddPayDayAmount1798410000000());
@@ -2603,7 +2604,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the amount and keeps the salary it set", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO user_profiles (user_id, annual_salary, pay_day_amount) VALUES ('u1', 27040, 520)`,
       );
@@ -2621,7 +2622,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const optIn = `INSERT INTO consents (user_id, kind, version) VALUES ('u1', 'ai_receipts', 'v')`;
 
     it("adds the log and the consent kind, and runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddReceiptReads1798431000000());
       await expect(ds.query(optIn)).rejects.toThrow(/CHK_consents_kind/);
       await runUpInTransaction(new AddReceiptReads1798431000000());
@@ -2633,7 +2634,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down refuses while there is an opt-in or a logged read", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       for (const [insert, table] of [
         [optIn, "consents"],
         [`INSERT INTO receipt_reads (user_id, outcome) VALUES ('u1', 'read')`, "receipt_reads"],
@@ -2649,7 +2650,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddRetirementSpendingSteps1798500000000", () => {
     it("gives a saved plan no changes, and runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddRetirementSpendingSteps1798500000000());
       await ds.query("INSERT INTO retirement_plans (user_id) VALUES ('u1')");
       await runUpInTransaction(new AddRetirementSpendingSteps1798500000000());
@@ -2660,7 +2661,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down refuses while a plan holds a change", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO retirement_plans (user_id, spending_steps) VALUES ('u1', '[{"fromAge":75,"yearlyAmount":20000}]')`,
       );
@@ -2673,7 +2674,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AddRetirementFinalSalary1798560000000", () => {
     it("gives a saved plan none, and runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddRetirementFinalSalary1798560000000());
       await ds.query("INSERT INTO retirement_plans (user_id) VALUES ('u1')");
       await runUpInTransaction(new AddRetirementFinalSalary1798560000000());
@@ -2684,7 +2685,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down refuses while a plan holds one", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO retirement_plans (user_id, final_salary_pensions) VALUES ('u1', '[{"fromAge":65,"yearlyAmount":10000,"risesWithPrices":true,"paidFromSalary":false}]')`,
       );
@@ -2697,7 +2698,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("AllowPayTwiceAMonth1798420000000", () => {
     it("takes pay twice a month, runs again, and still refuses an unknown frequency", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AllowPayTwiceAMonth1798420000000());
       await ds.query(`INSERT INTO user_profiles (user_id, pay_frequency) VALUES ('u1', 'weekly')`);
       const toTwice = `UPDATE user_profiles SET pay_frequency = 'twice-monthly'`;
@@ -2714,7 +2715,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down turns pay twice a month monthly, keeping the salary and no amount", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO user_profiles (user_id, pay_frequency, annual_salary, pay_day_amount)
          VALUES ('u1', 'twice-monthly', 24000, 1000), ('u2', 'weekly', 27040, 520)`,
@@ -2763,13 +2764,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up allows user.exported and still rejects actions outside the list", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("user.exported");
       await expect(insertAction("made.up")).rejects.toThrow(/CHK_audit_events_action/);
     });
 
     it("down with no user.exported rows restores the seven-value check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("financial_data.reset");
       await undoLaterMigrations();
       await ds.undoLastMigration();
@@ -2780,7 +2781,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a user.exported row exists, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("user.exported");
       await insertAction("account.deleted");
       await undoLaterMigrations();
@@ -2794,7 +2795,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up runs again after down, and is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       await ds.runMigrations();
@@ -2842,7 +2843,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ds.query("INSERT INTO audit_events (user_id, action) VALUES ('u1', $1)", [action]);
 
     it("up refuses TRUNCATE and an undeclared DELETE, and keeps the UPDATE refusal", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await triggers()).toEqual([
         "TRG_audit_events_append_only",
         "TRG_audit_events_guard_delete",
@@ -2863,7 +2864,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("audit_events has no foreign key, so no delete elsewhere can cascade into it", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const rows: Array<unknown> = await ds.query(
         `SELECT conname FROM pg_constraint
           WHERE contype = 'f' AND 'audit_events'::regclass IN (conrelid, confrelid)`,
@@ -2874,7 +2875,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     it.each(["retention", "erasure"])(
       "a transaction that declares %s may delete",
       async (reason) => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         await insertAction("account.deleted");
         await deleteWithReason(reason);
         expect(await auditCount()).toBe(0);
@@ -2882,7 +2883,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     );
 
     it("down removes only the two guards and keeps every audit row; up is repeatable", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("account.deleted");
       await insertAction("user.exported");
       while ((await applied()).includes(NAME)) {
@@ -2920,7 +2921,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
 
     it("adds three nullable columns and leaves existing rows unset", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await insertAccount();
       await ds.runMigrations();
@@ -2938,7 +2939,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("is idempotent when the columns already exist", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(
         runUpInTransaction(new AddAccountSubtypeCreditLimitAndPromo1795300000000()),
       ).resolves.toBe(undefined);
@@ -2946,7 +2947,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the columns while no account holds a value, and up runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAccount();
       await undoThrough(NAME);
       expect(await newColumns()).toEqual([]);
@@ -2956,7 +2957,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a saved value exists, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAccount();
       await ds.query("UPDATE accounts SET credit_limit = 3000");
       // Undo the newer migrations first, so undoing the last one is this one.
@@ -2989,7 +2990,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "AddBudgetEntryJointShare1795350000000";
 
     it("adds ownership (sole) and a nullable share, and existing rows stay sole", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await insertEntry();
       await ds.runMigrations();
@@ -3014,7 +3015,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("refuses an unknown ownership and a share outside 1 to 100", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertEntry();
       await expect(ds.query("UPDATE budget_entries SET ownership = 'shared'")).rejects.toThrow(
         /CHK_budget_entries_ownership/,
@@ -3028,7 +3029,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("is idempotent when the columns already exist", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AddBudgetEntryJointShare1795350000000())).resolves.toBe(
         undefined,
       );
@@ -3036,7 +3037,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the columns while every entry is sole, and up runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertEntry();
       await undoThrough(NAME);
       expect(await jointColumns()).toEqual([]);
@@ -3045,7 +3046,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while an entry is joint, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertEntry();
       await ds.query("UPDATE budget_entries SET ownership = 'joint', share_percent = 50");
       while ((await applied()).at(-1) !== NAME) {
@@ -3067,7 +3068,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "ClearUnchosenSectionOrder1795500000000";
 
     it("up clears every saved section order and nothing else", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         `INSERT INTO user_profiles (user_id, dashboard_widget_order, dashboard_widgets) VALUES
@@ -3083,7 +3084,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("a re-run once recorded (a second instance in a rolling deploy) keeps orders chosen since", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await ds.query(
         `INSERT INTO user_profiles (user_id, dashboard_widget_order) VALUES ('u1', 'tax,debt')`,
@@ -3095,7 +3096,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down restores nothing and keeps orders chosen since", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO user_profiles (user_id, dashboard_widget_order) VALUES ('u1', 'tax,debt')`,
       );
@@ -3125,7 +3126,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "AddLandlordAndInvoicingSwitches1797500100000";
 
     it("turns each switch on for those who used it, writing default lists out first", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         `INSERT INTO user_profiles (user_id, employment_type, has_rental_income, enabled_pages) VALUES
@@ -3167,7 +3168,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("marks as seen the intros of the sections each set-up profile already has on", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         `INSERT INTO user_profiles
@@ -3199,7 +3200,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("a re-run once recorded keeps a switch turned off since", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await ds.query(
         `INSERT INTO user_profiles (user_id, employment_type, enabled_pages)
@@ -3210,7 +3211,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down removes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO user_profiles (user_id, enabled_pages) VALUES ('u1', 'accounts,invoicing,landlord')`,
       );
@@ -3226,7 +3227,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ds.query("SELECT category, name, is_income, is_essential FROM budget_entries ORDER BY name");
 
     it("clears the flag on savings spending rows only, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         `INSERT INTO budget_entries (user_id, category, name, amount, is_income, is_essential) VALUES
@@ -3259,7 +3260,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
 
     it("allows the two kinds once per user, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await insert("Take-home pay", "take_home");
       await insert("Rent", "housing");
@@ -3277,7 +3278,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("refuses to revert while a line is linked, and reverts once none is", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough("WidenPensionPercentPrecision1795460000000");
       await undoThrough("SavingsRowsNotEssential1795450000000");
       await insert("Take-home pay", "take_home");
@@ -3302,7 +3303,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "WidenPensionPercentPrecision1795460000000";
 
     it("keeps four decimal places, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       // £100 a month on £37,260: 1,200 / 37,260 = 3.2206% to four places.
       await ds.query(
@@ -3314,7 +3315,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("rounds back to two places on revert", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         "INSERT INTO user_profiles (user_id, pension_percent, pension_employer_percent) VALUES ('u1', 3.2206, 4.005)",
       );
@@ -3331,7 +3332,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "AddWellbeingAnswers1795740000000";
 
     it("defaults the switch on, refuses an unknown feeling and a second row for a quarter", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await toBeforeDrop();
       expect(await applied()).toContain(NAME);
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('u1')");
@@ -3354,7 +3355,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("refuses to revert while answers are stored or anyone switched off, then reverts", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await toBeforeDrop();
       await ds.query(
         "INSERT INTO user_profiles (user_id, wellbeing_questions) VALUES ('u1', false)",
@@ -3401,7 +3402,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "DropWellbeingAnswers1795760000000";
 
     it("drops the table with its stored answers and the switch column", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         "INSERT INTO user_profiles (user_id, wellbeing_questions) VALUES ('u1', false)",
@@ -3418,7 +3419,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down recreates the empty structure exactly as the add migration made it", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       // Back to before AddWellbeingAnswers (its down needs the table empty and the switch on),
       // then its up on its own: the shape the add migration makes.
       await undoThrough("AddWellbeingAnswers1795740000000");
@@ -3448,7 +3449,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up and down are idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runUpInTransaction(new DropWellbeingAnswers1795760000000());
       expect(await tables()).not.toContain("wellbeing_answers");
       await undoThrough(NAME);
@@ -3462,7 +3463,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "DropBankConnectionInstitutionName1795790000000";
 
     it("drops the column when every stored name is what the lookup gives back", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       // Each is what the API now derives: the known name of the lowercase id, else the id itself.
       await insertNamed("u1", "monzo", "Monzo Bank");
@@ -3476,7 +3477,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     // Staging, 10 Dec 2026: three rows demo mode wrote before 10 Nov made up() refuse at boot.
     it("drops the column over names demo mode wrote, matched by the exact id", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await insertNamed("u1", "monzo", "Monzo Bank (Demo)");
       await insertNamed("u2", "starling", "Starling Bank (Demo)");
@@ -3490,7 +3491,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("refuses a demo name stored against another id or another case of the id", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await insertNamed("u1", "monzo", "Revolut (Demo)");
       // Demo mode looked the id up as given, so "MONZO" got the fallback, never Monzo's name.
@@ -3502,7 +3503,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("refuses, with counts and no names, when a stored name differs, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await insertNamed("u1", "monzo", "Monzo Bank");
       await insertNamed("u2", "starling", "My joint account");
@@ -3520,7 +3521,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down re-adds the column NOT NULL and fills it from the frozen lookup; both are idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO bank_connections (user_id, institution_id, auth_type) VALUES
          ('u1', 'MONZO', 'oauth'), ('u2', 'acme', 'token'), ('u3', 'acme', 'oauth')`,
@@ -3548,7 +3549,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
 
     it("lets a started row leave completed_at empty, and a finished row still gets one", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await ds.query(
         `INSERT INTO snapshot_checkins (user_id, month, completed_at) VALUES ('u1', '2026-11', NULL)`,
@@ -3561,7 +3562,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("drops started rows on revert and makes completed_at required again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         `INSERT INTO snapshot_checkins (user_id, month, completed_at) VALUES ('u1', '2026-11', NULL)`,
       );
@@ -3587,7 +3588,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "PensionAnswersNullable1795480000000";
 
     it("stores a new profile's pension answers as null, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('u1')");
       const unanswered = [{ user_id: "u1", own: null, employer: null, sacrifice: null }];
@@ -3597,7 +3598,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("on revert fills nulls with 5, 3 and false and restores the defaults and NOT NULL", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(
         "INSERT INTO user_profiles (user_id, pension_percent, pension_employer_percent, is_salary_sacrifice) VALUES ('u1', NULL, NULL, NULL), ('u2', 6, 4, true)",
       );
@@ -3632,7 +3633,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     // Undone so its body can be run directly with a set clock (the chain's own run used the real date).
     const seed = async (): Promise<void> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await imageExists()).toBe(false);
       await ds.query(
@@ -3725,7 +3726,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "StudentLoanPlanToProfile1795480200000";
 
     it("copies account plans into unanswered profiles only, in plan order, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         `INSERT INTO user_profiles (user_id, student_loan_plans)
@@ -3763,7 +3764,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down puts back null where the copied value still stands, and drops the image", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         "INSERT INTO user_profiles (user_id, student_loan_plans) VALUES ('a-null', NULL), ('d-changed', NULL)",
@@ -3828,7 +3829,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "RemovePayeSalaryRecords1795480300000";
 
     const seed = async (): Promise<void> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         `INSERT INTO user_profiles (user_id, annual_salary) VALUES
@@ -3945,12 +3946,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const LAST = "BackfillFirstHistoryRow1795470300000";
     /** All migrations, then slice 4's undone, so a test seeds the schema slice 4 meets. */
     const beforeSlice4 = async (): Promise<void> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(FIRST);
     };
 
     it("migration 1 adds the link with ON DELETE SET NULL and the repayment type CHECK; down drops both", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const home = await addAccount("u1", "Home", "Property", 300_000);
       const mortgage = await addAccount("u1", "Mortgage", "Mortgage", -200_000);
       await ds.query("UPDATE accounts SET linked_account_id = $1 WHERE id = $2", [home, mortgage]);
@@ -4032,7 +4033,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     it("migrations 2 and 3 run cleanly once slice 9 has dropped the buy-to-let columns, taking no figure from them", async () => {
       // The columns-present path is every other test in this block (beforeSlice4 restores them).
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const gone: Array<unknown> = await ds.query(
         "SELECT 1 FROM information_schema.columns WHERE table_name = 'user_profiles' AND column_name LIKE 'buy_to_let%'",
       );
@@ -4337,7 +4338,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("links a line to the same user's account only, one line per account, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       const saver = await account("u1", "Saving", 500);
       const loan = await account("u1", "Loan", 180);
@@ -4366,7 +4367,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("keeps the line, linked and with no account, when its account is deleted", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const saver = await account("u1", "Saving", 500);
       const id = await line("u1", "savings", saver);
       await ds.query("DELETE FROM accounts WHERE id = $1", [saver]);
@@ -4380,7 +4381,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("writes each resolvable line's figure into amount before dropping the column", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const sole = await line("u1", "savings", await account("u1", "Saving", 500));
       const joint = await line(
         "u1",
@@ -4458,7 +4459,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("sets a renter's joint linked rent line to sole, keeps the rest, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await profile("renter", "renting");
       await profile("owner", "mortgage");
@@ -4488,7 +4489,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("puts each changed line's share back on revert", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await profile("renter", "renting");
       const renterLinked = await line("renter", "housing", "joint", 30);
@@ -4545,7 +4546,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("with a mismatched row already stored, changes no row and checks new and changed rows only", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const mine = await account("u1");
       await history(mine, "u2");
@@ -4575,7 +4576,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down removes the key and nothing else", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await ownerKey()).toEqual([]);
       const index: Array<unknown> = await ds.query(
@@ -4603,7 +4604,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("accepts each of the eleven types, refuses any other spelling, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       // The eleven held until OverdraftToCurrent1796930000000 took Overdraft out.
       await undoThrough("OverdraftToCurrent1796930000000");
       expect(await applied()).toContain(NAME);
@@ -4623,7 +4624,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("with an off-list type stored, adds nothing, changes no row, returns cleanly, and a re-run after the fix adds the check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const odd = await account("savings");
       await account("Current Account");
@@ -4657,7 +4658,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("logs at most ten off-list type names", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       for (let i = 0; i < 12; i++) {
         await account(`odd ${String(i).padStart(2, "0")}`);
@@ -4670,7 +4671,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down removes the check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await check()).toEqual([]);
       await account("savings");
@@ -4772,7 +4773,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const payloadOf = odPayload;
 
     it("makes each Overdraft a Current account and keeps everything else on it", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       // A joint overdraft (60% share) owing 412.50 on a 1,000 limit at 39.9%, a 0% date and a
       // minimum of 25, with two months of history; and a sole one owing nothing.
@@ -4825,7 +4826,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("refuses Overdraft from then on, lets a Current go below zero and keeps the rule for the rest", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(insert("Overdraft", -10)).rejects.toThrow(/CHK_accounts_type/);
       const current = await insert("Current", -250);
       await history(current, 10, -250);
@@ -4854,7 +4855,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("restages a staged import's Overdraft as the alias does, and leaves other batches alone", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const staged = {
         accounts: [
@@ -4909,7 +4910,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("negates only refs whose own entries are all Overdraft, never a ref listed twice", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       // A pre-deploy batch listing "dup" once as Overdraft and once as Saving: its balances cannot
       // be told apart, so none is negated (its commit refuses the duplicate ref anyway).
@@ -4942,7 +4943,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("logs counts only, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await insert("Overdraft", -10);
       await insert("Overdraft", -20, {}, "u2");
@@ -4961,7 +4962,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("with an off-list type stored, converts, keeps the liability rule and adds no type check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough("AccountTypeCheck1795510100000");
       const od = await insert("Overdraft", -10);
       await insert("savings", 5);
@@ -4975,7 +4976,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down restores the old checks and leaves converted accounts as Current", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const od = await insert("Overdraft", -60);
       await ds.runMigrations();
@@ -5041,7 +5042,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
     // Undoes every drop, then stores one profile with every column set and one left at defaults.
     const seedBeforeDrops = async (): Promise<void> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(FIRST);
       await ds.query(
         `INSERT INTO user_profiles (user_id, ${NAMES.map((n) => `"${n}"`).join(", ")})
@@ -5156,7 +5157,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "SetupChecklistDismissed1795500100000";
 
     it("adds a not-null flag that reads false for every existing profile; a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await dismissedColumn()).toEqual([]);
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('before')");
@@ -5177,7 +5178,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("drops the flag on revert, and up runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await dismissedColumn()).toEqual([]);
       await ds.runMigrations();
@@ -5218,7 +5219,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ]);
 
     it("fills only a user's sole residential mortgage from the profile; a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       // Filled: the only residential mortgage, by kind or (no kind, not named buy to let) as the
       // engine reads it, and one beside a buy-to-let mortgage, which does not count.
@@ -5277,7 +5278,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down puts back null where the copied value still stands, keeps a later answer, and drops the image", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await profile("a-copied", "interest-only");
       const copied = await mortgage("a-copied", "residential_mortgage");
@@ -5364,7 +5365,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ).id;
 
     it("on tables with rows: keeps every link, refuses another user's row, nulls only the link on delete, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       // Rows stored before the migration runs, as on a live database.
       const record = await taxRecord("u1");
@@ -5413,7 +5414,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("with another user's link already stored, changes no row, keeps the id-only key and checks new rows", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const theirRecord = await taxRecord("u2");
       const mine = await invoice("u1", theirRecord);
@@ -5443,7 +5444,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down puts back the id-only keys, drops the owner keys and indexes, and keeps every row", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const record = await taxRecord("u1");
       const inv = await invoice("u1", record);
       await entry("u1", inv);
@@ -5511,7 +5512,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ).t;
 
     it("moves only invoice-linked 'Freelance / Invoice' records, leaves a hand-typed one, logs a count, and runs once", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       // Stored before the migration, as on a live database.
       const synced = await record("u1", "Freelance / Invoice");
@@ -5540,7 +5541,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down restores exactly the records up changed, never a hand-typed or later-synced one, and drops the image", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const synced = await record("u1", "Freelance / Invoice");
       await invoiceFor("u1", synced);
@@ -5566,7 +5567,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("a deleted tax record takes its image row with it", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const synced = await record("u1", "Freelance / Invoice");
       await invoiceFor("u1", synced);
@@ -5624,7 +5625,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ).id;
 
     it("adds the column, the owner key and its index, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       expect(await column()).toHaveLength(1);
       expect(await key()).toHaveLength(1);
@@ -5639,7 +5640,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("refuses another user's account and unlinks a record when its account is deleted", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const theirs = await account("u2");
       await expect(record("u1", theirs)).rejects.toThrow(/foreign key/i);
       const mine = await account("u1");
@@ -5655,7 +5656,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("drops the indexes, the key and the column on revert, keeping the records", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const linked = await record("u1", await account("u1"));
       await undoThrough(NAME);
       expect(await column()).toEqual([]);
@@ -5700,7 +5701,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       at(await ds.query("SELECT ownership, share_percent FROM accounts WHERE id = $1", [id]), 0);
 
     it("gives a sole rental the profile's share, leaves the rest, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await profile("half", 50);
       await profile("whole", 100);
@@ -5759,7 +5760,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("puts each changed account's ownership back on revert and drops the before-image", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await profile("half", 50);
       const soleRental = await property("half", "rental", "sole", null);
@@ -5774,7 +5775,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("keeps a share the person set after the migration when it is reverted", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await profile("half", 50);
       await profile("other", 50);
@@ -5789,7 +5790,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("drops the before-image row with its account", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await profile("half", 50);
       const soleRental = await property("half", "rental", "sole", null);
@@ -5846,7 +5847,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("sets each line that breaks the rules to sole with no share, keeps the rest, and a second run changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const lines = await seedLines();
       const logged = vi.spyOn(Logger.prototype, "log");
@@ -5903,7 +5904,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("refuses a joint share of 0 or 100, a share on a sole line, and a share on a take-home, savings or debt line", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const refused: Array<[string | null, string, number | null, string]> = [
         [null, "joint", 100, "CHK_budget_entries_share_percent"],
         [null, "joint", 0, "CHK_budget_entries_share_percent"],
@@ -5927,7 +5928,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("puts the old ownership and share back on revert, keeps a share set since, restores the 1 to 100 check and drops the before-image", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const lines = await seedLines();
       await ds.runMigrations();
@@ -5955,7 +5956,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("drops the before-image row with its budget line", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const id = await line("u1", null, "joint", 100);
       await ds.runMigrations();
@@ -5988,7 +5989,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     // 1,047.50 x 12 = 12,570 (at or below the personal allowance, ambiguous, kept); 30,000 with
     // take-home 1,993.00 is a gross salary (1,993 x 12 = 23,916, not 30,000), kept.
     const seed = async (): Promise<void> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await imageExists()).toBe(false);
       await ds.query(
@@ -6104,7 +6105,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       return migration;
     };
     const seed = async (): Promise<void> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await imageExists()).toBe(false);
       await ds.query(
@@ -6193,7 +6194,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up allows session.signed_out, keeps user.exported, and still rejects actions outside the list", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await insertAction("session.signed_out");
       await insertAction("user.exported");
@@ -6201,7 +6202,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with no session.signed_out rows restores the previous check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       expect(await applied()).not.toContain(NAME);
@@ -6212,7 +6213,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a session.signed_out row exists, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("session.signed_out");
       await undoLaterMigrations();
       await expect(ds.undoLastMigration()).rejects.toThrow(
@@ -6223,7 +6224,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(
         runUpInTransaction(new AuditActionSessionSignedOut1795750000000()),
       ).resolves.toBe(undefined);
@@ -6241,7 +6242,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up allows both change_set actions, keeps session.signed_out, and still rejects others", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await insertAction("change_set.committed");
       await insertAction("change_set.reverted");
@@ -6250,7 +6251,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with no change_set rows restores the previous check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       expect(await applied()).not.toContain(NAME);
@@ -6261,7 +6262,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a change_set row exists, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("change_set.reverted");
       await undoLaterMigrations();
       await expect(ds.undoLastMigration()).rejects.toThrow(
@@ -6272,7 +6273,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AuditActionChangeSet1795800000000())).resolves.toBe(
         undefined,
       );
@@ -6290,7 +6291,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up allows both manual entitlement actions, keeps billing.dispute_created, and rejects others", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await insertAction("entitlement.manual_granted");
       await insertAction("entitlement.manual_removed");
@@ -6299,7 +6300,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with no manual entitlement rows restores the previous check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       expect(await applied()).not.toContain(NAME);
@@ -6312,7 +6313,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a manual entitlement row exists, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("entitlement.manual_removed");
       await undoLaterMigrations();
       await expect(ds.undoLastMigration()).rejects.toThrow(MANUAL_ENTITLEMENT_DOWN_REFUSAL);
@@ -6321,7 +6322,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(
         runUpInTransaction(new AuditActionManualEntitlement1797500000000()),
       ).resolves.toBe(undefined);
@@ -6338,7 +6339,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up builds the table with nothing shared by default, one row per person and known keys only", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await ds.query(`INSERT INTO "ai_data_access" ("user_id") VALUES ('user_ai_default')`);
       const [row] = await ds.query(
@@ -6355,7 +6356,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with no rows drops the table and restores the previous check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       expect(await applied()).not.toContain(NAME);
@@ -6367,7 +6368,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a person's choice exists, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAiDataAccess(["budget"], "user_ai_keep");
       await undoLaterMigrations();
       await expect(ds.undoLastMigration()).rejects.toThrow(AI_DATA_ACCESS_DOWN_REFUSAL);
@@ -6376,7 +6377,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AddAiDataAccess1797930000000())).resolves.toBe(undefined);
       await insertAction("ai_data_access.changed");
     });
@@ -6405,7 +6406,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("down with no rows drops the table and the column and restores the previous check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       expect(await applied()).not.toContain(NAME);
@@ -6418,7 +6419,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a connection exists, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertConnection("user_oauth_keep");
       await undoLaterMigrations();
       await expect(ds.undoLastMigration()).rejects.toThrow(MCP_OAUTH_CONNECTIONS_DOWN_REFUSAL);
@@ -6428,7 +6429,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up builds the table, one row per authorization, and the audit column and actions", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await insertConnection();
       const [row] = await ds.query(
@@ -6454,7 +6455,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while its audit rows exist, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("mcp_connection.revoked");
       await undoLaterMigrations();
       await expect(ds.undoLastMigration()).rejects.toThrow(MCP_OAUTH_CONNECTIONS_DOWN_REFUSAL);
@@ -6463,7 +6464,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AddMcpOAuthConnections1797940000000())).resolves.toBe(
         undefined,
       );
@@ -6486,7 +6487,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up leaves an existing connection waiting, proposals off, versioned from created_at", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       await insertConnection("e".repeat(64));
@@ -6502,7 +6503,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with nothing approved drops the columns and restores the previous check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertConnection("f".repeat(64));
       await undoLaterMigrations();
       await ds.undoLastMigration();
@@ -6517,7 +6518,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a connection is approved, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertConnection("0".repeat(64));
       await ds.query(`UPDATE "mcp_oauth_connections" SET "approved_at" = now()`);
       await undoLaterMigrations();
@@ -6527,7 +6528,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while its audit rows exist", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("mcp_connection.proposals_changed");
       await undoLaterMigrations();
       await expect(ds.undoLastMigration()).rejects.toThrow(MCP_OAUTH_APPROVAL_DOWN_REFUSAL);
@@ -6535,7 +6536,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new ApproveMcpOAuthConnections1797950000000())).resolves.toBe(
         undefined,
       );
@@ -6550,7 +6551,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up leaves a connection already disconnected still to be ended, and down drops only the column", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThis();
       await ds.query(
         `INSERT INTO "mcp_oauth_connections" ("user_id", "client_id", "session_key", "revoked_at") VALUES ('user_ended_1', 'https://client.example/meta.json', $1, now())`,
@@ -6577,7 +6578,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "ApprovedMcpAppsPropose1798563200000";
 
     it("up turns proposals on for approved apps only, and down leaves them", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       while ((await applied()).includes(NAME)) {
         await ds.undoLastMigration();
       }
@@ -6632,7 +6633,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up allows joining and leaving, keeps the earlier actions, and still rejects others", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await insertAction("household.joined");
       await insertAction("household.left");
@@ -6641,7 +6642,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("the check up writes lists every action the app may record", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const check = await actionCheck();
       for (const action of AUDIT_ACTIONS) {
         expect(check).toContain(`'${action}'`);
@@ -6649,7 +6650,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down restores the previous check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       expect(await actionCheck()).not.toContain("household.");
@@ -6659,7 +6660,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     it.each(["household.joined", "household.left"])(
       "down is refused while a %s row exists, and changes nothing",
       async (action) => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         await insertAction(action);
         await undoLaterMigrations();
         await expect(ds.undoLastMigration()).rejects.toThrow(AUDIT_ACTION_HOUSEHOLD_DOWN_REFUSAL);
@@ -6669,7 +6670,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     );
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AuditActionHousehold1798442000000())).resolves.toBe(
         undefined,
       );
@@ -6685,7 +6686,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     };
 
     it("up allows an email change, keeps the earlier actions, and still rejects others", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       await insertAction("user.email_changed");
       await insertAction("household.left");
@@ -6693,7 +6694,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("the check up writes lists every action the app may record", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const check = await actionCheck();
       for (const action of AUDIT_ACTIONS) {
         expect(check).toContain(`'${action}'`);
@@ -6701,7 +6702,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down restores the previous check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoLaterMigrations();
       await ds.undoLastMigration();
       expect(await actionCheck()).not.toContain("user.email_changed");
@@ -6709,7 +6710,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a user.email_changed row exists, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await insertAction("user.email_changed");
       await undoLaterMigrations();
       await expect(ds.undoLastMigration()).rejects.toThrow(AUDIT_ACTION_EMAIL_CHANGED_DOWN_REFUSAL);
@@ -6718,7 +6719,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(runUpInTransaction(new AuditActionEmailChanged1798510000000())).resolves.toBe(
         undefined,
       );
@@ -6729,7 +6730,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "AddHouseholdIncomeComparison1797990000000";
 
     it("up adds the switch, off, and an empty stored answer that names a slot only with a time", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       const household = await newHousehold();
       await ds.query(
@@ -6763,7 +6764,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while anyone has the comparison on, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const household = await newHousehold();
       await ds.query(
         `INSERT INTO "household_members" ("household_id", "user_id", "slot", "shares_income_comparison")
@@ -6779,7 +6780,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with nobody sharing drops the switch and the stored answer with its check", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const household = await newHousehold();
       await ds.query(
         `UPDATE "households" SET "income_comparison_higher_slot" = 1, "income_comparison_worked_out_at" = now() WHERE "id" = $1`,
@@ -6797,7 +6798,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await expect(
         runUpInTransaction(new AddHouseholdIncomeComparison1797990000000()),
       ).resolves.toBe(undefined);
@@ -6827,7 +6828,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   describe("AddHouseholdRetirementKept1798612000000 (E34 C6, DPIA 12F)", () => {
     const NAME = "AddHouseholdRetirementKept1798612000000";
     it("up keeps an estimate only with its time, and a time alone after a reset", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const household = await newHousehold();
       await ds.query(
         `INSERT INTO "household_members" ("household_id", "user_id", "slot") VALUES ($1, 'user_rk_1', 1)`,
@@ -6845,7 +6846,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops both, and up runs again and twice", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await keptRetirementColumns()).toEqual([]);
       await ds.runMigrations();
@@ -6876,7 +6877,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   describe("AddPlusForTwo1798475400000 (Flump Plus for two, 22 Dec 2026)", () => {
     const NAME = "AddPlusForTwo1798475400000";
     it("up makes every plan so far a plan for one, and lets only a paid one cover two", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await addPlusGrant(`, "plan", "current_period_end"`, `, 'annual', '2027-06-01T00:00:00Z'`);
       await ds.runMigrations();
@@ -6899,7 +6900,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("holds one payer to one second person, and nobody to paying for themselves", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const join = (member: string, payer: string) =>
         ds.query(`INSERT INTO "plus_members" ("member_user_id", "payer_user_id") VALUES ($1, $2)`, [
           member,
@@ -6913,7 +6914,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a plan for two or a second person exists, else takes it all back", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await addPlusGrant(
         `, "plan", "current_period_end", "people"`,
         `, 'monthly', '2027-01-01T00:00:00Z', 2`,
@@ -6970,7 +6971,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   describe("AddHouseholdSharedAccountPast1798595000000 (past balances stay private)", () => {
     const NAME = "AddHouseholdSharedAccountPast1798595000000";
     it("an account already shared keeps its past private, from this month", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await shareOneAccount();
       await ds.runMigrations();
@@ -6980,7 +6981,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while an account is shared, and changes nothing; with none it drops both", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await shareOneAccount();
       await expect(undoThrough(NAME)).rejects.toThrow(
         "household_shared_accounts has rows; reverting would share balances their owners kept private",
@@ -7006,7 +7007,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "AddHouseholdAccountMatches1798616000000";
 
     it("a match goes with either account, the share, or the household", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       for (const end of ["mine", "theirs", "share", "household"] as const) {
         const { household, mine, theirs } = await matchedAccounts();
@@ -7028,7 +7029,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("a member's account delete waits for the household row, so two members' deletes never deadlock", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const { household, mine } = await matchedAccounts();
       const outsider = await jointAccount("user_am_outsider");
       const holder = ds.createQueryRunner();
@@ -7055,7 +7056,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("accounts already shared each get their own reference", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const household = await newHousehold();
       for (const user of ["user_am_1", "user_am_2"]) {
@@ -7075,7 +7076,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while an account is matched; with none it drops both, and up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await matchedAccounts();
       await expect(undoThrough(NAME)).rejects.toThrow(
         "household accounts are matched; reverting would lose the matches",
@@ -7103,7 +7104,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const REFUSAL = "household budget lines are shared; reverting would unshare them";
 
     it("nothing is shared to start with, and a share goes with its line or its household", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       const household = await newHousehold();
       await ds.query(
@@ -7123,7 +7124,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("a line that becomes income or the saved rent loses its share; other edits keep it", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const household = await newHousehold();
       for (const [change, left] of [
         [`"name" = 'Renamed', "amount" = 12`, 1],
@@ -7139,7 +7140,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while a line or a housing line is shared, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await shareBudgetLine(await sharedBudgetMember(false));
       await expect(undoThrough(NAME)).rejects.toThrow(REFUSAL);
       expect(await sharedLineCount()).toBe(1);
@@ -7151,7 +7152,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with nothing shared drops both, and up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await sharedBudgetMember(false);
       await undoThrough(NAME);
       expect(
@@ -7183,7 +7184,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "AddAccountChildMoney1798110000000";
 
     it("up leaves every account the person's own, and holds the mark to what can be a child's", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         `INSERT INTO "accounts" ("user_id", "name", "type", "balance", "currency")
@@ -7205,7 +7206,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while an account is marked, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await addChildAccount("Saving", null, true);
       await expect(undoThrough(NAME)).rejects.toThrow("marked as a child's money");
       expect(await applied()).toContain(NAME);
@@ -7213,7 +7214,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with nothing marked drops the column, and up runs again and twice", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const columns = () =>
         ds.query(
@@ -7241,7 +7242,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   describe("AddAccountClosedOn1798477000000 (closed accounts, 22 Dec 2026)", () => {
     const NAME = "AddAccountClosedOn1798477000000";
     it("up leaves every account open, and holds a closed one at £0", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       await ds.query(
         `INSERT INTO "accounts" ("user_id", "name", "type", "balance", "currency")
@@ -7261,7 +7262,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while an account is closed, and changes nothing", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await addClosableAccount(0, "2026-12-22");
       await expect(undoThrough(NAME)).rejects.toThrow(CLOSED_ACCOUNTS_DOWN_REFUSAL);
       expect(await applied()).toContain(NAME);
@@ -7269,7 +7270,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down with none closed drops the column, and up runs again and twice", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const columns = () =>
         ds.query(
@@ -7287,7 +7288,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("FinishSetUpForSavedImports1798551000000", () => {
     it("finishes set-up only where a saved import left something in the account", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough("FinishSetUpForSavedImports1798551000000");
       const people = [
         ["setup-imported", "committed", true],
@@ -7379,7 +7380,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
 
     it("copies an old void's lines only where they are certain to be what it billed", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const [sameTime, before] = [
         await addVoidedEntry(ds, 1.5, VOIDED_AT),
@@ -7421,7 +7422,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the column, and up runs again and twice", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await voidedLinesColumn(ds)).toEqual([]);
       await ds.runMigrations();

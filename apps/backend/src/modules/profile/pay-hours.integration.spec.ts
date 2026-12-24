@@ -3,12 +3,12 @@ import type { CreatePayHoursRequest, PayHoursListResponse } from "@flump/api-con
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
 import { PayHoursService } from "./pay-hours.service";
 
@@ -31,15 +31,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("hours log (real Post
     assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
     ds = new DataSource({
       ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL }),
-      migrations: await discoverMigrations(),
+      migrations: [],
       synchronize: false,
       migrationsRun: false,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
     service = new PayHoursService(ds);
     add = (body) => service.create(PERSON, body, NOW);
     // £15 an hour, 20 usual hours: £15 x 20 x 52 = £15,600, with a typed take-home.

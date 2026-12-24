@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { ENTITIES } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -21,7 +22,6 @@ import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { BudgetService } from "../budget/budget.service";
@@ -51,15 +51,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         type: "postgres",
         url: TEST_DATABASE_URL,
         entities: ENTITIES,
-        migrations: await discoverMigrations(),
+        migrations: [],
         migrationsTransactionMode: "each",
         extra: { options: "-c TimeZone=UTC" },
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     });
     beforeEach(async () => {
       vi.stubEnv("OPEN_COUNTRIES", "GB,IE");

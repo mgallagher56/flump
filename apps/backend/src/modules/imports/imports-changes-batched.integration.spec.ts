@@ -5,6 +5,7 @@ import { DataSource } from "typeorm";
 import type { EntityManager, Logger } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { ChangeBatchRefusal, changeRefusalOf } from "../../changes/change-handler";
 import type { ChangeHandlers } from "../../changes/change-registry";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
@@ -13,7 +14,6 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
 import { balanceHandler } from "../snapshots/balance-change.handler";
 import { applyChanges, revertChanges, validateChanges } from "./changes/changes.service-helpers";
@@ -250,16 +250,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ds = new DataSource({
         ...options,
         type: "postgres",
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
         logger: counter,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     });
 
     afterEach(async () => {

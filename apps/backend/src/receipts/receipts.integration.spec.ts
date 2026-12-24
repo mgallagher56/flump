@@ -7,13 +7,13 @@ import {
 import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { ENTITIES } from "../config/typeorm.options";
 import { Account } from "../entities/account.entity";
 import { TaxRecord } from "../entities/tax-record.entity";
 import { TaxService } from "../modules/tax/tax.service";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
-import { discoverMigrations } from "../testing/discoverMigrations";
 import { emptyEntityTables } from "../testing/emptyTables";
 import { must } from "../testing/must";
 import { CountingReceiptCleanup, receiptStoreDeps } from "../testing/receiptStoreDeps";
@@ -93,17 +93,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         type: "postgres",
         url,
         entities: ENTITIES,
-        migrations: await discoverMigrations(),
+        migrations: [],
         migrationsTransactionMode: "each",
         synchronize: false,
         migrationsRun: false,
         extra: { options: "-c TimeZone=UTC" },
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     }, 60_000);
 
     afterAll(async () => {

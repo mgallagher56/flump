@@ -3,6 +3,7 @@ import { etagFor } from "@flump/api-contract";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import type { JsonObject } from "../../entities/import-batch.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -11,7 +12,6 @@ import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { RetirementService } from "../retirement/retirement.service";
@@ -128,15 +128,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ds = new DataSource({
         ...options,
         type: "postgres",
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON, allowAllPlanService());
       retirement = new RetirementService(ds.getRepository(RetirementPlan));
     });

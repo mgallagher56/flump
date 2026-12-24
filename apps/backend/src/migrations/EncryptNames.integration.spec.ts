@@ -3,6 +3,7 @@ import { keyringFromSecret } from "@flump/banking/server";
 import { DataSource } from "typeorm";
 import type { QueryRunner } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../data-source.options";
 import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
@@ -73,11 +74,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         synchronize: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
       // The backfill is staged outside src/migrations, so boot never runs it.
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       runner = ds.createQueryRunner();
     });
 

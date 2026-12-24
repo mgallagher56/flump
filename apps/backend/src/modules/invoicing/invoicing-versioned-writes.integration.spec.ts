@@ -2,7 +2,8 @@ import "reflect-metadata";
 import { PreconditionFailedException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
@@ -10,8 +11,6 @@ import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
-import type { MigrationClass } from "../../testing/discoverMigrations";
 import { InvoicingService } from "./invoicing.service";
 
 // Versioned invoicing writes (If-Match) against real Postgres. The web app sends the ETag on
@@ -31,11 +30,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   () => {
     let ds: DataSource;
     let service: InvoicingService;
-    let migrations: Array<MigrationClass> = [];
-
-    beforeAll(async () => {
-      migrations = await discoverMigrations();
-    });
 
     beforeEach(async () => {
       assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
@@ -43,12 +37,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         NODE_ENV: "test",
         DATABASE_URL: TEST_DATABASE_URL,
       }) as DataSourceOptions;
-      ds = new DataSource({ ...options, migrations, synchronize: false, migrationsRun: false });
+      ds = new DataSource({ ...options, migrations: [], synchronize: false, migrationsRun: false });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       service = new InvoicingService(
         ds.getRepository(InvoicingSettings),
         ds.getRepository(WorkLogEntry),

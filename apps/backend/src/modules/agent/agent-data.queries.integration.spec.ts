@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { ENTITIES } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -10,7 +11,6 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { agentDataWith } from "../../testing/agent-data";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 
 const OWNER = `user_${randomUUID()}`;
@@ -32,14 +32,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         type: "postgres",
         url,
         entities: ENTITIES,
-        migrations: await discoverMigrations(),
+        migrations: [],
         migrationsTransactionMode: "each",
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
     }, 60_000);
 
     afterAll(async () => {

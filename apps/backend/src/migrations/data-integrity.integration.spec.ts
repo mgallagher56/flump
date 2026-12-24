@@ -3,6 +3,7 @@ import { NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { AccountDetail } from "../entities/account-detail.entity";
 import { Account } from "../entities/account.entity";
@@ -131,7 +132,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe(FK_MIGRATION, () => {
       it("reports orphans, deletes them, converts to uuid and adds validated cascading keys", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         await undoThrough(FK_MIGRATION);
         expect(await columnType("account_details")).toBe("character varying");
         const { a, b } = await seed();
@@ -183,7 +184,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("keeps BE-05's liability checks working on the uuid column", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         const card = await insertAccount(OWNER_A, "Current", 50);
         await insertDetail(card, OWNER_A, 1, 50);
         // A type change to a liability with positive history is refused (accounts trigger).
@@ -198,7 +199,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("is a no-op on an empty database, and down() restores varchar without the keys", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         const a = await insertAccount(OWNER_A);
         await insertDetail(a, OWNER_A, 1);
         await insertTransaction(a, OWNER_A);
@@ -245,7 +246,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe(TAX_MIGRATION, () => {
       it("moves annual records dated 1-5 April to the tax year ending that 5 April; down() restores", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         await undoThrough(TAX_MIGRATION);
         await insertTax("2026-04-03", "2027-04-05"); // the M1 bug: filed under 2026/27
         await insertTax("2025-04-05", "2026-04-05");
@@ -285,7 +286,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe(TZ_MIGRATION, () => {
       it("leaves no timestamp without a time zone, keeps every instant as UTC and rewrites no table", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         expect(await naiveColumns()).toEqual([]);
 
         await undoThrough(TZ_MIGRATION);
@@ -334,7 +335,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe("deleteAccount runs in one transaction (E1 D-06)", () => {
       it("deletes the account with its history and transactions, leaving no orphans", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         const a = await insertAccount(OWNER_A);
         const keep = await insertAccount(OWNER_A);
         await insertDetail(a, OWNER_A, 1);
@@ -354,7 +355,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("deletes nothing for another user's account id (404)", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         const a = await insertAccount(OWNER_A);
         await insertDetail(a, OWNER_A, 1);
         await insertTransaction(a, OWNER_A);
@@ -366,7 +367,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("rolls back every child delete when the account delete fails", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         const a = await insertAccount(OWNER_A);
         await insertDetail(a, OWNER_A, 1);
         await insertTransaction(a, OWNER_A);
@@ -390,7 +391,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const base = { type: "income", source: "paye", category: "paye_bonus", amount: 100 } as const;
 
       it("a failed bulk write leaves no rows and applies no caps", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         const records = ds.getRepository(TaxRecord);
         const previous = await records.save(
           records.create({
@@ -420,7 +421,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("writes caps and records together when every row is valid", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         const records = ds.getRepository(TaxRecord);
         const previous = await records.save(
           records.create({

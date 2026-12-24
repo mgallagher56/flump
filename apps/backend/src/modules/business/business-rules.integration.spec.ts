@@ -3,6 +3,7 @@ import { BUSINESS_COSTS_MAX, BUSINESS_PAYMENTS_MAX } from "@flump/api-contract";
 import type { SaveBusinessCostRequest, SaveBusinessPaymentRequest } from "@flump/api-contract";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { BusinessCost } from "../../entities/business-cost.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
@@ -12,7 +13,6 @@ import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store"
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
 import { CountingReceiptCleanup, receiptStoreDeps } from "../../testing/receiptStoreDeps";
 import { whileLocked } from "../../testing/whileLocked";
@@ -114,15 +114,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
     assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
     ds = new DataSource({
       ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL }),
-      migrations: await discoverMigrations(),
+      migrations: [],
       synchronize: false,
       migrationsRun: false,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
   });
 
   beforeEach(async () => {

@@ -3,7 +3,8 @@ import { INVOICE_REFUSALS } from "@flump/finance-engine/invoicing";
 import { ConflictException } from "@nestjs/common";
 import { DataSource, FindOperator, Repository } from "typeorm";
 import type { DataSourceOptions, QueryRunner } from "typeorm";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
@@ -12,8 +13,6 @@ import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
-import type { MigrationClass } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
 import { InvoicingService } from "./invoicing.service";
 
@@ -61,11 +60,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     // Every SQL statement the app sends, so a test can check the lock order Postgres is asked for.
     const queries: Array<string> = [];
     let service: InvoicingService;
-    let migrations: Array<MigrationClass> = [];
-
-    beforeAll(async () => {
-      migrations = await discoverMigrations();
-    });
 
     beforeEach(async () => {
       assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
@@ -79,7 +73,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       };
       ds = new DataSource({
         ...options,
-        migrations,
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
         logging: ["query"],
@@ -93,10 +87,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       service = new InvoicingService(
         ds.getRepository(InvoicingSettings),
         ds.getRepository(WorkLogEntry),

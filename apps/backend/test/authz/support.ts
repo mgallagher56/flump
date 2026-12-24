@@ -27,6 +27,7 @@ import { assertSafeTestDatabase } from "../../src/testing/assertSafeTestDatabase
 import { emptyEntityTables } from "../../src/testing/emptyTables";
 import { must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
+import { resetToMigrated } from "../support/migratedDatabase";
 
 /**
  * Two-user IDOR harness (E20-N22).
@@ -162,9 +163,7 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
     database: decodeURIComponent(target.pathname.replace(/^\//, "")),
   });
   await reset.initialize();
-  await reset.query("DROP SCHEMA public CASCADE");
-  await reset.query("CREATE SCHEMA public");
-  await reset.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+  await resetToMigrated(reset);
   await reset.destroy();
 
   // The verifier logs every rejected token; keep the matrix output readable. Contract response

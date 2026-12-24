@@ -13,6 +13,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { DisabledMailer, InMemoryMailer, MailError } from "../../mail/mailer";
@@ -21,7 +22,6 @@ import { newsAddressCode } from "../../security/keyed-ref";
 import { MemorySharedRateLimitStore } from "../../security/rate-limit.store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { FakeResendContacts } from "../../testing/fakeResendContacts";
 import { must } from "../../testing/must";
 import { openConfirmLink, sealConfirmLink } from "./confirm-link";
@@ -128,15 +128,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       ds = new DataSource({
         ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL }),
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await ds.query(`INSERT INTO "user_profiles" ("user_id") VALUES ($1), ($2)`, [PERSON, OTHER]);
     });
 

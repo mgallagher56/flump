@@ -5,6 +5,7 @@ import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-hos
 import { DataSource } from "typeorm";
 import type { Logger as TypeOrmLogger } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import type { AuthGateQuestions } from "../../auth/auth-gate";
 import { AuthGuard } from "../../auth/auth.guard";
 import { DEV_BYPASS_TOKEN, DevBypassVerifier } from "../../auth/dev-bypass.verifier";
@@ -16,7 +17,6 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
@@ -124,16 +124,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
     assertSafeTestDatabase(url, process.env);
     ds = new DataSource({
       ...cliDataSourceOptions({ NODE_ENV: "test", DATABASE_URL: url }),
-      migrations: await discoverMigrations(),
+      migrations: [],
       synchronize: false,
       migrationsRun: false,
       logger,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
   }, 60_000);
 
   afterAll(async () => {

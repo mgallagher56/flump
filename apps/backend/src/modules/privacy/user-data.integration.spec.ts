@@ -15,6 +15,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { queueRevenueCatDeletion, RevenueCatCleanup } from "../../billing/revenuecat-cleanup";
 import type { RevenueCatDeletion } from "../../billing/revenuecat.client";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
@@ -67,7 +68,6 @@ import {
 } from "../../testing/billingDeps";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { at, must } from "../../testing/must";
@@ -119,15 +119,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url });
     ds = new DataSource({
       ...(options as DataSourceOptions),
-      migrations: await discoverMigrations(),
+      migrations: [],
       synchronize: false,
       migrationsRun: false,
     });
     await ds.initialize();
-    await ds.query("DROP SCHEMA public CASCADE");
-    await ds.query("CREATE SCHEMA public");
-    await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await ds.runMigrations();
+    await resetToMigrated(ds);
   }, 60_000);
 
   afterAll(async () => {

@@ -2,10 +2,10 @@ import "reflect-metadata";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
-import { discoverMigrations } from "../testing/discoverMigrations";
 import {
   explainHotQuery,
   HOT_QUERIES,
@@ -15,8 +15,8 @@ import {
 } from "../testing/hotQueries";
 import type { SeedScale } from "../testing/hotQueries";
 
-// Plan BE-02 acceptance: EXPLAIN shows index scans for the audit's query shapes (H7). Migrates a
-// throwaway schema, seeds enough users that one user's rows are a small slice of each table, and
+// Plan BE-02 acceptance: EXPLAIN shows index scans for the audit's query shapes (H7). Takes a
+// migrated throwaway database, seeds enough users that one user's rows are a small slice of each table, and
 // checks every hot query reads its table through the planned index instead of a Seq Scan.
 // Same skip rules and safety check as migrations.integration.spec.ts.
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -50,15 +50,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       }) as DataSourceOptions;
       ds = new DataSource({
         ...options,
-        migrations: await discoverMigrations(),
+        migrations: [],
         synchronize: false,
         migrationsRun: false,
       });
       await ds.initialize();
-      await ds.query("DROP SCHEMA public CASCADE");
-      await ds.query("CREATE SCHEMA public");
-      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await seedHotQueryData(ds, SCALE);
       const [row] = await ds.query("SELECT id FROM accounts WHERE user_id = $1 LIMIT 1", [userId]);
       accountId = row.id;

@@ -3,6 +3,7 @@ import { BankSyncOrchestrator } from "@flump/banking/server";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions, QueryRunner } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -99,7 +100,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     /** Every migration up to (not including) BE-05: the schema the backfill meets in production. */
     const migrateToBeforeRule = async (): Promise<void> => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       while ((await applied()).includes(MIGRATION_NAME)) {
         await ds.undoLastMigration();
       }
@@ -292,7 +293,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("is safe on an empty database", async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
         expect(await applied()).toContain(MIGRATION_NAME);
         expect(await wrongSignRows()).toBe(0);
       });
@@ -337,7 +338,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe("database checks", () => {
       beforeEach(async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
       });
 
       it("rejects a positive liability balance on insert and update", async () => {
@@ -384,7 +385,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe("every write path stores a liability negative", { timeout: 60_000 }, () => {
       beforeEach(async () => {
-        await ds.runMigrations();
+        await resetToMigrated(ds);
       });
 
       it("POST /accounts (createAccount), for every type and signed value", async () => {
@@ -631,7 +632,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // The import service needs the uuid account_id of AccountIdForeignKeys1794358200000, so the
       // batch is committed on the current schema and its recorded prior is then set to what a
       // commit before BE-05 recorded: the card's old positive October value.
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const card = await insertAccount("Credit Card", -700);
       await insertDetail(card, 10, -700);
       const svc = new ImportsService(
