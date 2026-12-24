@@ -996,6 +996,16 @@ describe("the signed-in routes", () => {
     );
   });
 
+  it("a cold open of Home reads the connected apps once, though the page gains focus as it opens", async () => {
+    const apps = held(fakePage([], null));
+    const { api } = await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /mcp-connections": apps.route,
+    });
+    await act(async () => apps.release());
+    expect(await screen.findByTestId("home-hero")).toBeOnTheScreen();
+    expect(api.calls.filter((call) => call.path === "/mcp-connections")).toHaveLength(1);
+  });
+
   it("flump://page/<key> waits for the first flags read, so a closed area's page is never drawn", async () => {
     const flags = held({ features: ["pay", "budget"] });
     await openApp("/page/mortgage", { status: "signedIn" }, data, undefined, {

@@ -763,8 +763,8 @@ describe("CheckIn after a balance update kept on this phone in December (device 
     await userEvent.setup().press(screen.getByTestId("check-in-back"));
     expect(screen.getByText("Current balance: £1,500")).toBeOnTheScreen();
     expect(screen.getByTestId("check-in-done-status")).toBeOnTheScreen();
-    // "Recorded in" names the newest month before December's check-in, as it does online.
-    expect(screen.getByText("Recorded in November 2026")).toBeOnTheScreen();
+    // "Recorded in" names December, the month of the balance shown.
+    expect(screen.getByText("Recorded in December 2026")).toBeOnTheScreen();
   });
 });
 

@@ -82,7 +82,8 @@ export function headingOrbs(
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    base: { flexGrow: 1, justifyContent: "flex-end" },
+    base: { flexGrow: 1 },
+    baseTall: { justifyContent: "flex-end" },
     words: { gap: theme.spacing["1"], paddingBottom: theme.spacing["2"] },
     wordsBeside: { paddingRight: BESIDE },
   });

@@ -71,6 +71,10 @@ export function asideWidth(theme: Theme, layout: PageLayout, fontScale: number):
   return asideBeside(theme, layout, fontScale) ? inside * ASIDE_SHARE : inside;
 }
 
+export const asideClearance = (theme: Theme, textScale: number) => ({
+  paddingTop: theme.textStyles["label.md"].lineHeight * textScale + theme.spacing["2"],
+});
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     /**

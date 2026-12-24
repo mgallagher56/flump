@@ -686,8 +686,17 @@ export type InvoiceNotesDisplay =
   | { hasNotes: true; text: string }
   | { hasNotes: false; text: null };
 
-/** Returns whether an invoice has non-empty payment notes to display, or should show the fallback. */
-export function resolveInvoiceNotes(notes: string | null | undefined): InvoiceNotesDisplay {
+/**
+ * An invoice's payment notes to display, or that it has none. Null on a void invoice, which nobody
+ * should pay: nothing is shown, though the notes are kept for a restore to draft.
+ */
+export function resolveInvoiceNotes({
+  status,
+  notes,
+}: Pick<InvoicingPageInvoice, "status" | "notes">): InvoiceNotesDisplay | null {
+  if (status === "void") {
+    return null;
+  }
   return notes ? { hasNotes: true, text: notes } : { hasNotes: false, text: null };
 }
 
@@ -1550,7 +1559,7 @@ export function buildInvoicePrintModel(
     subtotalFormatted: formatInvoicePrintMoney(invoice.subtotal),
     vatAmountFormatted: formatInvoicePrintMoney(invoice.vatAmount),
     totalFormatted: formatInvoicePrintMoney(invoice.total),
-    notes: (invoice.status !== "void" && invoice.notes) || null,
+    notes: resolveInvoiceNotes(invoice)?.text ?? null,
   };
 }
 
@@ -1561,7 +1570,7 @@ export function buildInvoicePrintModel(
 export interface InvoicingPageSavedInvoice<I extends InvoicingPageInvoice = InvoicingPageInvoice> {
   invoice: I;
   metaParts: Array<InvoiceMetaPart>;
-  notes: InvoiceNotesDisplay;
+  notes: InvoiceNotesDisplay | null;
   actions: InvoiceCardActions;
   showVat: boolean;
 }
@@ -1599,7 +1608,7 @@ export function selectInvoicingPage<
   const invoiceCards = invoices.map((invoice) => ({
     invoice,
     metaParts: invoiceMetaParts(invoice),
-    notes: resolveInvoiceNotes(invoice.notes),
+    notes: resolveInvoiceNotes(invoice),
     actions: invoiceCardActions(invoice),
     showVat: invoice.vatRatePct != null,
   }));

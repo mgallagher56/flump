@@ -51,7 +51,8 @@ export const INVOICING_STRIP = {
 } as const;
 
 export const hoursText = (formattedHours: string) => `${formattedHours} hrs`;
-export const unbilledEntriesCaption = (count: number) => `${count} unbilled entries`;
+export const unbilledEntriesCaption = (count: number) =>
+  `${count} unbilled ${count === 1 ? "entry" : "entries"}`;
 /** Under the unbilled amount: what is ready to bill, or the work already on drafts. */
 export const unbilledAmountCaption = (draftAmount: string, draftCount: number) =>
   draftCount === 0

@@ -6,6 +6,7 @@ import {
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { loadWaitingApps } from "~/features/ai-connections/waitingApps.server";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import { loader } from "./_index";
 
@@ -41,6 +42,10 @@ vi.mock("~/services/backend-client.server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("~/services/backend-client.server")>();
   return { ...actual, loadWorkspacePicture: vi.fn(actual.loadWorkspacePicture) };
 });
+
+vi.mock("~/features/ai-connections/waitingApps.server", () => ({
+  loadWaitingApps: vi.fn().mockResolvedValue([]),
+}));
 
 vi.mock("~/features/dashboard/components/HomeDashboard/HomeDashboard", () => ({
   HomeDashboard: () => <div id="mock-home-dashboard">Mock Dashboard</div>,
@@ -471,6 +476,20 @@ describe("_index route", () => {
     const request = new Request("http://localhost/");
     return (await loader({ request, params: {}, context: {} } as any)) as any;
   };
+
+  it("reads the AI apps waiting for approval with the page, so their notice is not late", async () => {
+    const app = {
+      id: "a",
+      clientId: "c",
+      clientName: "Claude",
+      status: "pending" as const,
+      createdAt: "2026-12-24T10:00:00.000Z",
+      lastUsedAt: null,
+    };
+    vi.mocked(loadWaitingApps).mockResolvedValueOnce([app]);
+    expect((await loadSignedIn({ accessToken: "token" })).appsWaiting).toEqual([app]);
+    expect((await loadSignedIn({ accessToken: null })).appsWaiting).toEqual([]);
+  });
 
   describe("the cards' graphs", () => {
     const salaried = {

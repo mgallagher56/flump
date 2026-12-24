@@ -519,6 +519,12 @@ describe("Sidebar", () => {
     [1000, 399, true],
     [1000, 400, true],
     [1000, 401, false],
+    // A 7 inch tablet on its side: 186 of 504 is 37%, but leaves the list 318.
+    [504, 186, false],
+    // An iPad mini on its side: 186 of 704 leaves 518.
+    [704, 186, true],
+    [586, 186, true],
+    [585, 186, false],
   ])(
     "shouldPinFooter(%i, %i) is %s",
     (columnHeight: number, footerHeight: number, expected: boolean) => {

@@ -37,7 +37,7 @@ import { useUkRules } from "../../country/ukRules";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useAccounts } from "../../data/checkIn";
 import { useCheckInQueries } from "../../data/checkIn";
-import { isFeatureOn, useFeatures } from "../../data/features";
+import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { useWaitingImports } from "../../data/imports";
 import { useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
@@ -50,6 +50,7 @@ import type { CheckInDataState } from "../../features/check-in/useCheckInData";
 import { useHomeCards } from "../../features/home/useHomeCards";
 import { useHomeData } from "../../features/home/useHomeData";
 import type { HomeDataState } from "../../features/home/useHomeData";
+import { useHomeNotices } from "../../features/home/useHomeNotices";
 import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
@@ -65,6 +66,8 @@ import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Home.styles";
 import { HomeSections } from "./HomeSections";
 import type { OpenHomeCard } from "./HomeSections";
+
+const HOLDING = { status: "loading" } as const;
 
 /** Home sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
@@ -226,25 +229,43 @@ function HomeBody({
 }) {
   const offline = useContext(ShellContext)?.offline ?? false;
   const ukRules = useUkRules();
-  const checklist = useSetupChecklist({ offline });
+  const checklistRead = useSetupChecklist({ offline });
   const profile = useProfile({ enabled: !offline }).data;
   const saves = useProfileSaves();
   const { cards, taxRecords } = useHomeCards(home, offline);
   // Links lead only to areas open to this person (rollout flags), as on web's Home.
-  const features = useFeatures({ enabled: !offline });
-  const imports = useWaitingImports({ features, online: !offline });
-  // Read only once Connect AI is known to be open to this person.
-  const connected = useMcpConnections({
-    online: !offline && features !== null && isFeatureOn(features, "connectAi"),
+  const { features, unread: featuresUnread } = useFeaturesRead({ enabled: !offline });
+  const imports = useWaitingImports({ features, online: !offline, early: true });
+  // Read beside the flags, not after them, so Home waits for one answer's time and not two.
+  const readsApps = !offline && isFeatureOn(features, "connectAi");
+  const connected = useMcpConnections({ online: readsApps });
+  const areasUnknown = features === null && !featuresUnread;
+  const notices = useHomeNotices({
+    ready: home.status === "ready",
+    waiting: {
+      features: featuresUnread,
+      apps: !areasUnknown && readsApps && connected.apps === null,
+      imports: !areasUnknown && imports.unread,
+      checklist: checklistRead === null,
+    },
   });
-  const appWaits = (connected.apps ?? []).some((app) => app.status === "pending");
+  const checklist = notices.missed.has("checklist") ? null : checklistRead;
+  const areasMissed = notices.missed.has("features");
+  const appWaits =
+    features !== null &&
+    readsApps &&
+    !areasMissed &&
+    !notices.missed.has("apps") &&
+    (connected.apps ?? []).some((app) => app.status === "pending");
+  const importsWaiting = areasMissed || notices.missed.has("imports") ? 0 : imports.waiting;
   const open: HomeAreas = {
     accounts: isFeatureOn(features, "accountsList"),
     history: isFeatureOn(features, "netWorthHistory"),
   };
   // Nothing for 200 ms, then blocks the hero's and the strip's size for at least 400 ms, on one
   // timer so both arrive together. A refetch keeps what is shown.
-  const skeleton = useDelayedLoading(home.status === "loading");
+  const loading = home.status === "loading" || notices.hold;
+  const skeleton = useDelayedLoading(loading);
   if (home.status === "notSetUp") {
     return <NotSetUp edges={TAB_EDGES} />;
   }
@@ -252,6 +273,7 @@ function HomeBody({
   // and the checklist, which are about figures not added yet. Once any are, it goes and they show.
   const unfinished = profile?.onboardingCompleted === false;
   const added = Boolean(checklist?.inputs.hasAccounts || checklist?.inputs.hasBudget);
+  const drawn = !loading && !skeleton;
   const row =
     (!unfinished || added) && isFeatureOn(features, "checkIn")
       ? checkInRow(checkIn, londonToday(now()))
@@ -262,28 +284,28 @@ function HomeBody({
       column="wide"
       testID="home"
       onRefresh={() =>
-        Promise.all([onRefresh(), imports.refresh(), connected.refresh()]).then(() => undefined)
+        Promise.all([onRefresh(), imports.refresh(), connected.refresh()]).then(notices.catchUp)
       }
     >
       <KeptNotice />
       {/* Web's one notice at a time: a waiting AI app, a waiting import, then the check-in row. */}
-      {appWaits ? (
+      {!drawn ? null : appWaits ? (
         <WaitingAppCard apps={connected.apps} onOpen={onOpenConnectAi} />
-      ) : imports.waiting > 0 ? (
-        <WaitingImportsRow waiting={imports.waiting} onOpen={onOpenImports} />
+      ) : importsWaiting > 0 ? (
+        <WaitingImportsRow waiting={importsWaiting} onOpen={onOpenImports} />
       ) : row ? (
         <CheckInRow row={row} onOpen={onOpenCheckIn} />
       ) : null}
-      {ukRules && cards ? <TaxRatesStatusBanner rates={cards.rates} /> : null}
-      {unfinished && checklist && !added ? (
+      {drawn && ukRules && cards ? <TaxRatesStatusBanner rates={cards.rates} /> : null}
+      {drawn && unfinished && checklist && !added ? (
         <FinishSetupRow onOpen={onFinishSetup} offline={offline} />
       ) : null}
-      {home.status === "ready" && checklist && (!unfinished || added) ? (
+      {drawn && home.status === "ready" && checklist && (!unfinished || added) ? (
         <SetupChecklist
           {...checklist.inputs}
           dismissed={checklist.dismissed}
           skipError={checklist.skipError}
-          anotherNoticeShows={row !== null || imports.waiting > 0 || appWaits}
+          anotherNoticeShows={row !== null || importsWaiting > 0 || appWaits}
           offline={offline}
           onOpenStep={onOpenSetupStep}
           onSkipStep={checklist.onSkipStep}
@@ -291,7 +313,7 @@ function HomeBody({
         />
       ) : null}
       <NetWorth
-        home={home}
+        home={notices.hold ? HOLDING : home}
         open={open}
         skeleton={skeleton}
         profile={profile}
@@ -301,7 +323,7 @@ function HomeBody({
         onAddAccount={onAddAccount}
         onAddEstimate={onAddEstimate}
       />
-      {home.status === "ready" && !skeleton ? (
+      {home.status === "ready" && drawn ? (
         home.rows.status === "outOfStep" ? (
           <ErrorState
             heading={HOME_CARDS_ERROR}

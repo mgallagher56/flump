@@ -51,6 +51,8 @@ export function useFeatures({ enabled = true }: { enabled?: boolean } = {}): Rol
 export interface FeaturesRead {
   features: RolloutFeatures;
   waiting: boolean;
+  /** Nothing is held and a read or its retry may still answer; `waiting` stops at the first failure. */
+  unread: boolean;
 }
 
 /**
@@ -78,6 +80,7 @@ export function useFeaturesRead({ enabled = true }: { enabled?: boolean } = {}):
       query.errorUpdatedAt === 0 &&
       !query.isError &&
       query.failureCount === 0,
+    unread: enabled && query.data === undefined && !query.isError,
   };
 }
 

@@ -51,6 +51,8 @@ describe("the Work log and invoicing words", () => {
   it("the summary strip's captions", () => {
     expect(hoursText("20.00")).toBe("20.00 hrs");
     expect(unbilledEntriesCaption(2)).toBe("2 unbilled entries");
+    expect(unbilledEntriesCaption(1)).toBe("1 unbilled entry");
+    expect(unbilledEntriesCaption(0)).toBe("0 unbilled entries");
     expect(issuedCountCaption(1)).toBe("1 issued");
     expect(paidInTaxYearLabel("2026/27")).toBe("Paid in 2026/27");
     expect(paidInTaxYearCaption("£1,250", 1)).toBe("£1,250 before VAT across 1 paid");

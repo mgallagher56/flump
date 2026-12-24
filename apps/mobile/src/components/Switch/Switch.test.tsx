@@ -4,7 +4,7 @@ import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { selectionAsync } from "expo-haptics";
 import { Dimensions, Platform, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
-import { callProp } from "../../testing/hostTree";
+import { asElement, callProp, stringProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
@@ -653,6 +653,26 @@ describe("Switch", () => {
       expect(onValueChange).not.toHaveBeenCalled();
     },
   );
+
+  it("under its words at large text the track lines up with them, the busy slot after it", async () => {
+    for (const [textScale, flexDirection] of [
+      [1, "row"],
+      [2, "row-reverse"],
+    ] as const) {
+      await render(
+        <ThemeProvider scheme="light" textScale={textScale}>
+          <Switch label="Self Assessment" value={true} onValueChange={jest.fn()} />
+        </ThemeProvider>,
+      );
+      expect(control().flexDirection).toBe(flexDirection);
+      expect(
+        screen
+          .getByTestId("switch-control")
+          .children.map((child) => stringProp(asElement(child), "testID")),
+      ).toEqual(["switch-busy-slot", "switch-track"]);
+      await screen.unmount();
+    }
+  });
 
   it("busy shows no spinner on a fast save (< 200 ms), then keeps a shown spinner for at least 400 ms", async () => {
     jest.useFakeTimers();

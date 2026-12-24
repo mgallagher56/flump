@@ -504,9 +504,9 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
         .map((b) => b.textContent),
     ).toEqual(["Change paid date", "Mark as not paid", "Print / Save as PDF"]);
 
-    // Void card actions & empty-string notes fallback
+    // Void card actions, and no payment notes line
     const voidCard = screen.getByTestId("invoice-card-33333333-3333-4333-8333-333333333305");
-    expect(within(voidCard).getByText("No payment notes added.")).toBeTruthy();
+    expect(within(voidCard).queryByText(/payment notes/i)).toBeNull();
     expect(
       within(voidCard)
         .getAllByRole("button")

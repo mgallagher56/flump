@@ -192,6 +192,7 @@ interface ReadResult<T> {
   data?: T;
   error: Error | null;
   isFetching: boolean;
+  isError: boolean;
   refetch: () => Promise<object>;
 }
 
@@ -211,15 +212,23 @@ export function useImportsQuery({ enabled = true }: { enabled?: boolean } = {}):
 export function useWaitingImports({
   features,
   online,
+  early = false,
 }: {
-  /** Nothing is read until Imports is known to be open to the person. */
+  /** Nothing is read until Imports is known to be open to the person, unless `early`. */
   features: RolloutFeatures | undefined;
   online: boolean;
-}): { waiting: number; refresh: () => Promise<void> } {
-  const enabled = online && (features?.includes("imports") ?? false);
-  const { data, refetch } = useImportsQuery({ enabled });
+  early?: boolean;
+}): {
+  waiting: number;
+  unread: boolean;
+  refresh: () => Promise<void>;
+} {
+  const open = online && (features?.includes("imports") ?? false);
+  const enabled = open || (online && early && !features);
+  const { data, refetch, isError } = useImportsQuery({ enabled });
   return {
-    waiting: enabled ? (data ?? []).filter((b) => b.status === "staged").length : 0,
+    unread: enabled && data === undefined && !isError,
+    waiting: open ? (data ?? []).filter((b) => b.status === "staged").length : 0,
     refresh: async () => {
       if (enabled) {
         await refetch();
