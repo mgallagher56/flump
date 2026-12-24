@@ -4,6 +4,7 @@ import {
   buildCopiedRecordForTaxYear,
   calculateUKTax,
   getCurrentUKTaxYear,
+  SUPPORTED_UK_TAX_YEARS,
   getNextTaxYear,
   getPreviousTaxYear,
   getRecordAnnualTotalForTaxYear,
@@ -498,8 +499,9 @@ describe("TaxContainer, opted in", () => {
     expect(screen.getAllByRole("button", { name: "Add income or expense" })).toHaveLength(1);
     expectPageRules(container, { projectionNotices: 0, maxNotSet: 1 });
     const options = Array.from((screen.getByLabelText("Tax year") as HTMLSelectElement).options);
-    expect(options[0]?.value).toBe("2020/21");
-    expect(options.at(-1)?.value).toBe(getCurrentUKTaxYear());
+    expect(options.map((o) => o.value)).toEqual(
+      SUPPORTED_UK_TAX_YEARS.filter((year) => year <= getCurrentUKTaxYear()),
+    );
     unmount();
     mockLoaderRecords = mockRecords;
   });
