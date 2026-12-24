@@ -1,5 +1,5 @@
 import type { FeatureKey } from "@flump/api-contract";
-import { FORM_CLOSED } from "@flump/copy/mortgage";
+import { EDIT_MORTGAGE, FORM_CLOSED } from "@flump/copy/mortgage";
 import { firstResidentialFigures, getCurrentUKTaxYear } from "@flump/finance-engine";
 import type { RawAccount, RawAccountDetail, TaxRecord } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY, ToastProvider } from "@repo/ui";
@@ -18,7 +18,7 @@ import {
   contractFetch,
 } from "~/test/fixtures/contractResponses";
 import customRender from "~/testUtils/customRender";
-import MortgageContainer, { HOME_VALUE_NOT_SAVED } from "./MortgageContainer";
+import MortgageContainer from "./MortgageContainer";
 
 // Each test starts from the sections' defaults, not one an earlier test opened.
 beforeEach(() => localStorage.removeItem(SECTION_OPEN_STORAGE_KEY));
@@ -1743,7 +1743,7 @@ describe("<MortgageContainer />", () => {
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
-      expect(await findByText(HOME_VALUE_NOT_SAVED)).toBeDefined();
+      expect(await findByText(EDIT_MORTGAGE.homeValueNotSaved)).toBeDefined();
       expect(screen.queryByText(/Nothing has changed/)).toBeNull();
     });
 
@@ -1763,7 +1763,7 @@ describe("<MortgageContainer />", () => {
       fireEvent.change(field(/^Remaining balance/), { target: { value: "140000" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
-      expect(await findByText(HOME_VALUE_NOT_SAVED)).toBeDefined();
+      expect(await findByText(EDIT_MORTGAGE.homeValueNotSaved)).toBeDefined();
       // The balance PATCH went through, so the page reads £140,000, not the £135,400 from before.
       expect(savedText(container)).toContain("£140,000");
       expect(savedText(container)).not.toContain("£135,400");
@@ -1822,7 +1822,7 @@ describe("<MortgageContainer />", () => {
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
-      expect(await findByText(HOME_VALUE_NOT_SAVED)).toBeDefined();
+      expect(await findByText(EDIT_MORTGAGE.homeValueNotSaved)).toBeDefined();
       expect(screen.queryByText(/changed somewhere else/i)).toBeNull();
       expect(mockRevalidate).toHaveBeenCalled();
     });
@@ -2655,14 +2655,14 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
-      await findByText(HOME_VALUE_NOT_SAVED);
+      await findByText(EDIT_MORTGAGE.homeValueNotSaved);
       // Changed elsewhere since: a retry for the home value alone does not put 4.6 back.
       loaderData = loaded({ updatedAt: "2099-01-01T00:00:00.000Z", interestRate: 4.8 });
       rerender(<MortgageContainer />);
       save();
       await waitFor(() => expect(accountPatches(fetchSpy, "home")).toHaveLength(2));
       expect(accountPatches(fetchSpy, "m1")).toHaveLength(1);
-      await findByText(HOME_VALUE_NOT_SAVED);
+      await findByText(EDIT_MORTGAGE.homeValueNotSaved);
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.5" } });
       save();
       await waitFor(() => expect(accountPatches(fetchSpy, "m1")).toHaveLength(2));
@@ -2688,7 +2688,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       fireEvent.click(await screen.findByRole("button", { name: "15 Oct 2099" }));
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
-      await findByText(HOME_VALUE_NOT_SAVED);
+      await findByText(EDIT_MORTGAGE.homeValueNotSaved);
       expect(accountPatches(fetchSpy, "m1")).toHaveLength(1);
       // Another device then saves a later date, and the page reloads it.
       loaderData = loaded({
@@ -3181,7 +3181,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
-      await findByText(HOME_VALUE_NOT_SAVED);
+      await findByText(EDIT_MORTGAGE.homeValueNotSaved);
       // One reload from the profile save (useUserProfile) and one after the failed home value.
       expect(mockRevalidate).toHaveBeenCalledTimes(2);
     });

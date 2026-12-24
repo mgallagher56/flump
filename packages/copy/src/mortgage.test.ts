@@ -27,6 +27,7 @@ import {
   rateAssumption,
   rateChangeBasis,
   rateChangeNote,
+  savedFieldsLine,
   savedLine,
   savedWithDetail,
   zoneAnnouncement,
@@ -228,5 +229,14 @@ describe("the Mortgage page's words", () => {
     expect(loanLegend(false, 186_000)).toBe("Loan repaid: £186,000");
     expect(loanLegend(true, 186_000)).toBe("Loan to repay at the end: £186,000");
     expect(interestLegend(86_602)).toBe("Interest: £86,602");
+  });
+
+  it("what an edit saved, in one order whatever order it was sent in", () => {
+    expect(savedFieldsLine(["interestRate", "balance"])).toBe("Saved balance and interest rate");
+    expect(savedFieldsLine(["termMonths", "homeValue", "repaymentType"])).toBe(
+      "Saved repayment type, term and home value",
+    );
+    expect(savedFieldsLine(["linkedAccountId"])).toBe("Saved property");
+    expect(savedFieldsLine([])).toBe("No changes to save");
   });
 });

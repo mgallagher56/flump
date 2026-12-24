@@ -1,5 +1,5 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
-import { accountOption, FIGURES, MORTGAGE } from "@flump/copy/mortgage";
+import { accountOption, DETAILS, EDIT_MORTGAGE, FIGURES, MORTGAGE } from "@flump/copy/mortgage";
 import {
   Button,
   CurrencyInput,
@@ -110,8 +110,6 @@ const withNote = (field: FormFieldControlState, noteId: string): FormFieldContro
   describedBy: [field.describedBy, noteId].filter(Boolean).join(" "),
 });
 
-const SAVED_ON_ACCOUNT = "Saved on your mortgage account";
-
 /** A typed whole number as the dialog holds it: a string, "" when empty (never "0"). */
 const wholeOrNull = (text: string): number | null => {
   if (text.trim() === "") {
@@ -122,8 +120,8 @@ const wholeOrNull = (text: string): number | null => {
 };
 
 const TYPE_OPTIONS = [
-  { value: "repayment", label: "Repayment" },
-  { value: "interest-only", label: "Interest-only" },
+  { value: "repayment", label: DETAILS.repayment },
+  { value: "interest-only", label: DETAILS.interestOnly },
 ] as const;
 
 /**
@@ -177,19 +175,17 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
       footer={
         <>
           <Button disabled={saving} variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {EDIT_MORTGAGE.cancel}
           </Button>
           <Button pending={saving} onClick={onSave}>
-            Save
+            {EDIT_MORTGAGE.save}
           </Button>
         </>
       }
       id="mortgage-edit-dialog"
       open={open}
       size="lg"
-      title={
-        propertyCategory === "btl" ? "Edit your buy to let mortgage" : "Edit your mortgage details"
-      }
+      title={propertyCategory === "btl" ? EDIT_MORTGAGE.titleBtl : EDIT_MORTGAGE.title}
       onOpenChange={onOpenChange}
     >
       {/* Held while a save is being sent: a figure typed then would be in neither the save nor a retry. */}
@@ -217,14 +213,14 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
           {canSaveFigures ? (
             <>
               <FormField
-                label="Remaining balance"
+                label={FIGURES.balance}
                 labelAddon={
                   <InfoTip
                     descriptionId={NOTE_IDS.balance}
                     label="About the remaining balance"
-                    term="Remaining balance"
+                    term={FIGURES.balance}
                   >
-                    {SAVED_ON_ACCOUNT}
+                    {EDIT_MORTGAGE.savedOnAccount}
                   </InfoTip>
                 }
               >
@@ -236,7 +232,7 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
                   />
                 )}
               </FormField>
-              <FormField label="Interest rate">
+              <FormField label={FIGURES.rate}>
                 {(field) => (
                   <PercentInput
                     {...controlProps(field)}
@@ -263,10 +259,14 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
           {canSaveTerm ? (
             <div className={termPair()}>
               <FormField
-                label="Years left"
+                label={FIGURES.yearsLeft}
                 labelAddon={
-                  <InfoTip descriptionId={NOTE_IDS.term} label="About years left" term="Years left">
-                    {SAVED_ON_ACCOUNT}
+                  <InfoTip
+                    descriptionId={NOTE_IDS.term}
+                    label="About years left"
+                    term={FIGURES.yearsLeft}
+                  >
+                    {EDIT_MORTGAGE.savedOnAccount}
                   </InfoTip>
                 }
               >
@@ -279,7 +279,7 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
                   />
                 )}
               </FormField>
-              <FormField label="Months">
+              <FormField label={EDIT_MORTGAGE.months}>
                 {(field) => (
                   <WholeNumberInput
                     {...controlProps(field)}
@@ -293,7 +293,7 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
             </div>
           ) : null}
           {canSaveTerm && onEditFixEndDateChange ? (
-            <FormField label="Fixed rate end date (optional)">
+            <FormField label={EDIT_MORTGAGE.fixedRateEnds}>
               {(field) => (
                 <DatePicker
                   {...controlProps(field)}
@@ -305,14 +305,14 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
           ) : null}
           {canSaveTerm && onEditMonthlyPaymentChange ? (
             <FormField
-              label="Monthly payment"
+              label={FIGURES.payment}
               labelAddon={
                 <InfoTip
                   descriptionId={NOTE_IDS.payment}
                   label="About the monthly payment"
-                  term="Monthly payment"
+                  term={FIGURES.payment}
                 >
-                  The amount you pay your lender each month, without any overpayment
+                  {EDIT_MORTGAGE.paymentNote}
                 </InfoTip>
               }
             >
@@ -327,16 +327,14 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
           ) : null}
           {homeValueMode === "input" && onEditHomeValueChange ? (
             <FormField
-              label={isBtl ? "What the property is worth" : "What your home is worth"}
+              label={isBtl ? EDIT_MORTGAGE.propertyWorth : EDIT_MORTGAGE.homeWorth}
               labelAddon={
                 <InfoTip
                   descriptionId={NOTE_IDS.homeValue}
                   label={isBtl ? "About the property value" : "About your home value"}
                   term={isBtl ? "Property value" : "Home value"}
                 >
-                  {isBtl
-                    ? "Your own estimate. Saved on the rental property on Accounts."
-                    : "Your own estimate. Saved as your home on Accounts."}
+                  {isBtl ? EDIT_MORTGAGE.propertyWorthNote : EDIT_MORTGAGE.homeWorthNote}
                 </InfoTip>
               }
             >
@@ -391,7 +389,7 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
             there is nowhere to save it, so it is not offered. */}
         {canSaveFigures ? (
           <RadioCardGroup
-            legend="Repayment type"
+            legend={DETAILS.repaymentType}
             options={TYPE_OPTIONS}
             value={editMortgageType}
             onValueChange={(value) => {
@@ -406,7 +404,7 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
         {/* The estimate shows only while no payment is entered: an entered payment is the fact. */}
         {canSaveFigures && canSaveTerm && !hasEnteredPayment ? (
           <div className={estimateRow()}>
-            <span>Monthly payment (estimate)</span>
+            <span>{EDIT_MORTGAGE.paymentEstimate}</span>
             <Money
               fractionDigits={0}
               size="md"
