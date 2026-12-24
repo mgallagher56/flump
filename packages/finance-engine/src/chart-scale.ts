@@ -12,12 +12,21 @@ export const niceStep = (raw: number): number => {
   return nice * power;
 };
 
+/** A nice step in whole pounds, as ticks are: 2.5 would label uneven steps, so it goes up to 5. */
+const wholePoundStep = (raw: number): number => {
+  const step = Math.max(1, niceStep(raw));
+  return Number.isInteger(step) ? step : 5;
+};
+
 export interface NearDataAxis {
   /** Domain for the y axis: a little below the lowest value and a little above the highest. */
   domain: [number, number];
   /** Round ticks inside the domain, 3 or 4 of them, so the last always sits inside the plot. */
   ticks: Array<number>;
 }
+
+/** The least pounds a flat series is widened by, so a few pence near £0 is drawn level too. */
+const MIN_FLAT_WIDENING = 5;
 
 /** Most y ticks (P10.4 at 375: more than four crowd a 160px plot). */
 export const MAX_Y_TICKS = 4;
@@ -36,14 +45,14 @@ export const nearDataAxis = (values: ReadonlyArray<number>): NearDataAxis => {
   let max = Math.max(...finite);
   if (max - min < 1) {
     // A flat series, or a change of pence: widen it by a nice step either side (never below £0 for positive data).
-    const step = niceStep(Math.abs(max) / 4 || 1);
+    const step = Math.max(MIN_FLAT_WIDENING, niceStep(Math.abs(max) / 4));
     min = min >= 0 ? Math.max(0, min - step) : min - step;
     max += step;
   }
   const span = max - min;
   let fallback: NearDataAxis | null = null;
   for (const divisions of [4, 5, 6, 3]) {
-    const step = Math.max(1, niceStep(span / divisions));
+    const step = wholePoundStep(span / divisions);
     const pad = step / 4;
     let lo = Math.floor(min / pad) * pad;
     const hi = Math.ceil(max / pad) * pad;
@@ -87,9 +96,9 @@ export interface ZeroBasedAxis {
 
 export const zeroBasedAxis = (max: number): ZeroBasedAxis => {
   const top = Number.isFinite(max) && max > 0 ? max : 1;
-  let step = Math.max(1, niceStep(top / 4));
+  let step = wholePoundStep(top / 4);
   while (Math.ceil(top / step) + 1 > MAX_ZERO_BASED_TICKS) {
-    step = niceStep(step * 1.5);
+    step = wholePoundStep(step * 1.5);
   }
   const end = Math.ceil(top / step) * step;
   const ticks: Array<number> = [];
