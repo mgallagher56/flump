@@ -142,7 +142,7 @@ export function PayExtraTool({
         // The button alone names the amount, so it is said once; once used, it hides.
         <Button
           label={leftOverLabel(leftOver)}
-          variant="secondary"
+          variant="outline"
           size="sm"
           testID={`${testID}-use-left-over`}
           onPress={() => {
