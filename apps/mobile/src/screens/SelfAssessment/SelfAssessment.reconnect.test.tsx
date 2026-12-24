@@ -210,11 +210,6 @@ it("a sheet open while the connection drops sends exactly one add once back onli
             <SelfAssessment
               onSignOut={jest.fn()}
               marketingOrigin="https://m.test.invalid"
-              links={{
-                website: (route) => ({ url: `https://app.test.invalid${route}`, exact: true }),
-                yearRoute: (year) => `/app/self-assessment?year=${year}`,
-                sourceRoute: (source, year) => `/app/self-assessment/${source}?year=${year}`,
-              }}
               now={NOW}
               onOpenSource={jest.fn()}
               onOpenPay={jest.fn()}

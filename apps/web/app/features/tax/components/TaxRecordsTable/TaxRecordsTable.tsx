@@ -4,6 +4,7 @@ import {
   RECEIPT,
   RECEIPT_FILTER,
   RECORD_FORM,
+  RECORD_SEARCH,
   RECORD_TYPE,
   RECORDS,
   UNTIL,
@@ -194,8 +195,8 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
     <div className={root()}>
       <TableToolbar
         layout="grid"
-        searchLabel="Search records"
-        searchPlaceholder="Filter by name or category"
+        searchLabel={RECORD_SEARCH.label}
+        searchPlaceholder={RECORD_SEARCH.placeholder}
         searchValue={query}
         onSearchChange={(value) => {
           setQuery(value);
@@ -212,11 +213,11 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
           />
         ) : null}
         <TableFilterSelect
-          allLabel="Income and expenses"
-          label="Type"
+          allLabel={RECORD_SEARCH.allTypes}
+          label={RECORD_SEARCH.type}
           options={[
-            { value: "income", label: "Income" },
-            { value: "expense", label: "Expenses" },
+            { value: "income", label: RECORD_SEARCH.income },
+            { value: "expense", label: RECORD_SEARCH.expenses },
           ]}
           value={filterValues.type}
           onChange={onFilter("type")}
@@ -235,7 +236,7 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
       {isFiltered || pageCount > 1 ? (
         <p aria-live="polite" className={summary()}>
           {filtered.length === 0
-            ? "No records match these filters."
+            ? RECORD_SEARCH.noMatch
             : `Showing ${countFormat.format(start + 1)} to ${countFormat.format(
                 start + rows.length,
               )} of ${countFormat.format(filtered.length)} records`}

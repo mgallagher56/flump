@@ -51,7 +51,7 @@ export const recordAmount = (record: Pick<TaxRecord, "amount">): number =>
   typeof record.amount === "string" ? Number.parseFloat(record.amount) : record.amount;
 
 /** The PAYE salary category. New records cannot choose it: see `selectableCategories`. */
-export const PAYE_SALARY_CATEGORY = "paye_salary";
+const PAYE_SALARY_CATEGORY = "paye_salary";
 
 /**
  * The categories a record can choose. The saved profile salary is the one salary figure, so a new

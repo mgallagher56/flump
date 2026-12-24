@@ -3,6 +3,7 @@ import {
   PER,
   RECEIPT,
   RECEIPT_FILTER,
+  RECORD_SEARCH,
   RECORD_TYPE,
   SHOW_FEWER_RECORDS,
   showAllRecords,
@@ -17,12 +18,14 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
+import { FormField } from "../FormField/FormField";
 import { Icon } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
 import { formatPounds } from "../Money/Money";
 import { OptionList } from "../OptionList/OptionList";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
+import { TextField } from "../TextField/TextField";
 import { createStyles } from "./TaxRecordList.styles";
 
 /** The fields a row shows. */
@@ -48,7 +51,6 @@ export interface TaxRecordListProps {
   testID?: string;
 }
 
-/** Law 3: a list over eight rows keeps the rest behind "Show all". */
 const VISIBLE_ROWS = 8;
 
 type ReceiptChoice = "all" | "missing";
@@ -56,6 +58,13 @@ const RECEIPT_OPTIONS = [
   { value: "all", label: RECEIPT_FILTER.allRecords },
   { value: "missing", label: RECEIPT_FILTER.missing },
 ] as const satisfies ReadonlyArray<{ value: ReceiptChoice; label: string }>;
+
+type TypeChoice = "all" | TaxRecordListItem["type"];
+const TYPE_CHOICES = [
+  { value: "all", label: RECORD_SEARCH.allTypes },
+  { value: "income", label: RECORD_SEARCH.income },
+  { value: "expense", label: RECORD_SEARCH.expenses },
+] as const satisfies ReadonlyArray<{ value: TypeChoice; label: string }>;
 
 const lacksReceipt = (record: TaxRecordListItem) => record.type === "expense" && !record.hasReceipt;
 
@@ -73,8 +82,9 @@ const shortDate = (iso: string) => formatDate(iso, { placeholder: iso });
  * sort, by name within a date), each row the name, its category (and end date) and the amount as
  * entered with how often it is paid, an expense with a minus, and the type's seal before it. Each row is one control, read as one
  * item, that opens the record. A record with a receipt says so after its category, and while some
- * expense has none the list can show only those. Past eight rows the rest wait behind "Show all
- * records". The amount is the record's own; nothing is added up here.
+ * expense has none the list can show only those. A list that holds income and expenses can show one
+ * of them. Past eight rows it can be searched by name or category, and the rest wait behind "Show
+ * all records". The amount is the record's own; nothing is added up here.
  */
 export function TaxRecordList({ records, onOpen, testID = "tax-record-list" }: TaxRecordListProps) {
   const theme = useTheme();
@@ -91,14 +101,50 @@ export function TaxRecordList({ records, onOpen, testID = "tax-record-list" }: T
   );
   const [receiptChoice, setReceiptChoice] = useState<ReceiptChoice>("all");
   const [showAll, setShowAll] = useState(false);
+  const [query, setQuery] = useState("");
+  const [typeChoice, setTypeChoice] = useState<TypeChoice>("all");
   const missing = sorted.filter(lacksReceipt);
-  // Offered while it would leave something out; kept while on, so it can be turned off again.
   const offersFilter =
     receiptChoice === "missing" || (missing.length > 0 && missing.length < sorted.length);
-  const listed = receiptChoice === "missing" ? missing : sorted;
+  const offersType =
+    typeChoice !== "all" || sorted.some((record) => record.type !== sorted[0]?.type);
+  const offersSearch = query !== "" || sorted.length > VISIBLE_ROWS;
+  const sought = query.trim().toLowerCase();
+  const narrowed = sought !== "" || typeChoice !== "all";
+  const listed = (receiptChoice === "missing" ? missing : sorted).filter(
+    (record) =>
+      (typeChoice === "all" || record.type === typeChoice) &&
+      (sought === "" ||
+        [record.name, categoryName(record.category, record.source)].some((words) =>
+          words.toLowerCase().includes(sought),
+        )),
+  );
   const shownRecords = showAll ? listed : listed.slice(0, VISIBLE_ROWS);
   return (
     <View style={styles.base} testID={testID}>
+      {offersSearch ? (
+        <FormField label={RECORD_SEARCH.label} hint={RECORD_SEARCH.placeholder}>
+          <TextField
+            value={query}
+            onChangeText={setQuery}
+            accessibilityLabel={RECORD_SEARCH.label}
+            autoComplete="off"
+            autoCapitalize="none"
+            testID={`${testID}-search`}
+          />
+        </FormField>
+      ) : null}
+      {offersType ? (
+        <OptionList
+          label={RECORD_SEARCH.type}
+          labelHidden
+          variant="segmented"
+          options={TYPE_CHOICES}
+          value={typeChoice}
+          onChange={setTypeChoice}
+          testID={`${testID}-type`}
+        />
+      ) : null}
       {offersFilter ? (
         <OptionList
           label={RECEIPT_FILTER.label}
@@ -111,8 +157,8 @@ export function TaxRecordList({ records, onOpen, testID = "tax-record-list" }: T
         />
       ) : null}
       {listed.length === 0 ? (
-        <Text color="secondary" testID={`${testID}-receipts-none`}>
-          {RECEIPT_FILTER.none}
+        <Text color="secondary" accessibilityLiveRegion="polite" testID={`${testID}-none`}>
+          {narrowed ? RECORD_SEARCH.noMatch : RECEIPT_FILTER.none}
         </Text>
       ) : (
         <Card padding="none">

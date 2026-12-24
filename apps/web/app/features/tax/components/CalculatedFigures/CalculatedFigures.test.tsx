@@ -1,6 +1,6 @@
+import type { CalculatedInterestOffer } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { CalculatedInterestOffer } from "../../linkedAccounts";
 import { CalculatedFigures } from "./CalculatedFigures";
 
 const mortgage: CalculatedInterestOffer = {

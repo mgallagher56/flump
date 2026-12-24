@@ -1,13 +1,23 @@
 import {
-  buildCopiedRecordForTaxYear,
-  getCategoriesForSource,
+  amountIn,
+  COPY_CHANGES,
+  COPY_SOURCE_OPTIONS,
+  COPY_TAX_YEAR,
+  copyRecordName,
+  newAmountFor,
+  newNameFor,
+  nothingToCopy,
+} from "@flump/copy/taxYearTools";
+import {
+  copiedAmountAt,
+  copyTaxYearCandidates,
+  copyTaxYearOptions,
+  copyTaxYearRequest,
+  copyTaxYearRows,
   getCurrentUKTaxYear,
-  getNextTaxYear,
   getPreviousTaxYear,
-  getTaxYearForRecordDate,
-  isRecordActiveInTaxYear,
 } from "@flump/finance-engine";
-import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import type { CopyTaxYearRow, TaxRecord, TaxSource } from "@flump/finance-engine";
 import { Copy } from "@flump/icons/web";
 import {
   Button,
@@ -31,15 +41,13 @@ import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
-import { PAYE_SALARY_CATEGORY } from "~/features/tax/tax-labels";
 import { useAlertInView } from "~/hooks/useAlertInView";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { oneOf } from "~/utils/optionValue";
 import { FREQUENCY_LABEL, SOURCE_LABEL } from "../../tax-labels";
 import * as s from "./CopyTaxYearModal.styles";
 
-/** The income source filter's options, as its select lists them. */
-const SECTION_FILTERS = ["all", "rental", "self-employed", "paye", "savings"] as const;
+const SECTION_FILTERS = COPY_SOURCE_OPTIONS.map((o) => o.value);
 
 const SOURCE_TONE = {
   rental: "warning",
@@ -56,12 +64,6 @@ export interface CopyTaxYearModalProps {
   initialSourceYear?: string;
   initialTargetYear?: string;
   availableYears: Array<string>;
-}
-
-interface RowItemState {
-  selected: boolean;
-  name: string;
-  amount: number;
 }
 
 export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
@@ -108,63 +110,36 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
   // salary comes from the profile, so they are counted only to say they were left out. A record
   // whose category no list holds (saved before categories were checked) would be refused, so it
   // is left out too and the person is told to edit it.
-  const { candidateRecords, skippedSalaryCount, skippedUnlistedCount } = useMemo(() => {
-    const matching = records.filter((r) => {
-      if (!isRecordActiveInTaxYear(r, sourceYear)) {
-        return false;
-      }
-      if (sectionFilter !== "all" && r.source !== sectionFilter) {
-        return false;
-      }
-      if (recurringOnly && r.frequency === "one-off") {
-        return false;
-      }
-      return true;
-    });
-    const notSalary = matching.filter((r) => r.category !== PAYE_SALARY_CATEGORY);
-    const candidates = notSalary.filter((r) =>
-      getCategoriesForSource(r.source).some((c) => c.id === r.category),
-    );
-    return {
-      candidateRecords: candidates,
-      skippedSalaryCount: matching.length - notSalary.length,
-      skippedUnlistedCount: notSalary.length - candidates.length,
-    };
-  }, [records, sourceYear, sectionFilter, recurringOnly]);
+  const {
+    records: candidateRecords,
+    skippedSalaryCount,
+    skippedUnlistedCount,
+  } = useMemo(
+    () =>
+      copyTaxYearCandidates(records, {
+        sourceYear,
+        source: sectionFilter,
+        regularOnly: recurringOnly,
+      }),
+    [records, sourceYear, sectionFilter, recurringOnly],
+  );
 
-  // Editable row state map: recordId -> RowItemState
-  const [rowStates, setRowStates] = useState<Record<string, RowItemState>>({});
+  // Editable row state map: recordId -> its new name and amount
+  const [rowStates, setRowStates] = useState<Record<string, CopyTaxYearRow>>({});
 
   // Reset row states when candidate records or target year change
   useEffect(() => {
-    const nextStates: Record<string, RowItemState> = {};
-    for (const record of candidateRecords) {
-      const template = buildCopiedRecordForTaxYear(record, targetYear);
-      const amt =
-        typeof record.amount === "string" ? Number.parseFloat(record.amount) : record.amount;
-      nextStates[record.id] = {
-        selected: true,
-        name: template.name,
-        amount: amt || 0,
-      };
-    }
-    setRowStates(nextStates);
+    setRowStates(copyTaxYearRows(candidateRecords, targetYear));
   }, [candidateRecords, targetYear]);
 
   // Adjust all selected items by percentage
   const handleApplyPercentage = (pct: number) => {
     setRowStates((prev) => {
       const next = { ...prev };
-      for (const id in next) {
-        if (next[id].selected) {
-          const original = records.find((r) => r.id === id);
-          const baseAmt = original
-            ? typeof original.amount === "string"
-              ? Number.parseFloat(original.amount)
-              : original.amount
-            : next[id].amount;
-          const adjusted = Math.round(baseAmt * (1 + pct / 100) * 100) / 100;
-          next[id] = { ...next[id], amount: adjusted };
+      for (const record of candidateRecords) {
+        const row = next[record.id];
+        if (row?.selected) {
+          next[record.id] = { ...row, amount: copiedAmountAt(record, pct) };
         }
       }
       return next;
@@ -193,28 +168,15 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
   const nothingChosen = useAlertInView("copy-nothing-chosen");
 
   const handleSubmit = () => {
-    const selectedRecordsToCopy: Array<ReturnType<typeof buildCopiedRecordForTaxYear>> = [];
-    const capList: Array<{ id: string; endDate: string }> = [];
+    const request = copyTaxYearRequest({
+      records: candidateRecords,
+      rows: rowStates,
+      sourceYear,
+      targetYear,
+      endEarlier: capPreviousOpenEnded,
+    });
 
-    // Source year end date for capping open-ended records: e.g. "2024/25" -> "2025-03-31"
-    const sourceEndYear = Number.parseInt(sourceYear.split("/")[0], 10) + 1;
-    const sourceFiscalEnd = `${sourceEndYear}-03-31`;
-
-    for (const r of candidateRecords) {
-      const st = rowStates[r.id];
-      if (st?.selected) {
-        const payload = buildCopiedRecordForTaxYear(r, targetYear, st.amount);
-        payload.name = st.name;
-        selectedRecordsToCopy.push(payload);
-
-        // If the original record was open-ended, cap it to prevent duplicate overlaps
-        if (capPreviousOpenEnded && (!r.endDate || r.endDate > sourceFiscalEnd)) {
-          capList.push({ id: r.id, endDate: sourceFiscalEnd });
-        }
-      }
-    }
-
-    if (selectedRecordsToCopy.length === 0) {
+    if (request.records.length === 0) {
       nothingChosen.show();
       return;
     }
@@ -222,8 +184,8 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
     void fetcher.submit(
       {
         intent: "bulk-create-transactions",
-        records: JSON.stringify(selectedRecordsToCopy),
-        capPreviousRecordIds: JSON.stringify(capList),
+        records: JSON.stringify(request.records),
+        capPreviousRecordIds: JSON.stringify(request.capPreviousRecordIds),
       },
       { method: "POST" },
     );
@@ -233,22 +195,16 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
   const selectedCount = candidateRecords.filter((r) => rowStates[r.id]?.selected).length;
 
-  // Potential years to target (include available years, current year, next years)
-  const allYearOptions = useMemo(() => {
-    const cur = getCurrentUKTaxYear();
-    const prevYr = getPreviousTaxYear(cur);
-    const nextYr = getNextTaxYear(cur);
-    const nextNextYr = getNextTaxYear(nextYr);
-    const fromRecords = records.map((r) => getTaxYearForRecordDate(r.date));
-    const set = new Set([...availableYears, ...fromRecords, prevYr, cur, nextYr, nextNextYr]);
-    if (sourceYear) {
-      set.add(sourceYear);
-    }
-    if (targetYear) {
-      set.add(targetYear);
-    }
-    return Array.from(set).sort();
-  }, [availableYears, records, sourceYear, targetYear]);
+  const allYearOptions = useMemo(
+    () =>
+      copyTaxYearOptions({
+        years: availableYears,
+        records,
+        currentTaxYear: getCurrentUKTaxYear(),
+        chosen: [sourceYear, targetYear],
+      }),
+    [availableYears, records, sourceYear, targetYear],
+  );
 
   // Sorted by the record as saved (not the name being typed), so a row never moves while it is edited.
   const { sortedRows, getSortProps } = useTableSort({
@@ -278,8 +234,8 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
           onClose();
         }
       }}
-      title="Copy records from another tax year"
-      description="Copy regular income and expenses from an earlier tax year. You can change each amount before you save."
+      title={COPY_TAX_YEAR.title}
+      description={COPY_TAX_YEAR.description}
       size="lg"
       id="copy-tax-year-dialog"
     >
@@ -287,7 +243,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
         <div className={s.controlsBar()}>
           <div className={s.yearTransfer()}>
             <div className={s.yearField()}>
-              <FormField label="Copy from">
+              <FormField label={COPY_TAX_YEAR.from}>
                 {(field) => (
                   <Select
                     {...controlProps(field)}
@@ -303,7 +259,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
               <Icon icon={ArrowRight} size="sm" />
             </span>
             <div className={s.yearField()}>
-              <FormField label="Copy to">
+              <FormField label={COPY_TAX_YEAR.to}>
                 {(field) => (
                   <Select
                     {...controlProps(field)}
@@ -317,7 +273,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             </div>
           </div>
 
-          <FormField label="Income source">
+          <FormField label={COPY_TAX_YEAR.source}>
             {(field) => (
               <Select
                 {...controlProps(field)}
@@ -329,67 +285,54 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                   }
                 }}
               >
-                <option value="all">All sources</option>
-                <option value="rental">Rental property only</option>
-                <option value="self-employed">Self-employed only</option>
-                <option value="paye">PAYE employment only</option>
-                <option value="savings">Savings and dividends only</option>
+                {COPY_SOURCE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
               </Select>
             )}
           </FormField>
 
           <Switch
             checked={recurringOnly}
-            hint="Leaves out one-off records."
-            label="Regular records only"
+            hint={COPY_TAX_YEAR.regularOnlyHint}
+            label={COPY_TAX_YEAR.regularOnly}
             onChange={(e) => setRecurringOnly(e.target.checked)}
           />
         </div>
 
         <div className={s.toolbar()}>
           <div className={s.adjustGroup()}>
-            <span className={s.mutedText()}>Change selected amounts by</span>
-            <Button
-              size="sm"
-              type="button"
-              variant="secondary"
-              onClick={() => handleApplyPercentage(0)}
-            >
-              0% (no change)
-            </Button>
-            <Button
-              size="sm"
-              type="button"
-              variant="secondary"
-              onClick={() => handleApplyPercentage(2)}
-            >
-              +2%
-            </Button>
-            <Button
-              size="sm"
-              type="button"
-              variant="secondary"
-              onClick={() => handleApplyPercentage(5)}
-            >
-              +5%
-            </Button>
+            <span className={s.mutedText()}>{COPY_TAX_YEAR.changeBy}</span>
+            {COPY_CHANGES.map(({ pct, label }) => (
+              <Button
+                key={pct}
+                size="sm"
+                type="button"
+                variant="secondary"
+                onClick={() => handleApplyPercentage(pct)}
+              >
+                {label}
+              </Button>
+            ))}
           </div>
 
           <Checkbox
             checked={capPreviousOpenEnded}
-            label="End the earlier records with no end date on 31 March"
+            label={COPY_TAX_YEAR.endEarlier}
             onChange={(e) => setCapPreviousOpenEnded(e.target.checked)}
           />
         </div>
 
         <section
-          aria-label="Records to copy"
+          aria-label={COPY_TAX_YEAR.records}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users must be able to scroll the wide table
           tabIndex={0}
           className={s.tableScroll()}
         >
           {candidateRecords.length === 0 ? (
-            <div className={s.empty()}>No records in {sourceYear} match these choices.</div>
+            <div className={s.empty()}>{nothingToCopy(sourceYear)}</div>
           ) : (
             <table className={s.table()}>
               <thead className={s.headRow()}>
@@ -399,7 +342,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                       checked={allSelected}
                       className={s.tableCheckbox()}
                       indeterminate={someSelected && !allSelected}
-                      label={<VisuallyHidden>Select all records</VisuallyHidden>}
+                      label={<VisuallyHidden>{COPY_TAX_YEAR.selectAll}</VisuallyHidden>}
                       onChange={toggleSelectAll}
                     />
                   </th>
@@ -418,7 +361,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                     className={s.th({ align: "end" })}
                     {...getSortProps("amount")}
                   >
-                    Amount in {sourceYear}
+                    {amountIn(sourceYear)}
                   </Th>
                   <th className={s.th({ align: "end", amount: true })}>New amount (£)</th>
                 </tr>
@@ -438,7 +381,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                         <Checkbox
                           checked={st.selected}
                           className={s.tableCheckbox()}
-                          label={<VisuallyHidden>{`Copy ${record.name}`}</VisuallyHidden>}
+                          label={<VisuallyHidden>{copyRecordName(record.name)}</VisuallyHidden>}
                           onChange={(e) =>
                             setRowStates((prev) => ({
                               ...prev,
@@ -449,7 +392,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                       </td>
                       <td className={s.td()}>
                         <TextInput
-                          aria-label={`New name for ${record.name}`}
+                          aria-label={newNameFor(record.name)}
                           autoComplete="off"
                           value={st.name}
                           disabled={!st.selected}
@@ -473,7 +416,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                       </td>
                       <td className={s.td({ align: "end" })}>
                         <CurrencyInput
-                          aria-label={`New amount for ${record.name}`}
+                          aria-label={newAmountFor(record.name)}
                           disabled={!st.selected}
                           value={st.amount}
                           onValueChange={(v) =>
@@ -494,12 +437,12 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
         {skippedSalaryCount > 0 ? (
           <p className={s.mutedText()} data-testid="copy-salary-skipped">
-            Salary records are not copied. Your salary comes from your profile.
+            {COPY_TAX_YEAR.salarySkipped}
           </p>
         ) : null}
         {skippedUnlistedCount > 0 ? (
           <p className={s.mutedText()} data-testid="copy-unlisted-skipped">
-            Records without a category from the list are not copied. Edit them to choose one.
+            {COPY_TAX_YEAR.unlistedSkipped}
           </p>
         ) : null}
 
@@ -509,12 +452,12 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
         </p>
         {nothingChosen.isShown && selectedCount === 0 ? (
           <InlineAlert {...nothingChosen.alertProps} tone="danger">
-            Select at least one record to copy.
+            {COPY_TAX_YEAR.nothingChosen}
           </InlineAlert>
         ) : null}
         <FormActions>
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {COPY_TAX_YEAR.cancel}
           </Button>
           <Button
             type="button"
@@ -523,7 +466,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             onClick={handleSubmit}
           >
             <Icon icon={Copy} size="sm" />
-            Copy records
+            {COPY_TAX_YEAR.copy}
           </Button>
         </FormActions>
       </div>

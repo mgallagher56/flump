@@ -1,11 +1,10 @@
-import type { MortgageRatePeriod } from "@flump/finance-engine";
+import type { MortgageRatePeriod, RateDatesTarget } from "@flump/finance-engine";
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { versionField } from "~/services/conflict";
 import { RatePeriodsDialog } from "../components/RatePeriodsDialog/RatePeriodsDialog";
-import type { RateDatesTarget } from "../linkedAccounts";
 import { RATE_PERIODS_INTENT } from "../ratePeriodsIntent";
 
 /**

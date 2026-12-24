@@ -20,6 +20,7 @@ vi.mock("~/services/root-features.server", () => ({
     loadRootFeatures(accessToken, signal),
 }));
 
+import { MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
 import { RouterContextProvider } from "react-router";
 import { apiConfig } from "~/config.server";
 import {
@@ -400,9 +401,10 @@ const cases: Array<Case> = [
     route: "tax",
     action: taxAction,
     intent: "delete-tax-year",
-    fields: { recordIds: JSON.stringify(["t1"]) },
-    method: "DELETE",
-    path: "/tax-records/t1",
+    fields: { recordIds: JSON.stringify(["t1", "t2"]) },
+    method: "POST",
+    path: "/tax-records/bulk-delete",
+    body: { ids: ["t1", "t2"] },
   },
   {
     route: "tax",
@@ -1121,6 +1123,30 @@ describe("tax action, a receipt over the free plan's limit (Flump Plus)", () => 
   );
 });
 
+describe("tax action, delete-tax-year with more records than one request takes", () => {
+  it("sends them in parts, in order", async () => {
+    const recordIds = Array.from({ length: MAX_BULK_TAX_RECORDS + 1 }, (_, i) => `r${i}`);
+    const fetchMock = respond(200);
+    globalThis.fetch = fetchMock;
+    const res = await taxAction(
+      makeArgs({
+        route: "tax",
+        action: taxAction,
+        intent: "delete-tax-year",
+        fields: { recordIds: JSON.stringify(recordIds) },
+        method: "POST",
+        path: "/tax-records/bulk-delete",
+      }),
+    );
+    expect(res.data).toMatchObject({ success: true });
+    const sent = fetchMock.mock.calls.map(([, init]) => String(init.body));
+    expect(sent).toEqual([
+      JSON.stringify({ ids: recordIds.slice(0, MAX_BULK_TAX_RECORDS) }),
+      JSON.stringify({ ids: [`r${MAX_BULK_TAX_RECORDS}`] }),
+    ]);
+  });
+});
+
 describe("tax action, malformed JSON", () => {
   const run = (intent: string, fields: Record<string, string>) => {
     globalThis.fetch = respond(200);
@@ -1208,12 +1234,6 @@ describe("path segment encoding", () => {
     expect(await run(taxAction, { intent: "delete-transaction", id: "t/1" })).toEqual([
       `${base}/tax-records/t%2F1`,
     ]);
-    expect(
-      await run(taxAction, {
-        intent: "delete-tax-year",
-        recordIds: JSON.stringify(["a/1", "b?2"]),
-      }),
-    ).toEqual([`${base}/tax-records/a%2F1`, `${base}/tax-records/b%3F2`]);
     expect(await run(taxAction, { intent: "update-transaction", id: "t/1" })).toEqual([
       `${base}/tax-records/t%2F1`,
     ]);

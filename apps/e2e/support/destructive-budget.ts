@@ -29,7 +29,9 @@ export interface DestructiveRecord {
 export function isDestructive(method: string, path: string): boolean {
   return (
     method.toUpperCase() === "DELETE" ||
-    path.replace(/^\/api/, "").startsWith("/user-profile/reset-financial-data")
+    ["/user-profile/reset-financial-data", "/tax-records/bulk-delete"].some((start) =>
+      path.replace(/^\/api/, "").startsWith(start),
+    )
   );
 }
 

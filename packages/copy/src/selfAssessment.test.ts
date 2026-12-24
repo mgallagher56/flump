@@ -15,6 +15,8 @@ import {
   noRecordsFor,
   noticeLead,
   otherDatesHeading,
+  paymentPlanLabel,
+  paymentPlanReason,
   RECEIPT,
   receiptTitle,
   recordCount,
@@ -27,7 +29,6 @@ import {
   sourceRecordsFor,
   taperSentence,
   untilDate,
-  WEBSITE,
   workingsTitle,
 } from "./selfAssessment.js";
 
@@ -140,7 +141,6 @@ describe("Self Assessment sentences", () => {
     expect(receiptTitle("Printer ink")).toBe("Receipt for Printer ink");
     expect(deleteTitle("Flat rent")).toBe("Delete Flat rent?");
     expect(deleteTitle("")).toBe("Delete this record?");
-    expect(WEBSITE.deleteYear("2026/27")).toBe("Delete all records for 2026/27 on the website");
     expect(deleteAllRecordsFor("2026/27")).toBe("Delete all records for 2026/27");
   });
 
@@ -273,5 +273,26 @@ describe("the Making Tax Digital notice", () => {
       "Check if you need to use it on GOV.UK",
       "Sign up on GOV.UK",
     ]);
+  });
+});
+
+describe("the two ways to pay the bill", () => {
+  const due = { expected: "paymentsOnAccount", reason: "due", threshold: 1000 } as const;
+  const one = { expected: "allAtOnce", reason: "bill-under-threshold", threshold: 1000 } as const;
+
+  it("marks the one the estimate expects", () => {
+    expect(paymentPlanLabel("paymentsOnAccount", "paymentsOnAccount")).toBe(
+      "Payments on account (expected)",
+    );
+    expect(paymentPlanLabel("allAtOnce", "paymentsOnAccount")).toBe("All at once");
+  });
+
+  it("says why, and under all at once when HMRC asks for payments on account", () => {
+    expect(paymentPlanReason("paymentsOnAccount", due)).toMatch(/so this estimate expects them\.$/);
+    expect(paymentPlanReason("allAtOnce", due)).toMatch(/^HMRC asks for payments on account when/);
+    expect(paymentPlanReason("allAtOnce", one)).toMatch(
+      /under £1,000, so this estimate expects one/,
+    );
+    expect(paymentPlanReason("paymentsOnAccount", one)).toMatch(/under £1,000/);
   });
 });

@@ -2,10 +2,7 @@ import { SOURCE_LABEL } from "@flump/copy/selfAssessment";
 import { SELF_ASSESSMENT_SOURCE_ORDER } from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import {
-  openSelfAssessmentSource,
-  selfAssessmentLinks,
-} from "../../../src/features/tax/selfAssessmentLinks";
+import { openSelfAssessmentSource } from "../../../src/features/tax/openSelfAssessmentSource";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import { useShell } from "../../../src/navigation/shell";
 import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
@@ -40,7 +37,6 @@ export default function SelfAssessmentSourceRoute() {
         yearParam={year}
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
-        links={selfAssessmentLinks(shell)}
         onOpenSource={openSelfAssessmentSource}
         onOpenPay={() => openTab("/pay")}
         onOpenAccounts={() => openTab("/accounts")}

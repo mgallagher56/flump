@@ -10,6 +10,7 @@ import { createContext, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
 import type { ReceiptDevice } from "./receiptFiles";
+import { forgetUnansweredTaxWrites } from "./unansweredTaxWrites";
 
 const ApiContext = createContext<ApiClient | null>(null);
 const ReceiptContext = createContext<ReceiptDevice | null>(null);
@@ -39,6 +40,7 @@ export function ApiProvider({
   useEffect(() => {
     if (!signedIn) {
       queryClient.clear();
+      forgetUnansweredTaxWrites(queryClient);
     }
   }, [signedIn, queryClient]);
   // Back in the foreground counts as focus: stale reads are fetched again, and screens that read

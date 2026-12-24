@@ -2,7 +2,7 @@ import type { HomeCardKey } from "@flump/copy/homeCards";
 import { taxYearToParam } from "@flump/finance-engine/self-assessment";
 import { router } from "expo-router";
 import { profileEmploymentType } from "../../../src/data/profile";
-import { openSelfAssessmentSource } from "../../../src/features/tax/selfAssessmentLinks";
+import { openSelfAssessmentSource } from "../../../src/features/tax/openSelfAssessmentSource";
 import { useOpenPage } from "../../../src/navigation/openPage";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import { isPageShown } from "../../../src/navigation/pageSwitches";

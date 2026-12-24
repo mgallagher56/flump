@@ -1,6 +1,7 @@
+import { RATE_PERIOD_ERRORS } from "@flump/copy/calculatedFigures";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { periodsFromDrafts, RATE_PERIOD_ERRORS, RatePeriodsDialog } from "./RatePeriodsDialog";
+import { RatePeriodsDialog } from "./RatePeriodsDialog";
 import type { RatePeriodsDialogProps } from "./RatePeriodsDialog";
 
 const saved = [
@@ -21,49 +22,6 @@ const renderDialog = (over: Partial<RatePeriodsDialogProps> = {}) => {
   };
   return { props, ...render(<RatePeriodsDialog {...props} />) };
 };
-
-const draft = (key: number, ratePct: number | null, startDate: string, endDate: string) => ({
-  key,
-  ratePct,
-  startDate,
-  endDate,
-});
-
-describe("periodsFromDrafts", () => {
-  it("drops wholly blank rows and sorts the rest earliest first", () => {
-    expect(
-      periodsFromDrafts([
-        draft(0, 4, "2027-01-01", "2027-12-31"),
-        draft(1, null, "", ""),
-        draft(2, 3, "2026-01-01", "2026-12-31"),
-      ]),
-    ).toEqual({
-      periods: [
-        { startDate: "2026-01-01", endDate: "2026-12-31", ratePct: 3 },
-        { startDate: "2027-01-01", endDate: "2027-12-31", ratePct: 4 },
-      ],
-    });
-    expect(periodsFromDrafts([draft(0, null, "", "")])).toEqual({ periods: [] });
-  });
-
-  it("refuses a half-filled row and each broken rule, in words", () => {
-    expect(periodsFromDrafts([draft(0, 3, "2026-01-01", "")])).toEqual({
-      error: RATE_PERIOD_ERRORS.incomplete,
-    });
-    expect(periodsFromDrafts([draft(0, null, "2026-01-01", "2026-02-01")])).toEqual({
-      error: RATE_PERIOD_ERRORS.incomplete,
-    });
-    expect(periodsFromDrafts([draft(0, 3, "2026-02-02", "2026-02-01")])).toEqual({
-      error: RATE_PERIOD_ERRORS.order,
-    });
-    expect(
-      periodsFromDrafts([
-        draft(0, 3, "2026-01-01", "2026-02-01"),
-        draft(1, 4, "2026-02-01", "2026-03-01"),
-      ]),
-    ).toEqual({ error: RATE_PERIOD_ERRORS.overlap });
-  });
-});
 
 describe("RatePeriodsDialog", () => {
   it("shows the saved rates and the mortgage's own rate for other days", () => {

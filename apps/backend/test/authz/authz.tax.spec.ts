@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { CreateAccountResponse } from "@flump/api-contract";
 import { decryptReceiptBytes } from "@flump/banking/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { Invoice } from "../../src/entities/invoice.entity";
 import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
@@ -141,6 +142,12 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
           records: [recordBody("x")],
           capPreviousRecordIds: [{ id: recordId, endDate: "2030-01-01" }],
         }),
+      },
+      {
+        key: "POST /tax-records/bulk-delete",
+        method: "post",
+        path: () => "/tax-records/bulk-delete",
+        body: () => ({ ids: [recordId] }),
       },
       {
         key: "POST /tax-records",
@@ -291,6 +298,70 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
     expect(own.status).toBe(200);
     expect(await records().findOneBy({ id: recordId })).toBeNull();
     ran("DELETE /tax-records/:id");
+  });
+
+  const addRecord = async (token: string, name: string): Promise<string> => {
+    const res = await h.call("post", "/tax-records", token, recordBody(name));
+    expect(res.status).toBe(201);
+    return String(res.body.id);
+  };
+  const bulkDelete = (token: string, body: object) =>
+    h.call("post", "/tax-records/bulk-delete", token, body);
+
+  describe("POST /tax-records/bulk-delete", () => {
+    it("deletes the caller's own rows named; A's id counts the same as a missing one", async () => {
+      const own = await addRecord(h.tokens.b, "B own");
+      const kept = await addRecord(h.tokens.b, "B kept");
+      const asB = await bulkDelete(h.tokens.b, { ids: [recordId, MISSING_ID, own] });
+      expect(asB.status).toBe(200);
+      expect(asB.body).toEqual({ deleted: 1 });
+      expect((await records().findBy({ userId: USER_B })).map((r) => r.id)).toEqual([kept]);
+      await expectRecordUntouched();
+      const onlyA = await bulkDelete(h.tokens.b, { ids: [recordId] });
+      const missing = await bulkDelete(h.tokens.b, { ids: [MISSING_ID] });
+      expect([onlyA.status, onlyA.body]).toEqual([missing.status, missing.body]);
+      await expectRecordUntouched();
+      ran("POST /tax-records/bulk-delete");
+    });
+
+    it("deletes 24 records in one request, their receipts' objects and their invoice's link", async () => {
+      const receipt = await records().findOne({
+        where: { id: recordId },
+        select: { id: true, receiptKey: true },
+      });
+      const invoice = await h.dataSource.getRepository(Invoice).save({
+        userId: USER_A,
+        invoiceNumber: "INV-1",
+        status: "paid",
+        clientName: "Client",
+        issueDate: "2025-04-06",
+        dueDate: "2025-05-06",
+        taxRecordId: recordId,
+      });
+      const ids = [recordId];
+      for (let i = 1; i < 24; i += 1) {
+        ids.push(await addRecord(h.tokens.a, `A ${i}`));
+      }
+      const res = await bulkDelete(h.tokens.a, { ids });
+      expect(res.body).toEqual({ deleted: 24 });
+      expect(await records().count()).toBe(0);
+      await vi.waitFor(() =>
+        expect(h.receiptStore.objects.has(receipt?.receiptKey ?? "")).toBe(false),
+      );
+      const kept = await h.dataSource.getRepository(Invoice).findOneBy({ id: invoice.id });
+      expect(kept?.taxRecordId).toBeNull();
+      const again = await bulkDelete(h.tokens.a, { ids });
+      expect(again.body).toEqual({ deleted: 0 });
+    });
+
+    it.each([
+      ["no ids", { ids: [] }],
+      ["an id that is not a uuid", { ids: ["x"] }],
+      ["another field", { ids: [MISSING_ID], userId: USER_A }],
+    ])("refuses %s with a 400 and deletes nothing", async (_name, body) => {
+      expect((await bulkDelete(h.tokens.a, body)).status).toBe(400);
+      await expectRecordUntouched();
+    });
   });
 
   describe("POST /tax-records/bulk", () => {

@@ -1,3 +1,10 @@
+import {
+  YEAR_BY_YEAR,
+  YEAR_BY_YEAR_GROUPS,
+  yearByYearCell,
+  yearByYearNotes,
+} from "@flump/copy/taxYearTools";
+import type { YearByYearCell } from "@flump/copy/taxYearTools";
 import type { TaxCalculationResult } from "@flump/finance-engine";
 import {
   Card,
@@ -25,80 +32,19 @@ import {
   totalRow,
 } from "./TaxYearComparison.styles";
 
-/** The result fields that hold an amount, so a line reads a number without a cast. */
-type Key = {
-  [K in keyof TaxCalculationResult]-?: TaxCalculationResult[K] extends number | undefined
-    ? K
-    : never;
-}[keyof TaxCalculationResult];
-
-interface Line {
-  label: string;
-  value: (r: TaxCalculationResult | undefined, salaryKnown: boolean) => ReactNode;
-  total?: boolean;
-}
-
-const gbp = (value: number | undefined, negate = false) => (
-  <Money fractionDigits={0} size="sm" value={negate ? -(value ?? 0) : (value ?? 0)} />
-);
-/** A year with no result is one whose estimate depends on a fact not set: "Not set", never £0. */
-const field =
-  (key: Key, negate = false) =>
-  (r: TaxCalculationResult | undefined) =>
-    r ? gbp(r[key], negate) : "Not set";
-
-const GROUPS: Array<{ heading: string; lines: Array<Line> }> = [
-  {
-    heading: "Rental property (whole property)",
-    lines: [
-      { label: "Rental income", value: field("rentalIncomeGross") },
-      { label: "Expenses, excluding interest", value: field("rentalExpensesExclInterest") },
-      { label: "Mortgage interest", value: field("rentalMortgageInterest") },
-      { label: "Profit after interest", value: field("rentalProfitPostInterest"), total: true },
-    ],
-  },
-  {
-    heading: "Self-employed",
-    lines: [
-      { label: "Turnover", value: field("seIncomeGross") },
-      { label: "Allowable expenses", value: field("seExpenses") },
-      { label: "Profit", value: field("seProfit"), total: true },
-    ],
-  },
-  {
-    heading: "Savings and investments",
-    lines: [
-      { label: "Taxable savings interest", value: field("savingsInterestGross") },
-      { label: "Dividends", value: field("dividendIncomeGross") },
-    ],
-  },
-  {
-    heading: "Tax",
-    lines: [
-      {
-        label: "Salary through PAYE",
-        // The prompt only when the salary is not known; a saved salary of 0 shows £0.
-        value: (r, salaryKnown) =>
-          r && (r.effectivePayeSalary > 0 || salaryKnown) ? (
-            gbp(r.effectivePayeSalary)
-          ) : (
-            <NotSet href="/app/profile#settings-age-and-pay" subject="salary" />
-          ),
-      },
-      { label: "Total income", value: field("totalGrossIncome") },
-      { label: "Personal Allowance", value: field("personalAllowance") },
-      {
-        label: "Tax credit for mortgage interest (Section 24)",
-        value: field("rentalPropertyTaxCredit", true),
-      },
-      {
-        label: "Estimated tax bill",
-        value: field("netAdditionalTaxToPay"),
-        total: true,
-      },
-    ],
-  },
-];
+/** A figure, or in words why there is none. The salary prompt links to where it is saved. */
+const cellContent = (cell: YearByYearCell): ReactNode => {
+  switch (cell.kind) {
+    case "amount":
+      return <Money fractionDigits={0} size="sm" value={cell.value} />;
+    case "salaryNotSet":
+      return <NotSet href="/app/profile#settings-age-and-pay" subject="salary" />;
+    case "notSet":
+      return YEAR_BY_YEAR.notSet;
+    case "notAvailable":
+      return YEAR_BY_YEAR.notAvailable;
+  }
+};
 
 export interface TaxYearComparisonProps {
   years: Array<string>;
@@ -113,10 +59,7 @@ export interface TaxYearComparisonProps {
   refusedYears?: Record<string, string>;
 }
 
-/** A refused year's cell: the figure is not available, and the line below the table says why. */
-const NOT_AVAILABLE_CELL = "Not available";
-
-const SECTION_OPTIONS = GROUPS.map((g) => ({ value: g.heading, label: g.heading }));
+const SECTION_OPTIONS = YEAR_BY_YEAR_GROUPS.map((g) => ({ value: g.heading, label: g.heading }));
 
 /**
  * "Year by year" tab: the main lines of the calculation side by side for every tax year. A filter
@@ -131,39 +74,36 @@ export const TaxYearComparison: FC<TaxYearComparisonProps> = ({
   refusedYears = {},
 }) => {
   // One line for the refused years, under the table (the notices are the same sentence per year).
-  const refusalNotes = [...new Set(years.flatMap((y) => refusedYears[y] ?? []))];
+  const refusalNotes = yearByYearNotes(years, refusedYears);
   const col = (year: string) => (year === selectedYear ? selectedCol() : undefined);
   const {
     filteredRows: groups,
     filterValues,
     setFilter,
   } = useTableFilter({
-    rows: GROUPS,
+    rows: YEAR_BY_YEAR_GROUPS,
     filters: { section: (g) => g.heading },
   });
   return (
     <Card grain="standard" padding="lg">
       <div className={root()}>
         <div>
-          <h3 className={title()}>Year by year</h3>
-          <p className={intro()}>
-            Each tax year side by side, from the records you have entered. The highlighted column is
-            the year selected above.
-          </p>
+          <h3 className={title()}>{YEAR_BY_YEAR.title}</h3>
+          <p className={intro()}>{YEAR_BY_YEAR.description}</p>
         </div>
         <TableToolbar>
           <TableFilterSelect
-            allLabel="All sections"
-            label="Section"
+            allLabel={YEAR_BY_YEAR.allSections}
+            label={YEAR_BY_YEAR.section}
             options={SECTION_OPTIONS}
             value={filterValues.section}
             onChange={(v) => setFilter("section", v)}
           />
         </TableToolbar>
-        <Table caption="Income and tax by tax year">
+        <Table caption={YEAR_BY_YEAR.caption}>
           <THead>
             <tr>
-              <Th>Line</Th>
+              <Th>{YEAR_BY_YEAR.line}</Th>
               {years.map((year) => (
                 <Th key={year} numeric className={col(year)}>
                   {year}
@@ -186,9 +126,13 @@ export const TaxYearComparison: FC<TaxYearComparisonProps> = ({
                     </Th>
                     {years.map((year) => (
                       <Td key={year} numeric className={cx(col(year))}>
-                        {refusedYears[year] !== undefined
-                          ? NOT_AVAILABLE_CELL
-                          : line.value(results[year], salaryKnown)}
+                        {cellContent(
+                          yearByYearCell(line, {
+                            result: results[year],
+                            refused: refusedYears[year] !== undefined,
+                            salaryKnown,
+                          }),
+                        )}
                       </Td>
                     ))}
                   </tr>

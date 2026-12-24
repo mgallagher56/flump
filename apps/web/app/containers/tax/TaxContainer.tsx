@@ -9,6 +9,7 @@ import {
   sourceRecordsFor,
 } from "@flump/copy/selfAssessment";
 import {
+  calculatedInterestOffers,
   categorizeAccountType,
   estimateShareNotice,
   getCurrentUKTaxYear,
@@ -18,12 +19,13 @@ import {
   getUkTaxYearContext,
   isBuyToLetAccount,
   isRecordActiveInTaxYear,
+  rateDatesOnlyMortgages,
   ratesContextForYear,
   selectSelfAssessmentPage,
   selectTaxPot,
   taxYearFromParam,
 } from "@flump/finance-engine";
-import type { MtdIncomeTaxPosition, TaxRecord, TaxSource } from "@flump/finance-engine";
+import type { MtdIncomeTaxPosition, TaxAccount, TaxRecord, TaxSource } from "@flump/finance-engine";
 import { MoreHorizontal } from "@flump/icons/web";
 import {
   Button,
@@ -64,8 +66,6 @@ import { TaxYearComparison } from "~/features/tax/components/TaxYearComparison/T
 import type { DriveReceiptsConfig } from "~/features/tax/driveReceipts";
 import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
-import { calculatedInterestOffers, rateDatesOnlyMortgages } from "~/features/tax/linkedAccounts";
-import type { TaxAccount } from "~/features/tax/linkedAccounts";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import {
   addableEstimateFact,

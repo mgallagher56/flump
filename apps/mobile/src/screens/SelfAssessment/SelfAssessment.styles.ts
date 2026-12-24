@@ -8,7 +8,6 @@ export const createStyles = (theme: Theme) =>
     group: { gap: theme.spacing["4"] },
     groupHeader: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
     groupTitles: { flex: 1, gap: theme.spacing["1"] },
-    links: { gap: theme.spacing["1"], alignItems: "flex-start" },
     // At least the 48 point target; the name and count wrap at large text rather than clip.
     sourceRow: {
       flexDirection: "row",

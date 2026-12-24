@@ -290,6 +290,7 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
       "POST bank-connections/:id/refresh",
       "POST tax-records",
       "POST tax-records/bulk",
+      "POST tax-records/bulk-delete",
       "PUT retirement-plan",
       "PUT tax-records/:id/receipt",
     ];

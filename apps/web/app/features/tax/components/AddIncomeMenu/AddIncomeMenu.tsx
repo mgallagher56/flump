@@ -53,7 +53,7 @@ export const AddIncomeMenu: FC<AddIncomeMenuProps> = ({
       onSelect: () => onAdd("self-employed", "expense"),
     },
     { type: "separator" },
-    { id: "copy-last-year", label: "Copy from last year", onSelect: onCopyFromLastYear },
+    { id: "copy-last-year", label: ADD_MENU.copyFromLastYear, onSelect: onCopyFromLastYear },
   ];
 
   return (

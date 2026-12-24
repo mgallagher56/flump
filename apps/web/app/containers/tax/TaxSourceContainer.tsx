@@ -5,9 +5,12 @@ import {
   SOURCE_PAGE,
   sourceRecordsFor,
 } from "@flump/copy/selfAssessment";
+import type { TaxAccount } from "@flump/finance-engine";
 import {
+  calculatedInterestOffers,
   getCurrentUKTaxYear,
   isRecordActiveInTaxYear,
+  rateDatesOnlyMortgages,
   selectSelfAssessmentSource,
   taxYearToParam,
 } from "@flump/finance-engine";
@@ -35,8 +38,6 @@ import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRe
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
 import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
-import { calculatedInterestOffers, rateDatesOnlyMortgages } from "~/features/tax/linkedAccounts";
-import type { TaxAccount } from "~/features/tax/linkedAccounts";
 import { selfAssessmentPath, sourcePagePath } from "~/features/tax/source-pages";
 import {
   addableEstimateFact,

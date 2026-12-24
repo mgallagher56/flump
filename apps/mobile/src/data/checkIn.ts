@@ -97,6 +97,12 @@ const accountsQuery = (api: ApiClient | null) => ({
     }),
 });
 
+const accountDetailsQuery = (api: ApiClient | null) => ({
+  queryKey: queryKeys.accountDetails(),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    need(api).request("/account-details", { schema: AppAccountDetailList, signal }),
+});
+
 const openAccounts = (rows: Accounts): Accounts => splitClosedAccounts(rows).open;
 
 /** The open accounts then the closed ones, each as `splitClosedAccounts` gives it. */
@@ -121,6 +127,15 @@ export function useAccountsWithClosed({ enabled = true }: { enabled?: boolean } 
   return useQuery({ ...accountsQuery(useApi()), enabled, select: openThenClosed });
 }
 
+export function useReadAccounts() {
+  const queryClient = useQueryClient();
+  return () => queryClient.getQueryData<Accounts>(queryKeys.accounts()) ?? NO_ACCOUNTS;
+}
+
+export function useAccountDetails({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ ...accountDetailsQuery(useApi()), enabled });
+}
+
 /** One empty list, so a page with none closed is not worked out again on every render. */
 const NO_ACCOUNTS: Accounts = [];
 
@@ -130,11 +145,7 @@ export function useCheckInQueries(): CheckInQueries {
   const [accounts, details, profile, checkIns] = useQueries({
     queries: [
       accountsQuery(api),
-      {
-        queryKey: queryKeys.accountDetails(),
-        queryFn: ({ signal }: { signal: AbortSignal }) =>
-          need(api).request("/account-details", { schema: AppAccountDetailList, signal }),
-      },
+      accountDetailsQuery(api),
       {
         queryKey: queryKeys.userProfile(),
         queryFn: ({ signal }: { signal: AbortSignal }) => fetchProfile(api, signal),

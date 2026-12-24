@@ -35,11 +35,6 @@ import { YourYear } from "./YourYear/YourYear";
 
 const ORIGIN = "https://m.test.invalid";
 const LINK = { url: "https://app.test.invalid/app/test", exact: true } as const;
-const SA_LINKS = {
-  website: (route: string) => ({ url: `https://app.test.invalid${route}`, exact: true }),
-  yearRoute: (year: string) => `/app/self-assessment?year=${year}`,
-  sourceRoute: (source: string, year: string) => `/app/self-assessment/${source}?year=${year}`,
-};
 const SHELL: Shell = {
   offline: false,
   signOut: jest.fn(),
@@ -348,7 +343,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <SelfAssessment
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={SA_LINKS}
         onOpenSource={noop}
         onOpenPay={noop}
         onOpenAccounts={noop}
@@ -367,7 +361,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         yearParam="2026-27"
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={SA_LINKS}
         onOpenSource={noop}
         onOpenPay={noop}
         onOpenAccounts={noop}

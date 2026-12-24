@@ -1,8 +1,7 @@
-import type { TaxRecord } from "@flump/finance-engine";
+import type { TaxAccount, TaxRecord } from "@flump/finance-engine";
 import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
-import type { TaxAccount } from "~/features/tax/linkedAccounts";
 
 /**
  * A Self Assessment source page's year, totals, record count, allowance comparison and notice as

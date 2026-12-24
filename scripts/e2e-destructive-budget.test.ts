@@ -49,6 +49,7 @@ test("a reset or a delete is destructive; other calls are not", () => {
   expect(isDestructive("delete", "/tax-records/2")).toBe(true);
   expect(isDestructive("POST", "/user-profile/reset-financial-data")).toBe(true);
   expect(isDestructive("POST", "/api/user-profile/reset-financial-data")).toBe(true);
+  expect(isDestructive("POST", "/tax-records/bulk-delete")).toBe(true);
   expect(isDestructive("PATCH", "/tax-records/2")).toBe(false);
   expect(isDestructive("POST", "/accounts")).toBe(false);
 });

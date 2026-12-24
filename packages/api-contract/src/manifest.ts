@@ -199,6 +199,7 @@ import {
 } from "./domains/split-costs.js";
 import {
   BulkCreateTaxRecordsRequest,
+  BulkDeleteTaxRecordsRequest,
   CreateTaxRecordRequest,
   RECEIPT_IMAGE_MIME_TYPES,
   RECEIPT_MAX_IMAGE_BYTES,
@@ -235,6 +236,7 @@ import {
   DeleteBudgetEntryResponse,
   DeleteHomePairResponse,
   DeleteInvoiceResponse,
+  BulkDeleteTaxRecordsResponse,
   DeleteTaxRecordResponse,
   DeleteUserResponse,
   DeleteWorkLogEntryResponse,
@@ -1006,6 +1008,17 @@ export const routes = {
       feature: "selfAssessment",
       group: "tax",
       response: TaxRecordListResponse,
+    }),
+    bulkDelete: defineRoute({
+      id: "tax.bulkDelete",
+      method: "POST",
+      path: "tax-records/bulk-delete",
+      auth: "user",
+      ownership: "user",
+      body: BulkDeleteTaxRecordsRequest,
+      feature: "selfAssessment",
+      group: "tax",
+      response: BulkDeleteTaxRecordsResponse,
     }),
     create: defineRoute({
       id: "tax.create",

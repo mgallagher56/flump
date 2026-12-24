@@ -1,17 +1,10 @@
-import {
-  calculatedMortgageInterest,
-  calculatedSavingsInterest,
-  isClosedAccount,
-  isIsaAccount,
-  isRecordActiveInTaxYear,
-  resolveAccountSharePercent,
-} from "@flump/finance-engine";
-import type {
-  MonthlyBalance,
-  MortgageRatePeriod,
-  TaxRecord,
-  TaxSource,
-} from "@flump/finance-engine";
+import { calculatedMortgageInterest, calculatedSavingsInterest } from "./calculated-tax-figures.js";
+import type { MonthlyBalance } from "./calculated-tax-figures.js";
+import { isClosedAccount } from "./closed-accounts.js";
+import { isIsaAccount, resolveAccountSharePercent } from "./joint-share.js";
+import type { MortgageRatePeriod } from "./mortgage-rate-periods.js";
+import { isRecordActiveInTaxYear } from "./tax-calculator.js";
+import type { TaxRecordFields, TaxSource } from "./tax-calculator.js";
 
 /**
  * The account fields the Self Assessment pages read: which accounts a record can be linked to,
@@ -133,6 +126,15 @@ export interface RateDatesOnly extends RateDatesTarget {
   reason: "recorded" | "noEstimate";
 }
 
+/** What the rate dates dialog starts from for a mortgage as it is saved now. */
+export const rateDatesTargetFor = (account: TaxAccount & { id: string }): RateDatesTarget => ({
+  accountId: account.id,
+  accountName: mortgageName(account),
+  accountRatePct: ownRate(account),
+  ratePeriods: account.ratePeriods ?? [],
+  accountVersion: account.updatedAt ?? null,
+});
+
 /** The account's own rate as a number, or null when none is saved. */
 const ownRate = (account: TaxAccount): number | null => {
   const raw = account.interestRate;
@@ -146,7 +148,7 @@ const ownRate = (account: TaxAccount): number | null => {
 const mortgageName = (account: TaxAccount) => account.name?.trim() || "Buy-to-let mortgage";
 
 const hasLinkedRecord = (
-  records: ReadonlyArray<TaxRecord>,
+  records: ReadonlyArray<TaxRecordFields>,
   accountId: string,
   category: string,
   taxYear: string,
@@ -168,7 +170,7 @@ export function calculatedInterestOffers({
   taxYear,
 }: {
   accounts: ReadonlyArray<TaxAccount>;
-  records: ReadonlyArray<TaxRecord>;
+  records: ReadonlyArray<TaxRecordFields>;
   taxYear: string;
 }): Array<CalculatedInterestOffer> {
   const withIds = accounts.filter(hasId);
@@ -249,7 +251,7 @@ export function rateDatesOnlyMortgages({
   taxYear,
 }: {
   accounts: ReadonlyArray<TaxAccount>;
-  records: ReadonlyArray<TaxRecord>;
+  records: ReadonlyArray<TaxRecordFields>;
   taxYear: string;
 }): Array<RateDatesOnly> {
   const withIds = accounts.filter(hasId);
@@ -260,11 +262,7 @@ export function rateDatesOnlyMortgages({
   return withIds
     .filter((a) => isBtlMortgage(a, rentalIds) && !offered.has(a.id) && !isClosedAccount(a))
     .map((account) => ({
-      accountId: account.id,
-      accountName: mortgageName(account),
-      accountRatePct: ownRate(account),
-      ratePeriods: account.ratePeriods ?? [],
-      accountVersion: account.updatedAt ?? null,
+      ...rateDatesTargetFor(account),
       reason: hasLinkedRecord(records, account.id, "mortgage_interest", taxYear)
         ? ("recorded" as const)
         : ("noEstimate" as const),

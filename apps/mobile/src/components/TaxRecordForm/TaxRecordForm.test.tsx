@@ -1,6 +1,8 @@
 import type { ReadReceiptResponse, ReceiptReading } from "@flump/api-contract";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import type { ReceiptChange } from "../../data/receiptFiles";
 import type { ReceiptReadingClient } from "../../data/receiptReading";
+import type { TaxRecordValues } from "../../data/taxRecords";
 import { chooseReceiptSource } from "../../testing/receiptSource";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -68,8 +70,19 @@ const choosingForm = (offline: boolean) => (
   </ThemeProvider>
 );
 
+async function savedLink(onSave: jest.Mock<undefined, [TaxRecordValues, ReceiptChange]>) {
+  await userEvent.setup().press(screen.getByTestId("tax-record-form-save"));
+  return onSave.mock.calls.at(-1)?.[0].accountId;
+}
+
+async function pickAccount(id: string) {
+  const user = userEvent.setup();
+  await user.press(screen.getByTestId("tax-record-form-linked-account"));
+  await user.press(screen.getByTestId(`tax-record-form-linked-account-option-${id}`));
+}
+
 describe("TaxRecordForm", () => {
-  it("adds a record with web's fields: the values it gives, and nothing about links or receipts", async () => {
+  it("adds a record with web's fields: the values it gives, not linked, and nothing about receipts", async () => {
     const onSave = jest.fn();
     await draw({ ...taxRecordFormStates.add, onSave });
     const user = userEvent.setup();
@@ -88,6 +101,7 @@ describe("TaxRecordForm", () => {
         frequency: "monthly",
         endDate: "",
         notes: "",
+        accountId: null,
       },
       { kind: "keep" },
     );
@@ -215,15 +229,81 @@ describe("TaxRecordForm", () => {
     ).toBeOnTheScreen();
   });
 
-  it("a linked record shows its account read-only, with notes open, and keeps no link control", async () => {
-    await draw(taxRecordFormStates.editLinked);
-    expect(screen.getByLabelText("Linked account, Flat A")).toBeOnTheScreen();
-    expect(
-      screen.getByRole("link", { name: "Link this record to an account on the website" }),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText("Not linked")).toBeNull();
-    // The saved record has notes, so "Category and notes" starts open.
-    expect(screen.getByTestId("tax-record-form-notes")).toHaveDisplayValue("Agent pays on the 6th");
+  describe("the linked account", () => {
+    it("starts on the saved one, offers only accounts that fit, and saves the one picked", async () => {
+      const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
+      await draw({ ...taxRecordFormStates.editLinked, onSave });
+      expect(screen.getByText("Flat A")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "The property or mortgage this record is for. Its share on Accounts is used.",
+        ),
+      ).toBeOnTheScreen();
+      // The saved record has notes, so "Category and notes" starts open.
+      expect(screen.getByTestId("tax-record-form-notes")).toHaveDisplayValue(
+        "Agent pays on the 6th",
+      );
+      await userEvent.setup().press(screen.getByTestId("tax-record-form-linked-account"));
+      expect(screen.queryByTestId("tax-record-form-linked-account-option-easy-access")).toBeNull();
+      await userEvent
+        .setup()
+        .press(screen.getByTestId("tax-record-form-linked-account-option-flat-a-mortgage"));
+      expect(await savedLink(onSave)).toBe("flat-a-mortgage");
+    });
+
+    it("keeps the saved link when its account has not been read", async () => {
+      const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
+      const { initial } = taxRecordFormStates.editLinked;
+      await draw({ ...taxRecordFormStates.editLinked, accounts: [], onSave });
+      expect(initial.accountId).not.toBeNull();
+      expect(await savedLink(onSave)).toBe(initial.accountId);
+    });
+
+    it("clears the link when Not linked is picked", async () => {
+      const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
+      await draw({ ...taxRecordFormStates.editLinked, onSave });
+      await pickAccount("none");
+      expect(await savedLink(onSave)).toBeNull();
+    });
+
+    it("clears a link that does not fit the source changed to", async () => {
+      const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
+      await draw({ ...taxRecordFormStates.editLinked, onSave });
+      const user = userEvent.setup();
+      await user.press(screen.getByTestId("tax-record-form-source-savings"));
+      expect(screen.getByText("Not linked")).toBeOnTheScreen();
+      expect(screen.getByText("The account this income comes from.")).toBeOnTheScreen();
+      expect(await savedLink(onSave)).toBeNull();
+    });
+
+    it("is not asked for on self-employed income", async () => {
+      await draw({ ...taxRecordFormStates.add, accounts: taxRecordFormStates.editLinked.accounts });
+      expect(screen.queryByTestId("tax-record-form-linked-account")).toBeNull();
+    });
+  });
+
+  describe("Add and start another", () => {
+    it("sends the record its own way, and not a blank one", async () => {
+      const onSave = jest.fn();
+      const onSaveAndAddAnother = jest.fn();
+      await draw({ ...taxRecordFormStates.add, onSave, onSaveAndAddAnother });
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("button", { name: "Add and start another" }));
+      expect(onSaveAndAddAnother).not.toHaveBeenCalled();
+      await user.type(screen.getByTestId("tax-record-form-name"), "Design work");
+      await user.type(screen.getByTestId("tax-record-form-amount"), "2000");
+      await user.press(screen.getByRole("button", { name: "Add and start another" }));
+      expect(onSaveAndAddAnother).toHaveBeenCalledTimes(1);
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it("names the record before it, and is not offered while editing", async () => {
+      await draw(taxRecordFormStates.addAnother);
+      expect(screen.getByText("Design work added. Add the next record.")).toBeOnTheScreen();
+      await screen.unmount();
+      await draw({ ...taxRecordFormStates.editLinked, onSaveAndAddAnother: jest.fn() });
+      expect(screen.queryByRole("button", { name: "Add and start another" })).toBeNull();
+    });
   });
 
   it("edit offers Delete, which asks the screen", async () => {
@@ -299,6 +379,7 @@ describe("TaxRecordForm", () => {
             frequency: "one-off",
             endDate: "",
             notes: "",
+            accountId: null,
           },
           { kind: "upload", file: expect.objectContaining({ name: "till.jpg" }) },
         ],

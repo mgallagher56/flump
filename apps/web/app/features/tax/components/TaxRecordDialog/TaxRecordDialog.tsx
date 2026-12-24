@@ -2,13 +2,14 @@ import { TAX_RECORD_TYPES } from "@flump/api-contract";
 import type { ReceiptReading } from "@flump/api-contract";
 import { fillFromReceipt, receiptFilledLine, receiptSourceOf } from "@flump/copy/receiptReading";
 import {
+  addedAnotherLine,
   categoryHint,
   RECEIPT,
   RECORD_FORM,
   recordDateRangeError,
 } from "@flump/copy/selfAssessment";
-import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
-import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import { linkableAccountsFor, linkFits, SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
+import type { TaxAccount, TaxRecord, TaxSource } from "@flump/finance-engine";
 import { Camera, FileText, Folder, Image as ImageIcon, Upload } from "@flump/icons/web";
 import {
   Button,
@@ -32,8 +33,6 @@ import { oneOf, optionValue } from "~/utils/optionValue";
 import type { DriveReceiptsConfig } from "../../driveReceipts";
 import { isDriveFileId } from "../../driveReceipts";
 import { chooseDriveReceipt } from "../../googleDrivePicker";
-import { linkableAccountsFor, linkFits } from "../../linkedAccounts";
-import type { TaxAccount } from "../../linkedAccounts";
 import type { ReceiptReadingClient } from "../../receiptReading";
 import {
   categoryShortLabel,
@@ -506,9 +505,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
         {mode === "add" ? (
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
           <p className={savedLine()} role="status">
-            {savedName ? (
-              <span key={savedCount}>{`${savedName} added. Add the next record.`}</span>
-            ) : null}
+            {savedName ? <span key={savedCount}>{addedAnotherLine(savedName)}</span> : null}
           </p>
         ) : null}
         {receiptFirst ? receiptPart : null}
@@ -720,7 +717,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
               onClick={saveAndAddAnother}
               pending={busy}
             >
-              Add and start another
+              {RECORD_FORM.addAnother}
             </Button>
           </div>
         ) : null}

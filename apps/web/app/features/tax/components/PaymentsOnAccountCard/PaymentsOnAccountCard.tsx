@@ -1,6 +1,12 @@
-import { dueOn, PAYMENT_DATES } from "@flump/copy/selfAssessment";
+import {
+  dueOn,
+  noPaymentsMadeLine,
+  PAYMENT_DATES,
+  paymentPlanLabel,
+  paymentPlanReason,
+} from "@flump/copy/selfAssessment";
 import { selfAssessmentPaymentPlans } from "@flump/finance-engine";
-import type { PaymentsOnAccountReason, SelfAssessmentPaymentPlanKind } from "@flump/finance-engine";
+import type { SelfAssessmentPaymentPlanKind } from "@flump/finance-engine";
 import { Card, Money, SegmentedControl } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
@@ -23,31 +29,6 @@ export interface PaymentsOnAccountCardProps {
   taxDeductedAtSource?: number;
 }
 
-const PLAN_LABEL: Record<SelfAssessmentPaymentPlanKind, string> = {
-  paymentsOnAccount: "Payments on account",
-  allAtOnce: "All at once",
-};
-
-/** Why the engine expects the plan it does, said once under the choice. */
-const EXPECTED_REASON: Record<PaymentsOnAccountReason, string> = {
-  due: "HMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.",
-  "bill-under-threshold":
-    "HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.",
-  "mostly-taken-at-source":
-    "HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.",
-};
-
-/**
- * Under "All at once" when the engine expects payments on account: when HMRC asks for them, so the
- * choice does not read as a way out of them. A fact, not advice (advice-boundary R2).
- */
-const ALL_AT_ONCE_WHEN_DUE =
-  "HMRC asks for payments on account when the bill is £1,000 or more and 80% or less of your tax for the year was taken at source.";
-
-/** The engine's January amounts take it that nothing was paid on account towards this year. */
-const noPaymentsMadeLine = (taxYear: string) =>
-  `Assumes you made no payments on account for ${taxYear}.`;
-
 /**
  * When the estimated bill is paid. A choice between payments on account and paying all at once,
  * starting on the one the engine expects and marked "expected"; the choice only changes what this
@@ -68,8 +49,6 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
     return null;
   }
   const plan = chosen ?? plans.expected;
-  const optionLabel = (kind: SelfAssessmentPaymentPlanKind) =>
-    kind === plans.expected ? `${PLAN_LABEL[kind]} (expected)` : PLAN_LABEL[kind];
   const january = dueOn(plans.allAtOnce.january.date);
 
   return (
@@ -79,19 +58,18 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
         <SegmentedControl<SelfAssessmentPaymentPlanKind>
           data-testid="payment-plan-choice"
           hideLegend
-          legend="How the bill is paid"
+          legend={PAYMENT_DATES.choice}
           options={[
-            { value: "paymentsOnAccount", label: optionLabel("paymentsOnAccount") },
-            { value: "allAtOnce", label: optionLabel("allAtOnce") },
+            {
+              value: "paymentsOnAccount",
+              label: paymentPlanLabel("paymentsOnAccount", plans.expected),
+            },
+            { value: "allAtOnce", label: paymentPlanLabel("allAtOnce", plans.expected) },
           ]}
           value={plan}
           onValueChange={setChosen}
         />
-        <p className={intro()}>
-          {plan === "allAtOnce" && plans.expected === "paymentsOnAccount"
-            ? ALL_AT_ONCE_WHEN_DUE
-            : EXPECTED_REASON[plans.reason]}
-        </p>
+        <p className={intro()}>{paymentPlanReason(plan, plans)}</p>
         {plan === "paymentsOnAccount" ? (
           <div className={deadlines()}>
             <div className={deadline()}>

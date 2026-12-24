@@ -12,7 +12,6 @@ import {
   selfAssessmentBillDueDate,
   selfAssessmentEstimates,
   selfAssessmentHeadline,
-  selfAssessmentPaymentDates,
   selfAssessmentPaymentPlans,
   selfAssessmentSourceRows,
   selfAssessmentSourceSummary,
@@ -134,54 +133,6 @@ describe("the bill due date", () => {
   });
 });
 
-describe("payment dates", () => {
-  it("adds two payments on account of half the bill when the bill is £1,000 or more", () => {
-    // £2,000 bill: half is £1,000. January: 2,000 + 1,000 = £3,000; July: £1,000.
-    expect(selfAssessmentPaymentDates(2000, "2026/27", 0)).toEqual({
-      january: { date: "2028-01-31", amount: 3000 },
-      july: { date: "2028-07-31", amount: 1000 },
-      paymentsOnAccountDue: true,
-      reason: "due",
-    });
-  });
-
-  it("rounds the bill to the pound before the £1,000 test", () => {
-    // £999.40 rounds to £999: under £1,000, one January payment, the July date with nothing due.
-    expect(selfAssessmentPaymentDates(999.4, "2026/27")).toEqual({
-      january: { date: "2028-01-31", amount: 999 },
-      july: { date: "2028-07-31", amount: null },
-      paymentsOnAccountDue: false,
-      reason: "bill-under-threshold",
-    });
-    // £999.50 rounds to £1,000: due. January 1,000 + 500 = £1,500; July £500.
-    expect(selfAssessmentPaymentDates(999.5, "2026/27")).toMatchObject({
-      january: { amount: 1500 },
-      july: { amount: 500 },
-      reason: "due",
-    });
-  });
-
-  it("drops the payments on account when more than 80% of the year's tax is taken at source", () => {
-    // £4,000 at source, £1,000 bill: 80% of £5,000 is £4,000, not more, so they are due.
-    expect(selfAssessmentPaymentDates(1000, "2026/27", 4000)?.reason).toBe("due");
-    // £4,001 at source: 80% of £5,001 is £4,000.80, and £4,001 is more.
-    expect(selfAssessmentPaymentDates(1000, "2026/27", 4001)).toEqual({
-      january: { date: "2028-01-31", amount: 1000 },
-      july: { date: "2028-07-31", amount: null },
-      paymentsOnAccountDue: false,
-      reason: "mostly-taken-at-source",
-    });
-  });
-
-  it("has none with no bill, a bill that rounds to £0, or an unsupported year", () => {
-    expect(selfAssessmentPaymentDates(0, "2026/27")).toBeNull();
-    expect(selfAssessmentPaymentDates(0.4, "2026/27")).toBeNull();
-    expect(selfAssessmentPaymentDates(-50, "2026/27")).toBeNull();
-    expect(selfAssessmentPaymentDates(0.5, "2026/27")?.january.amount).toBe(1);
-    expect(selfAssessmentPaymentDates(2000, "2019/20")).toBeNull();
-  });
-});
-
 describe("payment plans", () => {
   it("gives both plans and expects payments on account for a £3,001 bill with no tax at source", () => {
     // £3,001 bill, £0 at source: £1,000 or more and 0% at source, so payments on account.
@@ -190,6 +141,7 @@ describe("payment plans", () => {
     expect(selfAssessmentPaymentPlans(3001, "2026/27", 0)).toEqual({
       expected: "paymentsOnAccount",
       reason: "due",
+      threshold: 1000,
       paymentsOnAccount: {
         january: { date: "2028-01-31", amount: 4501.5 },
         july: { date: "2028-07-31", amount: 1500.5 },
@@ -204,6 +156,7 @@ describe("payment plans", () => {
     expect(selfAssessmentPaymentPlans(999.4, "2026/27")).toEqual({
       expected: "allAtOnce",
       reason: "bill-under-threshold",
+      threshold: 1000,
       paymentsOnAccount: {
         january: { date: "2028-01-31", amount: 1498.5 },
         july: { date: "2028-07-31", amount: 499.5 },
@@ -221,6 +174,7 @@ describe("payment plans", () => {
     expect(selfAssessmentPaymentPlans(1000, "2026/27", 4001)).toMatchObject({
       expected: "allAtOnce",
       reason: "mostly-taken-at-source",
+      threshold: 1000,
       // Half of £1,000 is £500: January 1,000 + 500 = £1,500.
       paymentsOnAccount: { january: { amount: 1500 }, july: { amount: 500 } },
       allAtOnce: { january: { amount: 1000 } },
@@ -799,11 +753,16 @@ describe("the list page", () => {
       paymentsOnAccountDue: true,
       allowances: { trading: true, property: false },
     });
+    // A £2,712 bill: half is £1,356, so 2,712 + 1,356 = £4,068 in January.
     expect(page.payments).toEqual({
-      january: { date: "2028-01-31", amount: 4068 },
-      july: { date: "2028-07-31", amount: 1356 },
-      paymentsOnAccountDue: true,
+      expected: "paymentsOnAccount",
       reason: "due",
+      threshold: 1000,
+      paymentsOnAccount: {
+        january: { date: "2028-01-31", amount: 4068 },
+        july: { date: "2028-07-31", amount: 1356 },
+      },
+      allAtOnce: { january: { date: "2028-01-31", amount: 2712 } },
     });
     expect(page.workings?.rows.find((r) => r.key === "class4")?.amount).toBeCloseTo(625.8, 2);
     expect(page.sources).toEqual([

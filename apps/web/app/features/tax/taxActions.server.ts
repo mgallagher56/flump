@@ -1,11 +1,15 @@
 import {
+  BulkDeleteTaxRecordsResponse,
   DeleteTaxRecordResponse,
   DRIVE_FILE_ID_PATTERN,
+  MAX_BULK_TAX_RECORDS,
   TaxRecordListResponse,
   TaxRecordResponse,
   UpdateAccountResponse,
   UpdateProfileResponse,
 } from "@flump/api-contract";
+import { copiedPart } from "@flump/copy/taxYearTools";
+import { bulkTaxRecordRequests } from "@flump/finance-engine";
 import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
@@ -26,20 +30,6 @@ import { RATE_PERIODS_INTENT } from "./ratePeriodsIntent";
  * route. Intents: update-profile, create-transaction, update-transaction, delete-transaction,
  * delete-tax-year, bulk-create-transactions and update-rate-periods (a mortgage's rate dates).
  */
-
-/**
- * Mirrors the per-request cap on `POST /tax-records/bulk`: the backend `MAX_BULK_TAX_RECORDS` and
- * `BulkCreateTaxRecordsRequest` in packages/api-contract (a literal there, not exported).
- */
-const BULK_TAX_RECORDS_CHUNK = 500;
-
-const chunk = <T>(items: Array<T>, size: number): Array<Array<T>> => {
-  const out: Array<Array<T>> = [];
-  for (let i = 0; i < items.length; i += size) {
-    out.push(items.slice(i, i + size));
-  }
-  return out;
-};
 
 /**
  * The account a record describes (slice 7): an id, or null when the posted field is empty. A form
@@ -235,15 +225,15 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         if (!Array.isArray(recordIds)) {
           throw new SyntaxError("recordIds must be an array");
         }
-        await Promise.all(
-          recordIds.map((id) =>
-            backendFetch(`/tax-records/${encodeURIComponent(String(id ?? ""))}`, {
-              schema: DeleteTaxRecordResponse,
-              accessToken: token,
-              method: "DELETE",
-            }),
-          ),
-        );
+        for (let from = 0; from < recordIds.length; from += MAX_BULK_TAX_RECORDS) {
+          const ids: Array<unknown> = recordIds.slice(from, from + MAX_BULK_TAX_RECORDS);
+          await backendFetch("/tax-records/bulk-delete", {
+            schema: BulkDeleteTaxRecordsResponse,
+            accessToken: token,
+            method: "POST",
+            body: { ids },
+          });
+        }
       }
     } else if (intent === RATE_PERIODS_INTENT) {
       // A buy-to-let mortgage's rate dates: the whole list replaces the saved one. The backend
@@ -277,26 +267,8 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         throw new SyntaxError("records and capPreviousRecordIds must be arrays");
       }
 
-      // Requests are sequential and at most BULK_TAX_RECORDS_CHUNK each. A batch that fits goes
-      // as one request. Otherwise every record chunk is created first (empty cap list) and the
-      // cap-only chunks follow, so a mid-copy failure never leaves previous records capped with
-      // no successor.
-      type BulkBody = { records: Array<unknown>; capPreviousRecordIds: Array<unknown> };
-      const fits =
-        records.length <= BULK_TAX_RECORDS_CHUNK &&
-        capPreviousRecordIds.length <= BULK_TAX_RECORDS_CHUNK;
-      const bodies: Array<BulkBody> = fits
-        ? [{ records, capPreviousRecordIds }]
-        : [
-            ...chunk(records, BULK_TAX_RECORDS_CHUNK).map((r) => ({
-              records: r,
-              capPreviousRecordIds: [],
-            })),
-            ...chunk(capPreviousRecordIds, BULK_TAX_RECORDS_CHUNK).map((c) => ({
-              records: [],
-              capPreviousRecordIds: c,
-            })),
-          ];
+      // Sent in order: every record is added before any earlier one is ended.
+      const bodies = bulkTaxRecordRequests({ records, capPreviousRecordIds }, MAX_BULK_TAX_RECORDS);
       let created = 0;
       for (const body of bodies) {
         try {
@@ -313,7 +285,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
           return data(
             {
               success: false as const,
-              error: `We copied ${created} of ${records.length} records. Check your records before you try again, so none are added twice.`,
+              error: copiedPart(created, records.length),
             },
             { status: error.status ?? 502 },
           );
