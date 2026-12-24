@@ -10,10 +10,12 @@ import {
   isSameCost,
   keepTyped,
   offeredRate,
+  percentageSplit,
   MAX_SHARES,
   sentAdds,
   settleUp,
   splitCost,
+  typePercentage,
 } from "./split-costs.js";
 import type { CostDetails, GroupCost, SentAdd, SplitCostInput, TypedCost } from "./split-costs.js";
 
@@ -781,5 +783,140 @@ describe("the id a new cost goes under", () => {
     );
     expect(again).toHaveLength(1);
     expect(addIdFor(again, "form Taxi", taxiLike("own"), [])).toBe("new");
+  });
+});
+
+const byShares = (shares: Record<string, number>) => ({
+  method: "shares" as const,
+  parts: Object.entries(shares).map(([personId, count]) => ({
+    personId,
+    amount: 0,
+    shares: count,
+  })),
+});
+const typed = (values: Record<string, number | null>) => new Map(Object.entries(values));
+const shown = (split: ReturnType<typeof percentageSplit>) =>
+  Object.fromEntries(split.people.map((p) => [p.personId, p.percentage]));
+
+const percentageProblem = (personIds: Array<string>, values: Record<string, number | null>) =>
+  percentageSplit(personIds, typed(values), null).problem;
+
+describe("percentages", () => {
+  it("shares 100 evenly, the first people taking what is over", () => {
+    // 100 / 3 is 33, and 1 is over; 100 / 6 is 16, and 4 are over
+    expect(shown(percentageSplit(["c", "a", "b"], typed({}), null))).toEqual({
+      c: 34,
+      a: 33,
+      b: 33,
+    });
+    expect(shown(percentageSplit(["a", "b", "c", "d", "e", "f"], typed({}), null))).toEqual({
+      a: 17,
+      b: 17,
+      c: 17,
+      d: 17,
+      e: 16,
+      f: 16,
+    });
+  });
+
+  it("shares what is left between the people with nothing typed, and saves percentages as shares", () => {
+    // 100 - 55 = 45, so 23 and 22
+    expect(percentageSplit(["a", "b", "c"], typed({ b: 55 }), null)).toEqual({
+      people: [
+        { personId: "a", percentage: 23, shares: 23 },
+        { personId: "b", percentage: 55, shares: 55 },
+        { personId: "c", percentage: 22, shares: 22 },
+      ],
+      problem: null,
+    });
+  });
+
+  it("says what percentages that do not make 100 come to", () => {
+    expect(percentageProblem(["a", "b", "c"], { a: 33, b: 33, c: 33 })).toEqual({
+      code: "percentages",
+      total: 99,
+    });
+    expect(percentageProblem(["a", "b", "c"], { a: 33, b: 33, c: 35 })).toEqual({
+      code: "percentages",
+      total: 101,
+    });
+    expect(percentageProblem(["a", "b", "c"], { a: 33, b: 33, c: 34 })).toBeNull();
+    expect(percentageProblem(["a", "b", "c"], { a: 120 })).toEqual({
+      code: "percentages",
+      total: 120,
+    });
+  });
+
+  it("needs at least 1% for each person", () => {
+    expect(percentageProblem(["a", "b"], { a: 99 })).toBeNull();
+    expect(percentageProblem(["a", "b"], { a: 100 })).toEqual({ code: "shares" });
+    expect(percentageProblem(["a", "b"], { a: null })).toEqual({ code: "shares" });
+    expect(percentageProblem(["a", "b"], { a: 100, b: null })).toEqual({ code: "shares" });
+    expect(percentageSplit([], typed({}), null)).toEqual({ people: [], problem: null });
+  });
+
+  it("shows saved shares as whole percentages, and keeps them until something changes", () => {
+    // 2 of 3 is 66.67 and 1 of 3 is 33.33: the 1 over goes to the larger remainder.
+    expect(percentageSplit(["a", "b"], typed({}), byShares({ b: 2, a: 1 }))).toEqual({
+      people: [
+        { personId: "a", percentage: 33, shares: 1 },
+        { personId: "b", percentage: 67, shares: 2 },
+      ],
+      problem: null,
+    });
+    expect(percentageSplit(["a", "b"], typed({}), byShares({ a: 1000, b: 1 }))).toEqual({
+      people: [
+        { personId: "a", percentage: 100, shares: 1000 },
+        { personId: "b", percentage: 0, shares: 1 },
+      ],
+      problem: null,
+    });
+    const equally = { ...byShares({ a: 3, b: 1 }), method: "equal" as const };
+    expect(percentageSplit(["a", "b"], typed({}), equally).people).toEqual([
+      { personId: "a", percentage: 50, shares: 50 },
+      { personId: "b", percentage: 50, shares: 50 },
+    ]);
+  });
+
+  it("shares what is left as the cost was saved", () => {
+    const saved = byShares({ a: 50, b: 30, c: 20 });
+    // 60 left, 30 to 20: 36 and 24
+    expect(percentageSplit(["a", "b", "c"], typed({ a: 40 }), saved)).toEqual({
+      people: [
+        { personId: "a", percentage: 40, shares: 40 },
+        { personId: "b", percentage: 36, shares: 36 },
+        { personId: "c", percentage: 24, shares: 24 },
+      ],
+      problem: null,
+    });
+    // 50 and 30 of 80 are 62.5 and 37.5: the first takes the 1 over.
+    expect(percentageSplit(["a", "b"], typed({}), saved)).toEqual({
+      people: [
+        { personId: "a", percentage: 63, shares: 63 },
+        { personId: "b", percentage: 37, shares: 37 },
+      ],
+      problem: null,
+    });
+    // Somebody new counts as the average of 50, 30 and 20, which is 33.33 of 133.33: 25%. The
+    // others are 37.5, 22.5 and 15, so the first takes the 1 over.
+    expect(shown(percentageSplit(["a", "b", "c", "d"], typed({}), saved))).toEqual({
+      a: 38,
+      b: 22,
+      c: 15,
+      d: 25,
+    });
+    // The same number of people, one of them new: 150, 90 and 100 of 340.
+    expect(shown(percentageSplit(["a", "b", "d"], typed({}), saved))).toEqual({
+      a: 44,
+      b: 27,
+      d: 29,
+    });
+  });
+
+  it("gives the other of two people the rest, and leaves a larger group as typed", () => {
+    const before = typed({ a: 60, b: 40, c: 5 });
+    expect(typePercentage(before, ["a", "b"], "a", 70)).toEqual(typed({ a: 70, c: 5 }));
+    expect(typePercentage(before, ["a", "b", "c"], "a", 70)).toEqual(typed({ a: 70, b: 40, c: 5 }));
+    expect(before).toEqual(typed({ a: 60, b: 40, c: 5 }));
   });
 });

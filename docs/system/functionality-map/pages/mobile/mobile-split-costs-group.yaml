@@ -5,7 +5,7 @@ title: Group expenses group
 auth: required
 purpose: |-
   See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed.
-  Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group.
+  Add and edit costs (equally, by percentages or exact amounts, in any currency), record payments, and leave or delete the group.
   A cost in another currency starts from the exchange rate for its day, which can be changed.
   Share the group by a link anyone can look at on the website, turn the link off, and end the access of somebody who joined later under a name.
   The figures come from the group alone and count towards nothing else in Flump.

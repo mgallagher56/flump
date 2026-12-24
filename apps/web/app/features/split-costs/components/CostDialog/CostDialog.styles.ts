@@ -30,12 +30,12 @@ export const personLine = cva({
 export const personName = cva({ base: { flex: "1 1 0", minWidth: 0, overflowWrap: "anywhere" } });
 
 /**
- * The box round a share count or an exact amount, which an input fills: wide enough for the figure,
+ * The box round a percentage or an exact amount, which an input fills: wide enough for the figure,
  * never the whole row.
  */
 export const personInput = cva({
   base: { flexShrink: 0 },
-  variants: { kind: { shares: { width: "20" }, exact: { width: "32" } } },
+  variants: { kind: { percentage: { width: "24" }, exact: { width: "32" } } },
 });
 
 export const partFigure = cva({

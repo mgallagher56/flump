@@ -12,7 +12,7 @@ export const createStyles = (theme: Theme) =>
     nameStacked: { alignSelf: "stretch" },
     // Close to half the row: enough for a six figure amount beside a first name.
     input: { width: "45%" },
-    shares: { width: "25%" },
+    percentage: { width: "30%" },
     inputStacked: { alignSelf: "stretch" },
     actions: { gap: theme.spacing["2"] },
   });

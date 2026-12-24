@@ -39,15 +39,14 @@ export const Dark: Story = { globals: { theme: "dark" } };
 /** A saved cost paid in euros. */
 export const AnotherCurrency: Story = { args: { cost: LISBON.costs[0] } };
 
-export const ByShares: Story = {
+export const ByPercentages: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.type(body.getByRole("textbox", { name: "Amount" }), "40");
-    await userEvent.click(body.getByRole("radio", { name: "By shares" }));
-    // Two shares for Sam and one each for the others: 20.00, 10.00 and 10.00.
-    const shares = body.getByRole("textbox", { name: "Shares for Sam" });
-    await userEvent.clear(shares);
-    await userEvent.type(shares, "2");
+    await userEvent.click(body.getByRole("radio", { name: "Percentages" }));
+    const percentage = body.getByRole("textbox", { name: "Percentage for Sam" });
+    await userEvent.clear(percentage);
+    await userEvent.type(percentage, "50");
     await expect(body.getByText("£20.00")).toBeInTheDocument();
     await expect(body.getAllByText("£10.00")).toHaveLength(2);
   },

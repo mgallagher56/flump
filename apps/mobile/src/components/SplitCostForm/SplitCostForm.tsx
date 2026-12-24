@@ -9,13 +9,13 @@ import { FIX_FIELDS } from "@flump/copy/accountForms";
 import {
   moneyIn,
   partLabel,
-  sharesLabel,
+  percentageLabel,
   SPLIT_COST_FORM as COPY,
   splitPersonName,
   splitProblemLine,
 } from "@flump/copy/splitCosts";
-import { splitCost } from "@flump/finance-engine/split-costs";
-import type { SplitMethod } from "@flump/finance-engine/split-costs";
+import { percentageSplit, splitCost, typePercentage } from "@flump/finance-engine/split-costs";
+import type { SplitMethod, SplitPersonInput } from "@flump/finance-engine/split-costs";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -68,7 +68,6 @@ export interface SplitCostFormProps {
 /** What each person has been given in the form. Kept while they are left out, so it comes back. */
 interface PersonDraft {
   included: boolean;
-  shares: number | null;
   amount: number | null;
 }
 
@@ -76,14 +75,13 @@ const draftOf = (cost: SplitCostDto | null, person: SplitPersonDto): PersonDraft
   const part = cost?.parts.find((p) => p.personId === person.id);
   return {
     included: cost ? part !== undefined : !person.hasLeft,
-    shares: part?.shares ?? 1,
     amount: cost?.method === "exact" ? (part?.amount ?? null) : null,
   };
 };
 
 const METHODS = [
   { value: "equal", label: COPY.equal },
-  { value: "shares", label: COPY.shares },
+  { value: "shares", label: COPY.percentages },
   { value: "exact", label: COPY.exact },
 ] as const satisfies ReadonlyArray<{ value: SplitMethod; label: string }>;
 
@@ -94,7 +92,7 @@ const METHODS = [
  * is what is saved.
  */
 export function SplitCostForm({
-  cost,
+  cost: latestCost,
   newId,
   idFor = (typed) => typed.id,
   group,
@@ -113,6 +111,7 @@ export function SplitCostForm({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
+  const [cost] = useState(latestCost);
   const [what, setWhat] = useState(cost?.what ?? "");
   const [paidBy, setPaidBy] = useState(cost?.paidBy ?? group.you);
   const [firstDate] = useState(cost?.date ?? todayIso);
@@ -128,11 +127,20 @@ export function SplitCostForm({
   const [drafts, setDrafts] = useState(
     () => new Map(group.people.map((p) => [p.id, draftOf(cost, p)])),
   );
+  const [percentages, setPercentages] = useState<ReadonlyMap<string, number | null>>(new Map());
   const [tried, setTried] = useState(false);
 
   const money = moneyIn(group.currency);
   // Saving while the rate is on its way waits for it, unless something changes in between.
-  const fields = JSON.stringify([price.typed, what, paidBy, date, method, [...drafts]]);
+  const fields = JSON.stringify([
+    price.typed,
+    what,
+    paidBy,
+    date,
+    method,
+    [...drafts],
+    [...percentages],
+  ]);
   const [queued, setQueued] = useState<{ fields: string; another: boolean; isDue: boolean } | null>(
     null,
   );
@@ -147,10 +155,17 @@ export function SplitCostForm({
   const payers = group.people.filter((p) => !p.hasLeft || p.id === cost?.paidBy);
   // Someone can join the group while the form is open.
   const draftFor = (person: SplitPersonDto) => drafts.get(person.id) ?? draftOf(cost, person);
-  const included = people.flatMap((p) => {
-    const { included: isIn, shares, amount: exact } = draftFor(p);
-    return isIn ? [{ personId: p.id, shares, amount: exact }] : [];
-  });
+  const included = people.filter((p) => draftFor(p).included);
+  const includedIds = included.map((p) => p.id);
+  const byPercentage = percentageSplit(includedIds, percentages, cost);
+  const percentageOf = new Map(byPercentage.people.map((p) => [p.personId, p.percentage]));
+  const splitPeople: Array<SplitPersonInput> =
+    method === "shares"
+      ? byPercentage.people.map(({ personId, shares }) => ({ personId, shares }))
+      : included.map((p) => ({
+          personId: p.id,
+          amount: method === "exact" ? draftFor(p).amount : null,
+        }));
   /** The cost as it stands, whether or not it can be saved yet. */
   const typed: AddSplitCostRequest = {
     id: newId,
@@ -159,15 +174,18 @@ export function SplitCostForm({
     paidBy,
     date,
     method,
-    people: included.map((p) => ({
+    people: splitPeople.map((p) => ({
       personId: p.personId,
-      shares: method === "shares" ? (p.shares ?? undefined) : undefined,
-      amount: method === "exact" ? (p.amount ?? undefined) : undefined,
+      shares: p.shares ?? undefined,
+      amount: p.amount ?? undefined,
     })),
     original: price.original,
   };
   const id = cost?.id ?? idFor(typed);
-  const split = splitCost({ costId: id, amount: amount ?? Number.NaN, method, people: included });
+  const split =
+    method === "shares" && byPercentage.problem
+      ? { ok: false as const, problem: byPercentage.problem }
+      : splitCost({ costId: id, amount: amount ?? Number.NaN, method, people: splitPeople });
   const partOf = new Map(split.ok ? split.parts.map((p) => [p.personId, p.amount]) : []);
 
   const whatLine = what.trim() ? undefined : COPY.whatMissing;
@@ -251,12 +269,15 @@ export function SplitCostForm({
     return method === "shares" ? (
       <>
         {figure}
-        <View style={stacked ? styles.inputStacked : styles.shares}>
+        <View style={stacked ? styles.inputStacked : styles.percentage}>
           <WholeNumberInput
-            value={draft.shares}
-            onValueChange={(value) => setPerson(person, { shares: value })}
-            accessibilityLabel={sharesLabel(splitPersonName(person))}
-            testID={`${testID}-shares-${person.id}`}
+            value={percentageOf.get(person.id) ?? null}
+            onValueChange={(value) =>
+              setPercentages((now) => typePercentage(now, includedIds, person.id, value))
+            }
+            suffix="%"
+            accessibilityLabel={percentageLabel(splitPersonName(person))}
+            testID={`${testID}-percentage-${person.id}`}
           />
         </View>
       </>
@@ -318,7 +339,7 @@ export function SplitCostForm({
       </FormField>
       <OptionList
         label={COPY.method}
-        hint={method === "shares" ? COPY.sharesHint : undefined}
+        hint={method === "shares" ? COPY.percentagesHint : undefined}
         options={METHODS}
         value={method}
         onChange={setMethod}

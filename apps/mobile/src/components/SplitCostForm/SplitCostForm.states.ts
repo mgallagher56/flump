@@ -1,4 +1,4 @@
-import { LISBON, TODAY } from "../../data/splitCostsTestData";
+import { LISBON, PRIYA, SAM, TODAY, TOM } from "../../data/splitCostsTestData";
 import type { SplitCostFormProps } from "./SplitCostForm";
 
 const noop = () => undefined;
@@ -18,12 +18,27 @@ const [dinner = null, flat = null] = LISBON.costs;
 export const splitCostFormStates = {
   add: base,
   editAbroad: { ...base, cost: dinner },
-  byShares: {
+  percentages: {
     ...base,
     cost: flat && {
       ...flat,
       method: "shares",
-      parts: flat.parts.map((part) => ({ ...part, shares: 1 })),
+      parts: [
+        { personId: SAM, amount: 45, shares: 50 },
+        { personId: PRIYA, amount: 27, shares: 30 },
+        { personId: TOM, amount: 18, shares: 20 },
+      ],
+    },
+  },
+  earlierShares: {
+    ...base,
+    cost: flat && {
+      ...flat,
+      method: "shares",
+      parts: [
+        { personId: SAM, amount: 60, shares: 2 },
+        { personId: PRIYA, amount: 30, shares: 1 },
+      ],
     },
   },
   exactAmounts: { ...base, cost: flat && { ...flat, method: "exact" } },

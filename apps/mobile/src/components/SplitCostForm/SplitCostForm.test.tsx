@@ -18,12 +18,17 @@ async function show(over: Partial<SplitCostFormProps> = {}) {
     onCancel: jest.fn(),
     ...over,
   };
-  await render(
+  const form = (now: Partial<SplitCostFormProps> = {}) => (
     <ThemeProvider scheme="light">
-      <SplitCostForm {...props} />
-    </ThemeProvider>,
+      <SplitCostForm {...props} {...now} />
+    </ThemeProvider>
   );
-  return { props, user: userEvent.setup() };
+  const { rerender } = await render(form());
+  return {
+    props,
+    user: userEvent.setup(),
+    now: async (next: Partial<SplitCostFormProps>) => rerender(form(next)),
+  };
 }
 
 const figures = () =>
@@ -47,6 +52,9 @@ const inEuros = async (user: ReturnType<typeof userEvent.setup>) => {
 const rate = () => String(screen.getByTestId(f("rate")).props.value);
 
 const nothing = () => undefined;
+
+const percentages = (...ids: Array<string>) =>
+  ids.map((id) => String(screen.getByTestId(f(`percentage-${id}`)).props.value));
 
 describe("SplitCostForm", () => {
   it("needs an amount and a name: paid by the reader, today, split equally between everyone", async () => {
@@ -83,25 +91,84 @@ describe("SplitCostForm", () => {
     expect(props.onSave).not.toHaveBeenCalled();
   });
 
-  it("splits by shares, and sends each person's", async () => {
+  it("splits by percentages, sharing what is left between the boxes not changed", async () => {
     const { props, user } = await show();
     await user.type(screen.getByTestId(f("amount")), "40");
     await user.type(screen.getByTestId(f("what")), "Boat");
     await user.press(screen.getByTestId(f("method-shares")));
-    await user.clear(screen.getByTestId(f(`shares-${PRIYA}`)));
-    await user.type(screen.getByTestId(f(`shares-${PRIYA}`)), "2");
-    // Four shares of 10.00: Priya has two of them.
+    expect(percentages(SAM, PRIYA, TOM)).toEqual(["34", "33", "33"]);
+    await user.clear(screen.getByTestId(f(`percentage-${PRIYA}`)));
+    await user.type(screen.getByTestId(f(`percentage-${PRIYA}`)), "50");
+    expect(percentages(SAM, PRIYA, TOM)).toEqual(["25", "50", "25"]);
+    // 25%, 50% and 25% of 40.00
     expect(figures()).toEqual(["£10.00", "£20.00", "£10.00"]);
     await user.press(screen.getByTestId(f("another")));
     expect(sent(props)[0]).toMatchObject({
       method: "shares",
       people: [
-        { personId: SAM, shares: 1 },
-        { personId: PRIYA, shares: 2 },
-        { personId: TOM, shares: 1 },
+        { personId: SAM, shares: 25 },
+        { personId: PRIYA, shares: 50 },
+        { personId: TOM, shares: 25 },
       ],
     });
     expect(sent(props)[1]).toBe(true);
+  });
+
+  it("holds percentages back until they make 100", async () => {
+    const { props, user } = await show();
+    await user.type(screen.getByTestId(f("amount")), "40");
+    await user.type(screen.getByTestId(f("what")), "Boat");
+    await user.press(screen.getByTestId(f("method-shares")));
+    await user.clear(screen.getByTestId(f(`percentage-${SAM}`)));
+    await user.type(screen.getByTestId(f(`percentage-${SAM}`)), "110");
+    expect(screen.getByTestId(f("split"))).toHaveTextContent(
+      "That adds up to 110%. It needs to be 100%.",
+    );
+    await user.press(screen.getByTestId(f("submit")));
+    expect(props.onSave).not.toHaveBeenCalled();
+    expect(props.onInvalid).toHaveBeenCalled();
+  });
+
+  it("sends the split it opened with when somebody else changes the cost meanwhile", async () => {
+    const { props, user, now } = await show({ cost: splitCostFormStates.earlierShares.cost });
+    const lee = "00000000-0000-4000-8000-000000000099";
+    const latest = splitCostFormStates.percentages.cost;
+    await now({
+      cost: latest && {
+        ...latest,
+        parts: latest.parts.map((p) => (p.personId === TOM ? { ...p, personId: lee } : p)),
+      },
+      group: {
+        ...LISBON,
+        people: [...LISBON.people, ...LISBON.people.slice(1, 2).map((p) => ({ ...p, id: lee }))],
+      },
+    });
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]?.people).toEqual([
+      { personId: SAM, shares: 2 },
+      { personId: PRIYA, shares: 1 },
+    ]);
+  });
+
+  it("keeps the shares and amounts of a cost saved by shares until its split changes", async () => {
+    // 2 and 1 of 90.00 is 60.00 and 30.00; 67% would be 60.30.
+    const cost = splitCostFormStates.earlierShares.cost;
+    const { props, user } = await show({ cost });
+    expect(percentages(SAM, PRIYA)).toEqual(["67", "33"]);
+    expect(figures()).toEqual(["£60.00", "£30.00", null]);
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]?.people).toEqual([
+      { personId: SAM, shares: 2 },
+      { personId: PRIYA, shares: 1 },
+    ]);
+    await user.clear(screen.getByTestId(f(`percentage-${PRIYA}`)));
+    await user.type(screen.getByTestId(f(`percentage-${PRIYA}`)), "40");
+    expect(percentages(SAM, PRIYA)).toEqual(["60", "40"]);
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]?.people).toEqual([
+      { personId: SAM, shares: 60 },
+      { personId: PRIYA, shares: 40 },
+    ]);
   });
 
   it("holds an exact split until it adds up, saying what is left", async () => {

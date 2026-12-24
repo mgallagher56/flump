@@ -84,6 +84,18 @@ const answersLater = () => {
     act(async () => answers.get(day)?.(rates));
 };
 
+const percentage = (name: string) =>
+  screen.getByRole("textbox", { name: `Percentage for ${name}` });
+const percentages = (...names: Array<string>) =>
+  names.map((name) => percentage(name).getAttribute("value"));
+const byShares = (shares: Array<[string, number, number]>) => ({
+  ...LISBON.costs[0],
+  amount: 30,
+  original: null,
+  method: "shares" as const,
+  parts: shares.map(([personId, count, amount]) => ({ personId, shares: count, amount })),
+});
+
 describe("CostDialog", () => {
   it("needs only an amount and a name: paid by the reader, today, split equally", async () => {
     const { onSave, user } = show();
@@ -127,26 +139,122 @@ describe("CostDialog", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("splits by shares", async () => {
+  it("splits by percentages, sharing what is left between the boxes not changed", async () => {
     const { onSave, user } = show();
     await user.type(screen.getByRole("textbox", { name: "Amount" }), "40");
     await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Boat");
-    await user.click(screen.getByRole("radio", { name: "By shares" }));
-    const sam = screen.getByRole("textbox", { name: "Shares for Sam" });
-    await user.clear(sam);
-    await user.type(sam, "2");
-    // 2, 1 and 1 of 40.00
+    await user.click(screen.getByRole("radio", { name: "Percentages" }));
+    expect(percentages("Sam", "Priya", "Tom")).toEqual(["34", "33", "33"]);
+    await user.clear(percentage("Sam"));
+    await user.type(percentage("Sam"), "50");
+    expect(percentages("Sam", "Priya", "Tom")).toEqual(["50", "25", "25"]);
+    // 50%, 25% and 25% of 40.00
     expect(screen.getByText("£20.00")).toBeDefined();
     expect(screen.getAllByText("£10.00")).toHaveLength(2);
     await user.click(save());
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({
       method: "shares",
       people: [
-        { personId: SAM, shares: 2 },
-        { personId: PRIYA, shares: 1 },
-        { personId: TOM, shares: 1 },
+        { personId: SAM, shares: 50 },
+        { personId: PRIYA, shares: 25 },
+        { personId: TOM, shares: 25 },
       ],
     });
+  });
+
+  it("holds percentages back until they make 100", async () => {
+    const { onSave, user } = show();
+    await user.type(screen.getByRole("textbox", { name: "Amount" }), "40");
+    await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Boat");
+    await user.click(screen.getByRole("radio", { name: "Percentages" }));
+    for (const name of ["Sam", "Priya", "Tom"]) {
+      await user.clear(percentage(name));
+      await user.type(percentage(name), "30");
+    }
+    expect(screen.getByText("10% of the cost is still to be shared out.")).toBeDefined();
+    await user.click(save());
+    await user.type(percentage("Tom"), "0");
+    expect(screen.getByText("That adds up to 360%. It needs to be 100%.")).toBeDefined();
+    expect(onSave).not.toHaveBeenCalled();
+    await user.clear(percentage("Tom"));
+    await user.type(percentage("Tom"), "40");
+    await user.click(save());
+    expect(onSave.mock.calls[0]?.[0].people).toEqual([
+      { personId: SAM, shares: 30 },
+      { personId: PRIYA, shares: 30 },
+      { personId: TOM, shares: 40 },
+    ]);
+  });
+
+  it("shares a saved split out again as it was when somebody changes or is left out", async () => {
+    // 50%, 30% and 20% of 30.00
+    const cost = byShares([
+      [SAM, 50, 15],
+      [PRIYA, 30, 9],
+      [TOM, 20, 6],
+    ]);
+    const { onSave, user } = show({ cost });
+    await user.clear(percentage("Sam"));
+    await user.type(percentage("Sam"), "40");
+    expect(percentages("Sam", "Priya", "Tom")).toEqual(["40", "36", "24"]);
+    await user.click(screen.getByRole("checkbox", { name: "Tom" }));
+    expect(percentages("Sam", "Priya")).toEqual(["40", "60"]);
+    await user.click(screen.getByRole("radio", { name: "Equally" }));
+    await user.click(screen.getByRole("radio", { name: "Percentages" }));
+    await user.click(save());
+    expect(onSave.mock.calls[0]?.[0].people).toEqual([
+      { personId: SAM, shares: 40 },
+      { personId: PRIYA, shares: 60 },
+    ]);
+  });
+
+  it("sends the split it opened with when somebody else changes the cost meanwhile", async () => {
+    const cost = byShares([
+      [SAM, 2, 20],
+      [PRIYA, 1, 10],
+    ]);
+    const { now, onSave, user } = show({ cost });
+    const lee = "00000000-0000-4000-8000-000000000099";
+    now({
+      cost: byShares([
+        [SAM, 2, 15],
+        [PRIYA, 1, 7.5],
+        [lee, 1, 7.5],
+      ]),
+      group: {
+        ...LISBON,
+        people: [...LISBON.people, ...LISBON.people.slice(1, 2).map((p) => ({ ...p, id: lee }))],
+      },
+    });
+    await user.click(save());
+    expect(onSave.mock.calls[0]?.[0].people).toEqual([
+      { personId: SAM, shares: 2 },
+      { personId: PRIYA, shares: 1 },
+    ]);
+  });
+
+  it("keeps the shares and amounts of a cost saved by shares until its split changes", async () => {
+    // 2 and 1 of 30.00 is 20.00 and 10.00; 67% would be 20.10.
+    const cost = byShares([
+      [SAM, 2, 20],
+      [PRIYA, 1, 10],
+    ]);
+    const { onSave, user } = show({ cost });
+    expect(percentages("Sam", "Priya")).toEqual(["67", "33"]);
+    expect(screen.getByText("£20.00")).toBeDefined();
+    await user.click(save());
+    expect(onSave.mock.calls[0]?.[0].people).toEqual([
+      { personId: SAM, shares: 2 },
+      { personId: PRIYA, shares: 1 },
+    ]);
+    await user.clear(percentage("Priya"));
+    await user.type(percentage("Priya"), "40");
+    expect(percentages("Sam", "Priya")).toEqual(["60", "40"]);
+    await user.click(save());
+    expect(onSave.mock.calls[1]?.[0].people).toEqual([
+      { personId: SAM, shares: 60 },
+      { personId: PRIYA, shares: 40 },
+    ]);
   });
 
   it("holds exact amounts back until they add up", async () => {

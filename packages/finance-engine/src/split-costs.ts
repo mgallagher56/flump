@@ -193,6 +193,82 @@ export function splitCost(input: SplitCostInput): SplitResult {
   return { ok: true, parts: divide(total, weighted, input.costId) };
 }
 
+/** The percentages typed so far, after one more. Between two people, the other takes the rest. */
+export function typePercentage(
+  typed: ReadonlyMap<string, number | null>,
+  personIds: ReadonlyArray<string>,
+  personId: string,
+  percentage: number | null,
+): Map<string, number | null> {
+  const next = new Map(typed).set(personId, percentage);
+  const [first, second] = personIds;
+  if (personIds.length === 2 && first !== undefined && second !== undefined) {
+    next.delete(first === personId ? second : first);
+  }
+  return next;
+}
+
+/** The percentages typed do not make 100, or one of them is not a percentage. */
+export type PercentageProblem = { code: "percentages"; total: number } | { code: "shares" };
+
+export interface PercentageSplit {
+  /** Each person's percentage as the form shows it, and the shares it is saved as. */
+  people: Array<{ personId: string; percentage: number | null; shares: number | null }>;
+  problem: PercentageProblem | null;
+}
+
+function wholeParts(total: number, weights: ReadonlyArray<number>): Array<number> {
+  const all = weights.reduce((sum, weight) => sum + weight, 0);
+  const rows = weights.map((weight, index) => {
+    const over = (total * weight) % all;
+    return { index, over, whole: (total * weight - over) / all };
+  });
+  const left = total - rows.reduce((sum, row) => sum + row.whole, 0);
+  const takers = [...rows].sort((a, b) => b.over - a.over || a.index - b.index).slice(0, left);
+  const takesOne = new Set(takers.map((row) => row.index));
+  return rows.map((row) => row.whole + (takesOne.has(row.index) ? 1 : 0));
+}
+
+/** Splits 100% as typed. Everyone else shares the rest, evenly or as the cost was saved, and an unchanged split keeps its saved shares. */
+export function percentageSplit(
+  personIds: ReadonlyArray<string>,
+  typed: ReadonlyMap<string, number | null>,
+  cost: Pick<CostDetails, "method" | "parts"> | null,
+): PercentageSplit {
+  const saved = new Map(
+    cost?.method === "shares" ? cost.parts.map((p) => [p.personId, p.shares ?? 1]) : [],
+  );
+  const savedTotal = [...saved.values()].reduce((sum, shares) => sum + shares, 0);
+  const weightOf = (id: string): number => {
+    const shares = saved.get(id);
+    return shares === undefined ? savedTotal || 1 : shares * saved.size;
+  };
+  const given = personIds.reduce((sum, id) => sum + (typed.get(id) ?? 0), 0);
+  const waiting = personIds.filter((id) => !typed.has(id));
+  const rest = wholeParts(Math.max(0, 100 - given), waiting.map(weightOf));
+  const isUnchanged =
+    saved.size === personIds.length &&
+    waiting.length === personIds.length &&
+    personIds.every((id) => saved.has(id));
+  const people = personIds.map((personId) => {
+    const own = typed.get(personId);
+    const percentage = own === undefined ? (rest[waiting.indexOf(personId)] ?? 0) : own;
+    return {
+      personId,
+      percentage,
+      shares: isUnchanged ? (saved.get(personId) ?? null) : percentage,
+    };
+  });
+  const total = people.reduce((sum, p) => sum + (p.percentage ?? 0), 0);
+  if (isUnchanged || people.length === 0) {
+    return { people, problem: null };
+  }
+  if (total !== 100 && people.every((p) => p.percentage !== null)) {
+    return { people, problem: { code: "percentages", total } };
+  }
+  return { people, problem: people.some((p) => !p.percentage) ? { code: "shares" } : null };
+}
+
 /** Six decimal places: £1 is €1.163421. */
 const RATE_STEPS = 1_000_000;
 

@@ -16,13 +16,13 @@ import {
   markPaidLabel,
   originalLine,
   partLabel,
+  percentageLabel,
   paymentRecordedLine,
   personFieldLabel,
   putBackLabel,
   rateLabel,
   removePersonLabel,
   removePersonTitle,
-  sharesLabel,
   splitShareText,
   yourCostLine,
   yourPartLine,
@@ -81,6 +81,12 @@ describe("the Group expenses words", () => {
     );
     expect(splitProblemLine({ code: "total", left: -1.5 }, money)).toBe(
       "That is £1.50 more than the cost.",
+    );
+    expect(splitProblemLine({ code: "percentages", total: 99 }, money)).toBe(
+      "1% of the cost is still to be shared out.",
+    );
+    expect(splitProblemLine({ code: "percentages", total: 101 }, money)).toBe(
+      "That adds up to 101%. It needs to be 100%.",
     );
     expect(splitProblemLine({ code: "nobody" }, money)).toBe("Choose at least one person.");
   });
@@ -199,7 +205,7 @@ describe("the name on each control and question", () => {
   it.each([
     ["personFieldLabel", personFieldLabel(2), "Name of person 2"],
     ["removePersonLabel", removePersonLabel(2), "Remove person 2"],
-    ["sharesLabel", sharesLabel("Priya"), "Shares for Priya"],
+    ["percentageLabel", percentageLabel("Priya"), "Percentage for Priya"],
     ["partLabel", partLabel("Priya"), "Amount for Priya"],
     ["editPersonLabel", editPersonLabel("Priya"), "Edit Priya"],
     ["editCostLabel", editCostLabel("Dinner"), "Edit Dinner"],
