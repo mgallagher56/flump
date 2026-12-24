@@ -287,7 +287,7 @@ describe("RetirementPlanner", () => {
     };
     const ON: Array<FeatureKey> = ["retirement", "retirementSpendingByAge"];
     const LINE =
-      "At age 70: estimate ~£22,000 a year. Your target from age 70: £20,000 a year. Difference at age 70: ~£2,000 a year.";
+      "At age 70: estimate ~£22,000 a year. Your target from age 70: £20,000 a year. Difference at age 70: ~£2,000 a year above your target.";
     const renderForm = (features: Array<FeatureKey> | null, onSavePlan = vi.fn()) => {
       render(
         <MemoryRouter>
@@ -875,7 +875,7 @@ describe("RetirementPlanner", () => {
       renderPlanner({ planArgs: workplaceArgs });
       fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "0" } });
       const text = screen.getByTestId("retirement-scenario-outcome").textContent ?? "";
-      expect(text).toMatch(/Change from your saved plan: \u2212~£[\d,]+ a year\./);
+      expect(text).toMatch(/Change from your saved plan: ~£[\d,]+ a year less\./);
       expect(text).not.toContain("-~");
     });
 
@@ -895,11 +895,13 @@ describe("RetirementPlanner", () => {
       expect(outcome().textContent).not.toMatch(/Change from your saved plan/);
       const heroBefore = hero().textContent;
       fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "10" } });
-      expect(outcome().textContent).toMatch(/Change from your saved plan: \+~£[\d,]+ a year\./);
+      expect(outcome().textContent).toMatch(/Change from your saved plan: ~£[\d,]+ a year more\./);
       fireEvent.click(
         screen.getByLabelText("Base contributions on pay that counts for your pension"),
       );
-      expect(outcome().textContent).toMatch(/Change from your saved plan: [+-]~£[\d,]+ a year\./);
+      expect(outcome().textContent).toMatch(
+        /Change from your saved plan: ~£[\d,]+ a year (?:less|more)\./,
+      );
       expect(hero().textContent).toBe(heroBefore);
       expect(onSavePlan).not.toHaveBeenCalled();
     });
@@ -1049,7 +1051,7 @@ describe("RetirementPlanner", () => {
       target: { value: "200" },
     });
     expect(screen.getByTestId("retirement-scenario-outcome").textContent).toMatch(
-      /Change from your saved plan: \+~£[\d,]+ a year\./,
+      /Change from your saved plan: ~£[\d,]+ a year more\./,
     );
   });
 
@@ -1213,7 +1215,7 @@ describe("RetirementPlanner", () => {
       // 19,514 shows as ~£19,500, and 19,500 - 20,000 = -500: the figures on the page add up.
       expect(
         screen.getByText(
-          /Your target: £20,000 a year\. Difference: ~?[−-]~?£500 a year\. Estimated income tax: ~£486 a year\./,
+          /Your target: £20,000 a year\. Difference: ~£500 a year below your target\. Estimated income tax: ~£486 a year\./,
         ),
       ).toBeTruthy();
     });

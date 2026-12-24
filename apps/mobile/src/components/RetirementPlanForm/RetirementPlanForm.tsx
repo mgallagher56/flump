@@ -30,6 +30,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { useShowAnswerInPage } from "../../navigation/showInPage";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
@@ -260,6 +261,7 @@ export function RetirementPlanForm({
 
   const excluded = new Set(form.excludedAccountIds);
   const message = retirementFormMessage({ formError, saveError, saveSuccess, dirtyAfterSave });
+  const answerRef = useShowAnswerInPage(saveError ?? message.status);
 
   const targetOptions: ReadonlyArray<{ value: RetirementTargetMode; label: string }> = [
     { value: "typed", label: PLAN_DETAILS.typedTarget },
@@ -662,20 +664,22 @@ export function RetirementPlanForm({
         ))}
       </CollapsibleDrawer>
 
-      {message.alert ? <InlineAlert message={message.alert} testID={`${testID}-alert`} /> : null}
+      <View ref={answerRef} style={styles.answer} testID={`${testID}-answer`}>
+        {message.alert ? <InlineAlert message={message.alert} testID={`${testID}-alert`} /> : null}
 
-      {message.status ? (
-        <InlineAlert tone="info" message={message.status} testID={`${testID}-status`} />
-      ) : null}
+        {message.status ? (
+          <InlineAlert tone="info" message={message.status} testID={`${testID}-status`} />
+        ) : null}
 
-      <Button
-        label={saving ? PLAN_DETAILS.saving : PLAN_DETAILS.save}
-        variant="primary"
-        pending={saving}
-        disabled={saving}
-        testID={`${testID}-save`}
-        onPress={handleSave}
-      />
+        <Button
+          label={saving ? PLAN_DETAILS.saving : PLAN_DETAILS.save}
+          variant="primary"
+          pending={saving}
+          disabled={saving}
+          testID={`${testID}-save`}
+          onPress={handleSave}
+        />
+      </View>
     </View>
   );
 }

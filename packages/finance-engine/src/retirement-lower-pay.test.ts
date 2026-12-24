@@ -135,7 +135,7 @@ describe("lower pay before retirement: the what-if", () => {
     const view = scenarioOf({ lowerPayFromAge: 60, lowerPayYearly: 28_800 });
     // 30,720 / 25 = 1,228.80 against 38,400 / 25 = 1,536.
     expect(view.resultFigure).toBe("~£1,230");
-    expect(view.note).toContain("Change from your saved plan: −~£307 a year.");
+    expect(view.note).toContain("Change from your saved plan: ~£307 a year less.");
     expect(view.lowerPay).toEqual({
       offered: true,
       needsWorkplace: false,

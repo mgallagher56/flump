@@ -75,8 +75,8 @@ export function Toast({
     !readerOn &&
     message !== null &&
     message.length <= LONG_TEXT_CHARS;
-  // "It is sent when you reconnect" is wrong once it has been sent, so then it goes too, even with
-  // a screen reader on: that is not a time limit on reading it, it has stopped being true.
+  // "It is sent once Flump can be reached" is wrong once it has been sent, so then it goes too,
+  // even with a screen reader on: that is not a time limit on reading it, it is no longer true.
   const allSent = useAllSent();
   const wasSent = message === OFFLINE_EDITS.kept && allSent;
   const onShow = useShownFor(message, goes || wasSent ? TOAST_MS : null, onGone);

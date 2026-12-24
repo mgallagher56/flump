@@ -4,6 +4,7 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     base: { alignSelf: "stretch", gap: theme.spacing["4"] },
+    answer: { gap: theme.spacing["4"] },
     group: { gap: theme.spacing["2"] },
     budgetList: { gap: theme.spacing["3"] },
     budgetLine: { gap: theme.spacing["2"] },

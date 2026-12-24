@@ -29,7 +29,7 @@ E27 (`docs/audit/EPICS.md`) is "UK retirement and pension projection": contribut
 **What that means here.**
 
 - The target is always the user's own. Flump never proposes one, never fills one in from age, income or housing status (R4), and never uses "need", "should", "enough", "on track", "behind" or "shortfall".
-- The result is two figures and their difference, worded the same whichever is larger (R1): "Estimated income from age 67: £24,300 a year. Your target: £26,000 a year. Difference: £1,700 a year."
+- The result is two figures and their difference, worded with the same sentence and tone whichever is larger, with only the direction word changing (R1): "Estimated income from age 67: ~£24,300 a year. Your target: £26,000 a year. Difference: ~£1,700 a year below your target."
 - A what-if never saves (R5). Every surface carries `ProjectionNotice` and, while tax vectors are unsigned, the one "Unverified estimate" notice (R6).
 
 **How others frame it.**

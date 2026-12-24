@@ -999,7 +999,7 @@ describe("NetWorthHistory: adding an earlier month", () => {
     await type("Credit card: amount owed", "250");
     await press("earlier-month-save");
     expect(await screen.findByTestId("earlier-month-saved")).toHaveTextContent(
-      "August 2026: Saved on this phone. It is sent when you reconnect. Now showing July 2026.",
+      "August 2026: Saved on this phone. It is sent once Flump can be reached. Now showing July 2026.",
     );
     expect(puts(api)).toEqual([]);
     expect(phone.saved()).toMatchObject([
@@ -1030,7 +1030,7 @@ describe("NetWorthHistory: adding an earlier month", () => {
     await type("Current account: balance", "1000");
     await press("earlier-month-save");
     expect(await screen.findByTestId("earlier-month-saved")).toHaveTextContent(
-      "August 2026: Saved on this phone. It is sent when you reconnect. Now showing July 2026.",
+      "August 2026: Saved on this phone. It is sent once Flump can be reached. Now showing July 2026.",
     );
     expect(phone.saved()).toMatchObject([
       { target: "check-in-2026-08", body: { [h.idOf("Current account")]: 1000 } },

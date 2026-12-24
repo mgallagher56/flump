@@ -125,18 +125,6 @@ export function retirementWholePounds(amount: number): string {
 export const formatEstimateOrNil = (amount: number, formatPounds: PoundsFormatter): string =>
   Math.round(amount) === 0 ? retirementWholePounds(0) : formatEstimate(amount, formatPounds);
 
-/**
- * A signed long-range change: "+~£1,200" or "−~£800" (U+2212, a minus sign, not a hyphen),
- * rounded to three significant figures.
- */
-export function formatSignedEstimate(amount: number, formatPounds: PoundsFormatter): string {
-  const rounded = roundEstimate(amount);
-  if (rounded === 0) {
-    return formatEstimate(0, formatPounds);
-  }
-  return `${rounded > 0 ? "+" : "−"}${formatEstimate(Math.abs(rounded), formatPounds)}`;
-}
-
 /** Whether the page shows its income figures for a year or for a month. A view only, never saved. */
 export type RetirementPeriod = "year" | "month";
 
@@ -149,16 +137,17 @@ export type RetirementPeriod = "year" | "month";
 const periodFigures = (period: RetirementPeriod, formatPounds: PoundsFormatter) => {
   const monthly = period === "month";
   const share = (yearly: number) => (monthly ? yearly / 12 : yearly);
-  const small = (yearly: number, plus = "") =>
+  const each = monthly ? "a month" : "a year";
+  const small = (yearly: number) =>
     monthly && Math.round(yearly) !== 0 && Math.round(share(yearly)) === 0
-      ? `${yearly < 0 ? "\u2212" : plus}under ${retirementWholePounds(1)}`
+      ? `${yearly < 0 ? "\u2212" : ""}under ${retirementWholePounds(1)}`
       : null;
   const whole = (yearly: number) => small(yearly) ?? retirementWholePounds(share(yearly));
   const shown = (yearly: number, round: (amount: number) => number) =>
     small(yearly) === null ? round(share(yearly)) : share(yearly);
   return {
     adjective: monthly ? "monthly" : "yearly",
-    each: monthly ? "a month" : "a year",
+    each,
     /** The same, starting a sentence. */
     eachStart: monthly ? "A month" : "A year",
     /** An amount that is exact, not an estimate, in whole pounds. */
@@ -175,10 +164,14 @@ const periodFigures = (period: RetirementPeriod, formatPounds: PoundsFormatter) 
       }
       const size = Math.abs(Math.round(apart));
       const words = size === 0 ? `under ${retirementWholePounds(1)}` : `~${formatPounds(size)}`;
-      return `${apart < 0 ? "\u2212" : ""}${words} ${monthly ? "a month" : "a year"}`;
+      return `${words} ${each} ${apart < 0 ? "below" : "above"} your target`;
     },
-    signed: (yearly: number) =>
-      small(yearly, "+") ?? formatSignedEstimate(share(yearly), formatPounds),
+    /** A change in a sentence: words for its direction, never a sign beside "~". */
+    change: (yearly: number) => {
+      const size = Math.abs(yearly);
+      const words = small(size) ?? formatEstimate(share(size), formatPounds);
+      return `${words} ${each} ${yearly < 0 ? "less" : "more"}`;
+    },
     /** The saved yearly target: by the month, with the figure the person saved beside it. */
     targetAmount: (yearly: number) =>
       monthly
@@ -1386,11 +1379,11 @@ const noteOf = (
     );
   }
   if (change !== null) {
-    parts.push(` Change from your saved plan: ${per.signed(change)} ${per.each}.`);
+    parts.push(` Change from your saved plan: ${per.change(change)}.`);
   }
   if (laterChange !== null) {
     parts.push(
-      ` Change from your saved plan ${fromOrAt(result)} age ${startAge}: ${per.signed(laterChange)} ${per.each}.`,
+      ` Change from your saved plan ${fromOrAt(result)} age ${startAge}: ${per.change(laterChange)}.`,
     );
   }
   if (aboveAllowance) {

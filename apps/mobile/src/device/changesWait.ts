@@ -6,5 +6,5 @@ import { createContext, useContext } from "react";
  */
 export const ChangesWaitContext = createContext<boolean | null>(null);
 
-/** Everything kept here has been sent, so "It is sent when you reconnect" is no longer true. */
+/** Everything kept here has been sent, so "It is sent once Flump can be reached" is no longer true. */
 export const useAllSent = () => useContext(ChangesWaitContext) === false;

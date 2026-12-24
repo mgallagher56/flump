@@ -2673,7 +2673,7 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     expect(screen.getByTestId("budget-toast")).not.toHaveTextContent(EDITOR.saved);
   });
 
-  it("says it is sent when you reconnect only while it waits: once sent, the line goes", async () => {
+  it("says it is still to be sent only while it waits: once sent, the line goes", async () => {
     const h = renterHousehold();
     const rent = h.budgetEntries.find((r) => r.name === "Rent");
     if (!rent) {

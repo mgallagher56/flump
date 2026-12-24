@@ -1169,11 +1169,27 @@ describe("Retirement", () => {
       ]);
     });
 
+    it("offline with nothing changed: says there is nothing to save, never that it saved", async () => {
+      const h = ownerRetirementHousehold();
+      const phone = memoryOutboxDevice();
+      await retirement(fakeApi(planRoutes(h)), {
+        shell: shellFor(true, NOW().getTime() - 2 * 3_600_000),
+        sealedPlan: AppRetirementPlan.parse(h.plan),
+        phone,
+      });
+      await screen.findByTestId("retirement-plan-form");
+      await press("retirement-plan-form-save");
+      expect(screen.getByTestId("retirement-plan-form-status")).toHaveTextContent(
+        PLAN_DETAILS.nothingToSave,
+      );
+      expect(phone.saved()).toEqual([]);
+    });
+
     it.each([
       ["left alone", null],
       ["typed in since", "67"],
     ])(
-      "says it is sent when you reconnect only while it waits: once sent, the line goes (form %s)",
+      "says it is still to be sent only while it waits: once sent, the line goes (form %s)",
       async (_, typed) => {
         const h = ownerRetirementHousehold();
         const sent = { ...h.plan, retirementAge: 66, updatedAt: "2026-12-24T12:00:00.000Z" };

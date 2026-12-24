@@ -264,7 +264,7 @@ describe("the page's words", () => {
     expect(view.row?.label).toBe("From State Pension age (67)");
     // The tax at 57 is the hand-worked figure in the schedule test above.
     expect(view.note).toBe(
-      "Your target: £20,000 a year. Difference: −~£15,420 a year. Difference from age 57: ~£200 a year. Pensions are counted from age 57. Estimated income tax: £0 a year at age 50 and £0 a year at age 57.",
+      "Your target: £20,000 a year. Difference: ~£15,420 a year below your target. Difference from age 57: ~£200 a year above your target. Pensions are counted from age 57. Estimated income tax: £0 a year at age 50 and £0 a year at age 57.",
     );
     expect(view.drawer?.caseIncomeHeading).toBe("Yearly income after tax from age 50");
     expect(view.drawer?.pensionAccessNotes[0]).toContain("This estimate uses 57");
@@ -272,13 +272,13 @@ describe("the page's words", () => {
 
   it("takes each difference from the figures shown, and gives none inside their rounding", () => {
     for (const [yearlyAmount, words] of [
-      [4570, "~£10 a year"],
-      [4574, "~£6 a year"],
+      [4570, "~£10 a year above your target"],
+      [4574, "~£6 a year above your target"],
       [4575, "too small to show once rounded"],
       [4580, "too small to show once rounded"],
       [4585, "too small to show once rounded"],
-      [4586, "\u2212~£6 a year"],
-      [3456, "~£1,124 a year"],
+      [4586, "~£6 a year below your target"],
+      [3456, "~£1,124 a year above your target"],
     ] as const) {
       const view = scenarioOf(args({ target: { kind: "typed", yearlyAmount } }));
       expect(view.resultFigure).toBe("~£4,580");
@@ -298,7 +298,7 @@ describe("the page's words", () => {
     const shown = Number(view.pensionRow?.value.replaceAll(/\D/g, ""));
     expect(shown).toBeGreaterThan(12_345);
     expect(view.note).toContain(
-      ` Difference at age 57: ~£${(shown - 12_345).toLocaleString("en-GB")} a year.`,
+      ` Difference at age 57: ~£${(shown - 12_345).toLocaleString("en-GB")} a year above your target.`,
     );
   });
 
@@ -337,7 +337,7 @@ describe("the page's words", () => {
   it("says what extra pension money changes when it changes only the later income", () => {
     const view = scenarioOf(args(), { extraMonthly: 1000 }, true);
     expect(view.note).not.toContain("Change from your saved plan:");
-    expect(view.note).toMatch(/ Change from your saved plan from age 57: \+~£[\d,]+ a year\./);
+    expect(view.note).toMatch(/ Change from your saved plan from age 57: ~£[\d,]+ a year more\./);
     // Another retirement age moves both figures.
     const later = scenarioOf(args(), { retirementAge: 52 }, true);
     expect(later.note).toMatch(
