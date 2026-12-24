@@ -4,7 +4,7 @@
  * `importCopyParity.test.ts`.
  */
 import { MORTGAGE_REPAYMENT_OPTIONS } from "@flump/finance-engine/account-form";
-import type { ImportBatch, NewAccountDetails } from "@flump/finance-engine/imports";
+import type { ImportBatch, ImportStatus, NewAccountDetails } from "@flump/finance-engine/imports";
 import { formatCurrency, formatDate, formatMonthYear } from "@flump/format";
 
 const month = (key: string) => formatMonthYear(`${key}-01`, { month: "long" });
@@ -88,6 +88,31 @@ export const DISCARD_IMPORT = {
   status: "Discarded",
   doneTitle: "You discarded this import",
   doneBody: "Nothing from it was saved.",
+} as const;
+
+const STATUS_NAME: Readonly<Record<ImportStatus, string>> = {
+  staged: "Ready to review",
+  committed: "Saved",
+  reverted: "Undone",
+  expired: "Expired",
+};
+
+/** Where an import has got to. A discarded one is stored as expired, and says "Discarded". */
+export const importStatusName = ({
+  status,
+  discardedAt,
+}: Pick<ImportBatch, "status" | "discardedAt">): string =>
+  discardedAt ? DISCARD_IMPORT.status : STATUS_NAME[status];
+
+/** The list's status filter: each choice is a name `importStatusName` gives. */
+export const IMPORT_STATUS_FILTER = {
+  label: "Status",
+  all: "All statuses",
+  options: [...Object.values(STATUS_NAME), DISCARD_IMPORT.status].map((name) => ({
+    value: name,
+    label: name,
+  })),
+  empty: "No imports match this filter.",
 } as const;
 
 /** An import whose accounts or changes are not known, such as one cleared without saving. */

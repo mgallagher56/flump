@@ -46,13 +46,6 @@ const plural = (n: number, one: string, other: string) =>
 export const balancesLabel = (n: number) => plural(n, "monthly balance", "monthly balances");
 const accountsLabel = (n: number) => plural(n, "account", "accounts");
 
-export const STATUS_LABEL: Record<ImportStatus, string> = {
-  staged: "Ready to review",
-  committed: "Saved",
-  reverted: "Undone",
-  expired: "Expired",
-};
-
 export const STATUS_TONE: Record<ImportStatus, "info" | "positive" | "neutral" | "warning"> = {
   staged: "info",
   committed: "positive",

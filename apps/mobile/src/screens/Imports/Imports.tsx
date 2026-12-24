@@ -1,13 +1,20 @@
 import { changeKindsLine } from "@flump/copy/importReview";
-import { importHoldsLine, importListTitle } from "@flump/copy/imports";
+import {
+  IMPORT_STATUS_FILTER,
+  importHoldsLine,
+  importListTitle,
+  importStatusName,
+} from "@flump/copy/imports";
 import { daysLeft } from "@flump/finance-engine/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useCallback, useMemo, useState } from "react";
-import { FlatList } from "react-native";
+import { FlatList, View } from "react-native";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { FormField } from "../../components/FormField/FormField";
 import { ImportListRow } from "../../components/ImportListRow/ImportListRow";
 import { Screen } from "../../components/Screen/Screen";
+import { SelectField } from "../../components/SelectField/SelectField";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Text } from "../../components/Text/Text";
 import {
@@ -39,6 +46,13 @@ export interface ImportsProps {
   /** Injected clock for tests. */
   now?: Date;
 }
+
+const ALL = "all";
+
+const STATUS_OPTIONS = [
+  { value: ALL, label: IMPORT_STATUS_FILTER.all },
+  ...IMPORT_STATUS_FILTER.options,
+];
 
 /** For an import still waiting: how long is left, in the words of its kind. */
 const expiryFor = (batch: ImportBatch, now: Date | undefined): string | null => {
@@ -82,7 +96,7 @@ function ListedImport({
 /**
  * The imports an AI connection prepared (`flump://imports`), as web's `ImportsListPage`: every
  * import newest first, each with the day it arrived, its status, what it holds or did, and for one
- * still waiting how long is left and a way to discard it. A row opens its review. Never read offline or kept on the phone, so offline is the Offline state, and a failed
+ * still waiting how long is left and a way to discard it, with web's status filter above them. A row opens its review. Never read offline or kept on the phone, so offline is the Offline state, and a failed
  * read is a failure with Try again, never an empty list.
  */
 export function Imports({ offline, onRetry, onSignOut, onOpenImport, now }: ImportsProps) {
@@ -90,6 +104,7 @@ export function Imports({ offline, onRetry, onSignOut, onOpenImport, now }: Impo
   const styles = useMemo(() => createStyles(theme), [theme]);
   const query = useImportsQuery({ enabled: !offline });
   const [refreshing, setRefreshing] = useState(false);
+  const [status, setStatus] = useState(ALL);
   const { refetch } = query;
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -142,11 +157,29 @@ export function Imports({ offline, onRetry, onSignOut, onOpenImport, now }: Impo
       <FlatList
         style={styles.list}
         contentContainerStyle={styles.content}
-        data={batches}
+        data={status === ALL ? batches : batches.filter((b) => importStatusName(b) === status)}
         keyExtractor={(batch) => batch.batchId}
         refreshing={refreshing}
         onRefresh={() => void refresh()}
-        ListHeaderComponent={description}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            {description}
+            <FormField label={IMPORT_STATUS_FILTER.label}>
+              <SelectField
+                label={IMPORT_STATUS_FILTER.label}
+                options={STATUS_OPTIONS}
+                value={status}
+                onChange={setStatus}
+                testID="imports-status"
+              />
+            </FormField>
+          </View>
+        }
+        ListEmptyComponent={
+          <Text color="secondary" testID="imports-none-match">
+            {IMPORT_STATUS_FILTER.empty}
+          </Text>
+        }
         renderItem={({ item }) => (
           <ListedImport batch={item} now={now} onOpen={() => onOpenImport(item.batchId)} />
         )}

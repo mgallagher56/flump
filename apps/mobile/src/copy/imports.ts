@@ -11,7 +11,6 @@ import { PAY_FREQUENCY_OPTIONS } from "@flump/copy/pay";
  */
 import { TYPE_LABEL } from "@flump/copy/accounts";
 import { KIND_NOUN, REVIEW_TABLE, reviewAmount } from "@flump/copy/importReview";
-import { DISCARD_IMPORT } from "@flump/copy/imports";
 import {
   categoryShortLabel,
   FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,
@@ -50,18 +49,7 @@ const plural = (n: number, one: string, other: string) =>
 const balancesLabel = (n: number) => plural(n, "monthly balance", "monthly balances");
 const accountsLabel = (n: number) => plural(n, "account", "accounts");
 
-const STATUS_LABEL: Record<ImportStatus, string> = {
-  staged: "Ready to review",
-  committed: "Saved",
-  reverted: "Undone",
-  expired: "Expired",
-};
-
 type StatusOf = Pick<ImportBatch, "status" | "discardedAt">;
-
-/** Where an import has got to. A discarded one is stored as expired, and says "Discarded". */
-export const statusLabel = ({ status, discardedAt }: StatusOf) =>
-  discardedAt ? DISCARD_IMPORT.status : STATUS_LABEL[status];
 
 export const statusTone = ({ status, discardedAt }: StatusOf) =>
   discardedAt ? "neutral" : STATUS_TONE[status];

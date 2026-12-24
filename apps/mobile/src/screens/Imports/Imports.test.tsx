@@ -9,6 +9,7 @@ import { Alert } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import { cursorOf, onTheWire } from "../../data/importsTestData";
+import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { Imports } from "./Imports";
 import type { ImportsProps } from "./Imports";
@@ -32,6 +33,9 @@ async function show(routes: Parameters<typeof fakeApi>[0], over: Partial<Imports
   await render(ui);
   return { api, p };
 }
+
+const shownRows = () =>
+  screen.queryAllByRole("link").map((r) => stringProp(r, "accessibilityLabel"));
 
 describe("Imports", () => {
   it("lists every import with its date, status, outcome and, while waiting, the days left", async () => {
@@ -80,6 +84,47 @@ describe("Imports", () => {
     expect(p.onOpenImport).toHaveBeenCalledWith(STAGED_BATCH.batchId);
   });
 
+  it("filters by status with web's choices, and All statuses brings every import back", async () => {
+    const user = userEvent.setup();
+    const discarded = { ...DISCARDED_BATCH, batchId: "b0000000-0000-4000-8000-000000000099" };
+    const all = [...BATCH_LIST, discarded];
+    await show({ "GET /imports": () => all.map(onTheWire) });
+    await user.press(await screen.findByTestId("imports-status"));
+    const choices = screen.getAllByRole("radio").map((r) => stringProp(r, "accessibilityLabel"));
+    expect(choices).toEqual([
+      "All statuses",
+      "Ready to review",
+      "Saved",
+      "Undone",
+      "Expired",
+      "Discarded",
+    ]);
+    await user.press(screen.getByTestId("imports-status-option-Discarded"));
+    expect(shownRows()).toHaveLength(1);
+    expect(shownRows()[0]).toContain("Discarded.");
+    await user.press(screen.getByTestId("imports-status"));
+    await user.press(screen.getByTestId("imports-status-option-Saved"));
+    expect(shownRows()).toEqual([
+      "View import received 13 Nov 2026. Stocks ISA, October 2026. Saved. 4 saved.",
+    ]);
+    await user.press(screen.getByTestId("imports-status"));
+    await user.press(screen.getByTestId("imports-status-option-all"));
+    expect(shownRows()).toHaveLength(all.length);
+  });
+
+  it("says when no import has the status chosen, and keeps the filter to change it", async () => {
+    const user = userEvent.setup();
+    await show({ "GET /imports": () => [onTheWire(STAGED_BATCH)] });
+    await user.press(await screen.findByTestId("imports-status"));
+    await user.press(screen.getByTestId("imports-status-option-Expired"));
+    expect(shownRows()).toEqual([]);
+    expect(screen.getByTestId("imports-none-match")).toHaveTextContent(
+      "No imports match this filter.",
+    );
+    expect(screen.queryByTestId("imports-empty")).toBeNull();
+    expect(screen.getByTestId("imports-status")).toBeOnTheScreen();
+  });
+
   it("follows the cursor to the last page", async () => {
     const older = {
       ...STAGED_BATCH,
@@ -123,6 +168,7 @@ describe("Imports", () => {
     await show({ "GET /imports": () => [] });
     await waitFor(() => expect(screen.getByTestId("imports-empty")).toBeOnTheScreen());
     expect(screen.getByText("No imports yet")).toBeOnTheScreen();
+    expect(screen.queryByTestId("imports-status")).toBeNull();
   });
 
   it("a failed read is a failure with Try again, never an empty list", async () => {
