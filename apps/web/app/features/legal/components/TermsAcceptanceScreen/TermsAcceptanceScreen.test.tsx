@@ -1,5 +1,5 @@
 import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
-import { termsLines } from "@flump/copy/terms";
+import { termsLines, termsScreenWords } from "@flump/copy/terms";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -35,6 +35,7 @@ function Screen() {
   return (
     <TermsAcceptanceScreen
       status={firstTime}
+      words={termsScreenWords(screenProps.status ?? firstTime)}
       marketingOrigin="https://flump.example/"
       next="/app"
       download={download}
@@ -305,7 +306,7 @@ describe("<TermsAcceptanceScreen />", () => {
   });
 
   it("explains a version that changed while reading", async () => {
-    setup({ error: "changed" });
+    setup({ words: termsScreenWords(firstTime, "changed") });
     expect((await screen.findByRole("alert")).textContent).toContain(
       "The terms or privacy notice changed while you were reading. Read the new versions.",
     );

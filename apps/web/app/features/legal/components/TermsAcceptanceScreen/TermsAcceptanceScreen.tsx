@@ -1,13 +1,5 @@
 import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
 import {
-  TERMS_BUTTON,
-  TERMS_ERRORS,
-  TERMS_WAY_OUT,
-  termsAsk,
-  termsHeading,
-} from "@flump/copy/terms";
-import type { TermsAcceptanceError } from "@flump/copy/terms";
-import {
   Button,
   ButtonLink,
   Card,
@@ -45,14 +37,25 @@ import {
   welcomePicture,
 } from "./TermsAcceptanceScreen.styles";
 
+/** The product's words for a status, passed in so this page can serve another product. */
+interface TermsAcceptanceWords {
+  /** Whether the terms need agreeing to, or only a changed privacy notice needs reading. */
+  readonly ask: "agree" | "read-privacy";
+  readonly heading: string;
+  readonly button: string;
+  /** The way out for a person who can still download their data. */
+  readonly wayOut: string;
+  /** What went wrong with the last submit. */
+  readonly error: string | null;
+}
+
 export interface TermsAcceptanceScreenProps {
   status: TermsStatus;
+  words: TermsAcceptanceWords;
   /** Origin of the marketing site, where the legal pages live. */
   marketingOrigin: string;
   /** Where to go after agreeing, already checked to be a path on this site. */
   next: string;
-  /** The last submit failed. */
-  error?: TermsAcceptanceError | null;
   /** The agreement is being sent. */
   submitting?: boolean;
   /** Injected for tests and stories; defaults to the real download. */
@@ -95,9 +98,9 @@ const TermsDataActions = lazy(async () => ({
  */
 export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
   status,
+  words,
   marketingOrigin,
   next,
-  error = null,
   submitting = false,
   download,
   offerDownload = true,
@@ -106,7 +109,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
   const origin = marketingOrigin.replace(/\/+$/, "");
   const termsHref = `${origin}${status.terms.path}`;
   const privacyHref = `${origin}${status.privacyNotice.path}`;
-  const ask = termsAsk(status);
+  const { ask } = words;
   const upcoming = isUpcoming(status);
   // The later of the two dates (`YYYY-MM-DD` strings sort as dates).
   const [effectiveFrom] = [status.terms.effectiveFrom, status.privacyNotice.effectiveFrom]
@@ -126,7 +129,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
           radius="tray"
         >
           <h1 className={heading()} id="terms-acceptance-heading">
-            {termsHeading(status)}
+            {words.heading}
           </h1>
           {ask === "agree" ? (
             <p className={copy()}>
@@ -147,7 +150,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
               can carry on until then.
             </p>
           ) : null}
-          {error ? <InlineAlert tone="danger">{TERMS_ERRORS[error]}</InlineAlert> : null}
+          {words.error ? <InlineAlert tone="danger">{words.error}</InlineAlert> : null}
           <Form method="post" className={actions()} replace>
             <input type="hidden" name="termsVersion" value={status.terms.version} />
             <input type="hidden" name="privacyNoticeVersion" value={status.privacyNotice.version} />
@@ -180,7 +183,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             )}
             <div>
               <Button type="submit" variant="primary" pending={submitting}>
-                {TERMS_BUTTON[ask]}
+                {words.button}
               </Button>
             </div>
           </Form>
@@ -193,7 +196,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
           ) : (
             <p className={copy()}>
               {offerDownload
-                ? TERMS_WAY_OUT[ask]
+                ? words.wayOut
                 : ask === "agree"
                   ? "If you do not agree, you cannot use Flump. You can still delete your account."
                   : "If you would rather not continue, you can still delete your account."}

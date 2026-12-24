@@ -3,6 +3,7 @@ import {
   PublicFeatureListResponse,
   TermsStatusResponse,
 } from "@flump/api-contract";
+import { termsScreenWords } from "@flump/copy/terms";
 import type { TermsAcceptanceError } from "@flump/copy/terms";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
@@ -118,11 +119,11 @@ const TermsAcceptanceRoute = (): ReactElement => {
   return (
     <TermsAcceptanceScreen
       status={status}
+      words={termsScreenWords(status, actionData?.error)}
       marketingOrigin={marketingUrl}
       offerDownload={offerDownload}
       offerNews={offerNews}
       next={next}
-      error={actionData?.error ?? null}
       submitting={navigation.state !== "idle" && navigation.formMethod === "POST"}
     />
   );

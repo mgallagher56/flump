@@ -5,7 +5,7 @@
   "apps/backend/src/auth/terms-acceptance.ts": 2,
   "apps/backend/src/billing/plan.service.ts": 1,
   "apps/backend/src/billing/plus-products.ts": 6,
-  "apps/backend/src/billing/revenuecat.ts": 8,
+  "apps/backend/src/billing/revenuecat.ts": 3,
   "apps/backend/src/config/env.schema.ts": 1,
   "apps/backend/src/features/feature-gate.interceptor.ts": 1,
   "apps/backend/src/integrity/name-encryption-sweep.ts": 1,

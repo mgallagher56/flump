@@ -157,7 +157,7 @@ export function revenueCatSandboxUserIds(
   return new Set(
     (env.REVENUECAT_SANDBOX_USER_IDS ?? "")
       .split(",")
-      .map(flumpUserIdFrom)
+      .map(ownUserIdFrom)
       .filter((id) => id !== null),
   );
 }
@@ -176,7 +176,7 @@ export function revenueCatAuthMatches(header: unknown, secret: string): boolean 
 }
 
 /** A Flump user id from RevenueCat, or null for a missing, anonymous or oversized id. */
-export function flumpUserIdFrom(appUserId: string | null | undefined): string | null {
+export function ownUserIdFrom(appUserId: string | null | undefined): string | null {
   const id = appUserId?.trim() ?? "";
   if (id.length === 0 || id.length > MAX_REF_LENGTH || id.startsWith(REVENUECAT_ANONYMOUS_PREFIX)) {
     return null;
@@ -204,12 +204,12 @@ const dateFromMs = (ms: number | null | undefined): Date | null =>
  * `aliases`: RevenueCat aliases the anonymous id to the Flump id once the app logs in.
  */
 function candidateUserIds(event: RevenueCatEvent): Array<string> {
-  const primary = flumpUserIdFrom(event.app_user_id);
+  const primary = ownUserIdFrom(event.app_user_id);
   if (primary) {
     return [primary];
   }
   const fallbacks = [event.original_app_user_id, ...(event.aliases ?? [])].flatMap((id) => {
-    const flumpId = flumpUserIdFrom(id);
+    const flumpId = ownUserIdFrom(id);
     return flumpId ? [flumpId] : [];
   });
   return [...new Set(fallbacks)].slice(0, MAX_FALLBACK_USER_IDS);
@@ -352,9 +352,9 @@ function planTransfer(event: RevenueCatEvent): RevenueCatAction {
     }
     sources = [source];
   }
-  const to = (event.transferred_to ?? []).map(flumpUserIdFrom).filter((id) => id !== null);
+  const to = (event.transferred_to ?? []).map(ownUserIdFrom).filter((id) => id !== null);
   const from = (event.transferred_from ?? [])
-    .map(flumpUserIdFrom)
+    .map(ownUserIdFrom)
     .filter((id): id is string => id !== null && !to.includes(id));
   const toUserId = to[0];
   if (to.length !== 1 || !toUserId) {

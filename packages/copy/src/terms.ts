@@ -73,6 +73,21 @@ export const TERMS_ERRORS: Readonly<Record<TermsAcceptanceError, string>> = {
   failed: "We could not save that. Try again.",
 };
 
+/** Everything web's screen is handed for this status and the last submit's failure. */
+export function termsScreenWords(
+  status: TermsStatusResponse,
+  error: TermsAcceptanceError | null = null,
+) {
+  const ask = termsAsk(status);
+  return {
+    ask,
+    heading: termsHeading(status),
+    button: TERMS_BUTTON[ask],
+    wayOut: TERMS_WAY_OUT[ask],
+    error: error === null ? null : TERMS_ERRORS[error],
+  };
+}
+
 /** Phone. Before the versions are read, and when they cannot be. */
 export const TERMS_PHONE = {
   heading: "Please check our terms and privacy notice",
