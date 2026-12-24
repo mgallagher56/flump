@@ -1096,8 +1096,6 @@ One more class appears here. Timed out under load: a test killed the fault in an
 
 The class counts are faults, not rows: one row may cover several faults.
 
-One open question that is not a fault here: `IsoDateTime` in `src/primitives.ts` says it takes ISO text only, but it takes anything `Date.parse` reads, such as "20 December 2026".
-
 #### `src/domains/ai-data-access.ts`
 
 | Line                         | Fault                           | Class             | Reason                                                                  |
