@@ -20,7 +20,7 @@ describe("run-ios-flows.sh", () => {
     expect(flows.filter((c) => c.endsWith(" dark"))).toHaveLength(42);
     for (const flow of flows) {
       const before = calls.slice(0, calls.indexOf(flow));
-      const lastStop = before.lastIndexOf(`xcrun simctl terminate ${BOOTED} app.flump.mobile`);
+      const lastStop = before.lastIndexOf(`xcrun simctl terminate ${BOOTED} io.flump.app`);
       const lastFlow = before.map((c) => c.startsWith("maestro ")).lastIndexOf(true);
       expect(lastStop).toBeGreaterThan(lastFlow);
     }
@@ -79,8 +79,8 @@ describe("run-ios-flows.sh", () => {
     });
     expect(given.result.status).toBe(0);
     expect(given.seen).toEqual([
-      "localhost:8083 8789 app.flump.mobile",
-      "localhost:8083 8789 app.flump.mobile",
+      "localhost:8083 8789 io.flump.app",
+      "localhost:8083 8789 io.flump.app",
     ]);
     // No setting before the run: none after it, even when a flow fails.
     expect(given.jsLocation).toBeUndefined();
@@ -88,8 +88,8 @@ describe("run-ios-flows.sh", () => {
     // A setting of the user's own is put back, and the ports default to 8081 and 8787.
     const own = runIos({ flowSet: "smoke", jsLocation: "192.168.1.5:8081" });
     expect(own.seen).toEqual([
-      "localhost:8081 8787 app.flump.mobile",
-      "localhost:8081 8787 app.flump.mobile",
+      "localhost:8081 8787 io.flump.app",
+      "localhost:8081 8787 io.flump.app",
     ]);
     expect(own.jsLocation).toBe("192.168.1.5:8081");
   });
@@ -99,7 +99,7 @@ describe("run-ios-flows.sh", () => {
     // that command: without the approval the alert stays up over every later flow.
     const fresh = runIos({ flowSet: "smoke" });
     expect(fresh.result.status).toBe(0);
-    expect(fresh.seen.every((line) => line.endsWith(" app.flump.mobile"))).toBe(true);
+    expect(fresh.seen.every((line) => line.endsWith(" io.flump.app"))).toBe(true);
     expect(fresh.approval).toBeUndefined();
     expect(runIos({ flowSet: "smoke", failFlow: "sign-in" }).approval).toBeUndefined();
     // One the simulator already held is put back as it was.

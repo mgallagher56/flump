@@ -1,6 +1,6 @@
 # Taps the tab whose test id is in TAB (for example tab-more). The bar is one row at every text size,
 # so every tab shows at once.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - tapOn:
     id: ${TAB}

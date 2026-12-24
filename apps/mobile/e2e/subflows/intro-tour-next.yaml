@@ -2,7 +2,7 @@
 # indicator, but iOS gives Maestro the button's whole frame, so a button cut off there counts as on
 # screen and the tap lands on the strip below it, where nothing is. One more scroll takes the page
 # to its end, which leaves the button clear.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - scrollUntilVisible:
     element:

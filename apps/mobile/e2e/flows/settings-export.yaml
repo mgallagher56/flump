@@ -2,7 +2,7 @@
 # token and opens the system share sheet. Closing the sheet without sharing deletes the app's copy,
 # and the page says so. What the sheet itself shows differs by Android version, so the flow checks
 # the server served one file and the app's own words after the sheet closes. No retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

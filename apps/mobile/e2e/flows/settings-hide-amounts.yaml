@@ -4,7 +4,7 @@
 # While it is on, Android sets FLAG_SECURE and screenshots come out black, so everything is
 # asserted by test id or text and the flow takes no screenshot.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

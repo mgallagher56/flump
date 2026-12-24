@@ -4,7 +4,7 @@
 # each answer's save, the partial save, Save and exit and the offline states
 # (Onboarding.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

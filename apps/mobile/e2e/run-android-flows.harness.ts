@@ -173,7 +173,7 @@ case "$*" in
     echo "List of devices attached"
     ${devicesOutput} ;;
   "shell dumpsys activity activities")
-    ${opts.screensStay ? 'echo "  * ActivityRecord{abc u0 app.flump.mobile/.MainActivity t9}"' : 'echo "  (nothing)"'} ;;
+    ${opts.screensStay ? 'echo "  * ActivityRecord{abc u0 io.flump.app/.MainActivity t9}"' : 'echo "  (nothing)"'} ;;
   "shell dumpsys package com.android.chrome") ${chromePackage} ;;
   "shell cmd uimode night yes") ${opts.nightStuck ? "" : `echo yes > "${night}"`} ;;
   "shell cmd uimode night no") echo no > "${night}" ;;

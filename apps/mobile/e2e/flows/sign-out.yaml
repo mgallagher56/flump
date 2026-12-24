@@ -1,7 +1,7 @@
 # E12 S2a and S2b: sign-out (in the More list since S4) asks first, then clears the device and returns straight to the sign-in
 # screen with no browser window, after revoking the session on the server. After a relaunch the
 # sign-in screen still shows, so no refresh token was left in the secure store.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

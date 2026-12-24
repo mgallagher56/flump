@@ -346,7 +346,7 @@ describe("sweepExports", () => {
     const fs = memoryFiles([]);
     fs.cacheDirectory = `${container}/Library/Caches/`;
     fs.files.add(`${container}/Library/Caches/expo-sharing-tmp/S1/L1/receipt-1.jpg.jpeg`);
-    fs.files.add(`${container}/tmp/app.flump.mobile-Inbox/bill.pdf`);
+    fs.files.add(`${container}/tmp/io.flump.app-Inbox/bill.pdf`);
     fs.files.add(`${container}/tmp/ReactNativeDevBundle.js`);
     await sweepExports(fs);
     expect([...fs.files]).toEqual([`${container}/tmp/ReactNativeDevBundle.js`]);

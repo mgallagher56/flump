@@ -5,7 +5,7 @@
 # "Saved", and exactly one write on the server. Then the household with no budget: web's empty
 # words, never £0. Jest covers the not-set, refused and 412 paths (Budget.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

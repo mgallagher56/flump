@@ -9,7 +9,7 @@
 # (`fixture-server/invoicing.ts`). Jest covers the figures by hand, the settings form, both CSV
 # exports, the field lines, conflicts, refusals, offline and every state (Invoicing.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

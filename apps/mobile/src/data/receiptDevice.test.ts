@@ -12,12 +12,12 @@ jest.mock("./deviceFiles", () => ({
 
 const CONTAINER = "file:///var/mobile/Containers/Data/Application/ABC";
 const CACHE = `${CONTAINER}/Library/Caches/`;
-const INBOX = `${CONTAINER}/tmp/app.flump.mobile-Inbox`;
+const INBOX = `${CONTAINER}/tmp/io.flump.app-Inbox`;
 const COPY = `${CACHE}DocumentPicker/1.pdf`;
 
 function setUp() {
   const remove = jest.fn(async (_uri: string) => {});
-  const list = jest.fn(async (_uri: string) => ["app.flump.mobile-Inbox"]);
+  const list = jest.fn(async (_uri: string) => ["io.flump.app-Inbox"]);
   const device = createReceiptDevice({
     uploadApi: fakeApi({}).client,
     apiBaseUrl: "https://api.test.invalid",

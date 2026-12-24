@@ -2,7 +2,7 @@
 # and says what is removed; Cancel keeps the account, then "Delete Credit card" deletes it and the
 # app returns to the list, where it is gone. Checked by test id. The runner runs it in light and
 # in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

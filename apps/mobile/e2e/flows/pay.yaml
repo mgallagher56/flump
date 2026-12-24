@@ -5,7 +5,7 @@
 # new salary in the sheet: "Saved" and exactly one profile write. Jest covers the prompts, typed,
 # refused, error, terms, out of step and offline states (Pay.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

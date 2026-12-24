@@ -8,7 +8,7 @@
 # If rates change and each stamp duty answer (MortgageEstimates.test.tsx, StampDutyEstimate.test.tsx,
 # RateChangeTool.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

@@ -4,7 +4,7 @@
 # has saved nothing. Then one row opens S8's edit form for that debt. Jest covers the empty, error,
 # terms, out of step and offline states (Debt.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

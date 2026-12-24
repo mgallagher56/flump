@@ -64,7 +64,7 @@ if [ -z "$udid" ]; then
   echo "No booted iPhone simulator: boot one, or set IOS_UDID" >&2
   exit 1
 fi
-app_id=app.flump.mobile
+app_id=io.flump.app
 if ! xcrun simctl get_app_container "$udid" "$app_id" > /dev/null 2>&1; then
   echo "The Flump development build is not installed on ${udid}: build and install it first" >&2
   exit 1

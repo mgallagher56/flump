@@ -2,7 +2,7 @@
 # the tab bar for the sidebar (an iPad mini or iPad Pro upright both qualify), its rows open their
 # pages, and the page beside it stays one centred column (under 840, so not wide). Run with the
 # "tablet" flow set on an iPad or Android tablet simulator, never on a phone; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - setOrientation: PORTRAIT
 - runScript:

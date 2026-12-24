@@ -3,7 +3,7 @@
 # across, Settings shows its list beside the picked page, the calculators sit two across and a
 # calculator's inputs sit beside its outcome. Turning back upright stacks them again. Run with the
 # "tablet" flow set on an iPad Pro or a large Android tablet, never on a phone; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - setOrientation: LANDSCAPE_LEFT
 - runScript:

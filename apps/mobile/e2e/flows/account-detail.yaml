@@ -2,7 +2,7 @@
 # the whole beside it, its balance history and Edit; Back returns to the list. Then a
 # link to an account that does not exist: "We cannot find that account." with Back to accounts.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

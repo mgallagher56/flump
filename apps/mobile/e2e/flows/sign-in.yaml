@@ -1,6 +1,6 @@
 # E12 S2a: sign-in through the WorkOS stand-in (PKCE in the browser sheet), the account check, and a
 # relaunch that restores the session from the stored refresh token. THEME comes from the runner.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

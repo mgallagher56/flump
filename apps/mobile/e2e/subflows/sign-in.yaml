@@ -1,5 +1,5 @@
 # From the sign-in screen: Sign in, through the browser sheet, to the screen named in AFTER.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - tapOn: "Sign in"
 - runFlow: browser-sheet.yaml

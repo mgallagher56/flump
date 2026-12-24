@@ -1,7 +1,7 @@
 # E12 S9: Delete your account. From Settings, Data: the danger button waits for the typed phrase,
 # then the deletion wipes the device and the confirmation replaces the app. After a relaunch the
 # sign-in screen shows, so nothing of the session was left on the phone. No retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js
@@ -26,10 +26,13 @@ appId: app.flump.mobile
     timeout: 10000
 - tapOn:
     id: "settings-row-data"
+# Centred, or the iPhone's home bar covers the button and takes the tap.
 - scrollUntilVisible:
     element:
       id: "delete-account-open"
     direction: DOWN
+    centerElement: true
+    speed: 10
     timeout: 10000
 - tapOn:
     id: "delete-account-open"

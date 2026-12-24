@@ -2,7 +2,7 @@
 # offered setup, never told the app could not load their accounts. Since S15 the button opens the
 # app's own setup (onboarding.yaml), not the website. Signs in as a profile with onboarding not
 # finished, then opens the check-in by its link: the same words.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

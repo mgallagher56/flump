@@ -4,7 +4,7 @@
 # Needs a debug build, where __DEV__ is true: `bun run test:e2e:android` runs it through
 # e2e/run-android-flows.sh; alone, `bunx expo run:android`, then
 # `maestro test -e THEME=light e2e/flows/engine-check.yaml`.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

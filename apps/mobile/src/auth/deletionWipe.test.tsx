@@ -163,7 +163,7 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   files.files.add(`${CACHE}Print/6F9619FF-8B86-D011-B42D-00C04FC964FF.pdf`);
   // Receipts: a shared one staged by expo-sharing, and iOS's copy of one picked from Files.
   files.files.add(`${CACHE}expo-sharing-tmp/S1/L1/receipt-1.jpg.jpeg`);
-  files.files.add(`${CONTAINER}/tmp/app.flump.mobile-Inbox/bill.pdf`);
+  files.files.add(`${CONTAINER}/tmp/io.flump.app-Inbox/bill.pdf`);
   const queryClient = testQueryClient();
   queryClient.setQueryData(["accounts"], [{ balance: 52_100 }]);
   await render(<DataLayer session={session} queryClient={queryClient} />);

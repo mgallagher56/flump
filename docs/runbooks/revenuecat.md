@@ -6,7 +6,7 @@ Flump Plus is sold in the iPhone and Android apps through the App Store and Goog
 
 ## Owner checklist
 
-1. **RevenueCat project.** Create one project, `Flump`, with two apps: the App Store app (bundle id `app.flump.mobile`, from `apps/mobile/app.config.ts`) and the Google Play app (package `app.flump.mobile`). Connect App Store Connect (an in-app purchase key) and Google Play (a service account) as RevenueCat's guides say.
+1. **RevenueCat project.** Create one project, `Flump`, with two apps: the App Store app (bundle id `io.flump.app`, from `apps/mobile/app.config.ts`) and the Google Play app (package `io.flump.app`). Connect App Store Connect (an in-app purchase key) and Google Play (a service account) as RevenueCat's guides say.
 2. **Store products.** Make these in App Store Connect and in the Play Console, with exactly these product ids (the same names as the Stripe price lookup keys):
 
    | Product id           | Kind                                | Price  |
