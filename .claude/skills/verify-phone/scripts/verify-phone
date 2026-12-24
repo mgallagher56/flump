@@ -49,16 +49,18 @@ build_tree() {
 # never taken for it.
 save_pid() { save "$1_PID" "$2"; save "$1_IS" "$(claims_identity "$2")"; }
 running() { local is="$1_IS"; [ -n "${!is:-}" ] && claims_alive "${!is}"; }
-owns_port() { # name, port: what listens there is that process, or was started by it
-  local pid root="$1_PID"
+# name, port: everything listening there is that process, or was started by it. All of it, as a second
+# server can hold the same port on another address, and localhost could reach that one.
+owns_port() {
+  local pid pids root="$1_PID"
   running "$1" || return 1
-  for pid in $(lsof -nP -iTCP:"$2" -sTCP:LISTEN -t 2>/dev/null); do
-    while [ "${pid:-0}" -gt 1 ]; do
-      [ "$pid" != "${!root}" ] || return 0
-      pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"
+  pids="$(lsof -nP -iTCP:"$2" -sTCP:LISTEN -t 2>/dev/null)" || return 1
+  for pid in $pids; do
+    while [ "$pid" != "${!root}" ]; do
+      pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')" || return 1
+      [ "${pid:-0}" -gt 1 ] || return 1
     done
   done
-  return 1
 }
 
 load_run() {
@@ -167,6 +169,12 @@ build_app() {
 APPROVAL_DOMAIN=com.apple.launchservices.schemeapproval
 APPROVAL_KEY="com.apple.CoreSimulator.CoreSimulatorBridge-->flump"
 setting() { xcrun simctl spawn "$DEVICE" defaults read "$1" "$2" 2>/dev/null || true; }
+# An address in the runs' own port range was left by a run that was killed: nobody chose it.
+js_location() {
+  local at
+  at="$(setting "$1" RCT_jsLocation)"
+  [[ $at =~ ^localhost:(808[2-9]|809[0-9]|81[0-2][0-9]|813[01])$ ]] || echo "$at"
+}
 put_back_setting() { # domain, key, the value it had
   if [ -n "$3" ]; then
     xcrun simctl spawn "$DEVICE" defaults write "$1" "$2" "$3" || true
@@ -199,8 +207,8 @@ install_app() {
     # Why each of these is needed: apps/mobile/e2e/run-ios-flows.sh. An address kept for the app by
     # name outranks the simulator-wide one, and when nothing answers there React Native loads from
     # whatever is on 8081: another checkout's app, which can be set up for a deployed Flump.
-    save OLD_JS_LOCATION "$(setting -g RCT_jsLocation)"
-    save OLD_APP_JS_LOCATION "$(setting "$APP_ID" RCT_jsLocation)"
+    save OLD_JS_LOCATION "$(js_location -g)"
+    save OLD_APP_JS_LOCATION "$(js_location "$APP_ID")"
     save OLD_APPROVAL "$(setting "$APPROVAL_DOMAIN" "$APPROVAL_KEY")"
     save OLD_APPEARANCE "$(xcrun simctl ui "$DEVICE" appearance)"
     save SETTINGS_KEPT 1
@@ -311,6 +319,7 @@ cmd_up() {
   trap 'exit 130' INT
   trap 'exit 143' TERM
   save RUN_ID "$RUN_ID"
+  save UP_IS "$(claims_identity "$$")"
   save EVIDENCE_DIR "$EVIDENCE_DIR"
   save PLATFORM "$PLATFORM"
   save DEVICE_NAME "$DEVICE_NAME"
@@ -374,7 +383,6 @@ cmd_up() {
   for claim in ${claims_made[@]+"${claims_made[@]}"}; do
     echo "$METRO_IS" >"$claims_root/$claim/owner"
   done
-  save CLAIMS "${claims_made[*]}"
   UP_DONE=1
   trap - EXIT INT TERM
   log "ready: run $RUN_ID on $DEVICE_NAME, evidence $EVIDENCE_DIR"
@@ -468,10 +476,11 @@ need_household() {
 }
 cmd_household() { load_run "${1:-}"; need_household; seed household; }
 
-# True while nobody else can have taken the simulator: the claim is this process's, or Metro's.
-simulator_is_ours() {
-  claims_mine "ios-$DEVICE" \
-    || { [ -n "${METRO_IS:-}" ] && [ "$(cat "$claims_root/ios-$DEVICE/owner" 2>/dev/null)" = "$METRO_IS" ]; }
+# The claims are Metro's once a run is up. Before that they are `up`'s, also after `up` was killed.
+ours() {
+  local holder
+  holder="$(cat "$claims_root/$1/owner" 2>/dev/null)" || return 1
+  [ -n "$holder" ] && { [ "$holder" = "${METRO_IS:-}" ] || [ "$holder" = "${UP_IS:-}" ]; }
 }
 
 # Stops exactly what this run started, by what it wrote down. Fails, and keeps that record, if the
@@ -481,7 +490,7 @@ stop_run() {
   stop BACKEND
   stop OUTSIDE
   if [ -n "${BOOTED:-}" ] && [ "$PLATFORM" = ios ]; then
-    if simulator_is_ours; then
+    if ours "ios-$DEVICE"; then
       if [ -n "${SETTINGS_KEPT:-}" ]; then
         put_back_setting -g RCT_jsLocation "$OLD_JS_LOCATION"
         put_back_setting "$APP_ID" RCT_jsLocation "$OLD_APP_JS_LOCATION"
@@ -511,8 +520,8 @@ cmd_down() {
   load_run "${1:-}"
   local claim status=0
   stop_run || status=1
-  for claim in ${CLAIMS:-}; do
-    [ "$(cat "$claims_root/$claim/owner" 2>/dev/null)" != "$METRO_IS" ] || rm -rf "${claims_root:?}/$claim"
+  for claim in $(ls -1 "$claims_root" 2>/dev/null || true); do
+    if ours "$claim"; then rm -rf "${claims_root:?}/$claim"; fi
   done
   [ "$status" = 0 ] || exit 1
   log "stopped run $RUN_ID; evidence kept at $EVIDENCE_DIR"

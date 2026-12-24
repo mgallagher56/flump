@@ -20,7 +20,9 @@ import { isolatedPath } from "./lib/fake-bin";
 const ROOT = resolve(import.meta.dir, "..");
 const SKILL = ".claude/skills/verify-phone/scripts";
 const DEVICE = "11111111-2222-3333-4444-555555555555";
-/** An address another run left for the app by name, which outranks the simulator-wide one. */
+/** An address somebody set for the app by name, which outranks the simulator-wide one. */
+const CHOSEN = "localhost:19000";
+/** One a killed run left for the whole simulator. */
 const LEFT_BEHIND = "localhost:8092";
 
 const FAKES = {
@@ -32,7 +34,11 @@ if [ "$1" = ps ]; then printf '%s' "$FAKE_CONTAINER_LEFT"; fi
 if [ "$*" = devices ]; then printf '%b' "$FAKE_EMULATORS"; fi
 `,
   bunx: `#!/usr/bin/env bash
-case "$1" in expo) exec sleep 60 ;; turbo) exit "$FAKE_BUILD" ;; esac
+case "$1" in expo) exec sleep 60 ;; turbo)
+    echo $$ > "$HOME/turbo.pid"
+    echo "bunx turbo" >> "$FAKE_LOG"
+    if [ "$FAKE_BUILD" = hang ]; then exec sleep 60; fi
+    exit "$FAKE_BUILD" ;; esac
 `,
   node: `#!/usr/bin/env bash
 echo native1
@@ -45,7 +51,8 @@ printf 'xcrun %s\\n' "$*" >> "$FAKE_LOG"
 case "$*" in
   "simctl list devices available") echo "    iPhone 17 (${DEVICE}) (Shutdown) " ;;
   "simctl list devices booted") printf '%b' "$FAKE_BOOTED" ;;
-  *"defaults read app.flump.mobile RCT_jsLocation") echo "${LEFT_BEHIND}" ;;
+  *"defaults read app.flump.mobile RCT_jsLocation") echo "${CHOSEN}" ;;
+  *"defaults read -g RCT_jsLocation") echo "${LEFT_BEHIND}" ;;
   *"defaults read"*) exit 1 ;;
 esac
 `,
@@ -80,8 +87,8 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-async function verifyPhone(args: Array<string>, env: Record<string, string> = {}) {
-  const proc = Bun.spawn(["bash", join(repo, SKILL, "verify-phone"), ...args], {
+function start(args: Array<string>, env: Record<string, string> = {}) {
+  return Bun.spawn(["bash", join(repo, SKILL, "verify-phone"), ...args], {
     env: {
       HOME: dir,
       PATH: path,
@@ -98,18 +105,39 @@ async function verifyPhone(args: Array<string>, env: Record<string, string> = {}
     stdout: "ignore",
     stderr: "pipe",
   });
+}
+
+async function verifyPhone(args: Array<string>, env?: Record<string, string>) {
+  const proc = start(args, env);
   const stderr = await new Response(proc.stderr).text();
   return { code: await proc.exited, stderr };
 }
 
 const up = (env?: Record<string, string>) => verifyPhone(["up", "ios"], env);
 
-/** A live run as `up` records it, its processes having gone and `pid` having been given to another. */
-function recordRun(pid: number) {
+const ANOTHER_TIME = "Mon Jan 1 00:00:00 2024 ";
+/** When a process started, as run-claims.sh reads it: runs of spaces become one, the last one stays. */
+const startOf = (pid: number) =>
+  Bun.spawnSync(["ps", "-o", "lstart=", "-p", String(pid)], {
+    env: { ...process.env, LC_ALL: "C", TZ: "UTC0" },
+  })
+    .stdout.toString()
+    .replaceAll("\n", "")
+    .replaceAll(/ +/g, " ");
+const claim = (name: string, holder: string) => {
+  const at = join(dir, "cache/flump/e2e-claims", name);
+  mkdirSync(at, { recursive: true });
+  writeFileSync(join(at, "owner"), `${holder}\n`);
+};
+
+/** A run as `up` records it. With one pid, its processes have gone and `pid` was given to another. */
+function recordRun(...holders: Array<string>) {
   const state = join(repo, ".verify/phone/run1");
   mkdirSync(state, { recursive: true });
-  const was = String.raw`${pid}\ Mon\ Jan\ 1\ 00:00:00\ 2024`;
-  const pids = ["METRO", "BACKEND", "OUTSIDE"].map((n) => `${n}_PID=${pid}\n${n}_IS=${was}\n`);
+  const pids = ["METRO", "BACKEND", "OUTSIDE"].map((name, i) => {
+    const is = holders[i] ?? holders[0] ?? "";
+    return `${name}_PID=${is.split(" ")[0]}\n${name}_IS='${is}'\n`;
+  });
   writeFileSync(
     join(state, "run.env"),
     `RUN_ID=run1\nEVIDENCE_DIR=${join(dir, "evidence/run1")}\nPLATFORM=ios\nDEVICE=${DEVICE}\n` +
@@ -137,7 +165,7 @@ test("a failed up stops what it started, puts the simulator back and keeps the e
   const left = calls().slice(calls().indexOf(started ?? ""));
   expect(calls()).toContain(`${setting} delete app.flump.mobile RCT_jsLocation`);
   expect(left).toContain(`${setting} delete -g RCT_jsLocation`);
-  expect(left).toContain(`${setting} write app.flump.mobile RCT_jsLocation ${LEFT_BEHIND}`);
+  expect(left).toContain(`${setting} write app.flump.mobile RCT_jsLocation ${CHOSEN}`);
   expect(left.filter((c) => c.startsWith("xcrun")).at(-1)).toBe(`xcrun simctl shutdown ${DEVICE}`);
 
   expect(entries("repo/.verify/phone")).toEqual([]);
@@ -155,7 +183,7 @@ test("an up that fails before the app is installed leaves the simulator's settin
 test("down leaves a process and a simulator that are no longer the run's", async () => {
   const other = Bun.spawn(["sleep", "60"]);
   try {
-    const state = recordRun(other.pid);
+    const state = recordRun(`${other.pid} ${ANOTHER_TIME}`);
     const { code, stderr } = await verifyPhone(["down"]);
     expect(stderr).toContain("left iPhone 17 alone");
     expect(code).toBe(0);
@@ -169,8 +197,61 @@ test("down leaves a process and a simulator that are no longer the run's", async
   }
 });
 
+test("down stops the run's own processes, puts the simulator back and frees its claims", async () => {
+  const own = [0, 1, 2].map(() => Bun.spawn(["sleep", "60"]));
+  const holders = own.map(({ pid }) => `${pid} ${startOf(pid)}`);
+  recordRun(...holders);
+  claim(`ios-${DEVICE}`, holders[0] ?? "");
+  claim("ports-0", holders[0] ?? "");
+  claim("ports-1", "1 somebody else");
+  const { code } = await verifyPhone(["down"]);
+  expect(code).toBe(0);
+  await Promise.all(own.map((p) => p.exited));
+  expect(own.map((p) => p.signalCode)).toEqual(["SIGTERM", "SIGTERM", "SIGTERM"]);
+  expect(calls()).toContain(`xcrun simctl spawn ${DEVICE} defaults delete -g RCT_jsLocation`);
+  expect(calls()).toContain(`xcrun simctl ui ${DEVICE} appearance light`);
+  expect(calls()).toContain(`xcrun simctl shutdown ${DEVICE}`);
+  expect(entries("cache/flump/e2e-claims")).toEqual(["ports-1"]);
+});
+
+test("down cleans up after an up that was killed while it was building", async () => {
+  const proc = start(["up", "ios"], { FAKE_BUILD: "hang" });
+  while (!calls().includes("bunx turbo")) {
+    await Bun.sleep(20);
+  }
+  const [building = ""] = readFileSync(join(dir, "turbo.pid"), "utf8").split("\n");
+  proc.kill("SIGKILL");
+  process.kill(Number(building), "SIGKILL");
+  await proc.exited;
+  expect(calls()).not.toContain(`xcrun simctl shutdown ${DEVICE}`);
+
+  const { code } = await verifyPhone(["down"]);
+  expect(code).toBe(0);
+  expect(calls()).toContain(`xcrun simctl shutdown ${DEVICE}`);
+  expect(entries("cache/flump/e2e-claims")).toEqual([]);
+});
+
+test("a drive is refused once the run's Metro has gone", async () => {
+  recordRun(`${process.pid} ${ANOTHER_TIME}`);
+  writeFileSync(join(dir, "mine.yaml"), "appId: app.flump.mobile\n---\n");
+  const { code, stderr } = await verifyPhone(["drive", join(dir, "mine.yaml")]);
+  expect(stderr).toContain("the app no longer loads from this run");
+  expect(code).toBe(1);
+  expect(calls().filter((c) => /launch|appearance/.test(c))).toEqual([]);
+});
+
+test.each([
+  ["Metro", "node", "--import"],
+  ["the backend", "bun", "--preload"],
+])("%s listens on this machine only", (_, runtime, flag) => {
+  const serve = `require("node:http").createServer().listen(0, function () {
+    console.log(this.address().address); this.close(); })`;
+  const { stdout } = Bun.spawnSync([runtime, flag, join(ROOT, SKILL, "loopback.mjs"), "-e", serve]);
+  expect(stdout.toString().trim()).toBe("127.0.0.1");
+});
+
 test("down fails and keeps the run's record while its database is still there", async () => {
-  const state = recordRun(process.pid);
+  const state = recordRun(`${process.pid} ${ANOTHER_TIME}`);
   const { code, stderr } = await verifyPhone(["down"], { FAKE_CONTAINER_LEFT: "abc123" });
   expect(stderr).toContain("could not remove the database pg-run1");
   expect(code).toBe(1);
