@@ -1,4 +1,4 @@
-import { currencySymbol, formatCurrency } from "./currency.js";
+import { currencySymbol, formatCurrency, plainNumber } from "./currency.js";
 
 export type FormatAxisCurrencyOptions = {
   /** Maximum decimal places on the compact figure. Default 1 ("£1.2m"). */
@@ -54,7 +54,7 @@ export function formatAxisCurrency(value: number, opts: FormatAxisCurrencyOption
     r = round(index);
   }
 
-  const number = (r.scaled / r.factor).toLocaleString("en-GB", { maximumFractionDigits: r.digits });
+  const number = plainNumber(r.scaled / r.factor, 0, r.digits);
   const sign = value < 0 && r.scaled !== 0 ? "-" : "";
   return `${sign}${currencySymbol()}${number}${r.unit.suffix}`;
 }
