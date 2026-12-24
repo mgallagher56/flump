@@ -349,6 +349,8 @@ import { PotList } from "../../components/PotList/PotList";
 import { potListStates } from "../../components/PotList/PotList.states";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { pressableStates } from "../../components/Pressable/Pressable.states";
+import { ProfilePicture } from "../../components/ProfilePicture/ProfilePicture";
+import { profilePictureStates } from "../../components/ProfilePicture/ProfilePicture.states";
 import { ProgressRing } from "../../components/ProgressRing/ProgressRing";
 import { progressRingStates } from "../../components/ProgressRing/ProgressRing.states";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
@@ -1164,6 +1166,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DrawIn", DrawInPreview, drawInStates),
   entry("SwipeRow", SwipeRow, swipeRowStates),
   entry("FillBar", FillBar, fillBarStates),
+  entry("ProfilePicture", ProfilePicture, profilePictureStates),
   entry("ProgressRing", ProgressRing, progressRingStates),
   entry("HomeEquityLine", HomeEquityLine, homeEquityLineStates),
   entry("OnboardingHeading", OnboardingHeading, onboardingHeadingStates),

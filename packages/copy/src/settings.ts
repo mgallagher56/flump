@@ -97,13 +97,6 @@ export const PROFILE = {
   checkInTitle: "Monthly check-in",
   checkInDay: "Check-in day",
   checkInDayHint: "In months with fewer days, the check-in falls on the last day of the month.",
-  /**
-   * The rest of web's Profile tab that the app does not edit yet. Shown whatever the build's
-   * configuration, so the page says it even when the link can only say "Open the Flump website".
-   */
-  moreOnWebsite: "You can change your picture on the Flump website for now.",
-  /** Phone. The website link's words: it opens web's Profile page. */
-  openOnWebsite: "Open Profile on the website",
   loading: "Loading your profile",
 } as const;
 
@@ -149,6 +142,23 @@ export const nowOffNote = (key: FeatureSwitchKey, remindersOn: "web" | "phone" |
   remindersOn !== null && REMINDED.has(key)
     ? `${WHAT_YOU_USE.nowOff[key]} ${WHAT_YOU_USE.remindersStop[remindersOn]}`
     : WHAT_YOU_USE.nowOff[key];
+
+/** The profile picture on Profile: web's upload and the phone's choice from its photos. */
+export const PROFILE_PICTURE = {
+  title: "Profile picture",
+  shown: "Your picture is shown across Flump.",
+  initials: "Your initials are shown until you add a picture.",
+  upload: "Upload picture",
+  change: "Change picture",
+  processing: "Processing",
+  delete: "Delete picture",
+  deleted: "Picture deleted",
+  notAnImage: "Selected file must be an image.",
+  tooLarge: "Image size must be less than 5MB.",
+  unreadable: "We could not process that image. Try another one.",
+  saveFailed: "We could not save your picture. Try again.",
+  deleteFailed: "We could not delete your profile picture. It is still in use. Try again.",
+} as const;
 
 /** The year of birth field on Profile. */
 export const BIRTH_YEAR = {

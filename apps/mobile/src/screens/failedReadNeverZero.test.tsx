@@ -414,7 +414,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onRetry={noop}
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        website={LINK}
         onEditPayDetails={noop}
         onChangeEmail={noop}
         onOpenSettings={noop}

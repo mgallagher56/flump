@@ -35,7 +35,7 @@ type PickerFiles = Pick<ExportFiles, "cacheDirectory" | "list" | "remove">;
 
 const NOT_IN_BUILD: PickResult = { kind: "refused", error: RECEIPT.imageReadError };
 
-async function pickImage(source: "camera" | "photos"): Promise<PickResult> {
+export async function pickImage(source: "camera" | "photos"): Promise<PickResult> {
   const picker = imagePicker();
   if (!picker) {
     return NOT_IN_BUILD;
@@ -72,6 +72,15 @@ async function pickImage(source: "camera" | "photos"): Promise<PickResult> {
       source,
     },
   };
+}
+
+export async function fileSize(uri: string): Promise<number | null> {
+  try {
+    const info = await getInfoAsync(uri);
+    return info.exists ? info.size : null;
+  } catch {
+    return null;
+  }
 }
 
 async function pickFile(): Promise<PickResult> {
@@ -145,14 +154,7 @@ function createReceiptNative(discard: (uri: string) => Promise<void>): ReceiptNa
         close: () => original.release(),
       };
     },
-    async sizeOf(uri) {
-      try {
-        const info = await getInfoAsync(uri);
-        return info.exists ? info.size : null;
-      } catch {
-        return null;
-      }
-    },
+    sizeOf: fileSize,
     discard,
   };
 }

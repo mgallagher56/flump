@@ -79,10 +79,11 @@ describe("app.config (E12 S9)", () => {
     expect(options("expo-notifications")).toEqual({ enableRemoteNotifications: false });
   });
 
-  it("the image picker asks for the camera and photos in en-GB, for receipts, and never the microphone", () => {
+  it("the image picker asks for the camera and photos in en-GB, for receipts and a profile picture, and never the microphone", () => {
     expect(options("expo-image-picker")).toEqual({
       cameraPermission: "Flump uses the camera to photograph a receipt for a tax record.",
-      photosPermission: "Flump opens your photos to attach a receipt to a tax record.",
+      photosPermission:
+        "Flump opens your photos to attach a receipt to a tax record or to choose your profile picture.",
       microphonePermission: false,
     });
     expect([CAMERA_PERMISSION, PHOTOS_PERMISSION].join(" ")).not.toMatch(/—|!|&/);

@@ -39,8 +39,9 @@ export const PRIVACY_ACCESSED_API_TYPES = [
 /** The iOS camera sentence: a tax record's receipt (Self Assessment), neutral en-GB. */
 export const CAMERA_PERMISSION = "Flump uses the camera to photograph a receipt for a tax record.";
 
-/** The iOS photo library sentence: a tax record's receipt (Self Assessment), neutral en-GB. */
-export const PHOTOS_PERMISSION = "Flump opens your photos to attach a receipt to a tax record.";
+/** The iOS photo library sentence: a tax record's receipt or a profile picture, neutral en-GB. */
+export const PHOTOS_PERMISSION =
+  "Flump opens your photos to attach a receipt to a tax record or to choose your profile picture.";
 
 /**
  * The app icon's background: the Midnight canvas (dark `surface.canvas`; appConfig.test.ts checks

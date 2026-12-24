@@ -24,12 +24,7 @@ import { SettingsSecurity } from "../screens/SettingsSecurity/SettingsSecurity";
 import { WhatYouUse } from "../screens/WhatYouUse/WhatYouUse";
 import { useWidgetsAvailable } from "../widgets/useWidgetFiguresSync";
 import { useOpenTab } from "./openTab";
-import {
-  PROFILE_SETTINGS_WEB_ROUTE,
-  SECURITY_SETTINGS_WEB_ROUTE,
-  useShell,
-  webLink,
-} from "./shell";
+import { SECURITY_SETTINGS_WEB_ROUTE, useShell, webLink } from "./shell";
 
 /**
  * The Settings pages as the app wires them, shared by their own routes and by Settings' detail
@@ -52,7 +47,6 @@ export function ProfileSettingsPage({
       onRetry={shell.retry}
       onSignOut={shell.signOut}
       marketingOrigin={shell.marketingOrigin}
-      website={webLink(shell, PROFILE_SETTINGS_WEB_ROUTE)}
       onEditPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
       onChangeEmail={() => router.push("/settings/change-email")}
       focus={focus}

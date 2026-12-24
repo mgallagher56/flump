@@ -27,10 +27,9 @@ export const PRINT_FOLDER = "Print";
  */
 export const RECEIPT_FOLDER = "receipts";
 /**
- * Where the pickers and expo-image-manipulator keep a receipt's files in the cache folder: the
- * picked copy (`ImagePicker`, `DocumentPicker`) and the image drawn again as a JPEG
- * (`ImageManipulator`). Each is let go when its receipt is, and the folders are swept as a net.
- * Nothing else in the app uses these modules.
+ * Where the pickers and expo-image-manipulator keep a receipt's or a profile picture's files in
+ * the cache folder: the picked copy (`ImagePicker`, `DocumentPicker`) and the image drawn again as
+ * a JPEG (`ImageManipulator`). The folders are swept as a net.
  */
 const RECEIPT_PICKER_FOLDERS = ["ImagePicker", "DocumentPicker", "ImageManipulator"] as const;
 

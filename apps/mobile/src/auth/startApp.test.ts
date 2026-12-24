@@ -24,6 +24,7 @@ const PARTS: Record<Part, { part: string }> = {
   checkForUpdate: { part: "checkForUpdate" },
   accountData: { part: "accountData" },
   receipts: { part: "receipts" },
+  pictures: { part: "pictures" },
   appLock: { part: "appLock" },
   hideAmounts: { part: "hideAmounts" },
   screenCaptureGuard: { part: "screenCaptureGuard" },

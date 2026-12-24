@@ -16,9 +16,29 @@ import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
 import { YOUR_YEAR_PARTS } from "./your-year.js";
 
+/** The longest profile picture the API stores, as a data URL: 256 KiB of base64 and its prefix. */
+export const PICTURE_MAX_DATA_URL_LENGTH = 262_144 + 64;
+
+/** The largest image file a person may choose as their profile picture (5 MiB). */
+export const PICTURE_MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+/** The longest edge, in pixels, the apps shrink a profile picture to before it is saved. */
+export const PICTURE_MAX_EDGE_PX = 512;
+
+/** The JPEG quality a profile picture is saved at. */
+export const PICTURE_JPEG_QUALITY = 0.85;
+
+/** The size to draw a profile picture at: its shape kept, never enlarged, never below 1 px. */
+export const pictureShrunkSize = (width: number, height: number, maxEdge = PICTURE_MAX_EDGE_PX) => {
+  const edge = Math.max(width, height);
+  const shrunk = (side: number) =>
+    Math.max(1, edge > maxEdge ? Math.round((side * maxEdge) / edge) : side);
+  return { width: shrunk(width), height: shrunk(height) };
+};
+
 const AvatarUrl = z
   .string()
-  .max(262_144 + 64)
+  .max(PICTURE_MAX_DATA_URL_LENGTH)
   .refine(
     (v) =>
       /^https:\/\//.test(v) ? v.length <= 2048 : /^data:image\/(png|jpeg|webp);base64,/.test(v),

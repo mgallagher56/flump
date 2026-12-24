@@ -193,7 +193,7 @@ export function parseRetirementProfile(profile: unknown): RetirementProfile | nu
 }
 
 /**
- * The Profile screen's money basics (pay, tax region, year of birth and partner mode), each
+ * The Profile screen's money basics (pay, tax region, year of birth and partner mode) and picture, each
  * optional and other fields ignored so a new field never stops the Profile screen.
  */
 const ProfileSummary = AppProfile.extend(
@@ -203,6 +203,7 @@ const ProfileSummary = AppProfile.extend(
     taxRegion: true,
     birthYear: true,
     partnerMode: true,
+    avatarUrl: true,
   })
     .partial()
     .extend({
@@ -344,9 +345,11 @@ export function profileBody(
  * somewhere else: nothing saved, the profile read again) or failed (nothing changed).
  */
 type SaveResult = "saved" | "kept" | "conflict" | "failed";
-export type SaveProfile = (update: ProfileUpdate) => Promise<SaveResult>;
+export type SaveProfile = (
+  update: ProfileUpdate,
+  options?: { online?: boolean },
+) => Promise<SaveResult>;
 
-/** Flump's answer to a profile change, over what was read. */
 export async function profileLanded(
   queryClient: QueryClient,
   saved: AppProfile,
@@ -376,10 +379,16 @@ export function useSaveProfile(): SaveProfile {
   const outbox = useOutboxContext();
   const later = outbox?.offline ? outbox.outbox : null;
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  return useCallback(
-    (update: ProfileUpdate) => {
+  return useCallback<SaveProfile>(
+    (update, { online = false } = {}) => {
       const key = queryKeys.userProfile();
       const run = async (): Promise<SaveResult> => {
+        if (online && outbox?.outbox.waitsFor(PROFILE_ROW)) {
+          await outbox.outbox.flush();
+        }
+        if (online && (later || outbox?.outbox.waitsFor(PROFILE_ROW))) {
+          return "failed";
+        }
         const current = queryClient.getQueryData<AppProfile | null>(key);
         // Offline, or with a change to the profile still waiting: kept on the phone (11 December
         // 2026), shown at once, and sent in turn when Flump answers, never overtaking.
@@ -425,7 +434,7 @@ export function useSaveProfile(): SaveProfile {
           return "saved";
         } catch (error) {
           // Flump could not be reached (the network may be up): kept to send when it answers.
-          if (outbox && cannotReach(error)) {
+          if (!online && outbox && cannotReach(error)) {
             return keep(outbox.outbox);
           }
           if (!isConflict(error)) {

@@ -9,11 +9,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
+import type { PictureDevice } from "../device/choosePicture";
 import type { ReceiptDevice } from "./receiptFiles";
 import { forgetUnansweredTaxWrites } from "./unansweredTaxWrites";
 
 const ApiContext = createContext<ApiClient | null>(null);
 const ReceiptContext = createContext<ReceiptDevice | null>(null);
+const PictureContext = createContext<PictureDevice | null>(null);
 const ImportWriteContext = createContext<ApiClient | null>(null);
 
 export function ApiProvider({
@@ -21,12 +23,14 @@ export function ApiProvider({
   queryClient,
   signedIn = true,
   receipts = null,
+  pictures = null,
   importWriteClient = null,
   children,
 }: {
   client: ApiClient | null;
   /** The phone's pickers, shrinking, upload client and receipt viewer files; null without them. */
   receipts?: ReceiptDevice | null;
+  pictures?: PictureDevice | null;
   /**
    * The same API with a 60 second timeout, for committing and undoing an import: a big change set
    * takes the server longer than the default 15 seconds (web waits 60). Null where there is none.
@@ -55,9 +59,11 @@ export function ApiProvider({
     <QueryClientProvider client={queryClient}>
       <ApiContext.Provider value={client}>
         <ReceiptContext.Provider value={receipts}>
-          <ImportWriteContext.Provider value={importWriteClient}>
-            {children}
-          </ImportWriteContext.Provider>
+          <PictureContext.Provider value={pictures}>
+            <ImportWriteContext.Provider value={importWriteClient}>
+              {children}
+            </ImportWriteContext.Provider>
+          </PictureContext.Provider>
         </ReceiptContext.Provider>
       </ApiContext.Provider>
     </QueryClientProvider>
@@ -71,6 +77,10 @@ export function useApi(): ApiClient | null {
 /** A tax record receipt's phone side (pick, shrink, upload, view); null in tests that give none. */
 export function useReceiptDevice(): ReceiptDevice | null {
   return useContext(ReceiptContext);
+}
+
+export function usePictureDevice(): PictureDevice | null {
+  return useContext(PictureContext);
 }
 
 /** The client for committing and undoing an import (see `importWriteClient`). */

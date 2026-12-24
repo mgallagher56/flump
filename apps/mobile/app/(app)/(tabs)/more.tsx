@@ -1,7 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { useWaitingImports } from "../../../src/data/imports";
-import { profileEmploymentType, profileFullName } from "../../../src/data/profile";
+import {
+  parseProfileSummary,
+  profileEmploymentType,
+  profileFullName,
+} from "../../../src/data/profile";
 import { useOpenPage } from "../../../src/navigation/openPage";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { useShell } from "../../../src/navigation/shell";
@@ -36,6 +40,7 @@ export default function MoreTab() {
       onSignOut={shell.signOut}
       onSendFeedback={() => router.push("/feedback?from=more")}
       profileName={profileName}
+      profilePicture={parseProfileSummary(profile.data)?.avatarUrl}
       enabledPages={profile.data?.enabledPages}
       barPageKeys={activeKeys}
       employmentType={profileEmploymentType(profile.data)}

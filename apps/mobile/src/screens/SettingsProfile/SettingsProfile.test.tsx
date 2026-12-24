@@ -1,18 +1,17 @@
 import { UpdateProfileRequest } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
+import { AccessibilityInfo, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
+import type { ChosenPicture } from "../../device/choosePicture";
 import { household, routes } from "../../features/check-in/checkInTestData";
 import { stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import type { SettingsProfileProps } from "./SettingsProfile";
 import { SettingsProfile } from "./SettingsProfile";
-
-const WEBSITE = { url: "https://app.test.invalid/app/profile?tab=profile", exact: true };
 
 const OWNER = [
   { name: "Home", type: "Property", balance: 310_000, oct: 309_500 },
@@ -25,7 +24,6 @@ const props = (over: Partial<SettingsProfileProps> = {}): SettingsProfileProps =
   onRetry: jest.fn(),
   onSignOut: jest.fn(),
   marketingOrigin: "https://m.test.invalid",
-  website: WEBSITE,
   onEditPayDetails: jest.fn(),
   onChangeEmail: jest.fn(),
   onOpenSettings: jest.fn(),
@@ -64,10 +62,44 @@ beforeAll(async () => {
   screen.unmount();
 }, 30_000);
 
+const SAVED = "data:image/jpeg;base64,c2F2ZWQ=";
+
+const CHOSEN = "data:image/jpeg;base64,Y2hvc2Vu";
+
+const image = () => screen.queryByTestId("profile-picture-image");
+
+const chooseButton = () => screen.getByTestId("settings-picture-choose");
+
+async function picturePage(
+  avatarUrl: string | null,
+  chosen: ChosenPicture | Promise<ChosenPicture>,
+  patch: FakeRoute = (body) => ({ avatarUrl, ...UpdateProfileRequest.parse(body) }),
+  over: Partial<SettingsProfileProps> = {},
+) {
+  const h = household(OWNER);
+  const api = fakeApi(
+    routes(h, {
+      "GET /user-profile": () => ({ ...h.profile, avatarUrl }),
+      "PATCH /user-profile": patch,
+    }),
+  );
+  const choose = jest.fn(async () => chosen);
+  const { ui, queryClient } = withApi(
+    <SettingsProfile {...props(over)} />,
+    api.client,
+    undefined,
+    null,
+    null,
+    { choose },
+  );
+  await render(ui);
+  await settle();
+  return { api, choose, queryClient };
+}
+
 describe("SettingsProfile", () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
   });
   afterEach(() => {
@@ -75,7 +107,7 @@ describe("SettingsProfile", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows details, money basics, website-only link, and Settings row", async () => {
+  it("shows details, money basics and the Settings row, and sends nobody to the website", async () => {
     const h = household(OWNER);
     const api = fakeApi(
       routes(h, {
@@ -112,8 +144,7 @@ describe("SettingsProfile", () => {
     await user.press(editPay);
     expect(onEditPayDetails).toHaveBeenCalledTimes(1);
 
-    await user.press(screen.getByRole("link", { name: "Open Profile on the website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith(WEBSITE.url);
+    expect(screen.queryByText(/website/i)).toBeNull();
 
     await user.press(screen.getByRole("link", { name: "Settings" }));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
@@ -190,24 +221,6 @@ describe("SettingsProfile", () => {
     expect(screen.queryByLabelText("Partner mode, Off")).toBeNull();
   });
 
-  it("with no web app address, the link says it opens the Flump website and lists only website-only items", async () => {
-    await profilePage(fakeApi(routes(household(OWNER))), {
-      website: { url: "https://m.test.invalid", exact: false },
-    });
-    await settle();
-    expect(screen.getByTestId("settings-profile-on-website")).toHaveTextContent(
-      "You can change your picture on the Flump website for now.",
-    );
-    expect(screen.getByTestId("settings-profile-on-website")).not.toHaveTextContent(
-      "deleting your financial data",
-    );
-    expect(screen.queryByRole("link", { name: "Open Profile on the website" })).toBeNull();
-    await userEvent
-      .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(screen.getByRole("link", { name: /^Open the Flump website\. ./ }));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://m.test.invalid");
-  });
-
   it("a name saves when the field is left, only when it changed, trimmed", async () => {
     const h = household(OWNER);
     const api = fakeApi(
@@ -267,6 +280,110 @@ describe("SettingsProfile", () => {
     expect(screen.getByTestId("settings-details-error")).toHaveTextContent(
       "We could not save that change. Nothing has changed. Try again.",
     );
+  });
+
+  describe("picture", () => {
+    it("with none, shows the initials and offers to add one, which saves at once", async () => {
+      const { api } = await picturePage(null, { kind: "chosen", dataUrl: CHOSEN });
+      expect(screen.getByText("ST")).toBeOnTheScreen();
+      expect(
+        screen.getByText("Your initials are shown until you add a picture."),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Delete picture" })).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "Upload picture" }));
+      await settle();
+      expect(patches(api).map((c) => c.body)).toEqual([{ avatarUrl: CHOSEN }]);
+      expect(image()?.props.source).toEqual({ uri: CHOSEN });
+      expect(screen.getByText("Your picture is shown across Flump.")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Change picture" })).toBeOnTheScreen();
+      expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
+    });
+
+    it("deletes the saved picture at once and says so", async () => {
+      const { api } = await picturePage(SAVED, { kind: "cancelled" });
+      expect(image()?.props.source).toEqual({ uri: SAVED });
+      await fireEvent.press(screen.getByRole("button", { name: "Delete picture" }));
+      await settle();
+      expect(patches(api).map((c) => c.body)).toEqual([{ avatarUrl: null }]);
+      expect(image()).toBeNull();
+      expect(screen.getByTestId("settings-saved")).toHaveTextContent("Picture deleted");
+    });
+
+    it("while a picture is made ready says Processing, and neither button acts", async () => {
+      const { api, choose } = await picturePage(SAVED, new Promise(() => {}));
+      await fireEvent.press(chooseButton());
+      expect(chooseButton()).toHaveTextContent("Processing");
+      await fireEvent.press(chooseButton());
+      await fireEvent.press(screen.getByTestId("settings-picture-delete"));
+      await settle();
+      expect(choose).toHaveBeenCalledTimes(1);
+      expect(patches(api)).toEqual([]);
+    });
+
+    it("closing the photos changes nothing", async () => {
+      const { api } = await picturePage(SAVED, { kind: "cancelled" });
+      await fireEvent.press(chooseButton());
+      await settle();
+      expect(patches(api)).toEqual([]);
+      expect(image()?.props.source).toEqual({ uri: SAVED });
+      expect(chooseButton()).toHaveTextContent("Change picture");
+      expect(screen.queryByTestId("settings-picture-error")).toBeNull();
+    });
+
+    it("a picture that cannot be used says why and keeps the saved one", async () => {
+      const { api } = await picturePage(SAVED, {
+        kind: "refused",
+        error: "Image size must be less than 5MB.",
+      });
+      await fireEvent.press(chooseButton());
+      await settle();
+      expect(screen.getByTestId("settings-picture-error")).toHaveTextContent(
+        "Image size must be less than 5MB.",
+      );
+      expect(patches(api)).toEqual([]);
+      expect(image()?.props.source).toEqual({ uri: SAVED });
+    });
+
+    it.each([
+      ["choosing", "settings-picture-choose", "We could not save your picture. Try again."],
+      [
+        "deleting",
+        "settings-picture-delete",
+        "We could not delete your profile picture. It is still in use. Try again.",
+      ],
+    ])("%s that fails to save shows the saved picture again", async (_name, button, words) => {
+      await picturePage(SAVED, { kind: "chosen", dataUrl: CHOSEN }, () => fail("server", 503));
+      await fireEvent.press(screen.getByTestId(button));
+      await settle();
+      expect(image()?.props.source).toEqual({ uri: SAVED });
+      expect(screen.getByTestId("settings-picture-error")).toHaveTextContent(words);
+    });
+
+    it("offline on a phone that keeps changes: the picture shows with no way to change it", async () => {
+      const h = household(OWNER);
+      const queryClient = testQueryClient();
+      queryClient.setQueryData(queryKeys.userProfile(), { ...h.profile, avatarUrl: SAVED });
+      const { ui } = withApi(
+        <OutboxProvider
+          device={memoryOutboxDevice().device}
+          api={null}
+          queryClient={queryClient}
+          offline
+        >
+          <SettingsProfile {...props({ offline: true })} />
+        </OutboxProvider>,
+        null,
+        queryClient,
+        null,
+        null,
+        { choose: jest.fn() },
+      );
+      await render(ui);
+      await settle();
+      expect(image()?.props.source).toEqual({ uri: SAVED });
+      expect(screen.queryByTestId("settings-picture-choose")).toBeNull();
+      expect(screen.queryByTestId("settings-picture-delete")).toBeNull();
+    });
   });
 
   describe("year of birth", () => {

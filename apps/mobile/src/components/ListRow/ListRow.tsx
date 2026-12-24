@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { ReactElement } from "react";
 import { View } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import type { IconName } from "../../navigation/navItems";
@@ -21,6 +22,8 @@ export interface ListRowProps {
    * points unless `size` says otherwise (the More list's 24 point stamps, as web's drawer rows).
    */
   tile?: { name: IconName; tone: IconTileTone; size?: IconTileSize };
+  /** A picture at the start of the row, in place of the tile (the person's own, on More). */
+  picture?: ReactElement;
   /** Quieter lines under the label, for example what a document is and its version. */
   details?: ReadonlyArray<string>;
   /** `danger` for a row that leads to deleting something. */
@@ -60,6 +63,7 @@ export function ListRow({
   label,
   icon,
   tile,
+  picture,
   details,
   tone = "default",
   onPress,
@@ -75,7 +79,11 @@ export function ListRow({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
-  const leading = tile ? (
+  const leading = picture ? (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {picture}
+    </View>
+  ) : tile ? (
     <IconTile
       name={tile.name}
       tone={tile.tone}

@@ -7,6 +7,7 @@ import { Card } from "../../components/Card/Card";
 import { IconTile } from "../../components/IconTile/IconTile";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { Pressable } from "../../components/Pressable/Pressable";
+import { isShownPicture, ProfilePicture } from "../../components/ProfilePicture/ProfilePicture";
 import { Screen } from "../../components/Screen/Screen";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
@@ -29,6 +30,8 @@ export interface MoreProps {
   onSignOut: () => void;
   /** Opens the Send feedback form (`/feedback`). */
   onSendFeedback: () => void;
+  /** The person's own picture, shown on the Profile row in place of its icon. */
+  profilePicture?: string | null;
   /** The person's full name for the Profile row, or null/empty to show "Profile". */
   profileName?: string | null;
   /**
@@ -68,6 +71,7 @@ export function More({
   onSignOut,
   onSendFeedback,
   profileName,
+  profilePicture,
   enabledPages,
   barPageKeys,
   employmentType,
@@ -91,6 +95,17 @@ export function More({
             // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
             accessibilityLabel={trimmedName ? `${SETTINGS.profile}, ${trimmedName}` : undefined}
             tile={{ name: "user-round", ...ROW_STAMP }}
+            picture={
+              isShownPicture(profilePicture) ? (
+                <ProfilePicture
+                  picture={profilePicture}
+                  firstName={trimmedName ?? null}
+                  lastName={null}
+                  size={ROW_STAMP.size}
+                  testID="more-profile-picture"
+                />
+              ) : undefined
+            }
             testID="more-row-profile"
             onPress={onOpenProfile}
           />

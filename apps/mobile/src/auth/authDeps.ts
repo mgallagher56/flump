@@ -27,6 +27,7 @@ import { IMPORT_WRITE_TIMEOUT_MS } from "../data/imports";
 import { createOfflineCache } from "../data/offlineCache";
 import type { OfflineCache } from "../data/offlineCache";
 import type { EditsDevice } from "../data/outbox";
+import { createPictureDevice } from "../data/pictureDevice";
 import { createReceiptDevice } from "../data/receiptDevice";
 import type { ReceiptDevice } from "../data/receiptFiles";
 import { RECEIPT_UPLOAD_TIMEOUT_MS } from "../data/receiptFiles";
@@ -38,6 +39,7 @@ import { createWorkosClient } from "../data/workos";
 import { appVersion } from "../device/appVersion";
 import { deviceCheckInReminder } from "../device/checkInReminder";
 import type { CheckInReminder } from "../device/checkInReminder";
+import type { PictureDevice } from "../device/choosePicture";
 import { createConnectivity } from "../device/connectivity";
 import type { Connectivity } from "../device/connectivity";
 import { createDateReminders } from "../device/dateReminders";
@@ -209,6 +211,7 @@ type AppSessionParts = {
   checkForUpdate: UpdateCheck;
   accountData: AccountDataActions;
   receipts: ReceiptDevice;
+  pictures: PictureDevice;
   appLock: AppLock | undefined;
   hideAmounts: HideAmounts;
   screenCaptureGuard: ScreenCaptureGuard;
@@ -422,6 +425,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     checkForUpdate: createUpdateCheck(api, version),
     accountData,
     receipts,
+    pictures: createPictureDevice(files),
     appLock,
     hideAmounts,
     screenCaptureGuard,

@@ -60,6 +60,7 @@ import {
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import type { PictureDevice } from "../device/choosePicture";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { createAppApiClient } from "./apiClient";
 import { ApiProvider } from "./ApiProvider";
@@ -378,6 +379,7 @@ export function withApi(
   receipts: ReceiptDevice | null = null,
   /** The 60 second client for committing and undoing an import; the same fake unless a test splits them. */
   importWriteClient: ApiClient | null = client,
+  pictures: PictureDevice | null = null,
 ) {
   return {
     queryClient,
@@ -388,6 +390,7 @@ export function withApi(
           importWriteClient={importWriteClient}
           queryClient={queryClient}
           receipts={receipts}
+          pictures={pictures}
         >
           {/* As the app shell: the country follows the profile the test answers with. */}
           <CountryProvider>{ui}</CountryProvider>
