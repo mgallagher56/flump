@@ -21,7 +21,7 @@ Self Assessment has no record filter yet, so flow 5 adds and edits records but d
 | --- | --- | ---: | ---: | ---: | ---: |
 | 1. Create and edit a budget | 1280 mouse | 12 | 23 | 0 | 0 (0 + 0) |
 | 1. Create and edit a budget | 375 touch | 12 | 23 | 0 | 0 (0 + 0) |
-| 1. Create and edit a budget | 1280 keyboard | 0 | 139 | 107 | 0 (0 + 0) |
+| 1. Create and edit a budget | 1280 keyboard | 0 | 153 | 122 | 0 (0 + 0) |
 | 2. Complete a monthly check-in | 1280 mouse | 4 | 5 | 0 | 2 (1 + 1) |
 | 2. Complete a monthly check-in | 375 touch | 4 | 5 | 0 | 2 (1 + 1) |
 | 2. Complete a monthly check-in | 1280 keyboard | 0 | 17 | 7 | 2 (1 + 1) |
@@ -48,3 +48,7 @@ Lowered on 4 Dec 2026: the pension summary's two working triggers are now one Ta
 Lowered on 23 December 2026 (measure change, keyboard run only): at the start of a page that has the primary navigation, with the target in the content, the keyboard run now uses the page's own Skip to content link (one Tab and Enter, both counted) instead of tabbing through the header. So that the change hides no slack, the keyboard baselines are set to what main (688eb6a) measures the same way, keystrokes/Tab hops: flow 1 164/133 to 139/107, flow 2 30/21 to 17/7, flow 3 100/54 to 93/46, flow 4 71/48 to 68/43, flow 5 99/64 to 91/55, flow 6 87/65 to 77/55. Flow 7 has no primary navigation and stays 46/34; main measures 47/35 there, so that warning was there before. Flow 6 on the area tabs branch measures 81/59: a warning within budget, the cost of the row of page tabs, not absorbed here. The header's own Tab stops are now held by `apps/e2e/tests/header-tab-stops.spec.ts`, at 17 on /app/debt (main: 13). No pointer or touch figure changed. Signed: fable-decider, 23 December 2026.
 
 Raised on 23 December 2026, flow 6, 1280 mouse and 1280 keyboard, transitions 2 (2 + 0) to 3 (2 + 1). The owner replaced the top bar menus with a row of page tabs and an All features grid that is "a full screen modal" (docs/audit/plans/decisions/2026-12-23-all-features-grid.md and 2026-12-23-area-pages-as-tabs.md). The old menu was `role="menu"` and not counted; the grid is a dialog and is counted, as the phone's More drawer always was (375 touch stays 3). The measure was not changed to leave it out. Page loads are the same, 2, and are now held separately: a rise in route changes fails on its own, so a second page load cannot hide inside the total, and any further dialog makes 4 and fails. Pointer clicks fall from 12 to 11. No other flow's transitions changed. Signed: fable-decider, 23 December 2026.
+
+Corrected on 24 December 2026, flow 1, 1280 keyboard, keystrokes/Tab hops 139/107 to 153/122, as measured in CI on PR 1617. The 139/107 above was measured before the budget ring reached main. The ring adds 15 hops there too (117 to 132 without PR 1617), and the figure stays below the 164/133 main held. Signed: fable-decider, 24 December 2026.
+
+Flow 6, 1280 keyboard, measures 82/60 on PR 1617 against 77/55: a warning within budget, not absorbed here. Measured the same way, main is at 56 hops itself. The row of page tabs adds three on the way from the pension page back to the header (Savings, Pension, Retirement), and Mortgage is one hop further into the All features grid than it was in the old menu.
