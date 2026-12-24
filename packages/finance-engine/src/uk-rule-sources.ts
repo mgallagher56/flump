@@ -132,23 +132,24 @@ type UkLawYear = Exclude<UkTaxYear, UkProvisionalTaxYear>;
 // force on the first Monday on or after 6 April, the first week whose Monday is in the tax year.
 const CHILD_BENEFIT_INSTRUMENTS: Record<UkLawYear, string> = {
   // SI 2020/298 reg 5: 20.70 -> 21.05, 13.70 -> 13.95, in force 6 April 2020.
-  "2020/21": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2020/298/made" : "",
+  "2020/21": "https://www.legislation.gov.uk/uksi/2020/298/made",
   // SI 2021/156 reg 5: 21.05 -> 21.15, 13.95 -> 14.00, in force 12 April 2021.
-  "2021/22": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2021/156/made" : "",
+  "2021/22": "https://www.legislation.gov.uk/uksi/2021/156/made",
   // SI 2022/231 reg 5: 21.15 -> 21.80, 14.00 -> 14.45, in force 11 April 2022.
-  "2022/23": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2022/231/made" : "",
+  "2022/23": "https://www.legislation.gov.uk/uksi/2022/231/made",
   // SI 2023/237 reg 5: 21.80 -> 24.00, 14.45 -> 15.90, in force 10 April 2023.
-  "2023/24": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2023/237/made" : "",
+  "2023/24": "https://www.legislation.gov.uk/uksi/2023/237/made",
   // SI 2024/247 reg 5: 24.00 -> 25.60, 15.90 -> 16.95, in force 8 April 2024.
-  "2024/25": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2024/247/made" : "",
+  "2024/25": "https://www.legislation.gov.uk/uksi/2024/247/made",
   // SI 2025/292 art 2: 25.60 -> 26.05, 16.95 -> 17.25, in force 7 April 2025.
-  "2025/26": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2025/292/made" : "",
+  "2025/26": "https://www.legislation.gov.uk/uksi/2025/292/made",
   // SI 2026/232 art 2: 26.05 -> 27.05, 17.25 -> 17.90, in force 6 April 2026.
-  "2026/27": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2026/232/made" : "",
+  "2026/27": "https://www.legislation.gov.uk/uksi/2026/232/made",
 };
 
 function childBenefitSource(year: UkLawYear): UkRuleSource {
-  return verified(CHILD_BENEFIT_INSTRUMENTS[year], [CHILD_BENEFIT_RATES]);
+  const instrument = RULE_SOURCE_LINKS_BUILT ? CHILD_BENEFIT_INSTRUMENTS[year] : "";
+  return verified(instrument, [CHILD_BENEFIT_RATES]);
 }
 
 // Scottish rates and limits are set each year by the Scottish rate resolution (ITA 2007 s.11A).
@@ -164,10 +165,11 @@ function childBenefitSource(year: UkLawYear): UkRuleSource {
 const PRE_2023: ReadonlySet<UkTaxYear> = new Set<UkTaxYear>(["2020/21", "2021/22", "2022/23"]);
 
 function employerPage(year: UkTaxYear): string {
+  if (!RULE_SOURCE_LINKS_BUILT) {
+    return "";
+  }
   const [a, b] = year.split("/");
-  return RULE_SOURCE_LINKS_BUILT
-    ? `https://www.gov.uk/guidance/rates-and-thresholds-for-employers-${a}-to-${(a?.slice(0, 2) ?? "20") + b}`
-    : "";
+  return `https://www.gov.uk/guidance/rates-and-thresholds-for-employers-${a}-to-${(a?.slice(0, 2) ?? "20") + b}`;
 }
 
 const verified = (url: string, additionalUrls?: ReadonlyArray<string>): UkRuleSource =>
@@ -200,10 +202,21 @@ const NEW_SP_ELIGIBILITY = RULE_SOURCE_LINKS_BUILT
 const STATE_PENSION_AGE_PAGE = RULE_SOURCE_LINKS_BUILT
   ? "https://www.gov.uk/state-pension-age"
   : "";
-const benefitRatesPage = (range: string) =>
-  RULE_SOURCE_LINKS_BUILT
-    ? `https://www.gov.uk/government/publications/benefit-and-pension-rates-${range}`
-    : "";
+const BENEFIT_RATES_2023_24 = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/benefit-and-pension-rates-2023-to-2024"
+  : "";
+const BENEFIT_RATES_2024_25 = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/benefit-and-pension-rates-2024-to-2025/benefit-and-pension-rates-2024-to-2025"
+  : "";
+const BENEFIT_RATES_2025_26 = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/benefit-and-pension-rates-2025-to-2026/benefit-and-pension-rates-2025-to-2026"
+  : "";
+const BENEFIT_RATES_2026_27 = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/benefit-and-pension-rates-2026-to-2027/proposed-benefit-and-pension-rates-2026-to-2027"
+  : "";
+const BENEFIT_RATES_2027_28 = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/benefit-and-pension-rates-2027-to-2028/proposed-benefit-and-pension-rates-2027-to-2028"
+  : "";
 
 /** Years with a full new State Pension rate. 2027/28 is announced but not yet a supported tax year. */
 export const UK_STATE_PENSION_YEARS = [
@@ -226,22 +239,18 @@ function statePensionSource(year: UkStatePensionYear): UkRuleSource {
     case "2020/21":
     case "2021/22":
     case "2022/23":
-      return unverified(NEW_SP_WHAT_YOULL_GET, NOTE_SP_EARLY, [benefitRatesPage("2023-to-2024")]);
+      return unverified(NEW_SP_WHAT_YOULL_GET, NOTE_SP_EARLY, [BENEFIT_RATES_2023_24]);
     case "2023/24":
     case "2024/25":
       // The 2024 to 2025 page prints the 2023/24 and 2024/25 columns.
-      return verified(benefitRatesPage("2024-to-2025/benefit-and-pension-rates-2024-to-2025"));
+      return verified(BENEFIT_RATES_2024_25);
     case "2025/26":
-      return verified(benefitRatesPage("2025-to-2026/benefit-and-pension-rates-2025-to-2026"));
+      return verified(BENEFIT_RATES_2025_26);
     case "2026/27":
-      return verified(NEW_SP_WHAT_YOULL_GET, [
-        benefitRatesPage("2026-to-2027/proposed-benefit-and-pension-rates-2026-to-2027"),
-      ]);
+      return verified(NEW_SP_WHAT_YOULL_GET, [BENEFIT_RATES_2026_27]);
     case "2027/28":
       // Read 2026-11-13 on the 2027 to 2028 rates page (published 2026-11-11): full rate 250.70, basic 192.10.
-      return verified(
-        benefitRatesPage("2027-to-2028/proposed-benefit-and-pension-rates-2027-to-2028"),
-      );
+      return verified(BENEFIT_RATES_2027_28);
   }
 }
 
@@ -259,8 +268,9 @@ export const UK_STATE_PENSION_SOURCES: Record<UkStatePensionYear, UkRuleSource> 
  * unverified.
  */
 export const UK_STATE_PENSION_RULE_SOURCES = {
-  qualifyingYears: verified(NEW_SP_WHAT_YOULL_GET, [NEW_SP_ELIGIBILITY]),
-  statePensionAge: unverified(
+  qualifyingYears: /* @__PURE__ */ verified(NEW_SP_WHAT_YOULL_GET, [NEW_SP_ELIGIBILITY]),
+  // Pure, so a bundle that never reads these sources drops the note with them.
+  statePensionAge: /* @__PURE__ */ unverified(
     STATE_PENSION_AGE_PAGE,
     "State Pension age 67 (66 phasing up for people born 6 April 1960 to 5 March 1961) is not stated in text on the GOV.UK page, which is a calculator",
   ),

@@ -1,6 +1,11 @@
 import { recordFromCalculatedFigure } from "@flump/copy/calculatedFigures";
+import { PENSION_PAYMENT_FORM } from "@flump/copy/pensionPayments";
 import { deleteTitle, RECORD_FORM, TAX_FORM_NOT_OPENED } from "@flump/copy/selfAssessment";
-import { rememberedAddKey } from "@flump/finance-engine";
+import {
+  isPersonalPensionRecord,
+  PERSONAL_PENSION_CATEGORY,
+  rememberedAddKey,
+} from "@flump/finance-engine";
 import type {
   AddKey,
   CalculatedInterestOffer,
@@ -25,7 +30,7 @@ import { driveReceiptsFor, isDriveFileId } from "../driveReceipts";
 import type { DriveReceiptsConfig } from "../driveReceipts";
 import { isReceiptReadingOn, receiptReadingClient } from "../receiptReading";
 import { recordAmount, selectableCategories } from "../tax-labels";
-import { taxRecordDialogFile } from "../taxFormFiles";
+import { pensionPaymentDialogFile, taxRecordDialogFile } from "../taxFormFiles";
 
 const emptyTaxRecordDraft = (
   source: TaxSource,
@@ -142,8 +147,14 @@ export function useTaxRecordEditor({
     open: openLate,
     isSlow: openingSlowly,
   } = useLateComponent(taxRecordDialogFile.fetched, taxRecordDialogFile.fetch);
-  const openRecordDialog = () =>
-    openLate(
+  const {
+    Late: PensionPaymentDialog,
+    open: openLatePension,
+    isSlow: pensionOpeningSlowly,
+  } = useLateComponent(pensionPaymentDialogFile.fetched, pensionPaymentDialogFile.fetch);
+  /** Opens the form for the draft: a pension payment has its own. */
+  const openFormFor = (next: TaxRecordDraft) =>
+    (isPersonalPensionRecord(next) ? openLatePension : openLate)(
       () => setIsRecordDialogOpen(true),
       () => toast?.({ ...TAX_FORM_NOT_OPENED, tone: "danger" }),
     );
@@ -215,25 +226,34 @@ export function useTaxRecordEditor({
     onFailure: settleAdd,
   });
 
-  const openAdd = (source: TaxSource, type: "income" | "expense") => {
-    if (addTries.current) {
-      addTries.current = { ...addTries.current, sent: [] };
-    }
-    setEditingRecord(null);
-    setDraft(emptyTaxRecordDraft(source, type, firstDayOf(taxYear)));
+  const openForm = (record: TaxRecord | null, next: TaxRecordDraft) => {
+    setEditingRecord(record);
+    setDraft(next);
     // A new dialog never opens with the alert from an earlier failed save.
     saveOutcome.dismiss();
     setSavedName(null);
-    openRecordDialog();
+    openFormFor(next);
   };
 
-  const openEdit = (record: TaxRecord) => {
-    setEditingRecord(record);
-    setDraft(draftFromTaxRecord(record));
-    saveOutcome.dismiss();
-    setSavedName(null);
-    openRecordDialog();
+  const openNew = (next: TaxRecordDraft) => {
+    if (addTries.current) {
+      addTries.current = { ...addTries.current, sent: [] };
+    }
+    openForm(null, next);
   };
+
+  const openAdd = (source: TaxSource, type: "income" | "expense") =>
+    openNew(emptyTaxRecordDraft(source, type, firstDayOf(taxYear)));
+
+  /** A payment into the person's own pension: a savings expense with its own form. */
+  const openAddPensionPayment = () =>
+    openNew({
+      ...emptyTaxRecordDraft("savings", "expense", firstDayOf(taxYear)),
+      category: PERSONAL_PENSION_CATEGORY,
+      name: PENSION_PAYMENT_FORM.defaultName,
+    });
+
+  const openEdit = (record: TaxRecord) => openForm(record, draftFromTaxRecord(record));
 
   const requestDelete = (id: string) => setRecordToDelete(records.find((r) => r.id === id) ?? null);
 
@@ -339,18 +359,35 @@ export function useTaxRecordEditor({
     );
   };
 
+  const onRecordDialogOpenChange = (open: boolean) => {
+    setIsRecordDialogOpen(open);
+    if (!open) {
+      saveOutcome.dismiss();
+      another.current = null;
+    }
+  };
+  const isPensionPayment = isPersonalPensionRecord(draft);
+  const saveBlocked = saveOutcome.status === "failed" && isSavedEarlier(fetcher.data);
+
   const dialogs: ReactElement = (
     <>
+      {PensionPaymentDialog && isPensionPayment ? (
+        <PensionPaymentDialog
+          open={isRecordDialogOpen}
+          onOpenChange={onRecordDialogOpenChange}
+          mode={editingRecord ? "edit" : "add"}
+          initial={draft}
+          accounts={accounts}
+          onSave={save}
+          pending={saveOutcome.pending}
+          saveError={saveOutcome.error}
+          saveBlocked={saveBlocked}
+        />
+      ) : null}
       {TaxRecordDialog ? (
         <TaxRecordDialog
-          open={isRecordDialogOpen}
-          onOpenChange={(open) => {
-            setIsRecordDialogOpen(open);
-            if (!open) {
-              saveOutcome.dismiss();
-              another.current = null;
-            }
-          }}
+          open={isRecordDialogOpen && !isPensionPayment}
+          onOpenChange={onRecordDialogOpenChange}
           mode={editingRecord ? "edit" : "add"}
           initial={draft}
           accounts={accounts}
@@ -360,7 +397,7 @@ export function useTaxRecordEditor({
           savedCount={savedCount}
           pending={saveOutcome.pending}
           saveError={saveOutcome.error}
-          saveBlocked={saveOutcome.status === "failed" && isSavedEarlier(fetcher.data)}
+          saveBlocked={saveBlocked}
           driveReceipts={drive}
           receiptReading={isReceiptReadingOn(features) ? receiptReadingClient : null}
         />
@@ -390,8 +427,9 @@ export function useTaxRecordEditor({
     fetcher,
     saveOutcome,
     isRecordDialogOpen,
-    openingSlowly,
+    openingSlowly: openingSlowly || pensionOpeningSlowly,
     openAdd,
+    openAddPensionPayment,
     openEdit,
     requestDelete,
     viewReceipt: setReceiptRecord,

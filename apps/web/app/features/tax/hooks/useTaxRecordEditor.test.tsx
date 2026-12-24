@@ -1,3 +1,4 @@
+import type { TaxRecord } from "@flump/finance-engine";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FC } from "react";
@@ -278,5 +279,81 @@ describe("useTaxRecordEditor: receipt reading", () => {
       .getByLabelText("Upload a file")
       .compareDocumentPosition(within(dialog).getByLabelText(/^Name/));
     expect(order).toBe(first ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING);
+  });
+});
+
+const savedPension: TaxRecord = {
+  id: "pension-1",
+  userId: "user-1",
+  name: "SIPP",
+  source: "savings",
+  type: "expense",
+  category: "personal_pension",
+  amount: 200,
+  frequency: "monthly",
+  date: "2026-04-06",
+  endDate: null,
+  notes: "Paid on the 1st",
+  receiptFilename: null,
+  receiptMimeType: null,
+  createdAt: "2026-04-06T00:00:00Z",
+  updatedAt: "2026-04-06T00:00:00Z",
+};
+
+const PensionPage: FC = () => {
+  const editor = useTaxRecordEditor({ records: [savedPension], taxYear: "2026/27" });
+  return (
+    <>
+      <button onClick={editor.openAddPensionPayment} type="button">
+        Open new
+      </button>
+      <button onClick={() => editor.openEdit(savedPension)} type="button">
+        Open saved
+      </button>
+      {editor.dialogs}
+    </>
+  );
+};
+
+describe("useTaxRecordEditor: pension payments", () => {
+  beforeEach(() => {
+    fetcherState.state = "idle";
+    fetcherState.data = undefined;
+    fetcherState.submit.mockClear();
+  });
+
+  it("saves a new payment as a savings expense of what the person paid", async () => {
+    render(<PensionPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Open new" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a pension payment" });
+    await userEvent.type(within(dialog).getByLabelText(/^Amount you paid/), "8000");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add payment" }));
+    expect(fetcherState.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: "create-transaction",
+        source: "savings",
+        type: "expense",
+        category: "personal_pension",
+        name: "Pension payment",
+        amount: "8000",
+      }),
+      { method: "POST" },
+    );
+  });
+
+  it("opens a saved payment in its own form and keeps its notes", async () => {
+    render(<PensionPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Open saved" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit pension payment" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(fetcherState.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: "update-transaction",
+        id: "pension-1",
+        category: "personal_pension",
+        notes: "Paid on the 1st",
+      }),
+      { method: "POST" },
+    );
   });
 });

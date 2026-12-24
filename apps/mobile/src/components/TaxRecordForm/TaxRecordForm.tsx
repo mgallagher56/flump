@@ -7,7 +7,6 @@ import {
   categoryShortLabel,
   FREQUENCY_OPTIONS,
   RECORD_FORM,
-  recordDateRangeError,
   SOURCE_OPTIONS,
   TYPE_OPTIONS,
 } from "@flump/copy/selfAssessment";
@@ -15,7 +14,7 @@ import {
   getCategoriesForSource,
   linkableAccountsFor,
   linkFits,
-  SUPPORTED_UK_TAX_YEARS,
+  PERSONAL_PENSION_CATEGORY,
 } from "@flump/finance-engine/self-assessment";
 import type { TaxAccount, TaxSource } from "@flump/finance-engine/self-assessment";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +24,11 @@ import type { ReceiptChange } from "../../data/receiptFiles";
 import type { ReceiptReadingClient } from "../../data/receiptReading";
 import type { TaxRecordValues } from "../../data/taxRecords";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
+import {
+  DATE_RANGE_ERROR,
+  EARLIEST_RECORD_DATE,
+  LATEST_RECORD_DATE,
+} from "../../features/tax/recordDates";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
@@ -97,20 +101,13 @@ const NOT_LINKED = "none";
 /** Web's `PAYE_SALARY_CATEGORY`: a new record cannot be salary; a saved one keeps it. */
 const PAYE_SALARY_CATEGORY = "paye_salary";
 
-/** Web's `selectableCategories`. */
+/** Web's `selectableCategories`: a payment into the person's own pension has its own form. */
 const selectableCategories = (source: TaxSource, type: RecordType, currentCategory?: string) =>
   getCategoriesForSource(source, type).filter(
-    (c) => c.id !== PAYE_SALARY_CATEGORY || c.id === currentCategory,
+    (c) =>
+      (c.id !== PAYE_SALARY_CATEGORY && c.id !== PERSONAL_PENSION_CATEGORY) ||
+      c.id === currentCategory,
   );
-
-// Web's dialog: a record's date must fall inside the tax years the engine supports, so a record
-// is never saved where no year lists it. A tax year, not money.
-const FIRST_START = SUPPORTED_UK_TAX_YEARS[0].slice(0, 4);
-const LAST_START = SUPPORTED_UK_TAX_YEARS.at(-1)?.slice(0, 4) ?? FIRST_START;
-const LAST_END = String(Number(LAST_START) + 1);
-const EARLIEST_RECORD_DATE = `${FIRST_START}-04-06`;
-const LATEST_RECORD_DATE = `${LAST_END}-04-05`;
-const DATE_RANGE_ERROR = recordDateRangeError(Number(FIRST_START), Number(LAST_END));
 
 /**
  * Add or edit one tax record, with web's fields and words (`TaxRecordDialog`): name, amount, how

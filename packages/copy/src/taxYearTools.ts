@@ -13,9 +13,22 @@ type AmountField = {
     : never;
 }[keyof TaxCalculationResult];
 
+/**
+ * A line's figure. The Personal Allowance is the one before pension payments, as in the workings,
+ * because everything those payments change is in the one relief line.
+ */
+const amountFor = (result: TaxCalculationResult, field: YearByYearLine["field"]): number => {
+  if (field === "pensionRelief") {
+    return result.pensionPayments.extraRelief;
+  }
+  return field === "personalAllowance"
+    ? result.pensionPayments.allowanceWithout
+    : (result[field] ?? 0);
+};
+
 export interface YearByYearLine {
   label: string;
-  field: AmountField;
+  field: AmountField | "pensionRelief";
   /** Shown as an amount taken off. */
   takenOff?: boolean;
   /** The line the ones above it lead to. */
@@ -64,10 +77,22 @@ export const YEAR_BY_YEAR_GROUPS: ReadonlyArray<YearByYearGroup> = [
         field: "rentalPropertyTaxCredit",
         takenOff: true,
       },
+      { label: "Extra tax relief on pension payments", field: "pensionRelief", takenOff: true },
       { label: "Estimated tax bill", field: "netAdditionalTaxToPay", total: true },
     ],
   },
 ];
+
+/** The groups to show: the pension relief line only when a year has some to show. */
+export const yearByYearGroups = (
+  results: Readonly<Partial<Record<string, TaxCalculationResult>>>,
+): ReadonlyArray<YearByYearGroup> =>
+  Object.values(results).some((result) => (result?.pensionPayments.extraRelief ?? 0) > 0)
+    ? YEAR_BY_YEAR_GROUPS
+    : YEAR_BY_YEAR_GROUPS.map((group) => ({
+        ...group,
+        lines: group.lines.filter((line) => line.field !== "pensionRelief"),
+      }));
 
 export const YEAR_BY_YEAR = {
   title: "Year by year",
@@ -105,14 +130,14 @@ export function yearByYearCell(
   if (year.refused) {
     return { kind: "notAvailable" };
   }
-  const value = year.result?.[line.field];
+  const value = year.result ? amountFor(year.result, line.field) : 0;
   if (line.field === "effectivePayeSalary" && !(year.result && (value || year.salaryKnown))) {
     return { kind: "salaryNotSet" };
   }
   if (!year.result) {
     return { kind: "notSet" };
   }
-  return { kind: "amount", value: line.takenOff ? 0 - (value ?? 0) : (value ?? 0) };
+  return { kind: "amount", value: line.takenOff ? 0 - value : value };
 }
 
 /** Why a year is not available, once for each reason. */

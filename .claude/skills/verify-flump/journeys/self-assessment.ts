@@ -40,7 +40,8 @@ const MTD_OVER_2026_27 =
 await journey("self-assessment", async ({ page, step, save }) => {
   const summary = page.getByRole("region", { name: "Summary" });
   const bill = summary.getByTestId("hero-figure");
-  const dialog = page.getByRole("dialog", { name: "Add a record" });
+  const incomeDialog = page.getByRole("dialog", { name: "Add income" });
+  const expenseDialog = page.getByRole("dialog", { name: "Add expense" });
   const mtdNotice = page.locator("#mtd-notice");
   let before = 0;
 
@@ -56,18 +57,18 @@ await journey("self-assessment", async ({ page, step, save }) => {
     await expect(mtdNotice).toContainText("Flump does not send anything to HMRC.");
   });
 
-  await step("open Add a record for self-employed income", async () => {
+  await step("open Add income for self-employed income", async () => {
     await page.getByRole("button", { name: "Add income or expense" }).click();
     await page.getByRole("menuitem", { name: "Self-employed income" }).click();
-    await expect(dialog).toBeVisible();
+    await expect(incomeDialog).toBeVisible();
   });
 
   await step("add yearly trading income of £40,000", async () => {
-    await dialog.getByRole("textbox", { name: "Name" }).fill(INCOME);
-    await dialog.getByRole("textbox", { name: "Amount" }).fill("40000");
-    await dialog.getByRole("combobox", { name: "How often" }).selectOption("Yearly");
-    await dialog.getByRole("button", { name: "Add record", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await incomeDialog.getByRole("textbox", { name: "Name" }).fill(INCOME);
+    await incomeDialog.getByRole("textbox", { name: "Amount" }).fill("40000");
+    await incomeDialog.getByRole("combobox", { name: "How often" }).selectOption("Yearly");
+    await incomeDialog.getByRole("button", { name: "Add income", exact: true }).click();
+    await expect(incomeDialog).toBeHidden();
   });
 
   await step("the summary shows an estimated bill", async () => {
@@ -100,12 +101,12 @@ await journey("self-assessment", async ({ page, step, save }) => {
 
   await step("add an expense of £3,000 from the summary", async () => {
     await summary.getByRole("button", { name: "Add an expense" }).click();
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("textbox", { name: "Name" }).fill(EXPENSE);
-    await dialog.getByRole("textbox", { name: "Amount" }).fill("3000");
-    await dialog.getByRole("combobox", { name: "How often" }).selectOption("Yearly");
-    await dialog.getByRole("button", { name: "Add record", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await expect(expenseDialog).toBeVisible();
+    await expenseDialog.getByRole("textbox", { name: "Name" }).fill(EXPENSE);
+    await expenseDialog.getByRole("textbox", { name: "Amount" }).fill("3000");
+    await expenseDialog.getByRole("combobox", { name: "How often" }).selectOption("Yearly");
+    await expenseDialog.getByRole("button", { name: "Add expense", exact: true }).click();
+    await expect(expenseDialog).toBeHidden();
   });
 
   await step("the bill falls by the hand-worked £520", async () => {

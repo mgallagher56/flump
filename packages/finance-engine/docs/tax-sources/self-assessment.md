@@ -23,6 +23,8 @@ Read with WebFetch on 2026-11-14. WebFetch summarises pages, so values are as re
 - Property: two routes are worked out and the lower total is kept. With the recorded costs, finance costs earn the Section 24 credit. With the allowance, neither the costs nor the credit is used (`calculateUKTax` in `src/tax-calculator.ts`).
 - Payments on account: PAYE Income Tax on the salary counts as tax taken at source; the schedule assumes no payments on account were made towards the bill (`calculateSelfAssessmentPayments`).
 
+- Payments into a person's own pension: 24 December 2026, read from stored copies of legislation.gov.uk (FA 2004 s.188, s.190, s.192; ITA 2007 s.58) and ruled by `fable-decider`. The rules are in [`2026-12-24-pension-payments.md`](../../../../docs/audit/plans/decisions/2026-12-24-pension-payments.md); the sums are worked by hand in `src/tax-calculator.pension-payments.test.ts`.
+
 ## Not modelled
 
-The cases where the allowances cannot be used (income from your own company, a partnership or your employer; Rent a Room), reducing payments on account, the Class 1 and Class 4 annual maximum for someone with both a salary and profits, the £3,600 relief at source limit for low earners, and Scottish relief at source above the basic rate (flagged as an unverified assumption in `computeUkTakeHome`).
+The cases where the allowances cannot be used (income from your own company, a partnership or your employer; Rent a Room), reducing payments on account, the Class 1 and Class 4 annual maximum for someone with both a salary and profits, the annual allowance charge and its taper, and a person's age (relief stops at 75). `computeUkTakeHome` still leaves out the £3,600 limit for low earners and flags Scottish relief at source above the basic rate as an unverified assumption.

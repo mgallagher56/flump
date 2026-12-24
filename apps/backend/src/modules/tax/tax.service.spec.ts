@@ -821,6 +821,7 @@ describe("TaxService account links (slice 7)", () => {
   const ISA = "00000000-0000-4000-8000-0000000000a4";
   const HOME = "00000000-0000-4000-8000-0000000000a5";
   const CURRENT = "00000000-0000-4000-8000-0000000000a6";
+  const SIPP = "00000000-0000-4000-8000-0000000000a7";
   const THEIRS = "00000000-0000-4000-8000-0000000000b1";
   const MISSING = "00000000-0000-4000-8000-0000000000ff";
 
@@ -837,6 +838,7 @@ describe("TaxService account links (slice 7)", () => {
       }),
       accountRow({ id: HOME, userId: "u1", type: "Property", accountSubtype: "home" }),
       accountRow({ id: CURRENT, userId: "u1", type: "Current", accountSubtype: null }),
+      accountRow({ id: SIPP, userId: "u1", type: "Pension", accountSubtype: "sipp" }),
       accountRow({ id: THEIRS, userId: "u2", type: "Property", accountSubtype: "rental" }),
     ]);
 
@@ -874,6 +876,37 @@ describe("TaxService account links (slice 7)", () => {
       accountId: BTL,
     } as never);
     expect(onMortgage.accountId).toBe(BTL);
+  });
+
+  it("links a pension payment to a pension account, and nothing else to one", async () => {
+    const { service } = setup();
+    const payment = {
+      type: "expense" as const,
+      source: "savings" as const,
+      category: "personal_pension",
+      name: "SIPP",
+      amount: 800,
+      date: "2026-05-01",
+    };
+    const created = await service.createRecord("u1", { ...payment, accountId: SIPP });
+    expect(created.accountId).toBe(SIPP);
+    await refusal(service.createRecord("u1", { ...payment, accountId: SAVER }));
+    await refusal(
+      service.createRecord("u1", {
+        ...payment,
+        category: "savings_interest",
+        type: "income",
+        accountId: SIPP,
+      }),
+    );
+    // A new category alone can stop the link fitting.
+    await refusal(
+      service.updateRecord("u1", created.id, { category: "investment_fees" }, undefined),
+    );
+    // A pension payment is money out, so turning it into income is refused on the merged record.
+    await expect(
+      service.updateRecord("u1", created.id, { type: "income" }, undefined),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it("links a savings record to a savings or investment account, ISA included", async () => {

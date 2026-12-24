@@ -49,7 +49,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Take-home pay](./take-home-pay.md) covers the take-home figure, its breakdown and a pay rise what-if. Shipped journey: `take-home-pay`.
 - [Student loan calculator](./student-loan-tool.md) covers a Plan 5 repayment above and below the threshold. Shipped journey: `student-loan-plan5`.
 - [Retirement plan](./retirement.md) covers income before and after tax and the lump sum what-if. Shipped journey: `retirement`.
-- [Self Assessment](./self-assessment.md) covers the year's bill and adding an expense. Shipped journey: `self-assessment`.
+- [Self Assessment](./self-assessment.md) covers the year's bill, adding an expense and a payment into the person's own pension. Shipped journeys: `self-assessment` and `self-assessment-pension`.
 - [Work log and invoicing](./invoicing.md) covers logging work, a draft invoice, issuing it and marking it paid. Shipped journey: `invoicing`.
 - [Terms acceptance](./terms-acceptance.md) covers agreeing to the terms before setup, an existing user asked on their next visit, and a changed privacy notice. Shipped journeys: `terms-new-user`, `terms-existing-user`, `terms-version-change`.
 - [Group expenses](./group-expenses.md) covers a group's costs, who owes what, a payment, putting a cost back and the share link. Needs `V up --admin`. Shipped journey: `group-expenses`.

@@ -1271,3 +1271,32 @@ describe("list_tax_records and finance costs brought forward", () => {
     expect(e.result.rowCount).toBe(5);
   });
 });
+
+describe("list_tax_records and pension payments", () => {
+  let h: TestHarness;
+  beforeAll(async () => {
+    h = await connectTestClient({
+      ...persona,
+      taxRecords: [
+        ...TAX_RECORDS,
+        taxRecord({
+          id: "t-sipp",
+          source: "savings",
+          type: "expense",
+          category: "personal_pension",
+          name: "SIPP",
+          amount: 800,
+          frequency: "annual",
+          date: "2025-06-06",
+        }),
+      ],
+    });
+  });
+  afterAll(async () => h.close());
+
+  it("lists the payment but does not count it as a cost of the year", async () => {
+    const e = await callResult(listTaxRecordsResult, h, "list_tax_records", { taxYear: "2025/26" });
+    expect(e.result.totals).toMatchObject({ incomeGbp: 17_000, expensesGbp: 4850 });
+    expect(e.result.rowCount).toBe(5);
+  });
+});

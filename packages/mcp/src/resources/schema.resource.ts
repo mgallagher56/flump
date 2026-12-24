@@ -60,6 +60,8 @@ export const SCHEMA_DOCUMENT = {
       monthly: "Counts every month from its date to its end date (or indefinitely).",
       annual: "Counts once, in the month of its date, in the tax year containing that date.",
     },
+    pensionPayments:
+      "A personal_pension record is money the user pays into their own pension. Its amount is what they paid, before the provider's basic rate top-up, so never propose the amount with the top-up. It is not counted as a cost.",
     sources: TAX_SOURCES,
     categories: ALL_TAX_CATEGORIES.map((c) => ({ id: c.id, source: c.source, type: c.type })),
   },

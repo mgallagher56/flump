@@ -18,6 +18,7 @@ import {
   getCurrentUKTaxYear,
   getPreviousTaxYear,
   rememberedAddKey,
+  recordGroup,
 } from "@flump/finance-engine";
 import type { CopyTaxYearRow, TaxRecord, TaxSource } from "@flump/finance-engine";
 import { Copy } from "@flump/icons/web";
@@ -49,7 +50,7 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { isSavedEarlier } from "~/services/not-saved";
 import { newRequestId } from "~/utils/newRequestId";
 import { oneOf } from "~/utils/optionValue";
-import { FREQUENCY_LABEL, SOURCE_LABEL } from "../../tax-labels";
+import { FREQUENCY_LABEL, RECORD_GROUP_LABEL } from "../../tax-labels";
 import * as s from "./CopyTaxYearModal.styles";
 
 const SECTION_FILTERS = COPY_SOURCE_OPTIONS.map((o) => o.value);
@@ -254,7 +255,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
     rows: candidateRecords,
     columns: {
       name: { value: (r) => r.name },
-      section: { value: (r) => SOURCE_LABEL[r.source] },
+      section: { value: (r) => RECORD_GROUP_LABEL[recordGroup(r)] },
       frequency: { value: (r) => FREQUENCY_LABEL[r.frequency] },
       amount: {
         value: (r) => (r.type === "income" ? 1 : -1) * (Number(r.amount) || 0),
@@ -451,7 +452,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                       </td>
                       <td className={s.td()}>
                         <StatusBadge variant={SOURCE_TONE[record.source]}>
-                          {SOURCE_LABEL[record.source]}
+                          {RECORD_GROUP_LABEL[recordGroup(record)]}
                         </StatusBadge>
                       </td>
                       <td className={s.td()}>{FREQUENCY_LABEL[record.frequency]}</td>

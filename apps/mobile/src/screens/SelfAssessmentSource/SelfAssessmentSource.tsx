@@ -9,7 +9,11 @@ import {
   SOURCE_DESCRIPTION,
   SOURCE_PAGE,
 } from "@flump/copy/selfAssessment";
-import { isRecordActiveInTaxYear, taxYearToParam } from "@flump/finance-engine/self-assessment";
+import {
+  isRecordActiveInTaxYear,
+  recordGroup,
+  taxYearToParam,
+} from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -218,7 +222,9 @@ function Ready({
   const caption = source === "rental" ? SOURCE_PAGE.wholeProperty : SOURCE_PAGE.thisYear;
   const shareNotice = page.shareNotice;
   const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
-  const inYear = records.filter((r) => r.source === source && isRecordActiveInTaxYear(r, taxYear));
+  const inYear = records.filter(
+    (r) => recordGroup(r) === source && isRecordActiveInTaxYear(r, taxYear),
+  );
 
   const addButtons = (
     <View style={styles.actions}>

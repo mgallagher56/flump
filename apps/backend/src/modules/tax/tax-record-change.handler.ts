@@ -20,7 +20,7 @@ import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-
 import { Invoice } from "../../entities/invoice.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import {
-  accountFitsSource,
+  accountFitsRecord,
   assertMergedTaxRecordRules,
   createTaxRecordIn,
   createTaxRecordsIn,
@@ -329,7 +329,7 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
     }
     const paidDate = isInvoicePayment(snapshot) ? invoices[0]?.paidDate : null;
     // The account link was ON DELETE SET NULL: it comes back only to the user's own account that
-    // still exists and still fits the record's source, as the form would allow.
+    // still exists and still fits the record, as the form would allow.
     const account =
       snapshot.accountId === null
         ? null
@@ -337,7 +337,7 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
             where: { id: snapshot.accountId, userId },
             select: { id: true, type: true, accountSubtype: true },
           });
-    const accountId = account && accountFitsSource(snapshot.source, account) ? account.id : null;
+    const accountId = account && accountFitsRecord(snapshot, account) ? account.id : null;
     // Rebuilt through the form's own rules, as an add would be (an annual record's end date
     // derived from its date); a record the form would now refuse stays deleted (kept). Only the
     // id and the creation time come back as they were.

@@ -294,3 +294,20 @@ describe("receipt shrinking rules", () => {
     expect(RECEIPT_JPEG_QUALITIES).toEqual([0.82, 0.7, 0.6]);
   });
 });
+
+describe("pension payments", () => {
+  const payment = {
+    type: "expense",
+    source: "savings",
+    category: "personal_pension",
+    name: "SIPP",
+    amount: 800,
+    date: "2026-06-01",
+  };
+
+  it("are a savings expense, never income or another source", () => {
+    expect(CreateTaxRecordRequest.safeParse(payment).success).toBe(true);
+    expect(CreateTaxRecordRequest.safeParse({ ...payment, type: "income" }).success).toBe(false);
+    expect(CreateTaxRecordRequest.safeParse({ ...payment, source: "paye" }).success).toBe(false);
+  });
+});

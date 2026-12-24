@@ -375,3 +375,28 @@ describe("get_tax_year_position says why there is no estimate", () => {
     expect(waiting.missing[0]?.why).toMatch(/the estimate is not worked out/);
   });
 });
+
+describe("payments into the user's own pension", () => {
+  it("lower the income the allowance and the Child Benefit charge read, and raise the bands", async () => {
+    const own = { frequency: "annual", date: "2025-06-01" } as const;
+    const { result } = await position(facts({ employmentType: "self-employed" }), [
+      rent({ ...own, source: "self-employed", category: "self_employed_income", amount: 71_000 }),
+      rent({
+        ...own,
+        source: "savings",
+        type: "expense",
+        category: "personal_pension",
+        amount: 8000,
+      }),
+    ]);
+    // Profit 70,000 after the 1,000 trading allowance. 8,000 is 10,000 with the top-up, so adjusted
+    // net income is 60,000: no Child Benefit charge, where 70,000 would give 50%.
+    expect(result.income.totalGbp).toBe(70_000);
+    expect(result.childBenefitCharge.chargePctAtThisIncome).toBe(0);
+    // Taxable 57,430: the basic rate band is 37,700 + 10,000 = 47,700, and 9,730 is above it.
+    const bands = result.incomeTaxBands?.bands.map((b) => b.taxableGbp).slice(0, 2);
+    expect(bands).toEqual([47_700, 9730]);
+    // Income Tax 9,540 + 3,892 = 13,432. Class 4 6% of 37,700 is 2,262, and 2% of 19,730 is 394.60.
+    expect(result.estimate?.selfAssessmentGbp).toBe(16_088.6);
+  });
+});

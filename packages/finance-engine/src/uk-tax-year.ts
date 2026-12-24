@@ -82,6 +82,12 @@ export function roundPence(x: number): number {
 }
 
 /**
+ * Contributions, with the top-up, that get relief when UK earnings are lower than this (FA 2004
+ * s.190(3)). Here and not with the other pension facts, so the tax estimate reads it alone.
+ */
+export const PENSION_RELIEF_BASIC_AMOUNT_GBP = 3600;
+
+/**
  * Basic-rate relief added at source: a net pension payment grossed up by 1 / (1 - basic rate),
  * x 1.25 at 20%. The same factor turns a gross relief at source percentage back into the net paid.
  */

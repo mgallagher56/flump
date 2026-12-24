@@ -11,6 +11,7 @@
  * "proposed, not yet law" notice instead of stating them as settled.
  */
 import type { UkRatesYear } from "./types.js";
+import { PENSION_RELIEF_BASIC_AMOUNT_GBP } from "./uk-tax-year.js";
 
 /** "enacted": in an Act with Royal Assent. "draft": in a Bill or announcement only. */
 export type UkLawStatus = "enacted" | "draft";
@@ -100,7 +101,7 @@ export interface UkSelfEmployedPensionRules {
 
 export const UK_SELF_EMPLOYED_PENSION_RULES: UkSelfEmployedPensionRules = {
   taxYear: "2026/27",
-  basicAmountGbp: 3600,
+  basicAmountGbp: PENSION_RELIEF_BASIC_AMOUNT_GBP,
   class2SmallProfitsThresholdGbp: 7105,
   class2VoluntaryWeeklyGbp: 3.65,
   checkedOn: "2026-11-25",

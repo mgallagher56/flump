@@ -123,9 +123,10 @@ function propertySliceBands(
   rates: UkIncomeRates,
   from: number,
   to: number,
+  bandExtension: number,
 ) {
-  const upTo = calculateIncomeTaxOnTaxable(to, rules, region, { rates }).bands;
-  const below = calculateIncomeTaxOnTaxable(from, rules, region, { rates }).bands;
+  const upTo = calculateIncomeTaxOnTaxable(to, rules, region, { rates, bandExtension }).bands;
+  const below = calculateIncomeTaxOnTaxable(from, rules, region, { rates, bandExtension }).bands;
   return upTo.map((b, i) => ({
     name: `Property ${b.name.toLowerCase()}`,
     rate: b.rate,
@@ -206,8 +207,16 @@ export const getTaxYearPosition = defineFlumpTool({
     const total = ledger.totalGrossIncome;
     const standard = rules.ewni.personalAllowance;
     const taperStart = rules.ewni.personalAllowanceTaperStart;
+    // Pension payments that get relief come off adjusted net income, which the taper and the Child
+    // Benefit charge read (ITA 2007 s.58), and raise the limits of the bands (FA 2004 s.192(4)).
+    const { relieved } = ledger.pensionPayments;
+    const adjusted = total - relieved;
     const position: "below_taper" | "in_taper" | "above_taper" =
-      total <= taperStart ? "below_taper" : total < rules.taperEnd ? "in_taper" : "above_taper";
+      adjusted <= taperStart
+        ? "below_taper"
+        : adjusted < rules.taperEnd
+          ? "in_taper"
+          : "above_taper";
 
     const nonSavings =
       ledger.effectivePayeSalary + ledger.seProfit + ledger.rentalProfitBeforeInterestShare;
@@ -224,9 +233,11 @@ export const getTaxYearPosition = defineFlumpTool({
           Math.max(0, ledger.effectivePayeSalary + ledger.seProfit - ledger.allowanceOnNonSavings),
         )
       : taxable;
-    const bandResult = refusal ? null : calculateIncomeTaxOnTaxable(otherTaxable, rules, region);
+    const bandResult = refusal
+      ? null
+      : calculateIncomeTaxOnTaxable(otherTaxable, rules, region, { bandExtension: relieved });
     const propertyBands = propertyRates
-      ? propertySliceBands(rules, region, propertyRates, otherTaxable, taxable)
+      ? propertySliceBands(rules, region, propertyRates, otherTaxable, taxable, relieved)
       : [];
     const bands = [...(bandResult?.bands ?? []), ...propertyBands].map(toBand);
     const top = [...bands].reverse().find((b) => b.taxableGbp > 0);
@@ -317,7 +328,7 @@ export const getTaxYearPosition = defineFlumpTool({
         childBenefitCharge: {
           thresholdGbp: hicbcThresholdStart,
           fullChargeAtGbp: hicbcThresholdStart + 100 * hicbcStepWidth,
-          chargePctAtThisIncome: calculateHicbcPercent(total, rules),
+          chargePctAtThisIncome: calculateHicbcPercent(adjusted, rules),
         },
         section24: {
           financeCostsShareGbp: round2(ledger.rentalMortgageInterestShare),
@@ -339,7 +350,7 @@ export const getTaxYearPosition = defineFlumpTool({
               }
             : null,
         notes: [
-          "Total income here is salary plus self-employed profit, rental profit share before finance costs, taxable savings interest and dividends. Pension contributions and Gift Aid, which lower adjusted net income, are deducted only if recorded.",
+          "Total income here is salary plus self-employed profit, rental profit share before finance costs, taxable savings interest and dividends. Recorded payments into the user's own pension, with the basic rate top-up and up to the relief limit, come off the income that the taper and the Child Benefit charge read. They do not come off this total.",
           "The Child Benefit charge is worked out on the individual's own income only.",
           // E28: so an assistant never implies Flump files returns or sends updates to HMRC.
           "Flump does not send anything to HMRC or file tax returns.",

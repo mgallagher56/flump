@@ -114,6 +114,13 @@ export const LEGACY_PAYE_SALARY_CATEGORY = "paye_salary";
  */
 export const FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY = "finance_costs_brought_forward";
 
+/**
+ * A payment into the person's own pension (a personal pension or SIPP), before the provider's
+ * top-up: a savings expense record. The engine reads the same id (`PERSONAL_PENSION_CATEGORY` in
+ * finance-engine).
+ */
+export const PERSONAL_PENSION_CATEGORY = "personal_pension";
+
 interface RecordShape {
   category?: string;
   source?: string;
@@ -179,9 +186,16 @@ export const TAX_RECORD_CATEGORIES = {
     "mortgage_interest",
     FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY,
   ],
-  savings: ["savings_interest", "dividend_income", "isa_interest", "investment_fees"],
+  savings: [
+    "savings_interest",
+    "dividend_income",
+    "isa_interest",
+    "investment_fees",
+    PERSONAL_PENSION_CATEGORY,
+  ],
 } as const satisfies Readonly<Record<(typeof TAX_RECORD_SOURCES)[number], ReadonlyArray<string>>>;
 
+const PENSION_PAYMENT_TYPE_MESSAGE = "A pension payment is an expense";
 const UNKNOWN_CATEGORY_MESSAGE = "Choose a category from the list for this income source";
 
 const isTaxRecordSource = (source: string): source is (typeof TAX_RECORD_SOURCES)[number] =>
@@ -205,6 +219,9 @@ export const taxCategoryError = (
   const category = record.category?.trim();
   if (category === undefined || category === LEGACY_PAYE_SALARY_CATEGORY) {
     return null;
+  }
+  if (category === PERSONAL_PENSION_CATEGORY && record.type === "income") {
+    return { path: "category", message: PENSION_PAYMENT_TYPE_MESSAGE };
   }
   return isListedCategory(record.source, category)
     ? null
@@ -245,8 +262,9 @@ const taxRecordFields = {
   receiptData: z.string().nullable(),
   /**
    * The account the record describes (slice 7): a rental Property or its buy-to-let mortgage for
-   * a rental record, a savings or investment account for a savings record. Null clears the link.
-   * The backend checks the account is the caller's own and fits the source.
+   * a rental record, a savings or investment account for a savings record, a pension account for a
+   * pension payment. Null clears the link. The backend checks the account is the caller's own and
+   * fits the record.
    */
   accountId: Uuid.nullable(),
 };

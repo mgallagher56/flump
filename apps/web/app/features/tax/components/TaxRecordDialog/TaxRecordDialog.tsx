@@ -1,14 +1,8 @@
 import { TAX_RECORD_TYPES } from "@flump/api-contract";
 import type { ReceiptReading } from "@flump/api-contract";
 import { fillFromReceipt, receiptFilledLine, receiptSourceOf } from "@flump/copy/receiptReading";
-import {
-  addedAnotherLine,
-  categoryHint,
-  RECEIPT,
-  RECORD_FORM,
-  recordDateRangeError,
-} from "@flump/copy/selfAssessment";
-import { linkableAccountsFor, linkFits, SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
+import { addedAnotherLine, categoryHint, RECEIPT, RECORD_FORM } from "@flump/copy/selfAssessment";
+import { linkableAccountsFor, linkFits } from "@flump/finance-engine";
 import type { TaxAccount, TaxRecord, TaxSource } from "@flump/finance-engine";
 import { Camera, FileText, Folder, Image as ImageIcon, Upload } from "@flump/icons/web";
 import {
@@ -34,6 +28,11 @@ import type { DriveReceiptsConfig } from "../../driveReceipts";
 import { isDriveFileId } from "../../driveReceipts";
 import { chooseDriveReceipt } from "../../googleDrivePicker";
 import type { ReceiptReadingClient } from "../../receiptReading";
+import {
+  EARLIEST_RECORD_DATE,
+  LATEST_RECORD_DATE,
+  RECORD_DATE_RANGE_ERROR,
+} from "../../recordDates";
 import {
   categoryShortLabel,
   FREQUENCY_OPTIONS,
@@ -120,15 +119,6 @@ const RECEIPT_ID = "tax-receipt";
 const RECEIPT_DRIVE_ID = "tax-receipt-drive";
 
 type Errors = Partial<Record<"name" | "amount" | "date" | "receipt" | "category", string>>;
-
-// The page lists records by tax year and offers only the years the engine supports, so a record
-// dated outside them could be saved and then never shown. Its date must fall inside them.
-const firstStart = Number(SUPPORTED_UK_TAX_YEARS[0].slice(0, 4));
-const lastStart = Number(SUPPORTED_UK_TAX_YEARS.at(-1).slice(0, 4));
-/** The first and last days of the supported tax years, as ISO dates. */
-const EARLIEST_RECORD_DATE = `${firstStart}-04-06`;
-const LATEST_RECORD_DATE = `${lastStart + 1}-04-05`;
-export const RECORD_DATE_RANGE_ERROR = recordDateRangeError(firstStart, lastStart + 1);
 
 const validate = (draft: TaxRecordDraft): Errors => {
   const errors: Errors = {};

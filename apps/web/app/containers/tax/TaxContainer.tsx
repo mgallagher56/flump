@@ -21,6 +21,7 @@ import {
   isBuyToLetAccount,
   isRecordActiveInTaxYear,
   rateDatesOnlyMortgages,
+  recordGroup as groupOf,
   ratesContextForYear,
   selectSelfAssessmentPage,
   selectTaxPot,
@@ -75,7 +76,7 @@ import {
   ESTIMATE_MISSING_PROMPT,
   recordTypeCounts,
   SOURCE_ICON,
-  SOURCE_LABEL,
+  RECORD_GROUP_LABEL,
 } from "~/features/tax/tax-labels";
 import { SALARY_SETTINGS_PATH } from "~/features/tax/tax-paths";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
@@ -103,6 +104,18 @@ const TaxPotCard = lazy(async () => {
   try {
     const module = await import("~/features/tax/components/TaxPotCard/TaxPotCard");
     return { default: module.TaxPotCard };
+  } catch {
+    return { default: () => null };
+  }
+});
+
+/* Only for a year with pension payments, so it loads after the page too. If its file can't be
+   fetched, the payments are still in the records and in the workings. */
+const PensionPaymentsPanel = lazy(async () => {
+  try {
+    const module =
+      await import("~/features/tax/components/PensionPaymentsPanel/PensionPaymentsPanel");
+    return { default: module.PensionPaymentsPanel };
   } catch {
     return { default: () => null };
   }
@@ -433,6 +446,7 @@ const SelfAssessmentPage: FC<{
   const addIncomeMenu = (size: "sm" | "md") => (
     <AddIncomeMenu
       onAdd={editor.openAdd}
+      onAddPensionPayment={editor.openAddPensionPayment}
       onCopyFromLastYear={() => {
         setCopyRequested(true);
         setIsCopyModalOpen(true);
@@ -627,6 +641,12 @@ const SelfAssessmentPage: FC<{
         taxYear={selectedTaxYear}
       />
 
+      {page.pension ? (
+        <Suspense fallback={null}>
+          <PensionPaymentsPanel payments={page.pension} onAdd={editor.openAddPensionPayment} />
+        </Suspense>
+      ) : null}
+
       {/* Making Tax Digital (E28): with the income sources it is about, apart from the header's notice. */}
       <MtdNotice copy={mtdNoticeCopy(mtdPosition)} />
 
@@ -661,28 +681,32 @@ const SelfAssessmentPage: FC<{
                   <div className={recordGroupHeader()}>
                     <IconTile domain="tax" icon={SOURCE_ICON[source]} size={32} />
                     <div className={recordGroupTitles()}>
-                      <h3 className={recordGroupHeading()}>{SOURCE_LABEL[source]}</h3>
+                      <h3 className={recordGroupHeading()}>{RECORD_GROUP_LABEL[source]}</h3>
                       <p className={recordGroupMeta()}>
                         {recordTypeCounts(
                           initialRecords.filter(
                             (r) =>
-                              r.source === source && isRecordActiveInTaxYear(r, selectedTaxYear),
+                              groupOf(r) === source && isRecordActiveInTaxYear(r, selectedTaxYear),
                           ),
                         )}
                       </p>
                     </div>
                   </div>
                   <TaxRecordsTable
-                    caption={sourceRecordsFor(SOURCE_LABEL[source], selectedTaxYear)}
+                    caption={sourceRecordsFor(RECORD_GROUP_LABEL[source], selectedTaxYear)}
                     include={(r) =>
-                      r.source === source && isRecordActiveInTaxYear(r, selectedTaxYear)
+                      groupOf(r) === source && isRecordActiveInTaxYear(r, selectedTaxYear)
                     }
                     records={initialRecords}
                     taxYear={selectedTaxYear}
                     onEdit={editor.openEdit}
                     onDelete={editor.requestDelete}
                     onViewReceipt={editor.viewReceipt}
-                    onAdd={() => editor.openAdd(source, "income")}
+                    onAdd={() =>
+                      source === "pension"
+                        ? editor.openAddPensionPayment()
+                        : editor.openAdd(source, "income")
+                    }
                   />
                 </div>
               ))

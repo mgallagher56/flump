@@ -10,6 +10,8 @@ import { trigger } from "./AddIncomeMenu.styles";
 export interface AddIncomeMenuProps {
   /** Opens the record dialog for a source, as income or an expense. */
   onAdd: (source: TaxSource, type: "income" | "expense") => void;
+  /** Opens the form for a payment into the person's own pension. */
+  onAddPensionPayment: () => void;
   /** Opens the copy dialog with last year's records. */
   onCopyFromLastYear: () => void;
   /** `primary` when this is the page's main action; `secondary` beside another primary. */
@@ -26,6 +28,7 @@ export interface AddIncomeMenuProps {
  */
 export const AddIncomeMenu: FC<AddIncomeMenuProps> = ({
   onAdd,
+  onAddPensionPayment,
   onCopyFromLastYear,
   variant = "primary",
   size = "md",
@@ -52,6 +55,7 @@ export const AddIncomeMenu: FC<AddIncomeMenuProps> = ({
       label: ADD_MENU.expense,
       onSelect: () => onAdd("self-employed", "expense"),
     },
+    { id: "add-pension-payment", label: ADD_MENU.pension, onSelect: onAddPensionPayment },
     { type: "separator" },
     { id: "copy-last-year", label: ADD_MENU.copyFromLastYear, onSelect: onCopyFromLastYear },
   ];

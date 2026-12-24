@@ -1,9 +1,5 @@
 import { etagFor } from "@flump/api-contract";
-import {
-  createTaxRecordAnonymiser,
-  isFinanceCostsBroughtForwardRecord,
-  MCP_NOTICE,
-} from "@flump/finance-engine";
+import { createTaxRecordAnonymiser, isNotACostRecord, MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
@@ -132,8 +128,8 @@ export const listTaxRecords = defineFlumpTool({
       }
       const source = safeSource(r.source);
       const isIncome = r.type === "income";
-      // Finance costs brought forward are listed but are not a cost of the year.
-      const notACost = !isIncome && isFinanceCostsBroughtForwardRecord(r);
+      // Finance costs brought forward and pension payments are listed but are no cost of the year.
+      const notACost = !isIncome && isNotACostRecord(r);
       if (isIncome) {
         income += inYear;
       } else if (!notACost) {

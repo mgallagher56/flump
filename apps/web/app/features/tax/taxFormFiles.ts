@@ -16,6 +16,11 @@ export const taxRecordDialogFile = formFile(async () => {
   return module.TaxRecordDialog;
 });
 
+export const pensionPaymentDialogFile = formFile(async () => {
+  const module = await import("./components/PensionPaymentDialog/PensionPaymentDialog");
+  return module.PensionPaymentDialog;
+});
+
 export const ratePeriodsDialogFile = formFile(async () => {
   const module = await import("./components/RatePeriodsDialog/RatePeriodsDialog");
   return module.RatePeriodsDialog;

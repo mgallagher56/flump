@@ -15,7 +15,9 @@ import type {
   SelfAssessmentPaymentPlanKind,
   SelfAssessmentPaymentPlans,
   SelfAssessmentWorkingKey,
+  SelfAssessmentWorkings,
   TaperNote,
+  TaxRecordGroup,
   TaxSource,
 } from "@flump/finance-engine/self-assessment";
 import { formatCurrency } from "@flump/format";
@@ -61,6 +63,7 @@ export const ADD_MENU = {
   rental: "Rental income",
   savings: "Savings interest or dividends",
   payeExtra: "Bonus or taxable benefit (PAYE)",
+  pension: "Pension payment you make yourself",
   expense: "Expense",
   copyFromLastYear: "Copy from last year",
 } as const;
@@ -158,6 +161,7 @@ export const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
   section24Credit: "Tax credit for mortgage interest (Section 24)",
   savingsTax: "Tax on savings interest above the Personal Savings Allowance",
   dividendTax: "Dividend tax",
+  pensionRelief: "Extra tax relief on pension payments",
   taxForYear: "Income Tax and Class 4 National Insurance for the year",
   payeTaken: "Tax taken through PAYE (estimate)",
   bill: "Estimated tax bill",
@@ -172,8 +176,13 @@ export const roundingLine = (linesTotal: number, shown: number) =>
   `Each amount is rounded to the nearest pound, so the tax lines add up to ${pounds(linesTotal)} rather than ${pounds(shown)}.`;
 
 /** The workings' repayment line. */
-export const repaymentLine = (repayment: number) =>
-  `The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds(repayment)} of PAYE tax to be repaid.`;
+export const repaymentLine = (
+  repayment: number,
+  from: SelfAssessmentWorkings["repaymentFrom"] = "mortgageCredit",
+) =>
+  from === "pensionRelief"
+    ? `The extra tax relief on your pension payments is more than the rest of the bill. This estimate expects ${pounds(repayment)} of PAYE tax to be repaid.`
+    : `The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds(repayment)} of PAYE tax to be repaid.`;
 
 /** Phone. The same words as `section24CarriedForward` in `@repo/ui`, which web reads. */
 export const carriedForwardLine = (amount: number) =>
@@ -184,12 +193,17 @@ export const rentalShareLine = (name: string, sharePercent: number) =>
   `${name}. Your share: ${percent.format(sharePercent)}%, from Accounts`;
 
 /** The Personal Allowance taper line (copy audit ruling 6). */
-export const taperSentence = (note: TaperNote | null): string | null =>
-  note === null
-    ? null
-    : note.kind === "in-band"
-      ? `Total income in this estimate is ${pounds(note.totalIncome)}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`
-      : `Total income in this estimate is ${pounds(note.totalIncome)}. The Personal Allowance reduces above £100,000.`;
+export const taperSentence = (note: TaperNote | null): string | null => {
+  if (note === null) {
+    return null;
+  }
+  const income = note.afterPensionPayments
+    ? "Total income less pension payments and their top-up in this estimate"
+    : "Total income in this estimate";
+  return note.kind === "in-band"
+    ? `${income} is ${pounds(note.totalIncome)}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`
+    : `${income} is ${pounds(note.totalIncome)}. The Personal Allowance reduces above £100,000.`;
+};
 
 /** The payment dates. */
 export const PAYMENT_DATES = {
@@ -287,6 +301,12 @@ export const SOURCE_LABEL: Record<TaxSource, string> = {
   rental: "Rental property",
   "self-employed": "Self-employed",
   savings: "Savings and dividends",
+};
+
+/** What the lists of records head each group with: its source, or the pension payments. */
+export const RECORD_GROUP_LABEL: Record<TaxRecordGroup, string> = {
+  ...SOURCE_LABEL,
+  pension: "Pension payments",
 };
 
 /** The income sources list. */
@@ -502,6 +522,7 @@ export const CATEGORY_SHORT_LABEL = {
   dividend_income: "Dividends",
   isa_interest: "ISA interest (tax-free)",
   investment_fees: "Investment fees",
+  personal_pension: "Payment into your own pension",
 } as const;
 
 /** The words for a category id in one of the lists above, or undefined. */
@@ -518,6 +539,8 @@ export const CATEGORY_HINT = {
     "Kept for your records. Fees are not taken off savings interest or dividends for Income Tax.",
   finance_costs_brought_forward:
     "Enter the unused residential finance costs from last year's tax return or calculation.",
+  paye_pension:
+    "For money an employer takes from your pay. A payment you make yourself is recorded under Pension payments.",
 } as const;
 
 /** The hint under a category, where it has one. */

@@ -423,3 +423,24 @@ describe("the saved pension method reaches the Dashboard estimate", () => {
     expect(amount({ ...employee(35_000), isSalarySacrifice: false }, records)).toBe(12_806);
   });
 });
+
+describe("payments into the person's own pension reach the Dashboard estimate", () => {
+  // 2026/27, self-employed: 60,000 of income takes the 1,000 trading allowance, so profit 59,000.
+  // Income Tax: 37,700 x 20% + 8,730 x 40% = 11,032. Class 4: 37,700 x 6% + 8,730 x 2% = 2,436.60.
+  // Bill 13,468.60. 8,000 paid is 10,000 with the top-up, so the basic band covers the other 8,730
+  // too: 8,730 x 20% = 1,746 less, 11,722.60.
+  const income = annual("self-employed", "income", "self_employed_income", 60_000);
+  const payment = annual("savings", "expense", "personal_pension", 8000);
+
+  it("13,469 without the payment, 11,723 with it, and the working says what came off", () => {
+    expect(amount(selfEmployed, [income])).toBe(13_469);
+    const due = selectEstimatedTaxDue(selfEmployed, [income, payment], { taxYear: Y });
+    if (due.status !== "known") {
+      throw new Error("the estimate is known");
+    }
+    expect(due.value.amount).toBe(11_723);
+    expect(due.value.working.notes).toContain(
+      "Takes off £1,746 of extra tax relief on pension payments.",
+    );
+  });
+});

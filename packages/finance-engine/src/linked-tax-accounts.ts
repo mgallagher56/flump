@@ -3,7 +3,7 @@ import type { MonthlyBalance } from "./calculated-tax-figures.js";
 import { isClosedAccount } from "./closed-accounts.js";
 import { isIsaAccount, resolveAccountSharePercent } from "./joint-share.js";
 import type { MortgageRatePeriod } from "./mortgage-rate-periods.js";
-import { isRecordActiveInTaxYear } from "./tax-calculator.js";
+import { isPersonalPensionRecord, isRecordActiveInTaxYear } from "./tax-calculator.js";
 import type { TaxRecordFields, TaxSource } from "./tax-calculator.js";
 
 /**
@@ -41,14 +41,18 @@ const isRentalProperty = (a: TaxAccount) => a.type === "Property" && a.accountSu
 
 /**
  * The accounts a record from this source can be linked to: rent and its costs to a rental
- * Property or a Mortgage, savings income to a Saving or Investment account. Self-employed and
- * PAYE records are never linked.
+ * Property or a Mortgage, savings income to a Saving or Investment account, and a payment into
+ * the person's own pension to a Pension account. Self-employed and PAYE records are never linked.
  */
 export function linkableAccountsFor(
   source: TaxSource,
   accounts: ReadonlyArray<TaxAccount>,
+  category = "",
 ): Array<WithId> {
   const withIds = accounts.filter(hasId);
+  if (isPersonalPensionRecord({ source, category })) {
+    return withIds.filter((a) => a.type === "Pension");
+  }
   if (source === "rental") {
     return withIds.filter((a) => isRentalProperty(a) || a.type === "Mortgage");
   }
@@ -63,11 +67,12 @@ export function linkFits(
   source: TaxSource,
   accountId: string | null | undefined,
   accounts: ReadonlyArray<TaxAccount>,
+  category?: string,
 ): boolean {
   if (!accountId) {
     return false;
   }
-  return linkableAccountsFor(source, accounts).some((a) => a.id === accountId);
+  return linkableAccountsFor(source, accounts, category).some((a) => a.id === accountId);
 }
 
 /**
