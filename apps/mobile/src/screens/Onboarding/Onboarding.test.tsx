@@ -1,6 +1,15 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
 import { TOUR_AREA_COPY, TOUR_COPY } from "@flump/copy/intro";
-import { SETUP_PICK_LABELS, SETUP_QUESTION, SETUP_REASONS } from "@flump/copy/onboarding";
+import {
+  HOUSING,
+  INCOME,
+  SAVINGS,
+  SETUP_PICK_LABELS,
+  SETUP_QUESTION,
+  SETUP_REASONS,
+  SETUP_SHEET,
+  SETUP_TOTAL,
+} from "@flump/copy/onboarding";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Platform } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
@@ -19,6 +28,9 @@ import type { OnboardingProps } from "./Onboarding";
 import { onboardingProfileStates as states } from "./Onboarding.states";
 
 jest.mock("../../data/visitCounting", () => ({ trackAppEvent: jest.fn() }));
+
+const OTHER_SPENDING = HOUSING.otherLabel;
+const SALARY = INCOME.grossLabel;
 
 const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
@@ -57,7 +69,14 @@ const props = (over: Partial<OnboardingProps> = {}): OnboardingProps => ({
   ...over,
 });
 
-const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+/** Whether the total is part of the page, not held below it. */
+const inPage = () => {
+  expect(screen.getByTestId("onboarding-total")).toBeOnTheScreen();
+  return screen.queryByTestId("onboarding-footer") === null;
+};
+
+/** Past the moment a new step ignores presses. */
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(400));
 
 async function open(api: ReturnType<typeof fakeApi>, p: OnboardingProps = props()) {
   const { ui, queryClient } = withApi(<Onboarding {...p} />, api.client);
@@ -100,38 +119,96 @@ describe("Onboarding", () => {
     jest.restoreAllMocks();
   });
 
-  it("opens on the income step with web's words, the stepper and the running estimate", async () => {
+  it("opens on the income step with web's words, the stepper and its total not set", async () => {
     await open(backend());
-    expect(
-      screen.getByText("Add what you know. You can change your details later."),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(INCOME.description)).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: SETUP_SHEET.income })).toBeOnTheScreen();
     expect(screen.getByLabelText("Setup progress. Step 1 of 4: Income")).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Income" })).toBeOnTheScreen();
     expect(screen.getByText("Not set")).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Skip this step" })).toBeNull();
+  });
+
+  it("in the UK asks a yearly salary only: no example amounts and no take-home choice", async () => {
+    await open(backend());
+    expect(screen.getByLabelText(SALARY)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(INCOME.takeHomeLabel)).toBeNull();
+    expect(screen.queryByRole("radio", { name: /£|take-home/i })).toBeNull();
+  });
+
+  it("the total follows what is typed, step by step", async () => {
+    await open(backend());
+    await type(SALARY, "32000");
+    await press("England", "radio");
+    expect(within(screen.getByTestId("onboarding-total")).getByText("£2,213")).toBeOnTheScreen();
+    await press("Next");
+    await press("Renting", "radio");
+    await type("Monthly rent", "850");
+    await type(OTHER_SPENDING, "900");
+    const month = within(screen.getByTestId("onboarding-total"));
+    expect(month.getByText(SETUP_TOTAL.leftOver)).toBeOnTheScreen();
+    expect(month.getByText("£463")).toBeOnTheScreen();
+  });
+
+  it("Back goes to the step before, and leaves set-up from the first", async () => {
+    const { p } = await open(backend());
+    await press("Next");
+    await press("Back");
+    expect(screen.getByLabelText("Setup progress. Step 1 of 4: Income")).toBeOnTheScreen();
+    expect(p.onLeave).not.toHaveBeenCalled();
+    await press("Back");
+    expect(p.onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the total at the foot on a tall enough phone, and in the page at large text", async () => {
+    const size = jest.spyOn(Dimensions, "get");
+    size.mockReturnValue({ width: 390, height: 844, scale: 2, fontScale: 1 });
+    await open(backend());
+    expect(inPage()).toBe(false);
+    await screen.unmount();
+    size.mockReturnValue({ width: 390, height: 844, scale: 2, fontScale: 2 });
+    await open(backend());
+    expect(inPage()).toBe(true);
+    await screen.unmount();
+    size.mockReturnValue({ width: 640, height: 360, scale: 2, fontScale: 1 });
+    await open(backend());
+    expect(inPage()).toBe(true);
+  });
+
+  it("on a shorter phone the page says what the total is made of, so the total never grows", async () => {
+    const size = jest.spyOn(Dimensions, "get");
+    size.mockReturnValue({ width: 390, height: 844, scale: 2, fontScale: 1 });
+    await open(backend());
+    expect(screen.queryByTestId("onboarding-workings")).toBeNull();
+    await type(SALARY, "45000");
+    const made = within(screen.getByTestId("onboarding-workings"));
+    expect(made.getByText("You keep")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("onboarding-total")).queryByText("You keep")).toBeNull();
+    await screen.unmount();
+    size.mockReturnValue({ width: 597, height: 1330, scale: 2, fontScale: 1 });
+    await open(backend());
+    await type(SALARY, "45000");
+    expect(screen.queryByTestId("onboarding-workings")).toBeNull();
+    expect(screen.getByText("You keep")).toBeOnTheScreen();
   });
 
   it("all the way through: each answer saved as web saves it, then Home with Details saved", async () => {
     jest.mocked(trackAppEvent).mockClear();
     const api = backend();
     const { p, queryClient } = await open(api);
-    await press("£45,000", "radio");
-    expect(screen.getByLabelText("Yearly salary before tax").props.value).toBe("45,000");
+    await type(SALARY, "45000");
     await press("England", "radio");
     await press("Next");
     expect(screen.getByLabelText("Setup progress. Step 2 of 4: Housing")).toBeOnTheScreen();
     await press("Renting", "radio");
     await type("Monthly rent", "1100");
-    await type("Other monthly spending (bills, food, travel, subscriptions)", "400");
+    await type(OTHER_SPENDING, "400");
     await press("Next");
     await press("Skip this step");
     expect(screen.getByRole("header", { name: "Your Flump" })).toBeOnTheScreen();
-    expect(screen.getByLabelText("Monthly rent: £1,100 a month")).toBeOnTheScreen();
+    const housing = screen.getByText(/^Renting, £1,100 .*£400/);
     // The review figures are set in tabular figures, so they line up (AGENTS.md section 2).
-    expect(textStyle(screen.getByText("£1,100 a month").props.style).fontVariant).toEqual([
-      "tabular-nums",
-    ]);
+    expect(textStyle(housing.props.style).fontVariant).toEqual(["tabular-nums"]);
     expect(screen.getByText("Skipped")).toBeOnTheScreen();
     expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
 
@@ -172,7 +249,7 @@ describe("Onboarding", () => {
   it("lists each area picked or answered with why, and keeps one switched off", async () => {
     const api = backend({ ...states.fresh, enabledPages: ["accounts", "budget", "debt"] });
     await open(api);
-    await press("£45,000", "radio");
+    await type(SALARY, "45000");
     await press("England", "radio");
     await press("Next");
     await press("Paying a mortgage", "radio");
@@ -279,7 +356,7 @@ describe("Onboarding", () => {
     const api = backend(states.fresh, { "GET /features": () => ({ features: ["pay", "budget"] }) });
     const { p } = await open(api);
     expect(screen.getByLabelText("Setup progress. Step 1 of 3: Income")).toBeOnTheScreen();
-    await press("£45,000", "radio");
+    await type(SALARY, "45000");
     await press("England", "radio");
     await press("Next");
     await press("Paying a mortgage", "radio");
@@ -299,7 +376,7 @@ describe("Onboarding", () => {
     const api = backend(states.fresh, { "GET /features": () => ({ features: ["pay"] }) });
     const { p } = await open(api);
     expect(screen.getByLabelText("Setup progress. Step 1 of 2: Income")).toBeOnTheScreen();
-    await press("£45,000", "radio");
+    await type(SALARY, "45000");
     await press("England", "radio");
     await press("Next");
     expect(screen.queryByTestId("onboarding-review-housing")).toBeNull();
@@ -354,7 +431,7 @@ describe("Onboarding", () => {
   it("while Finish saves, Save and exit waits", async () => {
     // The first profile save never answers, so Finish stays busy.
     await open(backend(states.fresh, { "PATCH /user-profile": () => new Promise(() => {}) }));
-    await press("£45,000", "radio");
+    await type(SALARY, "45000");
     await press("England", "radio");
     await press("Next");
     await press("Skip this step");
@@ -388,10 +465,35 @@ describe("Onboarding", () => {
     );
   });
 
+  it("Next tapped twice moves one step, and never lands on Finish", async () => {
+    const api = backend(states.resumed);
+    await open(api);
+    await doubleTap(screen.getByTestId("onboarding-next"));
+    await settle();
+    expect(screen.getByLabelText("Setup progress. Step 2 of 4: Housing")).toBeOnTheScreen();
+    await press("Next");
+    await fireEvent.press(screen.getByTestId("onboarding-next"));
+    await fireEvent.press(screen.getByTestId("onboarding-finish"));
+    expect(writes(api)).toEqual([]);
+    await settle();
+    await press("Finish and open Home");
+    expect(writes(api).length).toBeGreaterThan(0);
+  });
+
+  it("a failed Finish says why beside the button, in view however far the page is scrolled", async () => {
+    await open(backend(states.resumed, { "PATCH /user-profile": () => fail("server", 500) }));
+    await press("Next");
+    await press("Next");
+    await press("Next");
+    await press("Finish and open Home");
+    const total = within(screen.getByTestId("onboarding-total"));
+    expect(total.getByTestId("onboarding-finish-error")).toBeOnTheScreen();
+  });
+
   it("Finish tapped twice saves once", async () => {
     const api = backend();
     await open(api);
-    await press("£45,000", "radio");
+    await type(SALARY, "45000");
     await press("England", "radio");
     await press("Next");
     await press("Skip this step");
@@ -436,7 +538,7 @@ describe("Onboarding", () => {
 
   it("answers saved before come back", async () => {
     await open(backend(states.resumed));
-    expect(screen.getByLabelText("Monthly take-home pay").props.value).toBe("2,900");
+    expect(screen.getByLabelText(SALARY).props.value).toBe("38,000");
     expect(screen.getByRole("radio", { name: "Scotland" }).props.accessibilityState).toMatchObject({
       checked: true,
     });
@@ -468,6 +570,8 @@ describe("Onboarding", () => {
     await view.rerender(ui);
     await settle();
     expect(screen.getByText("Changes need a connection.")).toBeOnTheScreen();
+    expect(screen.getByTestId("onboarding-finish")).toBeDisabled();
+    expect(screen.getByTestId("onboarding-save-and-exit")).toBeDisabled();
   });
 
   it("a profile that does not load says so, never an empty form", async () => {
@@ -528,7 +632,7 @@ describe("Onboarding", () => {
           enabledPages: ["accounts", "budget", "savings", "tax", "landlord"],
         },
       ]);
-      await press("£45,000", "radio");
+      await type(SALARY, "45000");
       await press("England", "radio");
       await press("Next");
       await press("Skip this step");
@@ -622,7 +726,7 @@ describe("Onboarding outside the UK", () => {
     await press("Renting", "radio");
     await type("Monthly rent", "1100");
     await press("Next");
-    expect(screen.getByLabelText("Cash savings")).toBeOnTheScreen();
+    expect(screen.getByLabelText(SAVINGS.cashLabel)).toBeOnTheScreen();
     expect(screen.queryByText(/ISA/)).toBeNull();
     await press("Skip this step");
     expect(screen.queryByText(/student loan/i)).toBeNull();

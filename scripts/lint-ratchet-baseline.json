@@ -854,7 +854,7 @@
     "apps/web/app/features/tax/components/TaxYearBar/TaxYearBar.test.tsx": 1,
     "apps/web/app/features/tax/hooks/useTaxRecordEditor.test.tsx": 2,
     "apps/web/app/hooks/useScenarioState.test.ts": 2,
-    "apps/web/app/routes/app.onboarding.test.tsx": 11,
+    "apps/web/app/routes/app.onboarding.test.tsx": 10,
     "apps/web/app/routes/household.join._index.tsx": 6,
     "apps/web/app/services/root-profile.server.test.ts": 2,
     "packages/finance-engine/src/account-form.test.ts": 1,

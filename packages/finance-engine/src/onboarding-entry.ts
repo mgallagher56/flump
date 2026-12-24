@@ -56,6 +56,7 @@ export {
   valuesFromProfile,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
+  withUkAnswers,
 } from "./onboarding.js";
 export { heldSeedKeys, isHomeAccount } from "./onboarding-held.js";
 export {

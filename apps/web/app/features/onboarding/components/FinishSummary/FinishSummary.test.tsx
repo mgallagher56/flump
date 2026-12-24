@@ -126,7 +126,7 @@ describe("<FinishSummary />", () => {
     expect(screen.queryByText("Nothing added yet.")).toBeNull();
     expect(screen.queryByText(/complete/i)).toBeNull();
     // A skipped step keeps what was entered, so its rows still show.
-    expect(rowValue("Cash and ISA savings")).toBe("£5,000");
+    expect(rowValue("Total savings")).toBe("£5,000");
   });
 
   it("shows exactly one notice, the projection notice, with no warning box", () => {
@@ -308,7 +308,7 @@ describe("<FinishSummary /> outside the UK", () => {
         values={values}
       />,
     );
-    expect(rowValue("Cash savings")).toBe("£900");
+    expect(rowValue("Total savings")).toBe("£900");
     expect(container.textContent).not.toMatch(/student loan|ISA|where you pay tax/i);
     const finish = screen.getByRole<HTMLButtonElement>("button", {
       name: /finish and open home/i,

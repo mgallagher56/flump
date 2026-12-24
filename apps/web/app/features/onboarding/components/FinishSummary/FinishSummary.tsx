@@ -156,7 +156,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
       id: "savings",
       title: STEP_LABELS.savings,
       rows: entered([
-        money(ukRules ? REVIEW_ROWS.cash : REVIEW_ROWS.cashOutsideUk, values.cashSavings),
+        money(REVIEW_ROWS.cash, values.cashSavings),
         money(REVIEW_ROWS.pot, values.pensionPot),
         values.pensionPercent === null
           ? null

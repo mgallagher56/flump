@@ -57,7 +57,7 @@ describe("valuesFromProfile", () => {
     expect(values.housingStatus).toBeNull();
   });
 
-  it("round-trips a draft", () => {
+  it("round-trips a draft from outside the UK, where take-home pay is typed", () => {
     const start = v({
       incomeMode: "net",
       monthlyTakeHome: 2400,
@@ -65,7 +65,11 @@ describe("valuesFromProfile", () => {
       monthlyHousingCost: 150,
       monthlyOtherOutgoings: 700,
     });
-    const back = valuesFromProfile({ onboardingCompleted: false, ...draftFromValues(start) });
+    const back = valuesFromProfile({
+      onboardingCompleted: false,
+      country: "IE",
+      ...draftFromValues(start),
+    });
     expect(back).toMatchObject({
       incomeMode: "net",
       monthlyTakeHome: 2400,

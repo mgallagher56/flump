@@ -6,6 +6,7 @@ import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
+import type { FieldLook } from "../FormField/writtenLook";
 import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
@@ -44,6 +45,8 @@ export interface PercentInputProps {
    * Off by default: a value from outside replaces the words at once.
    */
   keepTextWhileFocused?: boolean;
+  /** Defaults to `box`. */
+  look?: Exclude<FieldLook, "hero">;
 }
 
 const MINUS = new Set(["-", "\u2212"]);
@@ -103,6 +106,7 @@ export function PercentInput({
   suffix = "%",
   holdOnBlur,
   keepTextWhileFocused = false,
+  look = "box",
 }: PercentInputProps) {
   const theme = useTheme();
   const markEdited = useMarkSheetEdited();
@@ -184,7 +188,11 @@ export function PercentInput({
 
   return (
     <View
-      style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}
+      style={[
+        look === "box" ? styles.box : styles[`${look}Box`],
+        focused ? styles.focused : null,
+        editable ? null : styles.disabled,
+      ]}
       {...focusOnTap.responder}
     >
       <NamedTextInput
@@ -208,7 +216,7 @@ export function PercentInput({
         accessibilityState={{ disabled: !editable }}
         editable={editable}
         {...(preview ? { allowFontScaling: false } : {})}
-        style={styles.input}
+        style={look === "box" ? styles.input : styles[`${look}Input`]}
         testID={testID}
       />
       {suffix ? (

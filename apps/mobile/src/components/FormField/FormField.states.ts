@@ -24,4 +24,15 @@ export const formFieldStates = {
     error: "Enter an amount in pounds, like 1,204.50.",
     children: input("Savings", null),
   },
+  row: {
+    label: "Monthly rent",
+    hint: "The whole rent for your home.",
+    layout: "row",
+    children: createElement(CurrencyInput, {
+      look: "line",
+      value: 850,
+      onValueChange: () => undefined,
+      accessibilityLabel: "Monthly rent",
+    }),
+  },
 } satisfies Record<string, FormFieldProps>;

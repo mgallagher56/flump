@@ -2,13 +2,11 @@ import {
   EMPLOYMENT_OPTIONS,
   EMPLOYMENT_OPTIONS_OUTSIDE_UK,
   INCOME,
-  INCOME_MODE_OPTIONS,
   REGION_OPTIONS,
   STEP_ACTIONS,
   STUDENT_LOAN_OPTIONS,
 } from "@flump/copy/onboarding";
 import {
-  Button,
   CurrencyInput,
   controlProps,
   FormField,
@@ -17,7 +15,6 @@ import {
   WholeNumberInput,
 } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { optionValue } from "~/utils/optionValue";
 import { AGE_ERROR, AGE_MAX, AGE_MIN, isInvalidAge } from "../../age";
 import { STEP_LABELS } from "../../types";
@@ -25,11 +22,8 @@ import type { OnboardingValues } from "../../types";
 import { StepFrame } from "../StepFrame/StepFrame";
 import { incomeStepRecipe } from "./IncomeStep.styles";
 
-/** Example yearly salaries, offered as shortcuts. Not a recommendation or a comparison. */
-const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
-
 export const MISSING_GROSS_ERROR = INCOME.missingGross;
-export const MISSING_TAKE_HOME_ERROR = INCOME.missingTakeHome;
+const MISSING_TAKE_HOME_ERROR = INCOME.missingTakeHome;
 export const MISSING_REGION_ERROR = INCOME.missingRegion;
 
 export interface IncomeStepProps {
@@ -55,7 +49,6 @@ export const IncomeStep: FC<IncomeStepProps> = ({
   ukRules = true,
 }) => {
   const classes = incomeStepRecipe();
-  const { formatCurrency } = useFormatCurrency();
   const gross = values.incomeMode === "gross";
   // Same rule as deriveOnboardingSummary: income counts once it is above zero.
   const income = gross ? values.grossSalary : values.monthlyTakeHome;
@@ -104,50 +97,15 @@ export const IncomeStep: FC<IncomeStepProps> = ({
         value={values.employmentType}
       />
 
-      {ukRules ? (
-        <RadioCardGroup
-          id="onboarding-income-mode"
-          legend={INCOME.incomeModeLegend}
-          name="onboarding-income-mode"
-          onValueChange={(next) => {
-            const incomeMode = optionValue(INCOME_MODE_OPTIONS, next);
-            if (incomeMode) {
-              update({ incomeMode });
-            }
-          }}
-          options={INCOME_MODE_OPTIONS}
-          value={values.incomeMode}
-        />
-      ) : null}
-
       {gross ? (
         <FormField error={incomeError} id="baseline-income" label={INCOME.grossLabel} required>
           {(field) => (
-            <>
-              <CurrencyInput
-                {...controlProps(field)}
-                min={0}
-                onValueChange={(grossSalary) => update({ grossSalary })}
-                placeholder={INCOME.grossPlaceholder}
-                value={values.grossSalary}
-              />
-              <fieldset className={classes.presets}>
-                <legend className={classes.presetLabel}>{INCOME.examplesLabel}</legend>
-                {SALARY_PRESETS.map((preset) => (
-                  <Button
-                    aria-pressed={values.grossSalary === preset}
-                    className={classes.presetButton}
-                    key={preset}
-                    onClick={() => update({ grossSalary: preset })}
-                    size="sm"
-                    type="button"
-                    variant={values.grossSalary === preset ? "secondary" : "outline"}
-                  >
-                    {formatCurrency(preset)}
-                  </Button>
-                ))}
-              </fieldset>
-            </>
+            <CurrencyInput
+              {...controlProps(field)}
+              min={0}
+              onValueChange={(grossSalary) => update({ grossSalary })}
+              value={values.grossSalary}
+            />
           )}
         </FormField>
       ) : (

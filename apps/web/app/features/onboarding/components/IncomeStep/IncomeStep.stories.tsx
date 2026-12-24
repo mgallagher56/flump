@@ -20,22 +20,13 @@ type Story = StoryObj<typeof IncomeStep>;
 export const Empty: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "£45,000" }));
-    await expect(canvas.getByRole("textbox", { name: /^yearly salary before tax/i })).toHaveValue(
-      "45,000",
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: /^yearly salary before tax/i }),
+      "45000",
     );
     await expect(canvas.queryByRole("button", { name: /skip/i })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: /^next/i }));
     await expect(args.onNext).toHaveBeenCalled();
-  },
-};
-
-export const TakeHomeMode: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("radio", { name: /^take-home pay/i }));
-    await expect(canvas.getByRole("radio", { name: /^take-home pay/i })).toBeChecked();
-    await expect(canvas.getByRole("textbox", { name: /monthly take-home pay/i })).toBeVisible();
   },
 };
 

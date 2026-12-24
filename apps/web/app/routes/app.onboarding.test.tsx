@@ -93,7 +93,7 @@ const fillAndFinish = (opts: { cash?: string; pot?: string } = { cash: "5000", p
   next();
   next();
   if (opts.cash) {
-    typeInto(/cash and isa savings/i, opts.cash);
+    typeInto(/total savings/i, opts.cash);
   }
   if (opts.pot) {
     typeInto(/^pension pot/i, opts.pot);
@@ -209,19 +209,6 @@ describe("OnboardingRoute (4-step flow)", () => {
     expect(container.textContent).not.toMatch(/\d+\s*seconds/i);
   });
 
-  it("offers typical salary presets without the £105,000 band", () => {
-    render(<OnboardingRoute />);
-    const presets = screen.getByRole("group", { name: /example salaries/i });
-    expect(presets.textContent).toContain("£32,000");
-    expect(presets.textContent).toContain("£45,000");
-    expect(presets.textContent).toContain("£65,000");
-    expect(presets.textContent).not.toContain("105,000");
-    fireEvent.click(screen.getByRole("button", { name: "£45,000" }));
-    expect((screen.getByLabelText(/yearly salary before tax/i) as HTMLInputElement).value).toBe(
-      "45,000",
-    );
-  });
-
   it("advances to housing and shows mortgage fields when Mortgage is chosen", () => {
     render(<OnboardingRoute />);
     next();
@@ -246,7 +233,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     next();
     next();
     expect(stepHeading("Savings")).toBeDefined();
-    expect(screen.getByLabelText(/cash and isa savings/i)).toBeDefined();
+    expect(screen.getByLabelText(/total savings/i)).toBeDefined();
     expect(screen.getByLabelText(/^pension pot/i)).toBeDefined();
     expect(screen.getByLabelText(/owed on credit cards and loans/i)).toBeDefined();
     next();
@@ -347,16 +334,6 @@ describe("OnboardingRoute (4-step flow)", () => {
     expect((btn as HTMLButtonElement).disabled).toBe(true);
     const hint = screen.getByTestId("seed-income-hint");
     expect(btn.getAttribute("aria-describedby")).toBe(hint.id);
-  });
-
-  it("net-income mode enables Finish once monthly take-home is entered", () => {
-    render(<OnboardingRoute />);
-    fireEvent.click(screen.getByRole("radio", { name: /^take-home pay/i }));
-    typeInto(/monthly take-home pay/i, "3000");
-    chooseRegion("WALES");
-    goToReview();
-    expect(finishButton().disabled).toBe(false);
-    expect(screen.queryByTestId("finish-income-hint")).toBeNull();
   });
 
   it("leaves birth year unset for a fractional or out-of-range age instead of failing the save", async () => {
@@ -519,20 +496,20 @@ describe("OnboardingRoute (4-step flow)", () => {
     expect(posts(fetchMock, "/accounts")).toHaveLength(0);
   });
 
-  it("starts with every numeric field empty and shows examples as placeholders", () => {
+  it("starts with every numeric field empty and gives no example salary", () => {
     render(<OnboardingRoute />);
     const age = screen.getByLabelText(/your age/i) as HTMLInputElement;
     const salary = screen.getByLabelText(/yearly salary before tax/i) as HTMLInputElement;
     expect(age.value).toBe("");
     expect(salary.value).toBe("");
     expect(age.placeholder).toMatch(/^For example, /);
-    expect(salary.placeholder).toMatch(/^For example, /);
+    expect(salary.placeholder).toBe("");
     next();
     fireEvent.click(screen.getByRole("radio", { name: /renting/i }));
     expect((screen.getByLabelText(/monthly rent/i) as HTMLInputElement).value).toBe("");
     next();
     for (const label of [
-      /cash and isa savings/i,
+      /total savings/i,
       /^pension pot/i,
       /pension contribution/i,
       /owed on credit cards and loans/i,
@@ -672,7 +649,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     typeInto(/mortgage left to pay/i, "200000");
     typeInto(/other monthly spending/i, "700");
     next();
-    typeInto(/cash and isa savings/i, "5000");
+    typeInto(/total savings/i, "5000");
     typeInto(/^pension pot/i, "15000");
     typeInto(/pension contribution/i, "5");
     typeInto(/owed on credit cards and loans/i, "2000");

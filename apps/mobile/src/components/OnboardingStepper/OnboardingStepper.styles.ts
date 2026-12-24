@@ -1,16 +1,39 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
+const SEGMENT = 20;
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    base: { gap: theme.spacing["2"] },
+    // Wraps at large text, the way out on its own row under the steps.
+    bar: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: theme.spacing["2"],
+    },
+    back: {
+      width: theme.sizes["control.lg"],
+      minHeight: theme.sizes["control.lg"],
+      marginLeft: -theme.spacing["3"],
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    progress: {
+      flexGrow: 1,
+      flexShrink: 1,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: theme.spacing["2"],
+    },
     segments: { flexDirection: "row", gap: theme.spacing["1"] },
-    // A thin bar, drawn only: its share of the row is the step's.
     segment: {
-      flex: 1,
+      width: SEGMENT,
       minHeight: theme.spacing["1"],
       borderRadius: theme.radii.full,
-      backgroundColor: theme.colors["border.subtle"],
+      backgroundColor: theme.colors["border.strong"],
+      opacity: 0.35,
     },
-    filled: { backgroundColor: theme.colors.primary },
+    filled: { backgroundColor: theme.colors.primary, opacity: 1 },
   });

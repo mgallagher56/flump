@@ -257,4 +257,38 @@ describe("OptionList", () => {
       overflow: "hidden",
     });
   });
+
+  it("a line under a segment is read out with its name", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <OptionList {...optionListStates.segmentedLines} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("radio", { name: "Employed. Paid through PAYE" })).toBeOnTheScreen();
+    expect(screen.getByText("You pay tax yourself")).toBeOnTheScreen();
+  });
+
+  it.each(["pills", "stamps"] as const)("%s: a press picks", async (name) => {
+    const onChange = jest.fn();
+    const { options } = optionListStates[name];
+    await render(
+      <ThemeProvider scheme="light">
+        <OptionList {...optionListStates[name]} onChange={onChange} />
+      </ThemeProvider>,
+    );
+    const second = screen.getByRole("radio", { name: options[1]?.label });
+    await userEvent.setup().press(second);
+    expect(onChange.mock.calls).toEqual([[options[1]?.value]]);
+  });
+
+  it("stamps: the chosen one alone has a tick", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <OptionList {...optionListStates.stamps} />
+      </ThemeProvider>,
+    );
+    const badge = viewStyle(screen.getByTestId("option-tick-renting").props.style);
+    expect(badge).toMatchObject({ width: 18, height: 18 });
+    expect(screen.queryByTestId("option-tick-mortgage")).toBeNull();
+  });
 });

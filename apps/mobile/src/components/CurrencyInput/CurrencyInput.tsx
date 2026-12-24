@@ -7,6 +7,7 @@ import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
+import type { FieldLook } from "../FormField/writtenLook";
 import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
@@ -48,6 +49,10 @@ export interface CurrencyInputProps {
   keepTextWhileFocused?: boolean;
   /** Takes focus on mount and each time this changes: a link elsewhere that opens this field. */
   focusRequest?: number;
+  /** Defaults to `box`. */
+  look?: FieldLook;
+  /** A word after the amount ("a year"). Screen readers skip it: the label says it. */
+  suffix?: string;
 }
 
 /** Characters a typed amount may carry that are not part of the number, besides the currency symbol. */
@@ -125,6 +130,8 @@ export function CurrencyInput({
   holdOnBlur,
   keepTextWhileFocused = false,
   focusRequest,
+  look = "box",
+  suffix,
 }: CurrencyInputProps) {
   const theme = useTheme();
   const markEdited = useMarkSheetEdited();
@@ -211,10 +218,15 @@ export function CurrencyInput({
 
   return (
     <View
-      style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}
+      style={[
+        look === "box" ? styles.box : styles[`${look}Box`],
+        focused ? styles.focused : null,
+        editable ? null : styles.disabled,
+      ]}
       {...focusOnTap.responder}
     >
       <Text
+        textStyle={look === "hero" ? "numeric.kpi" : undefined}
         color="secondary"
         tabular
         accessibilityElementsHidden
@@ -243,9 +255,19 @@ export function CurrencyInput({
         accessibilityState={{ disabled: !editable }}
         editable={editable}
         {...(preview ? { allowFontScaling: false } : {})}
-        style={styles.input}
+        style={look === "box" ? styles.input : styles[`${look}Input`]}
         testID={testID}
       />
+      {suffix ? (
+        <Text
+          textStyle="body.sm"
+          color="secondary"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {suffix}
+        </Text>
+      ) : null}
     </View>
   );
 }

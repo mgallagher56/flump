@@ -3,12 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { AGE_ERROR } from "../../age";
 import { StepHarness } from "../../testing";
 import type { OnboardingValues } from "../../types";
-import {
-  IncomeStep,
-  MISSING_GROSS_ERROR,
-  MISSING_REGION_ERROR,
-  MISSING_TAKE_HOME_ERROR,
-} from "./IncomeStep";
+import { IncomeStep, MISSING_GROSS_ERROR, MISSING_REGION_ERROR } from "./IncomeStep";
 
 const setup = ({
   onNext = vi.fn(),
@@ -38,13 +33,12 @@ const radioChecked = (name: RegExp) =>
 const regionSelect = () => screen.getByRole("combobox", { name: /where do you pay tax/i });
 
 describe("<IncomeStep />", () => {
-  it("switches between gross and take-home entry", () => {
+  it("asks for a yearly salary alone: no take-home choice and no example salaries", () => {
     setup();
     expect(grossInput()).toBeDefined();
-    fireEvent.click(screen.getByRole("radio", { name: /^take-home pay/i }));
-    expect(radioChecked(/^take-home pay/i)).toBe(true);
-    expect(screen.getByRole("textbox", { name: /monthly take-home pay/i })).toBeDefined();
-    expect(screen.queryByRole("group", { name: /example salaries/i })).toBeNull();
+    expect(screen.queryByRole("radio", { name: /take-home/i })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: /take-home/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /£/ })).toBeNull();
   });
 
   it("keeps an empty income empty and a typed 0 as 0", () => {
@@ -61,15 +55,6 @@ describe("<IncomeStep />", () => {
     fireEvent.click(screen.getByRole("radio", { name: /self-employed/i }));
     expect(radioChecked(/self-employed/i)).toBe(true);
     expect(radioChecked(/^employed/i)).toBe(false);
-  });
-
-  it("formats salary presets in en-GB and fills the salary", () => {
-    setup();
-    fireEvent.click(screen.getByRole("button", { name: "£45,000" }));
-    expect(screen.getByRole("button", { name: "£45,000" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(grossInput().value).toBe("45,000");
   });
 
   it("marks income and tax region as required", () => {
@@ -94,8 +79,8 @@ describe("<IncomeStep />", () => {
   });
 
   it("clears a missing-field error once the field is filled", () => {
-    setup({ showMissing: true, initial: { incomeMode: "net" } });
-    expect(screen.getByText(MISSING_TAKE_HOME_ERROR)).toBeDefined();
+    setup({ showMissing: true });
+    expect(screen.getByText(MISSING_GROSS_ERROR)).toBeDefined();
     expect(screen.getByText(MISSING_REGION_ERROR, NOT_OPTION)).toBeDefined();
     fireEvent.change(regionSelect(), { target: { value: "ENGLAND" } });
     expect(screen.queryByText(MISSING_REGION_ERROR, NOT_OPTION)).toBeNull();
@@ -146,7 +131,6 @@ describe("<IncomeStep /> outside the UK", () => {
       </StepHarness>,
     );
     expect(screen.getByRole("textbox", { name: /monthly take-home pay/i })).toBeDefined();
-    expect(screen.queryByRole("group", { name: "How to enter your income" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: /salary/i })).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(container.textContent).not.toMatch(/PAYE|Self Assessment|student loan|Scotland/i);

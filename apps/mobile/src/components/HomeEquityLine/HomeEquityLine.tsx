@@ -12,6 +12,8 @@ export interface HomeEquityLineProps {
   homeValue: number | null;
   /** What is still owed on the mortgage. Missing counts as no mortgage. */
   mortgageBalance?: number | null;
+  /** On paper with its own dashed rules (the set-up form): no rule, and the figure larger. */
+  plain?: boolean;
   testID?: string;
 }
 
@@ -24,6 +26,7 @@ export interface HomeEquityLineProps {
 export function HomeEquityLine({
   homeValue,
   mortgageBalance = null,
+  plain = false,
   testID = "home-equity-line",
 }: HomeEquityLineProps) {
   const theme = useTheme();
@@ -33,11 +36,11 @@ export function HomeEquityLine({
     return null;
   }
   return (
-    <View style={styles.row} testID={testID}>
-      <Text textStyle="label.md" color="secondary">
+    <View style={plain ? styles.line : [styles.line, styles.ruled]} testID={testID}>
+      <Text textStyle="label.md" color={plain ? "primary" : "secondary"}>
         {HOME_EQUITY.label}
       </Text>
-      <Money value={equity.yours} size="md" testID={`${testID}-value`} />
+      <Money value={equity.yours} size={plain ? "lg" : "md"} testID={`${testID}-value`} />
     </View>
   );
 }

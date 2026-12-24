@@ -398,7 +398,7 @@ describe("<OnboardingFlow />", () => {
       country: "GB",
       introsSeen: ["tour"],
       enabledPages: ["accounts"],
-      monthlyTakeHome: 2900,
+      annualSalary: 42_000,
       taxRegion: "SCOTLAND" as const,
       housingStatus: "mortgage" as const,
       monthlyHousingCost: 950,

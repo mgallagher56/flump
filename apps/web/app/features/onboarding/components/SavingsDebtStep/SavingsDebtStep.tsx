@@ -17,8 +17,6 @@ export interface SavingsDebtStepProps {
   focusOnMount?: boolean;
   /** The live take-home figure, passed through to the step frame. */
   summary?: ReactNode;
-  /** False outside the UK, where the savings question names no ISA. */
-  ukRules?: boolean;
 }
 
 export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
@@ -30,7 +28,6 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
   isShown = () => true,
   focusOnMount,
   summary,
-  ukRules = true,
 }) => {
   return (
     <StepFrame
@@ -45,10 +42,7 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
     >
       {/* Each answer waits while the area it feeds is not open (rollout flags). */}
       {isShown("cashSavings") ? (
-        <FormField
-          id="baseline-savings"
-          label={ukRules ? SAVINGS.cashLabel : SAVINGS.cashLabelOutsideUk}
-        >
+        <FormField id="baseline-savings" label={SAVINGS.cashLabel}>
           {(field) => (
             <CurrencyInput
               {...controlProps(field)}

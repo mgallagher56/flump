@@ -71,4 +71,37 @@ export const optionListStates = {
     labelHidden: true,
     onChange: noop,
   },
+  /** Each segment with a line under its name: how someone earns. */
+  segmentedLines: {
+    label: "How you earn",
+    options: [
+      { value: "PAYE", label: "Employed", description: "Paid through PAYE" },
+      { value: "SELF_EMPLOYED", label: "Self-employed", description: "You pay tax yourself" },
+    ],
+    value: "PAYE",
+    variant: "segmented",
+    onChange: noop,
+  },
+  pills: {
+    label: "Where do you pay tax?",
+    options: [
+      { value: "ENGLAND", label: "England" },
+      { value: "WALES", label: "Wales" },
+      { value: "SCOTLAND", label: "Scotland" },
+      { value: "NORTHERN_IRELAND", label: "Northern Ireland" },
+    ],
+    value: "ENGLAND",
+    variant: "pills",
+    onChange: noop,
+  },
+  stamps: {
+    label: "Your housing",
+    options: [
+      { value: "renting", label: "Renting", tile: { name: "building-2", tone: "sky" } },
+      { value: "mortgage", label: "Paying a mortgage", tile: { name: "house", tone: "teal" } },
+    ],
+    value: "renting",
+    variant: "stamps",
+    onChange: noop,
+  },
 } satisfies Record<string, OptionListProps<string>>;

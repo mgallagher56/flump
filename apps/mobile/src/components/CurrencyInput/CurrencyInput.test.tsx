@@ -355,4 +355,32 @@ describe("CurrencyInput in another currency", () => {
     await fireEvent.changeText(input(), "€8.20");
     expect(onValueChange).toHaveBeenLastCalledWith(8.2, "€8.20");
   });
+
+  it.each(["line", "hero"] as const)("%s: the same field written over a rule", async (look) => {
+    const onValueChange = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <CurrencyInput
+          look={look}
+          suffix="a year"
+          value={32_000}
+          onValueChange={onValueChange}
+          accessibilityLabel="Yearly salary"
+          testID="salary"
+        />
+      </ThemeProvider>,
+    );
+    const input = screen.getByLabelText("Yearly salary");
+    expect(input.props.value).toBe("32,000");
+    expect(textStyle(input.props.style)).toMatchObject({
+      minHeight: 48,
+      fontVariant: ["tabular-nums"],
+    });
+    expect(textStyle(input.props.style)).not.toHaveProperty("lineHeight");
+    // The label says it, so a screen reader skips the word beside the amount.
+    expect(screen.queryByText("a year")).toBeNull();
+    expect(screen.getByText("a year", { includeHiddenElements: true })).toBeOnTheScreen();
+    await fireEvent.changeText(input, "33000");
+    expect(onValueChange).toHaveBeenLastCalledWith(33_000, "33000");
+  });
 });

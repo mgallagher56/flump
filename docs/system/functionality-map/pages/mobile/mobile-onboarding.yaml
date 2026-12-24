@@ -10,7 +10,11 @@ purpose: |-
   Each screen's picture takes the height its words leave: large orbs on the welcome, a tile for each answer, and each area's example on a panel in its colour.
   Skip or Start setting up saves the tour as seen and each switch on or off, then goes on to set-up.
   Someone who picks only Group expenses can go straight to it, with no figures typed.
-  The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step.
+  The set-up steps have one bar of their own too: Back (to the step before, or out of set-up from the first), a mark for each step, and Save and exit.
+  Then the rates banner and the four steps (income; housing and spending; savings and debt; review), each a name and its orbs over a sheet to write on.
+  In the UK the income step asks a yearly salary; outside it, monthly take-home pay.
+  The foot of each sheet holds its total and the step's buttons, and follows each answer as it is typed: monthly take-home pay with what comes off it, what is left over each month after the home and other spending, or net worth.
+  It stays in view while the step scrolls, and is the end of the page instead at large text or on a short screen.
   A pension pot and what is owed are asked for only if that area was picked.
   The last step shows the figures to check and a switch for each area that is on, with why it is on.
   Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished, then opens Home.
@@ -61,10 +65,11 @@ sections:
       - account-balance
       - pension-rates
 
-  - id: live-summary
-    component: apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx
+  - id: total
+    component: apps/mobile/src/components/OnboardingTotal/OnboardingTotal.tsx
     figures_shown:
       - take-home
+      - onboarding-summary
 
   - id: step-review
     component: apps/mobile/src/screens/Onboarding/Onboarding.tsx

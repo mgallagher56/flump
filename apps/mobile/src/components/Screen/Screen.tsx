@@ -116,6 +116,14 @@ export interface ScreenProps {
    */
   header?: ReactNode;
   /**
+   * Held below the scroll view, in the gutter, and lifted above the keyboard while it is open (the
+   * set-up form's total and its buttons). The page scrolls in the room above it, and its content
+   * ends right at the footer. Not at large text, where it would leave the page no room.
+   */
+  footer?: ReactNode;
+  /** Drawn behind the whole page, its header and footer, which then have no rule. Decoration only. */
+  backdrop?: ReactNode;
+  /**
    * Rendered in-place inside the scroll view so pinning can toggle via `stickyHeaderPinned`
    * without remounting the subtree (a screen reader hears changes once).
    */
@@ -338,6 +346,8 @@ export function Screen({
   scrollRef,
   overlay,
   header,
+  footer,
+  backdrop,
   stickyHeader,
   stickyHeaderPinned = false,
   sheet = false,
@@ -439,6 +449,7 @@ export function Screen({
     styles.content,
     centred && !scrollingTitle ? styles.centred : null,
     header ? styles.underHeader : null,
+    footer ? styles.overFooter : null,
     fills ? styles.fill : null,
   ];
   const scrollY = useRef(0);
@@ -563,7 +574,9 @@ export function Screen({
   const below = pane ? belowAround : (tabBar ?? (padsBottom ? bottomInset : 0));
   const overlap = Math.max(0, keyboard - below);
   // Every scrolling page makes room for the keyboard while it is open, form or not.
-  const room = (keyboardAware || scrolls) && claims === 0 ? overlap : 0;
+  const covered = (keyboardAware || scrolls) && claims === 0 ? overlap : 0;
+  // A footer takes the keyboard's room itself, so the page above it is not covered.
+  const room = footer ? 0 : covered;
   const [overlayHeight, setOverlayHeight] = useState(0);
   useEffect(() => {
     if (!overlay) {
@@ -665,7 +678,7 @@ export function Screen({
         focusedFrame.current =
           frame && focused ? { field: focused, frame, keepEnd: options?.keepEnd ?? false } : null;
       }
-      if (room === 0) {
+      if (covered === 0) {
         return;
       }
       const field = TextInput.State.currentlyFocusedInput();
@@ -724,7 +737,7 @@ export function Screen({
         showInput,
       );
     },
-    [room, margin, coveredTop, scrollUntilThere],
+    [covered, room, margin, coveredTop, scrollUntilThere],
   );
   // When the keyboard opens, the field that opened it comes into view: now, and again on every
   // content-size change while it is open. Until the keyboard's room below the content is laid out, a
@@ -734,12 +747,12 @@ export function Screen({
   // keyboard 2 times in 4 (device check after PR 973). Each try scrolls only when the field is
   // hidden, so trying on every size change is safe.
   useEffect(() => {
-    if (room === 0) {
+    if (covered === 0) {
       stopFollowing();
       return;
     }
     showFocusedField();
-  }, [room, showFocusedField, stopFollowing]);
+  }, [covered, showFocusedField, stopFollowing]);
   // A bottom overlay (a "Saved" toast) arrives after a press, over the bottom of the page: what
   // was just pressed can be under it, such as a switch near the bottom at 200% text (device check,
   // 20 Dec 2026). The room below the content lets the page scroll clear, so when the overlay
@@ -847,6 +860,10 @@ export function Screen({
     },
     onLayout: (e: LayoutChangeEvent) => {
       viewport.current = e.nativeEvent.layout.height;
+      // A footer lifted by the keyboard leaves the page less height: the field may now be under it.
+      if (footer) {
+        showFocusedField();
+      }
     },
     onTouchStart: (e: GestureResponderEvent) => {
       const press = { y: e.nativeEvent.pageY, scrollY: scrollY.current };
@@ -883,7 +900,11 @@ export function Screen({
           // and the quick actions plus.
           keyboardAware || room > 0 || overlayRoom > 0 || quickActionsRoom > 0
             ? {
-                paddingBottom: theme.spacing["page.top.sm"] + room + overlayRoom + quickActionsRoom,
+                paddingBottom:
+                  (footer ? 0 : theme.spacing["page.top.sm"]) +
+                  room +
+                  overlayRoom +
+                  quickActionsRoom,
               }
             : null,
         ]}
@@ -923,9 +944,23 @@ export function Screen({
       testID={testID}
       onLayout={onPageLayout}
     >
+      {backdrop ? (
+        <View
+          style={styles.backdrop}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID={testID ? `${testID}-backdrop` : undefined}
+        >
+          {backdrop}
+        </View>
+      ) : null}
       <PageLayoutContext.Provider value={layout}>
         {header ? (
-          <View style={styles.header} testID={testID ? `${testID}-header` : undefined}>
+          <View
+            style={[styles.header, backdrop ? styles.headerOnBackdrop : null]}
+            testID={testID ? `${testID}-header` : undefined}
+          >
             {header}
           </View>
         ) : null}
@@ -945,6 +980,14 @@ export function Screen({
             </PageBelow.Provider>
           </PaneContext.Provider>
         </KeyboardClaim.Provider>
+        {footer ? (
+          <View
+            style={[styles.footer, covered > 0 ? { marginBottom: covered } : null]}
+            testID={testID ? `${testID}-footer` : undefined}
+          >
+            {footer}
+          </View>
+        ) : null}
       </PageLayoutContext.Provider>
       {overlay ? (
         <SafeArea

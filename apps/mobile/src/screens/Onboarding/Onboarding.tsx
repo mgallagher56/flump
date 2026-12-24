@@ -19,16 +19,15 @@ import {
   HOUSING,
   HOUSING_OPTIONS,
   INCOME,
-  INCOME_MODE_OPTIONS,
   ONBOARDING_APP,
   REGION_OPTIONS,
   REVIEW,
-  REVIEW_HOUSING_COST,
-  REVIEW_ROWS,
   SAVE_ERRORS,
   SAVINGS,
   SETUP_REASONS,
   SETUP_REVIEW,
+  SETUP_SHEET,
+  SETUP_TOTAL,
   STEP_ACTIONS,
   STEP_LABELS,
   STEPPER as STEPPER_WORDS,
@@ -36,7 +35,6 @@ import {
 } from "@flump/copy/onboarding";
 import {
   AGE_ERROR,
-  birthYearFromAge,
   deriveOnboardingSummary,
   draftFromValues,
   getUkTaxYearContext,
@@ -51,8 +49,10 @@ import {
   valuesFromProfile,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
+  withUkAnswers,
 } from "@flump/finance-engine/onboarding";
 import type {
+  HousingStatus,
   OnboardingArea,
   OnboardingSummary,
   OnboardingValues,
@@ -60,20 +60,40 @@ import type {
   StepId,
   StepOutcome,
 } from "@flump/finance-engine/onboarding";
-import { formatCurrency } from "@flump/format";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, Platform, View } from "react-native";
+import { AccessibilityInfo, Platform, useWindowDimensions, View } from "react-native";
+import type { Edge } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Button } from "../../components/Button/Button";
-import { Card } from "../../components/Card/Card";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
+import { DashRule } from "../../components/DashRule/DashRule";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
+import { GrainLayer } from "../../components/GrainLayer/GrainLayer";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
+import { svgId } from "../../components/Icon/Icon.styles";
+import { IconTile } from "../../components/IconTile/IconTile";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { IntroTour } from "../../components/IntroTour/IntroTour";
-import { OnboardingLiveSummary } from "../../components/OnboardingLiveSummary/OnboardingLiveSummary";
+import { Money } from "../../components/Money/Money";
+import { OnboardingHeading } from "../../components/OnboardingHeading/OnboardingHeading";
 import { OnboardingStepper } from "../../components/OnboardingStepper/OnboardingStepper";
+import {
+  hasWorkings,
+  OnboardingTotal,
+  TotalWorkings,
+} from "../../components/OnboardingTotal/OnboardingTotal";
 import { OptionList } from "../../components/OptionList/OptionList";
 import { PercentInput } from "../../components/PercentInput/PercentInput";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
@@ -95,19 +115,23 @@ import { parseOnboardingProfile, useProfile } from "../../data/profile";
 import type { OnboardingProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { trackAppEvent } from "../../data/visitCounting";
+import { useKeyboardInset } from "../../device/keyboardInset";
+import { useHardwareBack } from "../../device/useHardwareBack";
 import { tourDue, pagesToSaveOnFinish } from "../../features/intro/introProfile";
 import { useFinishTour } from "../../features/intro/useFinishTour";
 import { useShownOnline } from "../../features/offline/useShownOnline";
+import { reviewLine } from "../../features/onboarding/reviewLine";
+import { stepTotal } from "../../features/onboarding/stepTotal";
 import { useOnboardingForm } from "../../features/onboarding/useOnboardingForm";
+import type { IntroTile } from "../../illustrations/introVisuals";
+import { useScreenFocused } from "../../navigation/screenFocus";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { StatusMessage } from "../StatusMessage/StatusMessage";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
-import { createStyles } from "./Onboarding.styles";
+import { createStyles, detailOver, PINNED_FROM, ROOMY_FROM } from "./Onboarding.styles";
 
 const EDGES = ["right", "bottom", "left"] as const;
-
-/** Web's `SALARY_PRESETS`: example salaries a tap fills in. */
-const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
 
 export interface OnboardingProps {
   offline: boolean;
@@ -121,15 +145,16 @@ export interface OnboardingProps {
   onSavedAndExit: () => void;
   /** Setup is already finished: web's loader sends the person home. */
   onAlreadyFinished: () => void;
-  /** Back from the tour's welcome: leaves set-up. */
+  /** Back from the tour's welcome or the first step: leaves set-up. */
   onLeave: () => void;
-  /** The route's header: hidden while the tour shows, which has its own bar. */
+  /** The route's header: hidden while the tour or a step shows, as each has its own bar. */
   header?: (shown: boolean) => ReactNode;
 }
 
 /**
- * Setting up Flump (E12 S15, plan 9.10i), web's onboarding on a phone: the four steps, a running
- * take-home estimate, the review and Finish, with "Save and exit" from any step. What is asked,
+ * Setting up Flump (E12 S15, plan 9.10i), web's onboarding on a phone: the four steps, each a
+ * sheet to write on with its total on the stub at the foot, the review and Finish, with "Save and
+ * exit" from any step. What is asked,
  * worked out and saved is the engine's and web's (`deriveOnboardingSummary`,
  * `onboardingProfileUpdate`, `buildOnboardingSeedJobs`, `draftFromValues`). Opened offline it says
  * setup needs a connection; a connection lost part way keeps the answers and waits.
@@ -224,8 +249,10 @@ export function Onboarding({
   const initial = valuesFromProfile(saved);
   return (
     <>
-      {header?.(true)}
+      {header?.(false)}
       <Flow
+        edges={header ? undefined : EDGES}
+        onLeave={onLeave}
         initial={initial}
         saved={saved}
         features={flags.features}
@@ -241,6 +268,8 @@ export function Onboarding({
 }
 
 function Flow({
+  edges,
+  onLeave,
   initial,
   saved,
   features,
@@ -248,6 +277,8 @@ function Flow({
   onFinished,
   onSavedAndExit,
 }: {
+  edges: ReadonlyArray<Edge> | undefined;
+  onLeave: () => void;
   initial: OnboardingValues;
   /** The saved profile: the areas picked at the start of set-up stay on at Finish. */
   saved: OnboardingProfile | null;
@@ -283,7 +314,7 @@ function Flow({
   const reviewStep = steps.length;
   const budgetOpen = isAreaOn("budget");
   const form = useOnboardingForm(initial, steps);
-  const { step } = form;
+  const { step, back: formBack } = form;
   const answered = PICKED_FIELD_KEYS.filter(
     (field) => form.values[field] !== null && !asked.includes(field),
   );
@@ -291,9 +322,9 @@ function Flow({
     setAsked([...asked, ...answered]);
   }
   const openValues = withoutClosedAreaAnswers(form.values, isAreaOn);
-  // Outside the UK take-home pay is typed and no UK tax question is asked.
+  // In the UK a yearly salary is asked; outside it take-home pay is typed, with no UK tax question.
   const ukRules = usesUkRules(saved?.country);
-  const values = ukRules ? openValues : withoutUkAnswers(openValues);
+  const values = ukRules ? withUkAnswers(openValues) : withoutUkAnswers(openValues);
   const summary = deriveOnboardingSummary(values, { ukRules });
   // What the last step's switches changed. Finish saves it with the figures.
   const [switches, setSwitches] = useState<SettingsSwitchChoices>({});
@@ -315,6 +346,9 @@ function Flow({
   const exitingRef = useRef(false);
 
   const [moved, setMoved] = useState(false);
+  // Each step's buttons take the last one's place, so a fast second tap would press the next step's.
+  const movedAt = useRef(0);
+  const settled = () => Date.now() - movedAt.current > STEP_SETTLE_MS;
   const stepName = stepper[step - 1] ?? "";
   useEffect(() => {
     if (moved) {
@@ -335,6 +369,10 @@ function Flow({
   const move =
     <A extends Array<unknown>>(fn: (...args: A) => void) =>
     (...args: A) => {
+      if (!settled()) {
+        return;
+      }
+      movedAt.current = Date.now();
       setMoved(true);
       fn(...args);
     };
@@ -394,115 +432,158 @@ function Flow({
   };
 
   const stepId = steps[step - 1] ?? "income";
-  const alertText = exitError ?? (step === reviewStep ? null : finishError);
-  const liveSummary = (
-    <OnboardingLiveSummary
-      summary={summary}
-      assumingRegion={values.taxRegion === null && values.incomeMode === "gross"}
-      testID="onboarding-live-summary"
-    />
+  const alertText = exitError ?? finishError;
+  const back = step > 1 ? move(form.back) : onLeave;
+  const inFront = useScreenFocused();
+  const stepBack = useCallback(() => {
+    setMoved(true);
+    formBack();
+  }, [formBack]);
+  useHardwareBack(inFront && step > 1 && !submitting && !exiting ? stepBack : null);
+
+  const largeText = useLargeText();
+  const window = useWindowDimensions();
+  const keyboard = useKeyboardInset();
+  const pinned = !largeText && window.height >= PINNED_FROM;
+  const look = STEP_LOOK[stepId];
+  const cannotFinish = !summary.canFinish || submitting || offline;
+  const comesTo = stepTotal(stepId, values, summary);
+  const detail = pinned ? detailOver(window.height - keyboard) : "full";
+  const total = (
+    <OnboardingTotal total={comesTo} detail={detail}>
+      {/* Beside the buttons: the top of the page can be scrolled away when a save fails. */}
+      {alertText ? (
+        <InlineAlert
+          message={alertText}
+          testID={exitError ? "onboarding-alert" : "onboarding-finish-error"}
+        />
+      ) : null}
+      <View style={styles.actions}>
+        {stepId === "housing" || stepId === "savings" ? (
+          <Button
+            label={STEP_ACTIONS.skip}
+            variant="outline"
+            onPress={move(form.skip)}
+            testID="onboarding-skip"
+          />
+        ) : null}
+        {stepId === "review" ? (
+          <Button
+            label={submitting ? REVIEW.saving : REVIEW.finish}
+            pending={submitting}
+            disabled={cannotFinish}
+            style={styles.next}
+            onPress={() => (settled() ? void finish() : undefined)}
+            testID="onboarding-finish"
+          />
+        ) : (
+          <Button
+            label={STEP_ACTIONS.next}
+            style={styles.next}
+            onPress={move(form.next)}
+            testID="onboarding-next"
+          />
+        )}
+      </View>
+    </OnboardingTotal>
   );
+  const description = {
+    income: ukRules ? INCOME.description : INCOME.descriptionOutsideUk,
+    housing: HOUSING.description,
+    savings: SAVINGS.description,
+    review: SETUP_REVIEW.line,
+  }[stepId];
 
   return (
-    <Screen edges={EDGES} keyboardAware ref={screenRef} testID="onboarding">
-      <View style={styles.header}>
-        <Text color="secondary">{HEADER.lead}</Text>
-        <Button
-          label={HEADER.saveAndExit}
-          variant="secondary"
-          size="sm"
-          pending={exiting}
-          disabled={offline || exiting || submitting}
-          onPress={() => void saveAndExit()}
-          testID="onboarding-save-and-exit"
-        />
-      </View>
-      <OnboardingStepper labels={stepper} current={step} testID="onboarding-stepper" />
+    <Screen
+      edges={edges}
+      keyboardAware
+      ref={screenRef}
+      backdrop={<Wash tint={look.wash} />}
+      header={
+        <OnboardingStepper
+          labels={stepper}
+          current={step}
+          busy={submitting || exiting}
+          onBack={back}
+          testID="onboarding-stepper"
+        >
+          <Button
+            label={HEADER.saveAndExit}
+            variant="link"
+            size="sm"
+            pending={exiting}
+            disabled={offline || exiting || submitting}
+            onPress={() => void saveAndExit()}
+            testID="onboarding-save-and-exit"
+          />
+        </OnboardingStepper>
+      }
+      footer={pinned ? total : undefined}
+      testID="onboarding"
+    >
       {ukRules ? <TaxRatesStatusBanner rates={ratesContext} /> : null}
       {offline ? (
         <InlineAlert message={SAVED_FIGURES.changes} tone="info" testID="onboarding-offline" />
       ) : null}
-      {alertText ? <InlineAlert message={alertText} testID="onboarding-alert" /> : null}
-      <Card>
-        {stepId === "income" ? (
-          <StepFrame
-            styles={styles}
-            title={STEP_LABELS.income}
-            description={ukRules ? INCOME.description : INCOME.descriptionOutsideUk}
-            summary={liveSummary}
-            onNext={move(form.next)}
-          >
+      <OnboardingHeading step={stepId} title={STEP_LABELS[stepId]} description={description} />
+      <View>
+        <Sheet styles={styles} title={SETUP_SHEET[stepId]} tile={look.tile}>
+          {stepId === "income" ? (
             <IncomeFields
+              styles={styles}
               values={values}
               update={form.update}
               showMissing={form.showMissing}
               ukRules={ukRules}
             />
-          </StepFrame>
-        ) : null}
-        {stepId === "housing" ? (
-          <StepFrame
-            styles={styles}
-            title={STEP_LABELS.housing}
-            description={HOUSING.description}
-            summary={liveSummary}
-            onBack={move(form.back)}
-            onNext={move(form.next)}
-            onSkip={move(form.skip)}
-          >
+          ) : null}
+          {stepId === "housing" ? (
             <HousingFields
+              styles={styles}
               values={values}
               update={form.update}
               setHousingStatus={form.setHousingStatus}
               isShown={isShown}
+              comesIn={
+                window.height >= ROOMY_FROM && summary.hasIncome && !summary.takeHomeRefusal
+                  ? summary.monthlyTakeHome
+                  : null
+              }
             />
-          </StepFrame>
-        ) : null}
-        {stepId === "savings" ? (
-          <StepFrame
-            styles={styles}
-            title={STEP_LABELS.savings}
-            description={SAVINGS.description}
-            summary={liveSummary}
-            onBack={move(form.back)}
-            onNext={move(form.next)}
-            onSkip={move(form.skip)}
-          >
-            <SavingsFields
+          ) : null}
+          {stepId === "savings" ? (
+            <SavingsFields styles={styles} values={values} update={form.update} isShown={isShown} />
+          ) : null}
+          {stepId === "review" ? (
+            <Review
+              styles={styles}
               values={values}
-              update={form.update}
-              isShown={isShown}
-              ukRules={ukRules}
+              steps={steps}
+              summary={summary}
+              switches={openSettingsSwitches(features, saved?.country).filter((key) =>
+                isPageEnabled(pages, key),
+              )}
+              alwaysOn={openAlwaysNames(features)}
+              picked={picked}
+              isSwitchOn={(key) => switches[key] !== false}
+              onSwitch={(key, on) => setSwitches((now) => ({ ...now, [key]: on }))}
+              outcomes={form.outcomes}
+              submitting={submitting}
+              saveState={!attempted ? "idle" : profileSaved ? "partial" : "unconfirmed"}
+              onEdit={move(form.goTo)}
+              onFixMissing={move(form.goToMissing)}
             />
-          </StepFrame>
-        ) : null}
-        {stepId === "review" ? (
-          <Review
-            styles={styles}
-            values={values}
-            steps={steps}
-            ukRules={ukRules}
-            summary={summary}
-            switches={openSettingsSwitches(features, saved?.country).filter((key) =>
-              isPageEnabled(pages, key),
-            )}
-            alwaysOn={openAlwaysNames(features)}
-            picked={picked}
-            isSwitchOn={(key) => switches[key] !== false}
-            onSwitch={(key, on) => setSwitches((now) => ({ ...now, [key]: on }))}
-            outcomes={form.outcomes}
-            liveSummary={liveSummary}
-            submitting={submitting}
-            offline={offline}
-            error={finishError}
-            saveState={!attempted ? "idle" : profileSaved ? "partial" : "unconfirmed"}
-            onBack={move(form.back)}
-            onEdit={move(form.goTo)}
-            onFixMissing={move(form.goToMissing)}
-            onFinish={() => void finish()}
-          />
-        ) : null}
-      </Card>
+          ) : null}
+          {/* Over a brief total: typing never makes it taller, so it covers nothing it did not. */}
+          {detail !== "full" && hasWorkings(comesTo) ? (
+            <View style={styles.workings} testID="onboarding-workings">
+              <TotalWorkings total={comesTo} />
+            </View>
+          ) : null}
+        </Sheet>
+        {pinned ? null : total}
+      </View>
     </Screen>
   );
 }
@@ -510,257 +591,310 @@ function Flow({
 type Styles = ReturnType<typeof createStyles>;
 type Update = (patch: Partial<OnboardingValues>) => void;
 
-/** Web's `StepFrame`: the step's title and line, its fields, the estimate, then its actions. */
-function StepFrame({
+/** How long a new step ignores presses: past a fast double tap, well under a considered one. */
+const STEP_SETTLE_MS = 350;
+
+/** Each step's stamp on its sheet, and the faint wash behind the page. */
+const STEP_LOOK: Readonly<
+  Record<
+    StepId,
+    { readonly tile: IntroTile; readonly wash: "surface.tint.teal" | "surface.tint.sky" }
+  >
+> = {
+  income: { tile: { name: "briefcase", tone: "rose" }, wash: "surface.tint.teal" },
+  housing: { tile: { name: "house", tone: "teal" }, wash: "surface.tint.teal" },
+  savings: { tile: { name: "landmark", tone: "sky" }, wash: "surface.tint.sky" },
+  review: { tile: { name: "trending-up", tone: "teal" }, wash: "surface.tint.teal" },
+};
+
+/** The step's tint from the top of the page, gone by the middle. */
+function Wash({ tint }: { tint: (typeof STEP_LOOK)[StepId]["wash"] }) {
+  const theme = useTheme();
+  const id = svgId(useId(), "setup-wash");
+  return (
+    <Svg width="100%" height="50%">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={theme.colors[tint]} stopOpacity={0.6} />
+          <Stop offset="0.5" stopColor={theme.colors[tint]} stopOpacity={0.5} />
+          <Stop offset="1" stopColor={theme.colors[tint]} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/** The paper a step is written on. The total under it is its last part. */
+function Sheet({
   styles,
   title,
-  description,
-  summary,
+  tile,
   children,
-  onBack,
-  onNext,
-  onSkip,
 }: {
   styles: Styles;
   title: string;
-  description: string;
-  summary: ReactNode;
+  tile: IntroTile;
   children: ReactNode;
-  onBack?: () => void;
-  onNext: () => void;
-  onSkip?: () => void;
 }) {
   return (
-    <View style={styles.step}>
-      <View style={styles.heading}>
-        <Text textStyle="heading.md" accessibilityRole="header">
+    <View style={styles.sheet}>
+      <View style={styles.grain} pointerEvents="none">
+        <GrainLayer />
+      </View>
+      <View style={styles.sheetTitle}>
+        <Text textStyle="heading.md" accessibilityRole="header" style={styles.grow}>
           {title}
         </Text>
-        <Text color="secondary">{description}</Text>
+        <IconTile name={tile.name} tone={tile.tone} growWithText={false} />
       </View>
       {children}
-      {summary}
-      <View style={styles.nav}>
-        {onBack ? (
-          <Button
-            label={STEP_ACTIONS.back}
-            variant="ghost"
-            onPress={onBack}
-            testID="onboarding-back"
-          />
-        ) : null}
-        <Button label={STEP_ACTIONS.next} onPress={onNext} testID="onboarding-next" />
-      </View>
-      {onSkip ? (
-        <Button
-          label={STEP_ACTIONS.skip}
-          variant="link"
-          size="sm"
-          onPress={onSkip}
-          testID="onboarding-skip"
-        />
-      ) : null}
     </View>
   );
 }
 
-const descriptionOf = <T extends string>(
-  options: ReadonlyArray<{ value: T; description: string }>,
-  value: T,
-) => options.find((option) => option.value === value)?.description;
+/** Rows of the sheet, each under a dashed line. */
+function Rows({ styles, children }: { styles: Styles; children: ReactNode }) {
+  return Children.toArray(children).map((row, index) => (
+    <Fragment key={isValidElement(row) ? row.key : index}>
+      <DashRule />
+      <View style={styles.row}>{row}</View>
+    </Fragment>
+  ));
+}
 
 function IncomeFields({
+  styles,
   values,
   update,
   showMissing,
   ukRules,
 }: {
+  styles: Styles;
   values: OnboardingValues;
   update: Update;
   showMissing: boolean;
   /** False outside the UK: take-home pay is typed, and no tax region or student loan is asked. */
   ukRules: boolean;
 }) {
+  const largeText = useLargeText();
   const employment: ReadonlyArray<{
     value: OnboardingValues["employmentType"];
     label: string;
     description: string;
   }> = ukRules ? EMPLOYMENT_OPTIONS : EMPLOYMENT_OPTIONS_OUTSIDE_UK;
-  const gross = values.incomeMode === "gross";
-  const income = gross ? values.grossSalary : values.monthlyTakeHome;
-  const incomeError =
-    showMissing && (income ?? 0) <= 0
-      ? gross
-        ? INCOME.missingGross
-        : INCOME.missingTakeHome
-      : null;
+  const income = ukRules ? values.grossSalary : values.monthlyTakeHome;
+  const label = ukRules ? INCOME.grossLabel : INCOME.takeHomeLabel;
+  const missing = ukRules ? INCOME.missingGross : INCOME.missingTakeHome;
   const regionError = showMissing && values.taxRegion === null ? INCOME.missingRegion : null;
+  const age = (
+    <FormField label={INCOME.ageLabel} error={isInvalidAge(values.age) ? AGE_ERROR : null}>
+      <WholeNumberInput
+        value={values.age}
+        onValueChange={(next) => update({ age: next })}
+        accessibilityLabel={INCOME.ageLabel}
+        testID="onboarding-age"
+      />
+    </FormField>
+  );
   return (
     <>
-      <FormField label={INCOME.ageLabel} error={isInvalidAge(values.age) ? AGE_ERROR : null}>
-        <WholeNumberInput
-          value={values.age}
-          onValueChange={(age) => update({ age })}
-          accessibilityLabel={INCOME.ageLabel}
-          testID="onboarding-age"
-        />
-      </FormField>
-      <OptionList
-        label={INCOME.employmentLegend}
-        hint={descriptionOf(employment, values.employmentType)}
-        options={employment}
-        value={values.employmentType}
-        onChange={(employmentType) => update({ employmentType })}
-        testID="onboarding-employment"
-      />
-      {ukRules ? (
+      <View style={styles.row}>
         <OptionList
-          label={INCOME.incomeModeLegend}
-          hint={descriptionOf(INCOME_MODE_OPTIONS, values.incomeMode)}
-          options={INCOME_MODE_OPTIONS}
-          value={values.incomeMode}
-          onChange={(incomeMode) => update({ incomeMode })}
-          testID="onboarding-income-mode"
+          label={INCOME.employmentLegend}
+          variant="segmented"
+          options={employment}
+          value={values.employmentType}
+          onChange={(employmentType) => update({ employmentType })}
+          testID="onboarding-employment"
         />
-      ) : null}
-      {gross ? (
-        <>
-          <FormField label={INCOME.grossLabel} error={incomeError}>
-            <CurrencyInput
-              value={values.grossSalary}
-              onValueChange={(grossSalary) => update({ grossSalary })}
-              accessibilityLabel={INCOME.grossLabel}
-              testID="onboarding-gross"
-            />
-          </FormField>
-          <OptionList
-            label={INCOME.examplesLabel}
-            variant="segmented"
-            options={SALARY_PRESETS.map((preset) => ({
-              value: String(preset),
-              label: formatCurrency(preset),
-            }))}
-            value={
-              SALARY_PRESETS.some((preset) => preset === values.grossSalary)
-                ? String(values.grossSalary)
-                : null
-            }
-            onChange={(preset) => update({ grossSalary: Number(preset) })}
-            testID="onboarding-salary-examples"
-          />
-        </>
-      ) : (
-        <FormField label={INCOME.takeHomeLabel} error={incomeError}>
+      </View>
+      <View style={styles.hero}>
+        <FormField label={label} error={showMissing && (income ?? 0) <= 0 ? missing : null}>
           <CurrencyInput
-            value={values.monthlyTakeHome}
-            onValueChange={(monthlyTakeHome) => update({ monthlyTakeHome })}
-            accessibilityLabel={INCOME.takeHomeLabel}
-            testID="onboarding-take-home"
+            look="hero"
+            suffix={ukRules ? SETUP_SHEET.aYear : SETUP_SHEET.aMonth}
+            value={income}
+            onValueChange={(next) =>
+              update(ukRules ? { grossSalary: next } : { monthlyTakeHome: next })
+            }
+            accessibilityLabel={label}
+            testID={ukRules ? "onboarding-gross" : "onboarding-take-home"}
           />
         </FormField>
-      )}
+      </View>
       {ukRules ? (
-        <>
-          <FormField label={INCOME.regionLabel} hint={INCOME.regionHint} error={regionError}>
-            <OptionList
-              label={INCOME.regionLabel}
-              labelHidden
-              options={REGION_OPTIONS}
-              value={values.taxRegion}
-              onChange={(taxRegion) => update({ taxRegion })}
-              testID="onboarding-region"
-            />
-          </FormField>
-          <SelectField
-            label={INCOME.studentLoanLabel}
-            options={STUDENT_LOAN_OPTIONS}
-            value={loanPlan(values.studentLoanPlan)}
-            onChange={(studentLoanPlan) => update({ studentLoanPlan })}
-            testID="onboarding-student-loan"
+        <View style={styles.row}>
+          <OptionList
+            label={INCOME.regionLabel}
+            hint={INCOME.regionHint}
+            variant="pills"
+            options={REGION_OPTIONS}
+            value={values.taxRegion}
+            onChange={(taxRegion) => update({ taxRegion })}
+            testID="onboarding-region"
           />
-        </>
+          {regionError ? (
+            <Text textStyle="body.sm" color="danger" accessibilityLiveRegion="polite">
+              {regionError}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
+      <Rows styles={styles}>
+        <View style={largeText ? styles.pairStacked : styles.pair}>
+          {/* Kept as views of their own, or TalkBack reads both labels before either box. */}
+          <View collapsable={false} style={largeText ? null : styles.age}>
+            {age}
+          </View>
+          <View collapsable={false} style={largeText ? null : styles.loan}>
+            {ukRules ? (
+              <FormField label={INCOME.studentLoanLabel}>
+                <SelectField
+                  label={INCOME.studentLoanLabel}
+                  options={STUDENT_LOAN_OPTIONS}
+                  value={loanPlan(values.studentLoanPlan)}
+                  onChange={(studentLoanPlan) => update({ studentLoanPlan })}
+                  testID="onboarding-student-loan"
+                />
+              </FormField>
+            ) : null}
+          </View>
+        </View>
+      </Rows>
     </>
+  );
+}
+
+/** One amount written at the end of its row. */
+function AmountRow({
+  label,
+  hint,
+  value,
+  onChange,
+  testID,
+}: {
+  label: string;
+  hint?: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+  testID: string;
+}) {
+  return (
+    <FormField layout="row" label={label} hint={hint}>
+      <CurrencyInput
+        look="line"
+        value={value}
+        onValueChange={onChange}
+        accessibilityLabel={label}
+        testID={testID}
+      />
+    </FormField>
   );
 }
 
 type IsShown = (field: keyof OnboardingValues) => boolean;
 
+/** Each housing answer's stamp. */
+const HOUSING_TILE: Readonly<Record<HousingStatus, IntroTile>> = {
+  renting: { name: "building-2", tone: "sky" },
+  mortgage: { name: "house", tone: "teal" },
+  own_outright: { name: "key-round", tone: "teal" },
+  living_with_family: { name: "user-plus", tone: "rose" },
+};
+const HOUSING_ANSWERS = HOUSING_OPTIONS.map((option) => ({
+  value: option.value,
+  label: option.label,
+  tile: HOUSING_TILE[option.value],
+}));
+
 function HousingFields({
+  styles,
   values,
   update,
   setHousingStatus,
   isShown,
+  comesIn,
 }: {
+  styles: Styles;
   values: OnboardingValues;
   update: Update;
-  setHousingStatus: (status: NonNullable<OnboardingValues["housingStatus"]>) => void;
+  setHousingStatus: (status: HousingStatus) => void;
   /** Whether to ask for an answer (its rollout area is open). */
   isShown: IsShown;
+  /** The month's take-home, first among its rows; null where there is no room or no figure. */
+  comesIn: number | null;
 }) {
   const status = values.housingStatus;
   const costField = status && isShown("monthlyHousingCost") ? COST_FIELD[status] : undefined;
   // The home's value and mortgage feed Mortgage; they wait while that area is not open.
   const asksHome = ownsHome(status) && isShown("propertyValue");
+  const mortgageBalance = status === "mortgage" ? values.mortgageBalance : null;
   return (
     <>
       {isShown("housingStatus") ? (
-        <OptionList
-          label={HOUSING.legend}
-          options={HOUSING_OPTIONS}
-          value={status}
-          onChange={setHousingStatus}
-          testID="onboarding-housing"
-        />
+        <View style={styles.row}>
+          <OptionList
+            label={HOUSING.legend}
+            variant="stamps"
+            options={HOUSING_ANSWERS}
+            value={status}
+            onChange={setHousingStatus}
+            testID="onboarding-housing"
+          />
+        </View>
       ) : null}
-      {costField ? (
-        <FormField label={costField.label} hint={costField.hint}>
-          <CurrencyInput
+      <Rows styles={styles}>
+        {comesIn === null ? null : (
+          <View style={styles.readOnly} testID="onboarding-comes-in">
+            <Text textStyle="label.md">{SETUP_SHEET.comesIn}</Text>
+            <Money value={comesIn} size="lg" />
+          </View>
+        )}
+        {costField ? (
+          <AmountRow
+            label={costField.label}
+            hint={costField.hint}
             value={values.monthlyHousingCost}
-            onValueChange={(monthlyHousingCost) => update({ monthlyHousingCost })}
-            accessibilityLabel={costField.label}
+            onChange={(monthlyHousingCost) => update({ monthlyHousingCost })}
             testID="onboarding-housing-cost"
           />
-        </FormField>
-      ) : null}
-      {asksHome ? (
-        <FormField label={HOUSING.homeValueLabel}>
-          <CurrencyInput
+        ) : null}
+        {asksHome ? (
+          <AmountRow
+            label={HOUSING.homeValueLabel}
             value={values.propertyValue}
-            onValueChange={(propertyValue) => update({ propertyValue })}
-            accessibilityLabel={HOUSING.homeValueLabel}
+            onChange={(propertyValue) => update({ propertyValue })}
             testID="onboarding-home-value"
           />
-        </FormField>
-      ) : null}
-      {asksHome && status === "mortgage" ? (
-        <FormField label={HOUSING.mortgageLabel}>
-          <CurrencyInput
+        ) : null}
+        {asksHome && status === "mortgage" ? (
+          <AmountRow
+            label={HOUSING.mortgageLabel}
             value={values.mortgageBalance}
-            onValueChange={(mortgageBalance) => update({ mortgageBalance })}
-            accessibilityLabel={HOUSING.mortgageLabel}
+            onChange={(next) => update({ mortgageBalance: next })}
             testID="onboarding-mortgage-balance"
           />
-        </FormField>
-      ) : null}
-      {/* Setup asks no share, so the equity is the whole home's. */}
-      {asksHome ? (
-        <HomeEquityLine
-          homeValue={values.propertyValue}
-          mortgageBalance={status === "mortgage" ? values.mortgageBalance : null}
-          testID="onboarding-home-equity"
-        />
-      ) : null}
-      {isShown("monthlyOtherOutgoings") ? (
-        <FormField label={HOUSING.otherLabel} hint={HOUSING.otherHint}>
-          <CurrencyInput
+        ) : null}
+        {/* Setup asks no share, so the equity is the whole home's. */}
+        {asksHome && (values.propertyValue ?? 0) > 0 ? (
+          <HomeEquityLine
+            homeValue={values.propertyValue}
+            mortgageBalance={mortgageBalance}
+            plain
+            testID="onboarding-home-equity"
+          />
+        ) : null}
+        {isShown("monthlyOtherOutgoings") ? (
+          <AmountRow
+            label={HOUSING.otherLabel}
+            hint={HOUSING.otherHint}
             value={values.monthlyOtherOutgoings}
-            onValueChange={(monthlyOtherOutgoings) => update({ monthlyOtherOutgoings })}
-            accessibilityLabel={HOUSING.otherLabel}
+            onChange={(monthlyOtherOutgoings) => update({ monthlyOtherOutgoings })}
             testID="onboarding-other"
           />
-        </FormField>
-      ) : null}
+        ) : null}
+      </Rows>
     </>
   );
 }
@@ -768,141 +902,90 @@ function HousingFields({
 /** Web's pension contribution limit on this step. */
 const PENSION_PERCENT_MAX = 50;
 
+function GroupTitle({ styles, children }: { styles: Styles; children: string }) {
+  return (
+    <View style={styles.group}>
+      <Text textStyle="heading.sm" accessibilityRole="header" style={styles.groupTitle}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
 function SavingsFields({
+  styles,
   values,
   update,
   isShown,
-  ukRules,
 }: {
+  styles: Styles;
   values: OnboardingValues;
   update: Update;
   isShown: IsShown;
-  /** False outside the UK, where the savings question names no ISA. */
-  ukRules: boolean;
 }) {
-  const cashLabel = ukRules ? SAVINGS.cashLabel : SAVINGS.cashLabelOutsideUk;
+  const has = isShown("cashSavings") || isShown("pensionPot") || isShown("pensionPercent");
   return (
     <>
-      {isShown("cashSavings") ? (
-        <FormField label={cashLabel}>
-          <CurrencyInput
+      {has ? <GroupTitle styles={styles}>{SETUP_TOTAL.have}</GroupTitle> : null}
+      <Rows styles={styles}>
+        {isShown("cashSavings") ? (
+          <AmountRow
+            label={SAVINGS.cashLabel}
             value={values.cashSavings}
-            onValueChange={(cashSavings) => update({ cashSavings })}
-            accessibilityLabel={cashLabel}
+            onChange={(cashSavings) => update({ cashSavings })}
             testID="onboarding-cash"
           />
-        </FormField>
-      ) : null}
-      {isShown("pensionPot") ? (
-        <FormField label={SAVINGS.potLabel}>
-          <CurrencyInput
+        ) : null}
+        {isShown("pensionPot") ? (
+          <AmountRow
+            label={SAVINGS.potLabel}
             value={values.pensionPot}
-            onValueChange={(pensionPot) => update({ pensionPot })}
-            accessibilityLabel={SAVINGS.potLabel}
+            onChange={(pensionPot) => update({ pensionPot })}
             testID="onboarding-pot"
           />
-        </FormField>
-      ) : null}
-      {isShown("pensionPercent") ? (
-        <FormField label={SAVINGS.percentLabel} hint={SAVINGS.percentHint}>
-          <PercentInput
-            value={values.pensionPercent}
-            decimals={1}
-            holdOnBlur={(v) => Math.min(v, PENSION_PERCENT_MAX)}
-            onValueChange={(pensionPercent) => update({ pensionPercent })}
-            accessibilityLabel={SAVINGS.percentLabel}
-            testID="onboarding-percent"
-          />
-        </FormField>
-      ) : null}
+        ) : null}
+        {isShown("pensionPercent") ? (
+          <FormField layout="row" label={SAVINGS.percentLabel} hint={SAVINGS.percentHint}>
+            <PercentInput
+              look="line"
+              value={values.pensionPercent}
+              decimals={1}
+              holdOnBlur={(v) => Math.min(v, PENSION_PERCENT_MAX)}
+              onValueChange={(pensionPercent) => update({ pensionPercent })}
+              accessibilityLabel={SAVINGS.percentSpoken}
+              testID="onboarding-percent"
+            />
+          </FormField>
+        ) : null}
+      </Rows>
       {isShown("unsecuredDebt") ? (
-        <FormField label={SAVINGS.debtLabel} hint={SAVINGS.debtHint}>
-          <CurrencyInput
-            value={values.unsecuredDebt}
-            onValueChange={(unsecuredDebt) => update({ unsecuredDebt })}
-            accessibilityLabel={SAVINGS.debtLabel}
-            testID="onboarding-debt"
-          />
-        </FormField>
+        <>
+          <GroupTitle styles={styles}>{SETUP_TOTAL.owe}</GroupTitle>
+          <Rows styles={styles}>
+            <AmountRow
+              label={SAVINGS.debtLabel}
+              hint={SAVINGS.debtHint}
+              value={values.unsecuredDebt}
+              onChange={(unsecuredDebt) => update({ unsecuredDebt })}
+              testID="onboarding-debt"
+            />
+          </Rows>
+        </>
       ) : null}
     </>
   );
 }
 
-type Row = readonly [label: string, value: string];
 type LoanPlan = (typeof STUDENT_LOAN_OPTIONS)[number]["value"];
 /** A saved plan the list does not have reads as none, as the engine drops it on save. */
 const loanPlan = (value: string): LoanPlan =>
   STUDENT_LOAN_OPTIONS.find((option) => option.value === value)?.value ?? "NONE";
-const labelOf = <T extends string>(options: ReadonlyArray<{ value: T; label: string }>, value: T) =>
-  options.find((option) => option.value === value)?.label ?? value;
-const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 1 });
 
-const money = (label: string, v: number | null): Row | null =>
-  v === null ? null : [label, formatCurrency(v)];
-const monthly = (label: string, v: number | null): Row | null =>
-  v === null ? null : [label, REVIEW.aMonth(formatCurrency(v))];
-
-/**
- * Web's review rows, each only when answered. A step not shown (its rollout areas not open) has no
- * group, and each Edit goes to its step's number among `steps`.
- */
-function reviewGroups(values: OnboardingValues, steps: ReadonlyArray<StepId>, ukRules: boolean) {
-  const status = values.housingStatus;
-  const costLabel = status ? REVIEW_HOUSING_COST[status] : undefined;
-  const entered = (rows: Array<Row | null>) => rows.filter((row): row is Row => row !== null);
-  const groups: Array<{ id: StepId; rows: Array<Row> }> = [
-    {
-      id: "income",
-      rows: entered([
-        values.incomeMode === "gross"
-          ? money(REVIEW_ROWS.gross, values.grossSalary)
-          : monthly(REVIEW_ROWS.takeHome, values.monthlyTakeHome),
-        [REVIEW_ROWS.employment, labelOf(EMPLOYMENT_OPTIONS, values.employmentType)],
-        values.taxRegion ? [REVIEW_ROWS.region, labelOf(REGION_OPTIONS, values.taxRegion)] : null,
-        birthYearFromAge(values.age) === undefined ? null : [REVIEW_ROWS.age, String(values.age)],
-        ukRules
-          ? [
-              REVIEW_ROWS.studentLoan,
-              labelOf(STUDENT_LOAN_OPTIONS, loanPlan(values.studentLoanPlan)),
-            ]
-          : null,
-      ]),
-    },
-    {
-      id: "housing",
-      rows: entered([
-        status ? [REVIEW_ROWS.housing, labelOf(HOUSING_OPTIONS, status)] : null,
-        costLabel ? monthly(costLabel, values.monthlyHousingCost) : null,
-        ownsHome(status) ? money(REVIEW_ROWS.homeValue, values.propertyValue) : null,
-        status === "mortgage" ? money(REVIEW_ROWS.mortgage, values.mortgageBalance) : null,
-        monthly(REVIEW_ROWS.other, values.monthlyOtherOutgoings),
-      ]),
-    },
-    {
-      id: "savings",
-      rows: entered([
-        money(ukRules ? REVIEW_ROWS.cash : REVIEW_ROWS.cashOutsideUk, values.cashSavings),
-        money(REVIEW_ROWS.pot, values.pensionPot),
-        values.pensionPercent === null
-          ? null
-          : [REVIEW_ROWS.percent, percent.format(values.pensionPercent / 100)],
-        money(REVIEW_ROWS.debt, values.unsecuredDebt),
-      ]),
-    },
-  ];
-  return groups.flatMap((group) => {
-    const step = steps.indexOf(group.id) + 1;
-    return step > 0 ? [{ ...group, step }] : [];
-  });
-}
-
-/** Web's `FinishSummary`: what will be saved, what shows in the menu, and Finish. */
+/** Web's `FinishSummary`: what will be saved and what shows in the menu. Finish is on the stub. */
 function Review({
   styles,
   values,
   steps,
-  ukRules,
   summary,
   switches,
   alwaysOn,
@@ -910,21 +993,14 @@ function Review({
   isSwitchOn,
   onSwitch,
   outcomes,
-  liveSummary,
   submitting,
-  offline,
-  error,
   saveState,
-  onBack,
   onEdit,
   onFixMissing,
-  onFinish,
 }: {
   styles: Styles;
   values: OnboardingValues;
   steps: ReadonlyArray<StepId>;
-  /** False outside the UK: no student loan row, and the savings row names no ISA. */
-  ukRules: boolean;
   summary: OnboardingSummary;
   /** The areas a pick or an answer switched on, each with its switch; those off again included. */
   switches: ReadonlyArray<SettingsSwitchKey>;
@@ -935,17 +1011,11 @@ function Review({
   isSwitchOn: (key: SettingsSwitchKey) => boolean;
   onSwitch: (key: SettingsSwitchKey, on: boolean) => void;
   outcomes: Partial<Record<StepId, StepOutcome>>;
-  liveSummary: ReactNode;
   submitting: boolean;
-  offline: boolean;
-  error: string | null;
   saveState: "idle" | "partial" | "unconfirmed";
-  onBack: () => void;
   onEdit: (step: number) => void;
   onFixMissing: () => void;
-  onFinish: () => void;
 }) {
-  const cannotFinish = !summary.canFinish || offline;
   // As web's role="status": the live region reads it on Android; iOS needs an announcement.
   const missingLine = summary.missingForFinish
     ? REVIEW.missingLine(summary.missingForFinish)
@@ -956,94 +1026,63 @@ function Review({
     }
   }, [missingLine]);
   return (
-    <View style={styles.step} testID="onboarding-review">
-      <Text textStyle="heading.md" accessibilityRole="header">
-        {STEP_LABELS.review}
-      </Text>
-      <Text color="secondary">{SETUP_REVIEW.line}</Text>
-      {liveSummary}
-      {reviewGroups(values, steps, ukRules).map((group) => (
-        <View key={group.id} style={styles.group} testID={`onboarding-review-${group.id}`}>
-          <View style={styles.groupHeader}>
-            <Text textStyle="heading.sm" accessibilityRole="header" style={styles.grow}>
-              {STEP_LABELS[group.id]}
-            </Text>
-            <Button
-              label={REVIEW.edit}
-              accessibilityLabel={REVIEW.editGroup(STEP_LABELS[group.id])}
-              variant="ghost"
-              size="sm"
-              onPress={() => onEdit(group.step)}
-            />
-          </View>
-          {group.rows.length > 0 ? (
-            group.rows.map(([label, value]) => (
-              <View
-                key={label}
-                style={styles.row}
-                accessible
-                accessibilityLabel={`${label}: ${value}`}
-              >
-                <Text color="secondary" style={styles.grow}>
-                  {label}
-                </Text>
-                <Text tabular style={styles.figure}>
-                  {value}
-                </Text>
-              </View>
-            ))
-          ) : (
-            <Text color="secondary">
-              {outcomes[group.id] === "skipped" ? REVIEW.skipped : REVIEW.nothingAdded}
-            </Text>
-          )}
-        </View>
-      ))}
-      <View style={styles.group}>
-        <Text textStyle="heading.sm" accessibilityRole="header">
-          {SETUP_REVIEW.switchesTitle}
-        </Text>
-        {switches.length > 0 ? (
-          <SectionSwitchList
-            switches={switches}
-            isOn={isSwitchOn}
-            onChange={onSwitch}
-            hintFor={(key) => SETUP_REASONS[setupReason(key, values, picked)]}
-            disabled={submitting}
-            testID="review-switch"
-          />
-        ) : null}
-        <Text color="secondary">
-          {[SETUP_REVIEW.always(alwaysOn), SETUP_REVIEW.more].join(" ").trim()}
-        </Text>
-      </View>
+    <View style={styles.review} testID="onboarding-review">
       {summary.missingForFinish ? (
-        <View style={styles.group} testID="onboarding-missing">
+        <View style={styles.notice} testID="onboarding-missing">
           <Text accessibilityLiveRegion="polite">{missingLine}</Text>
           <Button label={REVIEW.editIncome} variant="outline" size="sm" onPress={onFixMissing} />
         </View>
       ) : null}
       {saveState !== "idle" ? (
-        <Text color="secondary" testID="onboarding-saved-note">
-          {REVIEW.savedNotes[saveState]}
-        </Text>
+        <View style={styles.notice}>
+          <Text color="secondary" testID="onboarding-saved-note">
+            {REVIEW.savedNotes[saveState]}
+          </Text>
+        </View>
       ) : null}
-      <ProjectionNotice />
-      {error ? <InlineAlert message={error} testID="onboarding-finish-error" /> : null}
-      <View style={styles.finish}>
-        <Button
-          label={submitting ? REVIEW.saving : REVIEW.finish}
-          pending={submitting}
-          disabled={cannotFinish}
-          onPress={onFinish}
-          testID="onboarding-finish"
+      <Rows styles={styles}>
+        {steps
+          .filter((id) => id !== "review")
+          .map((id) => (
+            <View key={id} style={styles.reviewRow} testID={`onboarding-review-${id}`}>
+              <IconTile {...STEP_LOOK[id].tile} growWithText={false} />
+              <View style={styles.reviewWords}>
+                <Text textStyle="heading.sm" accessibilityRole="header">
+                  {STEP_LABELS[id]}
+                </Text>
+                <Text textStyle="body.sm" color="secondary" tabular>
+                  {reviewLine(id, values) ??
+                    (outcomes[id] === "skipped" ? REVIEW.skipped : REVIEW.nothingAdded)}
+                </Text>
+              </View>
+              <Button
+                label={REVIEW.edit}
+                accessibilityLabel={REVIEW.editGroup(STEP_LABELS[id])}
+                variant="link"
+                size="sm"
+                disabled={submitting}
+                style={styles.edit}
+                onPress={() => onEdit(steps.indexOf(id) + 1)}
+              />
+            </View>
+          ))}
+      </Rows>
+      <GroupTitle styles={styles}>{SETUP_REVIEW.switchesTitle}</GroupTitle>
+      {switches.length > 0 ? (
+        <SectionSwitchList
+          switches={switches}
+          isOn={isSwitchOn}
+          onChange={onSwitch}
+          hintFor={(key) => SETUP_REASONS[setupReason(key, values, picked)]}
+          disabled={submitting}
+          testID="review-switch"
         />
-        <Button
-          label={STEP_ACTIONS.back}
-          variant="ghost"
-          onPress={onBack}
-          testID="onboarding-back"
-        />
+      ) : null}
+      <View style={styles.notes}>
+        <Text textStyle="body.sm" color="secondary">
+          {[SETUP_REVIEW.always(alwaysOn), SETUP_REVIEW.more].join(" ").trim()}
+        </Text>
+        <ProjectionNotice />
       </View>
     </View>
   );

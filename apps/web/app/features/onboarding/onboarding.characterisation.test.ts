@@ -58,6 +58,7 @@ describe("onboarding characterisation (before engine extraction)", () => {
       annualTakeHome: 33_600,
       takeHomeNote: null,
       takeHomeRefusal: null,
+      monthlyDeductions: null,
       takeHomeTyped: true,
       monthlyHousing: 1100,
       otherOutgoings: 700,
@@ -137,7 +138,11 @@ describe("onboarding characterisation (before engine extraction)", () => {
       monthlyOtherOutgoings: 450,
     });
 
-    const restored = valuesFromProfile({ onboardingCompleted: false, ...draft });
+    const restored = valuesFromProfile({
+      onboardingCompleted: false,
+      country: "IE",
+      ...draft,
+    });
     expect(restored.incomeMode).toBe("net");
     expect(restored.monthlyTakeHome).toBe(2500);
     expect(restored.employmentType).toBe("self-employed");

@@ -1,5 +1,11 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
+import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+
+/** The chosen stamp's badge, wide enough for its tick turned on its corner. */
+const BADGE = 18;
+/** Clips Android's ripple to the corners; iOS has none, and there it would cut a shadow. */
+const CLIP = Platform.OS === "android" ? { overflow: "hidden" as const } : null;
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -63,6 +69,7 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["4"],
       paddingVertical: theme.spacing["2"],
       borderRadius: theme.radii.lg,
+      ...CLIP,
     },
     // Three or more: less room either side, so they keep one row on a narrow phone.
     segmentOfMany: { paddingHorizontal: theme.spacing["2"] },
@@ -73,4 +80,63 @@ export const createStyles = (theme: Theme) =>
     },
     // Web's tab label: semibold, muted until chosen (the Text colour), centred when it wraps.
     segmentLabel: { fontWeight: "600", textAlign: "center" },
+    // Side by side whatever the lines under the names need: they wrap inside.
+    segmentEven: { flexBasis: 0, paddingHorizontal: theme.spacing["2"] },
+    segmentLine: { textAlign: "center" },
+    pills: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing["2"] },
+    pill: {
+      justifyContent: "center",
+      paddingHorizontal: theme.spacing["4"],
+      paddingVertical: theme.spacing["2"],
+      borderWidth: CONTROL_BORDER_WIDTH,
+      borderColor: theme.colors["border.input"],
+      borderRadius: theme.radii.panel,
+      backgroundColor: theme.colors["surface.card"],
+      ...CLIP,
+    },
+    pillChosen: {
+      backgroundColor: theme.colors["primary.solid"],
+      borderColor: theme.colors["primary.solid"],
+    },
+    pillLabel: { textAlign: "center" },
+    pillLabelChosen: { color: theme.colors["primary.foreground"], fontWeight: "600" },
+    stamps: { flexDirection: "row", gap: theme.spacing["1"] },
+    stamp: {
+      flex: 1,
+      alignItems: "center",
+      gap: theme.spacing["2"],
+      paddingVertical: theme.spacing["1"],
+      borderRadius: theme.radii.lg,
+      ...CLIP,
+    },
+    stampLabel: { textAlign: "center" },
+    // Room for the chosen ring, so choosing moves nothing.
+    stampRing: {
+      padding: theme.spacing["1"],
+      borderWidth: 2,
+      borderColor: "transparent",
+      borderRadius: theme.radii.full,
+    },
+    stampRingChosen: { borderColor: theme.colors["primary.solid"] },
+    // A tick from the bottom and right borders of a small box turned, as TickBox draws its own.
+    tick: {
+      width: 5,
+      height: 9,
+      marginTop: -2,
+      borderBottomWidth: 2,
+      borderRightWidth: 2,
+      borderColor: theme.colors["primary.foreground"],
+      transform: [{ rotate: "45deg" }],
+    },
+    stampTick: {
+      position: "absolute",
+      right: -theme.spacing["1"],
+      bottom: -theme.spacing["1"],
+      width: BADGE,
+      height: BADGE,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: theme.radii.full,
+      backgroundColor: theme.colors["primary.solid"],
+    },
   });
