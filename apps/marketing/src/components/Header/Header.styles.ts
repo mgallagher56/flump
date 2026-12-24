@@ -69,7 +69,7 @@ export const drawerLinkHint = cva({
 });
 
 /** The store badges at the bottom of the drawer. */
-export const drawerCtas = cva({
+export const drawerStores = cva({
   base: { display: "flex", flexDirection: "column", gap: "2.5" },
 });
 

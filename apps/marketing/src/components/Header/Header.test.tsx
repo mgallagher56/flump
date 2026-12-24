@@ -255,7 +255,7 @@ describe("Header", () => {
     const mobileNav = screen.getByRole("navigation", { name: /mobile navigation/i });
     expect(mobileNav).toBeDefined();
     expect(within(mobileNav).getByRole("link", { name: /pricing/i })).toBeDefined();
-    // The menu ends with Sign in alone: no call to action (owner, 28 Nov 2026).
+    // The menu opens with Sign in alone: no call to action (owner, 28 Nov 2026).
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("link", { name: "Sign in" })).toBeDefined();
     expect(dialog.queryByText("Request an invite")).toBeNull();
