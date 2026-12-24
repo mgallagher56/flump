@@ -17,9 +17,10 @@ import { MORTGAGE_ESTIMATES_KEY } from "./navItems";
 import { useOpenPage } from "./openPage";
 import { useOpenTab } from "./openTab";
 import { tabPathFor, usePhoneTabs } from "./phoneTabs";
+import { openBirthYear } from "./profileRoute";
 import { ADD_ACCOUNT_TYPE, openAddAccount } from "./quickActions";
 import { FocusedScreen } from "./screenFocus";
-import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
+import { MORTGAGE_WEB_ROUTE, useShell, webLink } from "./shell";
 import { OPENER_PARAM } from "./sidebarNav";
 import type { SharedPageOpener } from "./sidebarNav";
 
@@ -196,9 +197,7 @@ export function RetirementSectionPage() {
       <Retirement
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
-        links={{
-          profile: webLink(shell, SALARY_WEB_ROUTE),
-        }}
+        onAddBirthYear={openBirthYear}
         onOpenPension={() => openPage("pension")}
       />
     </OfflineReading>

@@ -1,7 +1,9 @@
+import { UpdateProfileRequest } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
 import { household, routes } from "../../features/check-in/checkInTestData";
@@ -42,6 +44,20 @@ async function profilePage(
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 const patches = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method === "PATCH");
+
+const profileWithYear = (
+  birthYear: number | null,
+  patch: FakeRoute = (body) => ({ birthYear, ...UpdateProfileRequest.parse(body) }),
+) => {
+  const h = household(OWNER);
+  return fakeApi(
+    routes(h, {
+      "GET /user-profile": () => ({ ...h.profile, birthYear }),
+      "PATCH /user-profile": patch,
+    }),
+  );
+};
+const yearField = () => screen.getByTestId("settings-birthYear");
 
 beforeAll(async () => {
   await profilePage(fakeApi(routes(household(OWNER))));
@@ -84,7 +100,7 @@ describe("SettingsProfile", () => {
 
     expect(screen.getByLabelText("Pay, £48,000 a year")).toBeOnTheScreen();
     expect(screen.getByLabelText("Tax region, Scotland")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Year of birth, 1984")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Year of birth").props.value).toBe("1984");
     expect(screen.getByLabelText("Partner mode, On")).toBeOnTheScreen();
 
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -159,7 +175,8 @@ describe("SettingsProfile", () => {
 
     expect(screen.getByLabelText("Pay, £2,700 take-home a month")).toBeOnTheScreen();
     expect(screen.getByLabelText("Tax region, Not set")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Year of birth, Not set")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Year of birth").props.value).toBe("");
+    expect(screen.queryByText(/You turn/)).toBeNull();
     expect(screen.getByLabelText("Partner mode, Off")).toBeOnTheScreen();
   });
 
@@ -179,7 +196,7 @@ describe("SettingsProfile", () => {
     });
     await settle();
     expect(screen.getByTestId("settings-profile-on-website")).toHaveTextContent(
-      "You can change your picture and year of birth on the Flump website for now.",
+      "You can change your picture on the Flump website for now.",
     );
     expect(screen.getByTestId("settings-profile-on-website")).not.toHaveTextContent(
       "deleting your financial data",
@@ -250,6 +267,112 @@ describe("SettingsProfile", () => {
     expect(screen.getByTestId("settings-details-error")).toHaveTextContent(
       "We could not save that change. Nothing has changed. Try again.",
     );
+  });
+
+  describe("year of birth", () => {
+    beforeEach(() => jest.setSystemTime(new Date("2026-06-15T12:00:00Z")));
+
+    it("saves when the field is left, once, and shows the age it gives this year", async () => {
+      const api = profileWithYear(1986);
+      await profilePage(api);
+      await settle();
+      expect(screen.getByText("You turn 40 this year.")).toBeOnTheScreen();
+      await fireEvent(yearField(), "blur");
+      await fireEvent.changeText(yearField(), "1990");
+      expect(screen.getByText("You turn 36 this year.")).toBeOnTheScreen();
+      expect(patches(api)).toEqual([]);
+      await fireEvent(yearField(), "submitEditing");
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(patches(api).map((c) => c.body)).toEqual([{ birthYear: 1990 }]);
+      expect(yearField().props.value).toBe("1990");
+      expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
+    });
+
+    it("typed back to the saved year sends nothing", async () => {
+      const api = profileWithYear(1986);
+      await profilePage(api);
+      await settle();
+      await fireEvent.changeText(yearField(), "198");
+      await fireEvent.changeText(yearField(), "1986");
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(patches(api)).toEqual([]);
+    });
+
+    it("emptied, the saved year is cleared", async () => {
+      const api = profileWithYear(1986);
+      await profilePage(api);
+      await settle();
+      await fireEvent.changeText(yearField(), "");
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(patches(api).map((c) => c.body)).toEqual([{ birthYear: null }]);
+      expect(yearField().props.value).toBe("");
+    });
+
+    it.each(["1899", "2027", "86"])("%s is not saved, and the line says what is", async (typed) => {
+      const api = profileWithYear(1986);
+      await profilePage(api);
+      await settle();
+      await fireEvent.changeText(yearField(), typed);
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(screen.getByText("Enter a year between 1900 and 2026.")).toBeOnTheScreen();
+      expect(yearField().props.value).toBe(typed);
+      expect(patches(api)).toEqual([]);
+      await fireEvent.changeText(yearField(), "1990");
+      expect(screen.queryByText("Enter a year between 1900 and 2026.")).toBeNull();
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(patches(api).map((c) => c.body)).toEqual([{ birthYear: 1990 }]);
+    });
+
+    it("a save that fails shows the saved year again and says so under it", async () => {
+      const api = profileWithYear(1986, () => fail("server", 503));
+      await profilePage(api);
+      await settle();
+      await fireEvent.changeText(yearField(), "1990");
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(yearField().props.value).toBe("1986");
+      expect(screen.getByTestId("settings-basics-error")).toHaveTextContent(
+        "We could not save that change. Nothing has changed. Try again.",
+      );
+    });
+
+    it("the connection dropped: the typed year stays, unsent, and saves once back", async () => {
+      const api = profileWithYear(1986);
+      const { ui, queryClient } = withApi(<SettingsProfile {...props()} />, api.client);
+      const { rerender } = await render(ui);
+      await settle();
+      const at = (offline: boolean) =>
+        withApi(<SettingsProfile {...props({ offline })} />, api.client, queryClient).ui;
+      await fireEvent.changeText(yearField(), "1990");
+      await act(async () => rerender(at(true)));
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(yearField().props.value).toBe("1990");
+      expect(patches(api)).toEqual([]);
+      await act(async () => rerender(at(false)));
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(patches(api).map((c) => c.body)).toEqual([{ birthYear: 1990 }]);
+    });
+
+    it.each([
+      ["asked for", "birthYear" as const, [[{ y: 640, animated: false }]]],
+      ["not asked for", undefined, []],
+    ])("%s: scrolls to it %#", async (_name, focus, scrolls) => {
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      scrollTo.mockClear();
+      await profilePage(profileWithYear(null), { focus });
+      await settle();
+      const layout = { nativeEvent: { layout: { x: 0, y: 640, width: 320, height: 200 } } };
+      await fireEvent(screen.getByTestId("profile-money-basics"), "layout", layout);
+      await fireEvent(screen.getByTestId("profile-money-basics"), "layout", layout);
+      expect(scrollTo.mock.calls).toEqual(scrolls);
+    });
   });
 
   it("restored offline: says so and sends no request", async () => {

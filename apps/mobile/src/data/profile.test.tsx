@@ -186,6 +186,24 @@ describe("useSaveProfile", () => {
     await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("false"));
   });
 
+  it.each([
+    ["the year of birth", { birthYear: 1990 }, true],
+    ["the check-in day", { checkInDay: 4 }, false],
+  ])(
+    "saving %s reads the household's retirement figures again: %#",
+    async (_name, update, again) => {
+      const { save, queryClient } = await mounted({
+        "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+        "PATCH /user-profile": () => ({ updatedAt: "2026-11-21T10:00:00.000Z" }),
+      });
+      queryClient.setQueryData(queryKeys.householdRetirement(), {});
+      await act(async () => {
+        await save(update);
+      });
+      expect(queryClient.getQueryState(queryKeys.householdRetirement())?.isInvalidated).toBe(again);
+    },
+  );
+
   it("a second save sends the version the first one returned", async () => {
     let n = 0;
     const { api, save } = await mounted({

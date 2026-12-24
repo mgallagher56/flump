@@ -173,6 +173,7 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   // Pay and profile details.
   ["firstName", "First name"],
   ["lastName", "Last name"],
+  ["birthYear", "Year of birth"],
   ["annualSalary", "Yearly salary before tax"],
   ["payFrequency", "How often you are paid"],
   ["paidTwiceAMonth", "Paid twice a month"],

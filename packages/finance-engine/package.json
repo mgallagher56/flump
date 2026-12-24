@@ -55,6 +55,11 @@
       "import": "./dist/budget-entry.js",
       "default": "./src/budget-entry.ts"
     },
+    "./birth-year": {
+      "types": "./dist/birth-year.d.ts",
+      "import": "./dist/birth-year.js",
+      "default": "./src/birth-year.ts"
+    },
     "./countries": {
       "types": "./dist/countries.d.ts",
       "import": "./dist/countries.js",

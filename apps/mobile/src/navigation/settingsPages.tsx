@@ -19,6 +19,7 @@ import { SettingsPlan } from "../screens/SettingsPlan/SettingsPlan";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
 import type { SettingsPreferencesProps } from "../screens/SettingsPreferences/SettingsPreferences";
 import { SettingsProfile } from "../screens/SettingsProfile/SettingsProfile";
+import type { SettingsProfileProps } from "../screens/SettingsProfile/SettingsProfile";
 import { SettingsSecurity } from "../screens/SettingsSecurity/SettingsSecurity";
 import { WhatYouUse } from "../screens/WhatYouUse/WhatYouUse";
 import { useWidgetsAvailable } from "../widgets/useWidgetFiguresSync";
@@ -37,9 +38,12 @@ import {
 
 /**
  * Profile: who you are and your money basics. On its own page it ends with a link to Settings;
- * beside the Settings list (`inPane`) it does not.
+ * beside the Settings list (`inPane`) it does not. Opened at `focus` if given.
  */
-export function ProfileSettingsPage({ inPane = false }: { inPane?: boolean }) {
+export function ProfileSettingsPage({
+  inPane = false,
+  focus,
+}: { inPane?: boolean } & Pick<SettingsProfileProps, "focus">) {
   const shell = useShell();
   const openTab = useOpenTab();
   return (
@@ -51,6 +55,7 @@ export function ProfileSettingsPage({ inPane = false }: { inPane?: boolean }) {
       website={webLink(shell, PROFILE_SETTINGS_WEB_ROUTE)}
       onEditPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
       onChangeEmail={() => router.push("/settings/change-email")}
+      focus={focus}
       onOpenSettings={inPane ? undefined : () => router.push("/settings")}
     />
   );

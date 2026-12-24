@@ -16,6 +16,7 @@ import {
 } from "@flump/api-contract";
 import type { RetirementSavedData } from "@flump/finance-engine/retirement";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef } from "react";
 import { useApi } from "./ApiProvider";
 import { cannotReach, fieldValues, PROFILE_ROW, valuesReplaced } from "./outbox";
@@ -345,6 +346,23 @@ export function profileBody(
 type SaveResult = "saved" | "kept" | "conflict" | "failed";
 export type SaveProfile = (update: ProfileUpdate) => Promise<SaveResult>;
 
+/** Flump's answer to a profile change, over what was read. */
+export async function profileLanded(
+  queryClient: QueryClient,
+  saved: AppProfile,
+  movesRetirement: boolean,
+): Promise<void> {
+  await writeAnswer<AppProfile | null>(queryClient, queryKeys.userProfile(), (previous) => ({
+    ...(previous ?? {}),
+    ...saved,
+  }));
+  if (movesRetirement) {
+    queryClient
+      .invalidateQueries({ queryKey: queryKeys.householdRetirement() })
+      .catch(() => undefined);
+  }
+}
+
 const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
 
 /**
@@ -399,10 +417,11 @@ export function useSaveProfile(): SaveProfile {
             current?.updatedAt,
           );
           // Fields an older backend leaves out of its answer keep what was read.
-          await writeAnswer<AppProfile | null>(queryClient, key, (previous) => ({
-            ...(previous ?? {}),
-            ...saved,
-          }));
+          await profileLanded(
+            queryClient,
+            saved,
+            Object.keys(update).some((field) => RETIREMENT_PROFILE_FIELDS.includes(field)),
+          );
           return "saved";
         } catch (error) {
           // Flump could not be reached (the network may be up): kept to send when it answers.

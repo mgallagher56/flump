@@ -101,7 +101,7 @@ export const PROFILE = {
    * The rest of web's Profile tab that the app does not edit yet. Shown whatever the build's
    * configuration, so the page says it even when the link can only say "Open the Flump website".
    */
-  moreOnWebsite: "You can change your picture and year of birth on the Flump website for now.",
+  moreOnWebsite: "You can change your picture on the Flump website for now.",
   /** Phone. The website link's words: it opens web's Profile page. */
   openOnWebsite: "Open Profile on the website",
   loading: "Loading your profile",
@@ -150,12 +150,20 @@ export const nowOffNote = (key: FeatureSwitchKey, remindersOn: "web" | "phone" |
     ? `${WHAT_YOU_USE.nowOff[key]} ${WHAT_YOU_USE.remindersStop[remindersOn]}`
     : WHAT_YOU_USE.nowOff[key];
 
-/** Phone. Profile's money basics card: what the person has saved for pay, tax region, birth year and partner mode. */
+/** The year of birth field on Profile. */
+export const BIRTH_YEAR = {
+  label: "Year of birth",
+  /** Under the field, once a year that can be saved is typed: the age it gives this year. */
+  turns: (age: number) => `You turn ${age} this year.`,
+  outOfRange: (earliest: number, latest: number) =>
+    `Enter a year between ${earliest} and ${latest}.`,
+} as const;
+
+/** Phone. Profile's money basics card: what the person has saved for pay, tax region and partner mode. */
 export const PROFILE_BASICS = {
   title: "Your money basics",
   pay: "Pay",
   taxRegion: "Tax region",
-  birthYear: "Year of birth",
   partner: "Partner mode",
   notSet: "Not set",
   on: "On",

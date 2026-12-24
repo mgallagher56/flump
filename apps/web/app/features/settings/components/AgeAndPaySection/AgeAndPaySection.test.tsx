@@ -9,7 +9,6 @@ import {
   AGE_AND_PAY_SAVE_FAILED,
   AGE_AND_PAY_SAVED_MESSAGE,
   AgeAndPaySection,
-  parseBirthYear,
 } from "./AgeAndPaySection";
 
 // The shared setup renders Link as bare children; here it is an anchor so the router path shows.
@@ -313,17 +312,6 @@ describe("<AgeAndPaySection />", () => {
     expect(alert.getAttribute("role")).toBe("alert");
     expect(alert.textContent).toBe(AGE_AND_PAY_SAVE_FAILED);
     await waitFor(() => expect(salary.value).toBe("52,000"));
-  });
-});
-
-describe("parseBirthYear", () => {
-  it("accepts 1900 to the current year, empty as null, anything else as invalid", () => {
-    expect(parseBirthYear("1900", 2026)).toBe(1900);
-    expect(parseBirthYear("2026", 2026)).toBe(2026);
-    expect(parseBirthYear(" ", 2026)).toBeNull();
-    expect(parseBirthYear("1899", 2026)).toBe("invalid");
-    expect(parseBirthYear("2027", 2026)).toBe("invalid");
-    expect(parseBirthYear("19a0", 2026)).toBe("invalid");
   });
 });
 

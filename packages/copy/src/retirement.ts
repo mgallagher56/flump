@@ -27,8 +27,6 @@ export const RETIREMENT_PAGE = {
   heading: "Your retirement",
   estimateLabel: "Unverified estimate",
   addBirthYear: "Add your year of birth",
-  /** Phone. */
-  addBirthYearOnWebsite: "Add your year of birth on the website",
   addPlanDetails: "Add your plan details",
   /** Read out while the figures load. Phone. */
   loading: "Loading your retirement plan",

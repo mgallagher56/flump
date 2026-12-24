@@ -8,6 +8,7 @@ export * from "./anonymise.js";
 export * from "./ask/answer.js";
 export * from "./ask/figure-pack.js";
 export * from "./ask/questions.js";
+export * from "./birth-year.js";
 export * from "./breathing-room-choices.js";
 export * from "./breathing-room-target.js";
 export * from "./breathing-room-wording.js";

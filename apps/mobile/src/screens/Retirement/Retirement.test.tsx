@@ -49,12 +49,6 @@ import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpen
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OfflineReading } from "../OfflineReading/OfflineReading";
 import { Retirement } from "./Retirement";
-import type { RetirementWebLinks } from "./Retirement";
-
-/** The website's pages (placeholder addresses). */
-const LINKS: RetirementWebLinks = {
-  profile: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
-};
 
 type Api = ReturnType<typeof fakeApi>;
 
@@ -118,16 +112,14 @@ async function retirement(
     phone?: ReturnType<typeof memoryOutboxDevice>;
   } = {},
 ) {
-  const props = { onSignOut: jest.fn(), onOpenPension: jest.fn() };
+  const props = { onSignOut: jest.fn(), onOpenPension: jest.fn(), onAddBirthYear: jest.fn() };
   const queryClient = testQueryClient();
   if (sealedPlan !== undefined) {
     queryClient.setQueryData(queryKeys.retirementPlan(), sealedPlan, {
       updatedAt: now().getTime() - 3_600_000,
     });
   }
-  const screenUi = (
-    <Retirement {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={now} />
-  );
+  const screenUi = <Retirement {...props} marketingOrigin="https://m.test.invalid" now={now} />;
   const pageIn = (at: Shell, routed: boolean) => (
     <ThemeProvider scheme={scheme}>
       <SectionOpenProvider store={sections}>
@@ -697,18 +689,19 @@ describe("Retirement", () => {
   });
 
   describe("the hero's prompts", () => {
-    it("no year of birth: web's sentence and its link to the website, never £0", async () => {
+    it("no year of birth: web's sentence and its link to Profile, never £0", async () => {
       const base = ownerRetirementHousehold();
       const h = { ...base, profile: { ...base.profile, birthYear: null } };
-      await retirement(fakeApi(planRoutes(h)));
+      const { onAddBirthYear } = await retirement(fakeApi(planRoutes(h)));
       expect(
         await screen.findByText("To see an estimate, add your year of birth."),
       ).toBeOnTheScreen();
       expect(screen.queryByText(/£0/)).toBeNull();
       expect(screen.queryByTestId("retirement-strip")).toBeNull();
       expect(screen.queryByTestId("retirement-what-if-zone")).toBeNull();
-      await user().press(screen.getByText("Add your year of birth on the website"));
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.profile.url);
+      await user().press(screen.getByText("Add your year of birth"));
+      expect(onAddBirthYear).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
     });
 
     it("the default plan before a first save: add the ages, with Add your plan details", async () => {

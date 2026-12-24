@@ -29,10 +29,11 @@ import type { MonthlyPayParts, PayDayFigures, PayPage } from "@flump/finance-eng
 import { getUkCalendarDate } from "@flump/finance-engine/pay";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, Linking } from "react-native";
+import { AccessibilityInfo } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ChildBenefit } from "../../components/ChildBenefit/ChildBenefit";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
+import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { DataList } from "../../components/DataList/DataList";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -51,12 +52,13 @@ import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNo
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
+import { SheetEditContext, useMarkSheetEdited } from "../../components/SheetModal/sheetEdit";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { DISCARD } from "../../copy/forms";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
 import { isFeatureOn, useFeatures } from "../../data/features";
@@ -71,7 +73,6 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { usePayData } from "../../features/pay/usePayData";
 import type { PayDataState } from "../../features/pay/usePayData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -83,18 +84,12 @@ const TAB_EDGES = ["right", "left"] as const;
 const PAY_ROWS = [{ row: PROFILE_ROW, fields: PAY_PROFILE_FIELDS }];
 const CHILD_BENEFIT_ROWS = [{ row: PROFILE_ROW, fields: CHILD_BENEFIT_FIELDS }];
 
-/** The website pages the Pay tab links to: what the app does not have. */
-export interface PayWebLinks {
-  /** Web's "Your age and pay", where the year of birth is changed (S12). */
-  ageAndPay: WebLink;
-}
-
 export interface PayProps {
   /** Sign out, offered by the terms screen. */
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
-  links: PayWebLinks;
+  onOpenProfile: () => void;
   /** Opens the app's own Pension page for employer contributions. */
   onOpenPension: () => void;
   /** Opens Savings, where goals are, from "Parental leave pay". */
@@ -110,8 +105,6 @@ export interface PayProps {
   now?: () => Date;
 }
 
-const open = (link: WebLink) => () => void Linking.openURL(link.url);
-
 /**
  * The Pay tab (E12 S13, plan 9.10d): web's Take-home pay page for the same profile. The prompts
  * (no salary, missing facts, a refused year), the typed take-home, or the estimate: the rates
@@ -124,7 +117,7 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
 export function Pay({
   onSignOut,
   marketingOrigin,
-  links,
+  onOpenProfile,
   onOpenPension,
   onOpenSavings,
   openDetails = false,
@@ -166,7 +159,7 @@ export function Pay({
       <Body
         data={data}
         skeleton={skeleton}
-        links={links}
+        onOpenProfile={onOpenProfile}
         onOpenPension={onOpenPension}
         onOpenSavings={onOpenSavings}
         openDetails={openDetails}
@@ -180,7 +173,7 @@ export function Pay({
 function Body({
   data,
   skeleton,
-  links,
+  onOpenProfile,
   onOpenPension,
   onOpenSavings,
   openDetails,
@@ -189,7 +182,7 @@ function Body({
 }: {
   data: Exclude<PayDataState, { status: "notSetUp" }>;
   skeleton: boolean;
-  links: PayWebLinks;
+  onOpenProfile: () => void;
   onOpenPension: () => void;
   onOpenSavings: () => void;
   openDetails: boolean;
@@ -225,7 +218,7 @@ function Body({
   return (
     <Ready
       data={data}
-      links={links}
+      onOpenProfile={onOpenProfile}
       onOpenPension={onOpenPension}
       onOpenSavings={onOpenSavings}
       openDetails={openDetails}
@@ -339,7 +332,7 @@ function ChildBenefitSection({
 
 function Ready({
   data,
-  links,
+  onOpenProfile,
   onOpenPension,
   onOpenSavings,
   openDetails,
@@ -347,7 +340,7 @@ function Ready({
   onMessage,
 }: {
   data: ReadyData;
-  links: PayWebLinks;
+  onOpenProfile: () => void;
   onOpenPension: () => void;
   onOpenSavings: () => void;
   openDetails: boolean;
@@ -527,7 +520,7 @@ function Ready({
         version={facts.updatedAt ?? null}
         offline={offline}
         savesLater={savesLater}
-        links={links}
+        onOpenProfile={onOpenProfile}
         onOpenPension={onOpenPension}
         onClose={() => setSheetOpen(false)}
         onSaved={(kept) => {
@@ -738,14 +731,6 @@ function useReduceMotion(): boolean {
   return reduce;
 }
 
-/** A link in the sheet to a page the app does not have, saying truthfully where it goes. */
-const website = (link: WebLink, label: string, testID: string) => ({
-  label: link.exact ? label : OPEN_FLUMP_WEBSITE,
-  accessibilityLabel: websiteButtonName(link, label),
-  onPress: open(link),
-  testID,
-});
-
 /** The pay details form in a native sheet. Each opening starts from the saved facts. */
 function DetailsSheet({
   visible,
@@ -758,7 +743,7 @@ function DetailsSheet({
   version: string | null;
   offline: boolean;
   savesLater: boolean;
-  links: PayWebLinks;
+  onOpenProfile: () => void;
   onOpenPension: () => void;
   onClose: () => void;
   /** `kept`: the change was kept on this phone to send later, not sent. */
@@ -771,6 +756,7 @@ function DetailsSheet({
   return (
     <SheetModal
       visible={visible}
+      form={content.version}
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
       onRequestClose={saving ? undefined : onClose}
@@ -787,7 +773,7 @@ function SheetContent({
   version,
   offline,
   savesLater,
-  links,
+  onOpenProfile,
   onOpenPension,
   onClose,
   onSaved,
@@ -800,7 +786,7 @@ function SheetContent({
   offline: boolean;
   /** Offline on a phone that keeps changes: Save keeps the change here to send later. */
   savesLater: boolean;
-  links: PayWebLinks;
+  onOpenProfile: () => void;
   onOpenPension: () => void;
   onClose: () => void;
   onSaved: (kept: boolean) => void;
@@ -810,6 +796,19 @@ function SheetContent({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sheetScroll = useRef<ScreenHandle>(null);
+  const markSheetEdited = useMarkSheetEdited();
+  const [editedForm, setEditedForm] = useState<{ version: string | null } | null>(null);
+  const edited = editedForm?.version === version;
+  const [leaveTo, setLeaveTo] = useState<{ open: () => void } | null>(null);
+  const markEdited = useCallback(() => {
+    setEditedForm({ version });
+    markSheetEdited();
+  }, [markSheetEdited, version]);
+  const leave = (open: () => void) => {
+    onClose();
+    open();
+  };
+  const askThenLeave = (open: () => void) => (edited ? setLeaveTo({ open }) : leave(open));
 
   const submit = async (update: PayDetailsUpdate) => {
     if (offline) {
@@ -833,34 +832,52 @@ function SheetContent({
     <Screen testID="pay-details-sheet" keyboardAware sheet ref={sheetScroll}>
       {/* After a 412 the profile is read again; keyed on its version, the form shows that latest
           version (the conflict words stay, held here), so the next Save cannot overwrite it. */}
-      <PayDetailsForm
-        ukRules={ukRules}
-        key={version ?? ""}
-        initial={initial}
-        saving={saving}
-        error={error}
-        offline={offline}
-        savesLater={savesLater}
-        onSave={(update) => void submit(update)}
-        onCancel={onClose}
-        elsewhere={[
-          website(links.ageAndPay, PAY_DETAILS.ageAndPayOnWebsite, "pay-details-age-and-pay"),
-          // Your pension works from UK rules, so it is not open elsewhere.
-          ...(ukRules
-            ? [
-                {
-                  label: PAY_DETAILS.openPension,
-                  // Leaving closes the sheet: never while a save runs, which would drop its result.
-                  disabled: saving,
-                  onPress: () => {
-                    onClose();
-                    onOpenPension();
+      <SheetEditContext.Provider value={markEdited}>
+        <PayDetailsForm
+          ukRules={ukRules}
+          key={version ?? ""}
+          initial={initial}
+          saving={saving}
+          error={error}
+          offline={offline}
+          savesLater={savesLater}
+          onSave={(update) => void submit(update)}
+          onCancel={onClose}
+          elsewhere={[
+            {
+              label: PAY_DETAILS.openProfile,
+              disabled: saving,
+              onPress: () => askThenLeave(onOpenProfile),
+              testID: "pay-details-profile-link",
+            },
+            // Your pension works from UK rules, so it is not open elsewhere.
+            ...(ukRules
+              ? [
+                  {
+                    label: PAY_DETAILS.openPension,
+                    // Leaving closes the sheet: never while a save runs, which would drop its result.
+                    disabled: saving,
+                    onPress: () => askThenLeave(onOpenPension),
+                    testID: "pay-details-pension-link",
                   },
-                  testID: "pay-details-pension-link",
-                },
-              ]
-            : []),
-        ]}
+                ]
+              : []),
+          ]}
+        />
+      </SheetEditContext.Provider>
+      <ConfirmDialog
+        visible={leaveTo !== null}
+        title={DISCARD.title}
+        message={DISCARD.message}
+        confirmLabel={DISCARD.confirm}
+        cancelLabel={DISCARD.cancel}
+        onConfirm={() => {
+          setLeaveTo(null);
+          if (leaveTo) {
+            leave(leaveTo.open);
+          }
+        }}
+        onCancel={() => setLeaveTo(null)}
       />
     </Screen>
   );

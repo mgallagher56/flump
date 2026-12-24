@@ -316,7 +316,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Retirement
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ profile: LINK }}
+        onAddBirthYear={noop}
         onOpenPension={noop}
         now={NOW}
       />
@@ -331,7 +331,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Pay
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ ageAndPay: LINK }}
+        onOpenProfile={noop}
         onOpenPension={noop}
         onOpenSavings={noop}
         now={NOW}
@@ -491,7 +491,7 @@ beforeAll(async () => {
         <Pay
           onSignOut={noop}
           marketingOrigin={ORIGIN}
-          links={{ ageAndPay: LINK }}
+          onOpenProfile={noop}
           onOpenPension={noop}
           onOpenSavings={noop}
           now={NOW}
