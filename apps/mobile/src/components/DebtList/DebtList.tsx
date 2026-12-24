@@ -6,24 +6,23 @@ import { accountTypeTile } from "../../features/accounts/accountTiles";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { AccountRow } from "../AccountRow/AccountRow";
+import { linkInset } from "../AccountRow/AccountRow.styles";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import type { TextRef } from "../Text/Text";
-import { createStyles, linkInset, VISIBLE_ROWS } from "./DebtList.styles";
+import { createStyles, VISIBLE_ROWS } from "./DebtList.styles";
 
 /** One debt as the list shows it: the engine's amount owed (positive) and its detail in words. */
 export interface DebtListRow {
   id: string;
   name: string;
-  /** The stored account type ("Credit Card"), which picks the row's icon and its colour. */
   type: string;
   /** "Credit card · Rate not added". */
   detail: string;
   /** The amount owed, a positive figure (the engine's). */
   balance: number;
-  /** The link under the row to the debt's paid-off-by month, or left out for none. */
   payoffLink?: { label: string; spoken: string };
 }
 
@@ -31,7 +30,6 @@ export interface DebtListProps {
   debts: ReadonlyArray<DebtListRow>;
   /** Opens a debt's edit form (S8's account form, delete inside it). Left out offline. */
   onEdit?: (id: string) => void;
-  /** Opens a debt's page at its paid-off-by month. */
   onOpenPayoffMonth?: (id: string) => void;
   /** The "Your debts" heading, for the what-if's "Update your details" to move focus to. */
   headingRef?: Ref<TextRef>;

@@ -48,7 +48,13 @@ export const ACCOUNTS = {
   /** The page's add button, opening the app's add form (E12 S8). */
   addAccount: "Add account",
   loading: "Loading your accounts",
+  seeIsaAllowance: "See your ISA allowance",
 } as const;
+
+/** The first ISA in a group, whose row links to the allowance; an ISA is told by its name. */
+export const isaAllowanceRowId = (
+  rows: ReadonlyArray<{ id: string; name: string; childMoney?: boolean }>,
+): string | undefined => rows.find((row) => /\bisas?\b/i.test(row.name) && !row.childMoney)?.id;
 
 /** The repayment facts said with a student loan. */
 export const STUDENT_LOAN_FACTS =

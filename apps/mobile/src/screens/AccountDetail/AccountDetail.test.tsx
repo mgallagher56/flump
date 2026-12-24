@@ -14,6 +14,7 @@ import { memorySectionOpenStore } from "../../device/sectionOpen";
 import type { SectionOpenStore } from "../../device/sectionOpen";
 import { HOMEOWNER, personaHousehold } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { refreshControl } from "../../testing/refresh";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
@@ -641,6 +642,16 @@ describe("AccountDetail", () => {
       ).toBeOnTheScreen();
       expect(screen.queryByText("Elsewhere")).toBeNull();
       expect(screen.getByRole("button", { name: "Add a goal" })).toBeOnTheScreen();
+    });
+
+    it("the goals come before the balance history, as on web", async () => {
+      const h = household();
+      await detail(fakeApi(routes(h)), h.idOf("Easy access savings"));
+      await screen.findByRole("header", { name: "Your goals" });
+      const headings = screen
+        .getAllByText(/^(Your goals|Balance history)$/)
+        .map((heading) => stringProp(heading, "children"));
+      expect(headings).toEqual(["Your goals", "Balance history"]);
     });
 
     it("a failed read of the goals on a savings account says so", async () => {

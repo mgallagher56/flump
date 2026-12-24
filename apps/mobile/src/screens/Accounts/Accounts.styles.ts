@@ -14,4 +14,8 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       columnGap: theme.spacing["4"],
     },
+    rowLink: {
+      marginTop: -theme.spacing["density.rowPadY"],
+      paddingRight: theme.spacing["4"],
+    },
   });

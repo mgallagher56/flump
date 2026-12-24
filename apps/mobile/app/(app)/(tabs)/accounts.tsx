@@ -1,6 +1,7 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { router, useLocalSearchParams } from "expo-router";
 import { AreaGate } from "../../../src/navigation/areaGate";
+import { useOpenTab } from "../../../src/navigation/openTab";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";
 import { Accounts } from "../../../src/screens/Accounts/Accounts";
@@ -12,6 +13,7 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
  */
 export default function AccountsTab() {
   const shell = useShell();
+  const openTab = useOpenTab();
   // A save that left something out comes back here with what to say (web's toast).
   const { notice } = useLocalSearchParams<{ notice?: string }>();
   return (
@@ -34,6 +36,7 @@ export default function AccountsTab() {
             onOpenHistory={() => router.push("/accounts/history")}
             onOpenCheckIn={() => router.push("/check-in")}
             onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
+            onOpenSavings={() => openTab("/savings")}
           />
         </OfflineReading>
       </FocusedScreen>

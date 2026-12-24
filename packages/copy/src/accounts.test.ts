@@ -13,6 +13,7 @@ import {
   heroSentences,
   historyChartSummary,
   historySourceLabel,
+  isaAllowanceRowId,
   historySummary,
   nextCheckInLine,
   notRecordedPrompt,
@@ -156,6 +157,17 @@ describe("the net worth history sentences", () => {
     expect(changeByAccountCaption("2026-09", "2026-10")).toBe(
       "Change by account, September 2026 to October 2026",
     );
+  });
+
+  it("names the first ISA by its name, never a child's or a word with isa in it", () => {
+    const rows = [
+      { id: "a", name: "Visa savings" },
+      { id: "b", name: "Junior ISA", childMoney: true },
+      { id: "c", name: "My ISAs" },
+      { id: "d", name: "Cash ISA" },
+    ];
+    expect(isaAllowanceRowId(rows)).toBe("c");
+    expect(isaAllowanceRowId(rows.slice(0, 2))).toBeUndefined();
   });
 
   it("speaks a change, and names only a figure that was not typed", () => {

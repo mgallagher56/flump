@@ -104,7 +104,6 @@ export interface AccountDetailProps {
   onEdit: () => void;
   /** Came to update the balance (a swipe on the Accounts list): the quick update starts open. */
   updating?: boolean;
-  /** Came to set the month to finish by (a row on Cards and loans): opens at "Paid off by". */
   atPayoffGoal?: boolean;
   /** The header for the account's name (the route's `Stack.Screen`). */
   header?: (title: string) => ReactNode;
@@ -411,6 +410,23 @@ function Loaded({
         rows={accountFacts(account).map(({ id, label, value }) => ({ id, label, figure: value }))}
         testID="account-facts"
       />
+      {closedOn ? null : (
+        <AccountGoals
+          detail={detail}
+          now={now}
+          accountId={account.id}
+          accountName={detail.name}
+          type={account.type}
+          owed={owed}
+          onPayoffGoalLaidOut={onPayoffGoalLaidOut}
+          // Goals are not kept offline (their names stay off the phone): they still need a connection.
+          offline={shellOffline}
+          check={(value, text) => {
+            const problem = amountProblem(value, text);
+            return problem ? amountProblemMessage(problem, false) : null;
+          }}
+        />
+      )}
       {detail.hasMonths ? (
         // Open from the start (owner, 22 December 2026) and can be closed to how many months are
         // recorded, remembered on this phone, as web's.
@@ -484,23 +500,6 @@ function Loaded({
             testID="account-no-history"
           />
         </>
-      )}
-      {closedOn ? null : (
-        <AccountGoals
-          detail={detail}
-          now={now}
-          accountId={account.id}
-          accountName={detail.name}
-          type={account.type}
-          owed={owed}
-          onPayoffGoalLaidOut={onPayoffGoalLaidOut}
-          // Goals are not kept offline (their names stay off the phone): they still need a connection.
-          offline={shellOffline}
-          check={(value, text) => {
-            const problem = amountProblem(value, text);
-            return problem ? amountProblemMessage(problem, false) : null;
-          }}
-        />
       )}
       {owner ? (
         <Button
