@@ -5,6 +5,7 @@
  * with its contract schema by `@flump/api-client`; the request body is parsed with the contract's
  * request schema before it is sent, so a body the backend would refuse never leaves the phone.
  */
+import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
   AccountDetailDto,
@@ -16,7 +17,7 @@ import {
 import { splitClosedAccounts } from "@flump/finance-engine/check-in";
 import type { SnapshotPayload } from "@flump/finance-engine/check-in";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useApi } from "./ApiProvider";
 import { fetchProfile } from "./profile";
@@ -42,8 +43,8 @@ export const AppAccountDetailList = AppAccountDetail.array();
 /** The check-in months, unknown fields ignored. */
 export const AppCheckIns = SnapshotCheckInsResponse.loose();
 
-type Accounts = ReturnType<typeof AppAccountList.parse>;
-type AccountDetails = ReturnType<typeof AppAccountDetailList.parse>;
+export type Accounts = ReturnType<typeof AppAccountList.parse>;
+export type AccountDetails = ReturnType<typeof AppAccountDetailList.parse>;
 /** The profile, from the one profile query (`profile.ts`, E12 S9). Loose, so Home's cards parses
  * its own facts from the same cached answer (`parseStripProfile` in `budget.ts`). */
 type UserProfile = AppProfile;
@@ -179,37 +180,59 @@ export function useCheckInQueries(): CheckInQueries {
   };
 }
 
+export interface SnapshotCondition {
+  ifMatch?: string;
+  ifNoneMatch?: "*";
+}
+
 /**
- * `PUT /snapshots/:month` with an engine-built payload, and with `ifMatch` (the ETags of the month's
- * rows read, BE-16) when given: Flump then refuses (412) a row changed since. Throws a BackendError
- * on failure.
+ * `PUT /snapshots/:month` with an engine-built payload, under `condition` (`snapshotCondition`,
+ * BE-16) when given: Flump then refuses (412) a figure changed, or recorded, since the month was
+ * read. Throws a BackendError on failure.
  */
 export async function putSnapshot(
   api: ApiClient | null,
   month: string,
   payload: SnapshotPayload,
-  ifMatch?: string,
+  condition: SnapshotCondition = {},
 ) {
   const body = UpsertSnapshotRequest.parse(payload);
   return need(api).request(`/snapshots/${encodeURIComponent(month)}`, {
     method: "PUT",
     body,
     schema: UpsertSnapshotResponse,
-    ...(ifMatch && { ifMatch }),
+    ...condition,
   });
 }
 
-/** After a check-in closes: the saved balances, history and check-in months are read again. */
-function invalidateCheckIn(queryClient: QueryClient): Promise<void> {
+export function invalidateBalances(queryClient: QueryClient): Promise<void> {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.accounts() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.accountDetails() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.checkIns() }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.householdRetirement() }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.householdBudget() }),
   ]).then(() => undefined);
+}
+
+export const isMonthConflict = (error: unknown) =>
+  error instanceof BackendError && error.status === 412;
+
+export async function readMonthAgain(
+  queryClient: QueryClient,
+): Promise<{ accounts: Accounts; details: AccountDetails } | null> {
+  await invalidateBalances(queryClient);
+  const fresh = <T>(key: QueryKey) => {
+    const state = queryClient.getQueryState<T>(key);
+    return state?.status === "success" && !state.isInvalidated ? state.data : undefined;
+  };
+  const accounts = fresh<Accounts>(queryKeys.accounts());
+  const details = fresh<AccountDetails>(queryKeys.accountDetails());
+  return accounts && details ? { accounts: openThenClosed(accounts), details } : null;
 }
 
 /** Reads the check-in's data again when the screen using it closes (web's `takeDirty` refresh). */
 export function useRefreshCheckInOnLeave(): void {
   const queryClient = useQueryClient();
-  useEffect(() => () => void invalidateCheckIn(queryClient), [queryClient]);
+  useEffect(() => () => void invalidateBalances(queryClient), [queryClient]);
 }

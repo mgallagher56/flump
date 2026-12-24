@@ -1,4 +1,5 @@
-import { UpsertSnapshotRequest } from "@flump/api-contract";
+import { etagFor, UpsertSnapshotRequest } from "@flump/api-contract";
+import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import {
   buildCheckInSteps,
   calculateCheckInBalance,
@@ -988,5 +989,375 @@ describe("CheckIn kept on this phone (11 December 2026)", () => {
       OFFLINE_EDITS.checkInWaiting,
     );
     expect(phone.saved()).toHaveLength(1);
+  });
+});
+
+const AT_FIRST = "2026-11-20T09:00:00.000Z";
+const ELSEWHERE = "2026-11-20T10:00:00.000Z";
+const HERE = "2026-11-20T11:00:00.000Z";
+
+function versioned(seeds = SEEDS, checkIns?: Parameters<typeof household>[1]) {
+  const h = household(seeds, checkIns);
+  const month = new Map<string, { value: number; updatedAt: string }>();
+  for (const row of h.details.filter((d) => d.month === 11)) {
+    month.set(row.accountId, { value: row.value, updatedAt: AT_FIRST });
+  }
+  const earlier = h.details.filter((d) => d.month !== 11);
+  const sample = earlier[0];
+  const hold: { until?: Promise<unknown>; down?: boolean } = {};
+  const base = routes(h);
+  const api = fakeApi({
+    ...base,
+    "GET /accounts": () =>
+      h.accounts.map((a) => ({ ...a, balance: month.get(a.id)?.value ?? a.balance })),
+    "GET /account-details": () => [
+      ...earlier,
+      ...[...month].map(([accountId, row]) => ({ ...sample, ...row, accountId, month: 11 })),
+    ],
+    [PUT]: async (body) => {
+      const { ifMatch, ifNoneMatch } = api.calls.at(-1) ?? {};
+      await hold.until;
+      if (hold.down) {
+        fail("unavailable");
+      }
+      const { values } = UpsertSnapshotRequest.parse(body);
+      const stale = values.some(({ accountId, value }) => {
+        const row = month.get(accountId);
+        return row && row.value !== value && !ifMatch?.includes(row.updatedAt);
+      });
+      if (stale && (ifMatch || ifNoneMatch)) {
+        fail("client", 412);
+      }
+      for (const { accountId, value } of values) {
+        month.set(accountId, { value, updatedAt: HERE });
+      }
+      return base[PUT]?.(body);
+    },
+  });
+  const current = h.idOf("Current account");
+  return {
+    api,
+    h,
+    current,
+    hold,
+    saved: (id = current) => month.get(id)?.value,
+    changeElsewhere: (value: number, id = current) =>
+      month.set(id, { value, updatedAt: ELSEWHERE }),
+    conditions: () =>
+      api.calls
+        .filter((c) => c.method === "PUT")
+        .map(({ ifMatch, ifNoneMatch }) => ifMatch ?? ifNoneMatch),
+  };
+}
+
+async function typeAndUpdate(figure: string) {
+  const user = userEvent.setup();
+  await user.type(screen.getByTestId("check-in-input"), figure);
+  await user.press(screen.getByTestId("check-in-update"));
+}
+
+describe("CheckIn when another device saved the same month (24 December 2026)", () => {
+  it("never replaces a figure recorded there: shows it, and saves only once it was seen", async () => {
+    const server = versioned();
+    const phone = await openKeeping(server.api, { offline: false });
+    server.changeElsewhere(1500);
+    await typeAndUpdate("1300");
+
+    expect(await screen.findByTestId("check-in-step-changed")).toHaveTextContent(CONFLICT_MESSAGE);
+    expect(screen.getByTestId("check-in-done-status")).toHaveTextContent(/£1,500/);
+    expect(screen.getByText("Account 1 of 6")).toBeOnTheScreen();
+    expect(server.saved()).toBe(1500);
+    expect(phone.saved()).toEqual([]);
+    expect(server.conditions()).toEqual(["*"]);
+
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("check-in-change"));
+    expect(screen.getByTestId("check-in-input").props.value).toBe("1,300");
+    await user.press(screen.getByTestId("check-in-update"));
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(server.saved()).toBe(1300);
+    expect(server.conditions()[1]).toBe(etagFor(ELSEWHERE));
+    expect(screen.queryByTestId("check-in-step-changed")).toBeNull();
+  });
+
+  it("a newer figure read behind the open cards is shown before anything is sent", async () => {
+    const server = versioned();
+    const { queryClient } = await openKeeping(server.api, { offline: false });
+    server.changeElsewhere(1500);
+    await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.accountDetails() }));
+    await typeAndUpdate("1300");
+
+    expect(await screen.findByTestId("check-in-step-changed")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-done-status")).toHaveTextContent(/£1,500/);
+    expect(puts(server.api)).toEqual([]);
+    expect(server.saved()).toBe(1500);
+  });
+
+  it("an answer changed again here saves, and is not taken for another device's", async () => {
+    const server = versioned();
+    const phone = await openKeeping(server.api, { offline: false });
+    await typeAndUpdate("1300");
+    await screen.findByText("Account 2 of 6");
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("check-in-back"));
+    await user.press(screen.getByTestId("check-in-change"));
+    await typeAndUpdate("1400");
+
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(server.saved()).toBe(1400);
+    expect(server.conditions()).toEqual(["*", etagFor(HERE)]);
+    expect(phone.saved()).toEqual([]);
+    expect(screen.queryByTestId("check-in-saved-here")).toBeNull();
+  });
+
+  it("an answer changed there since: that figure replaces the answer on the card", async () => {
+    const server = versioned();
+    const { queryClient } = await openKeeping(server.api, { offline: false });
+    await typeAndUpdate("1300");
+    await screen.findByText("Account 2 of 6");
+    server.changeElsewhere(1500);
+    await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.accountDetails() }));
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("check-in-back"));
+    await user.press(screen.getByTestId("check-in-change"));
+    await typeAndUpdate("1400");
+
+    expect(await screen.findByTestId("check-in-step-changed")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-done-status")).toHaveTextContent(/£1,500/);
+    expect(server.saved()).toBe(1500);
+  });
+
+  it("the last figure recorded there does not finish the check-in by itself", async () => {
+    const server = versioned(
+      SEEDS.map((s) => (s.name === "Current account" ? s : { ...s, nov: s.balance })),
+    );
+    await openKeeping(server.api, { offline: false });
+    server.changeElsewhere(1500);
+    await typeAndUpdate("1300");
+
+    expect(await screen.findByTestId("check-in-step-changed")).toBeOnTheScreen();
+    expect(screen.queryByTestId("check-in-done")).toBeNull();
+    expect(counted()).not.toContain("check-in-done");
+    await userEvent.setup().press(screen.getByTestId("check-in-finish"));
+    expect(puts(server.api).at(-1)).toEqual({ values: [], complete: true });
+  });
+
+  it("No change to the rest replaces none of them when one was recorded there", async () => {
+    const server = versioned();
+    await openKeeping(server.api, { offline: false });
+    server.changeElsewhere(1500);
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("check-in-keep-rest"));
+    expect(await screen.findByTestId("check-in-step-changed")).toBeOnTheScreen();
+    expect(server.saved()).toBe(1500);
+
+    await user.press(screen.getByTestId("check-in-keep-rest"));
+    expect(server.saved()).toBe(1500);
+    expect(server.saved(server.h.idOf("Easy access savings"))).toBe(8200);
+  });
+
+  it("when the newer figure cannot be read, it says the save failed and keeps what was typed", async () => {
+    const server = versioned();
+    await openKeeping(server.api, { offline: false });
+    server.changeElsewhere(1500);
+    const request = jest.mocked(server.api.client.request);
+    const answer = request.getMockImplementation();
+    request.mockImplementation(async (path, options) =>
+      path === "/account-details" ? fail("unavailable") : answer?.(path, options),
+    );
+    await typeAndUpdate("1300");
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+
+    expect(await screen.findByTestId("check-in-step-error")).toBeOnTheScreen();
+    expect(screen.queryByTestId("check-in-step-changed")).toBeNull();
+    expect(screen.getByTestId("check-in-input").props.value).toBe("1,300");
+    expect(server.saved()).toBe(1500);
+  });
+
+  it("after a clash, No change keeps the newer figure, not the balance the card opened with", async () => {
+    const server = versioned();
+    await openKeeping(server.api, { offline: false });
+    server.changeElsewhere(1500);
+    await typeAndUpdate("1300");
+    await screen.findByTestId("check-in-step-changed");
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("check-in-change"));
+    await user.press(screen.getByTestId("check-in-no-change"));
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(server.saved()).toBe(1500);
+  });
+
+  it("a second card left open shows the newer figure too when another card's save finds it", async () => {
+    const server = versioned(SEEDS.map((s) => ({ ...s, nov: s.balance })));
+    await openKeeping(server.api, { offline: false });
+    const user = userEvent.setup();
+    const savings = server.h.idOf("Easy access savings");
+    await user.press(screen.getByTestId("check-in-next"));
+    await user.press(screen.getByTestId("check-in-change"));
+    await user.type(screen.getByTestId("check-in-input"), "9000");
+    await user.press(screen.getByTestId("check-in-back"));
+    server.changeElsewhere(1500);
+    server.changeElsewhere(8800, savings);
+    await user.press(screen.getByTestId("check-in-change"));
+    await typeAndUpdate("1300");
+    await screen.findByTestId("check-in-step-changed");
+
+    await user.press(screen.getByTestId("check-in-next"));
+    expect(screen.getByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-step-changed")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-done-status")).toHaveTextContent(/£8,800/);
+    expect(server.saved(savings)).toBe(8800);
+  });
+
+  it("the last two answers sent together: a clash on the first leaves Finish to be pressed", async () => {
+    const open = new Set(["Current account", "Easy access savings"]);
+    const server = versioned(SEEDS.map((s) => (open.has(s.name) ? s : { ...s, nov: s.balance })));
+    await openKeeping(server.api, { offline: false });
+    const gate = Promise.withResolvers<unknown>();
+    server.hold.until = gate.promise;
+    server.changeElsewhere(1500);
+    await typeAndUpdate("1300");
+    await pressById("check-in-next");
+    await typeAndUpdate("9000");
+    await act(async () => gate.resolve(null));
+
+    expect(await screen.findByTestId("check-in-finish")).toBeOnTheScreen();
+    expect(server.saved()).toBe(1500);
+    expect(server.saved(server.h.idOf("Easy access savings"))).toBe(9000);
+    expect(puts(server.api).some((body) => body.complete === true)).toBe(false);
+    expect(counted()).not.toContain("check-in-done");
+  });
+
+  it("No change to the rest says so only on the account that was changed", async () => {
+    const server = versioned();
+    await openKeeping(server.api, { offline: false });
+    const savings = server.h.idOf("Easy access savings");
+    server.changeElsewhere(8800, savings);
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("check-in-keep-rest"));
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-step-changed")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("check-in-back"));
+    expect(screen.queryByTestId("check-in-step-changed")).toBeNull();
+  });
+
+  it("a debt recorded there is shown as owed, and never replaced", async () => {
+    const seeds = SEEDS.filter((s) => s.name === "Credit card");
+    const server = versioned(seeds);
+    const card = server.h.idOf("Credit card");
+    await openKeeping(server.api, { offline: false });
+    server.changeElsewhere(-700, card);
+    await typeAndUpdate("600");
+    expect(await screen.findByTestId("check-in-step-changed")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-done-status")).toHaveTextContent(/£700/);
+    expect(server.saved(card)).toBe(-700);
+  });
+
+  it("behind this phone's own balance update still waiting: kept in turn, never called a clash", async () => {
+    const server = versioned();
+    const phone = await openKeeping(server.api, {
+      offline: false,
+      saved: [
+        {
+          id: "b1",
+          kind: "account.update",
+          queuedAt: 0,
+          target: server.current,
+          body: { balance: 1250 },
+          base: { balance: 1204 },
+          version: null,
+          check: { reason: "clash", theirs: { balance: 1240 }, version: null },
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    if (screen.queryByTestId("check-in-change")) {
+      await user.press(screen.getByTestId("check-in-change"));
+    }
+    await typeAndUpdate("1300");
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
+    expect(screen.queryByTestId("check-in-step-changed")).toBeNull();
+    expect(screen.queryByTestId("check-in-step-error")).toBeNull();
+    expect(phone.saved().map((edit) => edit.id)).toContain("b1");
+  });
+
+  it("an answer changed there, corrected here before that was read: shown, not kept as waiting", async () => {
+    const server = versioned();
+    const phone = await openKeeping(server.api, { offline: false });
+    await typeAndUpdate("1300");
+    await screen.findByText("Account 2 of 6");
+    server.changeElsewhere(1500);
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("check-in-back"));
+    await user.press(screen.getByTestId("check-in-change"));
+    await typeAndUpdate("1400");
+    expect(await screen.findByTestId("check-in-step-changed")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-done-status")).toHaveTextContent(/£1,500/);
+    expect(server.saved()).toBe(1500);
+    expect(phone.saved()).toEqual([]);
+  });
+
+  it("the same figure saved there again is no clash: the answer goes through", async () => {
+    const server = versioned(SEEDS.map((s) => ({ ...s, nov: s.balance })));
+    await openKeeping(server.api, { offline: false });
+    server.changeElsewhere(1204);
+    await userEvent.setup().press(screen.getByTestId("check-in-change"));
+    await typeAndUpdate("1300");
+    await screen.findByTestId("check-in-finish").catch(() => null);
+    expect(server.saved()).toBe(1300);
+    expect(screen.queryByTestId("check-in-step-changed")).toBeNull();
+    expect(screen.queryByTestId("check-in-step-error")).toBeNull();
+  });
+
+  it("a finished month reopened: accepting the newer figure still has a way to finish", async () => {
+    const seeds = SEEDS.map((s) => ({ ...s, nov: s.balance }));
+    const server = versioned(seeds, { latestCompletedMonth: MONTH, latestStartedMonth: MONTH });
+    await openKeeping(server.api, { offline: false, opensOn: "check-in-done" });
+    const user = userEvent.setup();
+    await user.press(screen.getByText(CHECK_IN.changeBalance));
+    await user.press(screen.getByTestId("check-in-change"));
+    server.changeElsewhere(1500);
+    await typeAndUpdate("1300");
+    await screen.findByTestId("check-in-step-changed");
+    await user.press(screen.getByTestId("check-in-finish"));
+    expect(await screen.findByTestId("check-in-done")).toBeOnTheScreen();
+    await user.press(screen.getByText(CHECK_IN.changeBalance));
+    await user.press(screen.getByTestId("check-in-change"));
+    await user.clear(screen.getByTestId("check-in-input"));
+    await typeAndUpdate("1600");
+    expect(await screen.findByTestId("check-in-done")).toBeOnTheScreen();
+    expect(server.saved()).toBe(1600);
+  });
+
+  it("a save that times out while a newer figure is read behind it asks, and never replaces that figure", async () => {
+    const server = versioned();
+    const phone = await openKeeping(server.api, { offline: false });
+    const gate = Promise.withResolvers<unknown>();
+    Object.assign(server.hold, { until: gate.promise, down: true });
+    await typeAndUpdate("1300");
+    server.changeElsewhere(1500);
+    await act(() => phone.queryClient.invalidateQueries({ queryKey: queryKeys.accountDetails() }));
+    await act(async () => gate.resolve(null));
+    server.hold.down = false;
+    await act(async () => jest.advanceTimersByTimeAsync(120_000));
+
+    expect(server.saved()).toBe(1500);
+    expect(phone.saved()[0]?.base).toEqual({ [server.current]: null });
+  });
+
+  it("an answer corrected when Flump cannot be reached is kept on this phone", async () => {
+    const server = versioned();
+    const phone = await openKeeping(server.api, { offline: false });
+    await typeAndUpdate("1300");
+    await screen.findByText("Account 2 of 6");
+    const request = jest.mocked(server.api.client.request);
+    request.mockImplementation(async () => fail("unavailable"));
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("check-in-back"));
+    await user.press(screen.getByTestId("check-in-change"));
+    await typeAndUpdate("1400");
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(phone.saved()[0]?.body).toMatchObject({ [server.current]: 1400 });
+    expect(screen.queryByTestId("check-in-step-error")).toBeNull();
   });
 });

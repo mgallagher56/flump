@@ -1,8 +1,9 @@
+import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { accountCategory, countsTowardNetWorth, doneKind } from "@flump/finance-engine/check-in";
 import type { CheckInStep } from "@flump/finance-engine/check-in";
 import { currencyWords } from "@flump/format";
 import { durations, easings } from "@flump/tokens/native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Animated, View } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -41,6 +42,7 @@ import type { CheckInFlow } from "../../features/check-in/checkInFlow";
 import { useCheckInData } from "../../features/check-in/useCheckInData";
 import type { CheckInInputs } from "../../features/check-in/useCheckInData";
 import { useSaveCheckIn } from "../../features/check-in/useSaveCheckIn";
+import type { MonthReadAgain } from "../../features/check-in/useSaveCheckIn";
 import { useEntrance } from "../../theme/entrance";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CheckInDone } from "../CheckInDone/CheckInDone";
@@ -101,7 +103,8 @@ export function CheckIn({
   const data = useCheckInData(now);
   // The walk-through runs on one copy of the data: taken once every read has settled (never from a
   // cache that is being fetched again after the last check-in), and kept while it is open, so a
-  // background refetch never resets the cards or the answers.
+  // background refetch never resets the cards or the answers. Only a figure found changed somewhere
+  // else brings newer ones in.
   const [inputs, setInputs] = useState<CheckInInputs | null>(null);
   const settled = data.status === "ready" && !data.fetching ? data.inputs : null;
   useEffect(() => {
@@ -110,11 +113,33 @@ export function CheckIn({
     }
   }, [settled]);
   const held = inputs ?? settled;
+  const readAgain = useCallback(
+    ({ accounts, details }: MonthReadAgain, moved: ReadonlySet<string>) => {
+      const latest = new Map(accounts.map((account) => [String(account.id), account]));
+      setInputs(
+        (current) =>
+          current && {
+            ...current,
+            details,
+            accounts: current.accounts.map((account) =>
+              moved.has(String(account.id)) ? (latest.get(String(account.id)) ?? account) : account,
+            ),
+          },
+      );
+    },
+    [],
+  );
   const skeleton = useDelayedLoading(!held && data.status === "loading");
 
   if (held) {
     return (
-      <Walkthrough inputs={held} offline={offline} onAddAccount={onAddAccount} onClose={onClose} />
+      <Walkthrough
+        inputs={held}
+        offline={offline}
+        onReadAgain={readAgain}
+        onAddAccount={onAddAccount}
+        onClose={onClose}
+      />
     );
   }
   if (data.status === "error" && data.problem === "termsNotAccepted") {
@@ -149,15 +174,17 @@ export function CheckIn({
 function Walkthrough({
   inputs,
   offline,
+  onReadAgain,
   onAddAccount,
   onClose,
 }: {
   inputs: CheckInInputs;
   offline: boolean;
+  onReadAgain: (latest: MonthReadAgain, moved: ReadonlySet<string>) => void;
   onAddAccount: () => void;
   onClose: () => void;
 }) {
-  const saver = useSaveCheckIn(inputs.month);
+  const saver = useSaveCheckIn(inputs.month, inputs.details, onReadAgain);
   const flow = useCheckInFlow(inputs, saver);
   // On a phone that keeps changes to send later (11 December 2026) the check-in works offline and
   // each answer is kept here; otherwise saving is off and says why.
@@ -415,6 +442,10 @@ function StepCard({
         </Text>
         {outside ? <Text color="secondary">{CHECK_IN.outsideNetWorth}</Text> : null}
       </View>
+
+      {flow.wasChanged(id) && !saving ? (
+        <InlineAlert message={CONFLICT_MESSAGE} testID="check-in-step-changed" />
+      ) : null}
 
       {calc ? (
         <View style={styles.calculated} testID="check-in-calculated">

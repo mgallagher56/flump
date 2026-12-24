@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHECK_IN, rowLine } from "../../copy/checkIn";
 import { trackAppEvent } from "../../data/visitCounting";
 import type { CheckInDataState, CheckInInputs } from "./useCheckInData";
-import type { SaveCheckIn } from "./useSaveCheckIn";
+import type { CheckInSave, SaveCheckIn } from "./useSaveCheckIn";
 
 /* ------------------------------------------------------------------------------------------ */
 /* The row on the signed-in screen                                                             */
@@ -95,6 +95,7 @@ export interface CheckInFlow {
   isDone(accountId: string): boolean;
   isSaving(accountId: string): boolean;
   hasError(accountId: string): boolean;
+  wasChanged(accountId: string): boolean;
   /** Reopen a done card to correct it. */
   edit(accountId: string): void;
   /** The typed figure for a card, null when the field is blank (never 0). */
@@ -155,6 +156,7 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
   const [answers, setAnswers] = useState<Record<string, CheckInValue>>({});
   const [pending, setPending] = useState<Record<string, CheckInValue>>({});
   const [failed, setFailed] = useState<Record<string, CheckInAnswer>>({});
+  const [changed, setChanged] = useState<Record<string, true>>({});
   const [editing, setEditing] = useState<Record<string, true>>({});
   const [drafts, setDrafts] = useState<Record<string, number | null>>({});
   const [kept, setKept] = useState<number | null>(null);
@@ -221,24 +223,38 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
       steps.every((s) => answers[s.accountId] || s.recorded) &&
       Object.keys(pending).length === 0 &&
       Object.keys(editing).length === 0 &&
-      Object.keys(failed).length === 0;
+      Object.keys(failed).length === 0 &&
+      Object.keys(changed).length === 0;
     if (allSaved) {
       justAnswered.current = false;
       setFinished(true);
       setCompleted(true);
       trackAppEvent({ name: "check-in-done" });
     }
-  }, [answers, pending, editing, failed, steps]);
+  }, [answers, pending, editing, failed, changed, steps]);
 
   const save = useCallback(
-    async (values: Array<CheckInValue>) => {
-      const result = await saver.save(
+    async (values: Array<CheckInValue>): Promise<CheckInSave> => {
+      const outcome = await saver.save(
         steps,
         values,
         () => new Set(Object.keys(answersRef.current)),
       );
-      const ok = result !== "failed";
-      if (result !== "failed") {
+      const { result, completes, moved } = outcome;
+      const ids = values.map((v) => v.accountId);
+      if (result === "changed") {
+        const next = omitAll(answersRef.current, moved);
+        answersRef.current = next;
+        setAnswers(next);
+        setEditing((e) => omitAll(e, moved));
+        setFailed((f) => omitAll(f, moved));
+        setChanged((c) => ({
+          ...c,
+          ...Object.fromEntries(moved.map((id) => [id, true as const])),
+        }));
+        justAnswered.current = false;
+      } else if (result !== "failed") {
+        setChanged((c) => omitAll(c, ids));
         setLastSave(result);
         const next = { ...answersRef.current };
         for (const v of values) {
@@ -247,9 +263,9 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
         answersRef.current = next;
         setAnswers(next);
         setSaved(true);
-        justAnswered.current = true;
+        justAnswered.current ||= completes;
       }
-      return ok;
+      return outcome;
     },
     [saver, steps],
   );
@@ -268,10 +284,13 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
       setPending((p) => ({ ...p, [id]: value }));
       setFailed((f) => omit(f, id));
       setEditing((e) => omit(e, id));
-      const ok = await save([value]);
+      const { result, moved } = await save([value]);
       inFlight.current.delete(id);
       setPending((p) => omit(p, id));
-      if (!ok) {
+      if (moved.includes(id)) {
+        return false;
+      }
+      if (result === "failed" || result === "changed") {
         // The typed figure stays in the field and the answer is kept, so Try again sends it again.
         setFailed((f) => ({ ...f, [id]: given }));
         return false;
@@ -330,12 +349,20 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
     setPending((p) => ({ ...p, ...Object.fromEntries(values.map((v) => [v.accountId, v])) }));
     setFailed((f) => omitAll(f, ids));
     setEditing((e) => omitAll(e, ids));
-    const ok = await save(values);
+    const { result, moved } = await save(values);
     for (const id of ids) {
       inFlight.current.delete(id);
     }
     setPending((p) => omitAll(p, ids));
-    if (!ok) {
+    const firstMoved = steps.findIndex(
+      (s) => ids.includes(s.accountId) && moved.includes(s.accountId),
+    );
+    if (firstMoved !== -1) {
+      setKept(null);
+      setIndex(firstMoved);
+      return 0;
+    }
+    if (result === "failed" || result === "changed") {
       setFailed((f) => ({
         ...f,
         ...Object.fromEntries(ids.map((id) => [id, { kind: "noChange" }])),
@@ -369,6 +396,7 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
     isDone,
     isSaving: (id) => Boolean(pending[id]),
     hasError: (id) => Boolean(failed[id]),
+    wasChanged: (id) => Boolean(changed[id]),
     edit: (id) => {
       setEditing((e) => ({ ...e, [id]: true }));
       setFinished(false);
@@ -385,17 +413,22 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
     finished,
     summary,
     canFinish:
-      !finished && !completed && steps.length > 0 && steps.every((s) => hasFigure(s, false)),
+      !finished &&
+      (!completed || Object.keys(changed).length > 0) &&
+      Object.keys(pending).length === 0 &&
+      steps.length > 0 &&
+      steps.every((s) => hasFigure(s, false)),
     finish: async () => {
       if (inFlight.current.has("__finish")) {
         return false;
       }
       inFlight.current.add("__finish");
-      const result = await saver.finish();
+      const { result } = await saver.finish();
       const ok = result !== "failed";
       inFlight.current.delete("__finish");
       setFinishFailed(!ok);
       if (ok) {
+        setChanged({});
         setSaved(true);
         setFinished(true);
         setCompleted(true);
