@@ -66,9 +66,13 @@ async function shoot(
   // Paint everything, as a reader scrolling down sees it.
   // The grain layer (pre-rendered noise tiles) carries no layout and made every baseline several
   // times larger, so shots are taken without it, as the story shots are (.storybook/visual.setup.ts).
+  // Chromium sizes the window to 1x1 and back for each full-page shot, so the home page measures its
+  // bands again (`useMeasuredBands`) and holds one with inline `contain` as the next shot is taken.
+  // That moves its text by part of a pixel, so no two shots match; the other
+  // bands are shot without containment, so the held one is made to match.
   await page.addStyleTag({
     content:
-      "* { content-visibility: visible !important; } :root, [data-theme], .dark { --grain-standard: none !important; --grain-figure: none !important; }",
+      "* { content-visibility: visible !important; } main > [style*='contain:'] { contain: none !important; } :root, [data-theme], .dark { --grain-standard: none !important; --grain-figure: none !important; }",
   });
   await expect(page).toHaveScreenshot(`${snapshot}.png`, {
     fullPage: true,

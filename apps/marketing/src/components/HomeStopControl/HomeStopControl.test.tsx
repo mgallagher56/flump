@@ -260,7 +260,7 @@ describe("HomeStopControl", () => {
       expect(scrollTo).toHaveBeenLastCalledWith({ top: 3436, behavior: "auto" });
     });
 
-    it.each(["wheel", "touchstart", "keydown", "pointerdown"])(
+    it.each(["wheel", "touchstart", "touchmove", "keydown", "pointerdown"])(
       "lets go when the reader scrolls by themselves (%s)",
       (type) => {
         const { scrollTo } = moveToSecond();
@@ -284,6 +284,31 @@ describe("HomeStopControl", () => {
       act(() => window.dispatchEvent(new Event("wheel")));
       act(() => window.dispatchEvent(new Event("scroll")));
       expect(label.textContent).toBe("1 of 3 One picture");
+    });
+
+    it("keeps its count while its own button is pressed, so a second press moves on", () => {
+      const { setY } = moveToSecond();
+      const label = screen.getByTestId("stop-control-label");
+      const next = screen.getByRole("button", { name: /^Next section/ });
+      // The press lands while the scroll is still on its way.
+      fireEvent.pointerDown(next);
+      fireEvent.touchStart(next);
+      setY(10);
+      fireEvent.scroll(window);
+      expect(label.textContent).toBe("2 of 3 Five areas");
+      fireEvent.click(next);
+      expect(label.textContent).toContain("3 of 3");
+    });
+
+    it.each([
+      ["a swipe that starts on the button", (el: Element) => fireEvent.touchMove(el)],
+      ["Page Down on the button", (el: Element) => fireEvent.keyDown(el, { key: "PageDown" })],
+    ])("still lets go for %s", (_, scrollByReader) => {
+      const { setY } = moveToSecond();
+      scrollByReader(screen.getByRole("button", { name: /^Next section/ }));
+      setY(0);
+      fireEvent.scroll(window);
+      expect(screen.getByTestId("stop-control-label").textContent).toBe("1 of 3 One picture");
     });
 
     it("lets go after 4 seconds", () => {

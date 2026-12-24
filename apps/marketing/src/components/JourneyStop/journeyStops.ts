@@ -3,7 +3,7 @@ import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { MoneyAreaKey } from "../../utils/featureAreas";
 import type { OrbTone } from "../GlassOrb/GlassOrb";
 
-/** A stop on the journey: one of the five areas, then the finished Home page ("the picture"). */
+/** A stop on the journey: one of the five areas, then the picture they make. */
 export type JourneyStopKey = MoneyAreaKey | "picture";
 
 export interface JourneyStopCopy {
@@ -98,10 +98,11 @@ export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
   {
     key: "picture",
     short: SHORT.picture,
-    title: "Where you stand, on one page",
-    // The figures the app's Home shows; breathing room is explained by its tile's info tip, not a
-    // line here (owner feedback, 16 Dec 2026).
-    lead: "Your Home page brings it all together: net worth, left over each month, breathing room and what you owe.",
+    title: "Where you stand, in one picture",
+    // The app shows left over each month on Budget, not Home, so this never says "your Home page".
+    // Breathing room is explained by its tile's info tip, not a line here (owner feedback, 16 Dec
+    // 2026).
+    lead: "Flump brings it all together: net worth, left over each month, breathing room and what you owe.",
     orbTones: ORB_TONES.picture,
     dot: ORB_TONES.picture[0],
   },

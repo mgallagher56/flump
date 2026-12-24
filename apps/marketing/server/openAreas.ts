@@ -37,7 +37,7 @@ const notReady = (status: number) => status === 404 || status >= 500;
  * The rollout areas on for everyone (plan "Flump feature flags and gradual rollout"), read once at
  * build time from the backend's public list (`GET /v1/features/public`: area keys only, no sign-in).
  * `FLUMP_API_URL` is the backend's origin. Unset (local builds, tests, a deploy not set up yet), the
- * answer is null and every area shows as it does today. Set, the list must be read: a failed or
+ * answer is null and what has its own switch counts as closed. Set, the list must be read: a failed or
  * malformed answer fails the build, so the site never claims an area is open on a guess, and the
  * host keeps serving the last good build. A backend that is not serving the route yet is retried
  * (see `Retry`), and if it never does, the build still fails loudly with the last answer.
@@ -105,7 +105,7 @@ if (import.meta.main) {
   // oxlint-disable-next-line eslint/no-console -- CLI entry point: reports what the build will show.
   console.log(
     areas === null
-      ? "open-areas: FLUMP_API_URL not set, every area shows as open"
+      ? "open-areas: FLUMP_API_URL not set, features with their own switch are left out"
       : `open-areas: ${areas.length} areas on for everyone (${areas.join(", ")})`,
   );
 }

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../entry-server";
 import { AI_CONNECTION, MONEY_AREAS } from "./featureAreas";
 import {
@@ -10,8 +10,13 @@ import {
   FEATURE_TAG_LABELS,
   PAGES_NOT_LISTED,
   START_HERE,
+  openFeatureGroups,
 } from "./featureIndex";
 import { STATIC_PATHS } from "./toolSlugs";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const REPO = resolve(__dirname, "../../../..");
 const MAP_DIR = resolve(REPO, "docs/system/functionality-map/pages/web");
@@ -99,6 +104,12 @@ describe("featureIndex: one source of truth with the app", () => {
   });
 });
 
+/** The lines the page leaves out with the switches as they are stubbed. */
+const leftOut = () => {
+  const shown = new Set(openFeatureGroups().flatMap((group) => group.lines));
+  return ALL_FEATURE_LINES.filter((line) => !shown.has(line)).map((line) => line.id);
+};
+
 const groupOf = (id: string) => FEATURE_GROUPS.find((g) => g.lines.some((l) => l.id === id));
 
 describe("featureIndex: the page's shape", () => {
@@ -134,28 +145,46 @@ describe("featureIndex: the page's shape", () => {
     }
   });
 
-  it("labels the AI connection as a preview and Self Assessment as off by default, nothing else", () => {
+  it("labels only lines of the Income area as off by default, and nothing as in testing (owner, 24 Dec 2026)", () => {
     const tagged = Object.fromEntries(
       ALL_FEATURE_LINES.filter((line) => line.tag).map((line) => [line.id, line.tag]),
     );
-    for (const [id, tag] of Object.entries(tagged)) {
-      if (tag === "preview") {
-        expect(groupOf(id)?.key, id).toBe("ai-connection");
-      }
-      if (tag === "off-by-default") {
-        expect(groupOf(id)?.key, id).toBe("pay");
-      }
+    for (const id of Object.keys(tagged)) {
+      expect(groupOf(id)?.key, id).toBe("pay");
     }
-    expect(tagged["ask-ai"]).toBe("preview");
+    expect(tagged["ask-ai"]).toBeUndefined();
     expect(tagged["self-assessment"]).toBe("off-by-default");
     expect(tagged["take-home-pay"]).toBeUndefined();
-    expect(FEATURE_TAG_LABELS).toEqual({
-      preview: "In testing",
-      "off-by-default": "Off by default",
-    });
+    expect(FEATURE_TAG_LABELS).toEqual({ "off-by-default": "Off by default" });
   });
 
-  it("lists nothing behind an off switch, and never names a forecast (E16 D5-B)", () => {
+  it("lists the work log and invoices, and never says Flump sends an invoice", () => {
+    const lines = ALL_FEATURE_LINES.filter(
+      (line) => "page" in line.app && line.app.page === "invoicing",
+    );
+    expect(lines.map((line) => [line.name, line.line])).toEqual([
+      ["Work log", "Log your hours, or run a timer while you work"],
+      ["Invoices", "Turn logged work into numbered invoices"],
+    ]);
+    expect(JSON.stringify(lines)).not.toMatch(/\bsen[dt]s?\b|e-?mail/i);
+  });
+
+  it("leaves out only the lines with their own switch while it is closed or unread (owner, 24 Dec 2026)", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
+    expect(leftOut()).toEqual(["work-log", "invoices"]);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "selfAssessment"]);
+    expect(leftOut()).toEqual(["work-log", "invoices"]);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog"]);
+    expect(leftOut()).toEqual([]);
+  });
+
+  it("points Start here only at lines that always show", () => {
+    const startHere = new Set(START_HERE.flatMap((entry) => entry.lines));
+    const switched = ALL_FEATURE_LINES.filter((line) => line.key).map((line) => line.id);
+    expect(switched.filter((id) => startHere.has(id))).toEqual([]);
+  });
+
+  it("never names households or connected banks, and never names a forecast (E16 D5-B)", () => {
     const all = JSON.stringify(FEATURE_GROUPS);
     expect(all).not.toMatch(/household|connected bank|bank connection|open banking/i);
     expect(all).not.toMatch(/\bforecast/i);

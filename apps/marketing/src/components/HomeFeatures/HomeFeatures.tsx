@@ -12,15 +12,8 @@ import type { FC, RefObject } from "react";
 import { Link } from "react-router";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import {
-  AI_CONNECTION,
-  AI_CONNECTION_ACCESS,
-  FEATURES,
-  FEATURES_INDEX,
-} from "../../utils/featureAreas";
+import { AI_CONNECTION, FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import type { FeatureSummary } from "../../utils/featureAreas";
-import { isComingSoon } from "../../utils/openAreas";
-import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import { TiltLight } from "../TiltLight/TiltLight";
 import {
@@ -32,8 +25,6 @@ import {
   featureLink,
   featureList,
   featureName,
-  featureSoon,
-  featureNote,
   featurePicture,
   featureText,
   strip,
@@ -221,13 +212,9 @@ const FeatureTile: FC<{ feature: FeatureSummary }> = ({ feature }) => {
         <h3 className={featureName}>
           <Link className={featureLink} to={feature.path}>
             {feature.name}
-            {isComingSoon(feature.key) && (
-              <ComingSoonBadge className={featureSoon} data-testid={`coming-soon-${feature.key}`} />
-            )}
           </Link>
         </h3>
         <p className={featureText}>{isAi ? feature.menuDescription : feature.lead}</p>
-        {isAi && <p className={featureNote}>{AI_CONNECTION_ACCESS}</p>}
       </Card>
     </TiltLight>
   );

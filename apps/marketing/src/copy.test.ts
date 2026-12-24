@@ -90,13 +90,12 @@ describe("E16 PR 12 page copy", () => {
   });
 
   it.each(PR12_SOURCES)(
-    "%s says 'free' only as 'free during the beta', or as the free plan once Flump Plus is open (ruling 4)",
+    "%s says 'free' only as 'free to use' or as the free plan's price (ruling 4; owner, 24 Dec 2026)",
     (file) => {
       for (const m of visibleCopy(read(file)).matchAll(/\bfree\b[^.\n]*/gi)) {
-        // A question ("Is Flump free?") is allowed; its answer carries the condition. Once Flump
-        // Plus is open to everyone, the free plan (owner, 11 December 2026: free with only the
-        // invoice and receipt limits) is "free to use", and its plan card says "Free".
-        expect(m[0]).toMatch(/^free during the beta|^free\?$|^free to use|^free$/i);
+        // A question ("Is Flump free?") is allowed; its answer is "free to use". The free plan's
+        // card says "Free" as its price (owner, 11 and 24 December 2026).
+        expect(m[0]).toMatch(/^free\?$|^free to use|^free$/i);
       }
     },
   );

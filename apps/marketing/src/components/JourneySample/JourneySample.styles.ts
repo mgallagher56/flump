@@ -285,7 +285,7 @@ export const tryFigure = css({ paddingTop: "3" });
 /** Under the accounts tiles, which are not in one panel: a panel of its own, over the bubbles. */
 export const tryPanel = css({ marginTop: "4" });
 
-/* ----- The picture: the Home page's three figures ----- */
+/* ----- The picture: net worth, left over, breathing room and what you owe ----- */
 
 export const dash = css({
   display: "grid",

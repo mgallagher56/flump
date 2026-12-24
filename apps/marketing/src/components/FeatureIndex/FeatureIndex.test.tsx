@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import { toggleLine } from "../../utils/calmDetails";
-import { ALL_FEATURE_LINES, FEATURE_GROUPS } from "../../utils/featureIndex";
+import { FEATURE_GROUPS, openFeatureGroups } from "../../utils/featureIndex";
 import { FeatureIndex, openFeatureLine } from "./FeatureIndex";
 
 /** The HTML element a query found, or a clear failure when it found none. */
@@ -13,6 +13,9 @@ function htmlElement(found: EventTarget | null | undefined): HTMLElement {
   return found;
 }
 
+/** The lines the page shows here: no open areas are read, so none with its own switch. */
+const SHOWN_LINES = openFeatureGroups().flatMap((group) => group.lines);
+
 const detailsOf = (id: string) => {
   const element = document.getElementById(id);
   if (!(element instanceof HTMLDetailsElement)) {
@@ -22,18 +25,20 @@ const detailsOf = (id: string) => {
 };
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
 });
 
 describe("FeatureIndex", () => {
   it("renders every group as a labelled section with its lines, all closed at rest", () => {
     render(<FeatureIndex />);
-    for (const group of FEATURE_GROUPS) {
+    for (const group of openFeatureGroups()) {
       const section = screen.getByRole("region", { name: group.name });
       expect(within(section).getAllByRole("listitem")).toHaveLength(group.lines.length);
     }
-    const all = ALL_FEATURE_LINES.map((line) => detailsOf(line.id));
-    expect(all).toHaveLength(ALL_FEATURE_LINES.length);
+    expect(screen.getAllByRole("region")).toHaveLength(FEATURE_GROUPS.length);
+    const all = SHOWN_LINES.map((line) => detailsOf(line.id));
+    expect(all).toHaveLength(SHOWN_LINES.length);
     expect(all.filter((details) => details.open)).toEqual([]);
   });
 
@@ -143,7 +148,7 @@ describe("FeatureIndex", () => {
     window.history.replaceState(null, "", "/features#%E0");
     render(<FeatureIndex />);
     expect(screen.getByRole("heading", { level: 3, name: "Budget" })).toBeDefined();
-    expect(ALL_FEATURE_LINES.some((line) => detailsOf(line.id).open)).toBe(false);
+    expect(SHOWN_LINES.some((line) => detailsOf(line.id).open)).toBe(false);
   });
 
   it("opens a line when the hash changes later, and ignores a hash that is not a line", () => {
@@ -152,7 +157,7 @@ describe("FeatureIndex", () => {
       window.history.replaceState(null, "", "/features#group-budget");
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
-    expect(ALL_FEATURE_LINES.some((line) => detailsOf(line.id).open)).toBe(false);
+    expect(SHOWN_LINES.some((line) => detailsOf(line.id).open)).toBe(false);
     act(() => {
       window.history.replaceState(null, "", "/features#retirement-plan");
       window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -160,15 +165,39 @@ describe("FeatureIndex", () => {
     expect(detailsOf("retirement-plan").open).toBe(true);
   });
 
-  it("carries the quiet labels: In testing on the AI connection, Off by default on Self Assessment", () => {
+  it("carries the quiet label Off by default on Self Assessment, and none on Connect AI", () => {
     render(<FeatureIndex />);
-    expect(detailsOf("ask-ai").querySelector("summary")?.textContent).toContain("In testing");
+    expect(detailsOf("ask-ai").querySelector("summary")?.textContent).toBe(
+      "Ask an AI assistantAsk about your saved figures in your own words",
+    );
     expect(detailsOf("self-assessment").querySelector("summary")?.textContent).toContain(
       "Off by default",
     );
     expect(detailsOf("take-home-pay").querySelector("summary")?.textContent).not.toMatch(
-      /In testing|Off by default/,
+      /Off by default/,
     );
+  });
+
+  it.each([
+    ["the build read no list", null],
+    ["the list was read without it", ["pay", "connectAi"]],
+  ])(
+    "leaves the work log and invoices out while %s, and still shows Connect AI",
+    (_when, areas) => {
+      vi.stubGlobal("__FLUMP_OPEN_AREAS__", areas);
+      render(<FeatureIndex />);
+      expect(document.getElementById("work-log")).toBeNull();
+      expect(document.getElementById("invoices")).toBeNull();
+      expect(detailsOf("ask-ai").querySelector("summary")?.textContent).toMatch(/^Ask an AI/);
+    },
+  );
+
+  it("shows the work log and invoices under Income once workLog is on for everyone", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog"]);
+    render(<FeatureIndex />);
+    const income = screen.getByRole("region", { name: "Income" });
+    expect(income.contains(detailsOf("work-log"))).toBe(true);
+    expect(income.contains(detailsOf("invoices"))).toBe(true);
   });
 
   it("links a group heading only when given a page for it", () => {

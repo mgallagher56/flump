@@ -13,9 +13,7 @@ export interface PageHeroProps {
   label?: string;
   title: string;
   lead: string;
-  /** A small label under the lead (the AI connection's "Preview"). */
-  badge?: ReactNode;
-  /** One more line under the lead (and the badge). */
+  /** One more line under the lead. */
   note?: string;
   /** The four orb colours, biggest first. */
   tones: HeroOrbTones;

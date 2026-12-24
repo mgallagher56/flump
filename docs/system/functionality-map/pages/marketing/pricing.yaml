@@ -5,8 +5,8 @@ title: Pricing | Flump
 auth: public
 purpose: |-
   Show the plans.
-  Until the plus rollout area is on for everyone (read from the public open-areas list at build), one plan, free during the beta, with no price named.
-  Once it is, the free plan Flump (its areas plus the limit of 3 invoices a month and 20 receipts a tax year) and Flump Plus (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) with its two prices, the key terms in brief and where to upgrade.
+  Until the plus rollout area is on for everyone (read from the public open-areas list at build), one plan, Flump, with the price Free, and no paid plan or price named.
+  Once it is, the free plan Flump (its areas plus the limit of 3 invoices a month and 20 receipts a tax year) and Flump Plus (everything in Flump, Connect AI once the connectAi area is on for everyone too, no invoice or receipt limits) with its two prices, the key terms in brief and where to upgrade.
   The free plan also names Group expenses, always free to use, once the splitCosts area is on for everyone.
   Flump Plus also names the plan for two, its two prices and the refund after a move, once plusForTwo is on for everyone too.
   Prices and limits come from packages/business-details.

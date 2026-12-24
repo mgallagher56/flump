@@ -88,7 +88,7 @@ export function sampleFiguresFor(
   const income = fixture.budget.filter((entry) => entry.isIncome);
   const outgoings = fixture.budget.filter((entry) => !entry.isIncome);
 
-  /** The Home page's three figures, from the engine (null when the engine does not know one). */
+  /** The picture's first three figures, from the engine (null when the engine does not know one). */
   const home = {
     netWorth: headline.netWorth.netWorth,
     leftOverMonthly: headline.budget.status === "known" ? headline.budget.value.surplus : null,
@@ -97,7 +97,7 @@ export function sampleFiguresFor(
   } as const;
 
   /**
-   * What you owe, as the app's Home strip shows it: the engine's consumer debt total (cards, loans
+   * What you owe, as the app counts it: the engine's consumer debt total (cards, loans
    * and overdrafts, the mortgage apart; null when there is none). Read from the engine, never summed
    * here.
    */
@@ -337,9 +337,9 @@ export const TRY_YEARS = {
     sampleFiguresFor(HOMEOWNER, EMPLOYER_PERCENT, { retirementYears }),
 } as const;
 
-/** The Home page's three figures, from the engine (null when the engine does not know one). */
+/** The picture's first three figures, from the engine (null when the engine does not know one). */
 export const SAMPLE_HOME = FIGURES.home;
-/** The rest of the Home summary: what you owe, from the engine. */
+/** The picture's last figure: what you owe, from the engine. */
 export const SAMPLE_HOME_SUMMARY = FIGURES.homeSummary;
 /** The six account cards, what you have first, then what you owe. */
 export const SAMPLE_ACCOUNT_CARDS = FIGURES.accountCards;

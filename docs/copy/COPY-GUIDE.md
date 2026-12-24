@@ -392,6 +392,8 @@ The themes in 5.15 apply to the marketing site too. These are its own.
 - **Phone first.** Most people use the Android and iOS app first and the website now and then (owner, 20 December 2026). Copy never presents the website as the main place to use Flump. Write "on your phone and the website", not "on the web, and on your phone too".
 - **One call to action.** Heroes and closing bands say "Get started", which goes to sign-up (owner, 23 December 2026). There is no "Try the preview" button or page.
 - **One example household per page.** Every sample on a page, set piece and sample band alike, uses the same household, so one page never shows two different sets of example figures. The one exception is "How we check our figures", whose worked examples each show a different person on purpose (owner, 22 December 2026).
+- **Worded as launched** (owner, 24 December 2026). No line says a feature is in testing, a preview, a beta, switched on by request or coming soon. The five areas, Connect AI and the lines listed on `/features` before that day always show, with no tag. Anything added from then on that has its own switch is built but left out until the switch is on, as Flump Plus, the plan for two, Group expenses, the news list, and Work log and Invoices are. Two things stay as they are: the legal pages, and "Coming soon to both stores", because the phone app is not in the stores.
+- **Name the assistants.** "Claude, ChatGPT or another AI assistant", never one developer app.
 - **Security wording is only what the code does today.** Each sentence on the Security page has evidence in the code. A setting that depends on how the service is deployed is left out until it is checked (7.4).
 
 ## 6. Glossary
@@ -460,7 +462,7 @@ you should, we recommend, recommended, recommendation, best option (or choice, s
 
 ### 6.4 Area and page names
 
-The five areas have one name each, the same on the marketing site, the web app and the phone app: Accounts, Budget, Income, Savings and retirement, and Debt and borrowing. The menus, the phone tabs, the page helps ("How Income works"), the intro tour, the "Coming soon" pages and the marketing pages all read the same name. Where room is short, the phone bar and the home page journey use short labels (Savings, Debt); Income is short enough to stay whole.
+The five areas have one name each, the same on the marketing site, the web app and the phone app: Accounts, Budget, Income, Savings and retirement, and Debt and borrowing. The menus, the phone tabs, the page helps ("How Income works"), the intro tour, the app's "Coming soon" pages and the marketing pages all read the same name. Where room is short, the phone bar and the home page journey use short labels (Savings, Debt); Income is short enough to stay whole.
 
 - **Income** (owner, 20 December 2026; was Pay). The area holds take-home pay, Self Assessment and Work log and invoicing. Its first page is headed Income too (owner's pick), and the phone tab and the menu link to it say Income.
 - **take-home pay** stays the name of the figure: the hero figure, budget rows, workings and calculators. Do not rename the figure to "income"; "income" is everything that comes in, and take-home pay is one part of it.
@@ -518,10 +520,10 @@ These strings are fixed. A copy change to any of them needs the owner, and for t
 
 ### 7.4 Claims (E7)
 
-- No claim of a feature, a certification or a regulatory status the product does not have. If a feature is behind an allowlist or not built, the copy does not describe it in the present tense.
+- No claim of a feature, a certification or a regulatory status the product does not have. If a feature is behind an allowlist or not built, the copy does not describe it in the present tense. One exception, on the marketing site only: the five areas and Connect AI are built, and are worded as launched before they open to everyone (5.17).
 - Every regulatory, security, pricing or feature claim needs evidence (a file and line, or a host) and an approver in the E7 claim register (`docs/audit/plans/E7-claims-design.md`).
 - No "bank-level", "military-grade", "secure" as a bare adjective, "trusted by", "award-winning", user counts or testimonials without evidence.
-- "Free" is written as "free during the beta", and only while the code has no payment path. Never a bare "free" in a heading or button.
+- On the marketing site, "free" is written as "free to use", or "Free" as the price on the free plan's card (owner, 24 December 2026). In the apps it stays "free during the beta", and only while the code has no payment path. Never "always free" or "free forever", except for Group expenses. Never a bare "free" in a heading or button, apart from that price.
 - Signed-out pages never show sample figures as if they were the visitor's.
 - **A page may only describe what the tool on that page does today.** A title, description, meta description, catalogue entry or callout names the inputs the tool has and the outputs it shows, nothing more. If the calculator has no pension input, the description does not mention pensions. Check the tool before writing about it.
 - A security sentence is only what the code does today, with the file as evidence. A claim that rests on a deployment setting (a database connection setting, a hosting region) stays off the page until that setting is checked. No "end-to-end", "fully encrypted", "unhackable" or certification names (owner feedback, 20 December 2026).

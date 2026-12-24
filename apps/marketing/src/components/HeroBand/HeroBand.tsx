@@ -17,9 +17,7 @@ export interface HeroBandProps {
   label?: string;
   title: string;
   lead: string;
-  /** A small label under the lead (the AI connection's "Preview"). */
-  badge?: ReactNode;
-  /** One more line under the lead (and the badge). */
+  /** One more line under the lead. */
   note?: string;
   /** The band's orbs, behind the copy: `HeroOrbs` (live, S1) or `StillHeroOrbs` (S0). */
   orbs: ReactNode;
@@ -43,7 +41,6 @@ export const HeroBand: FC<HeroBandProps> = ({
   label,
   title,
   lead,
-  badge,
   note,
   orbs,
   actions,
@@ -61,7 +58,6 @@ export const HeroBand: FC<HeroBandProps> = ({
           {title}
         </h1>
         <p className={heroLead}>{lead}</p>
-        {badge}
         {note && <p className={heroNote}>{note}</p>}
         {actions && <div className={heroCtas}>{actions}</div>}
         {children}

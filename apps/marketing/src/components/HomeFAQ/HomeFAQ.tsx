@@ -5,7 +5,7 @@ import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { isComingSoon, isPlusOpen } from "../../utils/openAreas";
+import { isConnectAiOpen, isPlusOpen } from "../../utils/openAreas";
 import { FREE_PLAN_LIMITS_PHRASE, plusPricesSentence } from "../../utils/pricing";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import {
@@ -28,8 +28,7 @@ export interface HomeFaqEntry {
 /**
  * The home FAQ (E16 PR 12, E42 S5). Answers use the app's own area names. The pricing answer
  * matches the pricing page, so it names Flump Plus and its prices only once Plus is open to
- * everyone; the AI answer says how to get the AI connection (D5), which is part of Plus once Plus is
- * open. No answer promises a feature that does not exist today.
+ * everyone; the AI answer says Connect AI is part of Plus only once both are open. No answer promises a feature that does not exist today.
  */
 export function homeFaqs({
   plusOpen,
@@ -59,18 +58,15 @@ export function homeFaqs({
       q: "Is Flump free?",
       a: plusOpen
         ? `Yes. Flump is free to use, with up to ${FREE_PLAN_LIMITS_PHRASE}. Flump Plus costs ${plusPricesSentence()} and has no limit on them.`
-        : "Flump is free during the beta. A paid plan may come later.",
+        : "Yes. Flump is free to use.",
     },
     {
       id: "ai",
       q: "Can I ask an AI assistant about my figures?",
       a: (
         <>
-          Yes. Connect AI lets an AI assistant such as Claude Desktop answer questions from the
-          figures you have saved.{" "}
-          {plusOpen && connectAiOpen
-            ? "It is part of Flump Plus."
-            : "During testing it is switched on one account at a time, so ask us to switch it on for yours."}{" "}
+          Yes. Connect AI lets Claude, ChatGPT or another AI assistant answer questions from the
+          figures you have saved.{plusOpen && connectAiOpen ? " It is part of Flump Plus." : ""}{" "}
           <Link className={faqLink} to="/features/ai-connection">
             About Connect AI
           </Link>
@@ -83,7 +79,7 @@ export function homeFaqs({
 /** The answers as this build shows them (`isPlusOpen`, read from the build's open areas). */
 export const HOME_FAQS: Array<HomeFaqEntry> = homeFaqs({
   plusOpen: isPlusOpen(),
-  connectAiOpen: !isComingSoon("ai-connection"),
+  connectAiOpen: isConnectAiOpen(),
 });
 
 /**

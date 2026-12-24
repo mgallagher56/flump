@@ -15,7 +15,7 @@ const renderFeatures = () =>
   );
 
 describe("HomeFeatures: the markup without script (MK1)", () => {
-  it("renders all six tiles in order, each linked to its page, with the AI access line", () => {
+  it("renders all six tiles in order, each linked to its page, with no line on access", () => {
     renderFeatures();
     const list = screen.getByRole("list", { name: "Flump features" });
     expect(
@@ -30,9 +30,7 @@ describe("HomeFeatures: the markup without script (MK1)", () => {
       "/features/debt-and-borrowing",
       "/features/ai-connection",
     ]);
-    expect(
-      within(list).getByText("Switched on for an account on request during testing."),
-    ).toBeDefined();
+    expect(list.textContent).not.toMatch(/on request|testing/i);
     expect(
       screen.getByRole("link", { name: "All Flump features on one page" }).getAttribute("href"),
     ).toBe("/features");
@@ -366,17 +364,27 @@ describe("featuresMoment", () => {
   });
 });
 
-describe("HomeFeatures while some areas are not open to everyone (rollout flags)", () => {
+describe("HomeFeatures whatever is open to everyone (rollout flags)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("tags each closed area's tile link Coming soon, and leaves open ones bare", () => {
-    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
+  it("shows all six tiles with no tag while every area is closed (owner, 24 Dec 2026)", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", []);
     renderFeatures();
-    expect(screen.getByRole("link", { name: "Accounts Coming soon" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Budget" })).toBeDefined();
-    expect(screen.queryByTestId("coming-soon-pay")).toBeNull();
-    expect(screen.getByTestId("coming-soon-ai-connection").textContent).toBe("Coming soon");
+    const list = screen.getByRole("list", { name: "Flump features" });
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((a) => a.textContent),
+    ).toEqual([
+      "Accounts",
+      "Budget",
+      "Income",
+      "Savings and retirement",
+      "Debt and borrowing",
+      "Connect AI",
+    ]);
+    expect(list.textContent).not.toMatch(/coming soon/i);
   });
 });

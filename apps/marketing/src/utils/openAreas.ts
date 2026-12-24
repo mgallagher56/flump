@@ -1,26 +1,13 @@
 import type { FeatureKey } from "@flump/api-contract";
-import type { Feature } from "./featureAreas";
-
-/**
- * The app's rollout areas behind each of the site's areas. A site area is coming soon only when
- * none of them is open: Savings and retirement shows as open once either half is.
- */
-const AREA_FLAGS: Readonly<Record<Feature["key"], ReadonlyArray<FeatureKey>>> = {
-  accounts: ["accountsList"],
-  budget: ["budget"],
-  pay: ["pay"],
-  "savings-and-pension": ["savings", "pension"],
-  "debt-and-borrowing": ["debt", "mortgage"],
-  "ai-connection": ["connectAi"],
-};
 
 /** The build replaces `globalThis.__FLUMP_OPEN_AREAS__` with the list, or null (vite.config.ts). */
 type WithOpenAreas = typeof globalThis & { __FLUMP_OPEN_AREAS__?: unknown };
 
 /**
- * The areas on for everyone when the site was built (`server/openAreas.ts`, owner choice 16
- * December 2026: an area not open yet says "Coming soon"), or null when the build did not read
- * them, when every area shows as open. Read on each call, so tests can set it with `vi.stubGlobal`.
+ * The areas on for everyone when the site was built (`server/openAreas.ts`), or null when the build
+ * did not read them. The five areas and Connect AI always show, with no tag (owner, 24 December
+ * 2026); the list decides only what has its own switch, below. Read on each call, so tests can set
+ * it with `vi.stubGlobal`.
  */
 function openAreas(): ReadonlyArray<string> | null {
   const value = (globalThis as WithOpenAreas).__FLUMP_OPEN_AREAS__;
@@ -31,19 +18,29 @@ function openAreas(): ReadonlyArray<string> | null {
     : null;
 }
 
-/** Whether the site's `key` area is not open to everyone yet, so it is marked "Coming soon". */
-export function isComingSoon(key: Feature["key"]): boolean {
-  const open = openAreas();
-  return open !== null && !AREA_FLAGS[key].some((flag) => open.includes(flag));
+/**
+ * Whether the area with this rollout key is on for everyone. An unread list counts as closed, so
+ * the site never names a feature with its own switch on a guess.
+ */
+export function isAreaOpen(key: FeatureKey): boolean {
+  return openAreas()?.includes(key) ?? false;
 }
 
 /**
- * Whether Flump Plus is on for everyone, so the site may name it and its prices. Unlike the areas,
- * an unread list (local builds, tests) counts as closed: the site never offers something for sale
- * on a guess.
+ * Whether Flump Plus is on for everyone, so the site may name it and its prices. An unread list
+ * (local builds, tests) counts as closed: the site never offers something for sale on a guess.
  */
 export function isPlusOpen(): boolean {
-  return openAreas()?.includes("plus") ?? false;
+  return isAreaOpen("plus");
+}
+
+/**
+ * Whether Connect AI is on for everyone. Its page always shows; this decides only whether it may be
+ * named as something Flump Plus pays for, which is never said while nobody who pays could use it.
+ * An unread list counts as closed, as for Plus.
+ */
+export function isConnectAiOpen(): boolean {
+  return isAreaOpen("connectAi");
 }
 
 /**
@@ -51,7 +48,7 @@ export function isPlusOpen(): boolean {
  * as closed, as for Plus: the form answers 404 until the area is on.
  */
 export function isMailingListOpen(): boolean {
-  return openAreas()?.includes("mailingList") ?? false;
+  return isAreaOpen("mailingList");
 }
 
 /**
@@ -59,7 +56,7 @@ export function isMailingListOpen(): boolean {
  * closed, as for Flump Plus: the site never promises what nobody can open yet.
  */
 export function isGroupExpensesOpen(): boolean {
-  return openAreas()?.includes("splitCosts") ?? false;
+  return isAreaOpen("splitCosts");
 }
 
 /**
@@ -67,8 +64,5 @@ export function isGroupExpensesOpen(): boolean {
  * never on sale without Flump Plus, and an unread list counts as closed, as for Plus.
  */
 export function isPlusForTwoOpen(): boolean {
-  return isPlusOpen() && (openAreas()?.includes("plusForTwo") ?? false);
+  return isPlusOpen() && isAreaOpen("plusForTwo");
 }
-
-/** The tag beside an area that is not open yet, in the app's own words. */
-export const COMING_SOON = "Coming soon";

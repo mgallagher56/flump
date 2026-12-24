@@ -135,5 +135,3 @@ export const techFact = css({
 export const techTerm = css({ textStyle: "heading.sm", color: "text.primary" });
 
 export const techText = css({ margin: 0, mt: "1", textStyle: "body.sm", color: "text.secondary" });
-
-export const heroBadge = css({ justifySelf: "start" });

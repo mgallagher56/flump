@@ -32,7 +32,7 @@ const assertToggle: Story["play"] = async ({ canvasElement }) => {
   const free = canvas.getByRole("button", { name: /Is Flump free\?/ });
   await userEvent.click(free);
   await expect(free).toHaveAttribute("aria-expanded", "true");
-  await waitFor(() => expect(canvas.getByText(/free during the beta/)).toBeVisible());
+  await waitFor(() => expect(canvas.getByText(/Flump is free to use/)).toBeVisible());
   await expect(canvas.getByRole("button", { name: /connect my bank/ })).toHaveAttribute(
     "aria-expanded",
     "false",

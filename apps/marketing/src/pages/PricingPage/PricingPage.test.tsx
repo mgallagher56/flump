@@ -6,8 +6,8 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { tiltLight } from "../../components/TiltLight/TiltLight.styles";
 import {
-  BETA_FEATURES,
-  BETA_STATEMENT,
+  FREE_PLAN_FEATURES,
+  FREE_STATEMENT,
   PLUS_STATEMENT,
   PLUS_TERMS_NOTE,
   PLUS_WHERE_NOTE,
@@ -37,26 +37,28 @@ afterEach(() => {
 });
 
 describe("PricingPage (D10 b)", () => {
-  it("states one pricing position: free during the beta, nothing charged, price not set", () => {
+  it("states one pricing position: Flump is free to use, with no beta, price or paid plan", () => {
     const { container } = renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Pricing" })).toBeDefined();
-    expect(screen.getByText(BETA_STATEMENT)).toBeDefined();
+    expect(FREE_STATEMENT).toBe("Flump is free to use.");
+    expect(screen.getByText(FREE_STATEMENT)).toBeDefined();
     const text = container.textContent ?? "";
     expect(text).not.toMatch(/not been announced|Free today|free, invite-only/i);
-    // "Free" only ever appears as "free during the beta" (ruling 4).
-    for (const match of text.matchAll(/free[^.]*/gi)) {
-      expect(match[0]).toMatch(/free during the beta/i);
-    }
+    expect(text).not.toMatch(/\bbeta\b|testing/i);
+    // "Free" is only "free to use" and the plan's price, never "free forever" or a free trial.
+    const main = within(screen.getByRole("main"));
+    expect(main.getAllByText(/\bfree\b/i).map((el) => el.textContent)).toEqual([
+      "Flump is free to use.",
+      "Free",
+    ]);
   });
 
-  it("shows one plan, free during the beta, until Flump Plus is open to everyone", () => {
+  it("shows one plan, Flump, at the price Free, until Flump Plus is open to everyone", () => {
     const { container } = renderPage();
     const plans = Array.from(container.querySelectorAll("[data-plan]"));
     expect(plans.map((p) => p.getAttribute("data-plan"))).toEqual(["free"]);
-    expect(
-      within(htmlElement(plans[0])).getByRole("heading", { name: "Free during the beta" }),
-    ).toBeDefined();
-    expect(within(htmlElement(plans[0])).queryByText("Beta")).toBeNull();
+    expect(within(htmlElement(plans[0])).getByRole("heading", { name: "Flump" })).toBeDefined();
+    expect(within(htmlElement(plans[0])).getByText("Free")).toBeDefined();
     expect(container.textContent).not.toMatch(/Flump Plus|Paid plan/);
   });
 
@@ -95,7 +97,7 @@ describe("PricingPage (D10 b)", () => {
     const items = within(htmlElement(container.querySelector('[data-plan="free"]'))).getAllByRole(
       "listitem",
     );
-    expect(items.map((li) => li.textContent)).toEqual([...BETA_FEATURES]);
+    expect(items.map((li) => li.textContent)).toEqual([...FREE_PLAN_FEATURES]);
     expect(items[0]?.textContent).toBe(
       "All five areas of the Flump app: accounts, budget, income, savings and retirement, and debt and borrowing",
     );
@@ -121,13 +123,13 @@ describe("PricingPage (D10 b)", () => {
     closed.unmount();
 
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "splitCosts"]);
-    const beta = renderPage();
-    expect(within(beta.container).getAllByText(line)).toHaveLength(1);
-    beta.unmount();
+    const onePlan = renderPage();
+    expect(within(onePlan.container).getAllByText(line)).toHaveLength(1);
+    onePlan.unmount();
     const { container } = renderPage({ plusOpen: true });
     const free = within(htmlElement(container.querySelector('[data-plan="free"]')));
     expect(free.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      ...BETA_FEATURES,
+      ...FREE_PLAN_FEATURES,
       line,
       "Up to 3 invoices a month and 20 receipts a tax year",
     ]);
@@ -157,7 +159,9 @@ describe("PricingPage (D10 b)", () => {
     const description = document.querySelector('meta[name="description"]')?.getAttribute("content");
     expect(document.title).not.toMatch(/FCA|Open Banking|Pro/);
     expect(description).not.toMatch(/FCA|Open Banking|trial/i);
-    expect(description).toMatch(/free during the beta/);
+    expect(description).toBe(
+      "Flump is free to use, with accounts, budget, income, savings and retirement, and debt and borrowing in one place.",
+    );
   });
 
   describe("once Flump Plus is open to everyone", () => {
@@ -210,7 +214,7 @@ describe("PricingPage (D10 b)", () => {
           .map((li) => li.textContent),
       ).toEqual([
         "Everything in Flump",
-        "Connect AI: ask an AI assistant such as Claude Desktop about the figures you have saved",
+        "Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved",
         "No limit on invoices or receipts",
       ]);
       expect(container.textContent).not.toMatch(/bank connection|bank feed|trial|No credit card/i);

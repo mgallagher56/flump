@@ -98,11 +98,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/accounts",
     menuDescription: "Every account and your net worth",
     h1: "Accounts and net worth",
-    lead: "Every account in one clear view, added up into your net worth.",
+    lead: "Every account in one clear view, with your net worth.",
     facts: [
       {
         title: "One list",
-        text: "Savings, pensions, cards and loans in one list, added up into your net worth.",
+        text: "Savings, pensions, cards and loans in one list, with your net worth.",
       },
       {
         title: "Monthly check-in",
@@ -115,7 +115,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     ],
     depth: [
       "Your share of a joint account",
-      "Choose what counts towards net worth",
+      "Choose whether your home, pension and student loan count",
       "Changes by account",
     ],
     sample: "dashboard",
@@ -260,10 +260,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
   },
 ];
 
-/**
- * The AI connection, presented like any other feature (owner, 20 November 2026). Access stays with
- * the accounts the owner switches on, so every line here is true for a tester whose account is not.
- */
+/** The AI connection, presented like any other feature (owner, 20 November 2026). */
 export const AI_CONNECTION: Feature = {
   key: "ai-connection",
   // One name with the app (feature review, 9 Dec 2026): the page keeps its address.
@@ -283,10 +280,7 @@ export const AI_CONNECTION: Feature = {
   },
 };
 
-/** How a tester gets the AI connection: the tile wording the coordinator decided on 20 November 2026. */
-export const AI_CONNECTION_ACCESS = "Switched on for an account on request during testing.";
-
-/** The same note once Flump Plus is open to everyone, when Connect AI comes with Plus. */
+/** The note in the page's hero while Flump Plus and Connect AI are both open to everyone. */
 export const AI_CONNECTION_PLUS_ACCESS = "Part of Flump Plus.";
 
 /** The five areas, then the AI connection: the order of the Features menu and the features page. */
@@ -312,8 +306,8 @@ export const FEATURES_INDEX = {
 } as const;
 
 /**
- * The Retirement plan section on the Savings and retirement page (E42 S6c). Retirement is open to
- * every tester and sits under Savings and retirement in the app. Flump sets no target and suggests no
+ * The Retirement plan section on the Savings and retirement page (E42 S6c). Retirement
+ * sits under Savings and retirement in the app. Flump sets no target and suggests no
  * contribution (copy guide 2.3, advice boundary R1 to R8).
  */
 export const RETIREMENT_SECTION = {

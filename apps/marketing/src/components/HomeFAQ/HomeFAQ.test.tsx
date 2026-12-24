@@ -56,12 +56,10 @@ describe("HomeFAQ", () => {
     expect(container.textContent ?? "").not.toMatch(/FCA|AISP|regulated by/);
   });
 
-  it("says 'free' only with its beta condition, matching the pricing page", () => {
+  it("says Flump is free to use, matching the pricing page", () => {
     renderFaq();
     fireEvent.click(screen.getByRole("button", { name: /Is Flump free\?/i }));
-    expect(
-      screen.getByText("Flump is free during the beta. A paid plan may come later."),
-    ).toBeDefined();
+    expect(screen.getByText("Yes. Flump is free to use.")).toBeDefined();
     expect(screen.queryByText(/not been announced|free tier|credit card/i)).toBeNull();
   });
 
@@ -81,11 +79,15 @@ describe("HomeFAQ", () => {
     expect(container.textContent ?? "").not.toMatch(/forecast|what does flump cover/i);
   });
 
-  it("says how a tester gets Connect AI and links its page (D5, E42)", () => {
+  it("says what Connect AI does, as launched, and links its page (E42; owner, 24 Dec 2026)", () => {
     renderFaq();
     fireEvent.click(screen.getByRole("button", { name: /AI assistant/i }));
-    expect(screen.getByText(/switched on one account at a time/)).toBeDefined();
-    expect(screen.queryByText(/as a preview/)).toBeNull();
+    expect(
+      screen.getByText(
+        /Connect AI lets Claude, ChatGPT or another AI assistant answer questions from the figures you have saved\./,
+      ),
+    ).toBeDefined();
+    expect(screen.queryByText(/preview|testing|one account at a time/i)).toBeNull();
     expect(screen.getByRole("link", { name: "About Connect AI" }).getAttribute("href")).toBe(
       "/features/ai-connection",
     );
@@ -192,15 +194,13 @@ function answer(faqs: ReturnType<typeof homeFaqs>, id: string) {
 }
 
 describe("HomeFAQ pricing and AI answers", () => {
-  it("names no price and says how testers get Connect AI until Flump Plus is open", () => {
+  it("names no price and no paid plan until Flump Plus is open", () => {
     const faqs = homeFaqs({ plusOpen: false, connectAiOpen: true });
-    expect(answer(faqs, "pricing")).toBe(
-      "Flump is free during the beta. A paid plan may come later.",
+    expect(answer(faqs, "pricing")).toBe("Yes. Flump is free to use.");
+    expect(answer(faqs, "ai")).toBe(
+      "Yes. Connect AI lets Claude, ChatGPT or another AI assistant answer questions from the figures you have saved. About Connect AI",
     );
-    expect(answer(faqs, "ai")).toContain("switched on one account at a time");
-    expect(HOME_FAQS.find((faq) => faq.id === "pricing")?.a).toBe(
-      "Flump is free during the beta. A paid plan may come later.",
-    );
+    expect(HOME_FAQS.find((faq) => faq.id === "pricing")?.a).toBe("Yes. Flump is free to use.");
   });
 
   it("states the free plan's limits and Plus's prices once Plus is open", () => {
@@ -208,7 +208,7 @@ describe("HomeFAQ pricing and AI answers", () => {
     expect(answer(faqs, "pricing")).toBe(
       "Yes. Flump is free to use, with up to 3 invoices a month and 20 receipts a tax year. Flump Plus costs £4.99 a month or £44.99 a year and has no limit on them.",
     );
-    expect(answer(faqs, "ai")).toContain("It is part of Flump Plus.");
+    expect(answer(faqs, "ai")).toContain("figures you have saved. It is part of Flump Plus. About");
   });
 
   it("does not tie Connect AI to Plus while Connect AI itself is not open", () => {

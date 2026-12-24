@@ -91,7 +91,7 @@ export interface HomeWhereYouStandProps {
 
 /**
  * The hands-on part of "Start in minutes" on the home page: five ballpark figures in, the three
- * figures the app's Home page leads with out (net worth, left over each month, breathing room),
+ * app figures out (net worth, left over each month, breathing room),
  * worked out by the same sums as the app (`whereYouStand`). It holds the figures and hands its two
  * parts to `children` to place. Nothing is saved or sent. Take-home pay is worked out from the
  * salary, so the figures carry the one estimate notice, short (R6). Figures are neutral text (MK6): a negative net worth or a short month is

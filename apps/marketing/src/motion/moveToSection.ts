@@ -30,8 +30,33 @@ export function holdAction(state: {
   return Math.abs(state.y - state.top) > 2 && state.stopped ? "jump" : "stay";
 }
 
+/** Ends the move being held, whoever started it: two holds would pull the page both ways. */
+let endHeldMove: (() => void) | undefined;
+
 /** Anything the reader does to scroll by themselves: a held move lets go at once. */
-const READER_SCROLL_EVENTS = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+const READER_SCROLL_EVENTS = [
+  "wheel",
+  "touchstart",
+  "touchmove",
+  "keydown",
+  "pointerdown",
+] as const;
+
+/**
+ * A press on a button marked `data-moves-page`, which starts the next move, and that ends this hold
+ * (`endHeldMove`). Letting go on the press would leave the page unheld until the click: a scroll
+ * still on its way was then counted as the reader's, so pressing Next again soon after went to the
+ * same section twice.
+ */
+const pressesMoveButton = (event: Event) => {
+  const presses =
+    event instanceof KeyboardEvent
+      ? event.key === "Enter" || event.key === " "
+      : event.type === "pointerdown" || event.type === "touchstart";
+  return (
+    presses && event.target instanceof Element && event.target.closest("[data-moves-page]") !== null
+  );
+};
 
 /**
  * Keeps a smooth move's stop in place for `STOP_HOLD_MS`. A smooth scroll stops short when the page
@@ -59,20 +84,29 @@ function holdMove(targetTop: () => number, onJump: () => void, onRelease: () => 
     }
   };
   const onEnd = () => check(true);
+  const onReader = (event: Event) => {
+    if (!pressesMoveButton(event)) {
+      end();
+    }
+  };
   const tick = window.setInterval(() => check(false), STOP_HOLD_TICK_MS);
   const end = () => {
     window.clearInterval(tick);
     window.clearTimeout(limit);
     window.removeEventListener("scrollend", onEnd);
     for (const type of READER_SCROLL_EVENTS) {
-      window.removeEventListener(type, end, true);
+      window.removeEventListener(type, onReader, true);
+    }
+    if (endHeldMove === end) {
+      endHeldMove = undefined;
     }
     onRelease();
   };
+  endHeldMove = end;
   const limit = window.setTimeout(end, STOP_HOLD_MS);
   window.addEventListener("scrollend", onEnd);
   for (const type of READER_SCROLL_EVENTS) {
-    window.addEventListener(type, end, { capture: true, passive: true });
+    window.addEventListener(type, onReader, { capture: true, passive: true });
   }
   return end;
 }
@@ -99,6 +133,7 @@ export function moveToSection(
   stop: HTMLElement,
   { reduced, onRelease }: MoveToSectionOptions,
 ): (() => void) | undefined {
+  endHeldMove?.();
   // Finished first: a heading still hidden for its arrive cannot take focus.
   const arrive = () => stop.dispatchEvent(new CustomEvent(STOP_ARRIVE_EVENT));
   arrive();

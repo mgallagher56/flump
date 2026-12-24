@@ -291,7 +291,7 @@ describe("JourneySample", () => {
     });
   });
 
-  it("shows the Home page's summary, net worth as the lead tile", () => {
+  it("shows the finished picture, net worth as the lead tile", () => {
     const { container } = render(<JourneySample stop="picture" />);
     const tiles = Array.from(container.querySelectorAll("[data-tile]"));
     expect(tiles.map((tile) => tile.firstElementChild?.textContent)).toEqual([
@@ -559,7 +559,7 @@ describe("sampleFiguresFor", () => {
     expect(figures.home.leftOverMonthly).toBe(-100);
   });
 
-  it("adds the Home summary's what you owe without the mortgage, and savings to pension pots", () => {
+  it("adds the picture's what you owe without the mortgage, and savings to pension pots", () => {
     const figures = sampleFiguresFor({
       ...renter,
       accounts: [
@@ -571,7 +571,7 @@ describe("sampleFiguresFor", () => {
         { id: "m", name: "Mortgage", type: "Mortgage", balance: 90_000 },
       ],
     });
-    // Owed as the app's Home shows it: card £1,000 + loan £500 = £1,500 (the mortgage apart).
+    // Owed as the app counts it: card £1,000 + loan £500 = £1,500 (the mortgage apart).
     expect(figures.homeSummary.owed).toBe(1500);
   });
 
@@ -580,7 +580,7 @@ describe("sampleFiguresFor", () => {
     expect(homeSummary).toEqual({ owed: null });
   });
 
-  it("leaves out the Home page figures the engine cannot know", () => {
+  it("leaves out the picture's figures the engine cannot know", () => {
     const { home } = sampleFiguresFor({ ...renter, accounts: [], budget: [] });
     expect(home).toEqual({ netWorth: 0, leftOverMonthly: null, monthsOfCover: null });
   });

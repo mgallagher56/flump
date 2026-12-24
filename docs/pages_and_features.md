@@ -21,7 +21,7 @@ Marketing site (apps/marketing)
 ├── /features/savings-and-pension   # Savings, pension and retirement plan area page
 ├── /features/debt-and-borrowing    # Debt and borrowing area page (with debt payoff and Stocks and Shares ISA or overpay mortgage tools)
 ├── /features/ai-connection         # Connect AI (MCP): example questions, how to get it, 15 tools
-├── /pricing                        # One plan ("Free during the beta") and a possible future paid plan with no price
+├── /pricing                        # One plan (Flump, Free) until Flump Plus opens, then both with their prices
 ├── /security                       # Six facts about what Flump can and cannot do, and the disclosure policy
 ├── /how-we-check-our-figures       # Where the rules come from, six worked examples, what the figures cover, corrections
 ├── /mobile-app                     # The mobile app, coming soon to Android and iOS: store badges, Get started, what it does
@@ -95,7 +95,7 @@ Component: `HomePage`. Status: Usable.
 - **Hero** (`HomeHero`): the Flump logo and name with "Finance without the fog", then "All your money.
   One clear picture." over a sample dashboard that assembles from money pieces as you scroll, the "Try your ballpark figures" button (`LitCtas`, to "Start in minutes" on the same page, `#start`; smooth unless motion is reduced, focus on the band's heading), the App Store and Google Play badges (pictures, "Coming soon to both stores") and the "See the five areas" link, which glides down to the areas (at once with reduced motion).
 - **Flump features** (`HomeFeatures`): a tile for each of the five areas and Connect AI, a carousel with dots below wide screens, and a link to `/features`.
-- **Journey** (`HomeJourney`): "From ballpark figures to one clear picture" with the five areas as a numbered path, then six stops (the five areas in the order money moves, Pay, Budget, Debt and borrowing, Savings and retirement and Accounts, then the picture they make: the Home summary with net worth, left over each month, breathing room, what you owe, and savings and pension) with a glass orb travelling between them; a plain list without JavaScript or with reduced motion.
+- **Journey** (`HomeJourney`): "From ballpark figures to one clear picture" with the five areas as a numbered path, then six stops (the five areas in the order money moves, Pay, Budget, Debt and borrowing, Savings and retirement and Accounts, then the picture they make: net worth, left over each month, breathing room and what you owe) with a glass orb travelling between them; a plain list without JavaScript or with reduced motion.
 - **Start in minutes** (`HomeRoughFigures`, `#start`): four steps (enter ballpark figures, see where you stand, add detail when you're ready, check in once a month).
   The first two are done on the spot (`HomeWhereYouStand`): five ballpark figures in the first step, net worth, left over each month and breathing room in the second, by the app's own sums; nothing is saved or sent.
   Links to `/features/budget`.
@@ -111,9 +111,10 @@ Component: `FeaturesIndexPage`. Status: Usable.
 
 Grouped index of every feature (`FeatureIndex`, data `FEATURE_GROUPS` in `utils/featureIndex.ts`): one line each (name and a short line), under `Home and setup`, the five areas in navigation order, `Connect AI` and `Settings and your data`.
 Each line is a native `details` that opens two or three sentences and, where there is one, a link to the matching section of an area page, `/security` or `/accessibility`; `/features#<line>` opens and scrolls to it.
-Quiet labels: "In testing" (Connect AI) and "Off by default" (Self Assessment).
+One quiet label: "Off by default" (Self Assessment).
+A line with its own rollout switch (`key`: Work log and Invoices, `workLog`) is left out until that area is on for everyone.
 A `StartHere` strip links four goals to their lines.
-`featureIndex.test.ts` pins the list to the functionality map's signed-in pages and to this document; invoicing, households, terms acceptance and import review are left out on purpose (`PAGES_NOT_LISTED`).
+`featureIndex.test.ts` pins the list to the functionality map's signed-in pages and to this document; households, terms acceptance and import review are left out on purpose (`PAGES_NOT_LISTED`).
 
 #### `/features/accounts`
 
@@ -161,15 +162,15 @@ Carries the fixed `DebtHelpLink`, the `DebtBorrowingPreview` sample, and `TryItS
 
 Component: `AiConnectionPage`. Status: Usable.
 
-"Preview" badge and access note ("Switched on for an account on request during testing.").
-Shows three facts, three example questions, "How to get it" (`#setup`, linking to `/contact`), and a collapsible technical details drawer listing all 22 `MCP_TOOLS` (15 read tools, 4 calculate tools, and 3 staging tools off by default: `stage_import`, `stage_changes` and `get_import_status`), then the area pills and the close.
+Worded as launched, with no badge and no access note (owner, 24 Dec 2026).
+Shows three uses, each with an example, what the person controls, "How to get it" (`#setup`: two cards of numbered steps, and "part of Flump Plus" with a link to `/pricing` once the `plus` and `connectAi` areas are both on for everyone), and a collapsible technical details drawer with no tool list, then the area pills and the close.
 
 #### `/pricing`
 
 Component: `PricingPage`. Status: Usable.
 
-Until the `plus` rollout area is on for everyone (public open-areas list, read at build), shows one plan (**Free during the beta**) covering all five areas with your own typed figures, and names no price.
-Once it is, shows **Flump** (free, up to 3 invoices a month and 20 receipts a tax year) then **Flump Plus** (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) at £4.99 a month or £44.99 a year, with the key terms in brief and "upgrade in the web app, Settings, Your plan".
+Until the `plus` rollout area is on for everyone (public open-areas list, read at build), shows one plan (**Flump**, price **Free**) covering all five areas with your own typed figures, and names no paid plan.
+Once it is, shows **Flump** (free, up to 3 invoices a month and 20 receipts a tax year) then **Flump Plus** (everything in Flump, Connect AI once the `connectAi` area is on for everyone too, no invoice or receipt limits) at £4.99 a month or £44.99 a year, with the key terms in brief and "upgrade in the web app, Settings, Your plan".
 The free plan also names Group expenses, always free to use, once the `splitCosts` area is on for everyone.
 Flump Plus also names the plan for two, £7.49 a month or £64.99 a year, and its refund after a move, once `plusForTwo` is on for everyone too.
 Prices and limits come from `packages/business-details`.
@@ -529,7 +530,7 @@ The records table is always open, a record with a receipt says ", with receipt" 
 Component: `InvoicingWorkspace`. Status: Usable.
 
 Self-employed work log and invoice builder (`app.invoicing.tsx`).
-Listed under Income in the row of page tabs, the side menu and the All features grid for anyone whose main work is self-employed or who has Self Assessment on, and linked from the Self Assessment self-employed page; `/features` leaves it out on purpose.
+Listed under Income in the row of page tabs, the side menu and the All features grid for anyone whose main work is self-employed or who has Self Assessment on, and linked from the Self Assessment self-employed page; `/features` lists it as Work log and Invoices once the `workLog` area is on for everyone.
 Set a default hourly rate, log itemised work entries from a Log work button that opens a dialog (the quick action menu's Log work opens it straight away; it stays open until the entry is saved, so a refusal shows in it; each entry may have an optional extra detail for the person's own records, shown under the description and printed on an invoice only when Show extra detail is chosen in the preview; web and phone), narrow the list by billed state, words, client and a from and to date (a range that runs backwards says so), edit an unbilled entry, or delete it after a confirm, with icon buttons (web and phone), build a draft from a Create invoice button whose dialog lists the unbilled work to bill with its own client and date filters (started from the list's; with no client chosen there, it starts on the client of the newest work still to bill, with the name filled in and that client's work ticked) and a Select all shown box (up to 200 entries, a second click clears them; the invoice bills only the entries the dialog shows, and closing it clears the picks and its filters; web and phone), create and manage numbered draft/issued/paid/void invoices (an undo icon beside an issued or void invoice's status puts it back to draft; a void invoice takes back the work entries it had, refused if one was deleted or is now on another invoice; voids from before 17 December 2026 kept no entries and cannot be restored), Print / Save as PDF opens a preview dialog (`InvoicePrintDialog`, layout A: business details, client, number and dates, the line table, totals and payment details, black on white in both themes; a void invoice says "Amount" and "Total", not due or paid, and leaves the payment details out) with a Show extra detail tick, off each time and for each invoice, and greyed out when no entry has extra detail (on the phone Preview invoice opens the same preview, `InvoicePreview`, with Share as PDF in it); every figure shows pence ("£36.00 per hour", `formatInvoicePrintMoney` in the engine) and the rate shows once when every line shares it and as a Rate column when rates differ (`invoiceRateDisplay`), both shared with the phone's PDF; printing prints the invoice alone on A4 pages that keep their own 14mm by 16mm margins (`data-print-root` in `index.css`; the browser may add its header and footer lines there unless switched off in its print dialog), export formula-safe CSVs, and sync paid invoices into Self Assessment `tax_records` (a tick in the Mark as paid dialog or sheet, on by default, adds it in the same save; web and phone).
 That tick starts off, and says why, when the tax year of the paid date already has self-employed income no invoice added, or when Self Assessment could not be read; it follows the paid date until the person ticks or unticks it, and the same warning sits beside a paid invoice's Add to Self Assessment. A paid invoice also has Change paid date and Mark as not paid: the Self Assessment record it added moves to the new date, or is removed, in the same save, and Flump refuses either when that record is no longer one-off self-employed income, and refuses to mark as not paid while it has a receipt. A draft can carry its own invoice number (up to 50 characters, not used by another invoice), for past invoices; the next number in the sequence stays the same and steps over numbers already used. A void invoice keeps showing the hours it billed; voids from before those were kept say so. Web and phone.
 Under Invoices, **Paid each month** charts paid invoices with VAT, by the month they were paid (or issued, when no paid date was kept), for up to the last twelve months, once two of them hold one (web and phone).

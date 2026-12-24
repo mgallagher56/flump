@@ -14,7 +14,7 @@ import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs"
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import {
-  isComingSoon,
+  isConnectAiOpen,
   isGroupExpensesOpen,
   isPlusForTwoOpen,
   isPlusOpen,
@@ -48,14 +48,11 @@ import {
 const FREE_PLAN_NAME = "Flump";
 const PLUS_PLAN_NAME = "Flump Plus";
 
-/**
- * The intro before Flump Plus opens. "Free during the beta" is said once, in the plan card (R2-10);
- * the home FAQ says the same in its own words.
- */
-export const BETA_STATEMENT = "One plan you can use today.";
+/** The intro before Flump Plus opens (owner, 24 December 2026: worded as launched). */
+export const FREE_STATEMENT = "Flump is free to use.";
 
-/** What the beta includes: the five areas, as the app names them, and how figures get in (E42 S6). */
-export const BETA_FEATURES = [
+/** What the free plan includes: the five areas, as the app names them, and how figures get in (E42 S6). */
+export const FREE_PLAN_FEATURES = [
   "All five areas of the Flump app: accounts, budget, income, savings and retirement, and debt and borrowing",
   "Your own figures, typed in. No bank login is needed",
 ] as const;
@@ -94,12 +91,12 @@ function planMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
 /** The intro once Flump Plus is open to everyone. */
 export const PLUS_STATEMENT = "Flump is free to use. Flump Plus adds more.";
 
-/** What Flump Plus adds. Connect AI is named only while its own area is open to everyone. */
+/** What Flump Plus adds. Connect AI is sold with it only while everyone who pays can use it. */
 function plusFeatures(connectAiOpen: boolean): ReadonlyArray<string> {
   return [
     "Everything in Flump",
     ...(connectAiOpen
-      ? ["Connect AI: ask an AI assistant such as Claude Desktop about the figures you have saved"]
+      ? ["Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved"]
       : []),
     "No limit on invoices or receipts",
   ];
@@ -119,24 +116,28 @@ export const PLUS_WHERE_NOTE = "You can upgrade in the Flump web app, in Setting
 export interface PricingPageProps {
   /** Whether Flump Plus is on for everyone; read from the build (`isPlusOpen`) when not given. */
   plusOpen?: boolean;
+  /** Whether Connect AI is on for everyone; read from the build (`isConnectAiOpen`) when not given. */
+  connectAiOpen?: boolean;
 }
 
 /**
  * Pricing (E16 PR 12, D10 b; the approved pricing prototype, 27 Nov 2026, OTHER-PAGES-PLAN slice
  * P2): the compact hero with still orbs (scene level S0, no script), then the plans as glass cards.
- * Until Flump Plus is open to everyone there is one plan, free during the beta, and no price is
- * named. Once it is open (owner prices, 11 December 2026) the free plan, Flump, comes first and Flump
+ * Until Flump Plus is open to everyone there is one plan, Flump, which is free, and no paid plan or
+ * price is named. Once it is open (owner prices, 11 December 2026) the free plan, Flump, comes first and Flump
  * Plus follows with its two prices. By the rules for prices: no picture beside them, no tilt, no
  * counting, nothing scroll-driven, and the bubbles stay at the band's far edges (none under 64rem,
  * where they would sit behind the cards).
  */
-export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) => {
+export const PricingPage: FC<PricingPageProps> = ({
+  plusOpen = isPlusOpen(),
+  connectAiOpen = isConnectAiOpen(),
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   useGsapMoment(ref, planMoment);
   const forTwoOpen = isPlusForTwoOpen();
-  const connectAiOpen = !isComingSoon("ai-connection");
   const freeFeatures = [
-    ...BETA_FEATURES,
+    ...FREE_PLAN_FEATURES,
     ...(isGroupExpensesOpen() ? [GROUP_EXPENSES_FEATURE] : []),
     ...(plusOpen ? [`Up to ${FREE_PLAN_LIMITS_PHRASE}`] : []),
   ];
@@ -148,7 +149,7 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
         description={
           plusOpen
             ? `Flump is free to use. Flump Plus costs ${plusPricesSentence()}.`
-            : "Flump is free during the beta and nothing is charged."
+            : "Flump is free to use, with accounts, budget, income, savings and retirement, and debt and borrowing in one place."
         }
       />
 
@@ -158,7 +159,7 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
         <HeroBand
           compact
           data-testid="pricing-hero"
-          lead={plusOpen ? PLUS_STATEMENT : BETA_STATEMENT}
+          lead={plusOpen ? PLUS_STATEMENT : FREE_STATEMENT}
           orbs={<StillHeroOrbs tones={PRICING_HERO_TONES} />}
           title="Pricing"
           titleId="pricing-title"
@@ -180,9 +181,9 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
             >
               <div className={planHeading}>
                 <h2 className={planName} id="plan-free">
-                  {plusOpen ? FREE_PLAN_NAME : "Free during the beta"}
+                  {FREE_PLAN_NAME}
                 </h2>
-                {plusOpen && <p className={planPrice}>Free</p>}
+                <p className={planPrice}>Free</p>
               </div>
               {renderFeatures(freeFeatures)}
               <div className={planActions}>

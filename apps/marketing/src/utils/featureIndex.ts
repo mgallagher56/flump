@@ -1,5 +1,7 @@
+import type { FeatureKey } from "@flump/api-contract";
 import { AI_CONNECTION, MONEY_AREAS } from "./featureAreas";
 import type { MoneyAreaKey } from "./featureAreas";
+import { isAreaOpen } from "./openAreas";
 
 /**
  * The grouped index on /features (owner, 26 November 2026, option A): every feature the app offers
@@ -12,13 +14,14 @@ import type { MoneyAreaKey } from "./featureAreas";
  * or when a page is missing from `docs/pages_and_features.md`.
  *
  * Features behind an off switch (households, connected banks) are not listed (owner, same day).
+ * A line added from 24 December 2026 for a feature with its own switch names that switch (`key`), and
+ * the page leaves it out until the switch is on for everyone (`openFeatureGroups`).
  */
 
-/** A quiet label on a line that is a preview or off until switched on. */
-export type FeatureTag = "preview" | "off-by-default";
+/** A quiet label on a line that is off until switched on. */
+export type FeatureTag = "off-by-default";
 
 export const FEATURE_TAG_LABELS: Record<FeatureTag, string> = {
-  preview: "In testing",
   "off-by-default": "Off by default",
 };
 
@@ -37,6 +40,8 @@ export interface FeatureLine {
   /** The page (and section) on this site that says more. */
   more?: { href: string; page: string };
   tag?: FeatureTag;
+  /** The feature's own rollout switch: the line shows only once it is on for everyone. */
+  key?: FeatureKey;
 }
 
 export interface FeatureGroup {
@@ -79,9 +84,9 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "home-page",
         name: "Your money",
-        line: "See all your figures on one page",
+        line: "See your net worth and your main figures on one page",
         detail: [
-          "Your net worth at the top, with a short summary of each area you use underneath.",
+          "Your net worth is at the top, with a card for areas such as budget, savings and debts underneath.",
           "It also shows when your monthly check-in is due.",
         ],
         app: { page: "dashboard" },
@@ -171,9 +176,10 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "net-worth-choices",
         name: "What counts in your net worth",
-        line: "Choose whether your home and student loan count",
+        line: "Choose whether your home, pension and student loan count",
         detail: [
-          "Decide whether property you own, less its mortgage, counts towards your net worth, and whether your student loan counts as a debt.",
+          "Choose whether property you own, less its mortgage, your pensions and your student loan count towards your net worth.",
+          "Pensions are left out until you turn them on.",
           "Change it in Settings, and every page follows.",
         ],
         app: { page: "settings", section: "net-worth-choices" },
@@ -338,6 +344,28 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         app: { page: "self-assessment", section: "year-by-year-drawer" },
         more: areaLink("pay", "more-detail"),
         tag: "off-by-default",
+      },
+      {
+        id: "work-log",
+        name: "Work log",
+        line: "Log your hours, or run a timer while you work",
+        detail: [
+          "Add each piece of work with its client, date, hours and rate, or start a timer and save the time.",
+          "Find it with the Income pages if you are mainly self-employed or use Self Assessment.",
+        ],
+        app: { page: "invoicing", section: "work-log-panel" },
+        key: "workLog",
+      },
+      {
+        id: "invoices",
+        name: "Invoices",
+        line: "Turn logged work into numbered invoices",
+        detail: [
+          "Pick the work to bill and use your own invoice number.",
+          "Print the invoice or save it as a PDF.",
+        ],
+        app: { page: "invoicing", section: "invoices-panel" },
+        key: "workLog",
       },
     ],
   },
@@ -559,11 +587,10 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "Ask about your saved figures in your own words",
         detail: [
           "Connect Claude, ChatGPT or another AI assistant and ask about your figures in your own words.",
-          "Tax and debt figures are calculated by Flump, not by the AI model. It is switched on for an account on request during testing.",
+          "Tax and debt figures are calculated by Flump, not by the AI model.",
         ],
         app: { page: "settings", section: "ai-connections" },
         more: { href: `${AI_CONNECTION.path}#setup`, ...AI_PAGE },
-        tag: "preview",
       },
       {
         id: "ai-imports",
@@ -575,7 +602,6 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         ],
         app: { page: "imports" },
         more: { href: `${AI_CONNECTION.path}#your-control`, ...AI_PAGE },
-        tag: "preview",
       },
     ],
   },
@@ -586,10 +612,10 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "download-data",
         name: "Download your data",
-        line: "Download everything you have saved as one file",
+        line: "Download your data as one file, or as a spreadsheet",
         detail: [
-          "Download everything you have saved in Flump as one file, from Settings.",
-          "You can do this at any time.",
+          "Download everything you have saved in Flump as one file, or as a spreadsheet without your receipt files.",
+          "You can do this from Settings at any time.",
         ],
         app: { page: "settings", section: "data-export" },
         more: { href: "/security#download-figures", page: "Security" },
@@ -636,7 +662,6 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
  */
 export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "import-review": "Part of 'Imports to review': the page that opens one import.",
-  invoicing: "Reached only by its address today; no page in the app links to it.",
   "terms-acceptance": "Agreeing to the terms, not a feature.",
   welcome: "The intro tour shown once before setup: it walks through the areas listed here.",
   "household-join": "Households are behind an off switch (owner, 26 November 2026: not listed).",
@@ -671,4 +696,15 @@ export const START_HERE: ReadonlyArray<{ goal: string; lines: ReadonlyArray<stri
   },
 ];
 
+/** Every line the index holds, open or not. The page shows `openFeatureGroups`. */
 export const ALL_FEATURE_LINES: ReadonlyArray<FeatureLine> = FEATURE_GROUPS.flatMap((g) => g.lines);
+
+/**
+ * The groups as the page shows them: a line with its own switch is left out while that switch is
+ * closed, or when the build did not read the switches.
+ */
+export const openFeatureGroups = (): ReadonlyArray<FeatureGroup> =>
+  FEATURE_GROUPS.map((group) => ({
+    ...group,
+    lines: group.lines.filter((line) => line.key === undefined || isAreaOpen(line.key)),
+  }));
