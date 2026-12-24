@@ -2,9 +2,9 @@ import { defineConfig } from "vite-plus";
 import base from "./vitest.config";
 
 /**
- * The Vitest config Stryker runs (E41 M4). It is the "unit" project of vitest.config.ts on its
- * own: owner decision 11 leaves the database specs out of mutation runs at first, and Stryker's
- * Vitest runner does not choose a project. The unit project's settings are read from
+ * The Vitest config of the first pass of a mutation run (E41 M4): the "unit" project of
+ * vitest.config.ts on its own, as Stryker's Vitest runner does not choose a project. The second
+ * pass runs the database specs on what this one misses (vitest.stryker-db.config.ts). The unit project's settings are read from
  * vitest.config.ts, so the split between unit and database specs stays defined in one place.
  */
 const { projects, coverage: _coverage, ...root } = base.test ?? {};

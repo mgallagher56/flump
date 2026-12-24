@@ -36,6 +36,15 @@ export function workerDatabaseUrl(baseUrl: string, poolId: string): string {
   return url.toString();
 }
 
+/**
+ * Stryker runs each of its workers as a Vitest of its own, whose pool ids all start at 1, so the
+ * number of the Stryker worker (from 0) is part of the id: worker 2, pool 1 is 3001.
+ */
+export function workerId(env: NodeJS.ProcessEnv): string | undefined {
+  const { STRYKER_MUTATOR_WORKER: stryker, VITEST_POOL_ID: pool } = env;
+  return stryker && pool ? String((Number(stryker) + 1) * 1000 + Number(pool)) : pool;
+}
+
 const DUPLICATE_DATABASE = "42P04";
 const TEMPLATE_IN_USE = "55006";
 
@@ -76,7 +85,7 @@ async function ensureDatabase(baseUrl: string, name: string): Promise<void> {
 export async function setUpWorkerDatabase(env: NodeJS.ProcessEnv = process.env): Promise<void> {
   // The URL as first given, so a worker that runs several files never derives from a derived name.
   const base = env.TEST_DATABASE_URL_BEFORE_WORKER ?? env.TEST_DATABASE_URL;
-  const poolId = env.VITEST_POOL_ID;
+  const poolId = workerId(env);
   if (!base) {
     return;
   }
