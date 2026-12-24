@@ -5,7 +5,7 @@ import { existingUserSwitches, HOMEOWNER, RENTER } from "../../../../apps/e2e/su
  *   seed.ts household  Alex invites Sam and Sam accepts, which people do on the website
  * Called by verify-phone. Journeys do everything else on the phone itself.
  */
-import { getUkCalendarDate } from "../../../../packages/finance-engine/src/index";
+import { getUkCalendarDate } from "../../../../packages/format/src/index";
 import { requireEnv } from "../../verify-flump/scripts/env.ts";
 import type { PersonKey } from "./people.ts";
 
