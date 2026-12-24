@@ -1,5 +1,5 @@
 import { SHOW_DATA } from "@flump/copy/accounts";
-import { selectChartFractions } from "@flump/finance-engine/accounts";
+import { selectChartScale } from "@flump/finance-engine/accounts";
 import {
   potChartRows,
   potChartSummary,
@@ -24,11 +24,6 @@ export interface RetirementPotChartProps {
   /** The engine's pot by age for the what-if (`RetirementPlanResult.accumulation`). */
   points: ReadonlyArray<RetirementAccumulationPoint>;
   growthCase: RetirementGrowthCase;
-  /**
-   * The chart grows with its width (`ChartFigure`'s `grow`): set on a wide page, where it sits in
-   * the what-if's results column as web's chart does (240 tall there from `md`).
-   */
-  grow?: boolean;
   /** Defaults to "retirement-pot-chart". */
   testID?: string;
 }
@@ -40,19 +35,26 @@ const figure = (n: number, yearIndex: number) => potChartYearFigure(n, yearIndex
  * "Pot each year", as web's `RetirementPotChart` (E12 S21) on a phone: one series, the estimated
  * pot by age for the chosen growth case, drawn from the engine's fractions, with web's summary
  * sentence and the last figure by the end; then "Show data" with each age's estimated pot, paid in
- * and growth. Web's stacked "Paid in" and "Growth" areas, axes and tooltip are left out: the two
+ * and growth. Web's stacked "Paid in" and "Growth" areas and tooltip are left out: the two
  * series stay in the data. Today's row is exact and every later year a rounded estimate, as web's.
  */
 export function RetirementPotChart({
   points,
   growthCase,
-  grow = false,
   testID = "retirement-pot-chart",
 }: RetirementPotChartProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const rows = useMemo(() => potChartRows(points, growthCase), [points, growthCase]);
-  const fractions = useMemo(() => selectChartFractions(rows.map((r) => r.pot)), [rows]);
+  const { fractions, ticks } = useMemo(
+    () =>
+      selectChartScale(
+        rows.map((r) => r.pot),
+        { fromZero: true },
+      ),
+    [rows],
+  );
+  const first = rows[0];
   const last = rows.at(-1);
   const copy = RETIREMENT_POT_CHART_COPY;
   const summary = potChartSummary(rows, retirementPounds);
@@ -72,11 +74,16 @@ export function RetirementPotChart({
       </View>
       <ChartFigure
         points={fractions.map((fraction) => ({ fraction, carried: false }))}
+        ticks={ticks}
+        ends={
+          first && last
+            ? [`${copy.ageColumn} ${first.age}`, `${copy.ageColumn} ${last.age}`]
+            : undefined
+        }
         forecast
         title={copy.title}
         summary={summary}
         endLabel={last ? figure(last.pot, last.yearIndex) : undefined}
-        grow={grow}
         testID={`${testID}-figure`}
       />
       <CollapsibleDrawer

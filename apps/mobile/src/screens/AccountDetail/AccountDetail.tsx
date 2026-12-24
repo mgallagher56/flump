@@ -404,6 +404,7 @@ function Loaded({
             <>
               <ChartFigure
                 points={detail.chart}
+                ticks={detail.chartTicks}
                 title={accountChartTitle(detail.name)}
                 // Web's figure description, with a joint account's "the whole" sentence first.
                 summary={[jointHistory, chartSummary].filter(Boolean).join(" ")}

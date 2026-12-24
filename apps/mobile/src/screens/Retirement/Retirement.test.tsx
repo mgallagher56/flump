@@ -1570,24 +1570,25 @@ describe("Retirement", () => {
       expect(ids.indexOf(`${SPLIT}-controls`)).toBeLessThan(ids.indexOf(`${SPLIT}-results`));
     });
 
-    it("Pot each year grows with the outcome's column on a wide page, and keeps 120 under 840", async () => {
+    it("Pot each year grows with the outcome's column", async () => {
       await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
       await screen.findByTestId("retirement-hero");
       await openZone();
       const figure = "retirement-what-if-chart-figure";
       // The results column at 1376: 1200 less the zone's 2 of border, 32 of padding and 24 of gap
-      // is 1,142, and 7 twelfths of that is about 666. A quarter of 666 is 166.5, drawn 167.
-      const layOutChart = () =>
+      // is 1,142, and 7 twelfths of that is about 666. 0.3 of it is 199.8, drawn 200.
+      const layOutChart = (width: number) =>
         act(async () => {
           await fireEvent(screen.getByTestId(figure), "layout", {
-            nativeEvent: { layout: { x: 0, y: 0, width: 666, height: 120 } },
+            nativeEvent: { layout: { x: 0, y: 0, width, height: 120 } },
           });
         });
       await layOutScreen("retirement", 1376);
-      await layOutChart();
-      expect(heightOf(`${figure}-drawing`)).toBe(167);
-      await layOutScreen("retirement", 839);
-      await layOutChart();
+      await layOutChart(666);
+      expect(heightOf(`${figure}-drawing`)).toBe(200);
+      // A 390 point phone's 350 column: 105, held at 120.
+      await layOutScreen("retirement", 390);
+      await layOutChart(350);
       expect(heightOf(`${figure}-drawing`)).toBe(120);
     });
 

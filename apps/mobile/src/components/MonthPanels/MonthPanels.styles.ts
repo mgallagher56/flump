@@ -1,8 +1,6 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** A panel's drawing in points: web's on a phone. */
-export const PANEL_HEIGHT = 72;
 /** The name's swatch, a small square as web's. */
 const SWATCH = 10;
 
@@ -21,7 +19,6 @@ export const createStyles = (theme: Theme) =>
     swatch: { width: SWATCH, height: SWATCH, borderRadius: theme.radii.sm },
     /** The baseline the line sits over, as web's. */
     drawing: {
-      height: PANEL_HEIGHT,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors["chart.grid"],
     },

@@ -20,12 +20,13 @@ import {
   selectAccountChangeEffect,
   selectAccountDeltas,
   selectAccountGroups,
-  selectChartFractions,
+  selectChartScale,
   selectRecordedMonthComparison,
   selectSeriesChange,
 } from "@flump/finance-engine/accounts";
 import type {
   AccountSeriesPoint,
+  ChartTick,
   NetWorthLeftOut,
   NetWorthPoint,
   RecordedMonthComparison,
@@ -246,7 +247,7 @@ export const buildClosedRows = (closed: ReadonlyArray<AppAccount>): Array<Closed
 
 /** One point of a drawn line: its height as a fraction of the plot, and whether it is carried. */
 interface ChartPoint {
-  /** 0 is the bottom of the plot, 1 the top (the engine's `selectChartFractions`). */
+  /** 0 is the bottom of the plot, 1 the top (the engine's `selectChartScale`). */
   fraction: number;
   carried: boolean;
 }
@@ -283,6 +284,7 @@ export interface AccountDetail {
   /** The chart's months, oldest first: the whole balance, a debt as the amount owed. */
   series: Array<AccountSeriesPoint>;
   chart: Array<ChartPoint>;
+  chartTicks: Array<ChartTick>;
   /** The change from the first point to the last, whole pounds; null without two points. */
   change: number | null;
   firstMonth: string | null;
@@ -314,7 +316,7 @@ export function buildAccountDetail(
     detailsAreThisAccounts: true,
   });
   const series = selectAccountBalanceSeries(account, months, currentMonth);
-  const fractions = selectChartFractions(series.map((p) => p.value));
+  const { fractions, ticks } = selectChartScale(series.map((p) => p.value));
   const first = series[0];
   return {
     account,
@@ -331,6 +333,7 @@ export function buildAccountDetail(
       fraction: fractions[i] ?? 0.5,
       carried: p.carried === true || p.filled === true,
     })),
+    chartTicks: ticks,
     change: selectSeriesChange(series),
     firstMonth: first ? monthKey(first) : null,
     endCarried: series.at(-1)?.carried === true,
@@ -370,6 +373,7 @@ export interface NetWorthHistory {
   latestRecorded: NetWorthPoint | null;
   previousRecorded: NetWorthPoint | null;
   chart: Array<ChartPoint>;
+  chartTicks: Array<ChartTick>;
   change: number | null;
   firstMonth: string | null;
   earlierCarried: boolean;
@@ -449,7 +453,7 @@ export function buildNetWorthHistory(input: {
               x.accountId.localeCompare(y.accountId),
           )
       : [];
-  const fractions = selectChartFractions(series.map((p) => p.netWorth));
+  const { fractions, ticks } = selectChartScale(series.map((p) => p.netWorth));
   const end = series.at(-1);
   const endCarried = end?.month === currentMonth && end.allCarried;
   const leftOut = resolveNetWorthScope(accounts, basis).leftOut;
@@ -465,6 +469,7 @@ export function buildNetWorthHistory(input: {
     latestRecorded,
     previousRecorded,
     chart: series.map((p, i) => ({ fraction: fractions[i] ?? 0.5, carried: p.allCarried })),
+    chartTicks: ticks,
     change: selectSeriesChange(series.map((p) => ({ value: p.netWorth }))),
     firstMonth: series[0]?.month ?? null,
     earlierCarried: series.slice(0, endCarried ? -1 : undefined).some((p) => p.allCarried),

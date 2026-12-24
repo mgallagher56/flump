@@ -441,11 +441,11 @@ describe("NetWorthHistory", () => {
     await chartAt(1000);
     // The line draws in once per visit.
     expect(screen.getByTestId("history-chart-draw", { includeHiddenElements: true })).toBeTruthy();
-    // A quarter of its width, at most 200.
+    // 0.3 of its width, at most 200.
     expect(styleOf("history-chart-drawing").height).toBe(200);
-    // Under 840 (an iPad in portrait's 696 column), the phone's 120 whatever the width.
-    await layOutScreen("net-worth-history", 839);
-    await chartAt(696);
+    // A 390 point phone's 350 column: 105, held at 120.
+    await layOutScreen("net-worth-history", 390);
+    await chartAt(350);
     expect(styleOf("history-chart-drawing").height).toBe(120);
   });
 });

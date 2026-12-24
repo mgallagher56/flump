@@ -7,8 +7,9 @@ import type { LayoutChangeEvent } from "react-native";
 import type { PanelsChart } from "../../features/accounts/holdingsChart";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { MonthEnds, MonthLine } from "../ChartFigure/ChartFigure";
+import { panelHeight } from "../ChartFigure/ChartFigure.styles";
 import { Text } from "../Text/Text";
-import { createStyles, PANEL_HEIGHT } from "./MonthPanels.styles";
+import { createStyles } from "./MonthPanels.styles";
 
 export interface MonthPanelsProps {
   chart: PanelsChart;
@@ -30,6 +31,7 @@ export function MonthPanels({ chart, title, summary, testID = "month-panels" }: 
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+  const height = panelHeight(width);
   const first = chart.months[0];
   const last = chart.months.at(-1);
   if (!first || !last) {
@@ -75,12 +77,12 @@ export function MonthPanels({ chart, title, summary, testID = "month-panels" }: 
               </Text>
             </View>
           </View>
-          <View style={styles.drawing}>
+          <View style={[styles.drawing, { height }]}>
             {width > 0 && p.points.length > 1 ? (
               <MonthLine
                 points={p.points}
                 width={width}
-                height={PANEL_HEIGHT}
+                height={height}
                 color={p.color}
                 testID={`${testID}-${p.key}`}
               />

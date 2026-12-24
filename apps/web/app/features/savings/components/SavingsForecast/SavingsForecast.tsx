@@ -6,7 +6,7 @@ import {
   goalSentence,
   inYears,
 } from "@flump/copy/savings";
-import { selectSavingsForecast } from "@flump/finance-engine";
+import { nearDataAxis, selectSavingsForecast } from "@flump/finance-engine";
 import type { SavingsForecastValues as EngineForecastValues } from "@flump/finance-engine";
 import { formatCurrency, moneyFormat } from "@flump/format";
 import {
@@ -50,7 +50,6 @@ import {
   SAVINGS_MONTHLY_MAX,
 } from "~/features/savings/components/DepositTimeline/DepositTimeline";
 import { formatEstimate } from "~/utils/roundEstimate";
-import { nearDataAxis } from "~/utils/yAxisTicks";
 import {
   annotationChip,
   annotationText,

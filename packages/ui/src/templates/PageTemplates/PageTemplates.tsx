@@ -1,9 +1,9 @@
 import { calculateAvalanche, calculateSnowball } from "@flump/finance-engine";
 import type { DebtItem, PayoffResult } from "@flump/finance-engine";
+import { formatAxisCurrency } from "@flump/format";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { formatAxisCurrency } from "../../charts/formatAxisCurrency";
 import { ChartFigure } from "../../patterns/ChartFigure/ChartFigure";
 import { EmptyState } from "../../patterns/EmptyState/EmptyState";
 import { HeroFigure } from "../../patterns/HeroFigure/HeroFigure";

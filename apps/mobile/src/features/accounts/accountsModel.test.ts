@@ -179,9 +179,12 @@ describe("an account's page", () => {
     expect(d?.recordedMonths).toBe(6);
     // 186,000 - 189,300 = -3,300.
     expect(d?.change).toBe(-3300);
-    // Highest 189,300 at the top (1), lowest 186,000 at the bottom (0); October is
-    // (186,550 - 186,000) / 3,300 = 0.16666 -> 0.1667.
-    expect(d?.chart.map((p) => p.fraction)).toEqual([1, 0.8333, 0.6667, 0.5, 0.3333, 0.1667, 0]);
+    // The scale runs from 186,000 to 189,500 with a tick each 1,000. May is 3,300 / 3,500 = 0.9429 up
+    // and each month 550 / 3,500 = 0.1571 lower.
+    expect(d?.chart.map((p) => p.fraction)).toEqual([
+      0.9429, 0.7857, 0.6286, 0.4714, 0.3143, 0.1571, 0,
+    ]);
+    expect(d?.chartTicks.map((t) => t.label)).toEqual(["£186k", "£187k", "£188k", "£189k"]);
     expect(d?.chart.map((p) => p.carried)).toEqual([
       false,
       false,

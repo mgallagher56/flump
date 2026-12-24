@@ -43,7 +43,6 @@ import { useYourYear } from "../../features/accounts/useAccountsData";
 import type { YourYearState } from "../../features/accounts/useAccountsData";
 import type { YourYearView } from "../../features/accounts/yourYearModel";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
-import { usePageLayout } from "../../theme/pageColumn";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 
@@ -169,7 +168,6 @@ function Loaded({
   shown: ReadonlyArray<YourYearPart>;
   onYearChange: (year: number) => void;
 }) {
-  const { wide } = usePageLayout();
   const { summary, years, holdings, debts, currentMonth } = view;
   const { comparison } = summary;
   const line = yearComparedLine(summary, basisSentence(view.leftOut));
@@ -223,11 +221,11 @@ function Loaded({
           />
           <ChartFigure
             points={view.chart}
+            ticks={view.chartTicks}
             title={YOUR_YEAR.chartTitle}
             summary={chartSummary}
             endLabel={last ? pounds(last.netWorth) : undefined}
             ends={monthEndsOf(view.series)}
-            grow={wide}
             drawOnce="your-year"
             testID="your-year-chart"
           />

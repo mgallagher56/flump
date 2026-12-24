@@ -40,6 +40,8 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 
 - `formatAxisCurrency(value)` gives compact en-GB GBP: `£1.2m`, `£800k`, `-£3.4k`, `£0`, `£1.5bn`. It rounds up across unit boundaries (`999_950` is `£1m`). It returns `""` for `NaN` or infinite input, so an axis tick renders nothing rather than a wrong figure. For a standalone value use the "Not set" rule instead.
 - Axis, legend and tooltip numbers use `fontVariantNumeric: "tabular-nums"`. Tooltips and axis labels use the numeric textStyles (`numeric.sm` or `numeric.md`), not body text.
+- `axisTickLabels(ticks)` labels one axis: short ("£1.25m") only when nothing is lost, else whole pounds, so close ticks never read the same.
+- **On the phone** the engine's `selectChartScale` gives a line's heights and its ticks together, near the data or from £0. `ChartScale` draws the ticks left of the plot, the end figure sits beside the last point, and a drawing's height is 0.3 of its width, from 120 to 200 points.
 - Gridlines use `chart.grid`, reference lines (targets, zero, prior year) use `chart.baseline`.
 
 ### Home hero trend bars (G7)

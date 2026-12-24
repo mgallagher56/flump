@@ -1,12 +1,14 @@
+import { selectChartScale } from "@flump/finance-engine/accounts";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { chartHeight } from "../ChartFigure/ChartFigure.styles";
+import { ChartScale, useScaleGutter } from "../ChartScale/ChartScale";
 import { Text } from "../Text/Text";
 import {
   createStyles,
-  FORECAST_HEIGHT,
   INSET,
   MARKER_RADIUS,
   PROJECTION_DASH,
@@ -32,10 +34,10 @@ export interface ForecastChartProps {
 }
 
 /**
- * Recorded net worth against the estimate, as web's `ForecastComparison` chart on a phone without
- * its axes: the estimate dashed in its own colour, so it never relies on colour alone, and the
+ * Recorded net worth against the estimate, as web's `ForecastComparison` chart on a phone:
+ * the estimate dashed in its own colour, so it never relies on colour alone, and the
  * recorded figure solid with a marker on each recorded month and a gap where a month has no
- * check-in. Both on one scale. A screen reader meets one image named by the title and summary,
+ * check-in. Both on one value scale. A screen reader meets one image named by the title and summary,
  * then the key; the figures are in the section's "Show data" list.
  */
 export function ForecastChart({
@@ -52,14 +54,15 @@ export function ForecastChart({
   const values = months.flatMap((m) =>
     m.recorded === null ? [m.projected] : [m.projected, m.recorded],
   );
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min;
+  const { fractions, ticks } = selectChartScale(values);
+  const heights = new Map(values.map((v, i) => [v, fractions[i] ?? 0.5]));
+  const gutter = useScaleGutter(ticks);
+  const height = chartHeight(width);
   const x = (i: number) =>
-    INSET + (months.length > 1 ? (i / (months.length - 1)) * (width - INSET * 2) : 0);
-  // A flat pair of lines sits in the middle.
-  const y = (v: number) =>
-    INSET + (span > 0 ? 1 - (v - min) / span : 0.5) * (FORECAST_HEIGHT - INSET * 2);
+    gutter +
+    INSET +
+    (months.length > 1 ? (i / (months.length - 1)) * (width - gutter - INSET * 2) : 0);
+  const y = (v: number) => INSET + (1 - (heights.get(v) ?? 0.5)) * (height - INSET * 2);
   const estimateInk = theme.colors["chart.projection"];
   const recordedInk = theme.colors["chart.primary"];
   return (
@@ -69,13 +72,16 @@ export function ForecastChart({
         accessibilityRole="image"
         accessibilityLabel={[title, summary].filter(Boolean).join(". ")}
         onLayout={onLayout}
-        style={styles.drawing}
+        style={[styles.drawing, { height }]}
         testID={`${testID}-figure`}
       >
         {width > 0 && months.length > 1 ? (
+          <ChartScale ticks={ticks} height={height} inset={INSET} testID={`${testID}-scale`} />
+        ) : null}
+        {width > 0 && months.length > 1 ? (
           <Svg
             width={width}
-            height={FORECAST_HEIGHT}
+            height={height}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >

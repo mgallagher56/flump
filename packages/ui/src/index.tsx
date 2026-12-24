@@ -12,7 +12,7 @@ export * from "./charts/chartColor";
 export * from "./charts/chartCursor";
 export * from "./charts/chartInk";
 export * from "./charts/chartRules";
-export * from "./charts/formatAxisCurrency";
+export { formatAxisCurrency, type FormatAxisCurrencyOptions } from "@flump/format";
 // Foundations
 export * from "./foundations/ColorPalette/ColorPalette";
 export * from "./foundations/ColorPalette/ColorPalette.styles";

@@ -2,7 +2,7 @@
  * What "Your year" shows (feature plan F5), built from the saved rows as web's `YourYearPage`
  * builds it. Every figure is the engine's; this file picks the year and shapes the charts.
  */
-import { resolveNetWorthScope, selectChartFractions } from "@flump/finance-engine/accounts";
+import { resolveNetWorthScope, selectChartScale } from "@flump/finance-engine/accounts";
 import type { NetWorthLeftOut } from "@flump/finance-engine/accounts";
 import type { NetWorthBasis } from "@flump/finance-engine/check-in";
 import {
@@ -25,6 +25,7 @@ export interface YourYearView extends YearHistory {
   /** Every year with a recorded month, oldest first. */
   years: Array<YearSummary>;
   chart: NetWorthHistory["chart"];
+  chartTicks: NetWorthHistory["chartTicks"];
   holdings: HoldingsOverTime;
   debts: DebtsOverTime;
   leftOut: ReadonlyArray<NetWorthLeftOut>;
@@ -55,7 +56,7 @@ export function buildYourYear(input: {
   if (!history) {
     return null;
   }
-  const fractions = selectChartFractions(history.series.map((p) => p.netWorth));
+  const { fractions, ticks } = selectChartScale(history.series.map((p) => p.netWorth));
   const options = { endsAtSavedBalances: history.summary.isCurrent };
   return {
     ...history,
@@ -64,6 +65,7 @@ export function buildYourYear(input: {
       fraction: fractions[i] ?? 0.5,
       carried: p.allCarried,
     })),
+    chartTicks: ticks,
     holdings: selectHoldingsOverTime(history.series, accounts, leftOut, options),
     debts: selectDebtsOverTime(history.series, accounts, leftOut, options),
     leftOut,

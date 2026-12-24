@@ -1,8 +1,8 @@
+import { formatAxisCurrency } from "@flump/format";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { formatMonthTick, niceYDomain, xTickAnchor } from "../../charts/axisDefaults";
-import { formatAxisCurrency } from "../../charts/formatAxisCurrency";
 import { ChartLegend } from "../ChartLegend/ChartLegend";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { ChartFigure, pickTicks, useChartFigure } from "./ChartFigure";

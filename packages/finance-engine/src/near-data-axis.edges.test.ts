@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { nearDataAxis } from "./yAxisTicks";
+import { nearDataAxis } from "./chart-scale.js";
 
-// niceStep (from @repo/ui) rounds a raw step up to 1, 2, 2.5, 5 or 10 times a power of ten.
+// niceStep rounds a raw step up to 1, 2, 2.5, 5 or 10 times a power of ten.
 
 describe("nearDataAxis worked cases", () => {
   it("uses the first division that gives 3 or 4 ticks", () => {
