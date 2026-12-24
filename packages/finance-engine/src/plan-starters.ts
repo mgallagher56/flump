@@ -2,32 +2,30 @@ import { addBudgetMonths } from "./budget-dates.js";
 import type { BudgetMonth } from "./budget-dates.js";
 import { BUDGET_INCOME_CATEGORY } from "./budget-entry-names.js";
 import { MAX_PLAN_CHANGES, MAX_PLAN_PERCENT, PLAN_MONTHS_AHEAD } from "./plan-change.js";
-import type { PlanAddedLine, PlanChange, PlanFrequency, PlanLineRef } from "./plan-change.js";
+import type { PlanChange, PlanFrequency } from "./plan-change.js";
+import { isPositive, isZeroOrMore, spendingLine } from "./plan-draft-parts.js";
+import type { DraftMonths, PickedLine } from "./plan-draft-parts.js";
+import { moveHomeChanges, moveHomeProblems } from "./plan-move-home.js";
+import type { MoveHomeDraft, MoveHomeField, MoveHomeWords } from "./plan-move-home.js";
+import { newPayProblems } from "./plan-new-pay.js";
+import type { NewPayDraft, NewPayField } from "./plan-new-pay.js";
 
 export const PLAN_STARTERS = [
   "bigCost",
   "lowerPay",
+  "newPay",
   "incomeStopped",
   "costUp",
+  "moveHome",
   "addLine",
   "changeLine",
   "stopLine",
 ] as const;
 export type PlanStarter = (typeof PLAN_STARTERS)[number];
 
-/** A budget line picked in a form. */
-export interface PickedLine {
-  ref: PlanLineRef;
-  name: string;
-}
-
-/** The months a change runs. `to` is null while it carries on. */
-export interface DraftMonths {
-  from: BudgetMonth | null;
-  to: BudgetMonth | null;
-}
-
 export type PlanStarterDraft =
+  | NewPayDraft
+  | MoveHomeDraft
   | {
       starter: "bigCost";
       name: string;
@@ -72,17 +70,16 @@ export type PlanStarterDraft =
   | ({ starter: "stopLine"; line: PickedLine | null } & DraftMonths);
 
 export type PlanDraftField =
+  | NewPayField
+  | MoveHomeField
   | "name"
-  | "line"
   | "way"
-  | "amount"
   | "monthly"
   | "payments"
   | "value"
-  | "from"
   | "to";
 
-export interface PlanDraftWords {
+export interface PlanDraftWords extends MoveHomeWords {
   /** The names of lines a starter adds: the plan and the budget show them. */
   firstPayment: (name: string) => string;
   monthlyPayments: (name: string) => string;
@@ -94,8 +91,6 @@ export interface PlanDraftOptions {
   newId: () => string;
   words: PlanDraftWords;
 }
-
-const positive = (amount: number | null): boolean => amount !== null && amount > 0;
 
 /** The fields still missing or wrong, in the form's order: empty when it can be used. */
 export function planDraftProblems(
@@ -112,26 +107,31 @@ export function planDraftProblems(
   const inPlan = (month: BudgetMonth | null): boolean =>
     month !== null && month >= thisMonth && month <= last;
 
+  if (draft.starter === "moveHome") {
+    return moveHomeProblems(draft, inPlan(draft.month));
+  }
   if (draft.starter === "bigCost") {
     check("name", draft.name.trim() !== "");
     check("from", inPlan(draft.month));
     check("way", draft.way !== null);
     if (draft.way === "monthly") {
-      check("amount", draft.amount !== null && draft.amount >= 0);
-      check("monthly", positive(draft.monthly));
+      check("amount", isZeroOrMore(draft.amount));
+      check("monthly", isPositive(draft.monthly));
       check(
         "payments",
         draft.payments !== null && Number.isInteger(draft.payments) && draft.payments >= 1,
       );
     } else {
-      check("amount", positive(draft.amount));
+      check("amount", isPositive(draft.amount));
     }
     return problems;
   }
 
-  if (draft.starter === "addLine") {
+  if (draft.starter === "newPay") {
+    problems.push(...newPayProblems(draft));
+  } else if (draft.starter === "addLine") {
     check("name", draft.name.trim() !== "");
-    check("amount", positive(draft.amount));
+    check("amount", isPositive(draft.amount));
   } else if (draft.starter === "incomeStopped") {
     check("line", draft.lines.length > 0);
     check("amount", draft.stillIn === null || draft.stillIn >= 0);
@@ -139,12 +139,12 @@ export function planDraftProblems(
     check("line", draft.line !== null);
   }
   if (draft.starter === "lowerPay" || draft.starter === "changeLine") {
-    check("amount", draft.amount !== null && draft.amount >= 0);
+    check("amount", isZeroOrMore(draft.amount));
   }
   if (draft.starter === "costUp") {
     check(
       "value",
-      positive(draft.value) && (draft.by === "amount" || (draft.value ?? 0) <= MAX_PLAN_PERCENT),
+      isPositive(draft.value) && (draft.by === "amount" || (draft.value ?? 0) <= MAX_PLAN_PERCENT),
     );
   }
   check("from", inPlan(draft.from));
@@ -168,16 +168,10 @@ export function planDraftChanges(
   if (planDraftProblems(draft, thisMonth).length > 0) {
     return null;
   }
-  const spending = (over: Pick<PlanAddedLine, "name" | "amount" | "startMonth" | "endMonth">) => ({
-    id: newId(),
-    kind: "add" as const,
-    category: "expenses",
-    isIncome: false,
-    isEssential: false,
-    frequency: "monthly" as const,
-    ...over,
-  });
-
+  if (draft.starter === "moveHome") {
+    const { month } = draft;
+    return month === null ? null : moveHomeChanges({ ...draft, month }, newId, words);
+  }
   if (draft.starter === "bigCost") {
     const { month, amount, monthly, payments } = draft;
     const name = draft.name.trim();
@@ -185,7 +179,7 @@ export function planDraftChanges(
       return null;
     }
     if (draft.way === "once") {
-      return [spending({ name, amount, startMonth: month, endMonth: month })];
+      return [spendingLine({ id: newId(), name, amount, startMonth: month, endMonth: month })];
     }
     if (monthly === null || payments === null) {
       return null;
@@ -194,7 +188,8 @@ export function planDraftChanges(
     return [
       ...(amount > 0
         ? [
-            spending({
+            spendingLine({
+              id: newId(),
               name: words.firstPayment(name),
               amount,
               startMonth: month,
@@ -202,7 +197,8 @@ export function planDraftChanges(
             }),
           ]
         : []),
-      spending({
+      spendingLine({
+        id: newId(),
         name: words.monthlyPayments(name),
         amount: monthly,
         startMonth: firstMonth,
@@ -277,7 +273,7 @@ export function planDraftChanges(
   if (draft.amount === null) {
     return null;
   }
-  const frequency = draft.starter === "lowerPay" ? "monthly" : draft.frequency;
+  const frequency = draft.starter === "changeLine" ? draft.frequency : "monthly";
   return [
     { ...about(draft.line), kind: "amount", to: { amount: draft.amount, frequency }, ...months },
   ];

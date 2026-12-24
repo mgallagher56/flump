@@ -375,12 +375,22 @@ import { PlanChangeForm } from "../../components/PlanChangeForm/PlanChangeForm";
 import { planChangeFormStates } from "../../components/PlanChangeForm/PlanChangeForm.states";
 import { PlanChangeRow } from "../../components/PlanChangeRow/PlanChangeRow";
 import { planChangeRowStates } from "../../components/PlanChangeRow/PlanChangeRow.states";
+import { PlanChoice } from "../../components/PlanChoice/PlanChoice";
+import { planChoiceStates } from "../../components/PlanChoice/PlanChoice.states";
 import { PlanComparison } from "../../components/PlanComparison/PlanComparison";
 import { planComparisonStates } from "../../components/PlanComparison/PlanComparison.states";
 import { PlanLine } from "../../components/PlanLine/PlanLine";
 import { planLineStates } from "../../components/PlanLine/PlanLine.states";
+import { PlanLineChoices } from "../../components/PlanLineChoices/PlanLineChoices";
+import { planLineChoicesStates } from "../../components/PlanLineChoices/PlanLineChoices.states";
+import { PlanMoneyField } from "../../components/PlanMoneyField/PlanMoneyField";
+import { planMoneyFieldStates } from "../../components/PlanMoneyField/PlanMoneyField.states";
+import { PlanMoveHome } from "../../components/PlanMoveHome/PlanMoveHome";
+import { planMoveHomeStates } from "../../components/PlanMoveHome/PlanMoveHome.states";
 import { PlanNameForm } from "../../components/PlanNameForm/PlanNameForm";
 import { planNameFormStates } from "../../components/PlanNameForm/PlanNameForm.states";
+import { PlanNewPay } from "../../components/PlanNewPay/PlanNewPay";
+import { planNewPayStates } from "../../components/PlanNewPay/PlanNewPay.states";
 import { PlanSection } from "../../components/PlanSection/PlanSection";
 import { planSectionStates } from "../../components/PlanSection/PlanSection.states";
 import { PlusForTwoSection } from "../../components/PlusForTwoSection/PlusForTwoSection";
@@ -1128,6 +1138,11 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PlanChangeForm", PlanChangeForm, planChangeFormStates),
   entry("PlanChangeRow", PlanChangeRow, planChangeRowStates),
   entry("PlanComparison", PlanComparison, planComparisonStates),
+  entry("PlanChoice", PlanChoice, planChoiceStates),
+  entry("PlanLineChoices", PlanLineChoices, planLineChoicesStates),
+  entry("PlanMoneyField", PlanMoneyField, planMoneyFieldStates),
+  entry("PlanMoveHome", PlanMoveHome, planMoveHomeStates),
+  entry("PlanNewPay", PlanNewPay, planNewPayStates),
   entry("PlanNameForm", PlanNameForm, planNameFormStates),
   entry("PlusForTwoSection", PlusForTwoSection, plusForTwoSectionStates),
   entry("QuickActionsSetting", QuickActionsSetting, quickActionsSettingStates),

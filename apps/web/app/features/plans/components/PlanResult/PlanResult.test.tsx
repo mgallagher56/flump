@@ -31,16 +31,16 @@ describe("<PlanResult />", () => {
   it("sets the same figures side by side, in the same words and order", () => {
     show(PLAN_ROWS, [CAR_CHANGE, RENT_CHANGE]);
     expect(termsOf("plan-yours")).toEqual([
-      ["Left over", "£3,600"], // 12 x 300
+      ["Left over", "£3,600"], // 12 x 300 = 3,600
       ["Short months", "None"],
-      ["Set aside by the end", "£2,200"], // 11 x 200
+      ["Set aside by the end", "£2,200"], // 11 x 200 = 2,200
       // 5,000 today, and 200 a month from February.
       ["Savings balance", "Lowest: £5,000 in January 2027.At the end: £7,200 in December 2027."],
       ["Breathing room at the end", "About 4 months"], // 7,200 / 1,850 essential = 3.9
     ]);
     const plan = termsOf("plan-with-plan");
     expect(plan.map(([term]) => term)).toEqual(termsOf("plan-yours").map(([term]) => term));
-    expect(plan[0]?.[1]).toBe("-£1,100minus £1,100£4,700 less than your figures"); // 3,600 - 4,000 - 700
+    expect(plan[0]?.[1]).toBe("-£1,100minus £1,100£4,700 less than your figures"); // 3,600 - 4,000 - 700 = -1,100
     expect(plan[1]?.[1]).toBe("1 month");
     expect(plan[2]?.[1]).toBe("£2,200The same as your figures");
   });
@@ -114,7 +114,7 @@ describe("<PlanResult />", () => {
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(13);
     expect(rows[0]?.textContent).toBe("MonthEstimateYour figuresIllustrationWith this plan");
-    expect(rows[4]?.textContent).toBe("Apr 2027£300-£3,700minus £3,700"); // 300 - 4,000
+    expect(rows[4]?.textContent).toBe("Apr 2027£300-£3,700minus £3,700"); // 300 - 4,000 = -3,700
 
     fireEvent.click(screen.getByRole("radio", { name: "Going out" }));
     expect(

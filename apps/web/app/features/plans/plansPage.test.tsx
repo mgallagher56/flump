@@ -1,10 +1,17 @@
 import type { PlanDto } from "@flump/api-contract";
 import { SavePlanRequest } from "@flump/api-contract";
-import { PLAN_A_CHANGE, PLAN_RESULT, PLAN_USE } from "@flump/copy/planAChange";
+import {
+  PLAN_A_CHANGE,
+  PLAN_FORM,
+  PLAN_NEW_PAY,
+  PLAN_RESULT,
+  PLAN_USE,
+} from "@flump/copy/planAChange";
 import type { PlanChange } from "@flump/finance-engine/plans";
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { createRoutesStub, data, useLocation } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -57,6 +64,7 @@ import PlansRoute, {
   shouldRevalidate as listShouldRevalidate,
 } from "~/routes/app.plan-a-change._index";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
+import { PlanEditor } from "./components/PlanEditor/PlanEditor";
 import {
   BUDGET_ROWS,
   CAR,
@@ -64,6 +72,7 @@ import {
   CAR_PLAN,
   EMPTY_ROWS,
   GYM,
+  PAY,
   PAY_PLAN,
   PAY_STOP,
   PAY_STOPS,
@@ -127,6 +136,28 @@ const open = async (path: string, heading: string) => {
   await screen.findByRole("heading", { level: 1, name: heading });
   return userEvent.setup();
 };
+const PROFILE = {
+  employmentType: "employed" as const,
+  isSalarySacrifice: false,
+  taxRegion: "ENGLAND" as const,
+  studentLoanPlans: [],
+  pensionPercent: 0,
+};
+const SavedPayChanges = () => {
+  const [annualSalary, setSalary] = useState(36_000);
+  return (
+    <>
+      <button type="button" onClick={() => setSalary(45_000)}>
+        Pay rise elsewhere
+      </button>
+      <PlanEditor
+        plan={null}
+        planCount={0}
+        rows={{ ...PLAN_ROWS, userProfile: { ...PROFILE, annualSalary } }}
+      />
+    </>
+  );
+};
 const openNew = () => open("/app/plan-a-change/new", "New plan");
 const openCar = () => open(`/app/plan-a-change/${PLAN_ID}`, "New car");
 const press = (name: string) => screen.getByRole("button", { name });
@@ -153,6 +184,27 @@ const saveIt = async (user: User, name: string) => {
 };
 
 describe("a new plan", () => {
+  it("works new pay out again when the saved pay changes while the form is open", async () => {
+    const Stub = createRoutesStub([{ path: "/", Component: SavedPayChanges }]);
+    render(
+      <ToastProvider>
+        <Stub />
+      </ToastProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /New hours or a new job/ }));
+    const form = within(await screen.findByTestId("plan-change-form"));
+    await user.selectOptions(form.getByRole("combobox", { name: PLAN_FORM.payLine }), PAY);
+    await user.click(form.getByRole("radio", { name: PLAN_NEW_PAY.hours }));
+    await user.type(form.getByRole("textbox", { name: PLAN_NEW_PAY.hoursNow }), "40");
+    await user.type(form.getByRole("textbox", { name: PLAN_NEW_PAY.hoursNew }), "32");
+    await user.selectOptions(form.getByRole("combobox", { name: /^From/ }), "2027-03");
+    await user.click(screen.getByRole("button", { name: "Pay rise elsewhere" }));
+    await user.click(form.getByRole("button", { name: PLAN_FORM.add }));
+    // 45,000 x 32 / 40 = 36,000; less 23,430 x 28% = 6,560.40, a twelfth is 2,453.30.
+    expect(screen.getByText(/£2,453 a month from March 2027/)).toBeDefined();
+  });
+
   it("shows the result as the person types, before anything is added or saved", async () => {
     const user = await openNew();
     expect(screen.getByText(PLAN_A_CHANGE.noChanges)).toBeDefined();

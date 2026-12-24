@@ -2,7 +2,11 @@
 export * from "./plan-change.js";
 export * from "./plan-changes.js";
 export * from "./plan-comparison.js";
+export { type DraftMonths, type PickedLine } from "./plan-draft-parts.js";
 export * from "./plan-drafts.js";
+export * from "./plan-move-home.js";
+export * from "./plan-new-pay.js";
 export * from "./plan-starters.js";
 export * from "./plan-use.js";
 export { type YearPlanFacts, yearPlanFactsFromRows, type YearPlanMonth } from "./year-plan.js";
+export { type PayPage } from "./pay-page.js";

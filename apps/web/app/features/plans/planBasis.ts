@@ -9,9 +9,11 @@ import {
   comparePlan,
   planBreathingRoom,
   planLineFor,
+  planPay,
   yearPlanFactsFromRows,
 } from "@flump/finance-engine/plans";
 import type {
+  PayPage,
   PlanChange,
   PlanComparison,
   PlanSides,
@@ -32,6 +34,7 @@ export interface PlanBasis {
   facts: YearPlanFacts;
   snapshot: PortfolioSnapshot;
   choices: BreathingRoomChoices | undefined;
+  pay: PayPage;
 }
 
 export interface PlanOutcome {
@@ -47,16 +50,18 @@ export const savedCategories = (profile: PlanRows["userProfile"]): Array<string>
 
 export function planBasisFrom(rows: PlanRows): PlanBasis {
   const { accounts, accountDetails: details, budgetEntries, userProfile: profile } = rows;
+  const today = new Date(`${rows.today}T12:00:00Z`);
   return {
     facts: yearPlanFactsFromRows({
       accounts,
       details,
       budgetEntries,
       profile,
-      today: new Date(`${rows.today}T12:00:00Z`),
+      today,
     }),
     snapshot: new PortfolioSnapshot(accounts, details),
     choices: breathingRoomChoicesFromProfile(profile),
+    pay: planPay(profile, today),
   };
 }
 

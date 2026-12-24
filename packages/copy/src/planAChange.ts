@@ -123,8 +123,10 @@ export function coverWords(cover: PlanCover): Array<string> {
 export const PLAN_STARTER_NAME: Readonly<Record<PlanStarter, string>> = {
   bigCost: "A big cost",
   lowerPay: "A spell of lower pay",
+  newPay: "New hours or a new job",
   incomeStopped: "If my income stopped",
   costUp: "If a cost went up",
+  moveHome: "Moving home",
   addLine: "Add a line",
   changeLine: "Change a line",
   stopLine: "Stop or pause a line",
@@ -133,8 +135,10 @@ export const PLAN_STARTER_NAME: Readonly<Record<PlanStarter, string>> = {
 export const PLAN_STARTER_DETAIL: Readonly<Record<PlanStarter, string>> = {
   bigCost: "You pay in one go or spread it over monthly payments.",
   lowerPay: "Different take-home pay between two months.",
+  newPay: "Your take-home pay on new hours or new pay before tax.",
   incomeStopped: "Some or all of your money in stops.",
   costUp: "It costs a new amount or a percentage more.",
+  moveHome: "The costs of the move and what you would pay each month after it.",
   addLine: "Money in or out that is not in your budget.",
   changeLine: "A new amount from a month you pick.",
   stopLine: "It stops for good or until a month you pick.",
@@ -156,6 +160,10 @@ export const PLAN_FORM = {
   payLine: "Which pay?",
   lowerPayAmount: "Take-home pay each month",
   lowerPayHint: "Type the take-home pay you expect. Flump does not work out tax for this amount.",
+  /** The phone marks a field that can be left empty in its label. */
+  optional: (label: string) => `${label} (optional)`,
+  jointPayHint:
+    "Type the whole take-home pay on this line. Your share of a joint line is taken from it. Flump does not work out tax for this amount.",
   incomeLines: "Which money in stops?",
   stillIn: "Money that would still come in each month",
   stillInHint: "Type any amount you expect. Flump does not work it out or check it.",
@@ -186,6 +194,69 @@ export const PLAN_FORM = {
   cancel: "Cancel",
 } as const;
 
+/** "New hours or a new job". */
+export const PLAN_NEW_PAY = {
+  by: "What would you type in?",
+  hours: "New hours",
+  salary: "New pay before tax",
+  hoursNow: "Hours a week now",
+  hoursNew: "New hours a week",
+  salaryAmount: "New pay before tax a year",
+  now: "Now",
+  next: "New pay",
+  /** The first column of the working. */
+  aMonth: "Each month",
+  /** The working, the same lines for both sides. */
+  working: "How this is worked out",
+  payBeforeTax: "Pay before tax",
+  incomeTax: "Income Tax",
+  nationalInsurance: "National Insurance",
+  pension: "Pension",
+  studentLoan: "Student loan",
+  takeHome: "Take-home pay",
+  assumes:
+    "This uses the pay details saved on your Income page. It covers a full tax year. Your first few payslips can differ if your pay changes part way through a tax year.",
+  /** The advice policy fixes this line: the same words in the same place for everyone. */
+  retirement: {
+    link: "Retirement page",
+    before: "The ",
+    after: " can show lower pay from an age you choose.",
+  },
+} as const;
+
+/** "Moving home". */
+export const PLAN_MOVE_HOME = {
+  month: "Month you would move",
+  way: "Would you rent or buy?",
+  rentWay: "Rent",
+  buyWay: "Buy",
+  lines: "Which lines stop?",
+  rent: "New rent each month",
+  deposit: "Deposit",
+  price: "Price of the home",
+  tax: "Tax on buying the home",
+  taxLine: (name: string, tax: number) => `Estimated ${name}: ${pounds(tax)}`,
+  payBy: "Mortgage payment",
+  payByPayment: "I know the payment",
+  payByRate: "Work it out from a rate",
+  payment: "Payment each month",
+  rate: "Interest rate",
+  years: "Number of years",
+  noLoan: "The deposit covers the whole price, so there is no mortgage payment.",
+  worked: (loan: number, payment: number) =>
+    `A mortgage of ${pounds(loan)} would be ${pounds(payment)} a month.`,
+  /** The advice policy fixes this notice beside a payment worked out from a rate. */
+  workedNotice:
+    "This payment is worked out from the figures you typed. It is for a repayment mortgage at the same rate for every year. Flump does not check what a lender would offer.",
+  costs: "Other one-off costs",
+  costsHint: "Removals and legal fees are examples.",
+  sale: "Money from selling a home",
+  councilTax: "New council tax each month",
+  energy: "New energy bill each month",
+  upFront: (total: number) => `Paid in the month you move: ${pounds(total)}`,
+  upFrontHint: "This adds up the deposit, the tax on buying and the other one-off costs.",
+} as const;
+
 export const PLAN_FORM_PROBLEM: Readonly<Record<PlanDraftField, string>> = {
   name: "Enter a name.",
   line: "Pick a line from your budget.",
@@ -194,6 +265,25 @@ export const PLAN_FORM_PROBLEM: Readonly<Record<PlanDraftField, string>> = {
   monthly: "Enter the monthly amount.",
   payments: "Enter a whole number of payments that is 1 or more.",
   value: "Enter an amount or percentage above 0.",
+  newPayBy: "Pick new hours or new pay before tax.",
+  hoursNow: "Enter your hours a week now.",
+  hoursNew: "Enter the new hours a week.",
+  salary: "Enter the new pay before tax.",
+  homeWay: "Pick rent or buy.",
+  rent: "Enter the new rent.",
+  deposit: "Enter a deposit that is not more than the price. It can be 0.",
+  price: "Enter the price.",
+  place: "Pick where the home is.",
+  firstTime: "Answer the first-time buyer question.",
+  tax: "Enter an amount, or leave it empty.",
+  payBy: "Pick how to enter the mortgage payment.",
+  payment: "Enter the monthly payment.",
+  rate: "Enter a rate from 0% to 30%.",
+  years: "Enter a whole number of years from 1 to 50.",
+  costs: "Enter an amount, or leave it empty.",
+  sale: "Enter an amount, or leave it empty.",
+  councilTax: "Enter an amount, or leave it empty.",
+  energy: "Enter an amount, or leave it empty.",
   from: "Pick a month in the next two years.",
   to: "Pick a month in the next two years that is not before the first month.",
 };
@@ -202,6 +292,21 @@ export const PLAN_LINE_WORDS: PlanDraftWords = {
   firstPayment: (name) => `${name} first payment`,
   monthlyPayments: (name) => `${name} monthly payments`,
   stillIn: "Money still coming in",
+  rent: "Rent",
+  deposit: "Home deposit",
+  mortgage: "Mortgage",
+  propertyTax: (place) =>
+    place === null
+      ? "Tax on buying the home"
+      : place === "ENGLAND_NI"
+        ? "Stamp Duty"
+        : place === "SCOTLAND"
+          ? "Land and Buildings Transaction Tax"
+          : "Land Transaction Tax",
+  movingCosts: "Moving costs",
+  sale: "Money from selling a home",
+  councilTax: "Council tax",
+  energy: "Energy",
 };
 
 export const PLAN_USE = {

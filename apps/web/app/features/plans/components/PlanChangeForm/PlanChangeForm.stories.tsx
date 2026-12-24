@@ -9,6 +9,18 @@ import { planBasisFrom } from "../../planBasis";
 import { PAY, PLAN_ROWS, RENT, RENT_CHANGE } from "../../plans.fixtures";
 import { PlanChangeForm } from "./PlanChangeForm";
 
+const { facts, pay } = planBasisFrom({
+  ...PLAN_ROWS,
+  userProfile: {
+    annualSalary: 36_000,
+    employmentType: "employed",
+    isSalarySacrifice: false,
+    taxRegion: "ENGLAND",
+    studentLoanPlans: [],
+    pensionPercent: 0,
+  },
+});
+
 const Typed = (props: ComponentProps<typeof PlanChangeForm>) => {
   const [draft, setDraft] = useState<PlanStarterDraft>(props.draft);
   return <PlanChangeForm {...props} draft={draft} onDraft={setDraft} />;
@@ -19,9 +31,11 @@ const meta: Meta<typeof PlanChangeForm> = {
   component: PlanChangeForm,
   render: (args) => <Typed {...args} />,
   args: {
-    draft: emptyPlanDraft("bigCost"),
+    draft: emptyPlanDraft("bigCost", pay),
     editing: null,
-    facts: planBasisFrom(PLAN_ROWS).facts,
+    facts,
+    pay,
+    hasNotice: false,
     categories: ["housing", "bills", "expenses", "children"],
     hasRoom: true,
     onDraft: fn(),
@@ -49,9 +63,55 @@ export const BigCostMonthly: Story = {
   },
 };
 
-export const LowerPay: Story = { args: { draft: emptyPlanDraft("lowerPay") } };
+export const LowerPay: Story = { args: { draft: emptyPlanDraft("lowerPay", pay) } };
 
-export const IncomeStopped: Story = { args: { draft: emptyPlanDraft("incomeStopped") } };
+export const NewPay: Story = {
+  tags: ["visual"],
+  args: {
+    draft: {
+      starter: "newPay",
+      line: { ref: { entryId: PAY }, name: "Pay" },
+      joint: false,
+      worksOut: true,
+      by: "hours",
+      hoursNow: 37.5,
+      hoursNew: 30,
+      salary: null,
+      amount: 2021,
+      from: "2027-03",
+      to: null,
+    },
+  },
+};
+
+export const MoveHome: Story = {
+  tags: ["visual"],
+  args: {
+    draft: {
+      starter: "moveHome",
+      month: "2027-04",
+      lines: [{ ref: { entryId: RENT }, name: "Rent" }],
+      way: "buy",
+      rent: null,
+      deposit: 30_000,
+      price: 300_000,
+      ukTax: true,
+      place: "ENGLAND_NI",
+      firstTime: false,
+      tax: null,
+      payBy: "rate",
+      payment: null,
+      rate: 4.5,
+      years: 25,
+      costs: 3000,
+      sale: null,
+      councilTax: 180,
+      energy: null,
+    },
+  },
+};
+
+export const IncomeStopped: Story = { args: { draft: emptyPlanDraft("incomeStopped", pay) } };
 
 export const CostUp: Story = {
   args: {
@@ -67,7 +127,7 @@ export const CostUp: Story = {
   },
 };
 
-export const AddLine: Story = { args: { draft: emptyPlanDraft("addLine") } };
+export const AddLine: Story = { args: { draft: emptyPlanDraft("addLine", pay) } };
 
 export const ChangeLine: Story = {
   args: {
@@ -83,7 +143,7 @@ export const ChangeLine: Story = {
   },
 };
 
-export const StopLine: Story = { args: { draft: emptyPlanDraft("stopLine") } };
+export const StopLine: Story = { args: { draft: emptyPlanDraft("stopLine", pay) } };
 
 export const Unfinished: Story = {
   play: async ({ canvasElement, args }) => {

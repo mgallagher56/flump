@@ -536,7 +536,7 @@ Component: `YearPlanPage`. Closed until the `yearPlan` rollout flag is on; the w
 Component: `PlanList`. Closed until the `plans` rollout flag is on; the way in is **Plan a change** beside Budget in the menu. A plan holds the changes a person typed. It never changes the budget.
 
 - **Your plans**: each plan's name, its changes in words and when it was last edited. A plan can be renamed, copied and deleted.
-- **A plan** (`PlanEditor`, at `/new` and `/:plan`): up to 20 changes, from seven starters: a big cost, a spell of lower pay, if my income stopped, if a cost went up, and add, change or stop a line.
+- **A plan** (`PlanEditor`, at `/new` and `/:plan`): up to 20 changes, from nine starters: a big cost, a spell of lower pay, new hours or a new job, if my income stopped, if a cost went up, moving home, and add, change or stop a line. "New hours or a new job" works take-home pay out from the saved pay. "Moving home" works out the tax on buying and a repayment mortgage. Neither keeps what was typed, only the lines it adds.
 - **The result**, worked out as the person types: "Your figures" beside "With this plan" for the next 12 months, then month by month for two years.
 - **Use in my budget** opens the normal Budget form, filled in and unsaved. Once it is saved, that change leaves the plan.
 - Trying a plan is free. The free plan keeps one saved plan, while the `plus` area is on.

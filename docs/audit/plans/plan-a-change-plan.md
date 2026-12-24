@@ -15,7 +15,7 @@ A person tries one or more changes on their own budget and sees the next two yea
 
 - The table `plans` keeps an id, the user, a name (up to 60 characters), up to 20 changes and dates. The name and the changes are encrypted at rest, because a plan can hint at a baby, a move or a lost job. No copy of the budget and no result is kept.
 - Three kinds of change: add a line, change a line's amount, stop or pause a line. Each has a first month and, if it ends, a last month. The forms offer the next 24 months; monthly payments can run past them.
-- The starters ("A big cost", "A spell of lower pay", "If my income stopped", "If a cost went up") are forms that write those three kinds. A starter is not stored.
+- The starters ("A big cost", "A spell of lower pay", "New hours or a new job", "If my income stopped", "If a cost went up", "Moving home") are forms that write those three kinds. A starter is not stored.
 - The sums are in `@flump/finance-engine/plans`: `planDraftProblems` and `planDraftChanges` (forms), `comparePlan` and `planBreathingRoom` (results), `planChangeUse` (what "Use in my budget" opens). The words are in `@flump/copy/planAChange`. Web and phone add no sums and no words of their own.
 - Switch: `plans`, off by default, never open to more people than `budgetDates`.
 
@@ -32,7 +32,7 @@ A person tries one or more changes on their own budget and sees the next two yea
 
 **A plan.** Its changes, each with edit, remove and "Use in my budget", then "Add a change", then the result. The result updates as the person types. "Save plan" asks for a name. A saved plan opens the same way. Leaving with unsaved changes asks first, as other forms do.
 
-**Add a change.** The starters come first, in this order: a big cost, a spell of lower pay, if my income stopped, if a cost went up. Then add a line, change a line, stop or pause a line. Every amount starts empty and nothing is picked for the person.
+**Add a change.** The starters come first, in this order: a big cost, a spell of lower pay, new hours or a new job, if my income stopped, if a cost went up, moving home. Then add a line, change a line, stop or pause a line. Every amount starts empty and nothing is picked for the person.
 
 **The result.** In this order:
 
@@ -59,6 +59,29 @@ The owner approved these conditions on 24 December 2026. They are in `docs/compl
 7. The free limit line shows only when Save is pressed at the limit, by the Save button and outside the result.
 
 Two things would need a new owner decision, so neither is built: linking a starter to the leave pay estimate, and naming benefits, sick pay or insurance.
+
+## New hours or a new job, and moving home
+
+The owner approved both on 24 December 2026 ("Build it"). They write the same three kinds of change, so nothing new is saved and the server does not change.
+
+**New hours or a new job.** The person picks a pay line and types new hours or new pay before tax. `newPayEstimate` scales the saved pay and reads take-home pay from the Income page's own `selectTakeHome`. The form shows both sides with the same working. Take-home pay is typed instead when none can be worked out: outside the UK, with no saved pay, or with a pay fact missing.
+
+**Moving home.** The person picks rent or buy, the lines that stop and the month. `moveHomeTax` is the Mortgage page's property tax and `moveHomePayment` its repayment sum. The form adds the stopped lines, the costs paid once in that month, and the new monthly lines. When the deposit covers the price there is no payment.
+
+**Winding down.** It has no form of its own. The Retirement page already shows lower pay from an age the person picks, and "New hours or a new job" links to it.
+
+Conditions, ruled by `fable-decider` on 24 December 2026. They wait for the owner's approval as v1.8 of the advice policy, which must come before the switch opens:
+
+1. Both forms start empty with nothing picked, the lines that stop included.
+2. "Now" and "New pay" show the same lines in the same order, whatever the figures. No threshold, band or charge is pointed out. Nothing says what to do about pension, hours or loans.
+3. "New hours or a new job" asks for no reason and uses none of "part-time", "leave", "sickness", "redundancy" or "retire". It reads no saved number of children.
+4. "A spell of lower pay" is unchanged and does not link to it.
+5. Hours, salary, price, rate, years and the first-time buyer answer are not kept.
+6. Outside the UK no UK rule or figure shows.
+7. The line to the Retirement page is the same words in the same place for everyone. It carries no figure and shows only while `retirementLowerPay` is open.
+8. "Moving home" suggests no rate, term or deposit, and names no lender or product. It never ranks rent and buy.
+9. Mortgage words are allowed in "Moving home" only.
+10. The unverified sentence sits beside every take-home and property tax figure. The mortgage notice sits beside a payment worked out from a rate.
 
 ## Before the switch opens
 

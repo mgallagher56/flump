@@ -114,5 +114,5 @@ describe("planLineChoices", () => {
 });
 
 it("a new draft suggests no figure and no month", () => {
-  expect(emptyPlanDraft("costUp")).toMatchObject({ value: null, from: null, to: null });
+  expect(emptyPlanDraft("costUp", null)).toMatchObject({ value: null, from: null, to: null });
 });

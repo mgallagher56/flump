@@ -12,6 +12,7 @@ import {
   emptyPlanDraft,
   MAX_PLAN_CHANGES,
   planDraftOf,
+  planDraftOnSaved,
   planFormChanges,
   planHasRoomFor,
   hasEarlierLineChange,
@@ -98,18 +99,22 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows }) => {
     isSlow,
   } = useLateComponent(fetchedPlanChangeForm, fetchPlanChangeForm);
 
+  const draft = useMemo(
+    () => form && planDraftOnSaved(form.draft, basis.pay, facts.lines),
+    [form, basis.pay, facts.lines],
+  );
   const typedChanges = useMemo(() => {
-    if (form === null) {
+    if (form === null || draft === null) {
       return [];
     }
     let next = 0;
-    return planFormChanges(form.draft, {
+    return planFormChanges(draft, {
       thisMonth: facts.thisMonth,
       editing: form.editing,
       newId: () => `typed-${next++}`,
       words: PLAN_LINE_WORDS,
     });
-  }, [form, facts.thisMonth]);
+  }, [form, draft, facts.thisMonth]);
   const editing = form?.editing?.id ?? null;
   const shown = useMemo(
     () => withTypedChanges(changes, typedChanges ?? [], editing),
@@ -300,7 +305,7 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows }) => {
             </Heading>
             <PlanStarterPicker
               labelledBy={ADD_HEADING}
-              onPick={(starter) => openForm(emptyPlanDraft(starter), null)}
+              onPick={(starter) => openForm(emptyPlanDraft(starter, basis.pay), null)}
             />
             {changes.length > 0 ? (
               <div>
@@ -318,9 +323,11 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows }) => {
         <Card grain="standard" padding="md">
           <ChangeForm
             categories={categories}
-            draft={form.draft}
+            draft={draft ?? form.draft}
             facts={facts}
+            hasNotice={shown.length > 0}
             hasRoom={hasRoom}
+            pay={basis.pay}
             key={`${form.opened.starter}-${editing ?? "new"}`}
             editing={form.editing}
             onCancel={closeForm}

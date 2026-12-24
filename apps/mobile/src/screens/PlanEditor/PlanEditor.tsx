@@ -13,7 +13,9 @@ import {
   hasEarlierLineChange,
   planChangeUse,
   planDraftOf,
+  planDraftOnSaved,
   planHasRoomFor,
+  planPay,
 } from "@flump/finance-engine/plans";
 import type { PlanChange, PlanChangeStatus, PlanStarterDraft } from "@flump/finance-engine/plans";
 import * as Crypto from "expo-crypto";
@@ -63,6 +65,7 @@ interface PlanEditorLinks {
   onOpenMortgage: () => void;
   onOpenAccount: (id: string) => void;
   onOpenBudget: () => void;
+  onOpenRetirement: () => void;
 }
 
 export interface PlanEditorProps extends PlanPageProps, PlanEditorLinks {
@@ -78,6 +81,7 @@ export function PlanEditor({
   onOpenIncome,
   onOpenMortgage,
   onOpenAccount,
+  onOpenRetirement,
   ...page
 }: PlanEditorProps) {
   const screen = useRef<ScreenHandle>(null);
@@ -107,7 +111,13 @@ export function PlanEditor({
             offline={page.offline}
             onUnsaved={onUnsaved}
             onTop={() => screen.current?.scrollToTop()}
-            links={{ onOpenIncome, onOpenMortgage, onOpenAccount, onOpenBudget: page.onOpenBudget }}
+            links={{
+              onOpenIncome,
+              onOpenMortgage,
+              onOpenAccount,
+              onOpenRetirement,
+              onOpenBudget: page.onOpenBudget,
+            }}
           />
         );
       }}
@@ -172,13 +182,28 @@ function Editor({
   const facts = usePlanFacts(budget);
   const lines = useMemo(() => planLineChoices(facts), [facts]);
   const changesHeading = useRef<TextRef>(null);
-  const [step, setStep] = useState<Step | null>(null);
+  const [typedStep, setStep] = useState<Step | null>(null);
   const [noRoom, setNoRoom] = useState(false);
   const [naming, setNaming] = useState(false);
   const [using, setUsing] = useState<UsedChange | null>(null);
   const [done, setDone] = useState<{ message: string; count: number } | null>(null);
   const { thisMonth } = facts;
-  const canSetBills = useFeatures({ enabled: !offline })?.includes("yearlyBills") === true;
+  const { profile, today } = budget.rows;
+  const pay = useMemo(() => planPay(profile, today), [profile, today]);
+  const step = useMemo<Step | null>(
+    () =>
+      typedStep?.kind === "form"
+        ? {
+            ...typedStep,
+            draft: planDraftOnSaved(typedStep.draft, pay, facts.lines),
+            started: planDraftOnSaved(typedStep.started, pay, facts.lines),
+          }
+        : typedStep,
+    [typedStep, pay, facts.lines],
+  );
+  const features = useFeatures({ enabled: !offline });
+  const canSetBills = features?.includes("yearlyBills") === true;
+  const offersLowerPay = features?.includes("retirementLowerPay") === true;
   const budgetLines = useMemo(() => savedBudgetLines(budget.saved), [budget.saved]);
 
   const shown = useMemo(() => {
@@ -320,7 +345,7 @@ function Editor({
               details={[PLAN_STARTER_DETAIL[starter]]}
               accessibilityRole="button"
               testID={`plan-starter-${starter}`}
-              onPress={() => openForm(emptyPlanDraft(starter), null)}
+              onPress={() => openForm(emptyPlanDraft(starter, pay), null)}
             />
           ))}
         </Card>
@@ -341,6 +366,9 @@ function Editor({
         lines={lines}
         categories={categoryChoices(budget.page.rowsEveryMonth, budget.customCategories)}
         thisMonth={thisMonth}
+        pay={pay}
+        hasNotice={shown.length > 0}
+        onOpenRetirement={offersLowerPay ? links.onOpenRetirement : undefined}
         editing={step.editing}
         noRoom={noRoom}
         onSubmit={submit}

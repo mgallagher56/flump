@@ -1,5 +1,10 @@
 import type { BudgetMonth } from "./budget-dates.js";
-import type { PlanChange } from "./plan-change.js";
+import type { PayPage } from "./pay-page.js";
+import type { PlanChange, PlanLineRef } from "./plan-change.js";
+import { planLineFor } from "./plan-changes.js";
+import type { PlanBudgetLine } from "./plan-changes.js";
+import type { MoveHomeDraft } from "./plan-move-home.js";
+import { canWorkOutNewPay, withNewPay } from "./plan-new-pay.js";
 import { lastPlanMonth, planDraftChanges, planDraftProblems } from "./plan-starters.js";
 import type {
   PlanDraftField,
@@ -8,10 +13,32 @@ import type {
   PlanStarterDraft,
 } from "./plan-starters.js";
 
+type OwnedLine = PlanBudgetLine & { ownership?: string | null };
+
 const NO_MONTHS = { from: null, to: null };
 
-/** A form just opened: no amount, month, line or way to pay is suggested. */
-export function emptyPlanDraft(starter: PlanStarter): PlanStarterDraft {
+const NO_HOME = {
+  rent: null,
+  deposit: null,
+  price: null,
+  place: null,
+  firstTime: null,
+  tax: null,
+  payBy: null,
+  payment: null,
+  rate: null,
+  years: null,
+};
+
+/** The move after picking to rent or to buy: the other's figures go. */
+export const withHomeWay = (draft: MoveHomeDraft, way: "rent" | "buy"): MoveHomeDraft => ({
+  ...draft,
+  ...NO_HOME,
+  way,
+});
+
+/** A form just opened, with nothing suggested. `pay` is null when it could not be read. */
+export function emptyPlanDraft(starter: PlanStarter, pay: PayPage | null): PlanStarterDraft {
   switch (starter) {
     case "bigCost":
       return {
@@ -25,6 +52,32 @@ export function emptyPlanDraft(starter: PlanStarter): PlanStarterDraft {
       };
     case "lowerPay":
       return { starter, line: null, amount: null, ...NO_MONTHS };
+    case "newPay":
+      return {
+        starter,
+        line: null,
+        joint: false,
+        worksOut: pay !== null && canWorkOutNewPay(pay),
+        by: null,
+        hoursNow: null,
+        hoursNew: null,
+        salary: null,
+        amount: null,
+        ...NO_MONTHS,
+      };
+    case "moveHome":
+      return {
+        starter,
+        month: null,
+        lines: [],
+        way: null,
+        ...NO_HOME,
+        ukTax: pay?.worksOutPay === true,
+        costs: null,
+        sale: null,
+        councilTax: null,
+        energy: null,
+      };
     case "incomeStopped":
       return { starter, lines: [], stillIn: null, ...NO_MONTHS };
     case "costUp":
@@ -53,6 +106,22 @@ export function emptyPlanDraft(starter: PlanStarter): PlanStarterDraft {
       return { starter, line: null, ...NO_MONTHS };
   }
 }
+
+/** Whether a line is shared, so its amount is more than one person's. */
+export const isJointPlanLine = (
+  lines: ReadonlyArray<OwnedLine>,
+  ref: PlanLineRef | undefined,
+): boolean => ref !== undefined && planLineFor(lines, ref)?.ownership === "joint";
+
+/** An open form on the pay and budget saved now, which can change while the form is open. */
+export const planDraftOnSaved = (
+  draft: PlanStarterDraft,
+  pay: PayPage,
+  lines: ReadonlyArray<OwnedLine>,
+): PlanStarterDraft =>
+  draft.starter === "newPay"
+    ? withNewPay(pay, { ...draft, joint: isJointPlanLine(lines, draft.line?.ref) })
+    : draft;
 
 /** The form that edits a saved change. */
 export function planDraftOf(change: PlanChange): PlanStarterDraft {
@@ -100,11 +169,11 @@ function keepingSavedMonths(
   draft: PlanStarterDraft,
   { thisMonth, editing }: PlanFormContext,
 ): PlanStarterDraft {
-  if (!editing || draft.starter === "bigCost") {
+  if (!editing || !("from" in draft)) {
     return draft;
   }
   const was = planDraftOf(editing);
-  if (was.starter === "bigCost") {
+  if (!("from" in was)) {
     return draft;
   }
   const { from, to } = draft;
@@ -137,7 +206,7 @@ export function planFormChanges(
     newId: editing ? () => editing.id : newId,
     words,
   });
-  if (!changes || !editing || draft.starter === "bigCost" || draft.from === null) {
+  if (!changes || !editing || !("from" in draft) || draft.from === null) {
     return changes;
   }
   const { from, to } = draft;

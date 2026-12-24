@@ -1,4 +1,5 @@
 import type { PlanChange, PlanDto } from "@flump/api-contract";
+import { ZONE } from "@flump/copy/pay";
 import {
   PLAN_A_CHANGE,
   PLAN_FORM_PROBLEM,
@@ -78,6 +79,7 @@ function page(id: string | null, offline = false) {
     onOpenIncome: jest.fn(),
     onOpenMortgage: jest.fn(),
     onOpenAccount: jest.fn(),
+    onOpenRetirement: jest.fn(),
   };
   const element = (
     <PlanEditor
@@ -110,6 +112,16 @@ async function addBoiler() {
   await pick("from-month", "03");
   await press("plan-change-form-way-once");
   await type("plan-change-form-amount", "3000");
+}
+
+async function newPayForm(over: Record<string, FakeRoute> = {}, h = renterHousehold()) {
+  const links = await show(apiWith(h, [], over), null);
+  await press("plan-add");
+  await press("plan-starter-newPay");
+  await press(`plan-change-form-line-${rowId(h, "Salary after tax")}`);
+  await press("plan-change-form-newPayBy-salary");
+  await type("plan-change-form-salary", "40000");
+  return links;
 }
 
 const flow = () => viewStyle(screen.getByTestId("plan-split").props.style).flexDirection;
@@ -165,6 +177,62 @@ describe("a new plan", () => {
     await press("plan-change-form-submit");
     expect(screen.getByText("Boiler: £3,000 in March 2027")).toBeOnTheScreen();
     expect(screen.getByText(PLAN_A_CHANGE.addAnother)).toBeOnTheScreen();
+  });
+
+  it("works new pay out from the saved pay, and says Guidance, not advice once throughout", async () => {
+    const { onOpenRetirement } = await newPayForm();
+    // Saved pay £32,000 / 12 = £2,667, and £40,000 / 12 = £3,333.
+    expect(screen.getByLabelText("Pay before tax, Now £2,667, New pay £3,333")).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-comparison")).not.toBeOnTheScreen();
+    expect(screen.getAllByText(/Guidance, not advice\./)).toHaveLength(1);
+    await pick("from-month", "03");
+    expect(screen.getByTestId("plan-comparison")).toBeOnTheScreen();
+    expect(screen.getAllByText(/Guidance, not advice\./)).toHaveLength(1);
+    expect(screen.getByText(ZONE.unverifiedBanner)).toBeOnTheScreen();
+    await press("plan-change-form-retirement-link");
+    expect(onOpenRetirement).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["closed", () => ({ features: ["plans"] })],
+    ["not known", () => fail("server", 500)],
+  ] as const)("leaves the Retirement line out while its area is %s", async (_name, features) => {
+    await newPayForm({ "GET /features": features });
+    expect(screen.getByTestId("plan-change-form-new-pay")).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-change-form-retirement")).not.toBeOnTheScreen();
+  });
+
+  it("works the new pay out again when the saved pay changes while the form is open", async () => {
+    const h = renterHousehold();
+    const { queryClient } = await newPayForm({}, h);
+    await pick("from-month", "03");
+    const before = within(screen.getByTestId("plan-comparison")).getAllByText(/£/).length;
+    expect(before).toBeGreaterThan(0);
+    const wholeAmount = h.budgetEntries.find(({ name }) => name === "Salary after tax");
+    if (!wholeAmount) {
+      throw new Error("no pay line");
+    }
+    wholeAmount.ownership = "joint";
+    await act(async () => queryClient.invalidateQueries());
+    await settle();
+    expect(screen.queryByTestId("plan-change-form-new-pay")).not.toBeOnTheScreen();
+    expect(valueOf("plan-change-form-amount")).toBe("");
+    expect(screen.queryByTestId("plan-comparison")).not.toBeOnTheScreen();
+  });
+
+  it("outside the UK asks for the take-home pay and the tax on buying instead", async () => {
+    const h = renterHousehold();
+    await show(apiWith({ ...h, profile: { ...h.profile, country: "IE" } }), null);
+    await press("plan-add");
+    await press("plan-starter-newPay");
+    expect(screen.getByTestId("plan-change-form-amount")).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-change-form-newPayBy")).not.toBeOnTheScreen();
+    await press("plan-change-form-cancel");
+    await press("plan-add");
+    await press("plan-starter-moveHome");
+    await press("plan-change-form-homeWay-buy");
+    expect(screen.getByTestId("plan-change-form-tax")).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-change-form-place")).not.toBeOnTheScreen();
   });
 
   it("asks for a name when saved, and sends the plan once named", async () => {

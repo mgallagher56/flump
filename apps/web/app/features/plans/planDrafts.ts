@@ -3,10 +3,16 @@ import { budgetMonthLabel } from "@flump/copy/budget";
 import { categoryLabel } from "@flump/copy/budgetShared";
 import { isSavingsCategory } from "@flump/finance-engine";
 import { addBudgetMonths, isBudgetMonth } from "@flump/finance-engine/budget-dates";
-import { PLAN_MONTHS_AHEAD, planLineFor, planLineRef } from "@flump/finance-engine/plans";
+import {
+  isHomeLine,
+  PLAN_MONTHS_AHEAD,
+  planLineFor,
+  planLineRef,
+} from "@flump/finance-engine/plans";
 import type {
   PickedLine,
   PlanChange,
+  PlanDraftField,
   PlanLineRef,
   PlanStarter,
   YearPlanFacts,
@@ -24,9 +30,11 @@ export function linesForStarter(
     const ref = planLineRef(line);
     const ended = line.endMonth != null && line.endMonth < thisMonth;
     const fits =
-      starter === "lowerPay" || starter === "incomeStopped"
-        ? line.isIncome && !(starter === "lowerPay" && line.oneOff)
-        : starter !== "costUp" || (!line.isIncome && !isSavingsCategory(line.category));
+      starter === "moveHome"
+        ? isHomeLine(line)
+        : starter === "lowerPay" || starter === "newPay" || starter === "incomeStopped"
+          ? line.isIncome && !(starter !== "incomeStopped" && line.oneOff)
+          : starter !== "costUp" || (!line.isIncome && !isSavingsCategory(line.category));
     return ref && !ended && fits
       ? [
           {
@@ -68,3 +76,19 @@ export const samePlanChanges = (
   a: ReadonlyArray<PlanChange>,
   b: ReadonlyArray<PlanChange>,
 ): boolean => JSON.stringify(a, inKeyOrder) === JSON.stringify(b, inKeyOrder);
+
+const FIRST_CHOICE: Partial<Record<PlanDraftField, string>> = {
+  way: "once",
+  newPayBy: "hours",
+  homeWay: "rent",
+  place: "ENGLAND_NI",
+  firstTime: "yes",
+  payBy: "payment",
+};
+
+export const planFieldId = (field: PlanDraftField): string => `plan-change-${field}`;
+
+export const planFocusId = (field: PlanDraftField): string => {
+  const choice = FIRST_CHOICE[field];
+  return choice ? `${planFieldId(field)}-${choice}` : planFieldId(field);
+};

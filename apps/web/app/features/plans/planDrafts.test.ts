@@ -20,17 +20,27 @@ import {
 } from "./plans.fixtures";
 
 const THIS_MONTH = "2027-01";
-const { facts } = planBasisFrom(PLAN_ROWS);
+const { facts, pay } = planBasisFrom(PLAN_ROWS);
 
 describe("emptyPlanDraft", () => {
   it.each(PLAN_STARTERS)("%s suggests no amount, month, line or way to pay", (starter) => {
-    const draft = emptyPlanDraft(starter);
+    const draft = emptyPlanDraft(starter, pay);
     expect(draft.starter).toBe(starter);
     const left = Object.entries(draft).filter(
       ([key, value]) =>
-        !["starter", "category", "isIncome", "isEssential", "frequency", "by"].includes(key) &&
+        ![
+          "starter",
+          "category",
+          "isIncome",
+          "isEssential",
+          "frequency",
+          "joint",
+          "worksOut",
+          "ukTax",
+        ].includes(key) &&
         value !== null &&
         value !== "" &&
+        !(starter === "costUp" && key === "by") &&
         !(Array.isArray(value) && value.length === 0),
     );
     expect(left).toEqual([]);

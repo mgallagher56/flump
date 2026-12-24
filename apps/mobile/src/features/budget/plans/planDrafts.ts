@@ -1,6 +1,6 @@
 import { categoryLabel } from "@flump/copy/budget";
 import { PLAN_LINE_WORDS } from "@flump/copy/planAChange";
-import { planFormChanges, planLineRef } from "@flump/finance-engine/plans";
+import { isHomeLine, planFormChanges, planLineRef } from "@flump/finance-engine/plans";
 import type {
   PickedLine,
   PlanChange,
@@ -23,6 +23,7 @@ export interface PlanLineChoice extends PickedLine {
 export interface PlanLineChoices {
   income: ReadonlyArray<PlanLineChoice>;
   spending: ReadonlyArray<PlanLineChoice>;
+  home: ReadonlyArray<PlanLineChoice>;
   all: ReadonlyArray<PlanLineChoice>;
 }
 
@@ -46,11 +47,19 @@ export function planLineChoices({ lines, thisMonth }: YearPlanFacts): PlanLineCh
       joint: line.ownership === "joint",
       oneOff: line.oneOff === true,
     };
-    return [{ choice, isIncome: line.isIncome, isSaving: line.category === "savings" }];
+    return [
+      {
+        choice,
+        isIncome: line.isIncome,
+        isSaving: line.category === "savings",
+        isHome: isHomeLine(line),
+      },
+    ];
   });
   return {
     income: choices.filter((c) => c.isIncome).map((c) => c.choice),
     spending: choices.filter((c) => !c.isIncome && !c.isSaving).map((c) => c.choice),
+    home: choices.filter((c) => c.isHome).map((c) => c.choice),
     all: choices.map((c) => c.choice),
   };
 }

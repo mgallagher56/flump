@@ -4,12 +4,20 @@ import {
   PLAN_A_CHANGE,
   PLAN_FORM as COPY,
   PLAN_FORM_PROBLEM,
+  PLAN_MOVE_HOME,
   PLAN_STARTER_DETAIL,
   PLAN_STARTER_NAME,
 } from "@flump/copy/planAChange";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
-import { bigCostTotal, MAX_PLAN_PERCENT, planFormProblems } from "@flump/finance-engine/plans";
+import {
+  bigCostTotal,
+  MAX_PLAN_PERCENT,
+  planFormProblems,
+  withPayLine,
+  isJointPlanLine,
+} from "@flump/finance-engine/plans";
 import type {
+  PayPage,
   PickedLine,
   PlanChange,
   PlanDraftField,
@@ -43,30 +51,17 @@ import {
   lineFrequency,
   lineKey,
   linesForStarter,
+  planFieldId,
+  planFocusId,
   planMonthOptions,
 } from "../../planDrafts";
-import {
-  changeForm,
-  choicesLegend,
-  lineChoices,
-  totalHint,
-  totalLine,
-} from "./PlanChangeForm.styles";
+import { PlanLineChoices } from "../PlanLineChoices/PlanLineChoices";
+import { PlanMoveHome } from "../PlanMoveHome/PlanMoveHome";
+import { PlanNewPay } from "../PlanNewPay/PlanNewPay";
+import { changeForm, totalHint, totalLine } from "./PlanChangeForm.styles";
 
 const MAX_PAYMENTS = 999;
 const FREQUENCIES = [...BUDGET_FREQUENCY_OPTIONS.map(({ value }) => value), "once" as const];
-
-const FIELD_ID: Readonly<Record<PlanDraftField, string>> = {
-  name: "plan-change-name",
-  line: "plan-change-line",
-  way: "plan-change-way-once",
-  amount: "plan-change-amount",
-  monthly: "plan-change-monthly",
-  payments: "plan-change-payments",
-  value: "plan-change-value",
-  from: "plan-change-from",
-  to: "plan-change-to",
-};
 
 const FrequencyField: FC<{ value: PlanFrequency; onChange: (value: PlanFrequency) => void }> = ({
   value,
@@ -91,7 +86,9 @@ export interface PlanChangeFormProps {
   editing: PlanChange | null;
   facts: YearPlanFacts;
   categories: ReadonlyArray<string>;
+  pay: PayPage;
   hasRoom: boolean;
+  hasNotice: boolean;
   onDraft: (draft: PlanStarterDraft) => void;
   onSubmit: () => void;
   onCancel: () => void;
@@ -102,7 +99,9 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   editing,
   facts,
   categories,
+  pay,
   hasRoom,
+  hasNotice,
   onDraft,
   onSubmit,
   onCancel,
@@ -110,11 +109,14 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   useEffect(() => document.getElementById("plan-change-heading")?.focus(), []);
   const [sent, setSent] = useState(false);
   const problems = planFormProblems(draft, { thisMonth: facts.thisMonth, editing });
+  const wrong = sent ? problems : [];
   const errorOf = (field: PlanDraftField) =>
-    sent && problems.includes(field) ? PLAN_FORM_PROBLEM[field] : undefined;
+    wrong.includes(field) ? PLAN_FORM_PROBLEM[field] : undefined;
 
   const needsIncome =
-    (draft.starter === "lowerPay" || draft.starter === "incomeStopped") &&
+    (draft.starter === "lowerPay" ||
+      draft.starter === "newPay" ||
+      draft.starter === "incomeStopped") &&
     linesForStarter(facts, draft.starter).length === 0;
 
   const submit = (event: FormEvent) => {
@@ -123,7 +125,8 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
     const [first] = problems;
     if (first) {
       (
-        document.getElementById(FIELD_ID[first]) ?? document.getElementById("plan-change-heading")
+        document.getElementById(planFocusId(first)) ??
+        document.getElementById("plan-change-heading")
       )?.focus();
     } else if (hasRoom) {
       onSubmit();
@@ -131,7 +134,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   };
 
   const text = (value: string, label: string, onChange: (value: string) => void) => (
-    <FormField required error={errorOf("name")} id={FIELD_ID.name} label={label}>
+    <FormField required error={errorOf("name")} id={planFieldId("name")} label={label}>
       {(field) => (
         <TextInput
           {...controlProps(field)}
@@ -152,7 +155,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   ) => (
     <FormField
       error={errorOf(problem)}
-      id={FIELD_ID[problem]}
+      id={planFieldId(problem)}
       label={label}
       required={!more.optional}
       {...more}
@@ -170,7 +173,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   ) => (
     <FormField
       error={errorOf(problem)}
-      id={FIELD_ID[problem]}
+      id={planFieldId(problem)}
       label={label}
       required={problem === "from"}
     >
@@ -187,7 +190,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   );
 
   const months = (
-    shown: Exclude<PlanStarterDraft, { starter: "bigCost" }>,
+    shown: Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" }>,
     hasEnd = true,
   ): ReactNode => (
     <>
@@ -201,7 +204,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   );
 
   const linePicker = (
-    starter: "lowerPay" | "costUp" | "changeLine" | "stopLine",
+    starter: "lowerPay" | "newPay" | "costUp" | "changeLine" | "stopLine",
     picked: PickedLine | null,
     label: string,
     onChange: (line: PickedLine | null) => void,
@@ -211,7 +214,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
       lines.push(picked);
     }
     return (
-      <FormField required error={errorOf("line")} id={FIELD_ID.line} label={label}>
+      <FormField required error={errorOf("line")} id={planFieldId("line")} label={label}>
         {(field) => (
           <Select
             {...controlProps(field)}
@@ -272,7 +275,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
                 <FormField
                   required
                   error={errorOf("payments")}
-                  id={FIELD_ID.payments}
+                  id={planFieldId("payments")}
                   label={COPY.payments}
                 >
                   {(field) => (
@@ -307,45 +310,56 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
               draft.amount,
               COPY.lowerPayAmount,
               (amount) => onDraft({ ...draft, amount }),
-              { hint: COPY.lowerPayHint },
+              {
+                hint: isJointPlanLine(facts.lines, draft.line?.ref)
+                  ? COPY.jointPayHint
+                  : COPY.lowerPayHint,
+              },
             )}
             {months(draft)}
           </>
         );
-      case "incomeStopped": {
-        const offered = linesForStarter(facts, "incomeStopped");
-        const isPicked = (line: PickedLine) =>
-          draft.lines.some(({ ref }) => lineKey(ref) === lineKey(line.ref));
-        const error = errorOf("line");
+      case "newPay":
         return (
           <>
-            <fieldset
-              aria-describedby={error ? "plan-change-lines-error" : undefined}
-              className={lineChoices()}
-            >
-              <legend className={choicesLegend()}>{COPY.incomeLines}</legend>
-              {offered.map((line, index) => (
-                <Checkbox
-                  checked={isPicked(line)}
-                  id={index === 0 ? FIELD_ID.line : `${FIELD_ID.line}-${index}`}
-                  key={lineKey(line.ref)}
-                  label={line.name}
-                  onChange={(event) =>
-                    onDraft({
-                      ...draft,
-                      lines: offered.filter((other) =>
-                        other === line ? event.target.checked : isPicked(other),
-                      ),
-                    })
-                  }
-                />
-              ))}
-              {error ? (
-                <InlineAlert id="plan-change-lines-error" tone="danger">
-                  {error}
-                </InlineAlert>
-              ) : null}
-            </fieldset>
+            {linePicker("newPay", draft.line, COPY.payLine, (line) =>
+              onDraft(withPayLine(pay, draft, line, isJointPlanLine(facts.lines, line?.ref))),
+            )}
+            <PlanNewPay
+              draft={draft}
+              hasNotice={hasNotice}
+              pay={pay}
+              wrong={wrong}
+              onDraft={onDraft}
+            />
+            {months(draft)}
+          </>
+        );
+      case "moveHome":
+        return (
+          <>
+            {month("from", draft.month, PLAN_MOVE_HOME.month, DATES.chooseMonth, (next) =>
+              onDraft({ ...draft, month: next }),
+            )}
+            <PlanMoveHome
+              draft={draft}
+              hasNotice={hasNotice}
+              offered={linesForStarter(facts, "moveHome")}
+              wrong={wrong}
+              onDraft={onDraft}
+            />
+          </>
+        );
+      case "incomeStopped":
+        return (
+          <>
+            <PlanLineChoices
+              error={errorOf("line")}
+              legend={COPY.incomeLines}
+              offered={linesForStarter(facts, "incomeStopped")}
+              picked={draft.lines}
+              onPick={(lines) => onDraft({ ...draft, lines })}
+            />
             {money(
               "amount",
               draft.stillIn,
@@ -356,7 +370,6 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
             {months(draft)}
           </>
         );
-      }
       case "costUp":
         return (
           <>
@@ -398,7 +411,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
                 required
                 error={errorOf("value")}
                 hint={COPY.percentHint(draft.from)}
-                id={FIELD_ID.value}
+                id={planFieldId("value")}
                 label={COPY.percent}
               >
                 {(field) => (

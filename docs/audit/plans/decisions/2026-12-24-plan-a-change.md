@@ -10,3 +10,5 @@ What follows from it:
 - A one-off cost goes into the budget as a one-off bill when yearly bills are open, and as a line for that one month when they are not.
 - A new plan and a saved one share one web page file, which keeps every other page lighter.
 - The Invoicing page loads its print preview after the page has drawn, to stay under its weight limit.
+- The owner approved the later kinds the same evening: "Build it, but timeline in Flump Plus". New hours or a new job, moving home, "Things you could try", going self-employed and "Your next few years" follow. Winding down uses the Retirement page.
+- The owner also asked for "Having a child", and chose that a saved plan may hold it. It may use the leave pay and Child Benefit estimates. It keeps the monthly amounts only, never the leave type or the due date.

@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { AreaGate } from "../../../src/navigation/areaGate";
 import { LeaveGuard } from "../../../src/navigation/leaveGuard";
+import { useOpenPage } from "../../../src/navigation/openPage";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import { SavedPlansReading } from "../../../src/navigation/sectionPages";
@@ -14,6 +15,7 @@ const openPlans = () => (router.canGoBack() ? router.back() : router.replace("/p
 
 export default function PlanRoute() {
   const shell = useShell();
+  const openPage = useOpenPage();
   const openTab = useOpenTab();
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const [unsaved, setUnsaved] = useState(false);
@@ -33,6 +35,7 @@ export default function PlanRoute() {
             onOpenPlans={openPlans}
             onUnsaved={setUnsaved}
             onOpenBudget={() => openTab("/budget")}
+            onOpenRetirement={() => openPage("retirement")}
             onOpenIncome={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
             onOpenMortgage={() =>
               router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })

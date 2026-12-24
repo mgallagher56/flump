@@ -1,5 +1,6 @@
+import { FIELD_ERRORS } from "@flump/copy/accountForms";
 import { PLAN_FORM, PLAN_FORM_PROBLEM, PLAN_STARTER_NAME } from "@flump/copy/planAChange";
-import { emptyPlanDraft, PLAN_STARTERS } from "@flump/finance-engine/plans";
+import { PLAN_STARTERS } from "@flump/finance-engine/plans";
 import type { PlanStarter, PlanStarterDraft } from "@flump/finance-engine/plans";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
@@ -7,6 +8,7 @@ import { draftChanges } from "../../features/budget/plans/planDrafts";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PlanChangeForm } from "./PlanChangeForm";
+import type { PlanChangeFormProps } from "./PlanChangeForm";
 import { planChangeFormStates } from "./PlanChangeForm.states";
 
 const THIS_MONTH = "2026-11";
@@ -16,18 +18,21 @@ const f = (name: string) => screen.getByTestId(`plan-change-form-${name}`);
 
 function Held({
   starter,
+  over,
   onDraft,
   ...handlers
 }: {
   starter: PlanStarter;
+  over: Partial<PlanChangeFormProps>;
   onDraft: (draft: PlanStarterDraft) => void;
   onSubmit: () => void;
   onInvalid: () => void;
 }) {
-  const [draft, setDraft] = useState(emptyPlanDraft(starter));
+  const [draft, setDraft] = useState(planChangeFormStates[starter].draft);
   return (
     <PlanChangeForm
       {...planChangeFormStates[starter]}
+      {...over}
       {...handlers}
       draft={draft}
       onChange={(next) => {
@@ -38,14 +43,15 @@ function Held({
   );
 }
 
-async function show(starter: PlanStarter) {
-  const held: { draft: PlanStarterDraft } = { draft: emptyPlanDraft(starter) };
+async function show(starter: PlanStarter, over: Partial<PlanChangeFormProps> = {}) {
+  const held: { draft: PlanStarterDraft } = { draft: planChangeFormStates[starter].draft };
   const onSubmit = jest.fn();
   const onInvalid = jest.fn();
   await render(
     <ThemeProvider scheme="light">
       <Held
         starter={starter}
+        over={over}
         onDraft={(draft) => {
           held.draft = draft;
         }}
@@ -112,7 +118,7 @@ describe("PlanChangeForm", () => {
     await user.type(f("monthly"), "100");
     expect(screen.queryByTestId("plan-change-form-total")).not.toBeOnTheScreen();
     await user.type(f("payments"), "12");
-    // 500 + 100 x 12
+    // 500 + 100 x 12 = 1,700
     expect(screen.getByText("Total paid: £1,700")).toBeOnTheScreen();
     expect(changes()).toHaveLength(2);
     await user.press(f("way-once"));
@@ -137,6 +143,128 @@ describe("PlanChangeForm", () => {
         toMonth: "2027-04",
       },
     ]);
+  });
+
+  it("new hours: worked out as they are typed, and handed back as new take-home pay", async () => {
+    const { user, select, changes } = await show("newPay");
+    await user.press(f("line-take_home"));
+    await user.press(f("newPayBy-hours"));
+    await user.type(f("hoursNow"), "37.5");
+    await user.type(f("hoursNew"), "30");
+    await select("from-month", "03");
+    // £36,000 x 30 / 37.5 = £28,800. Less tax of (28,800 - 12,570) x 20% = £3,246 and National
+    // Insurance of 16,230 x 8% = £1,298.40: £24,255.60 a year, £2,021.30 a month.
+    expect(changes()).toEqual([
+      {
+        id: "id-1",
+        kind: "amount",
+        line: { link: "take_home" },
+        lineName: "Take-home pay",
+        to: { amount: 2021, frequency: "monthly" },
+        fromMonth: "2027-03",
+        toMonth: null,
+      },
+    ]);
+  });
+
+  it("new pay on a joint line: asks for the whole take-home instead", async () => {
+    const { lines } = planChangeFormStates.newPay;
+    const { user, select, changes } = await show("newPay", {
+      lines: { ...lines, all: lines.income.map((line) => ({ ...line, joint: true })) },
+    });
+    await user.press(f("line-take_home"));
+    expect(screen.queryByTestId("plan-change-form-newPayBy-hours")).not.toBeOnTheScreen();
+    expect(screen.getByText(PLAN_FORM.jointPayHint)).toBeOnTheScreen();
+    await user.type(f("amount"), "4000");
+    await select("from-month", "03");
+    expect(changes()).toEqual([
+      expect.objectContaining({ to: { amount: 4000, frequency: "monthly" } }),
+    ]);
+  });
+
+  it("lower pay on a joint line: says the whole take-home is wanted", async () => {
+    const { lines } = planChangeFormStates.lowerPay;
+    const { user } = await show("lowerPay", {
+      lines: { ...lines, all: lines.income.map((line) => ({ ...line, joint: true })) },
+    });
+    expect(screen.queryByText(PLAN_FORM.jointPayHint)).not.toBeOnTheScreen();
+    await user.press(f("line-take_home"));
+    expect(screen.getByText(PLAN_FORM.jointPayHint)).toBeOnTheScreen();
+  });
+
+  it("new pay offers no one-off income, and moving home no income or savings", async () => {
+    const { lines } = planChangeFormStates.newPay;
+    const [pay, lodger] = lines.income;
+    const form = (starter: "newPay" | "moveHome") => (
+      <ThemeProvider scheme="light">
+        <PlanChangeForm
+          {...planChangeFormStates[starter]}
+          lines={{
+            ...lines,
+            income: [pay, lodger].flatMap((line) =>
+              line ? [{ ...line, oneOff: line.key === LODGER }] : [],
+            ),
+          }}
+        />
+      </ThemeProvider>
+    );
+    await render(form("newPay"));
+    expect(f("line-take_home")).toBeOnTheScreen();
+    expect(screen.queryByTestId(`plan-change-form-line-${LODGER}`)).not.toBeOnTheScreen();
+    await screen.rerender(form("moveHome"));
+    expect(screen.getAllByRole("checkbox").map((box) => String(box.props.testID))).toEqual([
+      `plan-change-form-line-${COUNCIL_TAX}`,
+    ]);
+  });
+
+  it("moving to rent: stops the lines ticked and adds what was typed", async () => {
+    const { user, select, changes, onSubmit } = await show("moveHome");
+    await select("from-month", "03");
+    await user.press(f("homeWay-rent"));
+    await user.press(f(`line-${COUNCIL_TAX}`));
+    await user.type(f("rent"), "1100");
+    await user.type(f("deposit"), "1300");
+    await user.type(f("councilTax"), "150");
+    await user.press(f("submit"));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    const march = { startMonth: "2027-03" };
+    expect(changes()).toEqual([
+      expect.objectContaining({ kind: "stop", lineName: "Council tax", fromMonth: "2027-03" }),
+      expect.objectContaining({
+        ...march,
+        name: "Home deposit",
+        amount: 1300,
+        endMonth: "2027-03",
+      }),
+      expect.objectContaining({ ...march, name: "Rent", amount: 1100, endMonth: null }),
+      expect.objectContaining({ ...march, name: "Council tax", amount: 150, endMonth: null }),
+    ]);
+  });
+
+  it("an amount it could not read does not hold the form up once its field is gone", async () => {
+    const { user, select, onSubmit } = await show("moveHome");
+    await select("from-month", "03");
+    await user.press(f("homeWay-buy"));
+    await user.type(f("price"), "200000");
+    await user.press(f("place-WALES"));
+    await user.press(f("payBy-payment"));
+    await user.type(f("payment"), "1.234");
+    await user.type(f("deposit"), "200000");
+    expect(screen.queryByTestId("plan-change-form-payment")).not.toBeOnTheScreen();
+    await user.press(f("submit"));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("an optional amount it cannot read is still put right first", async () => {
+    const { user, select, onSubmit } = await show("moveHome");
+    await select("from-month", "03");
+    await user.press(f("homeWay-rent"));
+    await user.type(f("rent"), "1100");
+    await user.type(f("deposit"), "0");
+    await user.type(f("costs"), "1.234");
+    await user.press(f("submit"));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(FIELD_ERRORS.amount)).toBeOnTheScreen();
   });
 
   it("income stopped takes the lines ticked and any money still coming in", async () => {
@@ -174,7 +302,7 @@ describe("PlanChangeForm", () => {
       const { lines } = planChangeFormStates[starter];
       const once = (choices: typeof lines.all) =>
         choices.map((line) => ({ ...line, oneOff: line.key === COUNCIL_TAX }));
-      const start = emptyPlanDraft(starter);
+      const start = planChangeFormStates[starter].draft;
       const line = lines.all.find(({ key }) => key === COUNCIL_TAX) ?? null;
       const form = (oneOff: boolean) => (
         <ThemeProvider scheme="light">
