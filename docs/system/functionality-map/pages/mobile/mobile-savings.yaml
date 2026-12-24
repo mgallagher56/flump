@@ -3,7 +3,7 @@ app: mobile
 route: /savings
 title: Your savings
 auth: required
-purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, tax allowances used this tax year (UK, behind the allowances switch, off by default), your goals (each with progress, an estimated time to reach it and savings with it spent; add, change and remove), recorded returns and how the savings could grow, always in view.
+purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open), account list, tax allowances used this tax year (UK, behind the allowances switch, off by default), your goals (each with progress, an estimated time to reach it and savings with it spent; add, change and remove) and how the savings could grow, always in view.
 route_file: apps/mobile/app/(app)/(tabs)/savings.tsx
 
 sections:
@@ -21,6 +21,17 @@ sections:
       - savings-total
       - savings-interest
       - isa-allowance-used
+
+  - id: breathing-room-line
+    component: apps/mobile/src/components/BreathingRoomLine/BreathingRoomLine.tsx
+    facts_read:
+      - budget-entries
+      - account-balance
+      - account-type
+      - ownership-share
+      - breathing-room-choices
+    figures_shown:
+      - months-of-cover
 
   - id: accounts-list
     component: apps/mobile/src/components/SavingsList/SavingsList.tsx
@@ -58,13 +69,6 @@ sections:
     figures_shown:
       - savings-goal-progress
       - savings-total
-
-  - id: recorded-returns
-    component: apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx
-    facts_read:
-      - balance-history
-      - investment-return
-      - account-monthly-amount
 
   - id: scenario-zone
     component: apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx

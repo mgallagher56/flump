@@ -42,8 +42,6 @@ export {
   formatSavingsYears,
   GOAL_SEARCH_MONTHS,
   type GoalResult,
-  interestShownParts,
-  interestSubtext,
   isRealFigure,
   isSavingsAccountType,
   monthsToGoal,

@@ -19,6 +19,7 @@ import type {
 import {
   formatEstimate as formatEstimateWith,
   formatSavingsDuration,
+  formatSavingsRate,
   formatSavingsYears,
   MAX_PLAUSIBLE_MONTHLY_RETURN,
   MIN_RECORDED_RETURN_MONTHS,
@@ -26,6 +27,7 @@ import {
   TODAYS_MONEY_INFLATION,
 } from "@flump/finance-engine/savings";
 import { formatCurrency, formatMonthYear } from "@flump/format";
+import { BREATHING_ROOM_WORDS } from "./budgetShared.js";
 
 /** Whole pounds: "£1,960". */
 const pounds = (value: number) => formatCurrency(value);
@@ -40,7 +42,7 @@ export const formatEstimate = (value: number) => formatEstimateWith(value, pound
 export const SAVINGS = {
   title: "Your savings",
   /** Phone. */
-  description: "Your balances, what you save each month and where it could get to.",
+  description: "Your balances, what you save each month and how it could grow.",
   /** Web, which also shows the history. */
   descriptionWithHistory: "Your balances, history, what you save each month and how it could grow.",
   addAccount: "Add account",
@@ -62,17 +64,8 @@ export const SAVINGS_EMPTY = {
 export const SUMMARY = {
   total: "Total savings",
   monthly: "Saved each month",
-  /** Phone. */
-  monthlyOne: "Into your account",
-  /** Phone. */
-  monthlyMany: "Across your accounts",
-  /** Phone. */
-  interest: "Interest over the next 12 months",
-  /** Web. */
   interestEarned: "Interest earned over the next year",
   isa: "Paid into ISAs this tax year",
-  /** Phone. */
-  isaCaption: "From what you save each month, since 6 April",
   isaNone: "None",
   /** An ISA was closed this tax year, so an estimate from the open ones would be too low. */
   isaNotKnown: "Not known",
@@ -85,15 +78,15 @@ export const SUMMARY = {
 export const acrossAccounts = (count: number) =>
   `Across ${count === 1 ? "1 savings or investment account" : `${count} savings and investment accounts`}`;
 
-/** Phone: the caption under "Saved each month". */
-export const monthlyCaption = (accountCount: number) =>
-  accountCount === 1 ? SUMMARY.monthlyOne : SUMMARY.monthlyMany;
+/** The words that open Budget's section, after the breathing room line. */
+export const BREATHING_ROOM_LINK = "See how long your money lasts";
+
+/** "Breathing room: about 2 years 9 months." `phrase` is the engine's `breathingRoomPhrase`. */
+export const breathingRoomLine = (phrase: string) => `${BREATHING_ROOM_WORDS.label}: ${phrase}.`;
 
 /** "Your accounts". */
 export const LIST = {
   title: "Your accounts",
-  /** Phone: the row is the edit control, with no Edit button (as the Debt list, deviation C4). */
-  description: "Select an account to see or change its details.",
   savings: "Savings",
   investment: "Investment",
   showAll: "Show all",
@@ -121,17 +114,13 @@ export function savingsTypeLabel(account: {
   return subtype || (account.type === "Investment" ? LIST.investment : LIST.savings);
 }
 
-/** The estimated return from recorded balances. */
+/** The estimated return from recorded balances, on an investment account's own page. */
 export const RETURNS = {
   heading: "Estimated return from your recorded balances",
   notEnough: `Not enough history yet: this needs at least ${MIN_RECORDED_RETURN_MONTHS} months of balances in a row.`,
   unreliableLead: "Not enough reliable history.",
   assumesNothing: "Assumes nothing paid in, as no monthly contribution is set.",
 } as const;
-
-/** Phone: the closed section's summary, how many accounts it covers. */
-export const investmentReturnsSummary = (count: number): string =>
-  `${count} investment ${count === 1 ? "account" : "accounts"}`;
 
 const percentOneDp = new Intl.NumberFormat("en-GB", {
   style: "percent",
@@ -221,6 +210,9 @@ export const FORECAST = {
   tableCaption: "Estimated savings balance by year",
   chartTitle: "Estimated savings balance",
   flatSummary: "In this estimate your balance stays the same.",
+  /** Behind the result's info button. */
+  explain:
+    "Today's total savings, plus the monthly amount each month, with interest added monthly at the rate set here. In today's money, it allows for inflation too.",
 } as const;
 
 /** The result's label: "Estimated balance in 5 years". */
@@ -257,10 +249,10 @@ export function goalSentence(goal: GoalResult | null, searchYears: number): stri
 /** "Time to a target". */
 export const DEPOSIT = {
   empty: "Enter a target amount to see an estimate.",
-  /** Phone, which counts no interest yet. */
-  outcomeLabel: "Time to your target, not counting interest",
-  /** Web. */
-  outcomeLabelWithInterest: "Time to your target",
+  outcomeLabel: "Time to your target",
+  /** Behind the result's info button. */
+  explain:
+    "How long your savings could take to reach the target, starting from today's total and adding the monthly saving. Interest is added each month at your accounts' average rate.",
   reached: "Your starting amount already meets this target.",
   notReachable: "With no monthly saving, this target is not reached in this estimate.",
   target: "Target amount",
@@ -288,6 +280,12 @@ export function depositOutcomeText(outcome: DepositOutcome): string {
 
 /** The result's sentence: "Still to save: £2,400.". */
 export const stillToSave = (amount: number) => `Still to save: ${pounds(amount)}.`;
+
+/** The rate the estimate uses, after `stillToSave` (copy guide 4.4). */
+export const depositRateNote = (annualRate: number | null) =>
+  annualRate !== null && annualRate > 0
+    ? `Includes interest at ${formatSavingsRate(annualRate)} a year.`
+    : "No interest is included, as no account has a rate.";
 
 /** "Sep 2027", a three-letter month (copy guide 4.3). */
 export const reachedByLabel = (month: { year: number; month: number }) =>

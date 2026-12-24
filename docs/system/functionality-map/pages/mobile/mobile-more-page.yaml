@@ -166,6 +166,17 @@ sections:
       - savings-interest
       - isa-allowance-used
 
+  - id: savings-breathing-room-line
+    component: apps/mobile/src/components/BreathingRoomLine/BreathingRoomLine.tsx
+    facts_read:
+      - budget-entries
+      - account-balance
+      - account-type
+      - ownership-share
+      - breathing-room-choices
+    figures_shown:
+      - months-of-cover
+
   - id: savings-accounts-list
     component: apps/mobile/src/components/SavingsList/SavingsList.tsx
     facts_read:
@@ -188,13 +199,6 @@ sections:
     figures_shown:
       - isa-allowance-used
       - tax-allowances-used
-
-  - id: savings-recorded-returns
-    component: apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx
-    facts_read:
-      - balance-history
-      - investment-return
-      - account-monthly-amount
 
   - id: savings-scenario-zone
     component: apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx

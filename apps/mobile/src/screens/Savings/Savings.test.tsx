@@ -47,6 +47,7 @@ async function savings(
     onAddAccount: jest.fn(),
     onEditAccount: jest.fn(),
     onOpenAccount: jest.fn(),
+    onOpenBreathingRoom: jest.fn(),
   };
   const probe = pageActionsProbe();
   const { ui } = withApi(
@@ -111,6 +112,18 @@ beforeAll(async () => {
   await screen.unmount();
 }, 30_000);
 
+/** By hand: 900 + 7,600 + 10,000 = 18,500 to draw on, over £1,000 of rent, is 18.5 months, shown whole. */
+const withBudget = () =>
+  household(
+    [
+      { name: "Current account", type: "Current", balance: 900 },
+      { name: "Easy access savings", type: "Saving", balance: 7600 },
+      { name: "Cash ISA", type: "Saving", balance: 10_000 },
+    ],
+    undefined,
+    [{ name: "Rent", category: "housing", amount: 1000, isEssential: true }],
+  );
+
 describe("Savings", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -126,24 +139,13 @@ describe("Savings", () => {
       await savings(fakeApi(routes(savingsOwnerHousehold())));
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
       // By hand: £200 + £100 a month going in.
-      expect(
-        screen.getByLabelText("Saved each month, £300, Across your accounts"),
-      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Saved each month, £300")).toBeOnTheScreen();
       // By hand: a year at the AER on each balance, 7,600 x 4% = 304 and 10,000 x 4.2% = 420, plus
       // the monthly amounts growing from the end of each month, about 200 x 4% x 5.5 = 44 and 100 x
       // 4.2% x 5.5 = 23 (exactly 43.69 and 22.93): 304 + 43.69 + 420 + 22.93 = 790.62, so £791.
-      // Both parts are above £0, so both sentences.
-      expect(
-        screen.getByLabelText(
-          "Interest over the next 12 months, £791, An estimate, before tax. ISA interest is tax-free.",
-        ),
-      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Interest earned over the next year, £791")).toBeOnTheScreen();
       // By hand: £100 a month into the Cash ISA for the 8 months from 6 April to 20 November 2026.
-      expect(
-        screen.getByLabelText(
-          "Paid into ISAs this tax year, £800, From what you save each month, since 6 April",
-        ),
-      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Paid into ISAs this tax year, £800")).toBeOnTheScreen();
       // One kind of account, so the rows carry no kind line, as web's.
       expect(screen.getByRole("link", { name: "Easy access savings, £7,600" })).toBeOnTheScreen();
       expect(screen.getByRole("link", { name: "Cash ISA, £10,000" })).toBeOnTheScreen();
@@ -177,12 +179,10 @@ describe("Savings", () => {
           "Total savings, £3,200, Across 1 savings or investment account",
         ),
       ).toBeOnTheScreen();
-      expect(screen.getByLabelText("Saved each month, £150, Into your account")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Saved each month, £150")).toBeOnTheScreen();
       // By hand: 3,200 x 4% = 128, plus £150 a month from the end of each month, about 150 x 4% x
-      // 5.5 = 33 (exactly 32.77): 160.77, so £161. No ISA, so the before-tax sentence only.
-      expect(
-        screen.getByLabelText("Interest over the next 12 months, £161, An estimate, before tax."),
-      ).toBeOnTheScreen();
+      // 5.5 = 33 (exactly 32.77): 160.77, so £161.
+      expect(screen.getByLabelText("Interest earned over the next year, £161")).toBeOnTheScreen();
       // No ISA account: no ISA card.
       expect(screen.queryByText("Paid into ISAs this tax year")).toBeNull();
     });
@@ -194,8 +194,51 @@ describe("Savings", () => {
       expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
       expect(screen.queryByRole("header", { name: "Your savings" })).toBeNull();
       expect(
-        screen.getByText("Your balances, what you save each month and where it could get to."),
+        screen.getByText("Your balances, what you save each month and how it could grow."),
       ).toBeOnTheScreen();
+    });
+  });
+
+  describe("breathing room", () => {
+    it("says Budget's figure under the figures and opens Budget's section", async () => {
+      const props = await savings(fakeApi(routes(withBudget())));
+      expect(await screen.findByText("Breathing room: about 1 year 6 months.")).toBeOnTheScreen();
+      const ids = testIdsInOrder();
+      expect(ids.indexOf("savings-breathing-room")).toBeGreaterThan(ids.indexOf("savings-hero"));
+      expect(ids.indexOf("savings-breathing-room")).toBeLessThan(ids.indexOf("savings-list"));
+      await user().press(screen.getByRole("link", { name: "See how long your money lasts" }));
+      expect(props.onOpenBreathingRoom).toHaveBeenCalledTimes(1);
+    });
+
+    it("says nothing while the figure is not known", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold(), { "GET /budget-entries": () => [] })));
+      await screen.findByLabelText(OWNER_HERO);
+      await settle();
+      expect(screen.queryByTestId("savings-breathing-room")).toBeNull();
+    });
+
+    it("with Budget switched off, says nothing and does not read the budget", async () => {
+      const h = withBudget();
+      const api = fakeApi(
+        routes({ ...h, profile: { ...h.profile, enabledPages: ["accounts", "savings"] } }),
+      );
+      await savings(api);
+      await screen.findByTestId("savings-hero");
+      await settle();
+      expect(screen.queryByTestId("savings-breathing-room")).toBeNull();
+      expect(api.calls.filter((c) => c.path === "/budget-entries")).toHaveLength(0);
+    });
+
+    it("a failed read of the budget leaves the rest of the page as it is", async () => {
+      await savings(
+        fakeApi(
+          routes(savingsOwnerHousehold(), { "GET /budget-entries": () => fail("client", 400) }),
+        ),
+      );
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      await settle();
+      expect(screen.queryByTestId("savings-breathing-room")).toBeNull();
+      expect(screen.queryByTestId("savings-error")).toBeNull();
     });
   });
 
@@ -224,21 +267,15 @@ describe("Savings", () => {
           ),
         ),
       );
-      // By hand: 10,000 x 4.2% = 420 over the year, all in an ISA, so the tax-free sentence only.
+      // By hand: 10,000 x 4.2% = 420 over the year.
       expect(
-        await screen.findByLabelText(
-          "Interest over the next 12 months, £420, An estimate. ISA interest is tax-free.",
-        ),
+        await screen.findByLabelText("Interest earned over the next year, £420"),
       ).toBeOnTheScreen();
-      expect(
-        screen.getByLabelText(
-          "Paid into ISAs this tax year, None, From what you save each month, since 6 April",
-        ),
-      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Paid into ISAs this tax year, None")).toBeOnTheScreen();
       expect(screen.queryByText("£0")).toBeNull();
     });
 
-    it("recorded returns for an investment account, with its kind in a mixed list", async () => {
+    it("an investment account shows its kind in a mixed list, and no recorded returns", async () => {
       await savings(fakeApi(routes(household())));
       // By hand: the default household's ISA 15,500 and easy access 8,200 make 23,700.
       expect(
@@ -249,18 +286,7 @@ describe("Savings", () => {
       expect(
         screen.getByRole("link", { name: "Stocks and shares ISA, Investment, £15,500" }),
       ).toBeOnTheScreen();
-      // Closed by default to how many accounts it covers (collapsible sections spec).
-      const returns = screen.getByRole("button", {
-        name: "Estimated return from your recorded balances",
-      });
-      expect(returns.props.accessibilityHint).toBe("1 investment account");
-      await user().press(returns);
-      // One recorded month (October): fewer than the three in a row a figure needs.
-      expect(
-        screen.getByText(
-          "Not enough history yet: this needs at least 3 months of balances in a row.",
-        ),
-      ).toBeOnTheScreen();
+      expect(screen.queryByText("Estimated return from your recorded balances")).toBeNull();
     });
 
     it("loading: nothing at first, then the hero's blocks after 200ms, then the figures", async () => {
@@ -400,9 +426,7 @@ describe("Savings", () => {
       expect(screen.getByTestId("savings-tools-grow-outcome").props.children).toBe("~£47,600");
       expect(api.calls.length).toBe(sent);
       expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
-      expect(
-        screen.getByLabelText("Saved each month, £300, Across your accounts"),
-      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Saved each month, £300")).toBeOnTheScreen();
       expect(screen.getByLabelText("Cash ISA, £10,000")).toBeOnTheScreen();
       // Reset puts it back; still nothing sent.
       await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
@@ -431,11 +455,11 @@ describe("Savings", () => {
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
       await u.press(screen.getByRole("radio", { name: "Time to a target" }));
-      // By hand: the target opens on 20,000; 2,400 to go at £300 a month is 8 months, so from
-      // November 2026 it is reached by July 2027.
+      // By hand: the target opens on 20,000. At 4.1% a year (0.3354% a month) and £300 a month,
+      // 17,600 is 19,772 after 6 months and 20,139 after 7, so from November 2026 it is June 2027.
       expect(
         screen.getByLabelText(
-          "Time to your target, not counting interest, 8 months, Reached by Jul 2027, Still to save: £2,400.",
+          "Time to your target, 7 months, Reached by Jun 2027, Still to save: £2,400. Includes interest at 4.1% a year.",
         ),
       ).toBeOnTheScreen();
       await u.press(screen.getByRole("link", { name: "See mortgage estimates" }));

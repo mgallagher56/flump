@@ -31,11 +31,12 @@ const forecastState = (values: SavingsForecastValues) => ({
   forecast: selectSavingsForecast(values, STARTING),
 });
 
-const depositState = (values: DepositTimelineValues) => {
-  const deposit = depositOutcome(values);
+const depositState = (values: DepositTimelineValues, rate: number | null = 4.1) => {
+  const deposit = depositOutcome(values, rate);
   return {
     depositValues: values,
     deposit,
+    depositRate: rate,
     reachedBy: deposit.kind === "months" ? depositReachedBy(FROM, deposit.months) : null,
   };
 };
@@ -60,10 +61,18 @@ export const savingsWhatIfStates = {
   flat: { ...base, ...forecastState({ ...FORECAST, monthly: null, rate: null }) },
   /** Time to a target, opening on the next round £5,000 (£20,000). */
   target: { ...base, tool: "deposit" },
-  /** No monthly saving: the target is never reached. */
+  /** No account has a rate, so no interest is counted. */
+  targetNoRate: { ...base, tool: "deposit", ...depositState(DEPOSIT, null) },
+  /** Further off than the 50 years the engine looks ahead. */
+  targetNotWithin: {
+    ...base,
+    tool: "deposit",
+    ...depositState({ ...DEPOSIT, targetDeposit: 5_000_000 }),
+  },
+  /** No monthly saving and no rate: the target is never reached. */
   targetNotReached: {
     ...base,
     tool: "deposit",
-    ...depositState({ ...DEPOSIT, monthlySaving: null }),
+    ...depositState({ ...DEPOSIT, monthlySaving: null }, null),
   },
 } satisfies Record<string, SavingsWhatIfProps>;

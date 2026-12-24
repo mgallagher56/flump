@@ -89,38 +89,9 @@ export const savingsRowBalance = (balance: unknown): number => Math.round(Number
 export const isRealFigure = (value: number | null | undefined): value is number =>
   value !== null && value !== undefined && Number.isFinite(value) && value > 0;
 
-/**
- * The ISA and other parts as shown, in whole pounds: rounded so the two add up to the pounds on
- * the card (ISA rounded, other = rounded total less the ISA part). A part that rounds to £0 is
- * treated as absent, so the card never says "£0 is from ISAs".
- */
-export const interestShownParts = (interest: SavingsInterestEstimate) => {
-  const total = Math.round(interest.total);
-  const isa = Math.min(Math.max(0, Math.round(interest.isa)), total);
-  return { total, isa, other: total - isa };
-};
-
-/**
- * Says what the figure is before tax and which part is tax-free (an ISA), never a judgement. ISAs
- * are tax-free under UK rules only, so elsewhere no part is called tax-free.
- */
-export const interestSubtext = (interest: SavingsInterestEstimate, ukRules = true): string => {
-  if (!ukRules) {
-    return "An estimate, before tax.";
-  }
-  const shown = interestShownParts(interest);
-  if (shown.isa > 0 && shown.other > 0) {
-    return "An estimate, before tax. ISA interest is tax-free.";
-  }
-  if (shown.isa > 0) {
-    return "An estimate. ISA interest is tax-free.";
-  }
-  return "An estimate, before tax.";
-};
-
 export type SavingsStripCard =
   | { key: "monthly"; value: number; working: FigureWorking | null }
-  | { key: "interest"; value: number; subtext: string; working: FigureWorking | null }
+  | { key: "interest"; value: number; working: FigureWorking | null }
   /** `value` null reads "None", or "Not known" with `notKnown` (an ISA was closed this tax year). */
   | { key: "isa"; value: number | null; notKnown: boolean; working: FigureWorking | null };
 
@@ -168,7 +139,6 @@ export function selectSavingsStrip({
     cards.push({
       key: "interest",
       value: Math.round(interest.total),
-      subtext: interestSubtext(interest, ukRules),
       working: workings?.interest ?? null,
     });
   }

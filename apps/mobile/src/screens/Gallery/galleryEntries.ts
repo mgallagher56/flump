@@ -26,6 +26,8 @@ import type { BottomSheetProps } from "../../components/BottomSheet/BottomSheet"
 import { bottomSheetStates } from "../../components/BottomSheet/BottomSheet.states";
 import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
 import { breathingRoomStates } from "../../components/BreathingRoom/BreathingRoom.states";
+import { BreathingRoomLine } from "../../components/BreathingRoomLine/BreathingRoomLine";
+import { breathingRoomLineStates } from "../../components/BreathingRoomLine/BreathingRoomLine.states";
 import { BreathingRoomTarget } from "../../components/BreathingRoomTarget/BreathingRoomTarget";
 import { breathingRoomTargetStates } from "../../components/BreathingRoomTarget/BreathingRoomTarget.states";
 import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
@@ -341,8 +343,6 @@ import { ReceiptViewerSheet } from "../../components/ReceiptViewerSheet/ReceiptV
 import { receiptViewerSheetStates } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet.states";
 import { RecordedReturn } from "../../components/RecordedReturn/RecordedReturn";
 import { recordedReturnStates } from "../../components/RecordedReturn/RecordedReturn.states";
-import { RecordedReturns } from "../../components/RecordedReturns/RecordedReturns";
-import { recordedReturnsStates } from "../../components/RecordedReturns/RecordedReturns.states";
 import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
 import { retirementPlanFormStates } from "../../components/RetirementPlanForm/RetirementPlanForm.states";
 import { RetirementPotChart } from "../../components/RetirementPotChart/RetirementPotChart";
@@ -1028,13 +1028,13 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("WorkTimerCard", WorkTimerCard, workTimerCardStates),
   entry("WidgetPreview", WidgetPreview, widgetPreviewStates),
   entry("SavingsList", SavingsList, savingsListStates),
+  entry("BreathingRoomLine", BreathingRoomLine, breathingRoomLineStates),
   entry("TaxAllowances", TaxAllowances, taxAllowancesStates),
   entry("SavingsGoals", SavingsGoals, savingsGoalsStates),
   entry("GoalCard", GoalCard, goalCardStates),
   entry("GoalForm", GoalForm, goalFormStates),
   entry("PayoffGoal", PayoffGoal, payoffGoalStates),
   entry("RecordedReturn", RecordedReturn, recordedReturnStates),
-  entry("RecordedReturns", RecordedReturns, recordedReturnsStates),
   entry("SavingsWhatIf", SavingsWhatIf, savingsWhatIfStates),
   entry("PotList", PotList, potListStates),
   entry("PensionDetails", PensionDetails, pensionDetailsStates),

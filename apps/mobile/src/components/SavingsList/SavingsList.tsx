@@ -28,7 +28,7 @@ export interface SavingsListProps {
 
 /**
  * "Your accounts", as web's `SavingsAccountsList` (E12 S12): the heading with the sage PiggyBank
- * tile, its one sentence, then one row an account with its balance. The kind shows only when the
+ * tile, then one row an account with its balance. The kind shows only when the
  * list mixes kinds, as web's. Each row is the one control that opens the account's edit form; past
  * eight rows the rest sit behind "Show all". Offline the rows are read-only.
  */
@@ -55,7 +55,6 @@ export function SavingsList({ accounts, onEdit, testID = "savings-list" }: Savin
     <View style={styles.base} testID={testID}>
       <SectionHeader
         title={LIST.title}
-        description={LIST.description}
         tile={{ name: "piggy-bank", tone: "sage" }}
         testID={`${testID}-header`}
       />

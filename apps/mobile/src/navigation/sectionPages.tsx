@@ -138,6 +138,7 @@ export function MortgageSectionPage() {
 /** Shared Savings screen wrapper used by both `/(tabs)/savings` and `/page/savings`. */
 export function SavingsSectionPage() {
   const shell = useShell();
+  const openTab = useOpenTab();
   return (
     <FocusedScreen>
       <OfflineReading>
@@ -148,6 +149,9 @@ export function SavingsSectionPage() {
           onAddAccount={() => SAVINGS_LINKS.addAccount(ADD_ACCOUNT_TYPE.savings)}
           onEditAccount={SAVINGS_LINKS.editAccount}
           onOpenAccount={SAVINGS_LINKS.openAccount}
+          onOpenBreathingRoom={() =>
+            openTab({ pathname: "/budget", params: { show: "breathing-room" } })
+          }
         />
       </OfflineReading>
     </FocusedScreen>
