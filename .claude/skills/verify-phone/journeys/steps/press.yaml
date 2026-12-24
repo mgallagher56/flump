@@ -1,0 +1,9 @@
+# Scrolls to the element whose test id is BUTTON and taps it.
+appId: io.flump.app
+---
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TARGET: ${BUTTON}
+- tapOn:
+    id: ${BUTTON}

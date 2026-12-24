@@ -1,0 +1,12 @@
+# On the sign-in page in the browser sheet, carries on as WHO (Alex or Sam).
+appId: io.flump.app
+---
+# Chrome's first-run prompts are Android's alone, and looking for them takes a while.
+- runFlow:
+    when:
+      platform: Android
+    file: ../../../../../apps/mobile/e2e/subflows/browser-sheet.yaml
+- extendedWaitUntil:
+    visible: "Continue as ${WHO}"
+    timeout: 30000
+- tapOn: "Continue as ${WHO}"

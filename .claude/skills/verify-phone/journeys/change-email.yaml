@@ -1,0 +1,76 @@
+# Change your email: a wrong code is refused, the right one changes it, and the old address is told.
+appId: io.flump.app
+---
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Alex"
+- runFlow:
+    file: steps/open-from-more.yaml
+    env:
+      ROW: "more-row-profile"
+      PAGE: "settings-profile"
+- scrollUntilVisible:
+    element: "alex@example.test"
+    centerElement: true
+    speed: 10
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "settings-profile-change-email"
+- tapOn:
+    id: "change-email-address"
+- inputText: "alex.new@example.test"
+- takeScreenshot: change-email-address
+# The keyboard's return key sends the form, as it would for a person.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "We sent a code to alex.new@example.test."
+    timeout: 30000
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "change-email-code"
+      VALUE: "000000"
+- tapOn:
+    id: "change-email-submit"
+- extendedWaitUntil:
+    visible: "That code did not work. Check it, or go back and ask for a new one."
+    timeout: 30000
+- takeScreenshot: change-email-wrong-code
+- runScript:
+    file: scripts/inbox.js
+    env:
+      ADDRESS: "alex.new@example.test"
+      SAVE: "inbox-new-address"
+- tapOn:
+    id: "change-email-code"
+- eraseText: 6
+- inputText: ${output.code}
+- runFlow: ../../../../apps/mobile/e2e/subflows/hide-keyboard.yaml
+- tapOn:
+    id: "change-email-submit"
+- extendedWaitUntil:
+    visible: "Your email has changed. You now sign in with alex.new@example.test."
+    timeout: 30000
+- takeScreenshot: change-email-done
+- tapOn:
+    id: "change-email-back"
+- extendedWaitUntil:
+    visible: "alex.new@example.test"
+    timeout: 30000
+- takeScreenshot: profile-new-email
+- runScript:
+    file: scripts/inbox.js
+    env:
+      ADDRESS: "alex@example.test"
+      SAVE: "inbox-old-address"
+- assertTrue: ${output.mail.length === 1}
+- assertTrue: ${output.mail[0].subject === "Your Flump sign-in email was changed"}
+- runScript:
+    file: scripts/read.js
+    env:
+      AS: "alex"
+      READ: "user-profile/email"
+      SAVE: "alex-email"
+- assertTrue: ${output.status === 200 && output.body.email === "alex.new@example.test"}

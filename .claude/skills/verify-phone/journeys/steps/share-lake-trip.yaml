@@ -1,0 +1,21 @@
+# On the Lake trip page: makes the share link and leaves it in output.sharePath, as /split/<secret>.
+appId: io.flump.app
+---
+- runFlow:
+    file: press.yaml
+    env:
+      BUTTON: "split-share"
+- runFlow:
+    file: press.yaml
+    env:
+      BUTTON: "split-share-form-make"
+- extendedWaitUntil:
+    visible:
+      id: "split-share-form-link"
+    timeout: 30000
+- takeScreenshot: split-share-link
+# The link as the page shows it, so a wrong one fails the journey.
+- copyTextFrom:
+    id: "split-share-form-link"
+- assertTrue: ${maestro.copiedText.startsWith("https://app.flump.example/split/")}
+- evalScript: ${output.sharePath = maestro.copiedText.replace("https://app.flump.example/", "")}

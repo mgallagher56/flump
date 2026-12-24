@@ -1,0 +1,573 @@
+#!/usr/bin/env bash
+# verify-phone: run the real Flump phone app on a simulator or emulator, against a disposable local
+# backend and database, and drive it as a person would.
+#
+#   verify-phone up ios|android [--device <name>]   start a run, print its id
+#   verify-phone doctor [run-id]                    read-only health check
+#   verify-phone drive <journey> [run-id] [--dark] [--keep]
+#                                                   run a Maestro journey, from the starting data
+#   verify-phone household [run-id]                 put Alex and Sam in one household (setup)
+#   verify-phone down [run-id]                      stop what this run started; keep evidence
+#   verify-phone list                               runs with live state
+#
+# run-id defaults to the only live run. Nothing here reaches WorkOS, Resend, Railway or any deployed
+# environment, and no .env file is read.
+set -euo pipefail
+# CocoaPods stops with an encoding error in a shell with no UTF-8 locale.
+export LANG="${LANG:-en_US.UTF-8}"
+
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$(cd "$SKILL_DIR/../../.." && pwd)"
+STATE_ROOT="$REPO/.verify/phone"
+EVIDENCE_ROOT="${VERIFY_EVIDENCE_ROOT:-$HOME/.flump-verify/evidence}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/flump"
+APP_ID=io.flump.app
+MAX_DEVICES="${VERIFY_MAX_DEVICES:-3}"
+SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+export ANDROID_HOME="$SDK"
+export PATH="$SDK/platform-tools:$PATH"
+export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-240000}"
+
+# The e2e runners' claims, so a flow run and a verify-phone run never take one device or port.
+# shellcheck source=apps/mobile/e2e/run-claims.sh
+source "$REPO/apps/mobile/e2e/run-claims.sh"
+
+die() { echo "verify-phone: $*" >&2; exit 1; }
+log() { echo "[verify-phone] $*" >&2; }
+free_port() { bun -e 'const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } }); console.log(s.port); s.stop(true);'; }
+save() { printf '%s=%q\n' "$1" "$2" >>"$STATE_DIR/run.env"; eval "$1=\$2"; }
+# What the checkout holds that its commit does not, contents included.
+build_tree() {
+  (cd "$REPO" && {
+    git diff HEAD --binary -- apps packages
+    git ls-files -o --exclude-standard -z -- apps packages | xargs -0 shasum
+  } </dev/null 2>/dev/null | shasum | cut -c1-12)
+}
+# A process this run started is kept with its start time, so a later one given the same number is
+# never taken for it.
+save_pid() { save "$1_PID" "$2"; save "$1_IS" "$(claims_identity "$2")"; }
+running() { local is="$1_IS"; [ -n "${!is:-}" ] && claims_alive "${!is}"; }
+# name, port: everything listening there is that process, or was started by it. All of it, as a second
+# server can hold the same port on another address, and localhost could reach that one.
+owns_port() {
+  local pid pids root="$1_PID"
+  running "$1" || return 1
+  pids="$(lsof -nP -iTCP:"$2" -sTCP:LISTEN -t 2>/dev/null)" || return 1
+  for pid in $pids; do
+    while [ "$pid" != "${!root}" ]; do
+      pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')" || return 1
+      [ "${pid:-0}" -gt 1 ] || return 1
+    done
+  done
+}
+
+load_run() {
+  local id="${1:-}"
+  if [ -z "$id" ]; then
+    local runs
+    runs="$(ls -1 "$STATE_ROOT" 2>/dev/null || true)"
+    [ -n "$runs" ] || die "no live run; start one with: verify-phone up ios"
+    [ "$(wc -l <<<"$runs")" -eq 1 ] || die "several live runs; pass the run id (see: verify-phone list)"
+    id="$runs"
+  fi
+  STATE_DIR="$STATE_ROOT/$id"
+  [ -f "$STATE_DIR/run.env" ] || die "no live run called $id (see: verify-phone list)"
+  # shellcheck disable=SC1091
+  source "$STATE_DIR/run.env"
+}
+
+wait_for() { # what seconds command...
+  local what="$1" left="$2"
+  shift 2
+  until "$@" >/dev/null 2>&1; do
+    left=$((left - 1))
+    [ "$left" -gt 0 ] || die "$what was not ready in time; logs are in $EVIDENCE_DIR/logs"
+    sleep 1
+  done
+}
+
+simulator_id() { xcrun simctl list devices available | sed -n "s/^ *$1 (\([0-9A-F-]\{36\}\)) (.*/\1/p" | head -n 1; }
+devices_running() {
+  local ios android
+  ios="$(xcrun simctl list devices booted 2>/dev/null | grep -c '(Booted)' || true)"
+  android="$(adb devices 2>/dev/null | grep -c '^emulator-' || true)"
+  echo $((ios + android))
+}
+
+# Only a device this run boots is driven, so nobody else's session is ever taken over.
+boot_device() {
+  [ "$(devices_running)" -lt "$MAX_DEVICES" ] \
+    || die "$MAX_DEVICES devices are running already: stop one you started, or wait"
+  if [ "$PLATFORM" = ios ]; then
+    local udid
+    udid="$(simulator_id "$DEVICE_NAME")"
+    [ -n "$udid" ] || die "no simulator called $DEVICE_NAME"
+    ! xcrun simctl list devices booted | grep -q "$udid" \
+      || die "$DEVICE_NAME is already running, so it may be in use: choose another with --device"
+    claims_take "ios-$udid" || die "$DEVICE_NAME is in use by another run"
+    claims_record_device ios "$udid"
+    save DEVICE "$udid"
+    save BOOTED 1
+    xcrun simctl boot "$udid"
+    xcrun simctl bootstatus "$udid" >/dev/null
+    return
+  fi
+  ! pgrep -f -- "-avd $DEVICE_NAME " >/dev/null \
+    || die "$DEVICE_NAME is already running, so it may be in use: choose another with --device"
+  local port=5556
+  while lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1 || ! claims_take "android-emulator-$port"; do
+    port=$((port + 2)); [ "$port" -le 5584 ] || die "no free emulator port"
+  done
+  claims_record_device android "emulator-$port"
+  save DEVICE "emulator-$port"
+  # Read only: nothing done here is kept on the emulator's disk.
+  nohup "$SDK/emulator/emulator" -avd "$DEVICE_NAME" -port "$port" -read-only -no-snapshot -no-window \
+    -no-audio -gpu host >"$EVIDENCE_DIR/logs/emulator.log" 2>&1 </dev/null &
+  save_pid EMULATOR "$!"
+  save BOOTED 1
+  wait_for "the emulator" 240 sh -c "adb -s $DEVICE shell getprop sys.boot_completed | grep -q 1"
+}
+
+# The native app, built once for each native fingerprint and kept in the cache for every worktree.
+native_fingerprint() {
+  (cd "$REPO/apps/mobile" && PLATFORM="$PLATFORM" node -e '
+    const fp = require(require.resolve("@expo/fingerprint", { paths: [require.resolve("expo/package.json")] }));
+    fp.createFingerprintAsync(".", { platforms: [process.env.PLATFORM] }).then(
+      (f) => console.log(f.hash),
+      (error) => { console.error(error); process.exit(1); },
+    );')
+}
+build_app() {
+  local hash mobile="$REPO/apps/mobile" out="$EVIDENCE_DIR/logs/native-build.log"
+  hash="$(native_fingerprint)" || die "could not work out the native fingerprint"
+  if [ "$PLATFORM" = ios ]; then
+    APP="$CACHE/phone-app/ios-$hash/Flump.app"
+    [ -d "$APP" ] && return
+    log "building the iPhone app (several minutes; kept for next time)"
+    (cd "$mobile" && CI=1 EXPO_NO_DOTENV=1 bunx expo prebuild --platform ios --no-install --clean \
+      && cd ios && pod install \
+      && xcodebuild -workspace Flump.xcworkspace -scheme Flump -configuration Debug -sdk iphonesimulator \
+        -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64 build -quiet) \
+      >"$out" 2>&1 || die "the iPhone build failed; see $out"
+    mkdir -p "$(dirname "$APP")"
+    cp -R "$mobile/ios/build/Build/Products/Debug-iphonesimulator/Flump.app" "$APP.$$" && mv "$APP.$$" "$APP"
+    return
+  fi
+  # A debug APK loads its JavaScript from the port it was built with, so the port is part of its name.
+  APP="$CACHE/phone-app/android-$hash-$METRO_PORT.apk"
+  [ -f "$APP" ] && return
+  log "building the Android app (several minutes the first time; kept for next time)"
+  (cd "$REPO" && EXPO_NO_DOTENV=1 bash apps/mobile/e2e/prebuild-android.sh apps/mobile && cd apps/mobile/android \
+    && ./gradlew :app:assembleDebug -PreactNativeArchitectures="$(adb -s "$DEVICE" shell getprop ro.product.cpu.abi | tr -d '\r')" \
+      -PreactNativeDevServerPort="$METRO_PORT") >"$out" 2>&1 || die "the Android build failed; see $out"
+  mkdir -p "$(dirname "$APP")"
+  cp "$mobile/android/app/build/outputs/apk/debug/app-debug.apk" "$APP.$$" && mv "$APP.$$" "$APP"
+}
+
+APPROVAL_DOMAIN=com.apple.launchservices.schemeapproval
+APPROVAL_KEY="com.apple.CoreSimulator.CoreSimulatorBridge-->flump"
+setting() { xcrun simctl spawn "$DEVICE" defaults read "$1" "$2" 2>/dev/null || true; }
+# An address in the runs' own port range was left by a run that was killed: nobody chose it.
+js_location() {
+  local at
+  at="$(setting "$1" RCT_jsLocation)"
+  [[ $at =~ ^localhost:(808[2-9]|809[0-9]|81[0-2][0-9]|813[01])$ ]] || echo "$at"
+}
+put_back_setting() { # domain, key, the value it had
+  if [ -n "$3" ]; then
+    xcrun simctl spawn "$DEVICE" defaults write "$1" "$2" "$3" || true
+  else
+    xcrun simctl spawn "$DEVICE" defaults delete "$1" "$2" 2>/dev/null || true
+  fi
+}
+# True while the app can only be running this run's code. With this run's Metro gone, React Native
+# loads from whatever is on 8081. Android's address is part of the build. On iOS it is a setting
+# another run could have changed.
+loads_from_run() {
+  owns_port METRO "$METRO_PORT" || return 1
+  [ "$PLATFORM" = android ] \
+    || { [ "$(setting -g RCT_jsLocation)" = "localhost:$METRO_PORT" ] && [ -z "$(setting "$APP_ID" RCT_jsLocation)" ]; }
+}
+# Opens the app once and waits for the run's own Metro to say it built it a bundle. Until then the
+# app could be running any other code, so nothing is driven.
+prove_bundle() {
+  if [ "$PLATFORM" = ios ]; then
+    xcrun simctl launch "$DEVICE" "$APP_ID" >/dev/null
+  else
+    adb -s "$DEVICE" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  fi
+  (wait_for "the app's bundle from this run's Metro" 240 grep -Eq 'Bundled [0-9]+ms' "$EVIDENCE_DIR/logs/metro.log") && return
+  # What the device shows and logged, before it is shut down.
+  if [ "$PLATFORM" = ios ]; then
+    xcrun simctl io "$DEVICE" screenshot "$EVIDENCE_DIR/logs/device.png" >/dev/null 2>&1 || true
+  else
+    adb -s "$DEVICE" exec-out screencap -p >"$EVIDENCE_DIR/logs/device.png" || true
+    adb -s "$DEVICE" logcat -d -t 5000 >"$EVIDENCE_DIR/logs/device.log" || true
+  fi
+  exit 1
+}
+
+install_app() {
+  if [ "$PLATFORM" = ios ]; then
+    xcrun simctl install "$DEVICE" "$APP"
+    # Why each of these is needed: apps/mobile/e2e/run-ios-flows.sh. An address kept for the app by
+    # name outranks the simulator-wide one, and when nothing answers there React Native loads from
+    # whatever is on 8081: another checkout's app, which can be set up for a deployed Flump.
+    save OLD_JS_LOCATION "$(js_location -g)"
+    save OLD_APP_JS_LOCATION "$(js_location "$APP_ID")"
+    save OLD_APPROVAL "$(setting "$APPROVAL_DOMAIN" "$APPROVAL_KEY")"
+    save OLD_APPEARANCE "$(xcrun simctl ui "$DEVICE" appearance)"
+    save SETTINGS_KEPT 1
+    xcrun simctl spawn "$DEVICE" defaults write -g RCT_jsLocation "localhost:$METRO_PORT"
+    xcrun simctl spawn "$DEVICE" defaults delete "$APP_ID" RCT_jsLocation 2>/dev/null || true
+    xcrun simctl spawn "$DEVICE" defaults write "$APPROVAL_DOMAIN" "$APPROVAL_KEY" "$APP_ID"
+    return
+  fi
+  adb -s "$DEVICE" install -r "$APP" >/dev/null
+  # The app under the id it had until 24 December 2026, still on some emulators' disks, answers flump://
+  # links as well.
+  adb -s "$DEVICE" uninstall app.flump.mobile >/dev/null 2>&1 || true
+  # Why each of these is needed: apps/mobile/e2e/run-android-flows.sh.
+  local scale
+  for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+    adb -s "$DEVICE" shell settings put global "$scale" 0
+  done
+  # The Play Store on a fresh copy of the emulator updates Chrome mid-run. That kills an open sign-in
+  # page and takes back Chrome's permission below. Nothing here outlives the run: the disk is read only.
+  adb -s "$DEVICE" shell pm disable-user --user 0 com.android.vending >/dev/null
+  # Without it Android asks first, and until somebody answers, the app cannot reach Metro or Chrome the
+  # sign-in page. Android versions before 17 have no such permission.
+  local app
+  for app in "$APP_ID" com.android.chrome; do
+    adb -s "$DEVICE" shell pm grant "$app" android.permission.ACCESS_LOCAL_NETWORK 2>/dev/null || true
+  done
+}
+
+psql_admin() { docker exec "$PG_CONTAINER" psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -qtAc "$1" postgres; }
+
+# The backend sees only the variables below: nothing from the caller's shell, and its folder is the
+# run's own, so it finds no .env file.
+set_backend_env() {
+  BACKEND_ENV=(env -i PATH="$PATH" HOME="$HOME" LANG="$LANG" NODE_ENV=development DB_SSL=false
+    DATABASE_URL="postgres://postgres:postgres@127.0.0.1:$PG_PORT/flump_verify"
+    WORKOS_CLIENT_ID="$WORKOS_CLIENT_ID" WORKOS_API_KEY="$RUN_KEY"
+    WORKOS_API_HOSTNAME=localhost WORKOS_API_HTTPS=false WORKOS_API_PORT="$OUTSIDE_PORT"
+    RESEND_API_KEY="re_$RUN_KEY" MAIL_FROM="Flump <hello@example.test>"
+    RECEIPT_STORAGE_DIR="$STATE_DIR/receipts" RECEIPT_ENCRYPTION_KEY="$RUN_KEY"
+    DELETION_TOMBSTONE_KEY="$RUN_KEY" BETA_ADMIN_USER_IDS=user_verify_owner
+    HOUSEHOLD_ENABLED="$HOUSEHOLD" OUTSIDE_URL="http://127.0.0.1:$OUTSIDE_PORT" PORT="$BACKEND_PORT")
+}
+
+start_servers() {
+  (exec env OUTSIDE_PORT="$OUTSIDE_PORT" WORKOS_CLIENT_ID="$WORKOS_CLIENT_ID" WORKOS_API_KEY="$RUN_KEY" \
+    BACKEND_URL="$BACKEND_URL" EVIDENCE_DIR="$EVIDENCE_DIR" nohup bun --no-env-file "$SKILL_DIR/scripts/outside.ts") \
+    >>"$EVIDENCE_DIR/logs/outside.log" 2>&1 </dev/null &
+  save_pid OUTSIDE "$!"
+  set_backend_env
+  (cd "$STATE_DIR" && exec "${BACKEND_ENV[@]}" nohup bun --no-env-file \
+    --preload "$SKILL_DIR/scripts/loopback.mjs" --preload "$SKILL_DIR/scripts/backend-preload.ts" "$REPO/apps/backend/dist/main.js") \
+    >>"$EVIDENCE_DIR/logs/backend.log" 2>&1 </dev/null &
+  save_pid BACKEND "$!"
+  wait_for "the sign-in stand-in" 30 curl -fsS "http://127.0.0.1:$OUTSIDE_PORT/health"
+  wait_for "the backend" 240 curl -fsS "$BACKEND_URL/health/ready"
+}
+
+stop() { # name
+  local pid="$1_PID" i
+  running "$1" || return 0
+  pid="${!pid}"
+  pkill -TERM -P "$pid" 2>/dev/null || true
+  kill -TERM "$pid" 2>/dev/null || return 0
+  for i in 1 2 3 4 5 6; do running "$1" || return 0; sleep 0.5; done
+  kill -KILL "$pid" 2>/dev/null || true
+}
+
+seed() {
+  (cd "$REPO" && BACKEND_URL="$BACKEND_URL" OUTSIDE_URL="http://127.0.0.1:$OUTSIDE_PORT" \
+    bun --no-env-file "$SKILL_DIR/scripts/seed.ts" "$1") >>"$EVIDENCE_DIR/logs/seed.log" 2>&1 \
+    || die "seeding failed; see $EVIDENCE_DIR/logs/seed.log"
+}
+
+# Back to the starting data: the database is copied again from the seeded one, and the servers
+# start afresh, so emails, sessions and rate limits do too.
+reset_data() {
+  stop BACKEND
+  stop OUTSIDE
+  psql_admin "drop database if exists flump_verify with (force)"
+  psql_admin "create database flump_verify template flump_seeded"
+  start_servers
+}
+
+UP_DONE=1
+up_cleanup() {
+  local rc=$?
+  trap - EXIT
+  trap '' INT TERM
+  if [ "$UP_DONE" = 0 ]; then stop_run || true; release_claims; fi
+  exit "$rc"
+}
+
+cmd_up() {
+  PLATFORM="${1:-}"
+  case "$PLATFORM" in
+    ios) DEVICE_NAME="iPhone 17"; APP_HOST=localhost ;;
+    android) DEVICE_NAME=Pixel_8_3; APP_HOST=10.0.2.2 ;;
+    *) die "usage: verify-phone up ios|android [--device <name>]" ;;
+  esac
+  shift
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --device) DEVICE_NAME="${2:?--device needs a name}"; shift 2 ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
+  docker info >/dev/null 2>&1 || die "Docker is not running"
+  [ -d "$REPO/node_modules" ] || die "run bun install at the repo root first"
+
+  RUN_ID="$(date +%Y%m%d-%H%M%S)-$PLATFORM-$$"
+  STATE_DIR="$STATE_ROOT/$RUN_ID"
+  EVIDENCE_DIR="$EVIDENCE_ROOT/$RUN_ID"
+  mkdir -p "$STATE_DIR/tmp" "$EVIDENCE_DIR/logs"
+  UP_DONE=0
+  trap up_cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  save RUN_ID "$RUN_ID"
+  save UP_IS "$(claims_identity "$$")"
+  save EVIDENCE_DIR "$EVIDENCE_DIR"
+  save PLATFORM "$PLATFORM"
+  save DEVICE_NAME "$DEVICE_NAME"
+  save APP_HOST "$APP_HOST"
+  save HOUSEHOLD "${HOUSEHOLD_ENABLED:-}"
+  save PG_CONTAINER "flump-verify-phone-$RUN_ID"
+  save WORKOS_CLIENT_ID client_verify_phone
+  save RUN_KEY "$(openssl rand -hex 24)"
+  save BUILD_REV "$(git -C "$REPO" rev-parse HEAD)"
+  save BUILD_TREE "$(build_tree)"
+
+  boot_device
+  claim_ports
+  save METRO_PORT "$METRO_PORT"
+  save OUTSIDE_PORT "$FIXTURE_PORT"
+  save BACKEND_PORT "$(free_port)"
+  save BACKEND_URL "http://127.0.0.1:$BACKEND_PORT"
+  save PG_PORT "$(free_port)"
+
+  claim_build "$REPO"
+  log "building the backend and the shared packages"
+  (cd "$REPO" && bunx turbo run build --filter=backend --filter="@flump/mobile^..." --output-logs=errors-only) \
+    >"$EVIDENCE_DIR/logs/build.log" 2>&1 || die "build failed; see $EVIDENCE_DIR/logs/build.log"
+  build_app
+  release_build "$REPO"
+  install_app
+
+  # Metro bundles while the database is made ready. --clear, in a folder of its own: a cached bundle
+  # would keep an earlier run's addresses.
+  claims_ports_free
+  (cd "$REPO/apps/mobile" && exec env CI=1 TMPDIR="$STATE_DIR/tmp" EXPO_NO_DOTENV=1 \
+    NODE_OPTIONS="--import \"$SKILL_DIR/scripts/loopback.mjs\"" \
+    EXPO_PUBLIC_API_URL="http://$APP_HOST:$BACKEND_PORT" \
+    EXPO_PUBLIC_WORKOS_API_URL="http://$APP_HOST:$OUTSIDE_PORT" \
+    EXPO_PUBLIC_WORKOS_CLIENT_ID="$WORKOS_CLIENT_ID" EXPO_PUBLIC_MARKETING_URL=https://flump.example \
+    EXPO_PUBLIC_WEB_APP_URL=https://app.flump.example \
+    nohup bunx expo start --port "$METRO_PORT" --clear) >"$EVIDENCE_DIR/logs/metro.log" 2>&1 </dev/null &
+  save_pid METRO "$!"
+
+  log "starting the database, the backend and the sign-in stand-in"
+  docker run -d --name "$PG_CONTAINER" --label flump.purpose=test-db \
+    --label flump.worktree="$(git -C "$REPO" rev-parse --show-toplevel)" -p "127.0.0.1:$PG_PORT:5432" \
+    -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=flump_verify postgres:18-alpine >/dev/null
+  # Over TCP: the image's first start answers on its socket alone while it is still setting up.
+  wait_for "the database" 60 psql_admin "select 1"
+  set_backend_env
+  # Not `bun run migration:run`: the bun that script starts would read apps/backend/.env.
+  (cd "$REPO/apps/backend" && "${BACKEND_ENV[@]}" bun --no-env-file ./node_modules/typeorm/cli.js \
+    -d src/data-source.ts migration:run) \
+    >"$EVIDENCE_DIR/logs/migrations.log" 2>&1 || die "migrations failed; see $EVIDENCE_DIR/logs/migrations.log"
+  start_servers
+  seed start
+  stop BACKEND
+  psql_admin "create database flump_seeded template flump_verify"
+  reset_data
+  wait_for "Metro" 120 sh -c "curl -fsS http://127.0.0.1:$METRO_PORT/status | grep -q packager-status:running"
+  prove_bundle
+
+  # The claims now belong to Metro, which lives as long as the run does.
+  local claim
+  for claim in ${claims_made[@]+"${claims_made[@]}"}; do
+    echo "$METRO_IS" >"$claims_root/$claim/owner"
+  done
+  UP_DONE=1
+  trap - EXIT INT TERM
+  log "ready: run $RUN_ID on $DEVICE_NAME, evidence $EVIDENCE_DIR"
+  echo "$RUN_ID"
+}
+
+cmd_doctor() {
+  load_run "${1:-}"
+  local bad=0
+  check() { local what="$1"; shift; if "$@" >/dev/null 2>&1; then echo "ok   $what"; else echo "FAIL $what"; bad=1; fi; }
+  installed() {
+    if [ "$PLATFORM" = ios ]; then xcrun simctl get_app_container "$DEVICE" "$APP_ID"; else adb -s "$DEVICE" shell pm path "$APP_ID"; fi
+  }
+  metro_answers() { curl -fsS "http://127.0.0.1:$METRO_PORT/status" | grep -q packager-status:running; }
+  current() { [ "$(git -C "$REPO" rev-parse HEAD)" = "$BUILD_REV" ] && [ "$(build_tree)" = "$BUILD_TREE" ]; }
+  echo "run $RUN_ID  $DEVICE_NAME ($DEVICE)  households ${HOUSEHOLD:-off}  evidence $EVIDENCE_DIR"
+  check "database answers" psql_admin "select 1"
+  check "backend pid $BACKEND_PID owns port $BACKEND_PORT" owns_port BACKEND "$BACKEND_PORT"
+  check "backend is ready" curl -fsS "$BACKEND_URL/health/ready"
+  check "sign-in stand-in pid $OUTSIDE_PID owns port $OUTSIDE_PORT" owns_port OUTSIDE "$OUTSIDE_PORT"
+  check "Alex can sign in to the backend" sh -c \
+    "curl -fsS http://127.0.0.1:$OUTSIDE_PORT/verify/as/alex/user-profile | grep -q '\"status\":200'"
+  check "Metro answers on port $METRO_PORT" metro_answers
+  check "the app is installed on the device" installed
+  check "the app loads from this run's Metro" loads_from_run
+  check "the run matches the checkout (if not: down, then up)" current
+  return "$bad"
+}
+
+ensure_maestro() {
+  command -v maestro >/dev/null 2>&1 && return
+  [ -x "$CACHE/maestro-cli/maestro/bin/maestro" ] || bash "$REPO/apps/mobile/e2e/install-maestro.sh" "$CACHE/maestro-cli" >&2
+  export PATH="$CACHE/maestro-cli/maestro/bin:$PATH"
+}
+
+cmd_drive() {
+  local journey="${1:-}" run="" theme=light keep=0
+  [ -n "$journey" ] || die "usage: verify-phone drive <journey> [run-id] [--dark] [--keep]"
+  shift
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dark) theme=dark ;;
+      --keep) keep=1 ;;
+      *) run="$1" ;;
+    esac
+    shift
+  done
+  load_run "$run"
+  local flow="$journey"
+  [ -f "$flow" ] || flow="$SKILL_DIR/journeys/$journey.yaml"
+  [ -f "$flow" ] || die "no journey at $journey or $flow"
+  flow="$(cd "$(dirname "$flow")" && pwd)/$(basename "$flow")"
+  loads_from_run || die "the app no longer loads from this run: down, then up"
+  local name folder out
+  name="$(basename "$flow" .yaml)"
+  folder="journeys/$(date +%H%M%S)-$name-$theme"
+  out="$EVIDENCE_DIR/$folder"
+  mkdir -p "$out"
+  ensure_maestro
+  if [ "$PLATFORM" = ios ]; then
+    xcrun simctl terminate "$DEVICE" "$APP_ID" 2>/dev/null || true
+    xcrun simctl ui "$DEVICE" appearance "$theme"
+  else
+    adb -s "$DEVICE" shell am force-stop "$APP_ID"
+    adb -s "$DEVICE" shell cmd uimode night "$([ "$theme" = dark ] && echo yes || echo no)" >/dev/null
+  fi
+  [ "$keep" = 1 ] || reset_data
+  # A journey whose first line says so starts with Alex and Sam in one household.
+  if [ "$keep" = 0 ] && head -n 1 "$flow" | grep -q "needs: household"; then need_household; seed household; fi
+  loads_from_run || die "this run's Metro has gone: down, then up"
+  local from status=0
+  from="$(wc -l <"$EVIDENCE_DIR/logs/backend.log")"
+  (cd "$out" && maestro --device "$DEVICE" test --format junit --output "$out/result.xml" --test-output-dir "$out/maestro" \
+    -e OUTSIDE="http://127.0.0.1:$OUTSIDE_PORT" -e EVIDENCE="$folder" "$flow") >"$out/maestro.log" 2>&1 || status=1
+  loads_from_run || { status=1; log "this run's Metro went during the journey, so the app may have run other code"; }
+  # Maestro files its screenshots several folders down.
+  find "$out/maestro" -path '*/takeScreenshot/*.png' -exec mv {} "$out/" \;
+  # What the backend logged as wrong while the journey ran, whether or not the journey noticed.
+  tail -n "+$((from + 1))" "$EVIDENCE_DIR/logs/backend.log" \
+    | grep -E '"level":"error"|"status(Code)?":5[0-9][0-9]| ERROR |\[verify-phone\] blocked' >"$out/problems.txt" || true
+  [ -s "$out/problems.txt" ] && log "the backend logged problems: $out/problems.txt" || rm -f "$out/problems.txt"
+  if [ "$status" = 0 ]; then echo "PASS $name ($DEVICE_NAME, $theme) $out"; return; fi
+  grep -E 'FAILED|Assertion|Element not found|Error' "$out/maestro.log" | head -n 6 >&2 || true
+  echo "FAIL $name ($DEVICE_NAME, $theme) $out"
+  return 1
+}
+
+need_household() {
+  [ "$(tr '[:upper:]' '[:lower:]' <<<"$HOUSEHOLD")" = true ] \
+    || die "households are off in this run: see \"Households\" in SKILL.md"
+}
+cmd_household() { load_run "${1:-}"; need_household; seed household; }
+
+# The claims are Metro's once a run is up. Before that they are `up`'s, also after `up` was killed.
+ours() {
+  local holder
+  holder="$(cat "$claims_root/$1/owner" 2>/dev/null)" || return 1
+  [ -n "$holder" ] && { [ "$holder" = "${METRO_IS:-}" ] || [ "$holder" = "${UP_IS:-}" ]; }
+}
+
+# A drive that was interrupted leaves Maestro and its xcodebuild behind, and xcodebuild starts the
+# simulator again after it is shut down. Only called for a device this run holds, so any there are its.
+stop_drives() {
+  local i drives="(maestro.* --device $DEVICE |xcodebuild test-without-building .*$DEVICE)"
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    pkill -TERM -f -- "$drives" 2>/dev/null || return 0
+    sleep 0.5
+  done
+  pkill -KILL -f -- "$drives" 2>/dev/null || true
+}
+
+# Stops exactly what this run started, by what it wrote down. Fails, and keeps that record, if the
+# database could not be removed.
+stop_run() {
+  if running METRO; then stop_own_listener "$METRO_PORT" "$METRO_PID"; stop METRO; fi
+  stop BACKEND
+  stop OUTSIDE
+  if [ -n "${BOOTED:-}" ] && [ "$PLATFORM" = ios ]; then
+    if ours "ios-$DEVICE"; then
+      stop_drives
+      if [ -n "${SETTINGS_KEPT:-}" ]; then
+        put_back_setting -g RCT_jsLocation "$OLD_JS_LOCATION"
+        put_back_setting "$APP_ID" RCT_jsLocation "$OLD_APP_JS_LOCATION"
+        put_back_setting "$APPROVAL_DOMAIN" "$APPROVAL_KEY" "$OLD_APPROVAL"
+        case "$OLD_APPEARANCE" in light | dark) xcrun simctl ui "$DEVICE" appearance "$OLD_APPEARANCE" || true ;; esac
+      fi
+      xcrun simctl shutdown "$DEVICE" 2>/dev/null || true
+    else
+      log "left $DEVICE_NAME alone: this run no longer holds it"
+    fi
+  elif running EMULATOR; then
+    stop_drives
+    adb -s "$DEVICE" emu kill >/dev/null 2>&1 || true
+    stop EMULATOR
+  fi
+  if [ -n "${PG_CONTAINER:-}" ]; then
+    docker rm -fv "$PG_CONTAINER" >/dev/null 2>&1 || true
+    local left
+    if ! left="$(docker ps -aq --filter "name=^/$PG_CONTAINER\$")" || [ -n "$left" ]; then
+      log "could not remove the database $PG_CONTAINER: run \"verify-phone down $RUN_ID\" again"
+      return 1
+    fi
+  fi
+  rm -rf "$STATE_DIR"
+}
+
+cmd_down() {
+  load_run "${1:-}"
+  local claim status=0
+  stop_run || status=1
+  for claim in $(ls -1 "$claims_root" 2>/dev/null || true); do
+    if ours "$claim"; then rm -rf "${claims_root:?}/$claim"; fi
+  done
+  [ "$status" = 0 ] || exit 1
+  log "stopped run $RUN_ID; evidence kept at $EVIDENCE_DIR"
+}
+
+cmd_list() {
+  local dir
+  for dir in "$STATE_ROOT"/*/; do
+    [ -f "$dir/run.env" ] || continue
+    # shellcheck disable=SC1091
+    (source "$dir/run.env"; echo "$RUN_ID  $DEVICE_NAME  evidence $EVIDENCE_DIR")
+  done
+}
+
+command="${1:-}"
+[ $# -eq 0 ] || shift
+case "$command" in
+  up | doctor | drive | household | down | list) "cmd_$command" "$@" ;;
+  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

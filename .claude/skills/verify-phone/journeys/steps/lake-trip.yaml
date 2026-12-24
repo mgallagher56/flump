@@ -1,0 +1,57 @@
+# As Alex, signed in: starts the group Lake trip with Sam and Priya, then adds a 90.00 dinner that Alex paid for, split equally.
+appId: io.flump.app
+---
+- runFlow:
+    file: open-from-more.yaml
+    env:
+      ROW: "more-row-splitCosts"
+      PAGE: "split-costs"
+- runFlow:
+    file: press.yaml
+    env:
+      BUTTON: "split-new-group"
+- runFlow:
+    file: fill.yaml
+    env:
+      FIELD: "split-new-group-form-name"
+      VALUE: "Lake trip"
+- runFlow:
+    file: fill.yaml
+    env:
+      FIELD: "split-new-group-form-person-2"
+      VALUE: "Sam"
+- runFlow:
+    file: fill.yaml
+    env:
+      FIELD: "split-new-group-form-person-3"
+      VALUE: "Priya"
+- takeScreenshot: split-new-group
+- runFlow:
+    file: press.yaml
+    env:
+      BUTTON: "split-new-group-form-submit"
+- extendedWaitUntil:
+    visible:
+      id: "split-add-cost"
+    timeout: 30000
+- tapOn:
+    id: "split-add-cost"
+- runFlow:
+    file: fill.yaml
+    env:
+      FIELD: "split-cost-form-amount"
+      VALUE: "90"
+- runFlow:
+    file: fill.yaml
+    env:
+      FIELD: "split-cost-form-what"
+      VALUE: "Dinner"
+- takeScreenshot: split-new-cost
+- runFlow:
+    file: press.yaml
+    env:
+      BUTTON: "split-cost-form-submit"
+- extendedWaitUntil:
+    visible:
+      id: "split-balance"
+    timeout: 30000

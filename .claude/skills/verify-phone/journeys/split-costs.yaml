@@ -1,0 +1,51 @@
+# Split costs: Alex starts a group, adds a cost, and settles up with one person.
+appId: io.flump.app
+---
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Alex"
+- runFlow: steps/lake-trip.yaml
+# 90.00 between three is 30.00 each, so Alex is owed 90.00 - 30.00 = 60.00.
+- assertVisible:
+    id: "split-balance-group"
+    text: "You are owed, £60\\.00, Your cost is £30\\.00\\."
+- takeScreenshot: split-owed-60
+- runScript:
+    file: scripts/read.js
+    env:
+      AS: "alex"
+      READ: "split-groups"
+      SAVE: "split-groups-after-cost"
+- assertTrue: ${output.body.groups.length === 1 && output.body.groups[0].yourBalance === 60}
+- scrollUntilVisible:
+    element: ".*Mark as paid.*Sam.*"
+    centerElement: true
+    speed: 10
+- tapOn: ".*Mark as paid.*Sam.*"
+- extendedWaitUntil:
+    visible:
+      id: "split-payment-form"
+    timeout: 10000
+- takeScreenshot: split-payment
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "split-payment-form-submit"
+# Sam's 30.00 has come back, which leaves Priya's.
+- scrollUntilVisible:
+    element:
+      id: "split-balance"
+    direction: UP
+    speed: 10
+- assertVisible:
+    id: "split-balance-group"
+    text: "You are owed, £30\\.00, .*"
+- takeScreenshot: split-owed-30
+- runScript:
+    file: scripts/read.js
+    env:
+      AS: "alex"
+      READ: "split-groups"
+      SAVE: "split-groups-after-payment"
+- assertTrue: ${output.body.groups[0].yourBalance === 30}

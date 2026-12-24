@@ -1,0 +1,26 @@
+# A shared group link, opened by somebody who is signed out.
+appId: io.flump.app
+---
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Alex"
+- runFlow: steps/lake-trip.yaml
+- runFlow: steps/share-lake-trip.yaml
+# Now a phone where nobody has signed in.
+- runFlow: ../../../../apps/mobile/e2e/subflows/launch-signed-out.yaml
+- openLink: "flump://${output.sharePath}"
+- extendedWaitUntil:
+    visible:
+      id: "shared-group-intro"
+    timeout: 30000
+- assertVisible: "Lake trip"
+- takeScreenshot: shared-link-signed-out
+- tapOn: "Sam"
+# Sam's third of 90.00, paid by Alex.
+- extendedWaitUntil:
+    visible:
+      id: "shared-group-balance-group"
+      text: "You owe, £30\\.00, .*"
+    timeout: 10000
+- takeScreenshot: shared-link-as-sam

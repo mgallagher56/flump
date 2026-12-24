@@ -1,0 +1,10 @@
+# Wipes the app, then signs in as WHO (Alex or Sam) and waits for Home.
+appId: io.flump.app
+---
+- runFlow: ../../../../../apps/mobile/e2e/subflows/launch-signed-out.yaml
+- tapOn: "Sign in"
+- runFlow: choose-person.yaml
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 60000
