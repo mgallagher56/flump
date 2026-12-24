@@ -479,6 +479,9 @@ Component: `BudgetContainer`. Status: Usable.
 - **Entries with dates** (22 December 2026): an entry can have a first month, a last month and new amounts from later months (`EntryDates`, `BudgetDatesDialog`).
   New dates need the `budgetDates` rollout area, Off by default; dates already saved always count, show and can be removed.
   The page counts this month's entries at this month's amounts, and `DatedBudgetLines` lists what changes over the next 12 months, the entries coming up and those that have ended.
+- **Yearly and one-off bills** (24 December 2026): a yearly entry can say the months it is paid in (`BudgetDueMonthsDialog`), and "Once" adds a cost set aside from one month to the month it is due, or money in that arrives once (`BudgetOneOffDialog`).
+  Setting them needs the `yearlyBills` rollout area, Off by default; saved ones always count, show and can be removed.
+  `YearlyBills` lists the bills of the next 12 months, what to set aside each month, what needs to be put by already, and yearly bills with no month yet.
 - **Help with living costs** (`LivingCostsHelp`), behind the `helpSignposts` switch (off by default, UK only): a quiet note above the debt help line with GOV.UK's benefits calculators, its Council Tax Reduction page and the money guide of the same name.
   It is the same for everyone in the UK, whatever their budget, and never says who can get anything.
 - **Me / Household switch** (E34 C5, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdBudgetView`, which reads only `GET /household/budget`: the costs each person chose to share, their total, what each category comes to, and shared breathing room. Amounts kept in another currency are converted at the day's rate, with the original amount beside each cost and the rate's date.
@@ -849,6 +852,7 @@ Web's Budget page: left over, money in, going out (spending only) and saved (onl
 Both hold **Costs for children** (`ChildCosts`), as on web.
 **Entries with dates** (22 December 2026): as on web, an entry can have a first month, a last month and new amounts from later months, set in its form while the `budgetDates` rollout area is on.
 The page lists what changes next, the entries coming up and those that have ended (`DatedBudgetLines`), and moves on to a new month while the app stays open.
+**Yearly and one-off bills** (24 December 2026): as on web, set in the entry's form while the `yearlyBills` rollout area is on, and listed by `YearlyBills`.
 Behind the `helpSignposts` switch (off by default, UK only), web's **Help with living costs** note (`LivingCostsHelp`) sits above the debt help line; its guide opens in the app.
 Online, a household member (only while the backend's household switch is on) gets web's Me / Household switch: Household shows the shared costs and shared breathing room (`HouseholdBudget`), and the person's own lines with a share switch each, off by default (E34 C5).
 

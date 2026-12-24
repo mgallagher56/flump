@@ -4039,6 +4039,25 @@ figures:
       prompt stands in for a figure, the ranked category totals, the page's rows with linked lines
       in place, the breathing room basis count and the what-if illustration) moved into the engine
       in E12 S10 with no figure change.
+  - id: budget-bills
+    name: The next 12 months' yearly and one-off bills, what to set aside each month and what needs to be put by already
+    area: budget
+    computed_by: { function: selectBudgetBills, path: packages/finance-engine/src/budget-bills.ts }
+    inputs: [budget-entries, budget-entry-dates, budget-entry-bills, ownership-share]
+    shown_on:
+      - {
+          surface: budget,
+          path: apps/web/app/features/budget/components/YearlyBills/YearlyBills.tsx,
+          note: "fetched after the page, only for someone with the yearlyBills area or a saved bill",
+        }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/components/YearlyBills/YearlyBills.tsx,
+          note: "the page's own bills, from selectBudgetPageFromRows",
+        }
+    links: []
+    verdict: holds
+    note: "Yearly and one-off bills (24 Dec 2026). Costs only. The amount to have put by already is the largest gap, over the next 12 months, between the bills due by a month and what is set aside by then; it is never saved."
   - id: debt-page
     name: The Debt page's saved figures, flags and pay-extra what-if
     area: accounts
