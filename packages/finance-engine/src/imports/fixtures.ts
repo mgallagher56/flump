@@ -3,6 +3,7 @@
  * shared by web and the phone. Example figures only; no real data. Never imported by app code.
  */
 import type {
+  AccountMap,
   ChangeField,
   ChangeRow,
   ExistingAccount,
@@ -81,10 +82,17 @@ export const PREVIEW: ImportPreview = {
   batchId: BATCH_ID,
   status: "staged",
   expiresAt: "2026-11-20T10:00:00.000Z",
+  version: 3,
   accounts: PREVIEW_ACCOUNTS,
   rows: PREVIEW_ROWS,
   totals: { new: 3, overwrite: 2, unchanged: 1, needsTick: 1, errors: 0 },
 };
+
+/** `preview` as the backend answers it for this account map (the rows stay as they are). */
+export const previewFor = (preview: ImportPreview, map: AccountMap | undefined): ImportPreview => ({
+  ...preview,
+  accounts: preview.accounts.map((a) => ({ ...a, mappedAccountId: map?.[a.ref] ?? null })),
+});
 
 /** Twelve months for two accounts: enough rows to put the table in a drawer. */
 export const LONG_PREVIEW: ImportPreview = {
@@ -424,6 +432,7 @@ export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
   batchId: CHANGE_BATCH_ID,
   status: "staged",
   expiresAt: "2026-12-17T10:00:00.000Z",
+  version: 3,
   mode: "changes",
   changes,
   accounts: [],

@@ -229,11 +229,27 @@ export interface CommitConfirmations {
   businessDetails?: boolean;
 }
 
+/** The `version` of the preview on screen; none from an older backend, whose commit refuses one. */
+type SeenVersion = ImportPreview["version"];
+const seen = (version: SeenVersion) => (version == null ? {} : { version });
+
+const REFUSALS = ["import_changed", "import_still_arriving"] as const;
+
+/** Why a commit was refused because of what the import held, or null for any other failure. */
+export const arrivalRefusal = (error: unknown) =>
+  error instanceof BackendError && error.status === 409
+    ? (REFUSALS.find((code) => code === error.code) ?? null)
+    : null;
+
 export interface ImportActions {
   /** Dry run of the commit for this account map. Writes nothing. */
   preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
   /** Commits an import, then reads again what it can have changed. */
-  commit: (accountMap: AccountMap, overwriteManual: Array<string>) => Promise<ImportBatch>;
+  commit: (
+    accountMap: AccountMap,
+    overwriteManual: Array<string>,
+    version: SeenVersion,
+  ) => Promise<ImportBatch>;
   /** Dry run of a change set: each staged change and whether it can be saved now. */
   previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
   /**
@@ -241,7 +257,11 @@ export interface ImportActions {
    * warning and `confirm.businessDetails` only from the business details warning; a 409
    * `import_conflict` writes nothing and is thrown.
    */
-  commitChanges: (rows: Array<string>, confirm: CommitConfirmations) => Promise<ImportBatch>;
+  commitChanges: (
+    rows: Array<string>,
+    confirm: CommitConfirmations,
+    version: SeenVersion,
+  ) => Promise<ImportBatch>;
   /** Batch-level undo, then reads again what it can have changed. */
   revert: () => Promise<ImportBatch>;
 }
@@ -293,7 +313,7 @@ export function useImportActions(batchId: string): ImportActions {
     // the save may still have landed: read the batch again. Landed shows as done; still as it was
     // before, or unreadable, is the failure.
     const landed = async (error: unknown, status: ImportStatus): Promise<ImportBatch> => {
-      if (isImportConflict(error)) {
+      if (isImportConflict(error) || arrivalRefusal(error) !== null) {
         throw error;
       }
       let batch: ImportBatch;
@@ -323,13 +343,17 @@ export function useImportActions(batchId: string): ImportActions {
     };
     return {
       preview: (accountMap, signal) => previewRequest(api, batchId, accountMap, signal),
-      commit: async (accountMap, overwriteManual) =>
-        send("commit", CommitImportRequest.parse({ accountMap, overwriteManual })),
+      commit: async (accountMap, overwriteManual, version) =>
+        send(
+          "commit",
+          CommitImportRequest.parse({ ...seen(version), accountMap, overwriteManual }),
+        ),
       previewChanges: (signal) => previewRequest(api, batchId, undefined, signal),
-      commitChanges: async (rows, confirm) =>
+      commitChanges: async (rows, confirm, version) =>
         send(
           "commit",
           CommitImportRequest.parse({
+            ...seen(version),
             rows,
             ...(confirm.deletes === true && { confirmDeletes: true }),
             ...(confirm.businessDetails === true && { confirmBusinessDetails: true }),

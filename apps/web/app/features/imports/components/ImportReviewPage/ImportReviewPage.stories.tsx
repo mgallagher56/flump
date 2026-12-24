@@ -4,11 +4,13 @@ import {
   EXPIRED_BATCH,
   LONG_PREVIEW,
   PREVIEW,
+  previewFor,
   REVERTED_BATCH,
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
+import type { ImportActions } from "../../useImportActions";
 import { ImportReviewPage } from "./ImportReviewPage";
 
 const meta: Meta<typeof ImportReviewPage> = {
@@ -22,7 +24,7 @@ const meta: Meta<typeof ImportReviewPage> = {
     existingAccounts: EXISTING_ACCOUNTS,
     now: new Date("2026-11-14T10:00:00Z"),
     actions: {
-      preview: fn(async () => PREVIEW),
+      preview: fn<ImportActions["preview"]>(async (map) => previewFor(PREVIEW, map)),
       commit: fn(async () => COMMITTED_BATCH),
       previewChanges: fn(async () => PREVIEW),
       commitChanges: fn(async () => COMMITTED_BATCH),

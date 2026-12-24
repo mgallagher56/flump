@@ -71,6 +71,8 @@ export interface ImportPayload {
   balances: Array<StagedBalance>;
   /** Idempotency keys of the chunks appended after the first (the first is `idempotency_key`). */
   chunkKeys: Array<string>;
+  /** Set while the sender has said more parts follow: when the set stops waiting for them. */
+  moreUntil?: string;
   /** Absent on rows written before change sets: those are all `import`. A batch is one mode. */
   mode?: ImportMode;
   changes?: Array<StagedChange>;
@@ -161,7 +163,7 @@ export interface RevertData {
  * and the change-set commit, so all three clear exactly the same keys. `changes` is set only where
  * the key exists (create_missing false), so accounts and balances batches keep their shape.
  */
-export const BLANK_STAGED_PAYLOAD_SQL = `"payload" = jsonb_set(jsonb_set(jsonb_set("payload", '{accounts}', '[]'), '{balances}', '[]'), '{changes}', '[]', false)`;
+export const BLANK_STAGED_PAYLOAD_SQL = `"payload" = jsonb_set(jsonb_set(jsonb_set("payload", '{accounts}', '[]'), '{balances}', '[]'), '{changes}', '[]', false) - 'moreUntil'`;
 
 /**
  * A staged spreadsheet import (E17 re-plan sections 6 and 7). Staging touches nothing live; a

@@ -41,6 +41,7 @@ export interface ImportBatch {
     };
   };
   rows: number;
+  stillArriving?: boolean;
   skippedManual: Array<string>;
   revert?: { restored: number; removed: number; kept: number } | null;
   /** The list only: the accounts and months it is about, while they are known. */
@@ -78,6 +79,9 @@ export interface ImportPreview {
   batchId: string;
   status: "staged";
   expiresAt: string;
+  /** Sent back with the commit, so only what this preview shows is saved. Null from an older backend. */
+  version?: number | null;
+  stillArriving?: boolean;
   mode?: ImportMode;
   /** A change set's staged changes, in staged order (empty on an import). */
   changes?: Array<ChangeRow>;
@@ -115,6 +119,22 @@ export function initialAccountMap(accounts: ReadonlyArray<PreviewAccount>): Acco
     }
   }
   return map;
+}
+
+/** The person's map, with the usual starting choice for each account that arrived since (`map` itself when none did). */
+export function mapAfterArrival(
+  accounts: ReadonlyArray<PreviewAccount>,
+  map: AccountMap,
+): AccountMap {
+  const arrived = accounts.filter((a) => !Object.hasOwn(map, a.ref));
+  if (arrived.length === 0) {
+    return map;
+  }
+  const taken = takenAccountIds(map, "");
+  const started = Object.entries(initialAccountMap(arrived)).map(
+    ([ref, id]): [string, string | null] => [ref, id !== null && taken.has(id) ? null : id],
+  );
+  return { ...map, ...Object.fromEntries(started) };
 }
 
 /** Existing accounts already chosen for another staged account. */
@@ -167,6 +187,26 @@ export function overwriteKeys(
   }
   return keys;
 }
+
+/** The ticks still true of `after`: a tick goes when the row's figures are not the ones ticked. */
+export function keepOverwriteTicks(
+  before: ReadonlyArray<PreviewRow>,
+  after: ReadonlyArray<PreviewRow>,
+  ticked: ReadonlySet<string>,
+): Set<string> {
+  const shown = new Map(before.map((r) => [r.key, r]));
+  const same = after.filter((r) => {
+    const was = shown.get(r.key);
+    return was !== undefined && was.value === r.value && (was.prior ?? null) === (r.prior ?? null);
+  });
+  return new Set(overwriteKeys(same, ticked));
+}
+
+/** Whether `preview` was worked out with this account map, so a save does what it shows. */
+export const isPreviewOf = (preview: ImportPreview, map: AccountMap): boolean =>
+  preview.accounts.every(
+    (a) => Object.hasOwn(map, a.ref) && map[a.ref] === (a.mappedAccountId ?? null),
+  );
 
 export interface MonthGroup {
   month: string;
@@ -575,6 +615,17 @@ export function keepReadyTicks(
   ticked: ReadonlySet<string>,
 ): Set<string> {
   return withRequired(changes, new Set(tickedRefs(changes, ticked)));
+}
+
+/** The person's ticks, with the usual starting tick for each change that arrived since. */
+export function ticksAfterArrival(
+  before: ReadonlyArray<ChangeRow>,
+  after: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): Set<string> {
+  const shown = new Set(before.map((c) => c.ref));
+  const started = [...initialChangeSelection(after)].filter((ref) => !shown.has(ref));
+  return keepReadyTicks(after, new Set([...ticked, ...started]));
 }
 
 /**

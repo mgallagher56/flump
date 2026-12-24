@@ -45,6 +45,7 @@ import type { ChangeError, ChangePreview, StageChangesInput } from "../imports.t
 /** Staging, review, commit and undo of change sets, behind ImportsService (spec sections 1, 4). */
 
 export interface ParsedStageChanges {
+  more?: boolean;
   key: string;
   batchId?: string;
   changes: StageChangesRequest["changes"];
@@ -87,6 +88,7 @@ export function parseStageChanges(input: StageChangesInput): ParsedStageChanges 
   return {
     key: parsed.data.idempotencyKey,
     ...(parsed.data.batchId && { batchId: parsed.data.batchId.toLowerCase() }),
+    ...(parsed.data.more !== undefined && { more: parsed.data.more }),
     changes: parsed.data.changes,
   };
 }

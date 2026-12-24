@@ -114,6 +114,7 @@ export class McpImportsAdapter implements McpImportProvider {
       this.imports.stage(token.userId, {
         ...(body.batchId && { batchId: body.batchId }),
         idempotencyKey: body.idempotencyKey,
+        ...(body.more !== undefined && { more: body.more }),
         accounts: body.accounts,
         balances: body.balances,
       }),
@@ -135,6 +136,7 @@ export class McpImportsAdapter implements McpImportProvider {
     const parsed = StageChangesRequest.safeParse({
       ...(input.batchId !== undefined && { batchId: input.batchId }),
       idempotencyKey: input.idempotencyKey,
+      ...(input.more !== undefined && { more: input.more }),
       changes: input.changes.map((c) => ({
         ref: c.ref,
         kind: c.kind,
@@ -167,6 +169,7 @@ export class McpImportsAdapter implements McpImportProvider {
       this.imports.stageChanges(token.userId, {
         ...(body.batchId && { batchId: body.batchId }),
         idempotencyKey: body.idempotencyKey,
+        ...(body.more !== undefined && { more: body.more }),
         changes,
       }),
     );
@@ -355,6 +358,7 @@ function toMcpBatch(view: ImportBatchView): McpImportBatch {
     mode: view.mode,
     reviewUrl: importReviewUrl(view.batchId),
     rows: view.rows,
+    stillArriving: view.stillArriving,
     counts: {
       staged: view.counts.staged,
       new: view.counts.new,

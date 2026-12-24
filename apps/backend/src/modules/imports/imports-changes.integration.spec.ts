@@ -181,7 +181,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const committed = await svc.commit(
         OWNER_ID,
         staged.batchId,
-        { rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
+        { version: 1, rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
         now,
       );
       expect(committed.status).toBe("committed");
@@ -222,7 +222,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         return rows[0]?.done;
       };
       const { design, staged } = await stageMixed(now);
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["edit-1"] }, now);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["edit-1"] }, now);
       expect(await setUpDone()).toBe(false);
 
       const adding = await svc.stageChanges(
@@ -245,7 +245,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, adding.batchId, { rows: ["add-2"] }, now);
+      await svc.commit(OWNER_ID, adding.batchId, { version: 1, rows: ["add-2"] }, now);
       expect(await setUpDone()).toBe(true);
       expect(await entry(design.id)).toMatchObject({ hours: 2.25 });
     });
@@ -253,7 +253,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     it("skips unticked changes", async () => {
       const now = new Date();
       const { design, staged } = await stageMixed(now);
-      const committed = await svc.commit(OWNER_ID, staged.batchId, { rows: ["add-1"] }, now);
+      const committed = await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: ["add-1"] },
+        now,
+      );
       expect(committed.counts.changes).toMatchObject({ saved: 1, skipped: 2 });
       expect(must(await entry(design.id)).hours).toBe(3);
     });
@@ -270,7 +275,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         svc.commit(
           OWNER_ID,
           staged.batchId,
-          { rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
+          { version: 1, rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
           now,
         ),
         ConflictException,
@@ -291,7 +296,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const now = new Date();
       const { staged } = await stageMixed(now);
       const error = await caught(
-        svc.commit(OWNER_ID, staged.batchId, { rows: ["add-1", "del-1"] }, now),
+        svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["add-1", "del-1"] }, now),
         BadRequestException,
       );
       expect(error.getResponse()).toMatchObject({
@@ -310,7 +315,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await svc.commit(
         OWNER_ID,
         staged.batchId,
-        { rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
+        { version: 1, rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
         now,
       );
       const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
@@ -336,7 +341,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await svc.commit(
         OWNER_ID,
         staged.batchId,
-        { rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
+        { version: 1, rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
         now,
       );
       await editInApp(design.id, "Design work (later)");
@@ -367,7 +372,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: ["d"], confirmDeletes: true },
+        now,
+      );
       await ds.query(
         `INSERT INTO work_log_entries (id, user_id, date, description, hours_worked, hourly_rate, amount)
          VALUES ($1, $2, '2026-11-21', 'Taken', 1, 1, 1)`,
@@ -398,7 +408,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["e"] }, now);
       // Every edit stores hours x rate, as the form does: 3 x £50.00 = £150.00.
       expect(must(await entry(legacy.id))).toMatchObject({
         description: "Renamed entry",
@@ -432,7 +442,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a"] }, now);
       const added = must((await entriesOf(OWNER_ID))[0], "added");
       const before = must(await entry(added.id));
       const [invoice] = await ds.query(
@@ -473,7 +483,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           },
           committedAt,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, committedAt);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["e"] }, committedAt);
         return staged.batchId;
       };
       const inside = await stageOne("inside");
@@ -571,10 +581,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
         NotFoundException,
       );
-      await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["a"] }, now)).rejects.toThrow(
-        NotFoundException,
-      );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+      await expect(
+        svc.commit(OTHER_ID, staged.batchId, { version: 1, rows: ["a"] }, now),
+      ).rejects.toThrow(NotFoundException);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a"] }, now);
       await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
       expect(must(await entry(theirs.id)).hours).toBe(1);
     });

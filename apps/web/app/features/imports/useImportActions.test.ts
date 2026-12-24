@@ -33,13 +33,13 @@ describe("useImportActions", () => {
   it("commits with the map and ticked keys, then reloads", async () => {
     apiFetch.mockResolvedValue({ status: "committed" });
     const { result } = renderHook(() => useImportActions(ID));
-    await expect(result.current.commit({ saver: "x" }, ["saver:2026-09"])).resolves.toEqual({
+    await expect(result.current.commit({ saver: "x" }, ["saver:2026-09"], 4)).resolves.toEqual({
       status: "committed",
     });
     expect(apiFetch).toHaveBeenCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
-      body: { accountMap: { saver: "x" }, overwriteManual: ["saver:2026-09"] },
+      body: { version: 4, accountMap: { saver: "x" }, overwriteManual: ["saver:2026-09"] },
       timeoutMs: 60_000,
     });
     expect(revalidate).toHaveBeenCalledTimes(1);
@@ -61,18 +61,18 @@ describe("useImportActions", () => {
   it("commits ticked changes, and sends confirmDeletes only when asked", async () => {
     apiFetch.mockResolvedValue({ status: "committed" });
     const { result } = renderHook(() => useImportActions(ID));
-    await result.current.commitChanges(["c1", "c2"], {});
+    await result.current.commitChanges(["c1", "c2"], {}, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
-      body: { rows: ["c1", "c2"] },
+      body: { version: 4, rows: ["c1", "c2"] },
       timeoutMs: 60_000,
     });
-    await result.current.commitChanges(["c3"], { deletes: true });
+    await result.current.commitChanges(["c3"], { deletes: true }, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
-      body: { rows: ["c3"], confirmDeletes: true },
+      body: { version: 4, rows: ["c3"], confirmDeletes: true },
       timeoutMs: 60_000,
     });
     expect(revalidate).toHaveBeenCalledTimes(2);
@@ -81,33 +81,50 @@ describe("useImportActions", () => {
   it("sends confirmBusinessDetails only when the business details warning was confirmed", async () => {
     apiFetch.mockResolvedValue({ status: "committed" });
     const { result } = renderHook(() => useImportActions(ID));
-    await result.current.commitChanges(["s1"], { deletes: false, businessDetails: true });
+    await result.current.commitChanges(["s1"], { deletes: false, businessDetails: true }, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
-      body: { rows: ["s1"], confirmBusinessDetails: true },
+      body: { version: 4, rows: ["s1"], confirmBusinessDetails: true },
       timeoutMs: 60_000,
     });
-    await result.current.commitChanges(["s1", "d1"], { deletes: true, businessDetails: true });
+    await result.current.commitChanges(["s1", "d1"], { deletes: true, businessDetails: true }, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
-      body: { rows: ["s1", "d1"], confirmDeletes: true, confirmBusinessDetails: true },
+      body: { version: 4, rows: ["s1", "d1"], confirmDeletes: true, confirmBusinessDetails: true },
       timeoutMs: 60_000,
     });
-    await result.current.commitChanges(["s1"], { businessDetails: false });
+    await result.current.commitChanges(["s1"], { businessDetails: false }, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
-      body: { rows: ["s1"] },
+      body: { version: 4, rows: ["s1"] },
       timeoutMs: 60_000,
     });
+  });
+
+  it("sends no version when the preview had none, as an older backend refuses one", async () => {
+    apiFetch.mockResolvedValue({ status: "committed" });
+    const { result } = renderHook(() => useImportActions(ID));
+    await result.current.commit({}, [], null);
+    await result.current.commitChanges(["c1"], {}, null);
+    expect(apiFetch).toHaveBeenNthCalledWith(
+      1,
+      expect.any(String),
+      expect.objectContaining({ body: { accountMap: {}, overwriteManual: [] } }),
+    );
+    expect(apiFetch).toHaveBeenNthCalledWith(
+      2,
+      expect.any(String),
+      expect.objectContaining({ body: { rows: ["c1"] } }),
+    );
   });
 
   it("does not reload when a change set commit is refused", async () => {
     apiFetch.mockRejectedValueOnce(new Error("409"));
     const { result } = renderHook(() => useImportActions(ID));
-    await expect(result.current.commitChanges(["c1"], {})).rejects.toThrow("409");
+    await expect(result.current.commitChanges(["c1"], {}, 4)).rejects.toThrow("409");
     expect(revalidate).not.toHaveBeenCalled();
   });
 

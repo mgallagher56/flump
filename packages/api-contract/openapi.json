@@ -18485,6 +18485,10 @@
                         "enum": ["staged", "committed", "reverted", "expired"],
                         "type": "string"
                       },
+                      "stillArriving": {
+                        "default": false,
+                        "type": "boolean"
+                      },
                       "validationErrors": {
                         "items": {
                           "additionalProperties": false,
@@ -18520,6 +18524,7 @@
                       "mode",
                       "counts",
                       "rows",
+                      "stillArriving",
                       "validationErrors",
                       "changeErrors",
                       "skippedManual",
@@ -18722,6 +18727,9 @@
                   "idempotencyKey": {
                     "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
                     "type": "string"
+                  },
+                  "more": {
+                    "type": "boolean"
                   }
                 },
                 "required": ["idempotencyKey", "accounts", "balances"],
@@ -18992,6 +19000,10 @@
                       "enum": ["staged", "committed", "reverted", "expired"],
                       "type": "string"
                     },
+                    "stillArriving": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "validationErrors": {
                       "items": {
                         "additionalProperties": false,
@@ -19027,6 +19039,7 @@
                     "mode",
                     "counts",
                     "rows",
+                    "stillArriving",
                     "validationErrors",
                     "changeErrors",
                     "skippedManual",
@@ -19427,6 +19440,10 @@
                       "enum": ["staged", "committed", "reverted", "expired"],
                       "type": "string"
                     },
+                    "stillArriving": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "validationErrors": {
                       "items": {
                         "additionalProperties": false,
@@ -19462,6 +19479,7 @@
                     "mode",
                     "counts",
                     "rows",
+                    "stillArriving",
                     "validationErrors",
                     "changeErrors",
                     "skippedManual",
@@ -19619,6 +19637,11 @@
                     },
                     "maxItems": 5000,
                     "type": "array"
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "type": "object"
@@ -19888,6 +19911,10 @@
                       "enum": ["staged", "committed", "reverted", "expired"],
                       "type": "string"
                     },
+                    "stillArriving": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "validationErrors": {
                       "items": {
                         "additionalProperties": false,
@@ -19923,6 +19950,7 @@
                     "mode",
                     "counts",
                     "rows",
+                    "stillArriving",
                     "validationErrors",
                     "changeErrors",
                     "skippedManual",
@@ -20371,6 +20399,10 @@
                       "const": "staged",
                       "type": "string"
                     },
+                    "stillArriving": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "totals": {
                       "additionalProperties": false,
                       "properties": {
@@ -20402,12 +20434,27 @@
                       },
                       "required": ["new", "overwrite", "unchanged", "needsTick", "errors"],
                       "type": "object"
+                    },
+                    "version": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
                     "batchId",
                     "status",
                     "expiresAt",
+                    "version",
+                    "stillArriving",
                     "mode",
                     "changes",
                     "accounts",
@@ -20817,6 +20864,10 @@
                       "enum": ["staged", "committed", "reverted", "expired"],
                       "type": "string"
                     },
+                    "stillArriving": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "validationErrors": {
                       "items": {
                         "additionalProperties": false,
@@ -20852,6 +20903,7 @@
                     "mode",
                     "counts",
                     "rows",
+                    "stillArriving",
                     "validationErrors",
                     "changeErrors",
                     "skippedManual",

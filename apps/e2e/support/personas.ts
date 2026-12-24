@@ -1300,7 +1300,10 @@ async function seedExtras(extras: PersonaExtras): Promise<void> {
       const committed = await stage("phone-audit-commit", s.commitMonth);
       const id = committed?.id ?? committed?.batch?.id;
       if (id && target?.id) {
-        await call(`/imports/${id}/commit`, "POST", { accountMap: { acc1: target.id } });
+        await call(`/imports/${id}/commit`, "POST", {
+          version: 1,
+          accountMap: { acc1: target.id },
+        });
       }
       await stage("phone-audit-staged", s.stageMonth);
     }

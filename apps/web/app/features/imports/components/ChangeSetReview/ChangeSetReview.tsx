@@ -8,6 +8,7 @@ import {
   tickedBusinessDetails,
   tickedDeletes,
   tickedRefs,
+  ticksAfterArrival,
   toggleChange,
   undoDeadline,
   untickedForRequired,
@@ -27,7 +28,10 @@ import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { BackendError } from "~/services/backend-error";
 import {
+  CHANGES_ARRIVED,
   CHANGES_COMMIT_ERROR,
+  CHANGES_STILL_ARRIVING,
+  DRAFTS_UNTICKED,
   CHANGES_EXPIRED_BODY,
   CHANGES_EXPIRED_TITLE,
   CHANGES_PREVIEW_ERROR,
@@ -52,6 +56,7 @@ import {
   UNDO_EXPIRED_LINE,
   undoUntilLine,
 } from "../../importCopy";
+import { arrivalRefusal } from "../../useImportActions";
 import type { CommitConfirmations, ImportActions } from "../../useImportActions";
 import { BusinessDetailsDialog } from "../BusinessDetailsDialog/BusinessDetailsDialog";
 import { ChangeReviewTable } from "../ChangeReviewTable/ChangeReviewTable";
@@ -152,20 +157,27 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
     setBusinessError(null);
     setNotice(null);
     try {
-      const done = await actions.commitChanges(tickedRefs(changes, ticked), confirm);
+      const done = await actions.commitChanges(
+        tickedRefs(changes, ticked),
+        confirm,
+        preview?.version,
+      );
       movedByAction.current = true;
       setDeleteOpen(false);
       setBusinessOpen(false);
       setBatch(done);
     } catch (error_) {
-      if (!isImportConflict(error_)) {
+      const refusal = arrivalRefusal(error_);
+      if (!isImportConflict(error_) && refusal !== "import_changed") {
+        const message =
+          refusal === "import_still_arriving" ? CHANGES_STILL_ARRIVING : CHANGES_COMMIT_ERROR;
         // The error shows in the warning the user confirmed, which stays open.
         if (confirm.deletes) {
-          setDeleteError(CHANGES_COMMIT_ERROR);
+          setDeleteError(message);
         } else if (confirm.businessDetails) {
-          setBusinessError(CHANGES_COMMIT_ERROR);
+          setBusinessError(message);
         } else {
-          setError(CHANGES_COMMIT_ERROR);
+          setError(message);
         }
         return;
       }
@@ -175,6 +187,20 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
       try {
         const next = await actions.previewChanges();
         const nextChanges = next.changes ?? [];
+        if (refusal === "import_changed") {
+          setPreview(next);
+          const kept = ticksAfterArrival(changes, nextChanges, ticked);
+          const sent = new Set(tickedRefs(changes, ticked));
+          setTicked(kept);
+          setChanged(changedSince(changes, nextChanges));
+          setNotice(
+            untickedForRequired(nextChanges, sent, kept).length > 0
+              ? `${CHANGES_ARRIVED} ${DRAFTS_UNTICKED}`
+              : CHANGES_ARRIVED,
+          );
+          setNoticeKey((key) => key + 1);
+          return;
+        }
         const moved = changedSince(changes, nextChanges);
         const sent = new Set(tickedRefs(changes, ticked));
         const kept = keepReadyTicks(nextChanges, ticked);

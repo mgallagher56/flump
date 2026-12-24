@@ -258,7 +258,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ],
         });
 
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p"] }, now);
         // A saved salary always wins: the form's write clears the take-home figure.
         expect(await profile()).toMatchObject({
           annualSalary: 48_000,
@@ -365,7 +365,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           after: "mortgage",
           format: "text",
         });
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p"] }, now);
         expect(await profile()).toMatchObject({
           housingStatus: "mortgage",
           monthlyHousingCost: 1200,
@@ -437,7 +437,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [{ ref: "p", kind: "profile_finance", action: "edit", fields: { pensionPercent: 8 } }],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p"] }, now);
         await outsideProfileEdit("pension_percent = 6");
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
         expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
@@ -456,7 +456,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
         expect(preview.changes[0]).toMatchObject({ status: "conflict", code: "stale_target" });
         const error = await caught(
-          svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now),
+          svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p"] }, now),
           ConflictException,
         );
         expect(error.getResponse()).toMatchObject({
@@ -477,10 +477,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
           NotFoundException,
         );
-        await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["p"] }, now)).rejects.toThrow(
-          NotFoundException,
-        );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        await expect(
+          svc.commit(OTHER_ID, staged.batchId, { version: 1, rows: ["p"] }, now),
+        ).rejects.toThrow(NotFoundException);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p"] }, now);
         await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
         expect((await profile(OWNER_ID)).annualSalary).toBe(1);
         expect((await profile(OTHER_ID)).annualSalary).toBe(42_000);
@@ -501,7 +501,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await insertProfile(OWNER_ID, null);
         const { staged, now } = await stageBoth("plans-both", { annualSalary: 50_000 });
         // Without the account edit's move, the profile edit would be a conflict here.
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p", "e"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p", "e"] }, now);
         expect(await profile()).toMatchObject({ plans: "PLAN_2", annualSalary: 50_000 });
 
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
@@ -514,7 +514,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const { staged, now } = await stageBoth("plans-overwrite", {
           studentLoanPlans: ["PLAN_2", "POSTGRAD"],
         });
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p", "e"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p", "e"] }, now);
         expect((await profile()).plans).toBe("PLAN_2,POSTGRAD");
 
         await svc.revert(OWNER_ID, staged.batchId, now);
@@ -528,7 +528,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const { staged, now } = await stageBoth("plans-account-kept", {
           studentLoanPlans: ["POSTGRAD"],
         });
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p", "e"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p", "e"] }, now);
         // The user edits the loan account after the commit: its edit stays, plan and all.
         await ds.query(
           `UPDATE accounts SET interest_rate = 6.25, updated_at = clock_timestamp() + interval '5 ms'
@@ -545,7 +545,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       it("keeps plans the user saved in Settings after the commit", async () => {
         await insertProfile(OWNER_ID, null);
         const { staged, now } = await stageBoth("plans-outside", { annualSalary: 50_000 });
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p", "e"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p", "e"] }, now);
         await outsideProfileEdit("student_loan_plans = 'PLAN_1'");
 
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
@@ -559,7 +559,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const { staged, now } = await stageBoth("plans-profile-only", {
           studentLoanPlans: [],
         });
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p"] }, now);
         // An empty list is "no student loan", stored as ''.
         expect((await profile()).plans).toBe("");
         await svc.revert(OWNER_ID, staged.batchId, now);
@@ -598,7 +598,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             { name: "targetYearlyAmount", before: null, after: 24_000, format: "money" },
           ],
         });
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now);
         expect(await plan()).toMatchObject({
           retirementAge: 66,
           planToAge: 92,
@@ -643,7 +643,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           now,
         );
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now);
         expect(await plan()).toMatchObject({
           retirementAge: 67,
           planToAge: 90,
@@ -765,7 +765,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             },
           ],
         });
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now);
         expect(await plan()).toMatchObject({
           target: {
             kind: "budget",
@@ -794,7 +794,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         await retirement.upsertPlan(OWNER_ID, { retirementAge: 60 });
         const error = await caught(
-          svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now),
+          svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now),
           ConflictException,
         );
         expect(error.getResponse()).toMatchObject({
@@ -819,7 +819,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now);
         await new Promise((resolve) => {
           setTimeout(resolve, 5);
         });
@@ -836,7 +836,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [{ ref: "r", kind: "retirement_plan", action: "edit", fields: { retirementAge: 66 } }],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now);
         await new Promise((resolve) => {
           setTimeout(resolve, 5);
         });
@@ -891,7 +891,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           code: "account_not_countable",
         });
         const error = await caught(
-          svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now),
+          svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now),
           ConflictException,
         );
         expect(error.getResponse()).toMatchObject({
@@ -911,10 +911,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
           NotFoundException,
         );
-        await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["r"] }, now)).rejects.toThrow(
-          NotFoundException,
-        );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await expect(
+          svc.commit(OTHER_ID, staged.batchId, { version: 1, rows: ["r"] }, now),
+        ).rejects.toThrow(NotFoundException);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now);
         await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
         expect((await plan(OWNER_ID))?.retirementAge).toBe(66);
         expect((await plan(OTHER_ID))?.retirementAge).toBe(60);

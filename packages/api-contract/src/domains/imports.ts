@@ -112,9 +112,14 @@ export const StageImportRequest = z.strictObject({
   idempotencyKey: z
     .string()
     .regex(/^[A-Za-z0-9_.:-]{8,128}$/, "must be 8-128 of A-Z a-z 0-9 _ . : -"),
+  /** True when more parts follow this one; leaving it out says this is the last. */
+  more: z.boolean().optional(),
   accounts: z.array(ImportAccount).max(MAX_IMPORT_ACCOUNTS),
   balances: z.array(ImportBalance).max(MAX_IMPORT_ROWS),
 });
+
+/** Goes up with every part added to a set, so a save covers only the rows the person was shown. */
+const ImportVersion = z.number().int().min(1);
 
 export const ImportIdParams = z.strictObject({ id: Uuid });
 
@@ -125,6 +130,11 @@ export const ImportIdParams = z.strictObject({ id: Uuid });
  * `overwriteManual`.
  */
 export const CommitImportRequest = z.strictObject({
+  /**
+   * The `version` of the preview the person was shown. A set that has changed since, or a commit
+   * without it, is refused with 409 `import_changed` before anything is written.
+   */
+  version: ImportVersion.optional(),
   accountMap: z.record(ImportRef, Uuid.nullable()).optional(),
   overwriteManual: z.array(ImportRowKey).max(MAX_IMPORT_ROWS).optional(),
   /**
@@ -262,6 +272,8 @@ export const StageChangesRequest = z.strictObject({
   idempotencyKey: z
     .string()
     .regex(/^[A-Za-z0-9_.:-]{8,128}$/, "must be 8-128 of A-Z a-z 0-9 _ . : -"),
+  /** As StageImportRequest's `more`. */
+  more: z.boolean().optional(),
   changes: z
     .array(
       z.strictObject({
@@ -352,6 +364,12 @@ export const ImportBatchResponse = z.strictObject({
   }),
   /** Rows in the batch (accounts plus balances, or changes, across chunks). */
   rows: Count,
+  /**
+   * An open set whose sender said more parts follow, until its last part or 10 minutes after the
+   * latest one. It cannot be saved meanwhile (409 `import_still_arriving`). An older backend has no
+   * such signal.
+   */
+  stillArriving: z.boolean().default(false),
   /**
    * Rows refused by this stage call, also on a replay of the same idempotency key (empty on the
    * other routes). At most 100 listed.
@@ -470,6 +488,10 @@ export const ImportPreviewResponse = z.strictObject({
   batchId: Uuid,
   status: z.literal("staged"),
   expiresAt: IsoDateTime,
+  /** Sent back with the commit. Null from an older backend, whose commit takes none. */
+  version: ImportVersion.nullable().default(null),
+  /** As ImportBatchResponse's. */
+  stillArriving: z.boolean().default(false),
   /** Defaults to `import`: an older backend has only accounts and balances imports. */
   mode: ImportMode.default("import"),
   /** A change set's staged changes, in staged order (empty on an import, and from older backends). */

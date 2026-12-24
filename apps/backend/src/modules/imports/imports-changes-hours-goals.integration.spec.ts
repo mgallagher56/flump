@@ -197,7 +197,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ],
         });
 
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a", "b"] }, new Date());
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a", "b"] }, new Date());
         expect((await stretches()).map((s) => [s.start, s.end, s.hours])).toEqual([
           ["2026-11-02", "2026-11-08", 30],
           ["2026-11-09", "2026-11-15", 40],
@@ -283,7 +283,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await svc.commit(
           OWNER_ID,
           staged.batchId,
-          { rows: ["e", "d"], confirmDeletes: true },
+          { version: 1, rows: ["e", "d"], confirmDeletes: true },
           new Date(),
         );
         expect((await stretches()).map((s) => [s.id, s.hours])).toEqual([[first.id, 44]]);
@@ -313,7 +313,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           },
         ]);
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["h", "p"] }, new Date());
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["h", "p"] }, new Date());
         // Hourly at £15 and the 40 logged hours: £15 x 40 x 52 = £31,200.
         expect(await pay()).toMatchObject({
           payBasis: "hourly",
@@ -363,7 +363,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           title: "Car loan",
           fields: [{ name: "targetDate", before: null, after: "June 2028", format: "text" }],
         });
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["g"] }, new Date());
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["g"] }, new Date());
         expect(await goals(loan)).toMatchObject([{ targetAmount: null, targetDate: "2028-06-01" }]);
         const reverted = await svc.revert(OWNER_ID, staged.batchId, new Date());
         expect(reverted.revert).toEqual({ restored: 0, removed: 1, kept: 0 });
@@ -451,7 +451,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { ref: "s", code: "target_not_found" },
           { ref: "sa", code: "invalid_fields", field: "accountId" },
         ]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, new Date());
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["e"] }, new Date());
         expect(await goals(loan)).toMatchObject([{ id: goal.id, targetDate: "2027-09-01" }]);
         const reverted = await svc.revert(OWNER_ID, staged.batchId, new Date());
         expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
@@ -475,7 +475,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await svc.commit(
           OWNER_ID,
           deleted.batchId,
-          { rows: ["d"], confirmDeletes: true },
+          { version: 1, rows: ["d"], confirmDeletes: true },
           new Date(),
         );
         expect(await goals(loan)).toEqual([]);
@@ -497,7 +497,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           },
         ]);
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, new Date());
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["e"] }, new Date());
         expect(await goals(loan)).toMatchObject([{ id: goal.id, targetDate: "2027-09-01" }]);
         const reverted = await svc.revert(OWNER_ID, staged.batchId, new Date());
         expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });

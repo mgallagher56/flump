@@ -4,6 +4,9 @@ import {
   groupByMonth,
   addsMortgage,
   initialAccountMap,
+  isPreviewOf,
+  keepOverwriteTicks,
+  mapAfterArrival,
   monthRange,
   overwriteKeys,
 } from "@flump/finance-engine/imports";
@@ -14,7 +17,7 @@ import type {
   ImportPreview,
   PreviewRow,
 } from "@flump/finance-engine/imports";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
 import { AccountMappingPanel } from "../../components/AccountMappingPanel/AccountMappingPanel";
 import { Button } from "../../components/Button/Button";
@@ -30,6 +33,9 @@ import { Text } from "../../components/Text/Text";
 import { TickBox } from "../../components/TickBox/TickBox";
 import {
   COMMIT_ERROR,
+  IMPORT_ARRIVED,
+  IMPORT_CHANGED,
+  IMPORT_STILL_ARRIVING,
   COMMIT_MORTGAGE_CLOSED,
   commitButtonLabel,
   DIFF,
@@ -52,7 +58,7 @@ import {
   UNDO_CONFIRM,
   undoneSentence,
 } from "../../copy/imports";
-import { isImportAreaClosed } from "../../data/imports";
+import { arrivalRefusal, isImportAreaClosed } from "../../data/imports";
 import type { ImportActions } from "../../data/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ImportReview.styles";
@@ -107,27 +113,38 @@ export function BalancesReview({
   const [undoing, setUndoing] = useState(false);
   const [undoError, setUndoError] = useState<string | null>(null);
   const [acted, setActed] = useState(false);
-  const firstMap = useRef(true);
+  const previewRef = useRef(preview);
   const actionsRef = useRef(actions);
   useEffect(() => {
     actionsRef.current = actions;
   }, [actions]);
 
-  // Run the dry run again whenever the account map changes (not first: the loader ran it).
+  const showPreview = useCallback((shown: ImportPreview, next: ImportPreview) => {
+    previewRef.current = next;
+    setPreview(next);
+    setMap((prev) => mapAfterArrival(next.accounts, prev));
+    setTicked((prev) => keepOverwriteTicks(shown.rows, next.rows, prev));
+  }, []);
+
+  // Run the dry run again whenever the preview on screen was not worked out with this account map.
   useEffect(() => {
-    if (firstMap.current) {
-      firstMap.current = false;
+    const shown = previewRef.current;
+    if (shown === null || isPreviewOf(shown, map)) {
+      setLoading(false);
       return;
     }
     const controller = new AbortController();
     setLoading(true);
-    setError(null);
     actionsRef.current
       .preview(map, controller.signal)
       .then((next) => {
-        setPreview(next);
-        const flagged = new Set(next.rows.filter((r) => r.needsTick).map((r) => r.key));
-        setTicked((prev) => new Set([...prev].filter((k) => flagged.has(k))));
+        if (controller.signal.aborted) {
+          return;
+        }
+        showPreview(shown, next);
+        if (next.version !== shown.version) {
+          setError(IMPORT_ARRIVED);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -140,8 +157,9 @@ export function BalancesReview({
         }
       });
     return () => controller.abort();
-  }, [map]);
+  }, [map, showPreview]);
 
+  const isCurrent = preview !== null && isPreviewOf(preview, map);
   const plan = useMemo(
     () => (preview ? commitPlan(preview.rows, ticked) : null),
     [preview, ticked],
@@ -170,6 +188,15 @@ export function BalancesReview({
     return list;
   }, [preview]);
 
+  const showArrived = async (shown: ImportPreview) => {
+    try {
+      showPreview(shown, await actions.preview(map));
+      setError(IMPORT_CHANGED);
+    } catch {
+      setError(PREVIEW_ERROR);
+    }
+  };
+
   const onCommit = async () => {
     if (!preview) {
       return;
@@ -177,9 +204,18 @@ export function BalancesReview({
     setCommitting(true);
     setError(null);
     try {
-      await actions.commit(map, overwriteKeys(preview.rows, ticked));
+      await actions.commit(map, overwriteKeys(preview.rows, ticked), preview.version);
       setActed(true);
     } catch (error_) {
+      const refusal = arrivalRefusal(error_);
+      if (refusal === "import_still_arriving") {
+        setError(IMPORT_STILL_ARRIVING);
+        return;
+      }
+      if (refusal === "import_changed") {
+        await showArrived(preview);
+        return;
+      }
       setError(
         isImportAreaClosed(error_) && addsMortgage(preview.accounts, map)
           ? COMMIT_MORTGAGE_CLOSED
@@ -297,7 +333,10 @@ export function BalancesReview({
             existing={existingAccounts}
             map={map}
             disabled={committing}
-            onChange={(ref, id) => setMap((m) => ({ ...m, [ref]: id }))}
+            onChange={(ref, id) => {
+              setError(null);
+              setMap((m) => ({ ...m, [ref]: id }));
+            }}
           />
         );
       case "flaggedHead":
@@ -410,7 +449,7 @@ export function BalancesReview({
         label={commitButtonLabel(writes)}
         pendingLabel={REVIEW.saving}
         pending={committing}
-        disabled={loading || committing || writes === 0}
+        disabled={loading || committing || writes === 0 || !isCurrent}
         onCommit={() => void onCommit()}
       />
     </Screen>

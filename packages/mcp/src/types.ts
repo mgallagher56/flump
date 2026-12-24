@@ -456,6 +456,7 @@ export interface McpImportBalance {
 export interface McpStageImportInput {
   batchId?: string;
   idempotencyKey: string;
+  more?: boolean;
   accounts: Array<McpImportAccount>;
   balances: Array<McpImportBalance>;
 }
@@ -483,6 +484,7 @@ export interface McpStagedChange {
 export interface McpStageChangesInput {
   batchId?: string;
   idempotencyKey: string;
+  more?: boolean;
   changes: Array<McpStagedChange>;
 }
 
@@ -505,6 +507,7 @@ export interface McpImportBatch {
   reviewUrl: string;
   /** Rows in the batch (accounts plus balances, across chunks). */
   rows: number;
+  stillArriving: boolean;
   counts: {
     staged: number;
     new: number | null;

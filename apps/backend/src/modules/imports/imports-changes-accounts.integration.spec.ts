@@ -270,7 +270,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["ownership", "sole", "joint"],
           ["sharePercent", null, 40],
         ]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["e"] }, now);
         expect(must(await account(saver.id)).interestRate).toBe(4.25);
 
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
@@ -291,7 +291,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(preview.changes[0]?.fields.map((f) => [f.name, f.before, f.after])).toEqual([
           ["childMoney", false, true],
         ]);
-        await svc.commit(OWNER_ID, marked.batchId, { rows: ["e"] }, now);
+        await svc.commit(OWNER_ID, marked.batchId, { version: 1, rows: ["e"] }, now);
         expect(await childMoney(saver.id)).toEqual([{ child_money: true }]);
         await svc.revert(OWNER_ID, marked.batchId, now);
         expect(await childMoney(saver.id)).toEqual([{ child_money: false }]);
@@ -311,7 +311,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ],
           now,
         );
-        await svc.commit(OWNER_ID, removed.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        await svc.commit(
+          OWNER_ID,
+          removed.batchId,
+          { version: 1, rows: ["d"], confirmDeletes: true },
+          now,
+        );
         expect(await childMoney(saver.id)).toEqual([]);
         await svc.revert(OWNER_ID, removed.batchId, now);
         expect(await childMoney(saver.id)).toEqual([{ child_money: true }]);
@@ -411,7 +416,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["blocked", "bank_connected"],
         ]);
         const error = await caught(
-          svc.commit(OWNER_ID, later.batchId, { rows: ["d"], confirmDeletes: true }, now),
+          svc.commit(
+            OWNER_ID,
+            later.batchId,
+            { version: 1, rows: ["d"], confirmDeletes: true },
+            now,
+          ),
           ConflictException,
         );
         expect(error.getResponse()).toMatchObject({
@@ -493,7 +503,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           Object.fromEntries((preview.changes[0]?.fields ?? []).map((f) => [f.name, f.before])),
         ).toMatchObject({ historyMonths: 2, goalCount: 1 });
 
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, rows: ["d"], confirmDeletes: true },
+          now,
+        );
         expect(await account(saver.id)).toBeUndefined();
         expect(await details(saver.id)).toEqual([]);
 
@@ -535,7 +550,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           await svc.commit(
             OWNER_ID,
             staged.batchId,
-            { rows: ["d"], confirmDeletes: true },
+            { version: 1, rows: ["d"], confirmDeletes: true },
             committedAt,
           );
           return { batchId: staged.batchId, id: a.id };
@@ -560,7 +575,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [{ ref: "d", kind: "account", action: "delete", targetId: saver.id }],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, rows: ["d"], confirmDeletes: true },
+          now,
+        );
         await ds.query(
           `INSERT INTO accounts (id, user_id, name, type, balance, currency)
            VALUES ($1, $2, 'Someone new', 'Current', 1, 'GBP')`,
@@ -598,7 +618,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           now,
         );
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t", "b"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t", "b"] }, now);
         expect(must(await account(loan.id))).toMatchObject({ type: "Saving", balance: 900 });
         expect((await details(loan.id)).map((d) => [d.id, d.value])).toEqual([[jan.id, 900]]);
 
@@ -638,7 +658,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             now,
           );
           expect(staged.changeErrors).toEqual([]);
-          await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+          await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["e"] }, now);
           expect(await profilePlans()).toBe("PLAN_2");
           return { batchId: staged.batchId, id: loan.id };
         };
@@ -670,7 +690,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [{ ref: "d", kind: "account", action: "delete", targetId: saver.id }],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, rows: ["d"], confirmDeletes: true },
+          now,
+        );
         // Goals set on other accounts since leave room for one of the two only.
         const holders: Array<string> = [];
         for (let i = 0; i < 5; i++) {
@@ -744,7 +769,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await svc.commit(
           OWNER_ID,
           staged.batchId,
-          { rows: ["a", "e", "d"], confirmDeletes: true },
+          { version: 1, rows: ["a", "e", "d"], confirmDeletes: true },
           now,
         );
         expect((await details(saver.id)).map((d) => [d.month, d.value, d.source])).toEqual([
@@ -779,7 +804,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           now,
         );
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a"] }, now);
         expect(must(await account(saver.id)).balance).toBe(950);
 
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
@@ -846,7 +871,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["month", currentLabel, currentLabel],
           ["bankBalance", 800, 750],
         ]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["e"] }, now);
         expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([[750, "manual"]]);
         // The undo puts the bank's figure back as it was, so later syncs update it again.
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
@@ -872,7 +897,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           now,
         );
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a"] }, now);
         expect((await details(bank.id)).map((d) => [d.month, d.value])).toEqual([
           [current.month, 640],
         ]);
@@ -945,7 +970,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(staged.changeErrors).toEqual([
           { ref: "apr", code: "bank_month_locked", field: "month" },
         ]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["feb", "jan"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["feb", "jan"] }, now);
         expect((await details(bank.id)).map((d) => [d.month, d.value, d.source])).toEqual([
           [1, 750, "manual"],
           [2, 810, "manual"],
@@ -994,7 +1019,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["e", "conflict", "bank_month_locked"],
         ]);
         const error = await caught(
-          svc.commit(OWNER_ID, staged.batchId, { rows: ["a", "e"] }, now),
+          svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a", "e"] }, now),
           ConflictException,
         );
         expect(error.getResponse()).toMatchObject({
@@ -1067,7 +1092,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await svc.commit(
           OWNER_ID,
           staged.batchId,
-          { rows: ["a", "e", "d"], confirmDeletes: true },
+          { version: 1, rows: ["a", "e", "d"], confirmDeletes: true },
           now,
         );
         expect((await goals(saver.id)).map((g) => [g.targetAmount, g.label])).toEqual([
@@ -1123,7 +1148,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["conflict", "bank_connected"],
         ]);
         const error = await caught(
-          svc.commit(OWNER_ID, later.batchId, { rows: ["t"] }, now),
+          svc.commit(OWNER_ID, later.batchId, { version: 1, rows: ["t"] }, now),
           ConflictException,
         );
         expect(error.getResponse()).toMatchObject({
@@ -1154,7 +1179,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await insertDetail(OWNER_ID, current.id, 2026, 2, -200);
         const staged = await stage("type-debt", [edit("t", current, { type: "Credit Card" })], now);
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t"] }, now);
         // A credit card stores every amount negative: 500 -> -500, 300 -> -300.
         expect(await values(current.id)).toEqual([
           [1, -500],
@@ -1182,7 +1207,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { ref: "t", code: "invalid_fields" },
         ]);
         // Staged before the area closed: still refused when it is saved.
-        await expect(svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now)).rejects.toThrow();
+        await expect(
+          svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t"] }, now),
+        ).rejects.toThrow();
         expect(must(await account(loan.id)).type).toBe("Loan");
       });
 
@@ -1194,7 +1221,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await insertDetail(OWNER_ID, saver.id, 2026, 2, 700);
         await insertDetail(OWNER_ID, saver.id, 2026, 3, 700);
         const staged = await stage("type-loan", [edit("t", saver, { type: "Loan" })], now);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t"] }, now);
         expect(await values(saver.id)).toEqual([
           [1, -50],
           [2, -700],
@@ -1226,7 +1253,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await insertDetail(OWNER_ID, saver.id, 2026, 2, 700);
         // Batch A: January -50 -> -60.
         const a = await stage("l1-batch-a", [balanceEdit("b", jan, -60)], now);
-        await svc.commit(OWNER_ID, a.batchId, { rows: ["b"] }, now);
+        await svc.commit(OWNER_ID, a.batchId, { version: 1, rows: ["b"] }, now);
         const janAfterA = must((await details(saver.id)).find((d) => d.month === 1));
         // Batch B: Saving -> Loan re-signs February only (January is already negative).
         const b = await stage(
@@ -1235,7 +1262,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           now,
         );
         expect(b.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, b.batchId, { rows: ["t"] }, now);
+        await svc.commit(OWNER_ID, b.batchId, { version: 1, rows: ["t"] }, now);
         expect(await values(saver.id)).toEqual([
           [1, -60],
           [2, -700],
@@ -1267,7 +1294,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           now,
         );
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t", "b"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t", "b"] }, now);
         expect(await values(saver.id)).toEqual([
           [1, -500],
           [2, -650],
@@ -1290,7 +1317,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [edit("t", saver, { type: "Loan" }), balanceEdit("b", jan, 400)],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t", "b"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t", "b"] }, now);
         // The user edits the account since: its undo is kept; the balance undo puts back the
         // value as the commit's write found it (-500 on the loan), not the staged 500.
         await ds.query(
@@ -1310,7 +1337,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         // January's sign.
         await insertDetail(OWNER_ID, saver.id, 2026, 2, 600);
         const staged = await stage("sign-kept-on-loan", [balanceEdit("b", jan, 400)], now);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["b"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["b"] }, now);
         // The account became a loan since, its month re-signed without a new version: putting
         // 500 back on a loan would break the sign rule at commit, so the undo keeps the month.
         await ds.query(`UPDATE account_details SET value = -abs(value) WHERE account_id = $1`, [
@@ -1337,7 +1364,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await ds.query(`UPDATE accounts SET student_loan_plan = 'PLAN_2' WHERE id = $1`, [loan.id]);
         const fresh = must(await account(loan.id));
         const staged = await stage("plan-left", [edit("r", fresh, { interestRate: 6.2 })], now);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["r"] }, now);
         // The user clears the plan on the profile since: the undo must not bring it back.
         await ds.query(`UPDATE user_profiles SET student_loan_plans = NULL WHERE user_id = $1`, [
           OWNER_ID,
@@ -1361,7 +1388,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         const fresh = must(await account(current.id));
         const staged = await stage("promo-date-kept", [edit("t", fresh, { type: "Saving" })], now);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t"] }, now);
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
         expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
         const rows: Array<{ type: string; promo: string | null }> = await ds.query(
@@ -1569,7 +1596,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["t", "ready"],
           ["b", "ready"],
         ]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t", "b"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t", "b"] }, now);
         expect(await values(loan.id)).toEqual([[1, 500]]);
         expect(must(await account(loan.id))).toMatchObject({ type: "Current", balance: 500 });
       });
@@ -1591,7 +1618,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a"] }, now);
         expect(must(await account(saver.id)).balance).toBe(950);
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
         expect(reverted.revert).toEqual({ restored: 0, removed: 1, kept: 0 });
@@ -1606,7 +1633,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await insertDetail(OWNER_ID, saver.id, 2026, 1, 500);
         const feb = await insertDetail(OWNER_ID, saver.id, 2026, 2, 700);
         const staged = await stage("ma-edit-balance", [balanceEdit("b", feb, 650)], now);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["b"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["b"] }, now);
         // The balance follows the newest month: 650.
         expect(must(await account(saver.id)).balance).toBe(650);
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
@@ -1629,7 +1656,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [{ ref: "d", kind: "balance", action: "delete", targetId: String(feb.id) }],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, rows: ["d"], confirmDeletes: true },
+          now,
+        );
         // January is the newest month left: 500.
         expect(must(await account(saver.id)).balance).toBe(500);
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
@@ -1648,7 +1680,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await insertDetail(OWNER_ID, current.id, 2026, 1, -100);
         const feb = await insertDetail(OWNER_ID, current.id, 2026, 2, -50);
         const staged = await stage("ma-sign-refused", [balanceEdit("b", feb, -80)], now);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["b"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["b"] }, now);
         expect(must(await account(current.id)).balance).toBe(-80);
         // It becomes a credit card since: every amount is already negative, so nothing moves.
         await ds.query(`UPDATE accounts SET type = 'Credit Card' WHERE id = $1`, [current.id]);
@@ -1682,7 +1714,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ],
           now,
         );
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a"] }, now);
         expect(must(await account(current.id)).balance).toBe(-200);
         // A credit card since, the balance still -200: 1000 back would break the accounts CHECK.
         await ds.query(`UPDATE accounts SET type = 'Credit Card' WHERE id = $1`, [current.id]);
@@ -1720,7 +1752,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["d", "blocked", "too_large_to_undo"],
         ]);
         const error = await caught(
-          svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now),
+          svc.commit(
+            OWNER_ID,
+            staged.batchId,
+            { version: 1, rows: ["d"], confirmDeletes: true },
+            now,
+          ),
           ConflictException,
         );
         expect(error.getResponse()).toMatchObject({
@@ -1770,7 +1807,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(preview.changes).toHaveLength(total);
       expect(preview.changes.every((c) => c.status === "ready")).toBe(true);
 
-      await svc.commit(OWNER_ID, first.batchId, { rows: edits.map((e) => e.ref) }, now);
+      await svc.commit(OWNER_ID, first.batchId, { version: 2, rows: edits.map((e) => e.ref) }, now);
       for (const saver of savers) {
         expect(new Set((await details(saver.id)).map((d) => d.value))).toEqual(new Set([600]));
         // The balance follows the newest month, now 600.
@@ -1917,7 +1954,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           svc.commit(
             OWNER_ID,
             first.batchId,
-            { rows: [...atCap.map((c) => c.ref), "b", "late"], confirmDeletes: true },
+            { version: 2, rows: [...atCap.map((c) => c.ref), "b", "late"], confirmDeletes: true },
             now,
           ),
           BadRequestException,
@@ -1934,7 +1971,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await svc.commit(
           OWNER_ID,
           first.batchId,
-          { rows: [...atCap.map((c) => c.ref), "b"], confirmDeletes: true },
+          { version: 2, rows: [...atCap.map((c) => c.ref), "b"], confirmDeletes: true },
           now,
         );
         // 101 - 20 deleted = 81 left, 80 of them edited.
@@ -2030,7 +2067,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         // the same message before anything is saved.
         await insertDetail(OWNER_ID, a.id, 2600, 1, 500);
         const late = await caught(
-          svc.commit(OWNER_ID, first.batchId, { rows: ["ta", "tb", "rd"] }, now),
+          svc.commit(OWNER_ID, first.batchId, { version: 1, rows: ["ta", "tb", "rd"] }, now),
           BadRequestException,
         );
         expect(late.message).toBe(ACCOUNT_CHANGE_MONTHS_CAP);
@@ -2041,7 +2078,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await negative(b.id)).toBe(0);
 
         // Only the ticked changes count: B's 6,000 and D's cheap edit commit, A untouched.
-        await svc.commit(OWNER_ID, first.batchId, { rows: ["tb", "rd"] }, now);
+        await svc.commit(OWNER_ID, first.batchId, { version: 1, rows: ["tb", "rd"] }, now);
         expect(must(await account(b.id)).type).toBe("Loan");
         expect(await negative(b.id)).toBe(6000);
         expect(must(await account(d.id)).interestRate).toBe(3);
@@ -2083,7 +2120,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
         const staged = await stage("long-retype", [edit("t", current, { type: "Loan" })], now);
         expect(staged.changeErrors).toEqual([]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["t"] }, now);
         expect(must(await account(row.id)).type).toBe("Loan");
         expect(await negative(row.id)).toBe(months);
 
@@ -2164,10 +2201,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
         NotFoundException,
       );
-      await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["ok"] }, now)).rejects.toThrow(
-        NotFoundException,
-      );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["ok"] }, now);
+      await expect(
+        svc.commit(OTHER_ID, staged.batchId, { version: 1, rows: ["ok"] }, now),
+      ).rejects.toThrow(NotFoundException);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["ok"] }, now);
       await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
       expect(must(await account(theirs.id)).interestRate).toBeNull();
       expect((await details(theirs.id)).map((d) => d.value)).toEqual([500]);

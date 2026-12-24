@@ -53,13 +53,16 @@ import {
 } from "./changes/changes.service-helpers";
 import {
   assertMode,
+  assertSeenWhole,
   cellKey,
   classifyRows,
   expireStale,
   findOwned,
   isExpired,
+  isStillArriving,
   lockUser,
   modeOf,
+  moreUntil,
   NOT_FOUND,
   parseAccountMap,
   parseOverwrite,
@@ -74,6 +77,7 @@ import {
   holdsOf,
   savedMonths,
   toView,
+  versionOf,
 } from "./import-helpers";
 import type { RefAccount } from "./import-helpers";
 import {
@@ -185,7 +189,11 @@ export class ImportsService {
         }
         const batch = await m.findOneByOrFail(ImportBatchEntity, { id: prior.id });
         assertMode(batch, "import");
-        return toView(batch, (batch.validationErrors[key] ?? []) as Array<ImportValidationError>);
+        return toView(
+          batch,
+          now,
+          (batch.validationErrors[key] ?? []) as Array<ImportValidationError>,
+        );
       }
 
       let batch: ImportBatch | null = null;
@@ -248,10 +256,12 @@ export class ImportsService {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
       }
 
+      const expiresAt = batch?.expiresAt ?? new Date(now.getTime() + IMPORT_EXPIRY_MS);
       const payload: ImportPayload = {
         accounts: [...accountByRef.values()],
         balances: [...balanceByKey.values()],
         chunkKeys: batch ? [...batch.payload.chunkKeys, key] : [],
+        ...moreUntil(input.more, expiresAt, now),
       };
       // Nothing is mapped to an existing account until review, so new, overwrite, unchanged and
       // skipped are unknown (null) until commit.
@@ -283,11 +293,11 @@ export class ImportsService {
             revertData: null,
             committedAt: null,
             revertedAt: null,
-            expiresAt: new Date(now.getTime() + IMPORT_EXPIRY_MS),
+            expiresAt,
           }),
         );
       }
-      return toView(saved, listed);
+      return toView(saved, now, listed);
     });
   }
 
@@ -304,7 +314,7 @@ export class ImportsService {
     input: StageChangesInput,
     now: Date = new Date(),
   ): Promise<ImportBatchView> {
-    const { key, batchId, changes } = parseStageChanges(input);
+    const { key, batchId, more, changes } = parseStageChanges(input);
     // Rollout flags: a change set never stages a write to an area that is off for the caller.
     await assertChangeAreasOn(
       this.features,
@@ -333,7 +343,7 @@ export class ImportsService {
         }
         const replayed = await m.findOneByOrFail(ImportBatchEntity, { id: prior.id });
         assertMode(replayed, "changes");
-        return toView(replayed, [], readChangeErrors(replayed, key));
+        return toView(replayed, now, [], readChangeErrors(replayed, key));
       }
 
       let batch: ImportBatch | null = null;
@@ -370,10 +380,12 @@ export class ImportsService {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
       }
 
+      const expiresAt = batch?.expiresAt ?? new Date(now.getTime() + IMPORT_EXPIRY_MS);
       const payload: ImportPayload = {
         accounts: [],
         balances: [],
         chunkKeys: batch ? [...batch.payload.chunkKeys, key] : [],
+        ...moreUntil(more, expiresAt, now),
         mode: "changes",
         changes: all,
       };
@@ -413,11 +425,11 @@ export class ImportsService {
             revertData: null,
             committedAt: null,
             revertedAt: null,
-            expiresAt: new Date(now.getTime() + IMPORT_EXPIRY_MS),
+            expiresAt,
           }),
         );
       }
-      return toView(saved, [], listed);
+      return toView(saved, now, [], listed);
     });
   }
 
@@ -485,7 +497,7 @@ export class ImportsService {
       await expireStale(this.dataSource.manager, userId, now);
       batch = (await findOwned(this.dataSource.manager, userId, id)) as ImportBatch;
     }
-    return toView(batch);
+    return toView(batch, now);
   }
 
   /** The caller's batches, newest first (at most 50). Expired ones are marked as such first. */
@@ -496,7 +508,7 @@ export class ImportsService {
       order: { createdAt: "DESC" },
       take: MAX_LISTED_BATCHES,
     });
-    return batches.map((b) => toView(b));
+    return batches.map((b) => toView(b, now));
   }
 
   /** One page of the caller's batches, newest first (GET /imports, BE-09 keyset pagination). */
@@ -519,7 +531,10 @@ export class ImportsService {
         })
       : [];
     const names = new Map(accounts.map((a) => [a.id, a.name]));
-    return { items: items.map((b) => ({ ...toView(b), holds: holdsOf(b, names) })), nextCursor };
+    return {
+      items: items.map((b) => ({ ...toView(b, now), holds: holdsOf(b, names) })),
+      nextCursor,
+    };
   }
 
   /**
@@ -554,6 +569,8 @@ export class ImportsService {
         batchId: batch.id,
         status: "staged",
         expiresAt: batch.expiresAt.toISOString(),
+        version: versionOf(batch),
+        stillArriving: isStillArriving(batch, now),
         mode: "changes",
         changes: await previewChanges(this.handlers, m, userId, batch.payload.changes ?? []),
         accounts: [],
@@ -631,6 +648,8 @@ export class ImportsService {
       batchId: batch.id,
       status: "staged",
       expiresAt: batch.expiresAt.toISOString(),
+      version: versionOf(batch),
+      stillArriving: isStillArriving(batch, now),
       mode: "import",
       changes: [],
       accounts,
@@ -664,6 +683,7 @@ export class ImportsService {
       if (batch.status !== "staged") {
         throw new ConflictException("Import is not open");
       }
+      assertSeenWhole(batch, input?.version, now);
       if (modeOf(batch) === "changes") {
         return { batch: await this.commitChanges(m, userId, batch, input, now) };
       }
@@ -855,7 +875,7 @@ export class ImportsService {
       await expireStale(this.dataSource.manager, userId, now);
       throw new ConflictException("Import has expired");
     }
-    return toView(result.batch);
+    return toView(result.batch, now);
   }
 
   /**
@@ -879,7 +899,7 @@ export class ImportsService {
         throw new ConflictException("Only a committed import can be reverted");
       }
       if (modeOf(batch) === "changes") {
-        return toView(await this.revertChangeSet(m, userId, batch, batch.revertData, now));
+        return toView(await this.revertChangeSet(m, userId, batch, batch.revertData, now), now);
       }
       const data = batch.revertData;
 
@@ -1017,7 +1037,7 @@ export class ImportsService {
         skippedManual: data.skippedManual,
         result: { restored, removed, kept: data.rows.length - restored - removed },
       };
-      return toView(await m.save(batch));
+      return toView(await m.save(batch), now);
     });
   }
 
