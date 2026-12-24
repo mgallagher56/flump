@@ -89,6 +89,7 @@ describe("set-up and work log prompt text (owner, 20 Dec 2026)", () => {
     for (const kind of [
       "stage_import",
       "budget_entry",
+      "isEssential",
       "debt_payoff_goal",
       "savings_goal",
       "profile_finance",

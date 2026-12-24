@@ -58,7 +58,7 @@ export type McpTaxRecord = Pick<
 };
 
 /**
- * One work log entry as the MCP reads it. Client name and notes are never read; `description` is
+ * One work log entry as the MCP reads it. Notes are never read; `description` and `clientName` are
  * the user's own text, which the tool returns sanitised and only when the user has turned on personal details.
  */
 export interface McpWorkLogEntry {

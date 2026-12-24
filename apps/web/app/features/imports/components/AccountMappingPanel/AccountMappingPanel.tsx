@@ -5,7 +5,14 @@ import { Card, FormField, Select } from "@repo/ui";
 import { useId } from "react";
 import type { FC } from "react";
 import { MAPPING_HELP, NEW_ACCOUNT_OPTION } from "../../importCopy";
-import { heading, help, list, staged, stagedType } from "./AccountMappingPanel.styles";
+import {
+  heading,
+  help,
+  list,
+  staged,
+  stagedDetails,
+  stagedType,
+} from "./AccountMappingPanel.styles";
 
 const NEW = "__new__";
 
@@ -38,7 +45,7 @@ export const AccountMappingPanel: FC<AccountMappingPanelProps> = ({
       <ul className={list()}>
         {accounts.map((a) => {
           const taken = takenAccountIds(map, a.ref);
-          const details = map[a.ref] ? null : newAccountDetailsLine(a.details);
+          const details = map[a.ref] ? null : newAccountDetailsLine(a.type, a.details);
           const options = [
             { value: NEW, label: NEW_ACCOUNT_OPTION },
             ...existing
@@ -50,7 +57,11 @@ export const AccountMappingPanel: FC<AccountMappingPanelProps> = ({
               <FormField hint={listedInFile(a.type)} id={`import-map-${a.ref}`} label={a.name}>
                 {(field) => (
                   <Select
-                    aria-describedby={field.describedBy}
+                    aria-describedby={
+                      [field.describedBy, details && `import-details-${a.ref}`]
+                        .filter(Boolean)
+                        .join(" ") || undefined
+                    }
                     data-testid={`import-map-${a.ref}`}
                     disabled={disabled}
                     id={field.id}
@@ -64,7 +75,7 @@ export const AccountMappingPanel: FC<AccountMappingPanelProps> = ({
               </FormField>
               {details ? (
                 <span
-                  className={stagedType()}
+                  className={stagedDetails()}
                   data-testid={`import-details-${a.ref}`}
                   id={`import-details-${a.ref}`}
                 >

@@ -317,7 +317,7 @@ const BUDGET_ENTRY_COLUMNS = {
   updatedAt: true,
 } as const satisfies FindOptionsSelect<BudgetEntry>;
 
-/** Work log columns the MCP list tool needs. Never the client name or notes. */
+/** Work log columns the MCP list tool needs. Never the notes; the tool returns the client name only with personal details on. */
 const WORK_LOG_COLUMNS = {
   id: true,
   date: true,

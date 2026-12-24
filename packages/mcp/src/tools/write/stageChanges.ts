@@ -19,8 +19,13 @@ import {
 
 /** A short id from a list tool (such as wl_3f9a0c2b1d4e). Never free text. */
 const recordId = z.string().regex(/^[a-z]{2,8}_[0-9a-f]{6,32}$/, "must be an id from a list tool");
+/** A field value `defaults` may share: never a list or an object, which would grow with each add. */
+const sharedValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 /** The version a list tool returned with the record. */
 const recordVersion = z.string().max(64);
+
+/** The most text shared fields may add to one call, once copied into every add they reach. */
+const MAX_SHARED_FIELDS_CHARS = 1_000_000;
 
 /** Kinds the user has one of: only edited, with no id. */
 const SINGLETON_KINDS: ReadonlySet<string> = new Set([
@@ -118,6 +123,30 @@ function refuseUnsaidEssential(
   }
 }
 
+/** Each add with the fields its kind shares, refused before copying when that would be too much. */
+function withSharedFields<T extends Pick<McpStagedChange, "kind" | "action" | "fields">>(
+  changes: ReadonlyArray<T>,
+  defaults: Partial<Record<McpStagedChange["kind"], McpStagedChange["fields"]>> = {},
+): Array<T> {
+  const sizes = new Map(
+    Object.entries(defaults).map(([kind, fields]) => [kind, JSON.stringify(fields ?? {}).length]),
+  );
+  const added = changes.reduce(
+    (sum, c) => sum + (c.action === "add" ? (sizes.get(c.kind) ?? 0) : 0),
+    0,
+  );
+  if (added > MAX_SHARED_FIELDS_CHARS) {
+    throw new FlumpToolError("LIMIT_EXCEEDED", "defaults is too long for this many adds.", {
+      hint: "Send fewer adds in this call, or keep long text on the changes that need it.",
+      field: "defaults",
+    });
+  }
+  return changes.map((c) => {
+    const shared = c.action === "add" ? defaults[c.kind] : undefined;
+    return shared ? { ...c, fields: { ...shared, ...c.fields } } : c;
+  });
+}
+
 /**
  * An edit or delete names its record by id and version; an add names no record; an edit of a
  * singleton (invoicing settings) names no id, and a null version when none is saved yet. Refused at the schema, so the whole call fails
@@ -190,10 +219,10 @@ export const stageChanges = defineFlumpTool({
       .describe("A new random key per chunk; resend the same key only to retry that chunk"),
     more: moreSchema,
     defaults: z
-      .partialRecord(z.enum(MCP_CHANGE_KINDS), z.record(z.string(), z.unknown()))
+      .partialRecord(z.enum(MCP_CHANGE_KINDS), z.record(z.string(), sharedValue))
       .optional()
       .describe(
-        'Fields every add of a kind in this call shares, by kind, so a large load need not repeat them, such as {"work_log": {"hourlyRate": 45}}. A change\'s own fields win. Edits and deletes ignore them',
+        'Fields every add of a kind in this call shares, by kind, so a large load need not repeat them, such as {"work_log": {"hourlyRate": 45}}. Text, numbers, true, false or null only, never a list. A change\'s own fields win. They reach every add of the kind, so give an income or linked budget line its own isEssential where it differs. Edits and deletes ignore them',
       ),
     changes: z
       .array(
@@ -237,10 +266,7 @@ export const stageChanges = defineFlumpTool({
     refuseKindsNotShared(input.changes, ctx);
     refuseHiddenKinds(input.changes, ctx.isToolAvailable);
     // Copy listed keys only, so nothing unexpected reaches the backend.
-    const changes = input.changes.map((c) => {
-      const shared = c.action === "add" ? input.defaults?.[c.kind] : undefined;
-      return shared ? { ...c, fields: { ...shared, ...c.fields } } : c;
-    });
+    const changes = withSharedFields(input.changes, input.defaults);
     refuseUnsaidEssential(changes);
     const payload: McpStageChangesInput = {
       ...(input.batchId && { batchId: input.batchId }),

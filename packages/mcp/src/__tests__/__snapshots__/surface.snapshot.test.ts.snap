@@ -6566,13 +6566,20 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
         },
         "defaults": {
           "additionalProperties": {
-            "additionalProperties": {},
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null",
+              ],
+            },
             "propertyNames": {
               "type": "string",
             },
             "type": "object",
           },
-          "description": "Fields every add of a kind in this call shares, by kind, so a large load need not repeat them, such as {"work_log": {"hourlyRate": 45}}. A change's own fields win. Edits and deletes ignore them",
+          "description": "Fields every add of a kind in this call shares, by kind, so a large load need not repeat them, such as {"work_log": {"hourlyRate": 45}}. Text, numbers, true, false or null only, never a list. A change's own fields win. They reach every add of the kind, so give an income or linked budget line its own isEssential where it differs. Edits and deletes ignore them",
           "propertyNames": {
             "enum": [
               "work_log",

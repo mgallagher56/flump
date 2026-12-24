@@ -453,6 +453,26 @@ describe("stage_changes", () => {
     ]);
   });
 
+  it("refuses defaults that hold a list, or that grow too large across the adds", async () => {
+    h = await connectTestClient(emptyUser);
+    const adds = Array.from({ length: 101 }, (_, i) => ({ ...ADD, ref: `w${i}` }));
+    const shared = [{ workLogEntryIds: ["wl_3f9a0c2b1d4e"] }, { notes: { deep: "x" } }];
+    for (const fields of shared) {
+      const res = await h.client.callTool({
+        name: "stage_changes",
+        arguments: { idempotencyKey: key(), defaults: { work_log: fields }, changes: adds },
+      });
+      expect(res.isError).toBe(true);
+    }
+    const long: unknown = await h.callJson("stage_changes", {
+      idempotencyKey: key(),
+      defaults: { work_log: { notes: "x".repeat(10_000) } },
+      changes: adds,
+    });
+    expect(long).toMatchObject({ error: { code: "LIMIT_EXCEEDED", field: "defaults" } });
+    expect(h.imports.stagedChanges).toEqual([]);
+  });
+
   it("refuses spending added without isEssential, and takes it said, shared, linked or income", async () => {
     h = await connectTestClient(emptyUser);
     const line = {

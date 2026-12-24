@@ -40,7 +40,7 @@ it("says what an account was listed as in the file", () => {
 
 it("says what a new account is saved with, and nothing when it brings nothing", () => {
   expect(
-    newAccountDetailsLine({
+    newAccountDetailsLine("Mortgage", {
       interestRate: 4.5,
       monthlyContribution: 250.5,
       termMonths: 300,
@@ -48,9 +48,12 @@ it("says what a new account is saved with, and nothing when it brings nothing", 
       repaymentType: "interest-only",
     }),
   ).toBe(
-    "Also saved: interest rate 4.5%, monthly contribution £250.50, term left 300 months, fixed rate ends 31 Mar 2028, repayment type interest only",
+    "Also saved: interest rate 4.5%, monthly payment £250.50, term left 300 months, fixed rate ends 31 Mar 2028, repayment type interest only",
   );
-  expect(newAccountDetailsLine({ interestRate: 0 })).toBe("Also saved: interest rate 0%");
-  expect(newAccountDetailsLine({})).toBeNull();
-  expect(newAccountDetailsLine(undefined)).toBeNull();
+  expect(newAccountDetailsLine("Saving", { interestRate: 0, monthlyContribution: 50 })).toBe(
+    "Also saved: interest rate 0%, monthly contribution £50",
+  );
+  expect(newAccountDetailsLine("Loan", { termMonths: 1 })).toBe("Also saved: term left 1 month");
+  expect(newAccountDetailsLine("Loan", {})).toBeNull();
+  expect(newAccountDetailsLine("Loan", undefined)).toBeNull();
 });

@@ -27,3 +27,7 @@ export const staged = cva({
 export const stagedType = cva({
   base: { textStyle: "body.sm", color: "text.muted" },
 });
+
+export const stagedDetails = cva({
+  base: { textStyle: "body.sm", color: "text.muted", fontVariantNumeric: "tabular-nums" },
+});

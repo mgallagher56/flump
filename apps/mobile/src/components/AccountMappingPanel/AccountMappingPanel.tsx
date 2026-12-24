@@ -51,7 +51,9 @@ export function AccountMappingPanel({
         </Text>
         {accounts.map((account) => {
           const taken = takenAccountIds(map, account.ref);
-          const details = map[account.ref] ? null : newAccountDetailsLine(account.details);
+          const details = map[account.ref]
+            ? null
+            : newAccountDetailsLine(account.type, account.details);
           const options = [
             { value: NEW, label: NEW_ACCOUNT_OPTION },
             ...existing
@@ -82,6 +84,7 @@ export function AccountMappingPanel({
                 <Text
                   textStyle="body.sm"
                   color="secondary"
+                  tabular
                   testID={`${testID}-${account.ref}-details`}
                 >
                   {details}

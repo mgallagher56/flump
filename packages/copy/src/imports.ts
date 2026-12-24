@@ -47,8 +47,13 @@ const LISTED_AS = new Map([
 export const listedInFile = (type: string) =>
   `Listed as ${LISTED_AS.get(type) ?? type} in the file`;
 
+const DEBT_TYPES = new Set(["Mortgage", "Credit Card", "Loan", "Student Loan"]);
+
 /** What a new account will be saved with besides its balances, or null when it brings nothing. */
-export function newAccountDetailsLine(details: NewAccountDetails | undefined): string | null {
+export function newAccountDetailsLine(
+  type: string,
+  details: NewAccountDetails | undefined,
+): string | null {
   const { interestRate, monthlyContribution, termMonths, fixedRateEndDate, repaymentType } =
     details ?? {};
   const repaid = MORTGAGE_REPAYMENT_OPTIONS.find((o) => o.value === repaymentType)?.label;
@@ -56,10 +61,16 @@ export function newAccountDetailsLine(details: NewAccountDetails | undefined): s
     interestRate === undefined ? null : `interest rate ${interestRate}%`,
     monthlyContribution === undefined
       ? null
-      : `monthly contribution ${formatCurrency(monthlyContribution, undefined, {
-          fractionDigits: Number.isInteger(monthlyContribution) ? 0 : 2,
-        })}`,
-    termMonths === undefined ? null : `term left ${termMonths} months`,
+      : `monthly ${DEBT_TYPES.has(type) ? "payment" : "contribution"} ${formatCurrency(
+          monthlyContribution,
+          undefined,
+          {
+            fractionDigits: Number.isInteger(monthlyContribution) ? 0 : 2,
+          },
+        )}`,
+    termMonths === undefined
+      ? null
+      : `term left ${termMonths} ${termMonths === 1 ? "month" : "months"}`,
     fixedRateEndDate === undefined ? null : `fixed rate ends ${formatDate(fixedRateEndDate)}`,
     repaid === undefined ? null : `repayment type ${repaid.toLowerCase()}`,
   ].filter((part) => part !== null);
