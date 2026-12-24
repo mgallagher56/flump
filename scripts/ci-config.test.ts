@@ -811,6 +811,43 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
     expect(renovateRaw).not.toContain('"3 days"');
   });
 
+  test("Renovate opens Expo's own bumps without approval, in a branch React Native cannot hold", () => {
+    const raw = readFileSync(resolve(repoRoot, "renovate.json"), "utf8");
+    expect(raw.split('"expo-*"')).toHaveLength(2);
+    expect(raw.split('"groupName": "expo sdk"')).toHaveLength(2);
+    expect(readJson("renovate.json")).toMatchObject({
+      packageRules: expect.arrayContaining([
+        {
+          description: expect.any(String),
+          matchPackageNames: ["expo", "expo-*", "@expo/*", "jest-expo"],
+          groupName: "expo sdk",
+          minimumReleaseAge: "7 days",
+          automerge: false,
+        },
+        expect.objectContaining({
+          matchPackageNames: expect.arrayContaining(["react", "react-native", "react-native-*"]),
+          groupName: "react and react native",
+          dependencyDashboardApproval: true,
+        }),
+      ]),
+    });
+  });
+
+  test("an Expo release can fail only the weekly run, never a pull request or a push", () => {
+    const doctorRuns = (file: string) =>
+      Object.values(readWorkflow(file).jobs)
+        .flatMap((job) => job.steps ?? [])
+        .flatMap((step) => (step.run?.includes("run-expo-doctor.ts") ? [step.run] : []));
+    expect(doctorRuns("ci-pipeline.yml")).toEqual(["bun scripts/run-expo-doctor.ts"]);
+    expect(doctorRuns("expo-sdk-age.yml")).toEqual([
+      "bun scripts/run-expo-doctor.ts --fail-when-overdue",
+    ]);
+    expect(Object.keys(readWorkflow("expo-sdk-age.yml").on)).toEqual([
+      "schedule",
+      "workflow_dispatch",
+    ]);
+  });
+
   test("react-native-purchases stays on 11.1.1, the last version that installs with CocoaPods, and Renovate holds it there", () => {
     // Version 12 left the iPhone app unable to build (docs/runbooks/revenuecat.md, 21 December 2026).
     expect(readJson("apps/mobile/package.json")).toMatchObject({
@@ -1005,6 +1042,7 @@ describe("CI hardening (SEC-E)", () => {
       "a11y-gate.yml",
       "backup.yml",
       "ci-pipeline.yml",
+      "expo-sdk-age.yml",
       "interaction-cost.yml",
       "load-smoke.yml",
       "migration-clash.yml",
