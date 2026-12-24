@@ -56,6 +56,10 @@ Two people with a joint account each keep their own record of it, so today both 
 | What does a refused match say? | One 404, the same for an account that is not shared, not joint, unknown or no longer shared | G3 |
 | What ends a match? | Their stopping sharing, either of us leaving, either account being deleted, or my removing it | G5, by database cascade |
 | Does Flump suggest a match? | No | The engine never guesses by name |
+| Where do I match an account? | In the check-in itself, on the joint account's own step, on web and phone. A matched account can be changed or unmatched in the same place | The only place a match is used. No new settings page |
+| Which accounts can be matched? | Two joint accounts of the same kind (both money held, or both money owed) and the same currency. The check-in only asks about mine while it is not connected to a bank | A balance copied from a debt to a savings account, or in another currency, would be wrong. A connected account fills itself in |
+| Which balance is offered? | The whole balance the other person recorded for this month: never an estimate Flump worked out, the balance an account was added with, or an overdrawn one. The answer names its month, so one read around midnight on the last day is never used for the other month | Both records hold the whole balance of a joint account; the share percentage is applied later, in each person's own totals. An estimate would pass for a balance I had looked up. The check-in field takes no negative figure |
+| When does the check-in ask? | Only when I hold a joint account that is not connected to a bank. On the phone, only online. If the household cannot be read, the check-in is as it is for one person | The check-in never waits for, or fails because of, the household |
 
 **What an offer shows.** An offer means the other person's shared record has a balance this month. The household view already shows that through its history, so nothing new is revealed, but it is easier to notice. DPIA 12D says so.
 

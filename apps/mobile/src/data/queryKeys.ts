@@ -75,6 +75,11 @@ export const queryKeys = {
    */
   householdBudget: () => [...all, "household", "budget"] as const,
   /**
+   * The joint accounts the other member shares and the person's own matches
+   * (`GET /household/check-in`, E34 C5). Not in the offline cache, as above.
+   */
+  householdCheckIn: () => [...all, "household", "check-in"] as const,
+  /**
    * Every Split costs read, for one invalidation after a change. In the sealed offline cache as
    * optional reads, so a cost can be added with no signal.
    */

@@ -6,6 +6,7 @@ auth: required
 purpose: |-
   View net worth across all saved accounts, with Home's trend bars of net worth at the recorded months (and today) beside the figure from the first check-in, listing every account, grouped into what you own, what you owe and what is not counted, add new accounts, open individual account pages or net worth history, and run the monthly check-in (offered only while its rollout flag is on).
   Accounts you closed are listed under the open ones with the day they closed, in no total of today.
+  In the check-in, a household member with a joint account not connected to a bank can match it to a joint account the other member shares and is offered its balance for the month, which only fills the field; with the backend's household switch off nothing shows.
 route_file: apps/web/app/routes/app.accounts._index.tsx
 
 sections:

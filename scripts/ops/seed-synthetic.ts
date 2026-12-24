@@ -33,6 +33,8 @@ import type { PersonaKey, SyntheticPersona } from "./synthetic-personas";
 // Children first: account_details.account_id and transactions.account_id are uuid foreign keys
 // to accounts with ON DELETE CASCADE (BE-08), and the order stays child-before-parent.
 export const USER_DATA_TABLES = [
+  // E34 C5 matches to a shared account (switched off; child of accounts and of the shares).
+  "household_account_matches",
   // E34 C4 per-account household shares (switched off; child of accounts and of households, both
   // ON DELETE CASCADE). Cleared so a reseed starts with nothing shared.
   "household_shared_accounts",

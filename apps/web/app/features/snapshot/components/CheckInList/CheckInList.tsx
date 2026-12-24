@@ -3,11 +3,14 @@ import type { FC, KeyboardEvent } from "react";
 import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { formatMonth } from "../../snapshotModel";
 import type { CheckInController } from "../../useCheckIn";
+import type { HouseholdCheckIn } from "../../useHouseholdCheckIn";
 import { CheckInStep, focusCheckInStep } from "../CheckInStep/CheckInStep";
 import { listItem, listRoot, rowList } from "./CheckInList.styles";
 
 export interface CheckInListProps {
   checkIn: CheckInController;
+  /** What a joint account may take from the person's household (E34 C5). */
+  household?: HouseholdCheckIn;
 }
 
 /**
@@ -19,7 +22,7 @@ export interface CheckInListProps {
  * collapse to a status with a Change button. Each answer is saved straight away; a failed save
  * reopens its row with the error.
  */
-export const CheckInList: FC<CheckInListProps> = ({ checkIn }) => {
+export const CheckInList: FC<CheckInListProps> = ({ checkIn, household }) => {
   const { steps } = checkIn;
 
   // On open, the first open row's field takes the focus (the sheet keeps focus already inside it).
@@ -72,6 +75,7 @@ export const CheckInList: FC<CheckInListProps> = ({ checkIn }) => {
           <li className={listItem()} key={step.accountId}>
             <CheckInStep
               checkIn={checkIn}
+              household={household}
               layout="row"
               onAnswer={answer}
               onFieldKeyDown={onFieldKeyDown}

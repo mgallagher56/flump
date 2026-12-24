@@ -412,3 +412,96 @@ export async function householdBudgetSources(
     accountIds: new Set(accounts.flatMap((a) => (a.user_id === m.user_id ? [a.account_id] : []))),
   }));
 }
+
+/** Row shapes of the check-in sources query, as `pg` returns them. */
+const CheckInSourceRow = z.object({
+  share_ref: z.string().nullable(),
+  account_id: z.string().nullable(),
+  name: z.string().nullable(),
+  type: z.string().nullable(),
+  balance: z.string().nullable(),
+  matched: z.array(z.string()).nullable(),
+});
+
+/** One joint account the other member shares, the name still as stored (the caller decrypts it). */
+export interface HouseholdCheckInSource {
+  ref: string;
+  /** The other member's account id: for reading its stored name only, never passed on. */
+  accountId: string;
+  name: string;
+  type: string;
+  /** What they recorded for the month, as stored, or null (never a calculated figure). */
+  balance: number | null;
+  /** The viewer's own joint accounts matched to it. */
+  matchedAccountIds: Array<string>;
+}
+
+/**
+ * What the viewer's check-in may read of the other member (E34 C5): the one place that decides it.
+ * Null when the viewer is in no household. Otherwise the joint accounts the other member shares, of a
+ * currency one of the viewer's own joint accounts has, with that month's recorded balance, and the
+ * viewer's own matches to them. A calculated figure or the balance an account was added with is not
+ * a recorded balance: saved by the viewer, an estimate would pass for one they had looked up. A
+ * month from before the sharing began is left out unless its owner shares past balances, as in the
+ * household view. A closed account of either person is left out, as no check-in asks about it; the
+ * viewer's match is there again if they reopen theirs. One statement, so a share is counted only
+ * while its sharer is a member of the viewer's household and still owns the account, and the
+ * balance is read with it (G2, G3). The other member's matches are never read.
+ */
+export async function householdCheckInSources(
+  manager: EntityManager,
+  viewerId: string,
+  month: { year: number; month: number },
+): Promise<Array<HouseholdCheckInSource> | null> {
+  const rows = parseRows(
+    "household.check-in.sources",
+    CheckInSourceRow,
+    await manager.query(
+      `SELECT s."share_ref", a."id" AS "account_id", a."name", a."type",
+              (SELECT d."value"::text FROM "account_details" d
+               WHERE d."account_id" = a."id" AND d."user_id" = a."user_id"
+                 AND d."year" = $2 AND d."month" = $3
+                 AND (s."includes_past" OR make_date(d."year", d."month", 1) >= s."shares_from")
+                 AND d."source" NOT IN ('calculated', 'backfill')) AS "balance",
+              (SELECT array_agg(x."account_id"::text ORDER BY x."account_id")
+               FROM "household_account_matches" x
+               JOIN "accounts" mine
+                 ON mine."id" = x."account_id" AND mine."user_id" = x."user_id"
+                   AND mine."ownership" = 'joint' AND mine."currency" = a."currency"
+                   AND mine."closed_on" IS NULL
+               WHERE x."share_ref" = s."share_ref" AND x."user_id" = v."user_id") AS "matched"
+       FROM "household_members" v
+       LEFT JOIN (
+         "household_shared_accounts" s
+         JOIN "household_members" m
+           ON m."household_id" = s."household_id" AND m."user_id" = s."user_id"
+         JOIN "accounts" a
+           ON a."id" = s."account_id" AND a."user_id" = s."user_id" AND a."ownership" = 'joint'
+             AND a."closed_on" IS NULL
+       ) ON s."household_id" = v."household_id" AND s."user_id" <> v."user_id"
+         AND EXISTS (SELECT 1 FROM "accounts" own
+                     WHERE own."user_id" = v."user_id" AND own."ownership" = 'joint'
+                       AND own."currency" = a."currency" AND own."closed_on" IS NULL)
+       WHERE v."user_id" = $1
+       ORDER BY s."share_ref"`,
+      [viewerId, month.year, month.month],
+    ),
+  );
+  if (rows.length === 0) {
+    return null;
+  }
+  return rows.flatMap((r) =>
+    r.share_ref !== null && r.account_id !== null
+      ? [
+          {
+            ref: r.share_ref,
+            accountId: r.account_id,
+            name: r.name ?? "",
+            type: r.type ?? "",
+            balance: toNumberOrNull(r.balance),
+            matchedAccountIds: r.matched ?? [],
+          },
+        ]
+      : [],
+  );
+}

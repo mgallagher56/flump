@@ -120,6 +120,12 @@ export function lastFigureText(lastValue: number | null): string {
   return `Current balance: ${wholePounds(lastValue)}`;
 }
 
+/** "£3,360", or "£3,412.50" when the figure has pence, as web's `checkInMoney`: a figure to use. */
+export function exactMoney(value: number): string {
+  const pence = Math.round(Math.abs(value) * 100) % 100 !== 0;
+  return formatCurrency(value, undefined, { fractionDigits: pence ? 2 : 0 });
+}
+
 /** "Recorded in October 2026", or nothing recorded before this month. */
 export function lastMonthText(lastMonth: CheckInMonth | null): string {
   return lastMonth ? `Recorded in ${monthLabel(lastMonth)}` : "No earlier month recorded";

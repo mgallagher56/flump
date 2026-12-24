@@ -407,17 +407,15 @@ The combined block carries the two incomes added together per case and a flag th
 
 > **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or any specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
 
-**Not built yet.** This addendum is written ahead of the build, so both parts of C5 can be weighed together.
+**What is newly stored.** `household_shared_accounts.share_ref` is a random reference for each shared account, made when it is shared and gone when sharing stops. `household_account_matches` records that a person says one of their own joint accounts is the same as one the other member shares. The match belongs to the person who made it. Only two accounts of the same kind (both money held, or both money owed) and currency can be matched, and both must be marked joint. It ends when the other member stops sharing, when either leaves or is erased, when either account is deleted (a reset of financial data deletes them), when the other member closes theirs, or when the person removes it. If the person closes their own, or either account stops being joint, or its currency changes, the match is kept but not used or shown, and works again if that is put back or the account is opened again.
 
-**What is newly stored.** `household_shared_accounts.share_ref` is a random reference for each shared account, made when it is shared and gone when sharing stops. `household_account_matches` records that a person says one of their own joint accounts is the same as one the other member shares. The match belongs to the person who made it. It ends when the other member stops sharing, when either leaves or is erased, when either account is deleted, or when the person removes it.
-
-**What each member sees.** A person sees the other member's shared joint accounts in a list to match from, by name and type: nothing that the household view does not already show. In their own check-in they are offered the matched account's balance for that month, if the other member's record has one. They choose whether to use it. Nobody's record is changed by the other person (G6).
+**What each member sees.** A person sees the other member's shared joint accounts in a list to match from, by name and type: nothing that the household view does not already show. In their own check-in they are offered the matched account's balance for that month, if the other member recorded one. An estimate Flump worked out, or the balance the account was added with, is not offered. They choose whether to use it. Nobody's record is changed by the other person (G6). A match the server refuses gets the same answer whatever the reason, so it never tells anyone that an account exists (G3).
 
 **An offer says that a balance exists.** When an offer shows, the other member's shared record has a balance for that month. The household view already shows this through the account's monthly history, but an offer makes it easier to notice. No screen says who has or has not checked in, and no date, time or source of the balance is shown (G4). The other member is never told that a match was made or used.
 
 **Rights.** Each person's export notes their own matches, by their own account id only. AI connections read none of it (G9).
 
-**Risks for the owner to weigh.** A person could watch for offers to learn when the other member keeps their records up to date (H4). Matching adds no figure they could not already see. No new risk ID is added.
+**Risks for the owner to weigh.** A person could watch for offers to learn when the other member keeps their records up to date (H4). If sharing stops and starts again, their match is gone, so they could tell that it had stopped. Matching adds no figure they could not already see. No new risk ID is added.
 
 ## 12E. Addendum: two currencies in one household (unsigned)
 

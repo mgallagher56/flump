@@ -15,6 +15,7 @@ import { Column, Entity, Index, PrimaryColumn } from "typeorm";
 @Entity("household_shared_accounts")
 @Index("IDX_household_shared_accounts_account_id", ["accountId"])
 @Index("IDX_household_shared_accounts_user_id", ["userId"])
+@Index("UQ_household_shared_accounts_share_ref", ["shareRef"], { unique: true })
 export class HouseholdSharedAccount {
   @PrimaryColumn({ name: "household_id", type: "uuid" })
   householdId: string;
@@ -36,4 +37,13 @@ export class HouseholdSharedAccount {
   /** Whether balances from before `sharesFrom` are shared too: only by the owner's own choice. */
   @Column({ name: "includes_past", type: "boolean", default: false })
   includesPast: boolean;
+
+  /**
+   * A random reference made when the account is shared (E34 C5,
+   * AddHouseholdAccountMatches1798616000000), so the other member can match their own account to
+   * this one without ever being sent its id. A new share has a new one, so stopping sharing ends
+   * every match.
+   */
+  @Column({ name: "share_ref", type: "uuid", default: () => "gen_random_uuid()" })
+  shareRef: string;
 }

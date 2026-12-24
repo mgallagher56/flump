@@ -2,6 +2,7 @@ import type {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationResponse,
   HouseholdBudgetResponse,
+  HouseholdCheckInResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
@@ -15,6 +16,8 @@ import type {
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
+  UpdateHouseholdAccountMatchRequest,
+  UpdateHouseholdAccountMatchResponse,
   UpdateHouseholdSharedAccountPastRequest,
   UpdateHouseholdSharedAccountPastResponse,
   UpdateHouseholdSharedAccountRequest,
@@ -197,5 +200,21 @@ export class HouseholdController {
   @HttpCode(200)
   budget(@Req() req: AuthenticatedRequest): Promise<HouseholdBudgetResponse> {
     return this.households.budget(req.user.id);
+  }
+
+  @Get("check-in")
+  @HttpCode(200)
+  checkIn(@Req() req: AuthenticatedRequest): Promise<HouseholdCheckInResponse> {
+    return this.households.checkIn(req.user.id);
+  }
+
+  /** The caller's own joint account only: every refusal is the one 404 (G3). */
+  @Post("account-matches")
+  @HttpCode(200)
+  updateAccountMatch(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateHouseholdAccountMatchRequest,
+  ): Promise<UpdateHouseholdAccountMatchResponse> {
+    return this.households.updateAccountMatch(req.user.id, body?.accountId, body?.ref);
   }
 }

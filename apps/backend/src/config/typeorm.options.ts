@@ -25,6 +25,7 @@ import { ExchangeRateDay } from "../entities/exchange-rate-day.entity";
 import { FeatureReview } from "../entities/feature-review.entity";
 import { FeatureState } from "../entities/feature-state.entity";
 import { FeedbackReport } from "../entities/feedback-report.entity";
+import { HouseholdAccountMatch } from "../entities/household-account-match.entity";
 import { HouseholdInvitation } from "../entities/household-invitation.entity";
 import { HouseholdMember } from "../entities/household-member.entity";
 import { HouseholdSharedAccount } from "../entities/household-shared-account.entity";
@@ -118,6 +119,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   HouseholdInvitation,
   HouseholdSharedAccount,
   HouseholdSharedBudgetEntry,
+  HouseholdAccountMatch,
   ReceiptObjectDeletion,
   FeatureState,
   ExchangeRateDay,

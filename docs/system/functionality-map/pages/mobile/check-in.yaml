@@ -13,6 +13,7 @@ purpose: |-
   A check-in finished offline says its answers are saved on this phone and sent when it reconnects.
   Online, a save for a month with a change still waiting goes in turn behind it.
   Online, each save says which figures the phone had read: one changed or recorded on another device since is never replaced unseen. The card shows the newer figure, keeps what was typed and says to check it and save again (24 December 2026).
+  Online, a household member with a joint account not connected to a bank can match it to a joint account the other member shares, and is then offered that account's balance for the month, which only fills the field; with the backend's household switch off GET /household/check-in is a 404 and nothing shows.
   With no accounts it says so, and its "Add an account on the website" opens the marketing site's home page (the marketing origin), not the app's add form.
   While its rollout flag is off it says the check-in is coming soon, nothing offers it, and the check-in day reminder is not scheduled (the choice is kept).
   Signed in only; any other state goes back to the first route.

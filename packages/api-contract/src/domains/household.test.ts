@@ -5,6 +5,7 @@ import {
   CreateHouseholdInvitationRequest,
   HOUSEHOLD_INVITATION_TTL_HOURS,
   HouseholdBudgetResponse,
+  HouseholdCheckInResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdInvitationToken,
@@ -20,6 +21,7 @@ import {
   UpdateHouseholdSharedAccountPastRequest,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
+  UpdateHouseholdAccountMatchRequest,
   UpdateHouseholdSharedBudgetLineRequest,
 } from "./household.js";
 
@@ -111,6 +113,8 @@ describe("household contract (E34 C3)", () => {
         "GET household/child-benefit-charge",
         "POST household/shared-budget-lines",
         "GET household/budget",
+        "GET household/check-in",
+        "POST household/account-matches",
       ].sort(),
     );
   });
@@ -540,5 +544,53 @@ describe("household contract, the shared budget (E34 C5)", () => {
       const lines = [{ ...body.lines[0], ...extra }];
       expect(HouseholdBudgetResponse.safeParse({ ...body, lines }).success).toBe(false);
     }
+  });
+});
+
+describe("household contract, the shared check-in (E34 C5)", () => {
+  const id = "22222222-2222-4222-8222-222222222222";
+  const ref = "33333333-3333-4333-8333-333333333333";
+  const account = { ref, name: "Joint current", type: "Current", balance: 2120 };
+
+  it("a match names the caller's account and a reference, or null to remove it, never a person", () => {
+    for (const body of [
+      { accountId: id, ref },
+      { accountId: id, ref: null },
+    ]) {
+      expect(UpdateHouseholdAccountMatchRequest.parse(body)).toEqual(body);
+    }
+    for (const refused of [
+      { accountId: id },
+      { ref },
+      { accountId: id, ref: "" },
+      { accountId: id, ref, userId: "u" },
+    ]) {
+      expect(
+        UpdateHouseholdAccountMatchRequest.safeParse(refused).success,
+        JSON.stringify(refused),
+      ).toBe(false);
+    }
+  });
+
+  it("has no place for the other member's account id, a date, or who has checked in (G3, G4)", () => {
+    const body = { month: "2026-12", accounts: [account], matches: [{ accountId: id, ref }] };
+    expect(HouseholdCheckInResponse.parse(body)).toEqual(body);
+    for (const extra of [{ checkedIn: true }, { hiddenCount: 1 }, { matchedByOther: true }]) {
+      expect(HouseholdCheckInResponse.safeParse({ ...body, ...extra }).success).toBe(false);
+    }
+    for (const extra of [
+      { accountId: id },
+      { updatedAt: "2026-12-01T10:00:00.000Z" },
+      { source: "manual" },
+      { month: "2026-12" },
+    ]) {
+      const accounts = [{ ...account, ...extra }];
+      expect(HouseholdCheckInResponse.safeParse({ ...body, accounts }).success).toBe(false);
+    }
+  });
+
+  it("the match route carries no flag; the read carries the household flag", () => {
+    expect(flagOf(routes.household.updateAccountMatch)).toBeUndefined();
+    expect(routes.household.checkIn.feature).toBe("household");
   });
 });

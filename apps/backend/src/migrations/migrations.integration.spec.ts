@@ -55,6 +55,7 @@ import {
   LINK_KIND_DOWN_REFUSAL,
 } from "./AddBudgetEntryLinkKind1795440000000";
 import { AddChildBenefitChildren1798400000000 } from "./AddChildBenefitChildren1798400000000";
+import { AddHouseholdAccountMatches1798616000000 } from "./AddHouseholdAccountMatches1798616000000";
 import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeComparison1797990000000";
 import { AddHouseholdRetirementKept1798612000000 } from "./AddHouseholdRetirementKept1798612000000";
 import { AddHouseholdSharedAccountPast1798595000000 } from "./AddHouseholdSharedAccountPast1798595000000";
@@ -363,6 +364,51 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       `INSERT INTO "households" DEFAULT VALUES RETURNING "id"`,
     );
     return must(rows[0], "household").id;
+  };
+
+  const jointAccount = async (userId: string): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO "accounts" ("user_id", "name", "type", "balance", "ownership")
+       VALUES ($1, 'Joint', 'Current', 10, 'joint') RETURNING "id"`,
+      [userId],
+    );
+    return must(rows[0], "account").id;
+  };
+
+  /** user_am_1's account matched to the one user_am_2 shares. */
+  const matchedAccounts = async (): Promise<{
+    household: string;
+    mine: string;
+    theirs: string;
+  }> => {
+    const household = await newHousehold();
+    await ds.query(
+      `INSERT INTO "household_members" ("household_id", "user_id", "slot")
+       VALUES ($1, 'user_am_1', 1), ($1, 'user_am_2', 2)`,
+      [household],
+    );
+    const mine = await jointAccount("user_am_1");
+    const theirs = await jointAccount("user_am_2");
+    await ds.query(
+      `WITH s AS (
+         INSERT INTO "household_shared_accounts" ("household_id", "account_id", "user_id")
+         VALUES ($1, $2, 'user_am_2') RETURNING "share_ref"
+       )
+       INSERT INTO "household_account_matches" ("account_id", "user_id", "share_ref")
+       SELECT $3, 'user_am_1', "share_ref" FROM s`,
+      [household, theirs, mine],
+    );
+    return { household, mine, theirs };
+  };
+
+  const matchCount = async (): Promise<number> => {
+    const rows: Array<object> = await ds.query(`SELECT 1 FROM "household_account_matches"`);
+    return rows.length;
+  };
+
+  const clearMatchedAccounts = async (): Promise<void> => {
+    await ds.query(`DELETE FROM "households"`);
+    await ds.query(`DELETE FROM "accounts" WHERE "user_id" IN ('user_am_1', 'user_am_2')`);
   };
 
   const sharedBudgetMember = async (sharesHousing: boolean): Promise<string> => {
@@ -6907,6 +6953,102 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await expect(
         runUpInTransaction(new AddHouseholdSharedAccountPast1798595000000()),
       ).resolves.toBe(undefined);
+    });
+  });
+
+  describe("AddHouseholdAccountMatches1798616000000 (E34 C5, shared check-in)", () => {
+    const NAME = "AddHouseholdAccountMatches1798616000000";
+
+    it("a match goes with either account, the share, or the household", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      for (const end of ["mine", "theirs", "share", "household"] as const) {
+        const { household, mine, theirs } = await matchedAccounts();
+        expect(await matchCount(), end).toBe(1);
+        if (end === "household") {
+          await ds.query(`DELETE FROM "households" WHERE "id" = $1`, [household]);
+        } else if (end === "share") {
+          await ds.query(`DELETE FROM "household_shared_accounts" WHERE "account_id" = $1`, [
+            theirs,
+          ]);
+        } else {
+          await ds.query(`DELETE FROM "accounts" WHERE "id" = $1`, [
+            end === "mine" ? mine : theirs,
+          ]);
+        }
+        expect(await matchCount(), end).toBe(0);
+        await clearMatchedAccounts();
+      }
+    });
+
+    it("a member's account delete waits for the household row, so two members' deletes never deadlock", async () => {
+      await ds.runMigrations();
+      const { household, mine } = await matchedAccounts();
+      const outsider = await jointAccount("user_am_outsider");
+      const holder = ds.createQueryRunner();
+      const deleter = ds.createQueryRunner();
+      try {
+        await holder.startTransaction();
+        await holder.query(`SELECT 1 FROM "households" WHERE "id" = $1 FOR NO KEY UPDATE`, [
+          household,
+        ]);
+        await deleter.query("SET lock_timeout = '200ms'");
+        // Someone in no household waits for nobody.
+        await deleter.query(`DELETE FROM "accounts" WHERE "id" = $1`, [outsider]);
+        await expect(
+          deleter.query(`DELETE FROM "accounts" WHERE "id" = $1`, [mine]),
+        ).rejects.toMatchObject({ code: "55P03" });
+        await holder.rollbackTransaction();
+        await deleter.query(`DELETE FROM "accounts" WHERE "id" = $1`, [mine]);
+        expect(await matchCount()).toBe(0);
+      } finally {
+        await deleter.query("RESET lock_timeout");
+        await Promise.all([holder.release(), deleter.release()]);
+        await clearMatchedAccounts();
+      }
+    });
+
+    it("accounts already shared each get their own reference", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      const household = await newHousehold();
+      for (const user of ["user_am_1", "user_am_2"]) {
+        await ds.query(
+          `INSERT INTO "household_shared_accounts" ("household_id", "account_id", "user_id")
+           VALUES ($1, $2, $3)`,
+          [household, await jointAccount(user), user],
+        );
+      }
+      await ds.runMigrations();
+      const refs: Array<{ share_ref: string }> = await ds.query(
+        `SELECT DISTINCT "share_ref" FROM "household_shared_accounts" WHERE "household_id" = $1`,
+        [household],
+      );
+      expect(refs).toHaveLength(2);
+      await clearMatchedAccounts();
+    });
+
+    it("down is refused while an account is matched; with none it drops both, and up is idempotent", async () => {
+      await ds.runMigrations();
+      await matchedAccounts();
+      await expect(undoThrough(NAME)).rejects.toThrow(
+        "household accounts are matched; reverting would lose the matches",
+      );
+      expect(await matchCount()).toBe(1);
+      await clearMatchedAccounts();
+      await undoThrough(NAME);
+      expect(
+        await ds.query(
+          `SELECT to_regclass('household_account_matches') AS "table",
+                  EXISTS (SELECT 1 FROM information_schema.columns
+                          WHERE table_name = 'household_shared_accounts'
+                            AND column_name = 'share_ref') AS "column"`,
+        ),
+      ).toEqual([{ table: null, column: false }]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddHouseholdAccountMatches1798616000000())).resolves.toBe(
+        undefined,
+      );
     });
   });
 

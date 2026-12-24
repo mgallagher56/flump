@@ -657,8 +657,7 @@ export function buildCheckInSteps(
     .map(({ account }) => {
       const accountId = String(account.id).toLowerCase();
       const type = String(account.type ?? "other");
-      const category = categorizeAccountType(type);
-      const isLiability = isAskedAsOwed(category);
+      const isLiability = isCheckInLiability(type);
       const rows = checkInHistoryFor(accountId, details);
       // A `backfill` row in the month is the balance an account was added with (system audit
       // slice 4) or one a migration filled in: a figure, not a check-in answer, so the step stays
@@ -693,6 +692,11 @@ export function buildCheckInSteps(
         recorded: atMonth ? { value: shown(atMonth.value), source: atMonth.source } : null,
       };
     });
+}
+
+/** Whether an account's balance is money owed, which the check-in shows as a positive amount. */
+export function isCheckInLiability(type: string): boolean {
+  return isAskedAsOwed(categorizeAccountType(type));
 }
 
 /** The first step with nothing recorded this month: where a resumed check-in starts. */

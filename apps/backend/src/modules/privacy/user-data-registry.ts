@@ -20,6 +20,7 @@ import { CheckInReminderSend } from "../../entities/check-in-reminder-send.entit
 import { Consent } from "../../entities/consent.entity";
 import { EntitlementGrant } from "../../entities/entitlement-grant.entity";
 import { FeedbackReport } from "../../entities/feedback-report.entity";
+import { HouseholdAccountMatch } from "../../entities/household-account-match.entity";
 import { HouseholdInvitation } from "../../entities/household-invitation.entity";
 import { HouseholdMember } from "../../entities/household-member.entity";
 import { HouseholdSharedAccount } from "../../entities/household-shared-account.entity";
@@ -1951,6 +1952,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
         householdId:
           "an internal id that would only link the person to the other member, never exported",
         userId: USER_ID_IN_ENVELOPE,
+        shareRef: "a random reference the other member's match points at, never exported",
       },
     },
     reset: {
@@ -1961,7 +1963,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     valueMap: {
       noUserFacts:
         "which of the person's own accounts they share with their household and from when, not a fact about the person's money",
-      columns: ["householdId", "accountId", "userId", "sharesFrom", "includesPast"],
+      columns: ["householdId", "accountId", "userId", "sharesFrom", "includesPast", "shareRef"],
     },
   }),
   // Erasing the payer takes the row, so the second person's Plus ends with it. Their account and
@@ -2026,6 +2028,29 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       noUserFacts:
         "which of the person's own budget lines they share with their household, not a fact about the person's money",
       columns: ["householdId", "budgetEntryId", "userId"],
+    },
+  }),
+  table({
+    entity: HouseholdAccountMatch,
+    userColumn: "userId",
+    erasure: "delete-rows",
+    export: {
+      via: "the export's notes: the ids of the person's own accounts they matched to one shared in their household",
+      columns: ["accountId"],
+      excluded: {
+        shareRef: "a reference to the other member's shared account, never exported",
+        userId: USER_ID_IN_ENVELOPE,
+      },
+    },
+    reset: {
+      kind: "financial-clear",
+      reason:
+        "a reset deletes the person's accounts, and each match goes with its account (ON DELETE CASCADE)",
+    },
+    valueMap: {
+      noUserFacts:
+        "which of the person's own accounts they say is the same as one shared with them, not a fact about the person's money",
+      columns: ["accountId", "userId", "shareRef"],
     },
   }),
   // The groups themselves belong to everyone in them, so this link is the only user column. Erasure

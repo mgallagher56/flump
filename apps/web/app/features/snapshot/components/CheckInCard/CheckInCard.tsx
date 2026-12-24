@@ -4,6 +4,7 @@ import type { FC, KeyboardEvent } from "react";
 import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { CHECK_IN_COPY, checkInProgress } from "../../snapshotCopy";
 import type { CheckInController } from "../../useCheckIn";
+import type { HouseholdCheckIn } from "../../useHouseholdCheckIn";
 import { CheckInStep, checkInHeadingId, focusCheckInStep } from "../CheckInStep/CheckInStep";
 import {
   cardBody,
@@ -16,6 +17,8 @@ import {
 
 export interface CheckInCardProps {
   checkIn: CheckInController;
+  /** What a joint account may take from the person's household (E34 C5). */
+  household?: HouseholdCheckIn;
 }
 
 /**
@@ -26,7 +29,7 @@ export interface CheckInCardProps {
  * confirmed answer is saved before the next account shows, so a failed save stays on its own card
  * with the error.
  */
-export const CheckInCard: FC<CheckInCardProps> = ({ checkIn }) => {
+export const CheckInCard: FC<CheckInCardProps> = ({ checkIn, household }) => {
   const { steps, index, setIndex } = checkIn;
   const step = steps[Math.min(index, steps.length - 1)];
   const { displayedStep, animationState } = useStepTransition(step, index);
@@ -99,6 +102,7 @@ export const CheckInCard: FC<CheckInCardProps> = ({ checkIn }) => {
         >
           <CheckInStep
             checkIn={checkIn}
+            household={household}
             key={displayedStep.accountId}
             layout="card"
             onAnswer={(s, a) => void answer(s, a)}
