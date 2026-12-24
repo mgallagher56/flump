@@ -884,7 +884,7 @@ Net worth history: the latest change, the chart, every month, each account's cha
 
 Screen: `YourYear`.
 
-Your year, as web's `/app/accounts/your-year` and closed by the same flag: the year picker, the year's change, net worth by month, what is owned and owed by month, each account, the years side by side, and **Choose what shows here** (opened in place, at the end of the page). Opened from Net worth history.
+Your year, as web's `/app/accounts/your-year` and closed by the same flag: **Choose what shows here** (opened in place, under the page's description), the year picker, the year's change, net worth by month, what is owned and owed by month, each account and the years side by side. Opened from Net worth history.
 
 #### `/page/tax`, `/self-assessment/:source`
 

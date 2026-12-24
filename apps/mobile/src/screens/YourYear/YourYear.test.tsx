@@ -172,6 +172,20 @@ describe("YourYear", () => {
     });
   });
 
+  it("offers what shows straight after the page's description, before the year and its change", async () => {
+    await open(twoYears());
+    await screen.findByTestId("your-year-hero");
+    const order = screen
+      .getAllByTestId(/^your-year-(parts-toggle|field|hero|years)$/)
+      .map((node) => stringProp(node, "testID"));
+    expect(order).toEqual([
+      "your-year-parts-toggle",
+      "your-year-field",
+      "your-year-hero",
+      "your-year-years",
+    ]);
+  });
+
   it("puts a part back and says so when the choice cannot be saved", async () => {
     await open(threeYears(), { "PATCH /user-profile": () => fail("client", 400) });
     const user = userEvent.setup();
