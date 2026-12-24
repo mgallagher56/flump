@@ -7,7 +7,11 @@
  */
 
 import { convertCost } from "@flump/finance-engine/split-costs";
-import type { OfferedRate, SplitProblem } from "@flump/finance-engine/split-costs";
+import type {
+  OfferedRate,
+  PercentageProblem,
+  SplitProblem,
+} from "@flump/finance-engine/split-costs";
 import { DEFAULT_CURRENCY, formatCurrency, formatDate } from "@flump/format";
 
 const countFormat = new Intl.NumberFormat("en-GB");
@@ -148,9 +152,9 @@ export const SPLIT_COST_FORM = {
   chargedHint: "The figure on the bank statement of whoever paid.",
   method: "How is it split?",
   equal: "Equally",
-  shares: "By shares",
+  percentages: "Percentages",
   exact: "Exact amounts",
-  sharesHint: "A couple can count as 2. For percentages, use 60 and 40.",
+  percentagesHint: "The boxes you have not changed share what is left of 100%.",
   people: "Split between",
   save: "Save",
   saveAndAdd: "Save and add another",
@@ -260,11 +264,14 @@ export function rateNews(offered: OfferedRate, label: string): string {
       return `${label}: ${offered.rate}, ${rateSource(offered)}.`;
   }
 }
-export const sharesLabel = (name: string) => `Shares for ${name}`;
+export const percentageLabel = (name: string) => `Percentage for ${name}`;
 export const partLabel = (name: string) => `Amount for ${name}`;
 
 /** Why a cost cannot be split yet. `money` writes an amount in the group's currency. */
-export function splitProblemLine(problem: SplitProblem, money: (amount: number) => string): string {
+export function splitProblemLine(
+  problem: SplitProblem | PercentageProblem,
+  money: (amount: number) => string,
+): string {
   switch (problem.code) {
     case "amount":
       return SPLIT_COST_FORM.amountMissing;
@@ -273,7 +280,11 @@ export function splitProblemLine(problem: SplitProblem, money: (amount: number) 
     case "duplicate":
       return "Someone is in the list twice.";
     case "shares":
-      return "Enter whole shares from 1 to 1,000.";
+      return "Each person needs a whole percentage of at least 1%. Untick anyone who is not sharing this cost.";
+    case "percentages":
+      return problem.total < 100
+        ? `${100 - problem.total}% of the cost is still to be shared out.`
+        : `That adds up to ${problem.total}%. It needs to be 100%.`;
     case "part":
       return "Enter an amount for each person. Zero is fine.";
     case "total":

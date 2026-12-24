@@ -68,9 +68,13 @@ describe("SectionIntro", () => {
     await onPlatform("android", async () => {
       const onSeen = jest.fn();
       await draw({ ...sectionIntroStates.mortgageThenLandlord, onSeen });
-      await act(async () => void closeOpenSheets());
+      let closing: Promise<boolean> | undefined;
+      await act(async () => {
+        closing = closeOpenSheets();
+      });
       expect(noSheet()).toBeNull();
       expect(onSeen).not.toHaveBeenCalled();
+      expect(await closing).toBe(true);
     });
   });
 
