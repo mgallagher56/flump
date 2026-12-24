@@ -1,4 +1,4 @@
-import { usesUkRules } from "@flump/api-contract";
+import { isSetUpDue, usesUkRules } from "@flump/api-contract";
 import { EMAIL_CHANGE } from "@flump/copy/emailChange";
 import { TAX_REGION_OPTIONS } from "@flump/copy/pay";
 import { PROFILE, PROFILE_BASICS, SECURITY, SETTINGS } from "@flump/copy/settings";
@@ -117,7 +117,7 @@ export function SettingsProfile({
       </Screen>
     );
   }
-  if (profile.data === null || profile.data.onboardingCompleted === false) {
+  if (profile.data === null || isSetUpDue(profile.data)) {
     return <NotSetUp edges={EDGES} />;
   }
   return (

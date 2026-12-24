@@ -98,6 +98,7 @@ export function useSetupChecklist({ offline }: { offline: boolean }): HomeCheckl
     // A step whose area is not open yet (rollout flags) is left out: it would open a closed page.
     return {
       ...flags,
+      setUpUnfinished: p.onboardingCompleted === false,
       completedSteps,
       enabledPages: pagesInOpenAreas(p.enabledPages, { features, country: p.country }),
     };

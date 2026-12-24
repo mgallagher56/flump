@@ -1,7 +1,7 @@
 import { SAVE_ERRORS } from "@flump/copy/onboarding";
 export { draftFromValues, valuesFromProfile } from "@flump/finance-engine/onboarding";
 
-/** Where "Save and exit" goes. The home page sends a person who has not finished back to setup. */
+/** Where "Save and exit" goes. */
 export const SAVE_AND_EXIT_PATH = "/app/accounts";
 
 /** Where "Save and exit" goes while Accounts is not open yet (rollout flags): Settings is always there. */

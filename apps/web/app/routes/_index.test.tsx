@@ -72,6 +72,20 @@ function mockWorkspace(rows: any) {
   });
 }
 
+const openWith = async (introsSeen: Array<string>) => {
+  mockWorkspace({
+    user: { id: "u1", email: "real@example.com" },
+    accounts: [],
+    accountDetails: [],
+    budgetEntries: [],
+    taxRecords: [],
+    userProfile: { onboardingCompleted: false, introsSeen },
+  });
+  return loader(loaderArgs("http://localhost/"));
+};
+const location = (result: unknown) =>
+  result instanceof Response ? result.headers.get("Location") : null;
+
 describe("_index route", () => {
   it("sends signed-out ?demo=true to the marketing site like any visitor (the sandbox is gone)", async () => {
     const request = new Request("http://localhost/?demo=true");
@@ -93,6 +107,15 @@ describe("_index route", () => {
     expect(data.user.email).toBe("real@example.com");
     expect(JSON.stringify(data)).not.toContain("demo@flump.app");
     expect(data).not.toHaveProperty("isDemo");
+  });
+
+  it("opens set-up until it is finished or left with Save and exit", async () => {
+    expect(location(await openWith([]))).toBe("/app/welcome");
+    expect(location(await openWith(["tour"]))).toBe("/app/onboarding");
+    expect(await openWith(["tour", "setup"])).toMatchObject({
+      user: { email: "real@example.com" },
+      setUpUnfinished: true,
+    });
   });
 
   it("marks the budget step from saved rows or the finished wizard, never the stored default flag", async () => {

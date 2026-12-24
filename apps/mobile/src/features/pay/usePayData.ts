@@ -6,6 +6,7 @@
  * which web's Take-home pay page calls too: the app does no money arithmetic (the screen makes
  * only web's own above-zero checks on the engine's figures).
  */
+import { isSetUpDue } from "@flump/api-contract";
 import { getUkTaxYearContext, selectPayPage } from "@flump/finance-engine/pay";
 import type { PayPage, UkTaxYearContext } from "@flump/finance-engine/pay";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,7 +62,7 @@ export function usePayData(now: () => Date = () => new Date()): PayDataState {
     };
   }
   // As web, which sends a person to onboarding until it is finished.
-  if (p === null || p?.onboardingCompleted === false) {
+  if (p === null || (p && isSetUpDue(p))) {
     return { status: "notSetUp" };
   }
   if (facts === null) {

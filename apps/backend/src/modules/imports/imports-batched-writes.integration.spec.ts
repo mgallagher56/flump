@@ -21,6 +21,17 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const NOW = new Date("2026-11-14T12:00:00Z");
 const OWNER_ID = "owner-be13";
 
+const stageOne = (svc: ImportsService, value: number, idempotencyKey: string) =>
+  svc.stage(
+    OWNER_ID,
+    {
+      idempotencyKey,
+      accounts: [{ ref: "pot", name: "Rainy day", type: "Saving" }],
+      balances: [{ accountRef: "pot", month: "2026-10", value }],
+    },
+    NOW,
+  );
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "import commit and revert batch their writes (real Postgres)",
   { timeout: 60_000 },
@@ -89,6 +100,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         (await ds.query(`SELECT balance FROM accounts WHERE id = $1`, [accountId]))[0].balance,
       );
 
+    const insertProfile = (userId: string) =>
+      ds.query(`INSERT INTO user_profiles (user_id) VALUES ($1)`, [userId]);
+    const profileOf = async (userId: string): Promise<{ done: boolean; updatedAt: Date }> => {
+      const rows: Array<{ done: boolean; updatedAt: Date }> = await ds.query(
+        `SELECT onboarding_completed AS done, updated_at AS "updatedAt"
+         FROM user_profiles WHERE user_id = $1`,
+        [userId],
+      );
+      return must(rows[0], "profile");
+    };
+
     it("gives each new account its own id and history, then reverts them all", async () => {
       const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
       const staged = await svc.stage(
@@ -135,6 +157,31 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const reverted = await svc.revert(OWNER_ID, staged.batchId);
       expect(reverted.revert).toEqual({ restored: 0, removed: 4, kept: 0 });
       expect(await ds.query(`SELECT id FROM accounts WHERE user_id = $1`, [OWNER_ID])).toEqual([]);
+    });
+
+    describe("an import that adds figures finishes set-up", () => {
+      it("when it is saved, for that person only, leaving the profile's version alone", async () => {
+        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        await insertProfile(OWNER_ID);
+        await insertProfile("someone-else");
+        const before = await profileOf(OWNER_ID);
+        const staged = await stageOne(svc, 40, "set-up-by-import");
+        expect((await profileOf(OWNER_ID)).done).toBe(false);
+        await svc.commit(OWNER_ID, staged.batchId, {}, NOW);
+        expect(await profileOf(OWNER_ID)).toEqual({ done: true, updatedAt: before.updatedAt });
+        expect((await profileOf("someone-else")).done).toBe(false);
+      });
+
+      it("not when it saved nothing", async () => {
+        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        await insertProfile(OWNER_ID);
+        const accountId = await insertAccount("Rainy day", "Saving", 40);
+        await insertManual(accountId, 10, 40);
+        // The same figure is already saved, so nothing is written.
+        const staged = await stageOne(svc, 40, "nothing-new");
+        await svc.commit(OWNER_ID, staged.batchId, { accountMap: { pot: accountId } }, NOW);
+        expect((await profileOf(OWNER_ID)).done).toBe(false);
+      });
     });
 
     it("adds no mortgage while that area is off, but still updates a saved one", async () => {

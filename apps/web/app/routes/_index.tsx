@@ -1,3 +1,4 @@
+import { isSetUpDue } from "@flump/api-contract";
 import {
   accountCategory,
   budgetRefusalNotice,
@@ -87,8 +88,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     return redirect(getMarketingUrl(args.request.url));
   }
 
-  // Not set up yet: the intro's tour first, until it has been seen, then set-up.
-  if (userProfile?.onboardingCompleted === false) {
+  // Set-up is due (not finished, nor left with "Save and exit"): the tour until it is seen, then set-up.
+  if (isSetUpDue(userProfile)) {
     return redirect(setupRouteFor(userProfile));
   }
 
@@ -238,6 +239,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     hasSavings: savingsAccounts.length > 0,
     hasPension: pensionAccounts.length > 0 || completedSteps.includes("pension"),
     hasMortgageAccount: mortgageAccounts.length > 0,
+    setUpUnfinished: userProfile?.onboardingCompleted === false,
     hasProfile: !!userProfile?.annualSalary,
     hasRunForecast: completedSteps.includes("forecast"),
     completedSteps,
@@ -340,6 +342,7 @@ const Index = (): ReactElement => {
     hasSavings,
     hasPension,
     hasMortgageAccount,
+    setUpUnfinished,
     hasProfile,
     hasRunForecast,
     completedSteps,
@@ -396,6 +399,7 @@ const Index = (): ReactElement => {
           hasProfile,
           hasRunForecast,
           hasSavings,
+          setUpUnfinished: setUpUnfinished === true,
           hasTax: (taxData?.recordsCount ?? 0) > 0,
           completedSteps,
         }}

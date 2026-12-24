@@ -6,6 +6,10 @@ import { router } from "expo-router";
  * pages. Budget and Accounts are tabs; the rest are section pages.
  */
 export function openSetupStep(key: ChecklistStepKey): void {
+  if (key === "setup") {
+    router.push("/onboarding");
+    return;
+  }
   if (key === "budget" || key === "accounts") {
     router.navigate(key === "budget" ? "/budget" : "/accounts");
     return;

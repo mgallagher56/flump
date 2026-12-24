@@ -1204,6 +1204,27 @@ describe("Home's two-figure strip (S5b)", () => {
     expect(screen.queryByTestId("home-error")).toBeNull();
   });
 
+  it("opens once set-up is left with Save and exit, with a way to carry on", async () => {
+    const h = household(RENTER);
+    const profile = {
+      ...h.profile,
+      onboardingCompleted: false,
+      introsSeen: ["tour", "setup"],
+      setupChecklistDismissed: false,
+    };
+    await home(
+      fakeApi(
+        routes(h, {
+          "GET /user-profile": () => profile,
+          "GET /accounts": () => [],
+          "GET /budget-entries": () => [],
+        }),
+      ),
+    );
+    expect(screen.queryByRole("header", { name: "Finish setting up Flump" })).toBeNull();
+    expect(await screen.findByText("Next: Finish setting up")).toBeOnTheScreen();
+  });
+
   it("explains Left over each month with its working, in place of the info tip (W5, G15)", async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibility")

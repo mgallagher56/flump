@@ -427,6 +427,8 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.setupChecklistDismissed = false;
   profile.hasResetFinancialData = true;
   profile.onboardingCompleted = false;
+  // Set-up starts over, so having left it once no longer counts.
+  profile.introsSeen = (profile.introsSeen ?? []).filter((key) => key !== "setup");
 }
 
 /** The empty defaults a profile row is created with when an update arrives before any read. */

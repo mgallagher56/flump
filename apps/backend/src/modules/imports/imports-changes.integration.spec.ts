@@ -211,6 +211,45 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ]);
     });
 
+    it("finishes set-up when it adds a record, and not when it only changes or deletes", async () => {
+      const now = new Date();
+      await ds.query(`INSERT INTO user_profiles (user_id) VALUES ($1)`, [OWNER_ID]);
+      const setUpDone = async (): Promise<boolean | undefined> => {
+        const rows: Array<{ done: boolean }> = await ds.query(
+          `SELECT onboarding_completed AS done FROM user_profiles WHERE user_id = $1`,
+          [OWNER_ID],
+        );
+        return rows[0]?.done;
+      };
+      const { design, staged } = await stageMixed(now);
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["edit-1"] }, now);
+      expect(await setUpDone()).toBe(false);
+
+      const adding = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "change-set-adding",
+          changes: [
+            {
+              ref: "add-2",
+              kind: "work_log",
+              action: "add",
+              fields: {
+                date: "2026-12-02",
+                description: "Second visit",
+                hoursWorked: 1,
+                hourlyRate: 40,
+              },
+            },
+          ],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, adding.batchId, { rows: ["add-2"] }, now);
+      expect(await setUpDone()).toBe(true);
+      expect(await entry(design.id)).toMatchObject({ hours: 2.25 });
+    });
+
     it("skips unticked changes", async () => {
       const now = new Date();
       const { design, staged } = await stageMixed(now);

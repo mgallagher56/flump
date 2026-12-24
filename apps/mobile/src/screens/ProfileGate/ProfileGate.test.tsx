@@ -63,6 +63,19 @@ describe("ProfileGate", () => {
     expect(screen.getByTestId("not-set-up-open")).toBeOnTheScreen();
   });
 
+  it("asks for set-up until it is left, then shows the page", async () => {
+    const { profile } = household([]);
+    await open(() => ({ ...profile, onboardingCompleted: false, introsSeen: ["tour"] }));
+    expect(screen.getByTestId("not-set-up-open")).toBeOnTheScreen();
+    await screen.unmount();
+    await open(() => ({
+      ...profile,
+      onboardingCompleted: false,
+      introsSeen: ["tour", "setup"],
+    }));
+    expect(screen.getByTestId("page")).toBeOnTheScreen();
+  });
+
   it("restored offline, reads nothing and says so", async () => {
     const api = await open(undefined, true);
     expect(screen.getByText("Try again")).toBeOnTheScreen();
