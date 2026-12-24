@@ -1,9 +1,19 @@
 import type { CalculatedInterestOffer } from "@flump/finance-engine/self-assessment";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  calculatedFigureAmount,
+  calculatedFigureLabel,
   calculatedFigureLines,
+  forAccount,
   rateDatesIntro,
+  rateDatesLabel,
+  rateDatesOnlyLine,
+  rateDatesTitle,
+  rateFrom,
+  rateName,
+  rateUntil,
   recordFromCalculatedFigure,
+  removeRate,
 } from "./calculatedFigures.js";
 
 const offer: CalculatedInterestOffer = {
@@ -21,6 +31,12 @@ const offer: CalculatedInterestOffer = {
 };
 
 describe("calculatedFigureLines", () => {
+  it("says savings interest paid once a year may count in another year", () => {
+    expect(calculatedFigureLines({ ...offer, kind: "savings_interest", ratePct: 4.25 })).toEqual([
+      "An estimate from this account's monthly balances and its 4.25% rate. Interest paid once a year may count in a different tax year.",
+    ]);
+  });
+
   it("names the rates the mortgage estimate rests on", () => {
     expect(calculatedFigureLines(offer)[0]).toContain("its 4.5% rate");
     expect(calculatedFigureLines({ ...offer, usesRatePeriods: true })[0]).toContain(
@@ -55,4 +71,43 @@ it("a confirmed figure becomes one yearly record linked to its account", () => {
 it("a mortgage with no rate of its own needs every day covered", () => {
   expect(rateDatesIntro(null, "2026/27")).toContain("from 1 April 2026 to 31 March 2027");
   expect(rateDatesIntro(5.1, "2026/27")).toContain("this mortgage's 5.1% rate");
+});
+
+it("names each estimate, with its pence, and the account its button acts on", () => {
+  expect(calculatedFigureLabel("mortgage_interest", "2026/27")).toBe(
+    "Estimated mortgage interest for 2026/27",
+  );
+  expect(calculatedFigureLabel("savings_interest", "2026/27")).toBe(
+    "Estimated savings interest for 2026/27",
+  );
+  expect(calculatedFigureAmount({ amount: 1234.5 })).toBe("£1,234.50");
+  expect(forAccount("Set rate dates", "Flat 2")).toBe("Set rate dates: Flat 2");
+});
+
+describe("a mortgage's rate dates", () => {
+  it("says why there is no estimate", () => {
+    expect(rateDatesOnlyLine("recorded", "2026/27")).toContain("is already recorded");
+    expect(rateDatesOnlyLine("noEstimate", "2026/27")).toContain(
+      "There is no interest estimate for 2026/27 yet.",
+    );
+  });
+
+  it("offers to edit dates that are set, and to set them where there are none", () => {
+    expect(rateDatesLabel({ ratePeriods: [] })).toBe("Set rate dates");
+    expect(
+      rateDatesLabel({
+        ratePeriods: [{ startDate: "2026-04-06", endDate: "2026-09-30", ratePct: 2 }],
+      }),
+    ).toBe("Edit rate dates");
+  });
+
+  it("names every row's controls apart", () => {
+    expect(rateDatesTitle("Flat 2")).toBe("Rate dates: Flat 2");
+    expect([rateName, rateFrom, rateUntil, removeRate].map((name) => name(2))).toEqual([
+      "Rate 2",
+      "Rate 2 from",
+      "Rate 2 until",
+      "Remove rate 2",
+    ]);
+  });
 });

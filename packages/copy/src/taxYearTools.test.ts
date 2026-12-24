@@ -1,9 +1,17 @@
+import { selectSelfAssessmentPage } from "@flump/finance-engine/self-assessment";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  amountIn,
   copiedPart,
+  copyRecordName,
   deletedPart,
   deleteTaxYearMessage,
+  deleteTaxYearTitle,
+  newAmountFor,
+  newNameFor,
+  nothingToCopy,
   recordsCopied,
+  recordsDeleted,
   selectedToCopy,
   YEAR_BY_YEAR_GROUPS,
   yearByYearCell,
@@ -29,6 +37,63 @@ describe("yearByYearCell", () => {
     expect(yearByYearCell(line("effectivePayeSalary"), year)).toEqual({ kind: "salaryNotSet" });
   });
 
+  it("shows the year's amounts, the tax credit as an amount taken off", () => {
+    const record = {
+      source: "rental",
+      frequency: "annual",
+      date: "2026-04-06",
+      endDate: null,
+      notes: null,
+    } as const;
+    const page = selectSelfAssessmentPage({
+      records: [
+        {
+          ...record,
+          id: "a",
+          name: "Rent",
+          type: "income",
+          category: "rental_income",
+          amount: 12_000,
+        },
+        {
+          ...record,
+          id: "b",
+          name: "Interest",
+          type: "expense",
+          category: "mortgage_interest",
+          amount: 5000,
+        },
+      ],
+      accounts: [],
+      facts: {
+        annualSalary: 30_000,
+        employmentType: "employed",
+        taxRegion: "ENGLAND",
+        isSalarySacrifice: null,
+      },
+      chosenYear: null,
+      currentTaxYear: "2026/27",
+    });
+    const year = {
+      result: page.estimates.results["2026/27"],
+      refused: false,
+      salaryKnown: true,
+    };
+    expect(yearByYearCell(line("rentalMortgageInterest"), year)).toEqual({
+      kind: "amount",
+      value: 5000,
+    });
+    // 20% of £5,000.
+    expect(yearByYearCell(line("rentalPropertyTaxCredit"), year)).toEqual({
+      kind: "amount",
+      value: -1000,
+    });
+    expect(yearByYearCell(line("effectivePayeSalary"), year)).toEqual({
+      kind: "amount",
+      value: 30_000,
+    });
+  });
+
   it("gives each different reason once", () => {
     expect(yearByYearNotes(["a", "b", "c"], { a: "No rates", c: "No rates" })).toEqual([
       "No rates",
@@ -52,4 +117,19 @@ describe("the sentences with counts", () => {
       /^Deletes the 9 records dated in 2026\/27\./,
     );
   });
+});
+
+it("names each record's controls after the record", () => {
+  expect([copyRecordName, newNameFor, newAmountFor].map((name) => name("Rent"))).toEqual([
+    "Copy Rent",
+    "New name for Rent",
+    "New amount for Rent",
+  ]);
+  expect(amountIn("2025/26")).toBe("Amount in 2025/26");
+});
+
+it("names the year in what it asks and what it says after", () => {
+  expect(nothingToCopy("2025/26")).toBe("No records in 2025/26 match these choices.");
+  expect(deleteTaxYearTitle(1200, "2026/27")).toBe("Delete all 1,200 records for 2026/27?");
+  expect(recordsDeleted("2026/27")).toBe("Records for 2026/27 deleted");
 });
