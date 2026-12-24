@@ -22,7 +22,7 @@ const themeInitScript = (): Plugin => ({
 
 // The rollout areas on for everyone, read by `bun run build:areas` (server/openAreas.ts) before the
 // two bundles build, so both carry the same list. Builds only: the dev server never reads a file
-// left by an earlier build. No file means "not known": every area shows as open.
+// left by an earlier build. No file means "not known": what has its own switch is left out.
 const openAreasFile = path.resolve(__dirname, "dist/open-areas.json");
 const openAreasFor = (command: string) =>
   command === "build" && fs.existsSync(openAreasFile)

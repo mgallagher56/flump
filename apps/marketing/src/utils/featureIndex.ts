@@ -14,11 +14,10 @@ import type { MoneyAreaKey } from "./featureAreas";
  * Features behind an off switch (households, connected banks) are not listed (owner, same day).
  */
 
-/** A quiet label on a line that is a preview or off until switched on. */
-export type FeatureTag = "preview" | "off-by-default";
+/** A quiet label on a line that is off until switched on. */
+export type FeatureTag = "off-by-default";
 
 export const FEATURE_TAG_LABELS: Record<FeatureTag, string> = {
-  preview: "In testing",
   "off-by-default": "Off by default",
 };
 
@@ -171,9 +170,10 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "net-worth-choices",
         name: "What counts in your net worth",
-        line: "Choose whether your home and student loan count",
+        line: "Choose whether your home, pension and student loan count",
         detail: [
-          "Decide whether property you own, less its mortgage, counts towards your net worth, and whether your student loan counts as a debt.",
+          "Choose whether property you own, less its mortgage, your pensions and your student loan count towards your net worth.",
+          "Pensions are left out until you turn them on.",
           "Change it in Settings, and every page follows.",
         ],
         app: { page: "settings", section: "net-worth-choices" },
@@ -338,6 +338,26 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         app: { page: "self-assessment", section: "year-by-year-drawer" },
         more: areaLink("pay", "more-detail"),
         tag: "off-by-default",
+      },
+      {
+        id: "work-log",
+        name: "Work log",
+        line: "Log your hours, or run a timer while you work",
+        detail: [
+          "Add each piece of work with its client, date, hours and rate, or start a timer and save the time.",
+          "Find it with the Income pages if you are mainly self-employed or use Self Assessment.",
+        ],
+        app: { page: "invoicing", section: "work-log-panel" },
+      },
+      {
+        id: "invoices",
+        name: "Invoices",
+        line: "Turn logged work into numbered invoices",
+        detail: [
+          "Pick the work to bill and use your own invoice number.",
+          "Print the invoice or save it as a PDF.",
+        ],
+        app: { page: "invoicing", section: "invoices-panel" },
       },
     ],
   },
@@ -559,11 +579,10 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "Ask about your saved figures in your own words",
         detail: [
           "Connect Claude, ChatGPT or another AI assistant and ask about your figures in your own words.",
-          "Tax and debt figures are calculated by Flump, not by the AI model. It is switched on for an account on request during testing.",
+          "Tax and debt figures are calculated by Flump, not by the AI model.",
         ],
         app: { page: "settings", section: "ai-connections" },
         more: { href: `${AI_CONNECTION.path}#setup`, ...AI_PAGE },
-        tag: "preview",
       },
       {
         id: "ai-imports",
@@ -575,7 +594,6 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         ],
         app: { page: "imports" },
         more: { href: `${AI_CONNECTION.path}#your-control`, ...AI_PAGE },
-        tag: "preview",
       },
     ],
   },
@@ -586,10 +604,10 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "download-data",
         name: "Download your data",
-        line: "Download everything you have saved as one file",
+        line: "Download your data as one file, or as a spreadsheet",
         detail: [
-          "Download everything you have saved in Flump as one file, from Settings.",
-          "You can do this at any time.",
+          "Download everything you have saved in Flump as one file, or as a spreadsheet without your receipt files.",
+          "You can do this from Settings at any time.",
         ],
         app: { page: "settings", section: "data-export" },
         more: { href: "/security#download-figures", page: "Security" },
@@ -636,7 +654,6 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
  */
 export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "import-review": "Part of 'Imports to review': the page that opens one import.",
-  invoicing: "Reached only by its address today; no page in the app links to it.",
   "terms-acceptance": "Agreeing to the terms, not a feature.",
   welcome: "The intro tour shown once before setup: it walks through the areas listed here.",
   "household-join": "Households are behind an off switch (owner, 26 November 2026: not listed).",

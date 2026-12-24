@@ -19,9 +19,7 @@ import { Link, useLocation } from "react-router";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import { MOBILE_APP } from "../../utils/mobileApp";
-import { COMING_SOON, isComingSoon } from "../../utils/openAreas";
 import { getAppUrl } from "../../utils/url";
-import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { MotionToggle } from "../MotionToggle/MotionToggle";
 import { StoreBadges } from "../StoreBadges/StoreBadges";
 import {
@@ -36,7 +34,6 @@ import {
   drawerLinkLabel,
   drawerLinkRow,
   drawerSignIn,
-  drawerSoon,
   fullLabel,
   headerAuth,
   headerButton,
@@ -59,8 +56,7 @@ const FEATURES_INDEX_KEY = "features-index";
 /**
  * The Features menu (E42 S4; order from the approved features prototype, 27 Nov 2026): the five
  * areas in the app's order, the AI connection, then "All features"; a divider; then Security and
- * privacy, so it stays one press from every page. An area not open to everyone yet carries a
- * "Coming soon" tag (rollout flags, read at build).
+ * privacy, so it stays one press from every page.
  */
 const featureLinks = (): Array<AppNavChild> => [
   ...FEATURES.map((feature) => ({
@@ -68,7 +64,6 @@ const featureLinks = (): Array<AppNavChild> => [
     label: feature.name,
     href: feature.path,
     description: feature.menuDescription,
-    badge: isComingSoon(feature.key) ? COMING_SOON : undefined,
   })),
   {
     key: FEATURES_INDEX_KEY,
@@ -156,7 +151,7 @@ export const Header: FC = () => {
   // Contact is here and in the footer; the top bar has no room for it.
   const drawerItems = useMemo<Array<MarketingNavItem>>(
     () => [
-      { key: "pricing", label: "Pricing", href: "/pricing", hint: "Free during the beta" },
+      { key: "pricing", label: "Pricing", href: "/pricing", hint: "Free to use" },
       { key: "contact", label: "Contact", href: "/contact", hint: "Email us" },
     ],
     [],
@@ -293,7 +288,6 @@ export const Header: FC = () => {
                   onClick={closeMenu}
                 >
                   {link.label}
-                  {link.badge !== undefined && <ComingSoonBadge className={drawerSoon()} />}
                 </Link>
               </li>
             ))}

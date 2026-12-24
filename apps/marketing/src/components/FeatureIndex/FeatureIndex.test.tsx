@@ -160,14 +160,16 @@ describe("FeatureIndex", () => {
     expect(detailsOf("retirement-plan").open).toBe(true);
   });
 
-  it("carries the quiet labels: In testing on the AI connection, Off by default on Self Assessment", () => {
+  it("carries the quiet label Off by default on Self Assessment, and none on Connect AI", () => {
     render(<FeatureIndex />);
-    expect(detailsOf("ask-ai").querySelector("summary")?.textContent).toContain("In testing");
+    expect(detailsOf("ask-ai").querySelector("summary")?.textContent).toBe(
+      "Ask an AI assistantAsk about your saved figures in your own words",
+    );
     expect(detailsOf("self-assessment").querySelector("summary")?.textContent).toContain(
       "Off by default",
     );
     expect(detailsOf("take-home-pay").querySelector("summary")?.textContent).not.toMatch(
-      /In testing|Off by default/,
+      /Off by default/,
     );
   });
 

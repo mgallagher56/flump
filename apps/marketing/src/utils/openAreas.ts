@@ -1,26 +1,11 @@
-import type { FeatureKey } from "@flump/api-contract";
-import type { Feature } from "./featureAreas";
-
-/**
- * The app's rollout areas behind each of the site's areas. A site area is coming soon only when
- * none of them is open: Savings and retirement shows as open once either half is.
- */
-const AREA_FLAGS: Readonly<Record<Feature["key"], ReadonlyArray<FeatureKey>>> = {
-  accounts: ["accountsList"],
-  budget: ["budget"],
-  pay: ["pay"],
-  "savings-and-pension": ["savings", "pension"],
-  "debt-and-borrowing": ["debt", "mortgage"],
-  "ai-connection": ["connectAi"],
-};
-
 /** The build replaces `globalThis.__FLUMP_OPEN_AREAS__` with the list, or null (vite.config.ts). */
 type WithOpenAreas = typeof globalThis & { __FLUMP_OPEN_AREAS__?: unknown };
 
 /**
- * The areas on for everyone when the site was built (`server/openAreas.ts`, owner choice 16
- * December 2026: an area not open yet says "Coming soon"), or null when the build did not read
- * them, when every area shows as open. Read on each call, so tests can set it with `vi.stubGlobal`.
+ * The areas on for everyone when the site was built (`server/openAreas.ts`), or null when the build
+ * did not read them. The five areas and Connect AI always show, with no tag (owner, 24 December
+ * 2026); the list decides only what has its own switch, below. Read on each call, so tests can set
+ * it with `vi.stubGlobal`.
  */
 function openAreas(): ReadonlyArray<string> | null {
   const value = (globalThis as WithOpenAreas).__FLUMP_OPEN_AREAS__;
@@ -31,19 +16,21 @@ function openAreas(): ReadonlyArray<string> | null {
     : null;
 }
 
-/** Whether the site's `key` area is not open to everyone yet, so it is marked "Coming soon". */
-export function isComingSoon(key: Feature["key"]): boolean {
-  const open = openAreas();
-  return open !== null && !AREA_FLAGS[key].some((flag) => open.includes(flag));
-}
-
 /**
- * Whether Flump Plus is on for everyone, so the site may name it and its prices. Unlike the areas,
- * an unread list (local builds, tests) counts as closed: the site never offers something for sale
- * on a guess.
+ * Whether Flump Plus is on for everyone, so the site may name it and its prices. An unread list
+ * (local builds, tests) counts as closed: the site never offers something for sale on a guess.
  */
 export function isPlusOpen(): boolean {
   return openAreas()?.includes("plus") ?? false;
+}
+
+/**
+ * Whether Connect AI is on for everyone. Its page always shows; this decides only whether it may be
+ * named as something Flump Plus pays for, which is never said while nobody who pays could use it.
+ * An unread list counts as closed, as for Plus.
+ */
+export function isConnectAiOpen(): boolean {
+  return openAreas()?.includes("connectAi") ?? false;
 }
 
 /**
@@ -69,6 +56,3 @@ export function isGroupExpensesOpen(): boolean {
 export function isPlusForTwoOpen(): boolean {
   return isPlusOpen() && (openAreas()?.includes("plusForTwo") ?? false);
 }
-
-/** The tag beside an area that is not open yet, in the app's own words. */
-export const COMING_SOON = "Coming soon";

@@ -50,7 +50,7 @@ const START_STEPS: ReadonlyArray<{
   {
     id: "see",
     title: "See where you stand",
-    body: "Your Home page in Flump starts with these three figures, worked out the same way.",
+    body: "Flump shows you these three figures, worked out the same way.",
     try: "figures",
   },
   {

@@ -45,7 +45,7 @@ import type { ChartPoint, SampleFigures } from "./journeySamples";
 /*
  * The journey's samples, one per stop, each a different way of showing the sample household's
  * figures (prototype 11's `stops/visuals.tsx`): the accounts dealt as tiles, the budget bar, the
- * payslip, a year of savings drawing itself, the debt running down and the finished Home page.
+ * payslip, a year of savings drawing itself, the debt running down and the finished picture.
  *
  * Each renders as its finished, still self: the server render, no JavaScript and reduced motion
  * show exactly this (MK1). Its moment (`motion/journey/sampleMoments.ts`) plays inside the stop's
@@ -503,14 +503,14 @@ const TileLabel: FC<{ label: string; explain?: string }> = ({ label, explain }) 
 );
 
 /**
- * The finished Home page: net worth, then the figures the app's Home shows beside it (left over each
- * month, breathing room and what you owe), each read from the engine. Left over and breathing room
+ * The finished picture: net worth, then left over each month, breathing room and what you owe (figures
+ * from the app's Home and Budget), each read from the engine. Left over and breathing room
  * explain themselves in info tips, in the app's own words.
  */
 const PictureSample: FC = () => (
   <figure className={`${s.panel} ${s.dash}`} data-sample="picture">
     <figcaption className={s.dashHead}>
-      <span>Your Home page</span>
+      <span>Your figures</span>
       <ExampleTag variant="paper" />
     </figcaption>
     <div className={s.dashTiles}>

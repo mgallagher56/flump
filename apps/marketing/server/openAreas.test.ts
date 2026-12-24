@@ -38,7 +38,7 @@ const tempFile = () =>
   path.join(fs.mkdtempSync(path.join(os.tmpdir(), "open-areas-")), "dist", "open-areas.json");
 
 describe("fetchOpenAreas", () => {
-  it("is null with no backend set, so every area shows as open, and reads nothing", async () => {
+  it("is null with no backend set, and reads nothing", async () => {
     const { asked, fetchImpl } = answering({ features: [] });
     await expect(fetchOpenAreas({}, fetchImpl)).resolves.toBeNull();
     await expect(fetchOpenAreas({ FLUMP_API_URL: "  " }, fetchImpl)).resolves.toBeNull();

@@ -25,7 +25,7 @@ const TITLES = [
   "Debt and borrowing",
   "Savings and retirement",
   "Accounts and net worth",
-  "Where you stand, on one page",
+  "Where you stand, in one picture",
 ];
 
 /** Parses server HTML the way a browser with JavaScript off would show it. */

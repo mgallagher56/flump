@@ -24,7 +24,7 @@ const renderPage = (path = "/features/ai-connection") =>
   );
 
 describe("Marketing AI connection page (E42 S2b)", () => {
-  it("is a feature page: name, h1, lead, how a tester gets it, and one call to action", () => {
+  it("is a feature page: name, h1, lead and one call to action, with no label or access line", () => {
     renderPage();
     const hero = screen.getByTestId("feature-hero");
     expect(screen.getByRole("heading", { level: 1, name: "Connect AI" })).toBeDefined();
@@ -33,12 +33,8 @@ describe("Marketing AI connection page (E42 S2b)", () => {
         "Use Claude, ChatGPT or another AI assistant with the figures you keep in Flump.",
       ),
     ).toBeDefined();
-    // The decided tile wording: true for a tester whose account is not switched on (D5).
-    expect(
-      within(hero).getByText("Switched on for an account on request during testing."),
-    ).toBeDefined();
-    // Kept until the owner rules on it (plan section 7.1).
-    expect(screen.getByTestId("mcp-preview-badge").textContent).toMatch(/preview/i);
+    // Worded as launched (owner, 24 Dec 2026).
+    expect(hero.textContent).not.toMatch(/preview|coming soon|testing|on request/i);
     // Every hero offers Get started as its one primary button, and no invite request
     // (coordinator, 28 Nov 2026). The preview has no AI connection in it, so it opens at its top.
     const links = within(hero).getAllByRole("link");
@@ -120,14 +116,15 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     expect(text).not.toMatch(/calculator|full read access|always hidden|names are always/i);
   });
 
-  it("does not read as if every invited account can turn it on", () => {
+  it("reads as launched: no invite, no testing and no asking to have it switched on", () => {
     renderPage();
     const main = screen.getByRole("main").textContent ?? "";
-    // The old present-tense steps are gone; "How to get it" (version 1) promises nothing.
     expect(screen.queryByRole("heading", { name: /how to turn it on/i })).toBeNull();
     expect(main).not.toMatch(/Request an invite and sign in to Flump/);
     expect(main).not.toMatch(/we switch|when you ask/i);
-    expect(main).not.toMatch(/source code|coming soon|by invitation/i);
+    expect(main).not.toMatch(
+      /source code|coming soon|by invitation|preview|testing|tested|one account at a time|ask us/i,
+    );
   });
 
   it("keeps the #setup anchor the web app links to, and marks no area in the strip", () => {
@@ -153,16 +150,13 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     ]);
   });
 
-  it("says how to get it in the decided words (version 1), with 'Ask us' linking to Contact", () => {
+  it("opens the How to get it band on the first step while Flump Plus is not open, with nothing about Plus", () => {
     renderPage();
     const section = screen.getByRole("region", { name: "How to get it" });
     expect(section.id).toBe("setup");
-    expect(screen.getByTestId("mcp-how-to-get-it").textContent).toBe(
-      "While Flump is being tested, Connect AI is switched on one account at a time. Ask us to switch it on for yours.",
-    );
-    expect(within(section).getByRole("link", { name: "Ask us" }).getAttribute("href")).toBe(
-      "/contact",
-    );
+    expect(section.querySelector("p")).toBe(screen.getByTestId("mcp-setup-first"));
+    expect(screen.queryByTestId("mcp-how-to-get-it")).toBeNull();
+    expect(section.textContent).not.toMatch(/Flump Plus/);
   });
 
   it("gives each way in as its own card of numbered steps, the last for apps that cannot connect", () => {
@@ -256,23 +250,17 @@ describe("Marketing AI connection page: setup and code stay still (MK15)", () =>
   });
 });
 
-describe("AiConnectionPage while Connect AI is not open to everyone (rollout flags)", () => {
+describe("AiConnectionPage whatever is open to everyone (rollout flags)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("says Coming soon in place of Preview", () => {
-    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
+  it.each([[[]], [["connectAi"]]])("shows the same page, with no label, for %j", (open) => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", open);
     renderPage();
-    expect(screen.getByTestId("coming-soon-badge").textContent).toBe("Coming soon");
-    expect(screen.queryByTestId("mcp-preview-badge")).toBeNull();
-  });
-
-  it("keeps Preview once Connect AI is on for everyone", () => {
-    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["connectAi"]);
-    renderPage();
-    expect(screen.queryByTestId("coming-soon-badge")).toBeNull();
-    expect(screen.getByTestId("mcp-preview-badge")).toBeDefined();
+    expect(screen.getByTestId("feature-hero").textContent).toBe(
+      "Connect AIUse Claude, ChatGPT or another AI assistant with the figures you keep in Flump.Get started",
+    );
   });
 });
 
@@ -292,12 +280,10 @@ describe("AiConnectionPage once Flump Plus is open", () => {
     );
   });
 
-  it("keeps the testing wording while Connect AI itself is not open", () => {
+  it("does not say Plus includes Connect AI while Connect AI itself is not open", () => {
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["plus"]);
     renderPage();
     expect(screen.queryByText("Part of Flump Plus.")).toBeNull();
-    expect(screen.getByTestId("mcp-how-to-get-it").textContent).toContain(
-      "switched on one account at a time",
-    );
+    expect(screen.queryByTestId("mcp-how-to-get-it")).toBeNull();
   });
 });

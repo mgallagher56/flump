@@ -1,5 +1,5 @@
 import type { IconComponent } from "@flump/icons/web";
-import { CollapsibleDrawer, DocumentIllustration, IconTile, StatusBadge } from "@repo/ui";
+import { CollapsibleDrawer, DocumentIllustration, IconTile } from "@repo/ui";
 import {
   Calculator,
   ClipboardCopy,
@@ -14,7 +14,6 @@ import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { AreaPills } from "../../components/AreaPills/AreaPills";
-import { ComingSoonBadge } from "../../components/ComingSoonBadge/ComingSoonBadge";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
@@ -40,12 +39,8 @@ import {
 } from "../../utils/aiConnection";
 import type { AiSetupWayId } from "../../utils/aiConnection";
 import { AI_HERO_TONES } from "../../utils/areaOrbTones";
-import {
-  AI_CONNECTION,
-  AI_CONNECTION_ACCESS,
-  AI_CONNECTION_PLUS_ACCESS,
-} from "../../utils/featureAreas";
-import { isComingSoon, isPlusOpen } from "../../utils/openAreas";
+import { AI_CONNECTION, AI_CONNECTION_PLUS_ACCESS } from "../../utils/featureAreas";
+import { isConnectAiOpen, isPlusOpen } from "../../utils/openAreas";
 import {
   access,
   card,
@@ -56,7 +51,6 @@ import {
   cardTitle,
   cards,
   first,
-  heroBadge,
   inlineLink,
   outsideAppOnly,
   mainContent,
@@ -183,22 +177,18 @@ const TechnicalDetails: FC = () => (
 
 /**
  * The AI connection page (E42 S2b; rewritten for people, not developers, by the owner's decisions of
- * 21 December 2026): the hero with the live orbs (scene level S1) and the Preview label; "What you
+ * 21 December 2026): the hero with the live orbs (scene level S1); "What you
  * can do" with the three uses; "You stay in control"; "How to get it" as two cards of
  * numbered steps, the last for people without an AI app that connects; a collapsed "Technical details" drawer
  * with no tool list; the five areas; the close. Nothing moves near the setup steps or the technical
- * details (MK15). At `/features/ai-connection` (`/mcp` answers 301 here). Access stays with the
- * accounts the owner switches on, so the hero says how a tester gets it in the decided words and no
- * line reads as if every account has it.
- *
- * Decided by the coordinator on 20 November 2026 (plan section 7.1): "How to get it" says how access
- * works now, with "Ask us" linking to the Contact page, and the small "Preview" label stays while
- * access is limited to named accounts. The web app's Settings link lands on "How to get it"
+ * details (MK15). At `/features/ai-connection` (`/mcp` answers 301 here). It is worded as launched, with
+ * no label and no line on access (owner, 24 December 2026); only being part of Flump Plus waits for
+ * both to be open. The web app's Settings link lands on "How to get it"
  * (`#setup`). The in-app "Ask about this page" feature is not described here (owner, 21 December).
  */
 export const AiConnectionPage: FC = () => {
   // Connect AI is sold as part of Flump Plus only once both are open to everyone.
-  const plusWithAi = isPlusOpen() && !isComingSoon(AI_CONNECTION.key);
+  const plusWithAi = isPlusOpen() && isConnectAiOpen();
   return (
     <MarketingPageShell>
       <PageMeta description={AI_CONNECTION.meta.description} title={AI_CONNECTION.meta.title} />
@@ -212,34 +202,17 @@ export const AiConnectionPage: FC = () => {
         tabIndex={-1}
       >
         <PageHero
-          badge={
-            // Not open to everyone yet (rollout flags): "Coming soon" in place of "Preview".
-            isComingSoon(AI_CONNECTION.key) ? (
-              <ComingSoonBadge className={heroBadge} data-testid="coming-soon-badge" />
-            ) : (
-              <StatusBadge
-                className={heroBadge}
-                data-testid="mcp-preview-badge"
-                size="sm"
-                variant="neutral"
-              >
-                Preview
-              </StatusBadge>
-            )
-          }
           data-testid="feature-hero"
           lead={AI_CONNECTION.lead}
-          note={plusWithAi ? AI_CONNECTION_PLUS_ACCESS : AI_CONNECTION_ACCESS}
+          note={plusWithAi ? AI_CONNECTION_PLUS_ACCESS : undefined}
           title={AI_CONNECTION.h1}
           titleId="ai-connection-title"
           tones={AI_HERO_TONES}
         />
         <Uses />
         <Trust />
-        {/* Version 1 (coordinator, 20 November 2026): promises nothing about who is switched on. Once
-            Flump Plus is open to everyone, Connect AI is part of it. */}
         <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
-          {plusWithAi ? (
+          {plusWithAi && (
             <p className={access} data-testid="mcp-how-to-get-it">
               Connect AI is part of Flump Plus.
               <span className={outsideAppOnly}>
@@ -249,14 +222,6 @@ export const AiConnectionPage: FC = () => {
                 </Link>
                 .
               </span>
-            </p>
-          ) : (
-            <p className={access} data-testid="mcp-how-to-get-it">
-              While Flump is being tested, Connect AI is switched on one account at a time.{" "}
-              <Link className={inlineLink()} to="/contact">
-                Ask us
-              </Link>{" "}
-              to switch it on for yours.
             </p>
           )}
           <p className={first} data-testid="mcp-setup-first">

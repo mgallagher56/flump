@@ -11,7 +11,6 @@ import type { SampleHouseholdKey } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
 import { AreaPills } from "../../components/AreaPills/AreaPills";
-import { ComingSoonBadge } from "../../components/ComingSoonBadge/ComingSoonBadge";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
 import { Header } from "../../components/Header/Header";
@@ -32,7 +31,6 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { AREA_HERO_TONES } from "../../utils/areaOrbTones";
 import { RETIREMENT_SECTION } from "../../utils/featureAreas";
 import type { MoneyArea } from "../../utils/featureAreas";
-import { isComingSoon } from "../../utils/openAreas";
 import {
   depthCard,
   depthGroups,
@@ -45,7 +43,6 @@ import {
   factsRow,
   factText,
   factTitle,
-  heroBadge,
   mainContent,
   retirement,
   retirementText,
@@ -273,11 +270,6 @@ export const AreaPage: FC<AreaPageProps> = ({ feature }) => {
         tabIndex={-1}
       >
         <PageHero
-          badge={
-            isComingSoon(feature.key) ? (
-              <ComingSoonBadge className={heroBadge} data-testid="coming-soon-badge" />
-            ) : undefined
-          }
           data-testid="feature-hero"
           lead={feature.lead}
           title={feature.h1}

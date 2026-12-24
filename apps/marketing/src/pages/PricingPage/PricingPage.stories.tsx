@@ -33,7 +33,10 @@ type Story = StoryObj<typeof PricingPage>;
 const assertPricing: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByRole("heading", { level: 1, name: "Pricing" })).toBeInTheDocument();
-  await expect(canvas.getByRole("heading", { name: "Free during the beta" })).toBeVisible();
+  const free = canvasElement.querySelector<HTMLElement>('[data-plan="free"]');
+  // The footer has its own "Flump" heading, so look inside the free plan's card.
+  await expect(within(free ?? canvasElement).getByRole("heading", { name: "Flump" })).toBeVisible();
+  await expect(within(free ?? canvasElement).getByText("Free")).toBeVisible();
   await expect(canvas.queryByText("Flump Plus")).toBeNull();
   await expect(canvas.queryByRole("switch")).toBeNull();
   await expect(canvas.queryByText(/£4\.99/)).toBeNull();
@@ -67,13 +70,13 @@ export const Dark: Story = {
 
 /** Once Flump Plus is open to everyone: the free plan, then Plus with its prices. */
 export const PlusOpenLight: Story = {
-  args: { plusOpen: true },
+  args: { plusOpen: true, connectAiOpen: true },
   globals: { theme: "light" },
   play: assertPlusOpen,
 };
 
 export const PlusOpenDark: Story = {
-  args: { plusOpen: true },
+  args: { plusOpen: true, connectAiOpen: true },
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   play: assertPlusOpen,

@@ -71,9 +71,6 @@ export const featurePicture = css({
   "& svg": { height: "full", width: "auto", maxWidth: "full" },
 });
 
-/** The "Coming soon" tag after the name of an area that is not open yet, read as part of its link. */
-export const featureSoon = css({ ml: "2", verticalAlign: "middle" });
-
 export const featureName = css({
   textStyle: "heading.md",
   fontSize: { base: "xl", xl: "2xl" },
@@ -102,13 +99,6 @@ export const featureText = css({
   color: "text.secondary",
   margin: 0,
   "@media (min-width: 90rem)": { fontSize: "lg" },
-});
-
-export const featureNote = css({
-  textStyle: "body.sm",
-  color: "text.secondary",
-  margin: 0,
-  "@media (min-width: 90rem)": { fontSize: "md" },
 });
 
 /** Previous, the dots and next, under the row. Shown only once script has measured an overflow. */

@@ -57,16 +57,20 @@ describe("AreaPills", () => {
   });
 });
 
-describe("AreaPills while some areas are not open to everyone (rollout flags)", () => {
+describe("AreaPills whatever is open to everyone (rollout flags)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("tags each closed area's pill Coming soon, read as part of its link", () => {
-    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
+  it("shows all five areas with no tag while every area is closed (owner, 24 Dec 2026)", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", []);
     render(<AreaPills current="pay" tone="card" />);
-    expect(screen.getByRole("link", { name: "Accounts Coming soon" })).toBeDefined();
-    expect(screen.getByRole("link", { name: /^Budget$/ })).toBeDefined();
-    expect(screen.getAllByText("Coming soon")).toHaveLength(3);
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([
+      "Accounts",
+      "Budget",
+      "Income",
+      "Savings and retirement",
+      "Debt and borrowing",
+    ]);
   });
 });

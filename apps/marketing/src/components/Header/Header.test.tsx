@@ -90,7 +90,7 @@ describe("Header", () => {
     expect(within(drawer).queryByRole("link", { name: /calculators/i })).toBeNull();
     // Each hint adds meaning rather than repeating its label (P71).
     for (const [label, hint] of [
-      ["Pricing", "Free during the beta"],
+      ["Pricing", "Free to use"],
       ["Contact", "Email us"],
     ]) {
       const link = within(drawer).getByRole("link", { name: new RegExp(`^${label}`) });
@@ -400,13 +400,13 @@ describe("Header", () => {
   });
 });
 
-describe("Header while some areas are not open to everyone (rollout flags)", () => {
+describe("Header whatever is open to everyone (rollout flags)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("tags each closed area Coming soon in the Features menu and the phone menu", () => {
-    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
+  it("lists every area with no tag, in both menus, while every area is closed (owner, 24 Dec 2026)", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", []);
     render(
       <HelmetProvider>
         <ThemeProvider>
@@ -416,15 +416,26 @@ describe("Header while some areas are not open to everyone (rollout flags)", () 
         </ThemeProvider>
       </HelmetProvider>,
     );
-    // The desktop Features menu: the tag sits inside each closed area's link.
     fireEvent.click(screen.getByRole("button", { name: "Features" }));
-    expect(screen.getAllByRole("link", { name: /^Accounts.*Coming soon/ }).length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByRole("link", { name: /^Accounts/ }).length).toBeGreaterThan(0);
+    // Only the mobile app, which is not in the stores yet.
+    expect(
+      screen
+        .getAllByRole("link", { name: /coming soon/i })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/mobile-app"]);
     fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
     const drawer = screen.getByRole("navigation", { name: "Mobile navigation" });
-    expect(within(drawer).getByRole("link", { name: "Accounts Coming soon" })).toBeDefined();
-    expect(within(drawer).getByRole("link", { name: "Budget" })).toBeDefined();
-    expect(within(drawer).getAllByText("Coming soon")).toHaveLength(4);
+    for (const name of [
+      "Accounts",
+      "Budget",
+      "Income",
+      "Savings and retirement",
+      "Debt and borrowing",
+      "Connect AI",
+    ]) {
+      expect(within(drawer).getByRole("link", { name })).toBeDefined();
+    }
+    expect(within(drawer).queryAllByText("Coming soon")).toHaveLength(0);
   });
 });

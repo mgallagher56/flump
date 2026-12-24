@@ -275,24 +275,16 @@ const htmlBand = (found: Element | null): HTMLElement => {
   return found;
 };
 
-describe("AreaPage while its area is not open to everyone (rollout flags)", () => {
+describe("AreaPage whatever is open to everyone (rollout flags)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("tags the hero Coming soon in early access, and an open area not at all", () => {
-    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
-    const { unmount } = renderArea(byKey("accounts"));
-    expect(
-      within(screen.getByTestId("feature-hero")).getByTestId("coming-soon-badge").textContent,
-    ).toBe("Coming soon");
-    unmount();
-    renderArea(byKey("pay"));
-    expect(screen.queryByTestId("coming-soon-badge")).toBeNull();
-  });
-
-  it("shows no tag when the build did not read the list", () => {
+  it("shows the page as launched, with no tag, while its area is closed (owner, 24 Dec 2026)", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", []);
     renderArea(byKey("accounts"));
-    expect(screen.queryByTestId("coming-soon-badge")).toBeNull();
+    const hero = within(screen.getByTestId("feature-hero"));
+    expect(hero.getByRole("link", { name: "Get started" })).toBeDefined();
+    expect(screen.getByTestId("feature-hero").textContent).not.toMatch(/coming soon/i);
   });
 });

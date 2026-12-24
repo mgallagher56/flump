@@ -134,25 +134,28 @@ describe("featureIndex: the page's shape", () => {
     }
   });
 
-  it("labels the AI connection as a preview and Self Assessment as off by default, nothing else", () => {
+  it("labels only lines of the Income area as off by default, and nothing as in testing (owner, 24 Dec 2026)", () => {
     const tagged = Object.fromEntries(
       ALL_FEATURE_LINES.filter((line) => line.tag).map((line) => [line.id, line.tag]),
     );
-    for (const [id, tag] of Object.entries(tagged)) {
-      if (tag === "preview") {
-        expect(groupOf(id)?.key, id).toBe("ai-connection");
-      }
-      if (tag === "off-by-default") {
-        expect(groupOf(id)?.key, id).toBe("pay");
-      }
+    for (const id of Object.keys(tagged)) {
+      expect(groupOf(id)?.key, id).toBe("pay");
     }
-    expect(tagged["ask-ai"]).toBe("preview");
+    expect(tagged["ask-ai"]).toBeUndefined();
     expect(tagged["self-assessment"]).toBe("off-by-default");
     expect(tagged["take-home-pay"]).toBeUndefined();
-    expect(FEATURE_TAG_LABELS).toEqual({
-      preview: "In testing",
-      "off-by-default": "Off by default",
-    });
+    expect(FEATURE_TAG_LABELS).toEqual({ "off-by-default": "Off by default" });
+  });
+
+  it("lists the work log and invoices, and never says Flump sends an invoice", () => {
+    const lines = ALL_FEATURE_LINES.filter(
+      (line) => "page" in line.app && line.app.page === "invoicing",
+    );
+    expect(lines.map((line) => [line.name, line.line])).toEqual([
+      ["Work log", "Log your hours, or run a timer while you work"],
+      ["Invoices", "Turn logged work into numbered invoices"],
+    ]);
+    expect(JSON.stringify(lines)).not.toMatch(/\bsen[dt]s?\b|e-?mail/i);
   });
 
   it("lists nothing behind an off switch, and never names a forecast (E16 D5-B)", () => {

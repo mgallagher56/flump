@@ -31,7 +31,7 @@ const JOURNEY_STOPS = [
   "Debt and borrowing",
   "Savings and retirement",
   "Accounts and net worth",
-  "Where you stand, on one page",
+  "Where you stand, in one picture",
 ];
 
 describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
@@ -146,7 +146,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     ]);
     // The interactive preview page was dropped (owner, 20 Dec 2026): nothing links to it.
     expect(document.querySelector('a[href^="/preview"]')).toBeNull();
-    const lastStop = screen.getByRole("region", { name: "Where you stand, on one page" });
+    const lastStop = screen.getByRole("region", { name: "Where you stand, in one picture" });
     expect(within(lastStop).getByRole("link", { name: "Get started" })).toBeDefined();
     const close = within(screen.getByTestId("home-final-cta"));
     expect(close.getByRole("link", { name: "Get started" })).toBeDefined();
@@ -166,7 +166,6 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "/features/debt-and-borrowing",
       "/features/ai-connection",
     ]);
-    expect(tiles.getByText("Switched on for an account on request during testing.")).toBeDefined();
     expect(
       screen.getByRole("link", { name: "All Flump features on one page" }).getAttribute("href"),
     ).toBe("/features");
@@ -188,7 +187,9 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
         .map((h) => h.id),
     );
     // The first five link to their area pages; the last ends on Get started.
-    const lastStop = within(journey.getByRole("region", { name: "Where you stand, on one page" }));
+    const lastStop = within(
+      journey.getByRole("region", { name: "Where you stand, in one picture" }),
+    );
     expect(lastStop.getByRole("link", { name: "Get started" }).getAttribute("href")).toMatch(
       /\/signup$/,
     );
