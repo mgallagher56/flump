@@ -683,6 +683,7 @@ export interface SelfAssessmentPage<R extends TaxRecordFields> {
   /** The years on offer, oldest first. */
   years: Array<string>;
   recordYears: Array<string>;
+  comparisonYears: Array<string>;
   /** The year shown. */
   taxYear: string;
   /** Every year's estimate, for "Year by year". */
@@ -731,6 +732,7 @@ export function selectSelfAssessmentPage<R extends TaxRecordFields>(
   return {
     years,
     recordYears,
+    comparisonYears: Array.from(new Set([...recordYears, taxYear])).sort(),
     taxYear,
     estimates,
     result,

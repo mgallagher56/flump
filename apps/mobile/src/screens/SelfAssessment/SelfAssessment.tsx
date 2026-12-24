@@ -630,7 +630,7 @@ function Ready({
           <Text textStyle="label.md" color="secondary">
             {WEBSITE.heading}
           </Text>
-          {page.recordYears.length > 1 ? (
+          {page.comparisonYears.length > 1 ? (
             <WebsiteLink
               link={yearLink}
               label={WEBSITE.yearByYear}

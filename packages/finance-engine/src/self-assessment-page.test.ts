@@ -95,6 +95,7 @@ describe("tax years", () => {
     expect(page.years).toEqual(earlier);
     expect(page.taxYear).toBe("2021/22");
     expect(page.recordYears).toEqual(["2026/27"]);
+    expect(page.comparisonYears).toEqual(["2021/22", "2026/27"]);
     const source = selectSelfAssessmentSource({
       source: "rental",
       records: [rec({ source: "rental", frequency: "one-off", date: "2027-05-01" })],
