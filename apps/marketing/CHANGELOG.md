@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.2.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.1.0...flump/marketing-v3.2.0) (2026-12-24)
+
+
+### Features ✨
+
+* **household:** lock the phone app always, and share only from now on after a fresh sign-in ([#1692](https://github.com/mgallagher56/flump/issues/1692)) ([3f6caa7](https://github.com/mgallagher56/flump/commit/3f6caa7c8fbb3dfc43f840fc8065acaab3750b11))
+* keep a history of pay and show it on the Income page ([#1683](https://github.com/mgallagher56/flump/issues/1683)) ([3d91fc3](https://github.com/mgallagher56/flump/commit/3d91fc3e0cf3e3c77a1436da6f188ac63ca2decd))
+* **legal:** the privacy notice, terms and cookies page cover sharing a household ([#1702](https://github.com/mgallagher56/flump/issues/1702)) ([dc48548](https://github.com/mgallagher56/flump/commit/dc48548444566bd187d14591dc6a0fa4c9465ccb))
+* **planning:** show the budget as a year plan, with money in and out ([#1698](https://github.com/mgallagher56/flump/issues/1698)) ([47241ba](https://github.com/mgallagher56/flump/commit/47241baa3177bdd6c9c01029c5ffeeb786c334b5))
+
+
+### Bug Fixes 🪲
+
+* **brand:** draw each logo bubble in its own colour only ([3a53d9a](https://github.com/mgallagher56/flump/commit/3a53d9a00f0f94672492d06ae3d62c8497fe558e))
+* **copy:** remove clipped comma sentences and check for them ([#1700](https://github.com/mgallagher56/flump/issues/1700)) ([ece2b07](https://github.com/mgallagher56/flump/commit/ece2b07ec4369c0fbaff001464c282e77ba273f9))
+* **marketing:** word the site as launched and correct its untrue lines ([#1691](https://github.com/mgallagher56/flump/issues/1691)) ([da7fce7](https://github.com/mgallagher56/flump/commit/da7fce7e678417132a558bdfc3515e5a2444a336))
+
 ## [3.1.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.0.0...flump/marketing-v3.1.0) (2026-12-24)
 
 
