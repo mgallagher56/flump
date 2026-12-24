@@ -30,7 +30,6 @@ const ROWS = [
 const knownLeftOver = ({ figures }: YearPlanMonth): number | null =>
   isFigureKnown(figures) ? figures.value.leftOver : null;
 
-/** Left over to the right of the middle, short to the left, against the plan's largest. */
 const LeftOverBar: FC<{ leftOver: number; largest: number }> = ({ leftOver, largest }) => {
   const width = largest === 0 ? 0 : Math.abs(leftOver) / largest;
   const slots = monthBar();
@@ -55,10 +54,6 @@ function cellText(figures: YearPlanFigures | null, key: keyof YearPlanFigures, d
   return key === "leftOver" && value < 0 ? shortBy(-value, digits) : yearPlanMoney(value, digits);
 }
 
-/**
- * The twelve months: a row each on a narrow page, a column each from `lg`. One list for both, so a
- * month opens under itself or under the columns.
- */
 export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
   const [open, setOpen] = useState<string | null>(null);
   const digits = yearPlanDigits(plan);

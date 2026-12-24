@@ -38,7 +38,6 @@ export type BudgetDataState =
   | {
       status: "ready";
       page: BudgetPageState;
-      /** What the page is worked out from, for the year plan. */
       rows: BudgetPageRows;
       /** The month the page counts. */
       month: string;

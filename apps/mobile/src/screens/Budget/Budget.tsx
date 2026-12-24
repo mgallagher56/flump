@@ -196,7 +196,6 @@ export interface BudgetProps {
   onAddSalary: () => void;
   /** Opens a money guide in the app, from the "Help with living costs" note. */
   onOpenGuide: (slug: LearnSlug) => void;
-  /** Opens the Year plan page; its card shows once that area is open. */
   onOpenYearPlan?: () => void;
   /**
    * Opened from Home's budget strip (`?setup=common`): the wizard opens once, for setup on an empty budget, otherwise to add the

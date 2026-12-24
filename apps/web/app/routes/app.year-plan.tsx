@@ -1,6 +1,6 @@
 import { YEAR_PLAN } from "@flump/copy/yearPlan";
 import { yearPlanFactsFromRows } from "@flump/finance-engine";
-import { useMemo } from "react";
+import type { BudgetPageRows, YearPlanFacts } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import { data, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
@@ -12,27 +12,26 @@ import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
 
 export const meta: MetaFunction = () => [{ title: `${YEAR_PLAN.title} | Flump` }];
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  const { accounts, accountDetails, budgetEntries, userProfile } = await loadWorkspaceSnapshot(
-    args,
-    { includeBudget: true },
-  );
-  return data({ accounts, accountDetails, budgetEntries, userProfile });
-};
+export const loader = async (args: LoaderFunctionArgs) =>
+  data({ facts: factsOf(await loadWorkspaceSnapshot(args, { includeBudget: true })) });
+
+function factsOf(rows: {
+  accounts: BudgetPageRows["accounts"];
+  accountDetails: BudgetPageRows["details"];
+  budgetEntries: BudgetPageRows["budgetEntries"];
+  userProfile: BudgetPageRows["profile"];
+}): YearPlanFacts {
+  return yearPlanFactsFromRows({
+    accounts: rows.accounts,
+    budgetEntries: rows.budgetEntries,
+    details: rows.accountDetails,
+    profile: rows.userProfile,
+    today: new Date(),
+  });
+}
 
 export default function YearPlanRoute(): ReactElement {
-  const { accounts, accountDetails, budgetEntries, userProfile } = useLoaderData<typeof loader>();
-  const facts = useMemo(
-    () =>
-      yearPlanFactsFromRows({
-        accounts,
-        budgetEntries,
-        details: accountDetails,
-        profile: userProfile,
-        today: new Date(),
-      }),
-    [accounts, accountDetails, budgetEntries, userProfile],
-  );
+  const { facts } = useLoaderData<typeof loader>();
   return (
     <YearPlanPage
       facts={facts}

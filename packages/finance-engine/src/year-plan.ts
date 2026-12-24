@@ -155,16 +155,23 @@ function planLine(
   toMonth: BudgetMonth,
 ): YearPlanLine {
   const { startMonth, endMonth } = row;
-  return {
+  const line: YearPlanLine = {
     id: row.id,
     name: row.name,
     category: row.category,
     kind: lineKind(row),
     amount,
-    ...(startMonth && startMonth > fromMonth && startMonth <= toMonth ? { startMonth } : {}),
-    ...(endMonth && endMonth >= fromMonth && endMonth < toMonth ? { endMonth } : {}),
-    ...(row.oneOff ? { oneOff: true } : {}),
   };
+  if (startMonth && startMonth > fromMonth && startMonth <= toMonth) {
+    line.startMonth = startMonth;
+  }
+  if (endMonth && endMonth >= fromMonth && endMonth < toMonth) {
+    line.endMonth = endMonth;
+  }
+  if (row.oneOff) {
+    line.oneOff = true;
+  }
+  return line;
 }
 
 function landedRow(row: BudgetEntryItem, month: BudgetMonth): BudgetEntryItem {

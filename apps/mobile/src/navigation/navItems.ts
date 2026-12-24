@@ -215,7 +215,6 @@ export interface MorePage {
   readonly webRoute: string;
   /** Shown whatever the person has switched off (web's `alwaysOn`): Take-home pay. */
   readonly alwaysOn?: boolean;
-  /** The page whose switch shows this one too (web's `switchKey`). */
   readonly switchKey?: string;
   /**
    * Left out of More until its area is known to be open to the person (web's `onlyOnceOpen`): an

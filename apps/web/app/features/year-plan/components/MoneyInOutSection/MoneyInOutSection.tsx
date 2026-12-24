@@ -82,7 +82,6 @@ interface GroupRowsProps {
   isTotal?: boolean;
 }
 
-/** A total that opens the lines behind it, or a plain row when it has none. */
 const GroupRows: FC<GroupRowsProps> = ({ id, name, total, share, lines, digits, isTotal }) => {
   const [open, setOpen] = useState(false);
   const slots = moneyInOut();
@@ -128,7 +127,6 @@ const GroupRows: FC<GroupRowsProps> = ({ id, name, total, share, lines, digits, 
   );
 };
 
-/** The plan's months as one set of totals, by the groups Budget uses. */
 export const MoneyInOutSection: FC<MoneyInOutSectionProps> = ({ plan }) => {
   const slots = moneyInOut();
   const year = selectMoneyInOut(plan);

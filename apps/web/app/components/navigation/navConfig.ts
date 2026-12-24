@@ -39,7 +39,6 @@ export interface NavRouteItem {
   icon?: IconComponent;
   /** Not a switchable module: always shown (e.g. Take-home pay), while its `feature` is on. */
   alwaysOn?: boolean;
-  /** The page whose switch shows this one too: Year plan reads the budget, so it goes with Budget. */
   switchKey?: EnabledKey;
   /**
    * The rollout flag of an item that is not a page or a switch (those are in the contract's list,

@@ -41,7 +41,6 @@ export interface YearPlanPageProps {
   showsMoneyInOut: boolean;
 }
 
-/** The estimate, or the one line that says why there is none. */
 const Ending: FC<{ plan: YearPlan; hasSavings: boolean }> = ({ plan, hasSavings }) => {
   const { ending } = plan;
   const slots = endingLayout();
@@ -84,7 +83,6 @@ const Ending: FC<{ plan: YearPlan; hasSavings: boolean }> = ({ plan, hasSavings 
   );
 };
 
-/** Twelve months of the saved budget side by side, and where they could end. Saved data only. */
 export const YearPlanPage: FC<YearPlanPageProps> = ({
   facts,
   yearStart,

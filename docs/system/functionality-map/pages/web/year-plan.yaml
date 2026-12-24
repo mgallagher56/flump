@@ -1,0 +1,42 @@
+id: year-plan
+app: web
+route: /app/year-plan
+title: Year plan
+auth: required
+purpose: |-
+  See the saved budget as twelve months side by side: money in, going out, saved and left over for each, with yearly and one-off bills in the month they land.
+  Say where the year could end: what the savings entries would set aside, marked as an estimate, and what would be left over, as a separate figure.
+  Choose the month the year starts, saved on the profile and shared by web and phone, and look at the year after.
+  Money in and out, under the months, adds the same twelve months up by budget group.
+  Saved data only: nothing here changes the budget, and nothing is recorded month by month, so a past month shows the budget as it is now.
+  It differs from Budget, which is one usual month and where entries are changed.
+  Reached from Budget in the menu, and closed until the yearPlan rollout flag is on; Money in and out has its own, moneyInOut.
+route_file: apps/web/app/routes/app.year-plan.tsx
+
+sections:
+  - id: controls
+    component: apps/web/app/features/year-plan/components/YearPlanControls/YearPlanControls.tsx
+    facts_read:
+      - year-plan-start
+
+  - id: ending
+    component: apps/web/app/features/year-plan/components/YearPlanPage/YearPlanPage.tsx
+    facts_read:
+      - budget-entries
+      - account-balance
+    figures_shown:
+      - year-plan-months
+
+  - id: months
+    component: apps/web/app/features/year-plan/components/YearPlanMonths/YearPlanMonths.tsx
+    facts_read:
+      - budget-entries
+    figures_shown:
+      - year-plan-months
+
+  - id: money-in-and-out
+    component: apps/web/app/features/year-plan/components/MoneyInOutSection/MoneyInOutSection.tsx
+    facts_read:
+      - budget-entries
+    figures_shown:
+      - money-in-and-out

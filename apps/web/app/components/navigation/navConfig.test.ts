@@ -293,7 +293,6 @@ describe("rollout flags in the navigation", () => {
     keys(filterNavRoutes(AUTH_NAV_ROUTES, pages, { features }));
 
   it("leaves the menus as they are while every area is open or the flags are unknown", () => {
-    // These two show only once they are known to be open (above).
     expect(shown(openAllBut("splitCosts", "yearPlan"))).toEqual(shown(null));
   });
 

@@ -10,7 +10,7 @@ import { OFFLINE_EDITS } from "../../copy/offline";
 import { useSaveProfile } from "../../data/profile";
 import type { ProfileUpdate } from "../../data/profile";
 
-/** What is saved together, each group with its own error line; `yourYear` and `yearStart` are their pages' own. */
+/** What is saved together, each group with its own error line; `yourYear` is that page's own. */
 type ProfileGroup =
   | "details"
   | "home"

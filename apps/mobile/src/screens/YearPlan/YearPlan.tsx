@@ -50,7 +50,6 @@ import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./YearPlan.styles";
 
-/** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
 const NEXT_TWELVE = "next";
@@ -64,13 +63,10 @@ export interface YearPlanProps {
   onSignOut: () => void;
   marketingOrigin: string;
   onOpenBudget: () => void;
-  /** Saved figures show; the start month is saved, so it needs a connection. */
   offline?: boolean;
-  /** Injected clock for tests. */
   now?: () => Date;
 }
 
-/** Web's `YearPlanPage`: twelve months of the saved budget, and where they could end. */
 export function YearPlan({
   onSignOut,
   marketingOrigin,
@@ -248,7 +244,6 @@ function Ready({ rows, offline }: { rows: Rows; offline: boolean }) {
   );
 }
 
-/** The estimate, or the one line that says why there is none. */
 function Ending({ plan, hasSavings }: { plan: Plan; hasSavings: boolean }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -267,7 +262,6 @@ function Ending({ plan, hasSavings }: { plan: Plan; hasSavings: boolean }) {
   }
   const { to, setAside, leftOver, needed } = ending.value;
   const need = hidden ? "" : shortMonthsNeed(needed, hasSavings, digits);
-  // Hidden, the label must not say which way the year could go.
   const short = !hidden && leftOver !== null && leftOver < 0;
   return (
     <>

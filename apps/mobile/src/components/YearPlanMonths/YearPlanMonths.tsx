@@ -55,10 +55,10 @@ function Detail({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const hidden = useAmountsHidden();
   const figures = isFigureKnown(month.figures) ? month.figures.value : null;
-  const groups = KINDS.map((group) => ({
-    ...group,
-    lines: month.lines.filter((line) => line.kind === group.kind),
-  })).filter(({ lines }) => lines.length > 0);
+  const groups = KINDS.flatMap((group) => {
+    const lines = month.lines.filter((line) => line.kind === group.kind);
+    return lines.length > 0 ? [{ ...group, lines }] : [];
+  });
   return (
     <View style={styles.detail} testID={`year-plan-detail-${month.month}`}>
       {month.short && !hidden ? (
@@ -91,7 +91,6 @@ function Detail({
   );
 }
 
-/** Left over to the right of the middle, short to the left, against the plan's largest. */
 function LeftOverBar({ leftOver, largest }: { leftOver: number; largest: number }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -114,7 +113,6 @@ function LeftOverBar({ leftOver, largest }: { leftOver: number; largest: number 
   );
 }
 
-/** A row a month, each opening to the entries behind it. */
 export function YearPlanMonths({
   plan,
   initiallyOpen,

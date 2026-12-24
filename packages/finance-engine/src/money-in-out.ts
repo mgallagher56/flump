@@ -16,9 +16,7 @@ export interface MoneyInOutGroup {
 
 /** The parts of the one bar, each from 0 to 1 of its whole. */
 export type MoneyInOutBar =
-  /** Going out, saved and left over as parts of money in. */
   | { kind: "parts"; goingOut: number; saved: number; leftOver: number }
-  /** More goes out than comes in: money in and what goes out, each against the larger. */
   | { kind: "against"; income: number; out: number };
 
 export interface MoneyInOut extends YearPlanFigures {

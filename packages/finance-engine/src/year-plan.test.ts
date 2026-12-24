@@ -43,6 +43,8 @@ const known = <T>(figure: Figure<T> | null): T => {
   }
   return figure.value;
 };
+const marked = (p: YearPlan) =>
+  p.months.map((m) => m.lines.filter((l) => l.lands).map((l) => [l.id, l.amount]));
 const leftOvers = (p: YearPlan) => p.months.map((m) => known(m.figures).leftOver);
 
 describe("yearPlanFromMonth", () => {
@@ -68,7 +70,7 @@ describe("selectYearPlan", () => {
     ]);
     expect(known(plan(HOUSEHOLD).months[2]?.figures ?? null)).toEqual({
       income: 2400,
-      goingOut: 2650, // 950 + 790 + 310 + 600
+      goingOut: 2650, // 950 + 790 + 310 + 600 = 2,650
       saved: 150,
       leftOver: -400,
     });
@@ -78,7 +80,6 @@ describe("selectYearPlan", () => {
     const spread = plan(HOUSEHOLD, { bills: "spread" });
     // 1,260 / 12 = 105 a month: 200 - 105 = 95.
     expect(leftOvers(spread)).toEqual(Array.from({ length: 12 }, () => 95));
-    // Weekly and joint lines round as Budget rounds them, once over all the lines.
     const odd = [
       ...HOUSEHOLD,
       ...["a", "b", "c"].map((id) =>
@@ -95,7 +96,7 @@ describe("selectYearPlan", () => {
   });
 
   it("adds the months up to the year", () => {
-    // In 2,400 x 12. Out (950 + 790 + 310) x 12 + 1,260. Saved 150 x 12. Left 200 x 12 - 1,260.
+    // 2,400 x 12 = 28,800; 2,050 x 12 + 1,260 = 25,860; 150 x 12 = 1,800; 200 x 12 - 1,260 = 1,140
     const year = { income: 28_800, goingOut: 25_860, saved: 1800, leftOver: 1140 };
     expect(known(plan(HOUSEHOLD).totals)).toEqual(year);
     expect(known(plan(HOUSEHOLD, { bills: "spread" }).totals)).toEqual(year);
@@ -104,7 +105,6 @@ describe("selectYearPlan", () => {
   it("draws a short month on earlier months, then savings, then past them", () => {
     const { months, shortMonths, ending } = plan(HOUSEHOLD, { savings: 100 });
     expect(shortMonths).toBe(2);
-    // January and February leave 400, all of which March needs.
     expect(months[2]?.short).toEqual({
       amount: 400,
       fromEarlierMonths: 400,
@@ -119,7 +119,7 @@ describe("selectYearPlan", () => {
   });
 
   it("says what is beyond savings, and never counts the same savings twice", () => {
-    // From February: 200 kept. March 400 short: 200 kept, 100 of savings, 100 beyond.
+    // March, from February: 400 short - 200 kept - 100 of savings = 100 beyond
     const early = plan(HOUSEHOLD, { fromMonth: "2027-02", savings: 100, months: 2 });
     expect(early.months[1]?.short).toEqual({
       amount: 400,
@@ -128,7 +128,6 @@ describe("selectYearPlan", () => {
       fromSavings: 100,
       beyondSavings: 100,
     });
-    // Two bills in a row with nothing kept: 400 then 280 short, on 500 of savings.
     const twice = plan(
       HOUSEHOLD.map((l) => (l.id === "xmas" ? { ...l, dueMonths: [4] } : l)),
       { fromMonth: "2027-03", thisMonth: "2027-03", savings: 500, months: 2 },
@@ -167,7 +166,7 @@ describe("selectYearPlan", () => {
     expect(p.months[2]?.short).toBeNull();
     expect(p.shortMonths).toBe(1);
     expect(p.months[3]?.kept).toBe(200);
-    // Set aside May to December: 150 x 8. Left over: 200 x 8 - 180 - 480.
+    // May to December: 150 x 8 = 1,200 set aside; 200 x 8 - 180 - 480 = 940 left over
     expect(known(p.ending)).toEqual({
       from: "2027-05",
       to: "2027-12",
@@ -175,14 +174,11 @@ describe("selectYearPlan", () => {
       leftOver: 940,
       needed: 0,
     });
-    // The year's totals still count all twelve.
     expect(known(p.totals).saved).toBe(1800);
   });
 
   it("marks the bills that land in a month, never on the year's lines or when spread", () => {
     const landing = plan(HOUSEHOLD);
-    const marked = (p: YearPlan) =>
-      p.months.map((m) => m.lines.filter((l) => l.lands).map((l) => [l.id, l.amount]));
     expect(marked(landing)[2]).toEqual([["car", 600]]);
     expect(marked(landing).flat()).toHaveLength(3);
     expect(landing.lines.some((l) => l.lands)).toBe(false);
@@ -214,7 +210,7 @@ describe("selectYearPlan", () => {
         endMonth: "2027-05",
       }),
     ]);
-    // Jan 1000-20; Feb, Mar also -40; Apr 1000-25; May also -300; Jun on 975.
+    // Jan 1,000 - 20 = 980; Feb and Mar - 40 = 940; Apr 1,000 - 25 = 975; May - 300 = 675
     expect(leftOvers(p).slice(0, 6)).toEqual([980, 940, 940, 975, 675, 975]);
     expect(p.lines).toEqual([
       { id: "pay", name: "pay", category: "income", kind: "in", amount: 12_000 },
@@ -227,7 +223,7 @@ describe("selectYearPlan", () => {
         startMonth: "2027-02",
         endMonth: "2027-03",
       },
-      // 20 x 3 + 25 x 9
+      // 20 x 3 + 25 x 9 = 285
       { id: "phone", name: "phone", category: "expenses", kind: "out", amount: 285 },
       {
         id: "sofa",
@@ -281,11 +277,9 @@ describe("selectYearPlan", () => {
       leftOver: null,
     });
     expect(spending.hasIncome).toBe(false);
-    // Told that there is usually money in, as when a plan tries a year without it.
     const stopped = plan([line({ id: "rent", amount: 500 })], { hasIncome: true });
     expect(leftOvers(stopped)[0]).toBe(-500);
     expect(stopped.shortMonths).toBe(12);
-    // Pay that stops after March leaves later months short by the rent, not unknown.
     const stops = plan([
       line({ id: "pay", amount: 900, isIncome: true, endMonth: "2027-03" }),
       line({ id: "rent", amount: 500, endMonth: "2027-05" }),
@@ -378,7 +372,7 @@ describe("selectMoneyInOut", () => {
   });
 
   it("adds up to going out when weekly lines round differently", () => {
-    // 10 a week is 43.333 a month: a line rounds to 43.33 (519.96 a year), three together to 130.
+    // 10 x 52 / 12 = 43.33, x 12 = 519.96 a year; three together 30 x 52 / 12 = 130
     const year = known(
       selectMoneyInOut(
         plan(
@@ -400,7 +394,7 @@ describe("selectMoneyInOut", () => {
         ]),
       ),
     );
-    // 900 / (1,100 + 100)
+    // 900 / (1,100 + 100) = 75%
     expect(year.bar).toEqual({ kind: "against", income: 0.75, out: 1 });
   });
 

@@ -18,7 +18,7 @@ const draw = (props: MoneyInOutProps, hidden = false) =>
 describe("MoneyInOut", () => {
   it("adds the year up by group, and opens a group largest first", async () => {
     await draw(moneyInOutStates.household);
-    // In 2,400 x 12; housing 950 x 12; bills 790 x 12 + 600 + 180 + 480; expenses 310 x 12.
+    // 2,400 x 12 = 28,800; 950 x 12 = 11,400; 790 x 12 + 600 + 180 + 480 = 10,740
     expect(screen.getByLabelText("Money in, £28,800")).toBeOnTheScreen();
     expect(screen.getByLabelText("Housing, £11,400, 44% of going out")).toBeOnTheScreen();
     expect(screen.getByLabelText("Going out, £25,860")).toBeOnTheScreen();
@@ -27,7 +27,7 @@ describe("MoneyInOut", () => {
     expect(
       screen
         .getAllByText(/^(Bills|Car insurance|Christmas|MOT and service)$/)
-        .map((t) => t.props.children),
+        .map((t) => String(t.props.children)),
     ).toEqual(["Bills", "Bills", "Car insurance", "Christmas", "MOT and service"]);
   });
 

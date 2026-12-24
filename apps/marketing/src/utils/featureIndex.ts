@@ -669,6 +669,7 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   plus: "Choosing and paying for Flump Plus, the paid plan: what it adds is on the pricing page.",
   business: "Behind an off switch (22 December 2026): gets its line when it opens to everyone.",
   "your-year": "Behind an off switch (23 December 2026): gets its line when it opens to everyone.",
+  "year-plan": "Behind an off switch (24 December 2026): gets its line when it opens to everyone.",
   "split-costs":
     "Behind an off switch (22 December 2026): gets its line when it opens to everyone.",
   "split-costs-group": "Part of 'split-costs': one group, its costs and settling up.",

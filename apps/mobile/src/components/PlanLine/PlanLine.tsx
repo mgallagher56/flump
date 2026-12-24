@@ -10,18 +10,14 @@ import { createStyles } from "./PlanLine.styles";
 
 export interface PlanLineProps {
   label: string;
-  /** Already formatted, and drawn as the mask where amounts are hidden. */
   figure: string;
   note?: string;
   strong?: boolean;
-  /** After the label, such as a chevron. */
   end?: ReactNode;
-  /** The row is inside a control that is read as one item. */
   inControl?: boolean;
   testID?: string;
 }
 
-/** A name and its amount on one line, one over the other at large text. */
 export function PlanLine({
   label,
   figure,

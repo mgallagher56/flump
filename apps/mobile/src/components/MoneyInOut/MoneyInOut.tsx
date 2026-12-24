@@ -95,14 +95,12 @@ interface TotalProps {
   id: string;
   name: string;
   total: string;
-  /** "42%" of what goes out. */
   share?: string;
   lines?: ReadonlyArray<YearPlanLine>;
   digits: 0 | 2;
   strong?: boolean;
 }
 
-/** A total that opens the entries behind it, or a plain line when it has none. */
 function Total({ id, name, total, share, lines = [], digits, strong }: TotalProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -153,7 +151,6 @@ function Total({ id, name, total, share, lines = [], digits, strong }: TotalProp
   );
 }
 
-/** The plan's months as one set of totals, by the groups Budget uses. */
 export function MoneyInOut({ plan }: MoneyInOutProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -189,7 +186,6 @@ export function MoneyInOut({ plan }: MoneyInOutProps) {
         },
         {
           id: "left-over",
-          // Hidden, the name must not say which way the year went.
           name: !hidden && (leftOver ?? 0) < 0 ? MONEY_IN_OUT.short : YEAR_PLAN.leftOver,
           total: leftOver === null ? YEAR_PLAN.notSet : money(Math.abs(leftOver)),
           strong: true,

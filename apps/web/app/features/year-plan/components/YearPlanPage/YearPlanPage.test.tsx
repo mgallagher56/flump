@@ -28,7 +28,7 @@ const opener = (name: string) => months().getByRole("button", { name: new RegExp
 it("estimates what is set aside from next month, apart from what is left over", () => {
   show();
   const hero = screen.getByTestId("year-plan-ending").textContent;
-  // 150 x 11. Left over 200 x 11 - 1,260.
+  // 150 x 11 = 1,650; 200 x 11 - 1,260 = 940
   expect(hero).toContain("£1,650");
   expect(hero).toContain("Estimate");
   expect(hero).toContain("Set aside by the end of December 2027.");

@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from "typeorm";
 import { takeMigrationLock } from "../config/migration-lock";
 
-export const YEAR_START_MONTH_CONSTRAINT = "CHK_user_profiles_year_start_month";
+const YEAR_START_MONTH_CONSTRAINT = "CHK_user_profiles_year_start_month";
 
 export class AddProfileYearStartMonth1798600000000 implements MigrationInterface {
   name = "AddProfileYearStartMonth1798600000000";

@@ -62,6 +62,7 @@ import { fail, fakeApi, fakePage, testQueryClient } from "../data/fakeApi";
 import type { FakeRoute } from "../data/fakeApi";
 import { onTheWire } from "../data/importsTestData";
 import { queryKeys } from "../data/queryKeys";
+import { renterHousehold } from "../features/budget/budgetTestData";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { ownerHousehold } from "../features/mortgage/mortgageTestData";
 import {
@@ -1441,6 +1442,19 @@ describe("the signed-in routes", () => {
     expect(appStack(router)).toEqual(["(tabs)", "split-costs/index"]);
   });
 
+  it("the Budget tab's Year plan row opens the page over the tabs, and Back returns", async () => {
+    const { router } = await openApp("/budget", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      "GET /budget-entries": () => renterHousehold().budgetEntries,
+    });
+    await userEvent.setup().press(await screen.findByTestId("budget-year-plan"));
+    expect(await screen.findByTestId("year-plan-months")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/page/yearPlan");
+    expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+    await act(async () => appRouter.back());
+    expect(router.getPathname()).toBe("/budget");
+  });
+
   it("More lists Business once it is open and picked, and its row opens the company's page", async () => {
     data.profile.enabledPages = ["budget", "business"];
     const { router } = await openApp("/more", { status: "signedIn" }, data, undefined, {
@@ -2463,7 +2477,9 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await screen.findByTestId("home");
     await act(async () => appRouter.push("/accounts/history"));
     expect(appStack(router)).toEqual(["(tabs)", "accounts/history"]);
-    await userEvent.setup().press(screen.getByTestId("sidebar-row-budget"));
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("sidebar-group-budget"));
+    await user.press(screen.getByTestId("sidebar-row-budget"));
     expect(router.getPathname()).toBe("/budget");
     expect(appStack(router)).toEqual(["(tabs)"]);
   });

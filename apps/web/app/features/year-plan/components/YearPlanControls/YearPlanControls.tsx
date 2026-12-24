@@ -7,7 +7,6 @@ import { controls, controlsHint, controlsRow, startField } from "./YearPlanContr
 export interface YearPlanControlsProps {
   startMonth: number | null;
   onStartChange: (month: number | null) => void;
-  /** Whole years after the one that holds this month. */
   yearsAhead: 0 | 1;
   onYearsAheadChange: (yearsAhead: 0 | 1) => void;
   bills: YearPlanBills;

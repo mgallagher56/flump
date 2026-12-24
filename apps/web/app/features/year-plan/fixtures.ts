@@ -12,7 +12,6 @@ const line = (over: Partial<BudgetEntryItem> & { id: string }): BudgetEntryItem 
 
 const yearly = { category: "bills", frequency: "annual" } as const;
 
-/** The example household of the approved design: £200 left over in a usual month. */
 export const HOUSEHOLD_LINES: Array<BudgetEntryItem> = [
   line({ id: "pay", name: "Salary", category: "income", amount: 2400, isIncome: true }),
   line({ id: "rent", name: "Rent", category: "housing", amount: 950 }),

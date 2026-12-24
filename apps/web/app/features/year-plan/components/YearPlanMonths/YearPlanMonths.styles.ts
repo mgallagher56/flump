@@ -13,10 +13,6 @@ const GRID_ROWS = {
   "&[data-row=leftOver]": { gridRow: { lg: "5" }, fontWeight: "semibold" },
 } as const;
 
-/**
- * From `lg` the list and its months are `display: contents`, so every month's button and figures
- * are cells of one grid: each keeps to its row and takes the next free column.
- */
 export const monthsLayout = sva({
   slots: [
     "scroll",

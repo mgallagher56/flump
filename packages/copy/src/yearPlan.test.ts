@@ -30,6 +30,16 @@ const short = (over = {}) => ({
   beyondSavings: 0,
   ...over,
 });
+const figures = (leftOver: number | null) =>
+  figureKnown({ income: 1, goingOut: 1, saved: 0, leftOver });
+const month = (amount: number) => ({
+  month: "2027-01",
+  timing: "ahead" as const,
+  figures: figureKnown({ income: 0, goingOut: amount, saved: 0, leftOver: 0 }),
+  lines: [line("a", amount)],
+  short: null,
+  kept: 0,
+});
 
 describe("year plan words", () => {
   it("lists the next 12 months, then every month from January, April named for the UK", () => {
@@ -50,8 +60,6 @@ describe("year plan words", () => {
   });
 
   it("says short in the same words as any figure, and never £0 for one not set", () => {
-    const figures = (leftOver: number | null) =>
-      figureKnown({ income: 1, goingOut: 1, saved: 0, leftOver });
     expect(monthResult({ figures: figures(200) }, 0)).toBe("£200 left over");
     expect(monthResult({ figures: figures(-400) }, 0)).toBe("Short by £400");
     expect(monthResult({ figures: figures(null) }, 0)).toBe("Not set");
@@ -120,14 +128,6 @@ describe("year plan words", () => {
   });
 
   it("shows pence everywhere once one figure has pence, so what shows adds up", () => {
-    const month = (amount: number) => ({
-      month: "2027-01",
-      timing: "ahead" as const,
-      figures: figureKnown({ income: 0, goingOut: amount, saved: 0, leftOver: 0 }),
-      lines: [line("a", amount)],
-      short: null,
-      kept: 0,
-    });
     expect(yearPlanDigits({ months: [month(10), month(20)] })).toBe(0);
     expect(yearPlanDigits({ months: [month(10), month(20.5)] })).toBe(2);
   });

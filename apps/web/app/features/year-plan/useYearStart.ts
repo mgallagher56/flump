@@ -3,13 +3,11 @@ import { useRef, useState } from "react";
 import { useUserProfile } from "~/hooks/useUserProfile";
 
 export interface YearStart {
-  /** 1 to 12, or null for the next 12 months. */
   month: number | null;
   onChange: (month: number | null) => void;
   error: string | null;
 }
 
-/** The month the person's year starts, saved on the profile so the phone starts there too. */
 export function useYearStart(): YearStart {
   const { profile, updateProfile } = useUserProfile();
   const [saving, setSaving] = useState<{ month: number | null } | null>(null);

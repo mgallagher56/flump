@@ -15,8 +15,7 @@ const line = (over: Partial<BudgetEntryItem> & { id: string }): BudgetEntryItem 
 
 const yearly = { category: "bills", frequency: "annual" } as const;
 
-/** The example household of the approved design: £200 left over in a usual month. */
-export const HOUSEHOLD_LINES: ReadonlyArray<BudgetEntryItem> = [
+const HOUSEHOLD_LINES: ReadonlyArray<BudgetEntryItem> = [
   line({ id: "pay", name: "Salary", category: "income", amount: 2400, isIncome: true }),
   line({ id: "rent", name: "Rent", category: "housing", amount: 950 }),
   line({ id: "bills", name: "Bills", category: "bills", amount: 790 }),
@@ -37,12 +36,10 @@ export const householdPlan = (over: Partial<YearPlanInput> = {}): YearPlan =>
     ...over,
   });
 
-/** Rent has no figure, so no month has a total. */
 export const RENT_NOT_SET = HOUSEHOLD_LINES.map((l): BudgetEntryItem =>
   l.id === "rent" ? { ...l, linked: "housing", notSet: true } : l,
 );
 
-/** £250 less comes in, so every month is short. */
 export const SHORT_LINES = HOUSEHOLD_LINES.map((l) =>
   l.id === "pay" ? { ...l, amount: 2150 } : l,
 );

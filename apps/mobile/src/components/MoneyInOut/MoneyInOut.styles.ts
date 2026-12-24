@@ -17,9 +17,9 @@ export const createStyles = (theme: Theme) =>
     },
     rest: { backgroundColor: "transparent" },
     income: { backgroundColor: theme.colors["chart.primary"] },
-    goingOut: { backgroundColor: theme.colors["chart.series5"] },
+    goingOut: { backgroundColor: theme.colors["chart.other"] },
     saved: { backgroundColor: theme.colors["chart.series2"] },
-    leftOver: { backgroundColor: theme.colors["chart.other"] },
+    leftOver: { backgroundColor: theme.colors["chart.primary"] },
     legend: {
       flexDirection: "row",
       flexWrap: "wrap",

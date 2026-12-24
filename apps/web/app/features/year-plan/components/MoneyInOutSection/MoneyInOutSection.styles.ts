@@ -89,9 +89,9 @@ export const partFill = cva({
   variants: {
     part: {
       income: { fill: "chart.primary", _highContrast: { fill: "CanvasText" } },
-      goingOut: { fill: "chart.series5", _highContrast: { fill: "GrayText" } },
+      goingOut: { fill: "chart.other", _highContrast: { fill: "GrayText" } },
       saved: { fill: "chart.series2", _highContrast: { fill: "CanvasText" } },
-      leftOver: { fill: "chart.other", _highContrast: { fill: "Highlight" } },
+      leftOver: { fill: "chart.primary", _highContrast: { fill: "Highlight" } },
     },
   },
 });
@@ -107,9 +107,9 @@ export const partSwatch = cva({
   variants: {
     part: {
       income: { background: "chart.primary", _highContrast: { background: "CanvasText" } },
-      goingOut: { background: "chart.series5", _highContrast: { background: "GrayText" } },
+      goingOut: { background: "chart.other", _highContrast: { background: "GrayText" } },
       saved: { background: "chart.series2", _highContrast: { background: "CanvasText" } },
-      leftOver: { background: "chart.other", _highContrast: { background: "Highlight" } },
+      leftOver: { background: "chart.primary", _highContrast: { background: "Highlight" } },
     },
   },
 });

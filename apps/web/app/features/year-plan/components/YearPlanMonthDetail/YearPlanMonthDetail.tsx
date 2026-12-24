@@ -27,15 +27,14 @@ const KINDS: ReadonlyArray<{ kind: YearPlanLineKind; title: string }> = [
 
 const TOTAL = { in: "income", out: "goingOut", saved: "saved" } as const;
 
-/** One month opened: what comes in, goes out and is saved, and where a short month could draw. */
 export const YearPlanMonthDetail: FC<YearPlanMonthDetailProps> = ({ month, digits, notSet }) => {
   const slots = detailLayout();
   const id = `year-plan-detail-${month.month}`;
   const figures = isFigureKnown(month.figures) ? month.figures.value : null;
-  const shown = KINDS.map((group) => ({
-    ...group,
-    lines: month.lines.filter((line) => line.kind === group.kind),
-  })).filter((group) => group.lines.length > 0);
+  const shown = KINDS.flatMap((group) => {
+    const lines = month.lines.filter((line) => line.kind === group.kind);
+    return lines.length > 0 ? [{ ...group, lines }] : [];
+  });
   return (
     <section aria-labelledby={id} className={slots.root}>
       <header className={slots.header}>
