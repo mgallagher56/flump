@@ -1,5 +1,86 @@
 # Changelog
 
+## [2.1.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.0.0...flump/web-v2.1.0) (2026-12-24)
+
+
+### Features ✨
+
+* **budget:** show going out as a ring in Where your money goes ([6d19a10](https://github.com/mgallagher56/flump/commit/6d19a10498a26bbc9fd4409d2ea40004f3d6fb39))
+* **connect-ai:** guide people through adding an AI app ([#1670](https://github.com/mgallagher56/flump/issues/1670)) ([6b5e6f0](https://github.com/mgallagher56/flump/commit/6b5e6f06d515d74e56cf8889dfa231ee31722586))
+* draw balances over time and add history bars on web and phone ([#1674](https://github.com/mgallagher56/flump/issues/1674)) ([3a9ddb3](https://github.com/mgallagher56/flump/commit/3a9ddb341d9c78b1cbeb6ac09112f6f8d93c82ad))
+* **imports:** discard a waiting import without saving any of it ([#1649](https://github.com/mgallagher56/flump/issues/1649)) ([4058f87](https://github.com/mgallagher56/flump/commit/4058f87dabf45bf7ec20c438031e57e595b30e3c))
+* **invoicing:** change or undo a payment, keep void hours and use your own invoice numbers ([#1636](https://github.com/mgallagher56/flump/issues/1636)) ([814f3c0](https://github.com/mgallagher56/flump/commit/814f3c08858b457d94cdda12d9ccdae9ae0472e8))
+* **mcp:** propose an invoice's own number, and drafts of work logged in the same review ([#1660](https://github.com/mgallagher56/flump/issues/1660)) ([e0e5566](https://github.com/mgallagher56/flump/commit/e0e556699b2634dca2241aba4de6d0d55d6d7143))
+* **mcp:** propose issuing an invoice and marking it as paid, confirmed in Flump ([#1665](https://github.com/mgallagher56/flump/issues/1665)) ([02863e4](https://github.com/mgallagher56/flump/commit/02863e44d68571d357c157d473c9da4b23f95016))
+* meet the App Store and Google Play review rules ([7275e15](https://github.com/mgallagher56/flump/commit/7275e158973a6e7c7c1fbcf0ea97152eb2690ef4))
+* **mobile:** filter the work log, pick an invoice's work and preview it, as on the web ([#1632](https://github.com/mgallagher56/flump/issues/1632)) ([1641104](https://github.com/mgallagher56/flump/commit/16411047b87e9a604c862e2b0cebbc93dd6fcf31))
+* **mobile:** give the phone's Home the website's section cards ([#1645](https://github.com/mgallagher56/flump/issues/1645)) ([fb8aa6f](https://github.com/mgallagher56/flump/commit/fb8aa6f7ca569c324768a25f3caa28ba11283529))
+* **mobile:** give the plan its own page, filter imports by status and choose Your year from the top ([#1659](https://github.com/mgallagher56/flump/issues/1659)) ([1a41dd2](https://github.com/mgallagher56/flump/commit/1a41dd2c37333bbf221ca8fbf79b1b519c88f70b))
+* **mobile:** match Budget to the web page ([#1661](https://github.com/mgallagher56/flump/issues/1661)) ([246d525](https://github.com/mgallagher56/flump/commit/246d5251125362e44ceea1e3894231067d2f722b))
+* **mobile:** match Income to the web page and take the pension in pounds a month ([#1654](https://github.com/mgallagher56/flump/issues/1654)) ([fe1d21f](https://github.com/mgallagher56/flump/commit/fe1d21fd95694e536ef9ec03edb52bafeec6d6d3))
+* **mobile:** match Pension, Mortgage, Profile and earlier months to the website ([#1682](https://github.com/mgallagher56/flump/issues/1682)) ([e6865ae](https://github.com/mgallagher56/flump/commit/e6865ae5ec121d6c90cfff1719ed423d733be104))
+* **mobile:** match Savings to the web page and add its breathing room line ([#1655](https://github.com/mgallagher56/flump/issues/1655)) ([411481b](https://github.com/mgallagher56/flump/commit/411481b6e23689f8e680a34a09d6987b1c55941e))
+* **mobile:** match Self Assessment to the website ([#1652](https://github.com/mgallagher56/flump/issues/1652)) ([5111da7](https://github.com/mgallagher56/flump/commit/5111da7c7a2e8f1013c99ccf2dd08b88a026d5d9))
+* **mobile:** put goals before the history on account pages and link an ISA to its allowance ([#1657](https://github.com/mgallagher56/flump/issues/1657)) ([c44717d](https://github.com/mgallagher56/flump/commit/c44717d3e6742d2ffee0a8cc54167ef986556862))
+* **mobile:** read and agree to the terms inside the app ([#1631](https://github.com/mgallagher56/flump/issues/1631)) ([b7f2823](https://github.com/mgallagher56/flump/commit/b7f28230165b4deff56eda0eabafe8c7cd4157a3))
+* **mobile:** set a month to finish by from Cards and loans, and give its rows their icons ([#1650](https://github.com/mgallagher56/flump/issues/1650)) ([07fdb46](https://github.com/mgallagher56/flump/commit/07fdb462de217fa3a60f7b2af3ae3ae0d6634993))
+* **mobile:** set-up asks what you would like help with, on the phone ([299754a](https://github.com/mgallagher56/flump/commit/299754a7fd83d9b2ed4023ae52318cfdc2074b8a))
+* **nav:** keep a collapsible side menu beside the page on tablets ([933f53e](https://github.com/mgallagher56/flump/commit/933f53e3fa4c5a4b92d927405068d3443a41ae9d))
+* **nav:** open every page from an All features grid ([88ed799](https://github.com/mgallagher56/flump/commit/88ed799046922edd2893da0183db1850c6b9059b))
+* **nav:** show an area's pages as tabs instead of a menu ([91a7d8b](https://github.com/mgallagher56/flump/commit/91a7d8b13f28633b7b35749319da8b4ae699e220))
+* **onboarding:** set-up asks what you would like help with, on the web ([7586acf](https://github.com/mgallagher56/flump/commit/7586acff33dcf3fe52c674205015364b6decf082))
+* redraw the phone's set-up form as a sheet with its total ([73296a7](https://github.com/mgallagher56/flump/commit/73296a7e3624e2e886c782bf18ca4648dcebde31))
+* **retirement:** count Lifetime ISAs, final salary pensions and two retirement dates ([#1678](https://github.com/mgallagher56/flump/issues/1678)) ([3fc3c61](https://github.com/mgallagher56/flump/commit/3fc3c6161093b3bdd28e573c8caeae2970a3e6bd))
+* **web:** a clearer review page for imports, with a sign that one waits ([95cd9d9](https://github.com/mgallagher56/flump/commit/95cd9d9f6a6f7a957166a76c401a209560730f72))
+* **web:** draw a small graph on Home's money cards ([#1639](https://github.com/mgallagher56/flump/issues/1639)) ([1985526](https://github.com/mgallagher56/flump/commit/19855266bc6fcc56fb49e504095def09ef1523d5))
+
+
+### Bug Fixes 🪲
+
+* **accounts:** count this month as recorded once every open account has a figure ([d90324b](https://github.com/mgallagher56/flump/commit/d90324bf3799cf933b0217a094345de8a120b565))
+* **ai:** remove hidden text from names AI apps read, and cap budget names ([#1680](https://github.com/mgallagher56/flump/issues/1680)) ([8f2ce4c](https://github.com/mgallagher56/flump/commit/8f2ce4cde12bf0e1f87585d2360712239459b086))
+* **budget:** keep focus, slices and Other in step in the ring's list ([69f473e](https://github.com/mgallagher56/flump/commit/69f473eacf8b53c3f1ceae89de13bdf93a5e3867))
+* **budget:** size the ring to the screen and say its total once ([03b657f](https://github.com/mgallagher56/flump/commit/03b657fdcf140bf91fea8941e4454667f885ddfd))
+* **imports:** save only what the review showed, and say when more is to come ([#1641](https://github.com/mgallagher56/flump/issues/1641)) ([1e8ed44](https://github.com/mgallagher56/flump/commit/1e8ed449ddf96ccd952525ab3e0ee25cf3e7e89e))
+* keep every count in a deleted account's record, accept only real dates, and test missed faults ([#1681](https://github.com/mgallagher56/flump/issues/1681)) ([0111653](https://github.com/mgallagher56/flump/commit/0111653892cbd69ee402b204bb1f50a2106c3236))
+* **mcp:** close the gaps an AI app met loading real data ([#1644](https://github.com/mgallagher56/flump/issues/1644)) ([4771325](https://github.com/mgallagher56/flump/commit/47713255abe80d920d7cd98a5eabba3f48707279))
+* **mobile:** drop a chart's scale where it would crowd the line, and read pence as flat ([ef3a32a](https://github.com/mgallagher56/flump/commit/ef3a32a49108b8ea0df3a2aa077d90a78ad18cdb))
+* **mobile:** give the phone's charts a value scale and set the end figure by the line ([d2649e9](https://github.com/mgallagher56/flump/commit/d2649e9d77f4501ba0e187d4e2bd184c079194ae))
+* **mobile:** show an investment account's estimated return on its page ([#1638](https://github.com/mgallagher56/flump/issues/1638)) ([d6f73fb](https://github.com/mgallagher56/flump/commit/d6f73fb180c2657682753fd25b9f67ad46335961))
+* **onboarding:** open Home once an import adds figures or set-up is left ([2928bf6](https://github.com/mgallagher56/flump/commit/2928bf6c28cc66e00879a99c0cba21ef7658751a))
+* open the mortgage you have and offer every tax year ([#1646](https://github.com/mgallagher56/flump/issues/1646)) ([b10ddfc](https://github.com/mgallagher56/flump/commit/b10ddfcde5799ffe58ba80a6488494b1792bb223))
+* **snapshots:** refuse a month save over a figure the page never read ([64514a0](https://github.com/mgallagher56/flump/commit/64514a033cd75fa4ea7ec9647d7a5261f8621a2c))
+* **snapshots:** save only given figures in earlier months, open pre-bank months ([005a391](https://github.com/mgallagher56/flump/commit/005a391b63adad63ac4a1164d6b5eb01bd40bb86))
+* stop offering a closed check-in, and three other small faults ([#1676](https://github.com/mgallagher56/flump/issues/1676)) ([0fdee80](https://github.com/mgallagher56/flump/commit/0fdee808a7ad079411141075034a7a908bdd2c8e))
+* **tax:** show every tax year a monthly record runs on into ([#1684](https://github.com/mgallagher56/flump/issues/1684)) ([11c9cf8](https://github.com/mgallagher56/flump/commit/11c9cf8a346bcf38860e9a7f9a46a970df25872e))
+* tidy the phone menu, cold open, void invoices, tax record saves and MoneyHelper wording ([#1672](https://github.com/mgallagher56/flump/issues/1672)) ([4a6d8ab](https://github.com/mgallagher56/flump/commit/4a6d8ab61d83be81e89fc8bbf4f26d39e55318ae))
+* **web,backend:** clear the two layer law failures on main ([#1628](https://github.com/mgallagher56/flump/issues/1628)) ([64dc3e9](https://github.com/mgallagher56/flump/commit/64dc3e9ab84ae5269d49348026d4b91f04ea81d9))
+* **web:** hold the Retirement chart's full place while it loads ([6121445](https://github.com/mgallagher56/flump/commit/61214456259583a962ed54960f2955e790a79ed2))
+* **web:** keep take-home pay typed over a linked budget line as a monthly figure ([#1629](https://github.com/mgallagher56/flump/issues/1629)) ([49113b7](https://github.com/mgallagher56/flump/commit/49113b78973d5397e1d0d45602ea49b63e868521))
+* **web:** reach the budget editor's add and finish buttons in fewer key presses ([8cae2d4](https://github.com/mgallagher56/flump/commit/8cae2d448d0585fee291d8b5e05d59b602a2442e))
+
+
+### Performance ⚡️
+
+* **web:** leave styles no page uses out of the shared stylesheet ([a6871bf](https://github.com/mgallagher56/flump/commit/a6871bfee0cc21df9f570ae462d4eee90fefccbd))
+* **web:** load Home's Household view when it is first opened ([5e3ae59](https://github.com/mgallagher56/flump/commit/5e3ae5938b9b520bec73b35a96eca61d3df64254))
+* **web:** load the Retirement chart and the Business cost form after the page ([4c3ef8d](https://github.com/mgallagher56/flump/commit/4c3ef8dd434f4d193802c7c5a9dcbeeffd25d562))
+
+
+### Refactor 🔥
+
+* **web:** share Budget's editing words and link offers with the phone ([#1658](https://github.com/mgallagher56/flump/issues/1658)) ([743f4bd](https://github.com/mgallagher56/flump/commit/743f4bd6bca108878be11739908b1ce1ade4b046))
+
+
+### Tests 🧪
+
+* **budget:** retake the Budget and colour palette baselines ([3e99030](https://github.com/mgallagher56/flump/commit/3e99030b22a5a14e9c550410b47ec97fe4ce0c40))
+
+
+### Miscellaneous 🙃
+
+* **repo:** label every folder base, money or product and hold the line ([#1615](https://github.com/mgallagher56/flump/issues/1615)) ([32ebd09](https://github.com/mgallagher56/flump/commit/32ebd09b7eb6ce78c042e6b76bbfe8ef93618ba6))
+
 ## [2.0.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.74.0...flump/web-v2.0.0) (2026-12-23)
 
 

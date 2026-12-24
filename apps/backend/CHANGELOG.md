@@ -1,5 +1,46 @@
 # Changelog
 
+## [3.1.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.0.0...flump/backend-v3.1.0) (2026-12-24)
+
+
+### Features ✨
+
+* **connect-ai:** guide people through adding an AI app ([#1670](https://github.com/mgallagher56/flump/issues/1670)) ([6b5e6f0](https://github.com/mgallagher56/flump/commit/6b5e6f06d515d74e56cf8889dfa231ee31722586))
+* **imports:** choose what an import saves, and sum up plain new records ([913b0ff](https://github.com/mgallagher56/flump/commit/913b0ff902481415ab03a39505b876d42d13dbd1))
+* **imports:** discard a waiting import without saving any of it ([#1649](https://github.com/mgallagher56/flump/issues/1649)) ([4058f87](https://github.com/mgallagher56/flump/commit/4058f87dabf45bf7ec20c438031e57e595b30e3c))
+* **invoicing:** change or undo a payment, keep void hours and use your own invoice numbers ([#1636](https://github.com/mgallagher56/flump/issues/1636)) ([814f3c0](https://github.com/mgallagher56/flump/commit/814f3c08858b457d94cdda12d9ccdae9ae0472e8))
+* **mcp:** propose an invoice's own number, and drafts of work logged in the same review ([#1660](https://github.com/mgallagher56/flump/issues/1660)) ([e0e5566](https://github.com/mgallagher56/flump/commit/e0e556699b2634dca2241aba4de6d0d55d6d7143))
+* **mcp:** propose issuing an invoice and marking it as paid, confirmed in Flump ([#1665](https://github.com/mgallagher56/flump/issues/1665)) ([02863e4](https://github.com/mgallagher56/flump/commit/02863e44d68571d357c157d473c9da4b23f95016))
+* meet the App Store and Google Play review rules ([7275e15](https://github.com/mgallagher56/flump/commit/7275e158973a6e7c7c1fbcf0ea97152eb2690ef4))
+* **mobile:** match Self Assessment to the website ([#1652](https://github.com/mgallagher56/flump/issues/1652)) ([5111da7](https://github.com/mgallagher56/flump/commit/5111da7c7a2e8f1013c99ccf2dd08b88a026d5d9))
+* **mobile:** read and agree to the terms inside the app ([#1631](https://github.com/mgallagher56/flump/issues/1631)) ([b7f2823](https://github.com/mgallagher56/flump/commit/b7f28230165b4deff56eda0eabafe8c7cd4157a3))
+* **retirement:** count Lifetime ISAs, final salary pensions and two retirement dates ([#1678](https://github.com/mgallagher56/flump/issues/1678)) ([3fc3c61](https://github.com/mgallagher56/flump/commit/3fc3c6161093b3bdd28e573c8caeae2970a3e6bd))
+
+
+### Bug Fixes 🪲
+
+* **ai:** remove hidden text from names AI apps read, and cap budget names ([#1680](https://github.com/mgallagher56/flump/issues/1680)) ([8f2ce4c](https://github.com/mgallagher56/flump/commit/8f2ce4cde12bf0e1f87585d2360712239459b086))
+* **billing:** an old store message never undoes a newer one ([1860b0b](https://github.com/mgallagher56/flump/commit/1860b0b89c2cf4443df77cc6aeda3501b4c972e5))
+* **imports:** save only what the review showed, and say when more is to come ([#1641](https://github.com/mgallagher56/flump/issues/1641)) ([1e8ed44](https://github.com/mgallagher56/flump/commit/1e8ed449ddf96ccd952525ab3e0ee25cf3e7e89e))
+* keep every count in a deleted account's record, accept only real dates, and test missed faults ([#1681](https://github.com/mgallagher56/flump/issues/1681)) ([0111653](https://github.com/mgallagher56/flump/commit/0111653892cbd69ee402b204bb1f50a2106c3236))
+* **legal:** take AI answers out of the terms and privacy notice ([#1663](https://github.com/mgallagher56/flump/issues/1663)) ([2342331](https://github.com/mgallagher56/flump/commit/2342331c9f967cbcf5e9f529fbf679d9fa1a853b))
+* **mcp:** close the gaps an AI app met loading real data ([#1644](https://github.com/mgallagher56/flump/issues/1644)) ([4771325](https://github.com/mgallagher56/flump/commit/47713255abe80d920d7cd98a5eabba3f48707279))
+* **onboarding:** open Home once an import adds figures or set-up is left ([2928bf6](https://github.com/mgallagher56/flump/commit/2928bf6c28cc66e00879a99c0cba21ef7658751a))
+* **snapshots:** refuse a month save over a figure the page never read ([64514a0](https://github.com/mgallagher56/flump/commit/64514a033cd75fa4ea7ec9647d7a5261f8621a2c))
+* **snapshots:** save only given figures in earlier months, open pre-bank months ([005a391](https://github.com/mgallagher56/flump/commit/005a391b63adad63ac4a1164d6b5eb01bd40bb86))
+* **web,backend:** clear the two layer law failures on main ([#1628](https://github.com/mgallagher56/flump/issues/1628)) ([64dc3e9](https://github.com/mgallagher56/flump/commit/64dc3e9ab84ae5269d49348026d4b91f04ea81d9))
+
+
+### Tests 🧪
+
+* **backend:** an import never replaces a bank's recorded month, ticked or not ([2c584ff](https://github.com/mgallagher56/flump/commit/2c584ff4233258c247e43db734614ddeb224ae21))
+* **connector:** keep the clock out of the hidden-figure checks ([#1642](https://github.com/mgallagher56/flump/issues/1642)) ([db82319](https://github.com/mgallagher56/flump/commit/db8231972551c79e5978209cd53d5273c11eb3b1))
+
+
+### Miscellaneous 🙃
+
+* **repo:** label every folder base, money or product and hold the line ([#1615](https://github.com/mgallagher56/flump/issues/1615)) ([32ebd09](https://github.com/mgallagher56/flump/commit/32ebd09b7eb6ce78c042e6b76bbfe8ef93618ba6))
+
 ## [3.0.0](https://github.com/mgallagher56/flump/compare/flump/backend-v2.3.0...flump/backend-v3.0.0) (2026-12-23)
 
 
