@@ -29,10 +29,7 @@ import {
   TaxRecordDto,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
-import {
-  bulkTaxRecordRequests,
-  getTaxYearForRecordDate,
-} from "@flump/finance-engine/self-assessment";
+import { bulkTaxRecordRequests } from "@flump/finance-engine/self-assessment";
 import type { CopyTaxYearRequest } from "@flump/finance-engine/self-assessment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
@@ -44,7 +41,14 @@ import { taxReceiptPath } from "./receiptFiles";
 import type { ReadyReceipt } from "./receiptFiles";
 import { uploadReceiptTo } from "./receiptUpload";
 import type { ReceiptUploadProblem } from "./receiptUpload";
-import { idsOf, keyFor, leftToCopy, samePersonSignedIn, unansweredOf } from "./unansweredTaxWrites";
+import {
+  explainNewRecord,
+  idsOf,
+  keyFor,
+  leftToCopy,
+  samePersonSignedIn,
+  unansweredOf,
+} from "./unansweredTaxWrites";
 import type { CopyYearChoice, UnansweredCopy } from "./unansweredTaxWrites";
 import { writeAnswer } from "./writeAnswer";
 
@@ -365,7 +369,8 @@ export function useTaxRecordWrites(): TaxRecordWrites {
   const add = useCallback(
     async (values: TaxRecordValues, idempotencyKey?: string): Promise<TaxRecordSaved> => {
       const stillSignedIn = samePersonSignedIn(queryClient);
-      const { adds } = unansweredOf(queryClient);
+      const unanswered = unansweredOf(queryClient);
+      const { adds } = unanswered;
       const figureOf = (r: Pick<AppTaxRecord, "accountId" | "category" | "date">) =>
         JSON.stringify([r.accountId ?? null, r.category, r.date]);
       const figure = figureOf(values);
@@ -375,7 +380,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           const landed = (await readAgainOrFail()).find(
             (row) =>
               !held.idsBefore.has(row.id) &&
-              getTaxYearForRecordDate(row.date) === getTaxYearForRecordDate(values.date) &&
+              (figureOf(row) === figure || !adds.has(figureOf(row))) &&
               (row.accountId === values.accountId || row.name === values.name),
           );
           if (landed) {
@@ -407,6 +412,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         if (idempotencyKey === undefined) {
           adds.delete(figure);
         }
+        explainNewRecord(unanswered, created.id);
         // A retry of an add that landed answers with the same record: it replaces, never doubles.
         await setRows(stillSignedIn, (rows) => [
           ...rows.filter((row) => row.id !== created.id),
@@ -476,8 +482,8 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const before = unanswered.copy;
       const copy: UnansweredCopy = before ?? {
         idsBefore: idsOf(queryClient.getQueryData<Rows>(key) ?? []),
-        request,
-        choice,
+        from: choice.from,
+        endsSent: [],
         keys: new Map<string, string>(),
       };
       unanswered.copy = copy;
@@ -488,6 +494,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         if (body.records.length === 0 && body.capPreviousRecordIds.length === 0) {
           return sentAny;
         }
+        copy.endsSent = [...copy.endsSent, ...body.capPreviousRecordIds];
         for (const part of bulkTaxRecordRequests(body, MAX_BULK_TAX_RECORDS)) {
           if (!stillSignedIn()) {
             throw new SignedOutError();
@@ -509,8 +516,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
             return { result: "already-copied", done };
           }
           toSend = left;
-          copy.request = request;
-          copy.choice = choice;
+          copy.from = choice.from;
           done = total - left.records.length;
         }
         if (await send(toSend)) {

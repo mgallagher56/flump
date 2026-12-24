@@ -302,6 +302,19 @@ describe("a copy that landed unseen, with something changed before the retry", (
     );
   });
 
+  it("still says so when a retry in between failed too", async () => {
+    const { server } = await copySheetOfTwo();
+    await loseIt(server);
+    server.rows = server.rows.filter((r) => r.name !== "Second" || r.date === "2025-04-06");
+    await loseIt(server);
+    await press("copy-tax-year-end-earlier");
+    await press("copy-tax-year-copy");
+    expect(screen.getByTestId("copy-tax-year-error")).toHaveTextContent(
+      COPY_TAX_YEAR.alreadyCopied,
+    );
+    expect(inNewYear(server.rows)).toHaveLength(1);
+  });
+
   it("does not copy a copy that is now on offer itself, to an earlier year", async () => {
     const { api, server } = flump([
       taxRecord({ id: IDS.trading, name: "Rent", date: "2026-04-06" }),
@@ -378,6 +391,48 @@ describe("a figure whose answer was lost", () => {
     void startReading();
     await listGivesUp();
     server.listDown = false;
+    await press(addOf(FLAT_A));
+    expect(added(server.rows, FLAT_A)).toBe(1);
+    expect(screen.getByText(RECORD_FORM.alreadyAdded)).toBeOnTheScreen();
+  });
+
+  it("is added when it never landed, though an account of the same name was added since", async () => {
+    let refusing = true;
+    const { api, server } = flump(TRADING, {
+      "GET /accounts": () => [mortgage(FLAT_A, "Flat"), mortgage(FLAT_B, "Flat")],
+      "POST /tax-records": (body) => {
+        if (refusing) {
+          return fail("unavailable", 503);
+        }
+        const row = taxRecord({
+          ...CreateTaxRecordRequest.parse(body),
+          id: `00000000-0000-4000-8000-00000000090${server.rows.length}`,
+        });
+        server.rows.push(row);
+        return row;
+      },
+    });
+    await open(api);
+    await press(addOf(FLAT_A));
+    refusing = false;
+    await press(addOf(FLAT_B));
+    await press(addOf(FLAT_A));
+    expect(added(server.rows, FLAT_A)).toBe(1);
+    expect(added(server.rows, FLAT_B)).toBe(1);
+  });
+
+  it("is not added beside the first when that was moved to another tax year since", async () => {
+    const { api, server } = flump(TRADING);
+    await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.losing = 1;
+    server.listDown = true;
+    await press(addOf(FLAT_A));
+    await listGivesUp();
+    server.listDown = false;
+    server.rows = server.rows.map((r) =>
+      r.accountId === FLAT_A ? { ...r, date: "2027-04-06" } : r,
+    );
     await press(addOf(FLAT_A));
     expect(added(server.rows, FLAT_A)).toBe(1);
     expect(screen.getByText(RECORD_FORM.alreadyAdded)).toBeOnTheScreen();

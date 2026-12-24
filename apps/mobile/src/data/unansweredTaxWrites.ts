@@ -12,14 +12,14 @@ export interface CopyYearChoice {
 }
 
 export interface UnansweredCopy {
-  idsBefore: ReadonlySet<string>;
-  request: CopyTaxYearRequest;
-  choice: CopyYearChoice;
+  idsBefore: Set<string>;
+  from: ReadonlyArray<string>;
+  endsSent: CopyTaxYearRequest["capPreviousRecordIds"];
   keys: Map<string, string>;
 }
 
 interface UnansweredAdd {
-  idsBefore: ReadonlySet<string>;
+  idsBefore: Set<string>;
   body: string;
   key: string;
 }
@@ -46,7 +46,14 @@ export function samePersonSignedIn(client: QueryClient): () => boolean {
   return () => byClient.get(client) === held;
 }
 
-export const idsOf = (rows: Rows): ReadonlySet<string> => new Set(rows.map((row) => row.id));
+export const idsOf = (rows: Rows): Set<string> => new Set(rows.map((row) => row.id));
+
+export function explainNewRecord({ adds, copy }: Unanswered, id: string): void {
+  for (const held of adds.values()) {
+    held.idsBefore.add(id);
+  }
+  copy?.idsBefore.add(id);
+}
 
 export function keyFor(keys: Map<string, string>, body: object) {
   const text = JSON.stringify(body);
@@ -83,12 +90,12 @@ export function leftToCopy(
     landed.set(valuesOf(record), Math.max(0, there - 1));
     return there === 0;
   });
-  const { capPreviousRecordIds: heldEnds } = held.request;
   const endsUnwanted =
-    held.choice.endEarlier &&
     !choice.endEarlier &&
-    endsToSend(heldEnds, rows).length < heldEnds.length;
-  const otherRecords = JSON.stringify(held.choice.from) !== JSON.stringify(choice.from);
+    held.endsSent.some(({ id, endDate }) =>
+      rows.some((row) => row.id === id && row.endDate === endDate),
+    );
+  const otherRecords = JSON.stringify(held.from) !== JSON.stringify(choice.from);
   return {
     left: { records, capPreviousRecordIds: endsToSend(request.capPreviousRecordIds, rows) },
     unsure:
