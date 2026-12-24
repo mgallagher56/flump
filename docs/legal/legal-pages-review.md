@@ -342,6 +342,18 @@ On 24 December 2026 the owner switched AI answers off for users, kept the code, 
 
 Approved by an independent Fable decider on 24 December 2026 with one change to the 0.17 history line, applied. Not legal advice; Fable is not a solicitor.
 
+### Round 36: one approval for an AI app (terms 0.10 and privacy notice 0.18)
+
+The owner removed the separate "propose changes" switch on 24 December 2026 and set 90 days as how long the record of a disconnected AI app is kept (`docs/audit/plans/decisions/2026-12-24-connect-ai-guided-set-up.md`). The owner approved the sentences below on the same day.
+
+- **Terms 0.10:** "You decide which AI apps to approve and what they can read." replaces the line that named a choice about proposing, and the next sentence now starts "Each app is run by another company". "An AI app you approve can also propose changes to your figures and records, including deletes." replaces "If you switch it on, your AI app can also propose changes…". It applies from 12 January 2027 with 0.5 to 0.9, so it must be released by 29 December 2026 or the date moves.
+- **Privacy notice 0.18:** "An AI app you approve can also propose changes…" and "The AI connection can propose client details on a draft invoice." replace the lines that named the switch. How long we keep things now has two lines: the log and older access tokens, 13 months; the record of an app connected by signing in, 90 days after it is disconnected. The owner picked this wording on 24 December 2026. It applies from 5 January 2027 with 0.10 to 0.17.
+- **Live from the release, before either date.** Apps approved earlier can propose from then. Nothing goes anywhere new and nothing is saved until the person saves it in Flump. Someone agreeing for the first time is shown the new text. Nobody but the owner had an approved AI app; the owner confirms this at release.
+- Also added, under who is responsible for your data: "We are registered with the ICO, the UK's data protection regulator. Our registration number is ZC335894."
+- The line about what a connection holds, access token included, stays: tokens made before 24 December 2026 still work.
+
+Signed by an independent Fable decider on 24 December 2026, signed with changes, on the condition that the changes are applied verbatim and that both versions are released by 29 December 2026. It did not see the ICO's email or the public register. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
@@ -379,13 +391,14 @@ All in `packages/business-details/src/index.ts`, and all real since the company 
 | `registeredOffice` | "124 City Road, London, EC1V 2NX" | Controller address in the privacy notice and the terms; footers |
 | `supportEmail` | `support@flump.io` | Every contact, rights, complaint and accessibility link |
 | `companyNumber` | "17648881" | Footers only, not the legal pages |
+| `icoRegistration` | "ZC335894" | Privacy notice, "Who is responsible for your data" |
 | `securityContact` | `security@flump.io` | The security page only |
 
 ## Steps only the owner can take
 
 1. **Before pointing real people at the pages:** sign the Railway DPA (DocuSign), accept the Sentry DPA, and check both companies' Data Privacy Framework listings. Record the dates in `ropa.md`.
 2. **Before pointing real people at the pages:** fill the controller's name and address and a mailbox that is read. UK GDPR Article 13 and section 164A are not met while the address is unmonitored.
-3. Register with the ICO and pay the data protection fee, if not done.
+3. Done on 24 December 2026: registered with the ICO as Flump Tech Ltd, ZC335894, and the fee paid. It renews every year.
 4. **By 3 December 2026:** confirm the first retention run after the deploy that schedules it in the backend (D5 revised on 25 November 2026; the Railway cron service is now optional). Then the backup job and its bucket rule, and state the backup period in the privacy notice.
 5. Decide the regulatory-status wording for the terms before a public launch.
 6. Decide whether to move hosting to EU West (`docs/runbooks/region-move.md`). The privacy notice and `ropa.md` change with it.

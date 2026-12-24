@@ -137,12 +137,17 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates versions 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
+  it("dates versions 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
-    const [noAnswers, noInvite, forTwo, groups, latest, newest, previous] = within(changes)
+    const [approvedApps, noAnswers, noInvite, forTwo, groups, latest, newest, previous] = within(
+      changes,
+    )
       .getAllByRole("listitem")
-      .slice(-9);
+      .slice(-10);
+    expect(approvedApps?.textContent).toBe(
+      "Version 0.10, 24 December 2026, applying from 12 January 2027: adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump.",
+    );
     expect(noAnswers?.textContent).toBe(
       "Version 0.9, 24 December 2026, applying from 12 January 2027: removes AI answers, which Flump does not offer. Version 0.4 had added them.",
     );
@@ -169,7 +174,8 @@ describe("TermsPage", () => {
     // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 7)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 8)).toEqual([
+      { version: "0.10", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.9", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.8", updated: "23 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.7", updated: "23 December 2026", effectiveFrom: "2027-01-12" },

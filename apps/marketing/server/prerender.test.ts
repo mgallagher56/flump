@@ -66,6 +66,7 @@ const FINISHED: BusinessDetails = {
   legalName: done(BUSINESS_DETAILS.legalName),
   tradingName: done(BUSINESS_DETAILS.tradingName),
   companyNumber: done(BUSINESS_DETAILS.companyNumber),
+  icoRegistration: done(BUSINESS_DETAILS.icoRegistration),
   registeredOffice: done(BUSINESS_DETAILS.registeredOffice),
   supportEmail: done(BUSINESS_DETAILS.supportEmail),
   securityContact: done(BUSINESS_DETAILS.securityContact),

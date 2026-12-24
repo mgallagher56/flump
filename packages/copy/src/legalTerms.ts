@@ -99,9 +99,9 @@ export const TERMS_DOCUMENT: LegalDocument = {
       blocks: [
         list(
           "The AI connection lets an AI app you choose ask Flump for answers built from your saved figures.",
-          "You decide which AI app to connect, what it can read and whether it can propose changes. That app is run by another company under its own terms, and we are not responsible for what it does with the answers.",
+          "You decide which AI apps to approve and what they can read. Each app is run by another company under its own terms, and we are not responsible for what it does with the answers.",
           "Answers are calculations from your figures. What the AI app says about them is its own, and can be wrong.",
-          "If you switch it on, your AI app can also propose changes to your figures and records, including deletes. It only proposes them and cannot save anything itself.",
+          "An AI app you approve can also propose changes to your figures and records, including deletes. It only proposes them and cannot save anything itself.",
           "Nothing is saved until you tick the changes you want and save them in Flump. Deletes and new business details need you to confirm a warning first.",
           `You are responsible for the changes you save, so check each one first. This does not change what we are responsible for in the section "What we are responsible for".`,
           "You can undo a saved set of changes for 30 days. Anything you have changed since stays as it is. A deleted draft invoice may not come back.",
@@ -244,6 +244,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           "We will put the new version on this page, with its date, at least 14 days before it applies. We will also email you about any change that is more than a wording fix. A change needed urgently for legal or security reasons may apply sooner. If you do not agree with a change, you can delete your account before it applies.",
         ),
         history(
+          "Version 0.10, 24 December 2026, applying from 12 January 2027: adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump.",
           "Version 0.9, 24 December 2026, applying from 12 January 2027: removes AI answers, which Flump does not offer. Version 0.4 had added them.",
           "Version 0.8, 23 December 2026, applying from 12 January 2027: removes the line that said you need an invite to create an account.",
           "Version 0.7, 23 December 2026, applying from 12 January 2027: adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else.",
