@@ -500,6 +500,39 @@ describe("ends sent by a copy that saved while the list could not be read", () =
   });
 });
 
+describe("a copy answered from an earlier try whose records were deleted since", () => {
+  it("counts none of them as copied when the list cannot be read", async () => {
+    let sent = 0;
+    const { writes, queryClient } = await setUp({
+      "POST /tax-records/bulk": () => {
+        sent += 1;
+        return sent === 1 ? fail("unavailable", 504) : [{ ...RECORD, ...copyOf("Rent") }];
+      },
+    });
+    let listed = false;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: queryKeys.taxRecords(),
+      queryFn: () => {
+        const readable = listed;
+        listed = false;
+        return readable ? [RECORD] : Promise.reject(new Error("offline"));
+      },
+      retry: false,
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => undefined);
+    const request = { records: [copyOf("Rent")], capPreviousRecordIds: [] };
+    let result: unknown;
+    await act(async () => {
+      await writes.copyYear(request, CHOICE);
+      listed = true;
+      result = await writes.copyYear(request, CHOICE);
+    });
+    stop();
+    expect(result).toEqual({ result: "failed", done: 0 });
+  });
+});
+
 describe("a record that landed unseen, then was edited here before the retry", () => {
   const ACCOUNT = "00000000-0000-4000-8000-0000000000fe";
   const FIGURE = { ...VALUES, name: "Interest", date: "2026-04-06", accountId: ACCOUNT };

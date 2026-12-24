@@ -592,7 +592,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
             unanswered.answered.add(id);
             made.push(id);
           }
-          done += part.records.length;
+          done += sentBefore ? 0 : part.records.length;
         }
         return sentAny;
       };
