@@ -116,14 +116,17 @@ async function verifyPhone(args: Array<string>, env?: Record<string, string>) {
 const up = (env?: Record<string, string>) => verifyPhone(["up", "ios"], env);
 
 const ANOTHER_TIME = "Mon Jan 1 00:00:00 2024 ";
-/** When a process started, as run-claims.sh reads it: runs of spaces become one, the last one stays. */
-const startOf = (pid: number) =>
-  Bun.spawnSync(["ps", "-o", "lstart=", "-p", String(pid)], {
-    env: { ...process.env, LC_ALL: "C", TZ: "UTC0" },
-  })
+/** A process as `up` records it: run-claims.sh reads its start one way on Linux, another on macOS. */
+const identity = (pid: number) =>
+  Bun.spawnSync([
+    "bash",
+    "-c",
+    'source "$0" && claims_identity "$1"',
+    join(ROOT, "apps/mobile/e2e/run-claims.sh"),
+    String(pid),
+  ])
     .stdout.toString()
-    .replaceAll("\n", "")
-    .replaceAll(/ +/g, " ");
+    .replace("\n", "");
 const claim = (name: string, holder: string) => {
   const at = join(dir, "cache/flump/e2e-claims", name);
   mkdirSync(at, { recursive: true });
@@ -206,7 +209,7 @@ test("down leaves a process and a simulator that are no longer the run's", async
 
 test("down stops the run's own processes, puts the simulator back and frees its claims", async () => {
   const own = [0, 1, 2].map(() => Bun.spawn(["sleep", "60"]));
-  const holders = own.map(({ pid }) => `${pid} ${startOf(pid)}`);
+  const holders = own.map(({ pid }) => identity(pid));
   recordRun(...holders);
   claim(`ios-${DEVICE}`, holders[0] ?? "");
   claim("ports-0", holders[0] ?? "");
@@ -231,7 +234,7 @@ test.each([
     const left = runner(command(DEVICE));
     const other = runner(command("66666666-2222-3333-4444-555555555555"));
     try {
-      const holder = `${own.pid} ${startOf(own.pid)}`;
+      const holder = identity(own.pid);
       recordRun(holder);
       claim(`ios-${DEVICE}`, holder);
       expect((await verifyPhone(["down"])).code).toBe(0);
