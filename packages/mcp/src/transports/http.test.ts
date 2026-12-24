@@ -20,7 +20,13 @@ import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
 import { createFakeProvider } from "../testing/fake-provider.js";
 import { emptyUser } from "../testing/personas.js";
 import type { McpUserDataProvider } from "../types.js";
-import { countToolCalls, HttpMcpHandler, MAX_BATCH_COUNTED, MAX_BODY_BYTES } from "./http.js";
+import {
+  countToolCalls,
+  HttpMcpHandler,
+  MAX_BATCH_COUNTED,
+  MAX_BODY_BYTES,
+  wwwAuthenticateFor,
+} from "./http.js";
 import type { HttpTransportOptions } from "./http.js";
 
 /** A real Node request carrying the fields a test sets; the handler reads headers, ip and body. */
@@ -1039,6 +1045,7 @@ const expectJson = async (res: Response, status: number, error: string) => {
   expect(res.headers.get("content-type")).toBe("application/json");
   const body = await res.json();
   expect(body.error).toBe(error);
+  expect(body.message).toMatch(/\S/);
   return body;
 };
 
@@ -1933,5 +1940,163 @@ describe("HttpMcpHandler: a web body over the size limit that does not declare i
     const res = await handler.handleWebRequest(request);
     await expectJson(res, 413, "payload_too_large");
     await expectLetGo(source);
+  });
+});
+
+const handlerThat = (
+  refuse: () => Promise<never>,
+  over: Partial<HttpTransportOptions> = {},
+  step: "identify" | "resolve" = "resolve",
+) => {
+  const limiter = spyLimiter();
+  const handler = new HttpMcpHandler({
+    dataProvider: noDataProvider,
+    logger: quietLogger(),
+    failedAuthLimiter: limiter.limiter,
+    oauth: {
+      resource: "https://mcp.example.test/mcp",
+      issuer: "https://auth.example.test",
+      identifyAccessToken: async () =>
+        step === "identify" ? refuse() : { limitKey: "waiting", resolve: refuse },
+    },
+    ...over,
+  });
+  return { handler, limiter };
+};
+
+const notApproved = () =>
+  handlerThat(async () => {
+    throw new ConnectionNotApprovedError("Open Flump and approve this connection.");
+  });
+
+const refusePlus = async () => {
+  throw new AuthorizationError("plus_required", "Flump Plus is needed.");
+};
+
+describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
+  const waiting = "aA.dw.cw";
+  const webPost = (body: string, token = waiting) =>
+    new Request("http://localhost/mcp", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body,
+    });
+
+  it.each([
+    ["a string id", { id: "a1" }, "a1"],
+    ["a number id", { id: 0 }, 0],
+    ["an id that is neither", { id: { nested: 1 } }, null],
+    ["no id", { method: "ping" }, null],
+    ["a batch", [{ id: 1 }], null],
+    ["null", null, null],
+    ["text", "id", null],
+    ["no body", undefined, null],
+  ])("answers under the request's own id: %s", async (_name, body, id) => {
+    const outcome = await notApproved().handler.authenticateExpress(
+      oauthReq(`Bearer ${waiting}`),
+      body,
+    );
+    expect(outcome).toMatchObject({ status: 403, body: { id } });
+  });
+
+  it("web: answers unreadable JSON as a parse error with a null id, and gives the attempt back", async () => {
+    const { handler, limiter } = notApproved();
+    const res = await handler.handleWebRequest(webPost("{"));
+    expect(res.status).toBe(400);
+    expect(res.headers.get("content-type")).toBe("application/json");
+    expect(await res.json()).toMatchObject({ id: null, error: { code: -32_700 } });
+    expect(limiter.forgive.mock.calls).toEqual([["unknown"]]);
+  });
+
+  it("web: gives the attempt back for a genuine expired token, not for a guess", async () => {
+    for (const genuine of [true, false]) {
+      const { handler, limiter } = handlerThat(
+        async () => {
+          throw new AuthenticationError("expired", { genuine });
+        },
+        {},
+        "identify",
+      );
+      expect((await handler.handleWebRequest(webPost("{}"))).status).toBe(401);
+      expect(limiter.forgive).toHaveBeenCalledTimes(genuine ? 1 : 0);
+    }
+  });
+
+  it("gives an attempt back once: when access is refused, or when the token is accepted", async () => {
+    const tokenStore = {
+      findTokenByHash: async () => ({
+        id: "tok-1",
+        userId: "user-1",
+        tokenHash: hashPatToken(PAT),
+        scopes: ["mcp:read:anonymized"],
+        anonymizeInstitutions: true,
+        expiresAt: new Date(Date.now() + 86_400_000),
+        revokedAt: null,
+      }),
+    };
+    const refused = {
+      code: "plus_required",
+      error: "plus_required",
+      message: "Flump Plus is needed.",
+    };
+    const webCall = (handler: HttpMcpHandler) =>
+      handler.handleWebRequest(
+        webPost(
+          JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "any" } }),
+          PAT,
+        ),
+      );
+    const expectRefused = async (web: Response) => {
+      expect(web.status).toBe(200);
+      expect(web.headers.get("content-type")).toBe("text/event-stream");
+      const answer = /^data: (.*)$/m.exec(await web.text())?.[1] ?? "";
+      expect(JSON.parse(answer)).toEqual({
+        jsonrpc: "2.0",
+        id: 1,
+        result: { isError: true, content: [{ type: "text", text: refused.message }] },
+      });
+    };
+
+    const before = handlerThat(refusePlus, {
+      tokenStore: { ...tokenStore, authorizeToken: refusePlus },
+    });
+    const express = await before.handler.authenticateExpress(oauthReq(`Bearer ${PAT}`));
+    expect(express).toEqual({
+      ok: false,
+      status: 403,
+      body: refused,
+      refusal: new AuthorizationError("plus_required", refused.message),
+    });
+    await expectRefused(await webCall(before.handler));
+    expect(before.limiter.forgive).toHaveBeenCalledTimes(2);
+    expect(before.limiter.recordSuccess).not.toHaveBeenCalled();
+
+    const after = handlerThat(refusePlus, { tokenStore, toolFilterFor: refusePlus });
+    await expectRefused(await webCall(after.handler));
+    expect(after.limiter.recordSuccess).toHaveBeenCalledTimes(1);
+    expect(after.limiter.forgive).not.toHaveBeenCalled();
+  });
+
+  it("logs which step failed and the error's name, never its message", async () => {
+    const logger = quietLogger();
+    const { handler } = handlerThat(
+      async () => {
+        throw new TypeError("secret detail");
+      },
+      { logger },
+    );
+    await handler.authenticateExpress(oauthReq(`Bearer ${waiting}`));
+    expect(logger.error.mock.calls).toEqual([[expect.stringMatching(/request failed.*TypeError/)]]);
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain("secret detail");
+  });
+
+  it("escapes a quote in the metadata address, so it cannot end the challenge early", () => {
+    expect(wwwAuthenticateFor('https://mcp.example.test/"x')).toBe(
+      'Bearer realm="flump-mcp", resource_metadata="https://mcp.example.test/%22x"',
+    );
   });
 });

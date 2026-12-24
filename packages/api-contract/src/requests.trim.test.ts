@@ -5,6 +5,7 @@ import {
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
 } from "./domains/budget.js";
+import { UpdateWorkLogEntryRequest } from "./domains/invoicing.js";
 import { CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
 
 // Handlers read the parsed output, "trimmed strings, coerced numbers" (validate.ts parseAgainst,
@@ -51,5 +52,17 @@ describe("bank connection institution", () => {
   it("is read without surrounding spaces, and a blank one is refused", () => {
     expect(ConnectBankRequest.parse({ institutionId: " monzo " }).institutionId).toBe("monzo");
     expect(ConnectBankRequest.safeParse({ institutionId: "   " }).success).toBe(false);
+  });
+});
+
+describe("work log description", () => {
+  it("is stored without surrounding spaces", () => {
+    expect(UpdateWorkLogEntryRequest.parse({ description: "  Design  " }).description).toBe(
+      "Design",
+    );
+  });
+
+  it("refuses a description made only of spaces", () => {
+    expect(UpdateWorkLogEntryRequest.safeParse({ description: "   " }).success).toBe(false);
   });
 });

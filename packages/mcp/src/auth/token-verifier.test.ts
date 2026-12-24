@@ -180,6 +180,18 @@ describe("TokenVerifier (PAT-only)", () => {
     );
   });
 
+  it("takes a tab after the scheme, and refuses any other character there", async () => {
+    const dev = new TokenVerifier({ devToken: "dev-secret" });
+    await expect(dev.verifyAuthorizationHeader("Bearer\tdev-secret")).resolves.toMatchObject({
+      type: "dev",
+    });
+    for (const header of ["Bearer:dev-secret", "Bearer_dev-secret", "Basic  dev-secret"]) {
+      await expect(dev.verifyAuthorizationHeader(header)).rejects.toBeInstanceOf(
+        AuthenticationError,
+      );
+    }
+  });
+
   it("treats the Bearer scheme case-insensitively", async () => {
     const verifier = new TokenVerifier({ devToken: "dev-secret" });
     for (const scheme of ["bearer", "BEARER", "BeArEr"]) {

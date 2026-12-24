@@ -3,13 +3,14 @@
   "packages": {
     "packages/finance-engine": {
       "floor": 92,
-      "measured": 93.04,
-      "measuredOn": "2026-11-19"
+      "measured": 93.11,
+      "measuredOn": "2026-12-23"
     },
     "packages/api-contract": {
-      "floor": 93,
-      "measured": 94.26,
-      "measuredOn": "2026-11-20"
+      "floor": 95,
+      "measured": 96.85,
+      "measuredOn": "2026-12-23",
+      "signedOffBy": "coordinator"
     },
     "packages/banking": {
       "floor": 92,
@@ -40,8 +41,8 @@
     },
     "packages/mcp": {
       "floor": 91,
-      "measured": 92.56,
-      "measuredOn": "2026-11-20"
+      "measured": 92.99,
+      "measuredOn": "2026-12-23"
     },
     "apps/backend": {
       "floor": 73,

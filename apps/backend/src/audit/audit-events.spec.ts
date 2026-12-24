@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AUDIT_ACTIONS } from "../entities/audit-event.entity";
+import { USER_DATA_REGISTRY } from "../modules/privacy/user-data-registry";
 import { runWithRequestContext } from "../observability/request-context";
 import { recordAuditEvent, sanitiseAuditMetadata } from "./audit-events";
 
@@ -25,6 +26,14 @@ describe("sanitiseAuditMetadata", () => {
       allowStaging: false,
       institutionId: "monzo",
       removed: ["accounts:2", "transactions:10"],
+    });
+  });
+
+  it("keeps the count of every table that holds a person's data", () => {
+    const keys = USER_DATA_REGISTRY.map((table) => table.key);
+    const removed = Object.fromEntries(keys.map((key, i) => [key, i]));
+    expect(sanitiseAuditMetadata({ removed })).toEqual({
+      removed: keys.map((key, i) => `${key}:${i}`),
     });
   });
 

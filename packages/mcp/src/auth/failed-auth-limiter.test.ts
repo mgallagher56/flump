@@ -242,3 +242,30 @@ describe("FailedAuthLimiter", () => {
     expect(normalizeIpKey("zz::1")).toBe("zz::1");
   });
 });
+
+describe("FailedAuthLimiter: an address that only starts like an IPv4-mapped one", () => {
+  it("is keyed as IPv6, so it cannot spend the IPv4 address's attempts", () => {
+    expect(normalizeIpKey("::ffff:1.2.3.4:5")).toBe("0:0:0:0::/64");
+  });
+});
+
+describe("FailedAuthLimiter: what it logs", () => {
+  it("tells a failed refund from a failed clear, by the error's name only", async () => {
+    const logger = { warn: vi.fn(), error: vi.fn() };
+    const l = new FailedAuthLimiter(10, 60_000, broken(), logger);
+    await l.forgive("1.1.1.1");
+    await l.recordSuccess("1.1.1.1");
+    const [refund, success] = logger.error.mock.calls.map(([line]) => String(line));
+    expect(refund).toMatch(/refund.*Error/);
+    expect(success).toMatch(/success.*Error/);
+    expect(`${refund}${success}`).not.toContain("db down");
+  });
+
+  it("says once that the table is missing and that limits are in memory", async () => {
+    const logger = { warn: vi.fn(), error: vi.fn() };
+    const l = new FailedAuthLimiter(10, 60_000, broken("42P01"), logger);
+    await l.attempt("1.1.1.1");
+    await l.attempt("1.1.1.1");
+    expect(logger.warn.mock.calls).toEqual([[expect.stringMatching(/missing.*in memory/)]]);
+  });
+});

@@ -329,16 +329,21 @@ describe("stage_changes", () => {
   it("refuses an invoicing settings add, delete or edit with an id at the schema", async () => {
     h = await connectTestClient(emptyUser);
     const settings = { ref: "s1", kind: "invoicing_settings", fields: { invoicePrefix: "X-" } };
-    for (const change of [
-      { ...settings, action: "add" },
-      { ref: "s1", kind: "invoicing_settings", action: "delete", version: '"v"' },
-      { ...settings, action: "edit", id: "inv_0123456789ab", version: '"v"' },
-    ]) {
+    const wrongAction = "invoicing_settings is edit only at changes[0].action";
+    for (const [change, message] of [
+      [{ ...settings, action: "add" }, wrongAction],
+      [{ ref: "s1", kind: "invoicing_settings", action: "delete", version: '"v"' }, wrongAction],
+      [
+        { ...settings, action: "edit", id: "inv_0123456789ab", version: '"v"' },
+        "invoicing_settings has no id at changes[0].id",
+      ],
+    ] as const) {
       const res = await h.client.callTool({
         name: "stage_changes",
         arguments: { idempotencyKey: key(), changes: [change] },
       });
       expect(res.isError, JSON.stringify(change)).toBe(true);
+      expect(JSON.stringify(res.content)).toContain(message);
     }
     expect(h.imports.stagedChanges).toEqual([]);
   });
@@ -556,7 +561,12 @@ describe("stage_changes", () => {
       changes: [ADD, plan],
     });
     expect(res).toMatchObject({
-      error: { code: "INVALID_ARGUMENT", field: "changes.1.kind" },
+      error: {
+        code: "INVALID_ARGUMENT",
+        field: "changes.1.kind",
+        message: expect.stringMatching(/not available/),
+        hint: expect.stringMatching(/list tools/),
+      },
     });
     expect(h.imports.stagedChanges).toEqual([]);
     // The profile's details go with get_profile_and_plan, which this host still shows.

@@ -275,6 +275,12 @@ describe("get_financial_snapshot leaves out budget figures that count a set that
         "monthlyEssentialSpendGbp,monthlySurplusAfterStoredMinimumsGbp,emergencyRunwayMonths",
       ),
     );
+    expect(e.provenance).toMatchObject({
+      monthlyIncomeGbp: "budget_entries",
+      monthlyEssentialSpendGbp: "not_shared",
+      monthlySurplusAfterStoredMinimumsGbp: "not_shared",
+      emergencyRunwayMonths: "not_shared",
+    });
   });
 
   it("nulls the figures that count saved debt minimums while debts are off, with no linked line", async () => {
@@ -289,9 +295,9 @@ describe("get_financial_snapshot leaves out budget figures that count a set that
       monthlySurplusAfterStoredMinimumsGbp: 596,
       emergencyRunwayMonths: null,
     });
-    expect(e.missing).toContainEqual(
+    expect(e.missing).toEqual([
       notSharedMissing("debt", "monthlyEssentialSpendGbp,emergencyRunwayMonths"),
-    );
+    ]);
     // With no debt there is no minimum to hide: 300 + 911 = 1,211.
     const noDebt = { ...data, accounts: (LINKED.accounts ?? []).filter((a) => a.id === "isa") };
     expect((await snapshot(without("debt"), noDebt)).result.monthlyEssentialSpendGbp).toBe(1211);
@@ -307,6 +313,55 @@ describe("get_financial_snapshot leaves out budget figures that count a set that
     const sets = without("debt");
     expect((await snapshot(sets, data)).result.monthlyIncomeGbp).toBe(2000);
     expect((await summary(sets, data)).result.monthlyIncomeGbp).toBe(2000);
+  });
+});
+
+const incomeFrom = (missing: ReadonlyArray<{ field: string }>) =>
+  missing.flatMap((m) => (m.field.includes("monthlyIncomeGbp") ? [m.field] : []));
+
+describe("with more than one thing left out", () => {
+  const takeHome: BuildContextPackInput = {
+    ...LINKED,
+    profileFacts: {
+      ...profileFactsFromProfile(null),
+      monthlyTakeHome: 2000,
+      housingStatus: "renting",
+      monthlyHousingCost: 911,
+    },
+    budgetEntries: (LINKED.budgetEntries ?? []).filter((e) => e.id !== "pay"),
+  };
+
+  it("names income under the profile only, not under the other set that is off", async () => {
+    const off = without("profile", "accounts");
+    const budget = await summary(off, takeHome);
+    expect(budget.result.monthlyIncomeGbp).toBeNull();
+    expect(incomeFrom(budget.missing)).toEqual([
+      "monthlyIncomeGbp,essentialMonthlyGbp,categories,monthlySurplusBeforeDebtGbp",
+    ]);
+    const now = await snapshot(without("profile", "debt"), takeHome);
+    expect(now.result.monthlyIncomeGbp).toBeNull();
+    expect(incomeFrom(now.missing)).toHaveLength(1);
+  });
+
+  it("still adds up the spending it can show when a rent line is not set", async () => {
+    const e = await summary(without("debt"), {
+      ...LINKED,
+      profileFacts: { ...profileFactsFromProfile(null), housingStatus: "renting" },
+      budgetEntries: [
+        ...(LINKED.budgetEntries ?? []),
+        line("rent-line", "housing", 0, { linkKind: "housing" }),
+      ],
+    });
+    expect(e.result).toMatchObject({
+      essentialMonthlyGbp: null,
+      discretionaryMonthlyGbp: 40,
+      savingsMonthlyGbp: 153,
+      monthlyIncomeGbp: null,
+    });
+    expect(e.missing.map((m) => m.field)).toEqual([
+      "monthlyHousingCost",
+      "essentialMonthlyGbp,categories,monthlySurplusBeforeDebtGbp",
+    ]);
   });
 });
 

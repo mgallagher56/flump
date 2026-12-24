@@ -216,3 +216,14 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
     }
   });
 });
+
+describe("the plan details an agent may propose", () => {
+  it.each([
+    ["statePensionAge", 67],
+    ["statePensionQualifyingYears", 35],
+    ["inflationRate", 0.02],
+    ["growthRates", { lower: 0.02, middle: 0.04, higher: 0.06 }],
+  ])("takes %s, as the form does", (field, value) => {
+    expect(plan({ [field]: value }).data).toEqual({ [field]: value });
+  });
+});

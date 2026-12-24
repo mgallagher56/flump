@@ -61,7 +61,12 @@ describe("get_data_coverage", () => {
       const res = await h.client.callTool({ name: "get_data_coverage", arguments: { page: 2 } });
       expect(res.isError).toBe(true);
       const error = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "{}").error;
-      expect(error).toMatchObject({ code: "INVALID_ARGUMENT", field: "page" });
+      expect(error).toMatchObject({
+        code: "INVALID_ARGUMENT",
+        field: "page",
+        message: expect.stringMatching(/2.*: 1\./),
+        hint: expect.stringMatching(/page 1/),
+      });
     } finally {
       await h.close();
     }

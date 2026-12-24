@@ -81,6 +81,12 @@ const parseUpdate = (body: unknown) => UpdateProfileRequest.safeParse(body).succ
 const idList = (n: number) => Array.from({ length: n }, (_, i) => `id-${i}`);
 
 describe("UpdateProfileRequest", () => {
+  it("takes a picture address of 2,048 characters and no more (data-minimisation.md)", () => {
+    // "https://a.b/" is 12 characters, so 2,036 more make 2,048.
+    expect(avatar(`https://a.b/${"p".repeat(2036)}`)).toBe(true);
+    expect(avatar(`https://a.b/${"p".repeat(2037)}`)).toBe(false);
+  });
+
   it.each(Object.entries(RETIRED_PART_THREE_FIELDS))(
     "refuses %s as an unknown key now the one-release grace is over",
     (key, value) => {

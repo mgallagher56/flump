@@ -87,10 +87,12 @@ export const IsoDate = z.string().refine((value) => {
   );
 }, "must be a valid YYYY-MM-DD date");
 
-/** A date-time the server can hand to `new Date()`. Accepts ISO strings only. */
-export const IsoDateTime = z.string().refine((value) => !Number.isNaN(Date.parse(value)), {
-  message: "must be a valid ISO date-time",
-});
+const IsoDateTimeText = z.iso.datetime({ offset: true });
+
+/** An instant as ISO text: a real calendar date, a time with seconds, and a zone (`Z` or an offset). */
+export const IsoDateTime = z
+  .string()
+  .refine((value) => IsoDateTimeText.safeParse(value).success, "must be a valid ISO date-time");
 
 export const Name = z.string().trim().min(1).max(120);
 

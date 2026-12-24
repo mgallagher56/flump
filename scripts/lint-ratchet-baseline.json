@@ -290,7 +290,7 @@
     "packages/tokens/scripts/native-theme.ts": 1
   },
   "quality/no-reflect-get": {
-    "apps/backend/src/modules/invoicing/invoicing.service.spec.ts": 2,
+    "apps/backend/src/modules/invoicing/invoicing.service.spec.ts": 1,
     "apps/mobile/src/data/workos.ts": 1,
     "packages/api-client/src/client.ts": 1,
     "packages/api-client/src/transport.ts": 1,

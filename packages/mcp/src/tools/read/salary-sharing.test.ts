@@ -1,9 +1,10 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
-import { profileFactsFromProfile } from "@flump/finance-engine";
+import { loadFinancialPicture, profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { notSharedMissing } from "../../data-access.js";
+import { inMemoryPictureSource } from "../../provider/in-memory.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
@@ -78,6 +79,30 @@ describe("get_budget_summary leaves the take-home line out while the profile is 
     expect(JSON.stringify(e)).not.toContain("2400");
   });
 
+  it("says a total is left out only when one is", async () => {
+    const renting: BuildContextPackInput = {
+      ...takeHomeBudget,
+      profileFacts: {
+        ...profileFactsFromProfile(null),
+        monthlyTakeHome: 2400,
+        housingStatus: "renting",
+        monthlyHousingCost: 950,
+      },
+      budgetEntries: [food, { ...food, id: "rent", name: "Rent", linkKind: "housing" }],
+    };
+    const shared = await call(getBudgetSummaryResult, renting, ALL, "get_budget_summary");
+    expect(shared.result.essentialMonthlyGbp).toBe(1250);
+    expect(shared.result.notes[0]).toMatch(/add up to those three totals/);
+    const hidden = await call(
+      getBudgetSummaryResult,
+      renting,
+      WITHOUT_PROFILE,
+      "get_budget_summary",
+    );
+    expect(hidden.result.essentialMonthlyGbp).toBeNull();
+    expect(hidden.result.notes[0]).toMatch(/not shared is left out/);
+  });
+
   it("drops a saved take-home offer but keeps the budget's own income", async () => {
     // The budget has its own £2,000 income entry, so the saved take-home is only offered.
     const data = {
@@ -119,6 +144,70 @@ describe("get_financial_snapshot nulls income from the take-home line while the 
       notSharedMissing("profile", "monthlyIncomeGbp,monthlySurplusAfterStoredMinimumsGbp"),
     );
     expect(JSON.stringify(off)).not.toContain("2400");
+  });
+
+  it("answers a budget with no essentials, which has no breathing room to give", async () => {
+    const e = await call(
+      getFinancialSnapshotResult,
+      {
+        ...takeHomeBudget,
+        budgetEntries: [{ ...food, name: "Gym", amount: 40, isEssential: false }],
+      },
+      WITHOUT_PROFILE,
+      "get_financial_snapshot",
+    );
+    expect(e.result.emergencyRunwayMonths).toBeNull();
+    expect(e.provenance.monthlyIncomeGbp).toBe("not_shared");
+    expect(e.missing).toContainEqual(
+      notSharedMissing("profile", "monthlyIncomeGbp,monthlySurplusAfterStoredMinimumsGbp"),
+    );
+  });
+
+  it("nulls breathing room only when the hidden take-home is income the user keeps", async () => {
+    // £1,200 in cash and £300 of essentials: 1,200 / 300 = 4 months, with no kept income.
+    const data: BuildContextPackInput = {
+      ...takeHomeBudget,
+      accounts: [{ id: "c", name: "Current", type: "Current", balance: 1200 }],
+    };
+    const e = await call(
+      getFinancialSnapshotResult,
+      data,
+      WITHOUT_PROFILE,
+      "get_financial_snapshot",
+    );
+    expect(e.result.emergencyRunwayMonths).toBe(4);
+    expect(e.result.monthlyEssentialSpendGbp).toBe(300);
+    expect(e.provenance).toMatchObject({
+      monthlyIncomeGbp: "not_shared",
+      monthlySurplusAfterStoredMinimumsGbp: "not_shared",
+      emergencyRunwayMonths: "account_balances_and_budget_entries",
+    });
+
+    const { picture } = await loadFinancialPicture(
+      {
+        ...inMemoryPictureSource(data),
+        profile: async () => ({
+          monthlyTakeHome: 2400,
+          breathingRoomKeptIncomeIds: ["linked:take-home"],
+        }),
+      },
+      { asOf: new Date("2026-12-01T09:00:00.000Z") },
+    );
+    const h = await connectTestClient(data, {
+      dataAccess: { dataSets: WITHOUT_PROFILE, showPersonalDetails: true },
+    });
+    vi.spyOn(h.provider, "getUserFinancialData").mockResolvedValue({ ...data, picture });
+    const kept = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot", {});
+    await h.close();
+    expect(kept.result.emergencyRunwayMonths).toBeNull();
+    expect(kept.result.monthlyEssentialSpendGbp).toBe(300);
+    expect(kept.provenance.emergencyRunwayMonths).toBe("not_shared");
+    expect(kept.missing).toContainEqual(
+      notSharedMissing(
+        "profile",
+        "monthlyIncomeGbp,monthlySurplusAfterStoredMinimumsGbp,emergencyRunwayMonths",
+      ),
+    );
   });
 });
 
@@ -234,5 +323,57 @@ describe("get_retirement_picture leaves workplace contributions out while the pr
     expect(on.result.estimatedYearlyIncomeGbp?.middle).toBeGreaterThan(
       none.result.estimatedYearlyIncomeGbp?.middle ?? Number.POSITIVE_INFINITY,
     );
+  });
+
+  it("names no set the plan does not read, and no contributions that are not saved", async () => {
+    const all = await call(getRetirementPictureResult, saver, ALL, "get_retirement_picture");
+    const unread = AI_DATA_SETS.filter(
+      (set) => set !== "workLog" && set !== "selfAssessment" && set !== "savingsGoals",
+    );
+    const e = await call(getRetirementPictureResult, saver, unread, "get_retirement_picture");
+    expect(e.missing).toEqual(all.missing);
+    const off = await call(
+      getRetirementPictureResult,
+      saver,
+      WITHOUT_PROFILE,
+      "get_retirement_picture",
+    );
+    expect(off.missing.map((m) => m.field)).not.toContain("workplacePensionContributions");
+  });
+});
+
+describe("what the tax answer says while the profile is not shared", () => {
+  it("asks for the set and about Child Benefit only, and assumes no region", async () => {
+    const rent = {
+      id: "r1",
+      type: "income" as const,
+      source: "rental" as const,
+      category: "rental_income",
+      name: "Flat",
+      amount: 500,
+      frequency: "monthly" as const,
+      date: "2025-04-01",
+      endDate: null,
+      notes: null,
+    };
+    const data: BuildContextPackInput = { ...emptyUser, taxRecords: [rent] };
+    const year = { taxYear: "2025/26" };
+    const on = await call(getTaxYearPositionResult, data, ALL, "get_tax_year_position", year);
+    const off = await call(
+      getTaxYearPositionResult,
+      data,
+      WITHOUT_PROFILE,
+      "get_tax_year_position",
+      year,
+    );
+    expect(on.result.regionAssumed).toBe(true);
+    expect(on.assumptions.map((a) => a.field)).toContain("region");
+    expect(off.result.regionAssumed).toBe(false);
+    expect(off.assumptions.map((a) => a.field)).not.toContain("region");
+    expect(off.missing).toHaveLength(2);
+    expect(off.missing[0]?.askUser).toBe(notSharedMissing("profile", "region").askUser);
+    expect(off.missing[1]?.field).toBe("childBenefit");
+    expect(off.provenance).toMatchObject({ income: "tax_records", estimate: "not_shared" });
+    expect(off.result.notes).toEqual(on.result.notes);
   });
 });

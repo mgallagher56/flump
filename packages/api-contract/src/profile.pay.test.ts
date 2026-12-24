@@ -117,3 +117,15 @@ describe("CreatePayHoursRequest", () => {
     expect(CreatePayHoursRequest.safeParse({ ...week, hours: 1.005 }).success).toBe(false);
   });
 });
+
+describe("CreatePayHoursRequest, a stretch that ends before it starts", () => {
+  it("is refused on its end date", () => {
+    const issues =
+      CreatePayHoursRequest.safeParse({
+        periodStart: "2026-12-07",
+        periodEnd: "2026-12-06",
+        hours: 0,
+      }).error?.issues ?? [];
+    expect(issues.map((issue) => issue.path)).toEqual([["periodEnd"]]);
+  });
+});

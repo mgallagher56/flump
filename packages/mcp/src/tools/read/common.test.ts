@@ -15,6 +15,7 @@ import {
   missingLinkedLines,
   netWorthBasisNotes,
   sanitiseText,
+  withinBudget,
 } from "./common.js";
 import type { Missing } from "./common.js";
 
@@ -267,6 +268,28 @@ describe("missing entries", () => {
     expect(ask?.askUser).toMatch(/take-home/u);
   });
 
+  it("gives the engine's notice for a take-home it refused, and asks for no salary", () => {
+    const [refused] = missingLinkedLines([row({ notSet: true, linked: "take_home" })], {
+      status: "unknown",
+      reason: "rates-not-published",
+      missing: [],
+      notice: "Scottish rates for 2027/28 are not published.",
+    });
+    expect(refused?.field).toBe("takeHome");
+    expect(refused?.why).toBe("Scottish rates for 2027/28 are not published.");
+    expect(refused?.askUser).toMatch(/^Nothing to ask the user/);
+  });
+
+  it("still asks for the salary when the take-home is only not set, whatever notice it carries", () => {
+    const [ask] = missingLinkedLines([row({ notSet: true, linked: "take_home" })], {
+      status: "unknown",
+      reason: "not-set",
+      missing: ["annualSalary"],
+      notice: "Add your salary to see this.",
+    });
+    expect(ask?.field).toBe("salary");
+  });
+
   it("ignores linked lines that are set and lines that are not linked", () => {
     expect(missingLinkedLines([row({ linked: "housing" }), row({ notSet: true })])).toEqual([]);
   });
@@ -287,6 +310,20 @@ describe("missing entries", () => {
     ]) {
       expectAskable(m);
     }
+  });
+});
+
+describe("withinBudget", () => {
+  // As JSON: "[1,2,3]" is 7 characters, "[1,2]" is 5, "[1]" is 3 and "[]" is 2.
+  it.each([
+    [7, [1, 2, 3]],
+    [6, [1, 2]],
+    [5, [1, 2]],
+    [4, [1]],
+    [3, [1]],
+    [2, []],
+  ])("in %s characters keeps %j", (budget, kept) => {
+    expect(withinBudget([1, 2, 3], budget)).toEqual(kept);
   });
 });
 

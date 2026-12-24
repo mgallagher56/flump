@@ -39,9 +39,9 @@ describe("isQuickActionAvailable", () => {
     expect(isQuickActionAvailable(on, "addExpense")).toBe(false);
     expect(isQuickActionAvailable(on, "addDebt")).toBe(false);
     expect(isQuickActionAvailable(on, "addSavingsAccount")).toBe(false);
-    expect(isQuickActionAvailable(["savings", "debt", "budget"], "addSavingsAccount")).toBe(true);
-    expect(isQuickActionAvailable(["savings", "debt", "budget"], "addDebt")).toBe(true);
-    expect(isQuickActionAvailable(["savings", "debt", "budget"], "addExpense")).toBe(true);
+    expect(isQuickActionAvailable(["savings"], "addSavingsAccount")).toBe(true);
+    expect(isQuickActionAvailable(["debt"], "addDebt")).toBe(true);
+    expect(isQuickActionAvailable(["budget"], "addExpense")).toBe(true);
     expect(isQuickActionAvailable(["savings", "debt", "budget"], "addAccount")).toBe(false);
   });
 

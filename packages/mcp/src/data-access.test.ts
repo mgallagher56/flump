@@ -6,6 +6,7 @@ import {
   allDataSets,
   changeKindDataSet,
   dataSetOn,
+  isBorrowingRate,
   isPromptInDataAccess,
   isToolInDataAccess,
   MCP_PROMPT_DATA_SETS,
@@ -306,5 +307,22 @@ describe("through the MCP server", () => {
     const on = await callResult(getProfileAndPlanResult, h, "get_profile_and_plan");
     expect(on.result.retirementPlan).not.toBeNull();
     expect(on.missing).toEqual([]);
+  });
+});
+
+describe("isBorrowingRate", () => {
+  it.each([
+    ["cash", true],
+    ["debt", true],
+    ["mortgages", true],
+    ["studentLoans", true],
+    ["savings", false],
+    ["investments", false],
+    ["pensions", false],
+    ["property", false],
+    ["childSavings", false],
+    ["other", false],
+  ] as const)("the rate on %s is what borrowing costs: %s", (category, expected) => {
+    expect(isBorrowingRate(category)).toBe(expected);
   });
 });

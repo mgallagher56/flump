@@ -498,6 +498,154 @@ E34 C2, measured 25 November 2026 on `household.ts` alone after review: 3 faults
 | L174       | ConditionalExpression `true` (balancesAt !== null)                                  | Equivalent        | with balancesAt null the saved-balance ids join idSet but `idx === balancesAt` never holds, so they never get a value and are skipped at `value === undefined` |
 | L212       | EqualityOperator `value > 0`                                                        | Equivalent        | a 0 asset then adds -0 to liabilities instead of 0 to assets; 0 + -0 is 0, so every total is the same                                                          |
 
+## Engine: the whole package (23 December 2026)
+
+A forced run over the whole package on a laptop at low priority: 34,291 faults, 31,927 killed, 107 timed out, 2,018 survived, 239 no coverage (61 runtime errors are not scored). That is 93.42%, or 93.11% with timeouts not counted as killed. The run still included `src/imports/fixtures.ts`; these figures were worked out from its report without that file, which later runs leave out (`docs/testing/mutation-testing.md`).
+
+These faults are counted, not sorted: the sections above and below hold the ones that were, and many of the rest have no row yet. A fault here may be a real gap, so do not read this table as a list of excuses.
+
+| File                                           | Faults | Survived | No coverage | Timeout |
+| ---------------------------------------------- | ------ | -------- | ----------- | ------- |
+| `src/picture/selectors/take-home.ts`           | 520    | 74       | 5           | 0       |
+| `src/ai-context-pack.ts`                       | 724    | 61       | 11          | 0       |
+| `src/mortgage.ts`                              | 737    | 62       | 2           | 8       |
+| `src/retirement.ts`                            | 1111   | 61       | 1           | 10      |
+| `src/tax-calculator.ts`                        | 921    | 48       | 9           | 2       |
+| `src/mortgage-estimates-page.ts`               | 592    | 54       | 1           | 0       |
+| `src/tax-rules.ts`                             | 295    | 51       | 0           | 12      |
+| `src/invoicing/page.ts`                        | 929    | 45       | 2           | 0       |
+| `src/profile.ts`                               | 687    | 37       | 10          | 3       |
+| `src/budget-wizard.ts`                         | 264    | 43       | 3           | 0       |
+| `src/onboarding.ts`                            | 704    | 42       | 4           | 0       |
+| `src/account-form.ts`                          | 874    | 40       | 4           | 0       |
+| `src/debt-payoff.ts`                           | 686    | 41       | 3           | 2       |
+| `src/uk-take-home-core.ts`                     | 409    | 39       | 4           | 0       |
+| `src/check-in.ts`                              | 735    | 25       | 17          | 0       |
+| `src/home-form.ts`                             | 625    | 30       | 12          | 0       |
+| `src/portfolio.ts`                             | 432    | 29       | 10          | 0       |
+| `src/workplace-pension.ts`                     | 399    | 38       | 1           | 0       |
+| `src/picture/selectors/estimated-tax-due.ts`   | 165    | 33       | 5           | 0       |
+| `src/budget-page.ts`                           | 587    | 23       | 14          | 0       |
+| `src/picture/selectors/portfolio-totals.ts`    | 194    | 37       | 0           | 0       |
+| `src/retirement-page.ts`                       | 1170   | 36       | 1           | 0       |
+| `src/picture/selectors/housing-cost.ts`        | 301    | 34       | 1           | 0       |
+| `src/uk-tax-year.ts`                           | 475    | 22       | 10          | 0       |
+| `src/forecast.ts`                              | 350    | 30       | 0           | 6       |
+| `src/uk-tax.ts`                                | 289    | 24       | 5           | 0       |
+| `src/mortgage-page.ts`                         | 706    | 27       | 0           | 1       |
+| `src/savings-goals.ts`                         | 246    | 22       | 4           | 0       |
+| `src/pension-page.ts`                          | 371    | 23       | 1           | 0       |
+| `src/storage-driver.ts`                        | 114    | 20       | 4           | 0       |
+| `src/figure-working.ts`                        | 473    | 19       | 4           | 2       |
+| `src/retirement-input.ts`                      | 405    | 14       | 9           | 0       |
+| `src/sample-households/homeowner.ts`           | 50     | 23       | 0           | 0       |
+| `src/home-strip.ts`                            | 258    | 21       | 1           | 0       |
+| `src/picture/household.ts`                     | 272    | 18       | 4           | 0       |
+| `src/picture/selectors/budget-totals.ts`       | 317    | 22       | 0           | 0       |
+| `src/imports/review.ts`                        | 587    | 19       | 2           | 9       |
+| `src/joint-share.ts`                           | 274    | 21       | 0           | 0       |
+| `src/picture/selectors/debt-summary.ts`        | 63     | 10       | 10          | 0       |
+| `src/self-assessment-page.ts`                  | 505    | 19       | 1           | 0       |
+| `src/snapshots.ts`                             | 254    | 18       | 2           | 1       |
+| `src/uk-tax-year-calendar.ts`                  | 161    | 15       | 5           | 0       |
+| `src/calculated-tax-figures.ts`                | 161    | 17       | 2           | 2       |
+| `src/picture/selectors/isa-allowance-used.ts`  | 179    | 18       | 1           | 0       |
+| `src/sample-households/renter.ts`              | 41     | 19       | 0           | 0       |
+| `src/savings-interest.ts`                      | 278    | 18       | 1           | 3       |
+| `src/savings-page.ts`                          | 393    | 18       | 1           | 0       |
+| `src/uk-parental-leave-rules.ts`               | 41     | 19       | 0           | 0       |
+| `src/uk-tax-thresholds.ts`                     | 178    | 17       | 2           | 5       |
+| `src/uk-what-if.ts`                            | 156    | 19       | 0           | 1       |
+| `src/account-balance.ts`                       | 436    | 17       | 1           | 0       |
+| `src/picture/selectors/account-link-offers.ts` | 336    | 18       | 0           | 1       |
+| `src/sample-households/self-employed.ts`       | 34     | 16       | 2           | 0       |
+| `src/debt-page.ts`                             | 271    | 16       | 1           | 1       |
+| `src/parental-leave-plan.ts`                   | 433    | 15       | 2           | 4       |
+| `src/picture/selectors/linked-budget-rows.ts`  | 290    | 15       | 2           | 0       |
+| `src/mortgage-rate-periods.ts`                 | 109    | 13       | 2           | 0       |
+| `src/mortgage-affordability.ts`                | 203    | 14       | 0           | 0       |
+| `src/picture/selectors/months-of-cover.ts`     | 239    | 14       | 0           | 0       |
+| `src/recorded-month-comparison.ts`             | 118    | 11       | 3           | 0       |
+| `src/split-costs.ts`                           | 513    | 14       | 0           | 6       |
+| `src/mortgage-history.ts`                      | 460    | 10       | 3           | 2       |
+| `src/pay-page.ts`                              | 179    | 9        | 4           | 0       |
+| `src/picture/selectors/safe-to-spend.ts`       | 178    | 12       | 1           | 0       |
+| `src/business-costs.ts`                        | 164    | 12       | 0           | 0       |
+| `src/picture/selectors/psa-band.ts`            | 50     | 12       | 0           | 0       |
+| `src/budget-dates-form.ts`                     | 73     | 8        | 3           | 0       |
+| `src/budget-kept-line.ts`                      | 71     | 10       | 1           | 0       |
+| `src/snapshot-holdings.ts`                     | 292    | 9        | 2           | 0       |
+| `src/debt-payoff-goal.ts`                      | 264    | 9        | 1           | 7       |
+| `src/net-worth-basis.ts`                       | 241    | 4        | 6           | 0       |
+| `src/personal-allowance-allocation.ts`         | 106    | 8        | 2           | 0       |
+| `src/ask/questions.ts`                         | 122    | 8        | 1           | 0       |
+| `src/health-score.ts`                          | 334    | 9        | 0           | 0       |
+| `src/household-retirement.ts`                  | 125    | 8        | 1           | 0       |
+| `src/recorded-return.ts`                       | 141    | 9        | 0           | 0       |
+| `src/budget-dates.ts`                          | 172    | 8        | 0           | 0       |
+| `src/picture/selectors/marginal-rate.ts`       | 86     | 8        | 0           | 0       |
+| `src/account-category.ts`                      | 169    | 4        | 3           | 0       |
+| `src/compliance/advice-lexicon.ts`             | 84     | 7        | 0           | 8       |
+| `src/date-reminders.ts`                        | 113    | 7        | 0           | 0       |
+| `src/persistence.ts`                           | 37     | 7        | 0           | 0       |
+| `src/picture/input.ts`                         | 101    | 7        | 0           | 0       |
+| `src/section24.ts`                             | 54     | 7        | 0           | 0       |
+| `src/tax-estimate-inputs.ts`                   | 158    | 7        | 0           | 0       |
+| `src/anonymise.ts`                             | 223    | 6        | 0           | 0       |
+| `src/breathing-room-wording.ts`                | 115    | 6        | 0           | 0       |
+| `src/calculator-tools.ts`                      | 199    | 6        | 0           | 0       |
+| `src/home-equity.ts`                           | 160    | 6        | 0           | 0       |
+| `src/picture/load.ts`                          | 74     | 3        | 3           | 0       |
+| `src/ask/figure-pack.ts`                       | 129    | 5        | 0           | 0       |
+| `src/calculator-tools-pay-rise.ts`             | 119    | 5        | 0           | 0       |
+| `src/class4-annual-maximum-note.ts`            | 132    | 5        | 0           | 0       |
+| `src/paye-salary-for-tax.ts`                   | 28     | 5        | 0           | 0       |
+| `src/picture/selectors/income-scenario.ts`     | 77     | 5        | 0           | 0       |
+| `src/snapshot-forecast.ts`                     | 312    | 4        | 1           | 0       |
+| `src/countries.ts`                             | 17     | 4        | 0           | 0       |
+| `src/figure-workings-switch.ts`                | 12     | 4        | 0           | 0       |
+| `src/household-currency.ts`                    | 69     | 4        | 0           | 0       |
+| `src/mortgage-rate-assumptions.ts`             | 84     | 4        | 0           | 0       |
+| `src/picture/build.ts`                         | 43     | 4        | 0           | 0       |
+| `src/picture/selectors/loan-to-value.ts`       | 89     | 4        | 0           | 0       |
+| `src/picture/selectors/savings-totals.ts`      | 51     | 4        | 0           | 0       |
+| `src/account-type-change.ts`                   | 23     | 2        | 1           | 0       |
+| `src/buy-to-let.ts`                            | 43     | 3        | 0           | 0       |
+| `src/child-benefit.ts`                         | 44     | 3        | 0           | 0       |
+| `src/pension-for-take-home.ts`                 | 37     | 3        | 0           | 1       |
+| `src/picture/selectors/commitments.ts`         | 90     | 3        | 0           | 0       |
+| `src/snapshot-csv.ts`                          | 122    | 3        | 0           | 0       |
+| `src/uk-pension-access.ts`                     | 29     | 3        | 0           | 0       |
+| `src/uk-rule-sources.ts`                       | 283    | 2        | 1           | 0       |
+| `src/uk-self-assessment.ts`                    | 92     | 3        | 0           | 0       |
+| `src/year-history.ts`                          | 132    | 2        | 1           | 0       |
+| `src/breathing-room-choices.ts`                | 20     | 2        | 0           | 0       |
+| `src/check-in-day.ts`                          | 92     | 2        | 0           | 0       |
+| `src/closed-accounts.ts`                       | 39     | 2        | 0           | 0       |
+| `src/net-worth-trend.ts`                       | 165    | 2        | 0           | 0       |
+| `src/pay-frequency.ts`                         | 185    | 0        | 2           | 0       |
+| `src/round-estimate.ts`                        | 27     | 2        | 0           | 0       |
+| `src/saved-adjusted-net-income.ts`             | 14     | 2        | 0           | 0       |
+| `src/uk-property-transaction-tax.ts`           | 106    | 2        | 0           | 0       |
+| `src/ask/answer.ts`                            | 166    | 1        | 0           | 0       |
+| `src/breathing-room-target.ts`                 | 50     | 1        | 0           | 0       |
+| `src/budget-entry-names.ts`                    | 123    | 1        | 0           | 0       |
+| `src/calculator-tools-student-loan-pension.ts` | 106    | 1        | 0           | 0       |
+| `src/calculator-tools-tax.ts`                  | 151    | 1        | 0           | 0       |
+| `src/chart-panels.ts`                          | 35     | 1        | 0           | 0       |
+| `src/contribution-phrases.ts`                  | 26     | 1        | 0           | 0       |
+| `src/deposit-timeline.ts`                      | 56     | 1        | 0           | 0       |
+| `src/mtd-income-tax.ts`                        | 126    | 1        | 0           | 0       |
+| `src/net-worth-change.ts`                      | 44     | 1        | 0           | 0       |
+| `src/picture/budget-rows.ts`                   | 95     | 1        | 0           | 0       |
+| `src/sample-households/sample-rows.ts`         | 12     | 1        | 0           | 0       |
+| `src/setup-checklist.ts`                       | 120    | 1        | 0           | 0       |
+| `src/tax-pot.ts`                               | 144    | 1        | 0           | 0       |
+| `src/uk-hicbc.ts`                              | 88     | 1        | 0           | 0       |
+| `src/uk-take-home.ts`                          | 19     | 1        | 0           | 1       |
+| `src/budget-changes.ts`                        | 56     | 0        | 0           | 1       |
+| `src/property-price-solver.ts`                 | 91     | 0        | 0           | 8       |
+
 ## Engine outside tax and pay: added after the part B run (19 November 2026)
 
 The forced full run for part B, on a heavily loaded laptop, reported some faults in the part A files that the part A runs had counted as timeouts or killed: endless loops that only a timeout can stop, and faults that a test does catch but that timed out first. They are recorded here so that every fault the honest figure counts as not caught has a row.
@@ -924,510 +1072,543 @@ One more class appears here. Timed out under load: a test killed the fault in an
 
 ### `packages/api-contract`
 
-1,255 faults: 1,163 killed, 0 timed out, 68 survived, 6 no coverage, 18 runtime errors (not scored). Re-measured by a forced run on 20 November 2026, after `main` changed `src/domains/mcp-tokens.ts`, `src/domains/profile.ts` and `src/domains/tax.ts` (retired profile fields removed, tax category lists added). Line numbers are those of that run's source. Three faults in `taxCategoryError` (`tax.ts` L20, L114, L115: the legacy salary id and the trim) are real gaps reported for a test, so they have no row.
+3,375 faults: 3,198 killed, 7 timed out, 94 survived, 3 no coverage, 73 runtime errors (not scored). A forced run over the whole package on 23 December 2026, on a laptop at low priority: 97.06%, or 96.85% with timeouts not counted as killed. Line numbers are those of that run's source. This replaces the entries of 20 November 2026.
 
-Not worth killing for want of a documented rule (the bound is written only in the schema; coordinator to decide): avatar https URL length 2048 (`profile.ts` L15), validation message cap of 200 characters (`validate.ts` L34), the float tolerance in the decimal-place checks (`primitives.ts` L6, L49).
+| File                            | Faults | Not caught | Equivalent | Not worth killing | Timeout | Possible bug |
+| ------------------------------- | ------ | ---------- | ---------- | ----------------- | ------- | ------------ |
+| `src/domains/ai-data-access.ts` | 77     | 8          | 2          | 6                 | 0       | 0            |
+| `src/domains/areas.ts`          | 191    | 23         | 1          | 22                | 0       | 0            |
+| `src/domains/ask-copy.ts`       | 102    | 5          | 1          | 4                 | 0       | 0            |
+| `src/domains/features.ts`       | 99     | 10         | 1          | 9                 | 0       | 0            |
+| `src/domains/feedback.ts`       | 134    | 7          | 2          | 0                 | 5       | 0            |
+| `src/domains/intro.ts`          | 13     | 1          | 1          | 0                 | 0       | 0            |
+| `src/domains/mcp-tokens.ts`     | 180    | 1          | 0          | 1                 | 0       | 0            |
+| `src/domains/phone-tabs.ts`     | 40     | 2          | 2          | 0                 | 0       | 0            |
+| `src/domains/profile.ts`        | 299    | 7          | 7          | 0                 | 0       | 0            |
+| `src/domains/quick-actions.ts`  | 73     | 5          | 5          | 0                 | 0       | 0            |
+| `src/domains/retirement.ts`     | 120    | 1          | 1          | 0                 | 0       | 0            |
+| `src/domains/tax.ts`            | 130    | 2          | 0          | 2                 | 0       | 0            |
+| `src/domains/your-year.ts`      | 20     | 1          | 1          | 0                 | 0       | 0            |
+| `src/manifest.ts`               | 32     | 1          | 1          | 0                 | 0       | 0            |
+| `src/openapi.ts`                | 397    | 15         | 5          | 10                | 0       | 0            |
+| `src/primitives.ts`             | 107    | 8          | 3          | 3                 | 0       | 2            |
+| `src/validate.ts`               | 142    | 7          | 4          | 1                 | 2       | 0            |
 
-| File                        | Faults | Not caught | Equivalent | Not worth killing | Tax gate | Possible bug |
-| --------------------------- | ------ | ---------- | ---------- | ----------------- | -------- | ------------ |
-| `src/domains/accounts.ts`   | 73     | 1          | 0          | 1                 | 0        | 0            |
-| `src/domains/imports.ts`    | 49     | 3          | 0          | 1                 | 0        | 0            |
-| `src/domains/mcp-tokens.ts` | 161    | 2          | 0          | 2                 | 0        | 0            |
-| `src/domains/profile.ts`    | 142    | 18         | 0          | 3                 | 0        | 0            |
-| `src/domains/retirement.ts` | 84     | 2          | 1          | 1                 | 0        | 0            |
-| `src/domains/snapshots.ts`  | 14     | 1          | 0          | 1                 | 0        | 0            |
-| `src/domains/tax.ts`        | 88     | 10         | 0          | 3                 | 0        | 0            |
-| `src/http-headers.ts`       | 49     | 2          | 0          | 1                 | 0        | 0            |
-| `src/manifest.ts`           | 32     | 1          | 1          | 0                 | 0        | 0            |
-| `src/openapi.ts`            | 285    | 15         | 4          | 2                 | 0        | 0            |
-| `src/pagination.ts`         | 11     | 1          | 0          | 1                 | 0        | 0            |
-| `src/primitives.ts`         | 82     | 17         | 2          | 3                 | 0        | 1            |
-| `src/validate.ts`           | 60     | 1          | 0          | 1                 | 0        | 0            |
+The class counts are faults, not rows: one row may cover several faults.
 
-The class counts are rows, not faults: one row may cover several faults on a line.
+#### `src/domains/ai-data-access.ts`
 
-#### `src/domains/accounts.ts`
+| Line                         | Fault                           | Class             | Reason                                                                  |
+| ---------------------------- | ------------------------------- | ----------------- | ----------------------------------------------------------------------- |
+| L87                          | ConditionalExpression `true`    | Equivalent        | The list holds only strings, so `includes` is false for any other value |
+| L30; L31; L33; L34; L35; L36 | StringLiteral `""`              | Not worth killing | Label copy; a test here would repeat the label                          |
+| L113                         | MethodExpression `AI_DATA_SETS` | Equivalent        | Every data set has a change kind today, so the filter keeps them all    |
 
-| Line | Fault                                          | Class             | Reason                                                  |
-| ---- | ---------------------------------------------- | ----------------- | ------------------------------------------------------- |
-| L179 | StringLiteral `""` ("balance must be above 0") | Not worth killing | Error message copy; the rule itself (above 0) is tested |
+#### `src/domains/areas.ts`
 
-#### `src/domains/imports.ts`
+| Line                                     | Fault                                     | Class             | Reason                                                                                                                     |
+| ---------------------------------------- | ----------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| L314                                     | ArrayDeclaration `["Stryker was here"]`   | Equivalent        | The stand-in text is not a switch key, so the filter over the real keys never picks it                                     |
+| L101                                     | ArrayDeclaration `[]`; StringLiteral `""` | Not worth killing | Which switches carry the "New" mark; it changes as areas age, and a test would copy the list                               |
+| L115; L116; L118                         | ObjectLiteral `{}`; StringLiteral `""`    | Not worth killing | Only `key` is read by the apps; `kind` is there for the reader and the type                                                |
+| L325; L326; L327; L328; L329; L330; L331 | ObjectLiteral `{}`; StringLiteral `""`    | Not worth killing | The quick action to page map; `apps/web` checks what it does in `quickActions.test.ts`, and a test here would copy the map |
 
-| Line          | Fault                                     | Class             | Reason                                                 |
-| ------------- | ----------------------------------------- | ----------------- | ------------------------------------------------------ |
-| L25; L30; L62 | StringLiteral `""` (regex error messages) | Not worth killing | Error message copy; the patterns themselves are tested |
+#### `src/domains/ask-copy.ts`
+
+| Line                   | Fault                         | Class             | Reason                                                    |
+| ---------------------- | ----------------------------- | ----------------- | --------------------------------------------------------- |
+| L156                   | ConditionalExpression `false` | Equivalent        | `MISSING_PLACES[undefined]` is undefined, the same answer |
+| L168; L169; L170; L172 | StringLiteral `""`            | Not worth killing | Label copy; a test here would repeat the label            |
+
+#### `src/domains/features.ts`
+
+| Line                                                 | Fault                                  | Class             | Reason                                                                                                                                |
+| ---------------------------------------------------- | -------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| L119                                                 | ConditionalExpression `true`           | Equivalent        | The list holds only strings, so `includes` is false for any other value                                                               |
+| L269; L270; L271; L272; L273; L274; L277; L278; L281 | ObjectLiteral `{}`; StringLiteral `""` | Not worth killing | The change kind to area map; `apps/backend` checks it kind by kind in `change-kind-areas.spec.ts`, and a test here would copy the map |
+
+#### `src/domains/feedback.ts`
+
+| Line          | Fault                                                     | Class      | Reason                                                                                                                                                    |
+| ------------- | --------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L40; L57      | EqualityOperator `i <= text.length`                       | Equivalent | One past the end `charCodeAt` gives NaN, which is in no range                                                                                             |
+| L40; L57; L62 | EqualityOperator `i >= text.length`; UpdateOperator `i--` | Timeout    | The loop runs on, at least for empty text, so only the time limit stops it. The control character and lone surrogate cases in `feedback.test.ts` reach it |
+
+#### `src/domains/intro.ts`
+
+| Line | Fault                        | Class      | Reason                                                                  |
+| ---- | ---------------------------- | ---------- | ----------------------------------------------------------------------- |
+| L42  | ConditionalExpression `true` | Equivalent | The list holds only strings, so `includes` is false for any other value |
 
 #### `src/domains/mcp-tokens.ts`
 
-| Line | Fault                                           | Class             | Reason                                                                                                                                                             |
-| ---- | ----------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L14  | StringLiteral `""` ("must be 7, 30, 90 or 365") | Not worth killing | Error message copy; the allowed expiry days are tested                                                                                                             |
-| L29  | StringLiteral `""` (`WRITE_STAGE_SCOPE`)        | Not worth killing | A backend test asserts it equals `WRITE_STAGE_SCOPE` in `@flump/mcp`, the source of truth, outside this package; a test here would assert a constant equals itself |
+| Line | Fault              | Class             | Reason                                                                                                                 |
+| ---- | ------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| L56  | StringLiteral `""` | Not worth killing | A backend test holds it equal to `WRITE_STAGE_SCOPE` in `@flump/mcp`; a test here would compare a constant with itself |
+
+#### `src/domains/phone-tabs.ts`
+
+| Line | Fault                                   | Class      | Reason                                                                  |
+| ---- | --------------------------------------- | ---------- | ----------------------------------------------------------------------- |
+| L37  | ConditionalExpression `true`            | Equivalent | The list holds only strings, so `includes` is false for any other value |
+| L58  | ArrayDeclaration `["Stryker was here"]` | Equivalent | The stand-in text is not a tab key, so it is skipped                    |
 
 #### `src/domains/profile.ts`
 
-| Line                                                                   | Fault                                                    | Class             | Reason                                                                                                                                                                                                                               |
-| ---------------------------------------------------------------------- | -------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L15                                                                    | EqualityOperator `v.length < 2048`                       | Not worth killing | No documented length for an https avatar URL (E20 sets only the 256 kB data URL cap); a test at exactly 2048 would copy the number off the schema. Listed for the coordinator                                                        |
-| L16; L41; L114                                                         | StringLiteral `""`; ObjectLiteral `{}` (refine messages) | Not worth killing | Error message copy; the rules (avatar scheme, section order, checklist shape) are tested                                                                                                                                             |
-| L285; L331; L360; L373; L407; L435; L454; L460; L489; L507; L526; L535 | ObjectLiteral `{}` (export row shape emptied)            | Not worth killing | Each export row schema is checked field for field against the backend's real table projection by `apps/backend/src/modules/privacy/user-data-registry.spec.ts`, outside this package's run; a copy here would restate the field list |
+| Line                                     | Fault                  | Class      | Reason                                                                                   |
+| ---------------------------------------- | ---------------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| L427; L434; L435; L437; L445; L447; L448 | BooleanLiteral `false` | Equivalent | The `.extend` below the pick defines this field again, so it is in the schema either way |
+
+#### `src/domains/quick-actions.ts`
+
+| Line | Fault                                                                            | Class      | Reason                                                                                                                       |
+| ---- | -------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| L44  | ConditionalExpression `true`                                                     | Equivalent | The list holds only strings, so `includes` is false for any other value                                                      |
+| L90  | ConditionalExpression `true`; LogicalOperator `other !== -1 \|\| other !== slot` | Equivalent | With no other slot the write goes to index -1, which the filter never reads; with the same slot it writes back what is there |
 
 #### `src/domains/retirement.ts`
 
-| Line | Fault                                                    | Class             | Reason                                                                                                                          |
-| ---- | -------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| L77  | ConditionalExpression `false` (`retirementAge === null`) | Equivalent        | With a null retirement age the last test is `planToAge > null`, which is `planToAge > 0`, true for every planToAge (minimum 19) |
-| L82  | StringLiteral `""` (message)                             | Not worth killing | Error message copy; the rule and its path are tested                                                                            |
-
-#### `src/domains/snapshots.ts`
-
-| Line | Fault                                  | Class             | Reason                                    |
-| ---- | -------------------------------------- | ----------------- | ----------------------------------------- |
-| L5   | StringLiteral `""` ("must be YYYY-MM") | Not worth killing | Error message copy; the pattern is tested |
+| Line | Fault                         | Class      | Reason                                                                                      |
+| ---- | ----------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
+| L76  | ConditionalExpression `false` | Equivalent | With a null retirement age the last check is `planToAge > null`, true for every age allowed |
 
 #### `src/domains/tax.ts`
 
-| Line               | Fault                                                          | Class             | Reason                                                                                                                                           |
-| ------------------ | -------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L46; L49; L52; L95 | StringLiteral `""` (rule messages)                             | Not worth killing | Error message copy; the rule's path for each case is tested                                                                                      |
-| L123               | StringLiteral `""` (issue code "custom")                       | Not worth killing | Changes only the issue code from zod's own "custom" to empty; the request is still refused on the same path, and no client branches on this code |
-| L134; L135         | ObjectLiteral `{}`; StringLiteral `""` (legacy salary message) | Not worth killing | Error message copy; the refusal of the legacy salary category is tested                                                                          |
+| Line     | Fault              | Class             | Reason                                                                                       |
+| -------- | ------------------ | ----------------- | -------------------------------------------------------------------------------------------- |
+| L78; L85 | StringLiteral `""` | Not worth killing | A header name; the web and the backend read the same constant, and a test here would copy it |
 
-#### `src/http-headers.ts`
+#### `src/domains/your-year.ts`
 
-| Line     | Fault                         | Class             | Reason                                       |
-| -------- | ----------------------------- | ----------------- | -------------------------------------------- |
-| L23; L28 | StringLiteral `""` (messages) | Not worth killing | Error message copy; both patterns are tested |
+| Line | Fault                        | Class      | Reason                                                                  |
+| ---- | ---------------------------- | ---------- | ----------------------------------------------------------------------- |
+| L12  | ConditionalExpression `true` | Equivalent | The list holds only strings, so `includes` is false for any other value |
 
 #### `src/manifest.ts`
 
-| Line | Fault                                              | Class      | Reason                                                                                                          |
-| ---- | -------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
-| L148 | ConditionalExpression `true` (`method === "POST"`) | Equivalent | No route that is not a POST answers 201 (checked over `allRoutes`), so the 201 test alone picks the same routes |
+| Line | Fault                        | Class      | Reason                                                     |
+| ---- | ---------------------------- | ---------- | ---------------------------------------------------------- |
+| L371 | ConditionalExpression `true` | Equivalent | No route but a POST answers 201 (checked over `allRoutes`) |
 
 #### `src/openapi.ts`
 
-| Line             | Fault                                                                                                            | Class             | Reason                                                                                                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L17              | StringLiteral `""` (default `io`)                                                                                | Equivalent        | zod reads any `io` other than "output" as input; every route schema gives byte-identical JSON Schema with `io: ""` (checked over `allRoutes`)                                             |
-| L42              | ConditionalExpression `false`; LogicalOperator `&&`; StringLiteral `""`; ArrayDeclaration `["Stryker was here"]` | Equivalent        | Every path-params schema lists all its fields as required (checked over `allRoutes`), so `required` comes out true for path params either way; no query field is named "Stryker was here" |
-| L78              | ConditionalExpression `true` (`auth === "public"`)                                                               | Equivalent        | Every route whose path starts with "health" is public (checked over `allRoutes`)                                                                                                          |
-| L175             | ConditionalExpression `false`; StringLiteral `""`; ObjectLiteral `{}` and StringLiteral `""` (NoCo)              | Not worth killing | No route answers 204 today (checked over `allRoutes`), so the no-body branch is unreachable from the manifest; `successResponseFor` is private                                            |
-| L195; L196; L197 | ObjectLiteral `{}`; BooleanLiteral `false`; StringLiteral (NoCo)                                                 | Not worth killing | No route has `aliasOf` today (checked over `allRoutes`), so the deprecated-alias branch is unreachable from the manifest                                                                  |
-| L244             | StringLiteral `""` (ErrorResponse `io` "output")                                                                 | Equivalent        | ErrorResponse has no defaults or transforms, so its input and output JSON Schema are the same; the committed openapi.json comparison still passes                                         |
-
-#### `src/pagination.ts`
-
-| Line | Fault                        | Class             | Reason                                           |
-| ---- | ---------------------------- | ----------------- | ------------------------------------------------ |
-| L39  | StringLiteral `""` (message) | Not worth killing | Error message copy; the cursor pattern is tested |
+| Line             | Fault                                                                                                                  | Class             | Reason                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| L261; L262; L263 | ObjectLiteral `{}`; BooleanLiteral `false`; StringLiteral; ConditionalExpression `false`; ConditionalExpression `true` | Not worth killing | No route has `aliasOf` today (checked over `allRoutes`), so nothing reaches this branch                                         |
+| L337             | EqualityOperator `a <= b`; ConditionalExpression `true`; ConditionalExpression `false`; EqualityOperator `a >= b`      | Not worth killing | The keys are all different, and the JavaScript engine in use only reads whether the answer is below 0, so the order is the same |
+| L45              | ConditionalExpression `false`; StringLiteral `""`; ArrayDeclaration `["Stryker was here"]`                             | Equivalent        | Every path parameter is listed as required by its own schema (checked over `allRoutes`)                                         |
+| L81              | ConditionalExpression `true`                                                                                           | Equivalent        | Every route whose path starts with "health" is public (checked over `allRoutes`)                                                |
+| L318             | StringLiteral `""`                                                                                                     | Equivalent        | `ErrorResponse` has no defaults or transforms, so its input and output schemas are the same                                     |
 
 #### `src/primitives.ts`
 
-| Line                                   | Fault                                                                                                | Class             | Reason                                                                                                                                                                                                                                                         |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L6; L49                                | EqualityOperator `<` for `<=`                                                                        | Not worth killing | Differs only when the float error equals the tolerance exactly; no value on the 2-place grid (±200,000,000 in pennies) or the 4-place grid (±100) does (checked by enumeration). The tolerance has no documented value. Listed for the coordinator             |
-| L20; L21; L28; L44; L61; L74; L78; L83 | StringLiteral `""`; ObjectLiteral `{}` at L77 (messages)                                             | Not worth killing | Error message copy; every rule is tested                                                                                                                                                                                                                       |
-| L28                                    | ObjectLiteral `{}` (MoneyNonNegative `.meta`)                                                        | Equivalent        | The refined schema keeps Money's description through zod's parent link, so the generated openapi.json is unchanged (the committed-document test passes)                                                                                                        |
-| L49                                    | MethodExpression `Math.min` for `Math.max`                                                           | Not worth killing | Every 4-place value from -100 to 100 is still accepted (checked by enumeration); only values within about 1e-10 of a 4-place value, inside the undocumented float tolerance, could change                                                                      |
-| L72                                    | ConditionalExpression `true` (month check, col 39); ConditionalExpression `true` (day check, col 75) | Equivalent        | Any month or day overflow (month 00 or 13, day 00 or past the month end) also moves the year or the month, so the remaining checks refuse the same dates                                                                                                       |
-| L72                                    | ConditionalExpression `true` (year check); LogicalOperator `year \|\| month`                         | Possible bug      | `IsoDate` refuses years 0000 to 0099, because Date.UTC maps them to 1900 to 1999, so the year check fails on real calendar dates such as "0050-01-01". These two faults differ from the code only on those years. Reported to the coordinator; not fixed in M3 |
+| Line | Fault                                                                                                                          | Class             | Reason                                                                                                                  |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| L49  | EqualityOperator `Math.abs(scaled - Math.round(scaled)) < Mat...`; MethodExpression `Math.min(1e-6, Math.abs(scaled) * 1e-12)` | Not worth killing | Differs only for a rate a hair off four decimal places, such as 4.00000000001                                           |
+| L6   | EqualityOperator `Math.abs(scaled - Math.round(scaled)) < Mat...`                                                              | Not worth killing | Differs only when the float error equals the tolerance exactly                                                          |
+| L86  | LogicalOperator `date.getUTCFullYear() === year \|\| date.getU...`; ConditionalExpression `true`                               | Possible bug      | `IsoDate` refuses the years 0000 to 0099, because `Date.UTC` reads them as 1900 to 1999. No screen asks for such a year |
+| L86  | ConditionalExpression `true`                                                                                                   | Equivalent        | A month or day that does not exist always moves one of the other two parts, which is still checked                      |
+| L28  | ObjectLiteral `{}`                                                                                                             | Equivalent        | The schema keeps the description of the one it is built on, so the generated document is the same                       |
 
 #### `src/validate.ts`
 
-| Line | Fault                                                   | Class             | Reason                                                                                                                        |
-| ---- | ------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| L34  | MethodExpression `issue.message` (no 200-character cap) | Not worth killing | The 200-character cap is a private constant with no documented rule; a test would copy the number. Listed for the coordinator |
+| Line       | Fault                                                                                                                            | Class             | Reason                                                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L31; L88   | BlockStatement `{}`                                                                                                              | Timeout           | Runs on past the limit of 100 issues; stopped by the time limit on the case with very many unknown keys                                                                               |
+| L47        | MethodExpression `issue.message`                                                                                                 | Not worth killing | The 200 character limit is a private constant with no written rule; a test would copy the number                                                                                      |
+| L60; L61   | LogicalOperator `!shape && typeof shape !== "object"`; ConditionalExpression `false`                                             | Equivalent        | A schema with a `shape` always holds an object there                                                                                                                                  |
+| L113; L120 | LogicalOperator `Array.isArray(parsed) \|\| Array.isArray(raw)`; LogicalOperator `!isPlainObject(parsed) && !isPlainObject(raw)` | Equivalent        | No schema turns one kind of value into another (numbers are coerced, and a list that is filtered stays a list), so the parsed value is an array or object exactly when the raw one is |
 
 ### `packages/mcp`
 
-4,212 faults: 3,893 killed, 91 timed out, 188 survived, 34 no coverage, 6 runtime errors (not scored). Four lanes triaged their own files from runs over those files alone; this is one forced run over the whole package afterwards, on a loaded laptop. Each fault took longer, so 72 faults that an earlier run killed timed out here (class Timed out under load). `src/provider/in-memory.ts` and `src/tools/read/common.ts` were re-measured by a forced run on 20 November 2026 after their tests changed: no new fault survives, and the 23 faults there that had timed out under load were killed, so their rows are gone. The fault in `src/auth/token-verifier.ts` that a lane reported to the coordinator (a token accepted at its exact expiry instant) was fixed and is now killed.
+5,756 faults: 5,345 killed, 61 timed out, 291 survived, 51 no coverage, 8 runtime errors (not scored). A forced run over the whole package on 23 December 2026, on a laptop at low priority: 94.05%, or 92.99% with timeouts not counted as killed. Line numbers are those of that run's source, main at `4ffe1da50`. Tests written after the run catch 20 of the survivors, each tried by hand, so they have no row and are not in the table: `src/auth/token-verifier.ts` L83, `src/transports/stdio.ts` L165 and, in `src/tools/read`, `common.ts` L360, `getBudgetSummary.ts` L240 (two), `getDataCoverage.ts` L67 and L70, `getFinancialSnapshot.ts` L102 (three), L125, L303 and L305, `getProfileAndPlan.ts` L122, `getTaxYearPosition.ts` L203 (`{}`) and L224, and `listWorkLog.ts` L66, L68, L73 and L75. This replaces the entries of 19 and 20 November 2026. The class counts are faults, not rows.
 
-| File                                                   | Faults | Not caught | Equivalent | Not worth killing | Tax gate | Timed out under load |
-| ------------------------------------------------------ | ------ | ---------- | ---------- | ----------------- | -------- | -------------------- |
-| `src/assumptions.ts`                                   | 25     | 2          | 0          | 1                 | 0        | 0                    |
-| `src/audit.ts`                                         | 84     | 8          | 7          | 0                 | 0        | 1                    |
-| `src/auth/failed-auth-limiter.ts`                      | 102    | 12         | 5          | 5                 | 0        | 0                    |
-| `src/auth/limit-store.ts`                              | 122    | 7          | 2          | 4                 | 0        | 0                    |
-| `src/auth/rate-limiter.ts`                             | 40     | 2          | 0          | 2                 | 0        | 0                    |
-| `src/auth/scopes.ts`                                   | 106    | 4          | 1          | 2                 | 0        | 0                    |
-| `src/auth/token-verifier.ts`                           | 92     | 2          | 2          | 0                 | 0        | 0                    |
-| `src/define-tool.ts`                                   | 132    | 12         | 9          | 1                 | 0        | 0                    |
-| `src/envelope.ts`                                      | 114    | 14         | 1          | 5                 | 0        | 3                    |
-| `src/policy/output-policy.ts`                          | 114    | 3          | 3          | 0                 | 0        | 0                    |
-| `src/prompts/import-prompts.ts`                        | 104    | 21         | 3          | 5                 | 0        | 1                    |
-| `src/provider/in-memory.ts`                            | 172    | 9          | 3          | 4                 | 0        | 0                    |
-| `src/resources/schema.resource.ts`                     | 33     | 14         | 0          | 0                 | 0        | 1                    |
-| `src/server.ts`                                        | 22     | 1          | 0          | 1                 | 0        | 0                    |
-| `src/tools/read/common.ts`                             | 201    | 6          | 3          | 0                 | 0        | 0                    |
-| `src/tools/read/getBalanceHistory.ts`                  | 426    | 27         | 5          | 4                 | 0        | 0                    |
-| `src/tools/read/getBudgetSummary.ts`                   | 99     | 5          | 3          | 0                 | 0        | 0                    |
-| `src/tools/read/getDataCoverage.ts`                    | 94     | 2          | 0          | 1                 | 0        | 0                    |
-| `src/tools/read/getDebtOverview.ts`                    | 99     | 6          | 3          | 3                 | 0        | 0                    |
-| `src/tools/read/getFinancialSnapshot.ts`               | 154    | 7          | 3          | 2                 | 0        | 0                    |
-| `src/tools/read/getRetirementPicture.ts`               | 176    | 20         | 1          | 1                 | 0        | 1                    |
-| `src/tools/read/getTaxYearPosition.ts`                 | 178    | 29         | 1          | 2                 | 6        | 0                    |
-| `src/tools/read/listAccounts.ts`                       | 102    | 9          | 2          | 2                 | 0        | 1                    |
-| `src/tools/read/listTaxRecords.ts`                     | 190    | 7          | 2          | 1                 | 0        | 0                    |
-| `src/tools/simulate/common.ts`                         | 27     | 4          | 2          | 0                 | 0        | 1                    |
-| `src/tools/simulate/compareMortgageOverpayVsInvest.ts` | 144    | 5          | 2          | 2                 | 0        | 0                    |
-| `src/tools/simulate/projectNetWorth.ts`                | 188    | 16         | 6          | 3                 | 0        | 0                    |
-| `src/tools/simulate/simulateDebtPayoff.ts`             | 270    | 17         | 7          | 4                 | 0        | 0                    |
-| `src/tools/simulate/simulateRetirement.ts`             | 47     | 1          | 0          | 1                 | 0        | 0                    |
-| `src/tools/write/common.ts`                            | 40     | 4          | 0          | 0                 | 0        | 1                    |
-| `src/tools/write/stageImport.ts`                       | 77     | 4          | 0          | 1                 | 0        | 1                    |
-| `src/transports/http.ts`                               | 254    | 20         | 3          | 17                | 0        | 0                    |
-| `src/transports/stdio.ts`                              | 90     | 13         | 0          | 10                | 0        | 0                    |
-
-The class counts are rows, not faults: one row may cover several faults on a line.
+| File                                     | Faults | Not caught | Equivalent | Not worth killing | Timeout | Possible bug |
+| ---------------------------------------- | ------ | ---------- | ---------- | ----------------- | ------- | ------------ |
+| `src/assumptions.ts`                     | 25     | 1          | 0          | 1                 | 0       | 0            |
+| `src/audit.ts`                           | 95     | 9          | 9          | 0                 | 0       | 0            |
+| `src/auth/failed-auth-limiter.ts`        | 111    | 10         | 9          | 1                 | 0       | 0            |
+| `src/auth/limit-store.ts`                | 133    | 9          | 4          | 3                 | 2       | 0            |
+| `src/auth/rate-limiter.ts`               | 40     | 2          | 0          | 2                 | 0       | 0            |
+| `src/auth/scopes.ts`                     | 104    | 5          | 1          | 3                 | 1       | 0            |
+| `src/auth/token-verifier.ts`             | 137    | 4          | 0          | 4                 | 0       | 0            |
+| `src/data-access.ts`                     | 74     | 4          | 0          | 0                 | 4       | 0            |
+| `src/define-tool.ts`                     | 147    | 13         | 11         | 2                 | 0       | 0            |
+| `src/envelope.ts`                        | 124    | 13         | 4          | 3                 | 6       | 0            |
+| `src/policy/output-policy.ts`            | 116    | 3          | 3          | 0                 | 0       | 0            |
+| `src/prompts/import-prompts.ts`          | 200    | 52         | 7          | 37                | 8       | 0            |
+| `src/provider/in-memory.ts`              | 388    | 23         | 6          | 15                | 2       | 0            |
+| `src/resources/schema.resource.ts`       | 50     | 5          | 0          | 2                 | 3       | 0            |
+| `src/server.ts`                          | 63     | 10         | 0          | 7                 | 3       | 0            |
+| `src/tools/read/common.ts`               | 320    | 18         | 9          | 2                 | 7       | 0            |
+| `src/tools/read/getBalanceHistory.ts`    | 485    | 22         | 10         | 4                 | 8       | 0            |
+| `src/tools/read/getBudgetSummary.ts`     | 196    | 7          | 5          | 2                 | 0       | 0            |
+| `src/tools/read/getDebtOverview.ts`      | 191    | 27         | 3          | 13                | 11      | 0            |
+| `src/tools/read/getFinancialSnapshot.ts` | 297    | 7          | 6          | 1                 | 0       | 0            |
+| `src/tools/read/getProfileAndPlan.ts`    | 105    | 12         | 3          | 8                 | 1       | 0            |
+| `src/tools/read/getRetirementPicture.ts` | 345    | 19         | 6          | 13                | 0       | 0            |
+| `src/tools/read/getTaxYearPosition.ts`   | 223    | 9          | 9          | 0                 | 0       | 0            |
+| `src/tools/read/listAccounts.ts`         | 146    | 13         | 6          | 7                 | 0       | 0            |
+| `src/tools/read/listBalances.ts`         | 86     | 11         | 4          | 7                 | 0       | 0            |
+| `src/tools/read/listBudgetEntries.ts`    | 56     | 1          | 0          | 1                 | 0       | 0            |
+| `src/tools/read/listHoursLog.ts`         | 67     | 1          | 0          | 1                 | 0       | 0            |
+| `src/tools/read/listInvoices.ts`         | 67     | 7          | 0          | 7                 | 0       | 0            |
+| `src/tools/read/listSavingsGoals.ts`     | 42     | 1          | 0          | 1                 | 0       | 0            |
+| `src/tools/read/listTaxRecords.ts`       | 212    | 8          | 7          | 1                 | 0       | 0            |
+| `src/tools/read/listWorkLog.ts`          | 84     | 2          | 0          | 2                 | 0       | 0            |
+| `src/tools/read/tax-common.ts`           | 33     | 4          | 4          | 0                 | 0       | 0            |
+| `src/tools/write/common.ts`              | 68     | 3          | 0          | 0                 | 3       | 0            |
+| `src/tools/write/stageChanges.ts`        | 153    | 11         | 2          | 9                 | 0       | 0            |
+| `src/tools/write/stageImport.ts`         | 83     | 1          | 0          | 1                 | 0       | 0            |
+| `src/transports/http.ts`                 | 390    | 21         | 5          | 12                | 4       | 0            |
+| `src/transports/stdio.ts`                | 98     | 15         | 0          | 15                | 0       | 0            |
 
 #### `src/assumptions.ts`
 
-| Line | Fault                                                   | Class                | Reason                                                                                                                                                 |
-| ---- | ------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L33  | StringLiteral `""` (the tax notice constant, timed out) | Timed out under load | A module-level fault, so every mcp test runs for it; the lane run over this file killed it, and the final full run timed out under load                |
-| L72  | StringLiteral `""` (assumption reason)                  | Not worth killing    | Reason text in the catch branch, reached only when the engine no longer supports the current tax year; no test can reach it without mocking the engine |
+| Line | Fault              | Class             | Reason                                                                 |
+| ---- | ------------------ | ----------------- | ---------------------------------------------------------------------- |
+| L78  | StringLiteral `""` | Not worth killing | Reason text in the branch for a tax year the engine no longer supports |
 
 #### `src/audit.ts`
 
-| Line | Fault                                                                                 | Class                | Reason                                                                                                  |
-| ---- | ------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| L13  | ConditionalExpression `false` (`if (!sink)`; timed out in the final run)              | Equivalent           | Calling an undefined sink throws inside the `try`, which swallows it: nothing is sent either way        |
-| L16  | ConditionalExpression `true` (`if (pending)`; timed out in the final run)             | Equivalent           | `undefined.catch` throws inside the same `try`, which swallows it                                       |
-| L16  | ConditionalExpression `false` (`if (pending)`, Timeout)                               | Timed out under load | Killed in the lane run (no row in its ledger); timed out in the final run                               |
-| L45  | ConditionalExpression `false` (length > 64; timed out in the final run)               | Equivalent           | `AUDIT_TOOL_NAME` allows at most 64 characters itself, so a longer name still falls back to the prefix  |
-| L51  | StringLiteral `""` (encoding `"utf8"`)                                                | Equivalent           | Node treats an empty encoding as UTF-8: `Buffer.byteLength("é£€", "")` is 7, the same as with `"utf8"`  |
-| L77  | ConditionalExpression `true` (`typeof prop === "string"`; timed out in the final run) | Equivalent           | `KINDS` has no symbol keys, so a symbol property still finds no kind                                    |
-| L107 | StringLiteral `"Stryker was here!"` (non-Error message, NoCo)                         | Equivalent           | Neither `""` nor the replacement starts with `INSUFFICIENT_SCOPE`, so the outcome is `error` either way |
-| L109 | StringLiteral `""` (encoding `"utf8"`)                                                | Equivalent           | As L51: an empty encoding is UTF-8                                                                      |
+| Line      | Fault                                              | Class      | Reason                                                                                                 |
+| --------- | -------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| L124      | StringLiteral `"Stryker was here!"`                | Equivalent | Neither text starts with `INSUFFICIENT_SCOPE`, so the outcome is `error` either way                    |
+| L14       | BlockStatement `{}`                                | Equivalent | As the condition: the call that follows throws and is swallowed                                        |
+| L52       | BlockStatement `{}`; ConditionalExpression `false` | Equivalent | `AUDIT_TOOL_NAME` allows at most 64 characters itself, so a longer name still falls back to the prefix |
+| L60; L126 | StringLiteral `""`                                 | Equivalent | Node counts UTF-8 bytes for an empty encoding too                                                      |
+| L14       | ConditionalExpression `false`                      | Equivalent | Calling an undefined sink throws inside the `try`, which swallows it: nothing is sent either way       |
+| L19       | ConditionalExpression `true`                       | Equivalent | `undefined.catch` throws inside the same `try`, which swallows it                                      |
+| L90       | ConditionalExpression `true`                       | Equivalent | `KINDS` has no symbol keys, so a symbol property still finds no kind                                   |
 
 #### `src/auth/failed-auth-limiter.ts`
 
-| Line | Fault                                                            | Class             | Reason                                                                                                                              |
-| ---- | ---------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| L32  | Regex without the `$` anchor                                     | Not worth killing | Differs only for text after the dotted quad, which a socket address (`req.ip`) never has                                            |
-| L34  | ConditionalExpression `false`; StringLiteral `""`                | Equivalent        | An address with no colon splits into one group, fails the eight-group check and is returned unchanged                               |
-| L35  | LogicalOperator `&&` (zone suffix kept)                          | Equivalent        | A zone suffix sits on the last group only, and the key reads the first four groups                                                  |
-| L38  | ConditionalExpression `false`; ArrayDeclaration (tail undefined) | Equivalent        | With no `::`, `tail ? … : []` gives `[]` anyway, and `tailParts` is not read on that branch                                         |
-| L38  | ArrayDeclaration `["Stryker was here"]` (empty tail, NoCo)       | Equivalent        | An extra tail group lands after the four prefix groups; it differs only for a head of eight or more groups, which is not an address |
-| L44  | StringLiteral `""` (fill value)                                  | Equivalent        | `g \|\| "0"` turns an empty group into `"0"` before parsing                                                                         |
-| L48  | StringLiteral `""` (`g \|\| "0"`, NoCo)                          | Not worth killing | An empty group only comes from a stray colon in malformed input                                                                     |
-| L90  | StringLiteral `""`                                               | Not worth killing | Log wording                                                                                                                         |
-| L120 | StringLiteral `""`                                               | Not worth killing | Log wording                                                                                                                         |
-| L141 | StringLiteral `""`                                               | Not worth killing | Log wording                                                                                                                         |
+| Line | Fault                                                                  | Class             | Reason                                                                                                |
+| ---- | ---------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| L39  | ArrayDeclaration `["Stryker was here"]`; ConditionalExpression `false` | Equivalent        | With no `::` the tail is not read, and an extra tail group lands after the four that are read         |
+| L54  | StringLiteral `""`                                                     | Not worth killing | An empty group only comes from a stray colon in malformed input                                       |
+| L33  | ConditionalExpression `false`; StringLiteral `""`; BlockStatement `{}` | Equivalent        | An address with no colon splits into one group, fails the eight-group check and is returned unchanged |
+| L36  | LogicalOperator `ip.split("%")[0] && ip`                               | Equivalent        | A zone suffix sits on the last group only, and the key reads the first four                           |
+| L47  | ArrowFunction `() => undefined`; StringLiteral `""`                    | Equivalent        | An empty or missing group is read as `"0"` when the prefix is built                                   |
 
 #### `src/auth/limit-store.ts`
 
-| Line | Fault                                                                 | Class             | Reason                                                                                                                                                  |
-| ---- | --------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L76  | EqualityOperator `>=`                                                 | Not worth killing | Only a tie on the wait changes, where which window is named is unspecified; the retry time is the same                                                  |
-| L121 | ConditionalExpression `true`; EqualityOperator `<=` (`now < resetAt`) | Equivalent        | A refund on an expired bucket is never seen: any later read at or after `resetAt` starts the window again, and the store's clock does not run backwards |
-| L126 | ConditionalExpression `false`                                         | Equivalent        | Dropping expired buckets before the cap is reached changes nothing: an expired bucket already reads as empty                                            |
-| L130 | BlockStatement `{}` (Timeout)                                         | Not worth killing | The eviction loop never ends; caught only as a timeout, which is not counted as caught                                                                  |
-| L132 | ConditionalExpression `false`                                         | Not worth killing | Reachable only with a cap of 0 or less, and the fault then loops forever                                                                                |
-| L133 | CallExpression (Timeout)                                              | Not worth killing | As L130: the eviction loop never ends                                                                                                                   |
+| Line       | Fault                                                                  | Class             | Reason                                                                                                    |
+| ---------- | ---------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| L146       | BlockStatement `{}`; ConditionalExpression `false`                     | Not worth killing | Reachable only with a cap of 0 or less                                                                    |
+| L80        | EqualityOperator `retryMs >= blocked.retryMs`                          | Not worth killing | Only a tie on the wait changes, where which window is named is unspecified; the retry time is the same    |
+| L129       | ConditionalExpression `true`; EqualityOperator `now <= bucket.resetAt` | Equivalent        | A refund on an expired bucket is never seen: any later read at or after `resetAt` starts the window again |
+| L144; L149 | BlockStatement `{}`; CallExpression `;`                                | Timeout           | The eviction loop never ends; the tests at the cap in `limit-store.test.ts` reach it                      |
+| L136       | ConditionalExpression `false`; BlockStatement `{}`                     | Equivalent        | Dropping expired buckets before the cap changes nothing: an expired bucket already reads as empty         |
 
 #### `src/auth/rate-limiter.ts`
 
-| Line | Fault              | Class             | Reason      |
-| ---- | ------------------ | ----------------- | ----------- |
-| L62  | StringLiteral `""` | Not worth killing | Log wording |
-| L68  | StringLiteral      | Not worth killing | Log wording |
+| Line     | Fault                             | Class             | Reason      |
+| -------- | --------------------------------- | ----------------- | ----------- |
+| L58; L64 | StringLiteral `""`; StringLiteral | Not worth killing | Log wording |
 
 #### `src/auth/scopes.ts`
 
-| Line | Fault                                                     | Class             | Reason                                                               |
-| ---- | --------------------------------------------------------- | ----------------- | -------------------------------------------------------------------- |
-| L138 | StringLiteral `""` (both join separators)                 | Not worth killing | Message wording; a test checks every needed scope is named           |
-| L152 | MethodExpression `toLowerCase`                            | Not worth killing | Developer error text for a missing table entry                       |
-| L205 | ConditionalExpression `true` (timed out in the final run) | Equivalent        | `KINDS` has no symbol keys, so a symbol property still finds no kind |
+| Line       | Fault                                                     | Class             | Reason                                                                                            |
+| ---------- | --------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
+| L155; L169 | MethodExpression `kind.toLowerCase()`; StringLiteral `""` | Not worth killing | Developer error wording; a test checks every needed scope is named                                |
+| L77        | StringLiteral `""`                                        | Timeout           | A module-level fault, so every test in the package runs for it and the run reaches its time limit |
+| L215       | ConditionalExpression `true`                              | Equivalent        | `KINDS` has no symbol keys, so a symbol property still finds no kind                              |
 
 #### `src/auth/token-verifier.ts`
 
-| Line | Fault                                  | Class      | Reason                                                                          |
-| ---- | -------------------------------------- | ---------- | ------------------------------------------------------------------------------- |
-| L87  | Regex `\s` for `\s+`                   | Equivalent | Extra spaces go into the capture and are removed by `trim()`                    |
-| L94  | StringLiteral (`match[1] ?? ""`, NoCo) | Equivalent | The `(.*)` group always takes part in a match, so `match[1]` is never undefined |
+| Line       | Fault                                                             | Class             | Reason                                                                                       |
+| ---------- | ----------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
+| L110; L122 | StringLiteral `""`                                                | Not worth killing | An error name used only in logs; the tests check the class                                   |
+| L169       | OptionalChaining `this.oauth?.recordRequest(connectionId, too...` | Not worth killing | Differs only for an adapter with no `recordRequest`; the caller catches and logs the failure |
+| L140       | StringLiteral `""`                                                | Not worth killing | Error message copy; the refusal is tested                                                    |
+
+#### `src/data-access.ts`
+
+| Line            | Fault                                                                                                   | Class   | Reason                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| L29; L123; L135 | BlockStatement `{}`; BooleanLiteral `true`; ConditionalExpression `false`; ConditionalExpression `true` | Timeout | The access checks run for every tool on every test server, so these reach the time limit; `data-access.test.ts` checks each rule |
 
 #### `src/define-tool.ts`
 
-| Line | Fault                                                   | Class             | Reason                                                                                                                                                                              |
-| ---- | ------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L74  | ConditionalExpression `true` (Timeout)                  | Equivalent        | Wrapping `validateToolInput` again on each registration nests wrappers, each with its own registry; tool names are unique per server, so a rejection still reaches exactly one hook |
-| L88  | OptionalChaining `registry.get(toolName)(err)`          | Equivalent        | A tool with no hook throws a TypeError inside the try, whose catch swallows it: the same as calling nothing                                                                         |
-| L96  | CallExpression (no `set`; Timeout)                      | Equivalent        | Same as L74: every registration wraps again with a fresh registry, and each rejection reaches one hook                                                                              |
-| L145 | StringLiteral `""` (Timeout)                            | Equivalent        | `Buffer.byteLength` with an empty or unknown encoding counts UTF-8 bytes                                                                                                            |
-| L153 | OptionalChaining; StringLiteral fallback (NoCo)         | Equivalent        | `errorResult` always returns exactly one text block, so the first block's text is always there                                                                                      |
-| L173 | OptionalChaining; StringLiteral fallback message (NoCo) | Equivalent        | A failed zod `safeParse` always carries at least one issue, so `issue` is never undefined                                                                                           |
-| L176 | OptionalChaining `issue.path`                           | Equivalent        | As L173: `issue` is always defined                                                                                                                                                  |
-| L181 | OptionalChaining `ctx.fingerprintArgs(...)` (Timeout)   | Equivalent        | With no `fingerprintArgs` the call throws inside the try; the catch swallows it and the fingerprint stays undefined, as before                                                      |
-| L193 | StringLiteral `""`                                      | Not worth killing | The internal message is caught at once and replaced by the INTERNAL body; it never leaves the handler                                                                               |
-| L235 | StringLiteral `""`                                      | Equivalent        | As L145                                                                                                                                                                             |
+| Line          | Fault                                                                                              | Class             | Reason                                                                                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L144          | StringLiteral `"Stryker was here!"`; OptionalChaining `result.content[0].text`                     | Equivalent        | `errorResult` always returns exactly one text block                                                                                                                                                           |
+| L164; L167    | StringLiteral `""`; OptionalChaining `issue.message`; OptionalChaining `issue.path`                | Equivalent        | A failed zod `safeParse` always carries at least one issue                                                                                                                                                    |
+| L65; L79; L87 | OptionalChaining `registry.get(toolName)(error)`; ConditionalExpression `true`; CallExpression `;` | Equivalent        | Each registration then nests another wrapper with its own registry. Tool names are unique, and a call to a missing hook throws inside a `try` that swallows it, so a rejection still reaches exactly one hook |
+| L184          | StringLiteral `""`                                                                                 | Not worth killing | Caught at once and replaced by the INTERNAL body; it never leaves the handler                                                                                                                                 |
+| L262          | ConditionalExpression `true`                                                                       | Not worth killing | Nothing updates a tool without replacing its callback, and replacing it is refused (tested)                                                                                                                   |
+| L136; L228    | StringLiteral `""`                                                                                 | Equivalent        | Node counts UTF-8 bytes for an empty encoding too                                                                                                                                                             |
+| L172          | OptionalChaining `ctx.fingerprintArgs(parsed.data)`                                                | Equivalent        | With no `fingerprintArgs` the call throws inside the `try`, and the fingerprint stays undefined                                                                                                               |
 
 #### `src/envelope.ts`
 
-| Line | Fault                                                             | Class                | Reason                                                                                                                                                                          |
-| ---- | ----------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L90  | ConditionalExpression `false` (Timeout)                           | Timed out under load | Killed in the earlier run by "leaves out taxYear, verification and notice" (`envelope.test.ts`); timed out in the final run                                                     |
-| L98  | ConditionalExpression `false` (Timeout)                           | Timed out under load | As L90                                                                                                                                                                          |
-| L99  | ConditionalExpression `false` (Timeout)                           | Timed out under load | As L90                                                                                                                                                                          |
-| L108 | ArithmeticOperator `a.length * 2`; MethodExpression `a` (Timeout) | Not worth killing    | Halving returns the whole array, so the fit loop never ends; only observable as a hang, which Stryker records as a timeout                                                      |
-| L112 | ConditionalExpression `true`; EqualityOperator `>= 0`             | Not worth killing    | Unreachable: an empty array result serialises shorter than the bare (null) form, so an over-budget envelope with one already returned "overhead"; the mutant would loop forever |
-| L113 | ConditionalExpression `false` (twice); LogicalOperator `&&`       | Equivalent           | A null result cannot get here (same overhead argument as L112), and for any other non-object `Object.entries` yields no arrays, so the function returns undefined either way    |
-| L116 | ConditionalExpression `true`; EqualityOperator `>= 0` (Timeout)   | Not worth killing    | Picks an empty array and halves it forever; "reports unshortenable when every array in the result is already empty" exercises it, but the only symptom is a hang (timeout)      |
-| L116 | EqualityOperator `v.length >= best[1].length`                     | Not worth killing    | Changes only which of two equally largest arrays is halved first; the contract says "the largest", so a test would pin an arbitrary tie-break                                   |
-| L140 | BlockStatement `{}` (Timeout)                                     | Not worth killing    | Empty loop body never ends; only observable as a hang                                                                                                                           |
+| Line | Fault                                                                                                       | Class             | Reason                                                                                                   |
+| ---- | ----------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| L117 | BlockStatement `{}`; ConditionalExpression `false`; LogicalOperator `!result && typeof result !== "object"` | Equivalent        | A null result cannot get here, and `Object.entries` of any other primitive holds no array                |
+| L110 | MethodExpression `a`; ArithmeticOperator `a.length * 2`                                                     | Timeout           | Halving returns the whole array, so the fit loop never ends                                              |
+| L115 | ConditionalExpression `true`; EqualityOperator `result.length >= 0`                                         | Not worth killing | Unreachable: an empty array is shorter than the bare form, so the caller has already returned `overhead` |
+| L122 | ConditionalExpression `true`; EqualityOperator `v.length >= 0`                                              | Timeout           | Picks an empty array and halves it for ever                                                              |
+| L122 | EqualityOperator `v.length >= best[1].length`                                                               | Not worth killing | Changes only which of two equally long arrays is halved first                                            |
+| L154 | BlockStatement `{}`                                                                                         | Timeout           | The fit loop never ends                                                                                  |
+| L101 | ConditionalExpression `true`                                                                                | Timeout           | Killed by "leaves out taxYear, verification and notice" in `envelope.test.ts` when there is time         |
 
 #### `src/policy/output-policy.ts`
 
-| Line | Fault                                                                   | Class      | Reason                                                                                                                                           |
-| ---- | ----------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L58  | StringLiteral `""` (in place of the `"\\$&"` escape)                    | Equivalent | No name in PROVIDER_NAMES contains a regex special character, so the escape never changes a name                                                 |
-| L86  | ConditionalExpression `true` (in place of `typeof value === "object"`)  | Equivalent | Strings are handled first; any other truthy primitive (a number or `true`) gives `Object.entries` an empty list, so nothing is walked either way |
-| L101 | ConditionalExpression `true` (in place of `typeof output === "object"`) | Equivalent | A truthy primitive result has no `notice` property, so it reads undefined either way and the same notice violation is reported                   |
+| Line | Fault                        | Class      | Reason                                                                            |
+| ---- | ---------------------------- | ---------- | --------------------------------------------------------------------------------- |
+| L86  | ConditionalExpression `true` | Equivalent | Any other truthy primitive gives `Object.entries` an empty list                   |
+| L101 | ConditionalExpression `true` | Equivalent | A truthy primitive has no `notice`, so it reads undefined either way              |
+| L58  | StringLiteral                | Equivalent | No provider name holds a regex special character, so the escape never changes one |
 
 #### `src/prompts/import-prompts.ts`
 
-| Line          | Fault                                                                                    | Class                | Reason                                                                                                                                                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L6            | ObjectLiteral `{}` (formatter options)                                                   | Not worth killing    | The existing BST case (`2026-06-30T23:30Z` is July in London) kills it on a runner whose zone is not London; on this laptop (zone GMT/BST) the default formatter gives the same month and year parts                                   |
-| L11; L12      | OptionalChaining; StringLiteral `""` (the `"1970"` and `"01"` fallbacks, NoCo)           | Equivalent           | A formatter asked for year and month always returns both parts, so the fallbacks and the optional chain are never used                                                                                                                 |
-| L12           | ConditionalExpression `true` (month part finder)                                         | Equivalent           | en-GB orders year-and-month as month first ("11/2026"), so the first part is the month part either way                                                                                                                                 |
-| L22; L25; L29 | Regex (month pattern, three); StringLiteral `""` (category list, framing text) (Timeout) | Timed out under load | Killed in the lane run (no row in its ledger); timed out in the final run                                                                                                                                                              |
-| L36; L52      | StringLiteral `""` (opening sentence); `"Stryker was here!"` (blank line)                | Not worth killing    | Prompt copy and layout; the only test would pin the exact wording                                                                                                                                                                      |
-| L37; L39; L54 | StringLiteral `"Stryker was here!"` (blank separator lines)                              | Not worth killing    | Blank lines between sections; a test would pin layout, not a fact the prompt must carry                                                                                                                                                |
-| L40; L55      | StringLiteral `""` ("Steps:" header)                                                     | Not worth killing    | A heading word; the numbered steps themselves are tested                                                                                                                                                                               |
-| L65           | ArrowFunction `() => undefined` (default `now`; timed out in the final run)              | Equivalent           | `londonMonth(undefined)` takes its own default of `new Date()`, the same instant                                                                                                                                                       |
-| L96           | BlockStatement `{}` (Timeout)                                                            | Not worth killing    | An empty prompt handler leaves the request unanswered, so the existing prompt tests wait until Stryker's limit (Timeout). The tests do fail on it; a test that ends sooner would need its own wall-clock limit, which the rules forbid |
-| L101          | ConditionalExpression `true` (`typeof month === "string"`)                               | Equivalent           | An absent month makes `MONTH.test(undefined)` test the text "undefined", which fails, so it falls back to last month either way                                                                                                        |
+| Line                                                                                                                                                                             | Fault                                                                                                                                                                       | Class             | Reason                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| L11; L12                                                                                                                                                                         | StringLiteral `""`; OptionalChaining `parts.find(p => p.type === "year").value`; OptionalChaining `parts.find(p => p.type === "month").value`; ConditionalExpression `true` | Equivalent        | A formatter asked for year and month always returns both, month first in en-GB                                      |
+| L132; L133                                                                                                                                                                       | ArrowFunction `() => undefined`; BooleanLiteral `false`                                                                                                                     | Not worth killing | Defaults for a caller that passes nothing; the server always passes both                                            |
+| L6                                                                                                                                                                               | ObjectLiteral `{}`                                                                                                                                                          | Not worth killing | The BST case kills it where the machine is not on London time; on a London machine the default gives the same month |
+| L37; L38; L40; L41; L53; L55; L56; L69; L70; L71; L72; L73; L82; L83; L85; L86; L87; L89; L91; L94; L101; L102; L103; L109; L110; L112; L113; L114; L115; L118; L120; L121; L146 | StringLiteral `""`; StringLiteral `"Stryker was here!"`; ArrayDeclaration `[]`                                                                                              | Not worth killing | Prompt wording and blank lines. The facts each prompt must carry are tested; pinning the sentences would copy them  |
+| L211                                                                                                                                                                             | ConditionalExpression `true`                                                                                                                                                | Equivalent        | `MONTH.test(undefined)` tests the text "undefined", which fails the pattern                                         |
+| L148; L166; L181; L206                                                                                                                                                           | BlockStatement `{}`; ArrowFunction `() => undefined`                                                                                                                        | Timeout           | A prompt handler that gives nothing leaves the request unanswered, so the prompt tests wait for the time limit      |
+| L22; L25; L30                                                                                                                                                                    | Regex `/\d{4}-(0[1-9]\|1[0-2])$/`; Regex `/^\d{4}-(0[1-9]\|1[^0-2])$/`; ArrowFunction `() => undefined`; StringLiteral `""`                                                 | Timeout           | A module-level fault, so every test in the package runs for it and the run reaches its time limit                   |
+| L131                                                                                                                                                                             | ArrowFunction `() => undefined`                                                                                                                                             | Equivalent        | `londonMonth(undefined)` takes its own default of `new Date()`, the same instant                                    |
 
 #### `src/provider/in-memory.ts`
 
-| Line | Fault                                                 | Class             | Reason                                                                                                  |
-| ---- | ----------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
-| L60  | ArrayDeclaration `["Stryker was here"]`               | Not worth killing | Adds the id `"undefined"` to the owned set, matched only by a row whose account id is that literal text |
-| L62  | ArrayDeclaration `["Stryker was here"]`               | Not worth killing | A string in place of a row gets account id `""`, which matters only if an account had an empty id       |
-| L63  | StringLiteral (NoCo)                                  | Not worth killing | As L62: only an account with an empty id would tell the difference                                      |
-| L117 | MethodExpression (sort removed)                       | Equivalent        | `rowsOf` already sorts each account's rows by month, so the months are in order                         |
-| L118 | ArrowFunction; ArithmeticOperator `a + b`             | Equivalent        | As L117: the input is already ascending, and neither comparator reorders it                             |
-| L121 | EqualityOperator `<=`                                 | Equivalent        | The extra step compares with `undefined` (NaN), which adds no gap                                       |
-| L121 | EqualityOperator `>=`; UpdateOperator `i--` (Timeout) | Not worth killing | The gap loop never ends; caught only as a timeout                                                       |
+| Line                                                             | Fault                                                                                                                                                        | Class             | Reason                                                                                            |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------- |
+| L117; L120; L121; L233; L287; L289; L296; L317; L323; L335; L344 | StringLiteral `"Stryker was here!"`; ArrayDeclaration `["Stryker was here"]`                                                                                 | Not worth killing | A fallback for data with no such list or a row with no id, which the stdio input always has       |
+| L165                                                             | ObjectLiteral `{}`                                                                                                                                           | Not worth killing | This provider is given a basis by every caller; the default is tested where the tools read it     |
+| L196; L197; L202                                                 | MethodExpression `[...new Set(list.map(r => monthIndex(r.year...`; ArithmeticOperator `a + b`; ArrowFunction `() => undefined`; ConditionalExpression `true` | Equivalent        | Rows arrive sorted by month, and a gap from `undefined` is NaN, which is not above 1              |
+| L264                                                             | ConditionalExpression `true`; LogicalOperator `"updatedAt" in e \|\| typeof e.updatedAt === ...`                                                             | Not worth killing | A fixed change time for example data that carries none                                            |
+| L283                                                             | ConditionalExpression `false`                                                                                                                                | Equivalent        | A null or backward range matches no month, so the answer is the same empty page                   |
+| L76; L78                                                         | ArrayDeclaration `["Stryker was here"]`; BooleanLiteral `true`                                                                                               | Timeout           | A module-level fault, so every test in the package runs for it and the run reaches its time limit |
 
 #### `src/resources/schema.resource.ts`
 
-| Line           | Fault                                                                                                                 | Class                | Reason                                                                          |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------- |
-| L8; L10 to L20 | ArrayDeclaration and StringLiteral (liability set); ObjectLiteral and StringLiteral (category meanings) (14, Timeout) | Timed out under load | The lane run killed every fault in this file; all 14 timed out in the final run |
+| Line | Fault                                              | Class             | Reason                                                                                                                                     |
+| ---- | -------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| L155 | BooleanLiteral `false`                             | Not worth killing | The default for a caller that passes nothing; the server always passes it                                                                  |
+| L165 | StringLiteral `""`                                 | Not worth killing | Description copy                                                                                                                           |
+| L113 | StringLiteral `""`                                 | Timeout           | A module-level fault, so every test in the package runs for it and the run reaches its time limit. The dictionary outside the UK is tested |
+| L141 | ConditionalExpression `false`; BlockStatement `{}` | Timeout           | Which tools the dictionary names is tested in `tool-availability.test.ts`; every test server reaches this line                             |
 
 #### `src/server.ts`
 
-| Line | Fault                                           | Class             | Reason                                                    |
-| ---- | ----------------------------------------------- | ----------------- | --------------------------------------------------------- |
-| L68  | StringLiteral `""` (timed out in the final run) | Not worth killing | Display name sent to clients; a test would pin a constant |
+| Line          | Fault                                                                                                                           | Class             | Reason                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| L75; L76; L77 | ArrayDeclaration `[]`; BlockStatement `{}`; StringLiteral; StringLiteral `""`; ConditionalExpression `false`                    | Not worth killing | A start-up check that every tool has a data set; it can only fail with a tool added wrongly, and `data-access.test.ts` checks the table |
+| L93           | StringLiteral `""`                                                                                                              | Not worth killing | Display name sent to clients; a test would pin a constant                                                                               |
+| L105          | ConditionalExpression `true`; ConditionalExpression `false`; LogicalOperator `options.logger \|\| {   logger: options.logger }` | Timeout           | Every test server reaches this line, so the run reaches its time limit                                                                  |
 
 #### `src/tools/read/common.ts`
 
-| Line          | Fault                                                          | Class      | Reason                                                                                                                                                                                     |
-| ------------- | -------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L43; L44; L48 | ConditionalExpression `false` (U+2028, U+2029, U+FEFF checks)  | Equivalent | All three are in JavaScript's `\s`, so the `/\s+/g` replace that follows turns them into one space whether or not `isUnsafe` does first                                                    |
-| L156; L165    | ArrayDeclaration `["Stryker was here"]` (account details)      | Equivalent | `PortfolioSnapshot` skips a detail with no `accountId`, so a stray string row is ignored; on L165 the fault only applies when the provider sent no details at all                          |
-| L177          | ArrayDeclaration `["Stryker was here"]` (saved budget entries) | Equivalent | Only reached when the provider sent no entries; `listedBudgetEntries` lists from the picture's rows and looks a saved row up by id, and the string has no id, so nothing is listed from it |
+| Line                         | Fault                                              | Class             | Reason                                                                                                                                         |
+| ---------------------------- | -------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| L178                         | ObjectLiteral `{}`                                 | Equivalent        | `getTotalNetWorth` and the notes read a missing choice as its default                                                                          |
+| L50; L51; L55                | ConditionalExpression `false`                      | Equivalent        | JavaScript counts all three as white space, so the replace that follows turns them into a space anyway                                         |
+| L167; L176                   | ArrayDeclaration `["Stryker was here"]`            | Equivalent        | `PortfolioSnapshot` and `toSnapshotRows` skip a row with no account id, so a stray string adds nothing                                         |
+| L188                         | ArrayDeclaration `["Stryker was here"]`            | Equivalent        | Entries are listed from the picture; a saved row is only looked up by id                                                                       |
+| L288                         | StringLiteral `""`                                 | Not worth killing | Text a person never sees as a rule: the kind of record and what is asked are tested, and pinning the sentence would copy it                    |
+| L385                         | StringLiteral `""`                                 | Not worth killing | The label of a derived note; the reason it carries is the engine's                                                                             |
+| L381                         | BlockStatement `{}`; ConditionalExpression `false` | Equivalent        | A budget that is not known carries no assumptions, so the list is empty either way                                                             |
+| L34; L35; L37; L38; L39; L40 | StringLiteral `""`                                 | Timeout           | A module-level fault, so every test in the package runs for it and the run reaches its time limit                                              |
+| L322                         | StringLiteral `""`                                 | Timeout           | A module-level fault, so every test in the package runs for it and the run reaches its time limit. The field asked for is tested for each kind |
 
 #### `src/tools/read/getBalanceHistory.ts`
 
-| Line                                           | Fault                                                                            | Class             | Reason                                                                                                                                                               |
-| ---------------------------------------------- | -------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L32                                            | StringLiteral `""` (month format message; timed out in the final run)            | Not worth killing | Validation message copy; the refusal itself is tested                                                                                                                |
-| L93; L105; L106; L110; L115                    | BlockStatement `{}`; ArithmeticOperator (seven) in `periods()` (Timeout)         | Not worth killing | Each fault stops the loop cursor advancing, so the period loop never ends; only a time limit stops it, and Stryker reports a timeout, which is not counted as caught |
-| L165; L179; L180                               | OptionalChaining removed on `saved.get(...)`                                     | Equivalent        | `saved` is keyed `String(a.id \|\| \`acc_${i}\`)`, the same rule `PortfolioSnapshot` uses for the resolved ids, so every selected account has an entry               |
-| L273; L275; L283; L284; L316; L318; L391; L394 | StringLiteral `""` or template (error messages and hints)                        | Not worth killing | Error copy; the code and `field` of each refusal are tested                                                                                                          |
-| L293                                           | ArrayDeclaration `["Stryker was here"]`                                          | Equivalent        | `PortfolioSnapshot` skips a detail with no `accountId`; the details are not used here                                                                                |
-| L294                                           | StringLiteral (fallback key `acc_${i}`, NoCo)                                    | Not worth killing | Only for a stored account with no id; backend accounts always carry one                                                                                              |
-| L329                                           | ArrayDeclaration `["Stryker was here"]`                                          | Equivalent        | Only when no account is selected: no group is built, so the rows never reach the output                                                                              |
-| L363                                           | BooleanLiteral `true` (`members[0] ? ... : false`, NoCo)                         | Equivalent        | The line above returns early for an empty category, so `members[0]` always exists                                                                                    |
-| L420                                           | LogicalOperator `delta === null && !prev`; ConditionalExpression `false` (twice) | Equivalent        | `delta` is null exactly when `prev` is null (L416), so either test alone decides the same                                                                            |
+| Line                        | Fault                                                                                                                                                                                                                             | Class             | Reason                                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| L309                        | StringLiteral                                                                                                                                                                                                                     | Not worth killing | Only for a stored account with no id; the backend always sends one                                     |
+| L383                        | BooleanLiteral `true`                                                                                                                                                                                                             | Equivalent        | An empty category has already returned                                                                 |
+| L93; L105; L106; L110; L115 | BlockStatement `{}`; ArithmeticOperator `year * 12 - q * 3`; ArithmeticOperator `year / 12`; ArithmeticOperator `q / 3`; ArithmeticOperator `naturalStart - 2`; ArithmeticOperator `year * 12 - 11`; ArithmeticOperator `end - 1` | Timeout           | The period loop never moves on, so only the time limit stops it                                        |
+| L167; L181; L182; L183      | OptionalChaining `saved.get(id).balance`; OptionalChaining `saved.get(a.id).closedOn`; OptionalChaining `saved.get(a.id).ownership`; OptionalChaining `saved.get(a.id).sharePercent`                                              | Equivalent        | Every selected account has an entry: both sides use the same id rule                                   |
+| L284; L327                  | StringLiteral `""`                                                                                                                                                                                                                | Not worth killing | Error message copy; the code and field of the refusal are tested                                       |
+| L307                        | ArrayDeclaration `["Stryker was here"]`                                                                                                                                                                                           | Equivalent        | `PortfolioSnapshot` and `toSnapshotRows` skip a row with no account id, so a stray string adds nothing |
+| L347                        | ArrayDeclaration `["Stryker was here"]`                                                                                                                                                                                           | Equivalent        | Only with no account selected, where no group is built                                                 |
+| L339                        | ConditionalExpression `false`                                                                                                                                                                                                     | Equivalent        | `parseMonth(null)` is null, so an open account falls back to `from` and stays in                       |
+| L442                        | LogicalOperator `delta === null && !prev`; ConditionalExpression `false`                                                                                                                                                          | Equivalent        | `delta` is null exactly when there is no previous point                                                |
+| L32                         | StringLiteral `""`                                                                                                                                                                                                                | Not worth killing | Validation message copy; the refusal itself is tested                                                  |
 
 #### `src/tools/read/getBudgetSummary.ts`
 
-| Line       | Fault                                                        | Class      | Reason                                                                                                                                                                  |
-| ---------- | ------------------------------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L114       | ConditionalExpression `true`; EqualityOperator `>= 0`        | Equivalent | With no linked line unset, the picture's budget is unknown only when there are no rows (`selectBudgetTotals`), and re-selecting over the same empty rows is unknown too |
-| L144; L155 | StringLiteral `""` (fallbacks `"Entry"`, `"rent"`, NoCo)     | Equivalent | Unreachable: the anonymous labels have one per entry, and an offer has a null `kind` only for take-home, which takes the other branch                                   |
-| L145       | LogicalOperator `categories[i] && categoryLabel(e.category)` | Equivalent | The labeller gives the same name the same label every time, so labelling the category again returns the same string                                                     |
-
-#### `src/tools/read/getDataCoverage.ts`
-
-| Line     | Fault                                                        | Class             | Reason                                      |
-| -------- | ------------------------------------------------------------ | ----------------- | ------------------------------------------- |
-| L64; L67 | StringLiteral template or `""` (page error message and hint) | Not worth killing | Error copy; the code and `field` are tested |
+| Line             | Fault                                                                            | Class             | Reason                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| L198; L199; L213 | StringLiteral `""`; LogicalOperator `categories[i] && categoryLabel(e.category)` | Equivalent        | Unreachable fallbacks, or a label given twice, which is the same label                                   |
+| L144             | ArrayDeclaration `["Stryker was here"]`                                          | Not worth killing | Adds a stand-in to the internal reasons only                                                             |
+| L148             | ConditionalExpression `true`; EqualityOperator `notSetMissing.length >= 0`       | Equivalent        | With every linked line set, the picture is unknown only for an empty budget, and so is the same selector |
+| L233             | StringLiteral `""`                                                               | Not worth killing | No linked line is a flexible one, so this group is never hidden today                                    |
 
 #### `src/tools/read/getDebtOverview.ts`
 
-| Line | Fault                                                     | Class             | Reason                                                                                                    |
-| ---- | --------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
-| L51  | StringLiteral `""` (NoCo)                                 | Not worth killing | Unreachable: every debt item comes from a resolved account, so the account lookup always succeeds         |
-| L52  | StringLiteral `""` (NoCo)                                 | Not worth killing | As L51                                                                                                    |
-| L63  | StringLiteral `""` (NoCo)                                 | Not worth killing | Unreachable: `toDebtItems` always sets `type`                                                             |
-| L64  | LogicalOperator `d.balanceGbp && d.balance`               | Equivalent        | `toDebtItems` sets `balanceGbp` and `balance` to the same value, so `a && a` equals `a ?? a` (0 included) |
-| L65  | LogicalOperator `d.interestRateApr && d.apr`              | Equivalent        | As L64: both are the same `apr`                                                                           |
-| L67  | LogicalOperator `d.minimumPaymentGbp && d.minimumPayment` | Equivalent        | As L64: both are the same `minimumPayment`                                                                |
+| Line                                                   | Fault                                                                                                                                                | Class             | Reason                                                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
+| L126; L127; L138                                       | StringLiteral `""`                                                                                                                                   | Not worth killing | Unreachable: every debt comes from a listed account and has a type                                |
+| L192                                                   | StringLiteral `"Stryker was here!"`; ArrayDeclaration `["Stryker was here"]`                                                                         | Not worth killing | A fallback for a provider with no accounts, where there is no debt to look up                     |
+| L150                                                   | ConditionalExpression `true`; EqualityOperator `m.accounts.length >= 0`                                                                              | Not worth killing | With no accounts the answer asks for them; naming the set as well would not be wrong              |
+| L151                                                   | StringLiteral `""`                                                                                                                                   | Not worth killing | The separator in the list of fields                                                               |
+| L139; L140; L142                                       | LogicalOperator `d.interestRateApr && d.apr`; LogicalOperator `d.balanceGbp && d.balance`; LogicalOperator `d.minimumPaymentGbp && d.minimumPayment` | Equivalent        | `toDebtItems` sets both names to the same figure                                                  |
+| L178                                                   | StringLiteral `""`; StringLiteral `"Stryker was here!"`                                                                                              | Not worth killing | Note wording; that the figures are left out is tested                                             |
+| L258                                                   | ObjectLiteral `{}`; StringLiteral `""`                                                                                                               | Not worth killing | Where-from labels; a test here would repeat them                                                  |
+| L90; L91; L92; L93; L94; L95; L96; L97; L98; L99; L100 | ArrayDeclaration `[]`; StringLiteral `""`                                                                                                            | Timeout           | A module-level fault, so every test in the package runs for it and the run reaches its time limit |
 
 #### `src/tools/read/getFinancialSnapshot.ts`
 
-| Line       | Fault                                                                 | Class             | Reason                                                                                                                |
-| ---------- | --------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| L73        | StringLiteral `""` (month format message; timed out in the final run) | Not worth killing | Validation message copy                                                                                               |
-| L184; L186 | StringLiteral `""` (future month message and hint)                    | Not worth killing | Error copy; the current month being accepted is tested                                                                |
-| L193; L218 | ArrayDeclaration `["Stryker was here"]`                               | Equivalent        | `PortfolioSnapshot` skips a detail with no `accountId`                                                                |
-| L201       | ArrayDeclaration `["Stryker was here"]`                               | Equivalent        | Only with no accounts, where the answer is `ASK_NO_ACCOUNTS` and every total is 0 from an empty snapshot              |
-| L235       | ArrayDeclaration `["Stryker was here"]`                               | Equivalent        | Only when there is no point for the month; filtering a string for `.carried` gives none, so the count is 0 either way |
+| Line             | Fault                                   | Class             | Reason                                                                                                                                   |
+| ---------------- | --------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| L316             | StringLiteral `"Stryker was here!"`     | Equivalent        | A closed account always has a closing month                                                                                              |
+| L131             | MethodExpression `shared.rows`          | Equivalent        | With a shown line not set, income is left out whatever this total says                                                                   |
+| L318; L326; L343 | ArrayDeclaration `["Stryker was here"]` | Equivalent        | `PortfolioSnapshot` and `toSnapshotRows` skip a row with no account id, so a stray string adds nothing; with no accounts nothing is read |
+| L361             | ArrayDeclaration `["Stryker was here"]` | Equivalent        | A string has no `carried`, so the count is 0 either way                                                                                  |
+| L80              | StringLiteral `""`                      | Not worth killing | Validation message copy; the refusal itself is tested                                                                                    |
+
+#### `src/tools/read/getProfileAndPlan.ts`
+
+| Line       | Fault                                                                                            | Class             | Reason                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------- |
+| L105; L107 | StringLiteral `""`                                                                               | Not worth killing | Unreachable: the stored value is always one of the list                                           |
+| L212       | BooleanLiteral `false`; LogicalOperator `ctx.ukRules && true`                                    | Not worth killing | The default for a caller that passes nothing; the server always passes it                         |
+| L182; L183 | LogicalOperator `line.status === "changes" \|\| line.monthlyAm...`; ConditionalExpression `true` | Equivalent        | Only a line that changes carries an amount, and JSON drops an undefined one                       |
+| L217; L230 | ObjectLiteral `{}`; StringLiteral `""`                                                           | Not worth killing | Where-from labels; a test here would repeat them                                                  |
+| L166       | StringLiteral `""`                                                                               | Timeout           | A module-level fault, so every test in the package runs for it and the run reaches its time limit |
 
 #### `src/tools/read/getRetirementPicture.ts`
 
-| Line                   | Fault                                                                        | Class                | Reason                                                                                                                                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L78 to L106            | StringLiteral `""`; ObjectLiteral `{}` (the missing-entry asks, 15, Timeout) | Timed out under load | Killed in the lane run (no row in its ledger); timed out in the final run                                                                                                                                             |
-| L208; L209; L210; L211 | ObjectLiteral `{}`; StringLiteral `""` (the cap's summary entry)             | Not worth killing    | Unreachable: at most five missing entries can arise (accounts, the salary and three plan details, or accounts, the salary, two State Pension details and the target), and the cap of five only acts on more than five |
-| L249                   | ArrayDeclaration `["Stryker was here"]`                                      | Equivalent           | `toSnapshotRows` skips a row with no account id, so a string row adds nothing, the same as `[]`                                                                                                                       |
+| Line                   | Fault                                                                                                                                       | Class             | Reason                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| L291                   | StringLiteral `""`; ConditionalExpression `true`; ConditionalExpression `false`; EqualityOperator `plan.tax.withdrawalMethod !== "lumpSum"` | Not worth killing | The saved plan has no lump sum option, so that wording is never shown                                  |
+| L220                   | OptionalChaining `mortgage.monthlyPaymentGbp`; OptionalChaining `mortgage.remainingTermMonths`                                              | Equivalent        | The rate check before it is false with no mortgage, so this side is not reached                        |
+| L230                   | OptionalChaining `savedPlan.target`; ConditionalExpression `true`                                                                           | Equivalent        | A budget target exists only with a saved plan, and with no estimate the target is null either way      |
+| L291; L295; L308       | StringLiteral `"Stryker was here!"`; StringLiteral `""`                                                                                     | Not worth killing | Reason text; the field, value and source are tested                                                    |
+| L386; L387; L388; L389 | ObjectLiteral `{}`; StringLiteral `""`                                                                                                      | Not worth killing | At most five entries can arise, and the cap acts only on more than five                                |
+| L408; L414             | ArrayDeclaration `["Stryker was here"]`                                                                                                     | Equivalent        | `PortfolioSnapshot` and `toSnapshotRows` skip a row with no account id, so a stray string adds nothing |
 
 #### `src/tools/read/getTaxYearPosition.ts`
 
-| Line | Fault                                                       | Class             | Reason                                                                                                                         |
-| ---- | ----------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| L105 | 16 faults on the ownership share guard (6 NoCo)             | Tax gate          | The share sets the rental profit share and every tax figure after it; a test must assert an engine tax figure (E41 decision 8) |
-| L109 | ConditionalExpression `false`; StringLiteral `""`           | Tax gate          | Chooses the salary the engine taxes; only visible in tax figures                                                               |
-| L133 | ConditionalExpression `true`; EqualityOperator `<=` and `<` | Tax gate          | Personal Allowance taper position at its boundaries is a tax-year position computed from engine rules                          |
-| L136 | ArithmeticOperator (two)                                    | Tax gate          | Taxable non-savings income and its band split are tax figures                                                                  |
-| L141 | ArithmeticOperator `b.rate / 100`                           | Tax gate          | A band's rate in per cent is a tax figure                                                                                      |
-| L145 | MethodExpression `[...bands]`                               | Tax gate          | Shows only as the wrong `topBand` for income spanning two bands, a tax figure                                                  |
-| L151 | ArrayDeclaration `["Stryker was here"]`                     | Equivalent        | Used only when the estimate is known; no branch looks for that placeholder, so it behaves as `[]`                              |
-| L152 | ConditionalExpression `true` (`records.length === 0`)       | Not worth killing | Only swaps which `annualSalary` missing entry's wording is shown; the field is the same, so a test would pin copy              |
-| L159 | ConditionalExpression `false`; StringLiteral `""`           | Not worth killing | Falls through to the later `annualSalary` entry with the same field and question; only the why wording differs                 |
+| Line       | Fault                                                                                         | Class      | Reason                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------- |
+| L132; L133 | OptionalChaining `below[i].taxable`; OptionalChaining `below[i].tax`                          | Equivalent | The bands below are the same length                                                                 |
+| L203       | StringLiteral `""`                                                                            | Equivalent | Only income and the Personal Allowance are read from this ledger, and neither depends on the region |
+| L178       | ConditionalExpression `false`; StringLiteral `""`                                             | Equivalent | `payeSalary` is `payeSalaryForTax` of the same saved salary                                         |
+| L231; L238 | ArrayDeclaration `["Stryker was here"]`                                                       | Equivalent | No branch looks for the stand-in, and it has no amount to be the top band                           |
+| L408       | MethodExpression `r.notes`; MethodExpression `note.endsWith("The bands use Scottish rates.")` | Equivalent | The Scottish note is one whole sentence, or absent                                                  |
 
 #### `src/tools/read/listAccounts.ts`
 
-| Line          | Fault                                                    | Class                | Reason                                                                                                                                                  |
-| ------------- | -------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L38           | Regex without `^`; Regex without `$` (Timeout)           | Timed out under load | Killed in the lane run (no row in its ledger); timed out in the final run                                                                               |
-| L42; L43; L45 | OptionalChaining removed on `raw`                        | Not worth killing    | `raw` is missing only for a stored account with no id (its resolved id is `acc_${i}`); backend accounts always carry one                                |
-| L46           | ConditionalExpression `true` (`typeof end === "string"`) | Equivalent           | The stored field is a string, null or missing; `String(null)` and `String(undefined)` never match the date pattern, so the pattern alone gives null too |
-| L68           | ArrayDeclaration `["Stryker was here"]`                  | Equivalent           | Only when the provider sent no accounts, so there is no mortgage row to look up                                                                         |
-| L95; L96      | StringLiteral `""` (fallback `"Debt account"`, NoCo)     | Not worth killing    | Unreachable guard: every row's id is in `refs`, built from the same accounts                                                                            |
+| Line                  | Fault                                                                                                                     | Class             | Reason                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------- |
+| L95; L102; L124; L125 | StringLiteral `""`; ArrayDeclaration `["Stryker was here"]`; OptionalChaining `stored.get(a.id).connectionId`             | Not worth killing | Unreachable fallbacks: every row comes from the same accounts                |
+| L52; L53              | ConditionalExpression `false`; OptionalChaining `raw.updatedAt`; BooleanLiteral `at instanceof Date`; BlockStatement `{}` | Equivalent        | A row with no change time gives an invalid date, which has no version either |
+| L67; L68; L70         | OptionalChaining `raw.termMonths`; OptionalChaining `raw.fixedRateEndDate`                                                | Not worth killing | Only for a stored account with no id; the backend always sends one           |
+| L62                   | ConditionalExpression `false`                                                                                             | Equivalent        | JSON drops an undefined version                                              |
+| L71                   | ConditionalExpression `true`                                                                                              | Equivalent        | A null or missing date never matches the pattern                             |
+
+#### `src/tools/read/listBalances.ts`
+
+| Line     | Fault                                                                                        | Class             | Reason                                                                                |
+| -------- | -------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------- |
+| L64      | ArrayDeclaration `["Stryker was here"]`                                                      | Not worth killing | Only for a stored account with no id                                                  |
+| L56      | ConditionalExpression `false`; LogicalOperator `from === null && to === null`                | Equivalent        | The input pattern allows only real months, so neither is null                         |
+| L57; L73 | StringLiteral `""`                                                                           | Not worth killing | Error message copy; the code and field of the refusal are tested                      |
+| L72      | LogicalOperator `matches.length !== 1 && match === undefined`; ConditionalExpression `false` | Not worth killing | Two ids with the same short form would need a hash collision; an unknown id is tested |
+| L14      | StringLiteral `""`                                                                           | Not worth killing | Validation message copy; the refusal itself is tested                                 |
+
+#### `src/tools/read/listBudgetEntries.ts`
+
+| Line | Fault              | Class             | Reason                                          |
+| ---- | ------------------ | ----------------- | ----------------------------------------------- |
+| L67  | StringLiteral `""` | Not worth killing | Unreachable: there is one label for every entry |
+
+#### `src/tools/read/listHoursLog.ts`
+
+| Line | Fault              | Class             | Reason                                                |
+| ---- | ------------------ | ----------------- | ----------------------------------------------------- |
+| L12  | StringLiteral `""` | Not worth killing | Validation message copy; the refusal itself is tested |
+
+#### `src/tools/read/listInvoices.ts`
+
+| Line     | Fault                                                                                                                                                                                                                                   | Class             | Reason                                                                  |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------- |
+| L94; L95 | ArithmeticOperator `JSON.stringify(row).length - (rows.length =...`; ConditionalExpression `true`; EqualityOperator `rows.length !== 0`; ConditionalExpression `false`; BlockStatement `{}`; EqualityOperator `used >= ROW_CHAR_BUDGET` | Not worth killing | One comma either side of a budget of thousands of characters            |
+| L19      | ArithmeticOperator `MAX_TOKENS + ENVELOPE_RESERVE_TOKENS`                                                                                                                                                                               | Not worth killing | The size budget; the row cut itself is tested in `listInvoices.test.ts` |
+
+#### `src/tools/read/listSavingsGoals.ts`
+
+| Line | Fault                               | Class             | Reason                               |
+| ---- | ----------------------------------- | ----------------- | ------------------------------------ |
+| L44  | StringLiteral `"Stryker was here!"` | Not worth killing | Only for a stored account with no id |
 
 #### `src/tools/read/listTaxRecords.ts`
 
-| Line | Fault                                                                                 | Class             | Reason                                                                                                                                                     |
-| ---- | ------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L136 | ConditionalExpression `false` (twice); LogicalOperator `&&`; EqualityOperator `v < 0` | Equivalent        | Month grouping presets every month, so `g` always exists, and a record that passed `inYear > 0` has no negative month value; adding a zero changes nothing |
-| L155 | StringLiteral `""` (NoCo)                                                             | Not worth killing | Unreachable: the engine month rule gives 0 for an unknown frequency, so such a record is dropped at `inYear <= 0` before this line                         |
-| L183 | ConditionalExpression `false`; StringLiteral `""` (the `"month"` comparison)          | Equivalent        | A month key holds no `\|`, so `indexOf` gives -1 and `slice(0)` returns the key unchanged                                                                  |
+| Line | Fault                                                                                                        | Class             | Reason                                                                                                 |
+| ---- | ------------------------------------------------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| L183 | StringLiteral `""`                                                                                           | Not worth killing | Unreachable: an unknown frequency counts for nothing in the year and is dropped before this line       |
+| L154 | ConditionalExpression `false`; LogicalOperator `!g && v <= 0`; EqualityOperator `v < 0`; BlockStatement `{}` | Equivalent        | Every month has a group, and a record in the year has no negative month; adding a zero changes nothing |
+| L211 | ConditionalExpression `false`; StringLiteral `""`                                                            | Equivalent        | A month key holds no separator, so it is returned whole                                                |
 
-#### `src/tools/simulate/common.ts`
+#### `src/tools/read/listWorkLog.ts`
 
-| Line     | Fault                                                                 | Class                | Reason                                                                                                                  |
-| -------- | --------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| L15      | ObjectLiteral `{}` (SIMULATE_ANNOTATIONS; timed out in the final run) | Equivalent           | defineFlumpTool spreads the tool's annotations over DEFAULT_ANNOTATIONS, which hold the same four values                |
-| L46      | ConditionalExpression `false` (omit `value`)                          | Equivalent           | At the tool boundary the result is JSON, and `JSON.stringify` drops a `value: undefined` key, so the output is the same |
-| L59; L61 | ArrowFunction `() => undefined` (`pctInput`, `gbpInput`, Timeout)     | Timed out under load | Killed in the lane run (no row in its ledger); timed out in the final run                                               |
+| Line | Fault                               | Class             | Reason                                                                        |
+| ---- | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------- |
+| L96  | StringLiteral `"Stryker was here!"` | Not worth killing | Only for an entry with no description, which the backend stores as empty text |
+| L12  | StringLiteral `""`                  | Not worth killing | Validation message copy; the refusal itself is tested                         |
 
-#### `src/tools/simulate/compareMortgageOverpayVsInvest.ts`
+#### `src/tools/read/tax-common.ts`
 
-| Line     | Fault                                          | Class             | Reason                                                                                       |
-| -------- | ---------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
-| L71; L75 | StringLiteral `""` (assumption reasons)        | Not worth killing | Reason text for the echoed inputs; the field, value and source are tested                    |
-| L133     | ArrayDeclaration `["Stryker was here"]` (NoCo) | Equivalent        | The tool only gets here with an account from `m.accounts`, so `m.raw.accounts` is always set |
-| L134     | OptionalChaining `raw.termMonths`              | Equivalent        | The raw row for a resolved account always exists, so `raw` is never undefined here           |
-| L171     | StringLiteral `""` (mortgageTerms reason)      | Not worth killing | Reason text; the `mortgageTerms` field and `derived` source are tested                       |
-
-#### `src/tools/simulate/projectNetWorth.ts`
-
-| Line                   | Fault                                                                    | Class             | Reason                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------ |
-| L142; L146; L156; L168 | StringLiteral `""` (assumption reasons)                                  | Not worth killing | Reason text; every field, value and source is tested                                                   |
-| L198; L199             | StringLiteral `""` (rate assumption reasons)                             | Not worth killing | Reason text; the default and supplied sources and values are tested                                    |
-| L206; L207             | OptionalChaining `base.pensionContributionPct`, `base.annualGrossSalary` | Equivalent        | `BuildContextPackInput.baseline` is required, so `m.raw.baseline` is always set                        |
-| L217                   | StringLiteral `""` (pension contribution reason)                         | Not worth killing | Reason text; the field, value and `user_profile` source are tested                                     |
-| L228                   | StringLiteral; ArithmeticOperator `i - 1` (scenario id)                  | Equivalent        | `calculateForecast` never reads a scenario's id and the tool does not output it                        |
-| L230                   | StringLiteral `""` (in place of `"HAVE_CHILD"`)                          | Equivalent        | The engine treats only `BUY_HOME` specially; any other type is a plain cost                            |
-| L256                   | ConditionalExpression `false` (`t.year === 0`)                           | Equivalent        | Year 0 also passes `t.year % 5 === 0`                                                                  |
-| L270                   | EqualityOperator `heldFlat <= 0`                                         | Equivalent        | The note is built only when `heldFlat !== 0`, so `< 0` and `<= 0` agree on every value that reaches it |
-| L281; L282             | OptionalChaining `last.baselineNetWorthGbp`, `last.scenarioNetWorthGbp`  | Equivalent        | The horizon is at least 1 year, so the trajectory always has a last point                              |
-
-#### `src/tools/simulate/simulateDebtPayoff.ts`
-
-| Line                   | Fault                                                                         | Class             | Reason                                                                                                                                                                           |
-| ---------------------- | ----------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L94                    | AssignmentOperator `i -= 12` (Timeout)                                        | Not worth killing | Loops forever, so every yearly-schedule test hangs until Stryker's limit. The tests do fail on it; ending sooner would need a wall-clock limit in a test, which the rules forbid |
-| L94                    | EqualityOperator `i <= schedule.length`                                       | Equivalent        | The extra pass slices an empty chunk, which the `if (!last) continue` guard skips                                                                                                |
-| L97                    | ConditionalExpression `false`                                                 | Equivalent        | With `i < schedule.length` every chunk has at least one month, so `last` is always set                                                                                           |
-| L106                   | MethodExpression `rows`; ConditionalExpression `false`                        | Equivalent        | The engine stops at 360 months, at most 30 yearly rows, so the 30-row cap never cuts and `rows.length > 30` is never true (the 30-row case is tested)                            |
-| L161; L162; L186; L193 | StringLiteral `""` (assumption reasons)                                       | Not worth killing | Reason text; the fields, values and sources are tested                                                                                                                           |
-| L172                   | StringLiteral `""` (`"Debt account"` fallback, NoCo)                          | Not worth killing | Unreachable fallback: every debt item comes from a recorded account, so `acctByUuid` always finds it (the numbered reference is tested)                                          |
-| L199                   | LogicalOperator `d.balanceGbp && d.balance`                                   | Equivalent        | `toDebtItems` sets `balance` and `balanceGbp` to the same figure, so both forms give it (and 0 for 0)                                                                            |
-| L235                   | ConditionalExpression `false` (`sim.length === 0`)                            | Equivalent        | With no debts in `sim`, `startingDebtGbp` is 0, so the second test `startingDebtGbp <= 0` is true anyway                                                                         |
-| L263; L266             | StringLiteral `""` (in place of `"SNOWBALL"`)                                 | Equivalent        | `sortDebtsByStrategy` treats any strategy other than `"AVALANCHE"` as snowball                                                                                                   |
-| L283                   | ConditionalExpression `false`; ArrayDeclaration `["Stryker was here"]` (NoCo) | Equivalent        | Every debt the engine models is pushed from `items` with its own id, and `idByUuid` holds every item's id, so the lookup never misses and the `[]` branch never runs             |
-| L292                   | StringLiteral (assumed promo rate reason)                                     | Not worth killing | Reason text; the field and value of the assumed rate after a 0% deal are tested                                                                                                  |
-
-#### `src/tools/simulate/simulateRetirement.ts`
-
-| Line | Fault                            | Class             | Reason                                              |
-| ---- | -------------------------------- | ----------------- | --------------------------------------------------- |
-| L70  | StringLiteral `""` (echo reason) | Not worth killing | Reason text; every echoed field and value is tested |
+| Line               | Fault                                                                  | Class      | Reason                                               |
+| ------------------ | ---------------------------------------------------------------------- | ---------- | ---------------------------------------------------- |
+| L69; L70; L73; L74 | StringLiteral `"Stryker was here!"`; LogicalOperator `r.notes && null` | Equivalent | Fields the engine record needs but no tax rule reads |
 
 #### `src/tools/write/common.ts`
 
-| Line               | Fault                                                                | Class                | Reason                                                                            |
-| ------------------ | -------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------- |
-| L18; L20; L79; L82 | StringLiteral `""` (pattern messages and batch status text, Timeout) | Timed out under load | The lane run killed every fault in this file; all four timed out in the final run |
+| Line             | Fault              | Class   | Reason                                                                                                                                                      |
+| ---------------- | ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L122; L123; L125 | StringLiteral `""` | Timeout | A module-level fault, so every test in the package runs for it and the run reaches its time limit. `common.test.ts` checks each status has its own sentence |
+
+#### `src/tools/write/stageChanges.ts`
+
+| Line                   | Fault                                              | Class             | Reason                                                            |
+| ---------------------- | -------------------------------------------------- | ----------------- | ----------------------------------------------------------------- |
+| L60                    | BlockStatement `{}`; ConditionalExpression `false` | Not worth killing | Only for a caller with no tool list; the server always passes one |
+| L90                    | StringLiteral `""`                                 | Not worth killing | Error message copy; the code and field of the refusal are tested  |
+| L114; L117; L125; L132 | StringLiteral `""`                                 | Not worth killing | The issue type is not sent; the message and field are tested      |
+| L208; L209             | ConditionalExpression `true`                       | Equivalent        | JSON drops an undefined key                                       |
+| L20; L158              | StringLiteral `""`                                 | Not worth killing | Validation message copy; the refusal itself is tested             |
 
 #### `src/tools/write/stageImport.ts`
 
-| Line          | Fault                                      | Class                | Reason                                                                                                                                                                                                           |
-| ------------- | ------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L17           | EqualityOperator `<= 1e-6` (two decimals)  | Not worth killing    | Moves a floating-point tolerance by its edge: only a value whose scaled error is exactly 1e-6 (a balance carrying exactly a millionth of a penny) changes side; whole pence and a third decimal place are tested |
-| L21; L22; L51 | StringLiteral `""` (messages) (3, Timeout) | Timed out under load | Killed in the lane run (no row in its ledger); timed out in the final run                                                                                                                                        |
+| Line | Fault                                                             | Class             | Reason                                           |
+| ---- | ----------------------------------------------------------------- | ----------------- | ------------------------------------------------ |
+| L17  | EqualityOperator `Math.abs(Math.round(v * 100) - v * 100) <= ...` | Not worth killing | Moves a floating-point tolerance by its own edge |
 
 #### `src/transports/http.ts`
 
-| Line | Fault                                        | Class             | Reason                                                                                                                     |
-| ---- | -------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| L89  | StringLiteral `""`                           | Not worth killing | Display copy; the error code is tested                                                                                     |
-| L91  | StringLiteral `""`                           | Not worth killing | Display copy; the error code is tested                                                                                     |
-| L96  | StringLiteral `""`                           | Not worth killing | Display copy; the error code is tested                                                                                     |
-| L106 | OptionalChaining `.pop().trim`               | Equivalent        | `split` always returns at least one element, so `pop()` is never undefined                                                 |
-| L107 | StringLiteral `""`                           | Not worth killing | The name of the one shared bucket for requests with no forwarded address; any fixed name behaves the same                  |
-| L117 | StringLiteral `"Stryker was here!"`          | Equivalent        | Both `""` and the replacement fail `JSON.parse`, so the body is undefined either way                                       |
-| L121 | BlockStatement `{}` (Timeout)                | Not worth killing | The read loop never ends; caught only as a timeout                                                                         |
-| L138 | StringLiteral `""`                           | Not worth killing | Display copy; the error code is tested                                                                                     |
-| L168 | ArrayDeclaration `["Stryker was here"]`      | Not worth killing | Only an Origin equal to the replacement text would pass                                                                    |
-| L205 | StringLiteral                                | Not worth killing | Log wording                                                                                                                |
-| L231 | OptionalChaining `req.headers.origin`        | Not worth killing | Node and Express requests always carry `headers`                                                                           |
-| L233 | StringLiteral `""`                           | Not worth killing | As L107, for the Express path                                                                                              |
-| L244 | StringLiteral `""`                           | Not worth killing | Display copy; the error code is tested                                                                                     |
-| L253 | OptionalChaining `req.headers.authorization` | Not worth killing | As L231                                                                                                                    |
-| L286 | StringLiteral                                | Not worth killing | Log wording                                                                                                                |
-| L308 | OptionalChaining `req.headers["user-agent"]` | Not worth killing | As L231                                                                                                                    |
-| L315 | StringLiteral                                | Not worth killing | Log wording                                                                                                                |
-| L340 | StringLiteral `""`                           | Not worth killing | Display copy; the error code is tested                                                                                     |
-| L380 | ConditionalExpression `true`                 | Not worth killing | Affects a dev token only (no token id): its body would be read and could get a 413; dev tokens are never set in production |
-| L385 | BlockStatement `{}`                          | Equivalent        | `body` is already undefined when the parse fails                                                                           |
+| Line                   | Fault                                                                                                                                                                          | Class             | Reason                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| L115; L116             | StringLiteral `""`; BlockStatement `{}`; MethodExpression `normalised`                                                                                                         | Timeout           | The loop never ends                                                                                                 |
+| L179                   | OptionalChaining `xff?.split(",").pop().trim`                                                                                                                                  | Equivalent        | `split` always gives at least one part                                                                              |
+| L191                   | StringLiteral `"Stryker was here!"`                                                                                                                                            | Equivalent        | Neither text is JSON, so the body is undefined either way                                                           |
+| L196                   | BlockStatement `{}`                                                                                                                                                            | Timeout           | The read loop never ends                                                                                            |
+| L223; L224             | ConditionalExpression `false`; BlockStatement `{}`                                                                                                                             | Equivalent        | A body that is not there gives no id either way                                                                     |
+| L262                   | ArrayDeclaration `["Stryker was here"]`                                                                                                                                        | Not worth killing | Only an Origin equal to the stand-in text would pass                                                                |
+| L320; L535             | ConditionalExpression `true`                                                                                                                                                   | Not worth killing | Differs only for a dev token, which is never set in production                                                      |
+| L324; L468             | StringLiteral                                                                                                                                                                  | Not worth killing | Log wording                                                                                                         |
+| L358; L362; L383; L461 | OptionalChaining `req.headers.origin`; OptionalChaining `req.socket.remoteAddress`; OptionalChaining `req.headers.authorization`; OptionalChaining `req.headers["user-agent"]` | Not worth killing | Node and Express requests always carry headers and a socket                                                         |
+| L362                   | StringLiteral `""`                                                                                                                                                             | Not worth killing | The name of the one shared bucket; any fixed name behaves the same                                                  |
+| L373                   | StringLiteral `""`                                                                                                                                                             | Not worth killing | Display copy; the error code is tested                                                                              |
+| L542                   | BlockStatement `{}`                                                                                                                                                            | Equivalent        | `body` is already undefined when the parse fails                                                                    |
+| L556                   | ConditionalExpression `true`                                                                                                                                                   | Not worth killing | `ConnectionNotApprovedError` is thrown only while the token is being verified, so `verifiedOk` is always false here |
 
 #### `src/transports/stdio.ts`
 
-| Line | Fault                                                | Class             | Reason                                                                                                                |
-| ---- | ---------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| L57  | BlockStatement `{}` (NoCo)                           | Not worth killing | The default connect opens the real process stdio; tests inject their own                                              |
-| L92  | ConditionalExpression `false`                        | Not worth killing | `callBackend` wraps every failure in `BackendError` unless the caller's own abort signal fires, and stdio passes none |
-| L95  | StringLiteral `""` (NoCo)                            | Not worth killing | Message wording when the cause is not an Error                                                                        |
-| L100 | StringLiteral `"Stryker was here!"`                  | Not worth killing | Message wording; a test checks the request id is named when there is one                                              |
-| L139 | StringLiteral `""`                                   | Not worth killing | Nothing on the stdio path reads the token type                                                                        |
-| L152 | ConditionalExpression `false`; BooleanLiteral (both) | Not worth killing | Entry-point check: runs only when the file is executed as a CLI                                                       |
-| L153 | ConditionalExpression `false`; BlockStatement (NoCo) | Not worth killing | As L152                                                                                                               |
-| L154 | BlockStatement (NoCo)                                | Not worth killing | As L152                                                                                                               |
-| L156 | StringLiteral (NoCo)                                 | Not worth killing | As L152                                                                                                               |
-| L158 | CallExpression (NoCo)                                | Not worth killing | As L152                                                                                                               |
+| Line                         | Fault                                                                                                                                                      | Class             | Reason                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------- |
+| L61                          | BlockStatement `{}`                                                                                                                                        | Not worth killing | The default connect opens the real process input and output; tests pass their own |
+| L98                          | BlockStatement `{}`; ConditionalExpression `false`                                                                                                         | Not worth killing | `callBackend` wraps every failure in `BackendError`                               |
+| L103; L109                   | StringLiteral `""`; StringLiteral `"Stryker was here!"`                                                                                                    | Not worth killing | Message wording; a test checks the request id is named when there is one          |
+| L176; L177; L178; L180; L182 | BlockStatement `{}`; CallExpression `;`; StringLiteral; ConditionalExpression `false`; BooleanLiteral `!process.argv[1]`; BooleanLiteral `process.argv[1]` | Not worth killing | The entry-point check, which runs only when the file is started as a program      |
+| L158                         | StringLiteral `""`                                                                                                                                         | Not worth killing | Nothing on the stdio path reads the token type                                    |
 
 ### `packages/banking`
 

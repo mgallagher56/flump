@@ -12,7 +12,7 @@ import {
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
-import type { TestHarness } from "../../testing/client.js";
+import type { TestHarness, ToolArguments } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { getBalanceHistoryResult } from "./getBalanceHistory.js";
 
@@ -554,5 +554,95 @@ describe("get_balance_history with an account closed since", () => {
     // The month it closed holds its £0, so it is still there; the next month it is not.
     expect(await seriesFrom("2024-11")).toBe(2);
     expect(await seriesFrom("2024-12")).toBe(1);
+  });
+});
+
+const askHistory = async (data: BuildContextPackInput, args: ToolArguments) => {
+  const h = await connectTestClient(data);
+  try {
+    const res = await h.client.callTool({ name: "get_balance_history", arguments: args });
+    const body: unknown = await h.callJson("get_balance_history", args);
+    return { isError: res.isError === true, body };
+  } finally {
+    await h.close();
+  }
+};
+
+const historyOf = async (data: BuildContextPackInput, args: ToolArguments) => {
+  const h = await connectTestClient(data);
+  try {
+    return await callResult(getBalanceHistoryResult, h, "get_balance_history", args);
+  } finally {
+    await h.close();
+  }
+};
+
+describe("get_balance_history: what an answer says of itself", () => {
+  const CHILD = { id: "c", name: "Child ISA", type: "Saving", balance: 700, childMoney: true };
+  const PENSION = { id: "p", name: "Work pension", type: "Pension", balance: 9000 };
+  const SAVER = { id: "s", name: "Saver", type: "Saving", balance: 1000 };
+
+  it("lists a child's savings on their own, and leaves them and uncounted pensions out of the total", async () => {
+    const data: BuildContextPackInput = {
+      ...emptyUser,
+      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: false },
+      accounts: [CHILD, PENSION, SAVER],
+      accountDetails: [row("c", 2024, 1, 700), row("p", 2024, 1, 9000), row("s", 2024, 1, 1000)],
+    };
+    const range = { from: "2024-01", to: "2024-01" };
+    const each = await historyOf(data, { ...range, groupBy: "account" });
+    expect(each.result.series.map((s) => [s.category, s.points[0]?.value])).toEqual([
+      ["childSavings", 700],
+      ["pensions", 9000],
+      ["savings", 1000],
+    ]);
+    const total = await historyOf(data, range);
+    expect(total.result.series.map((s) => s.points[0]?.value)).toEqual([1000]);
+    for (const said of [
+      /^Accounts the user marked as a child's money/,
+      /^Pensions are not counted/,
+    ]) {
+      expect(has(total.result.notes, said)).toBe(true);
+      expect(has(each.result.notes, said)).toBe(false);
+    }
+  });
+
+  it("gives no percentage for a change from nothing", async () => {
+    const data: BuildContextPackInput = {
+      ...emptyUser,
+      accounts: [SAVER],
+      accountDetails: [row("s", 2024, 1, 0), row("s", 2024, 2, 50), row("s", 2024, 3, 75)],
+    };
+    const e = await historyOf(data, { from: "2024-01", to: "2024-03", metric: "pctDelta" });
+    // January has no month before it; February rose from £0; March rose from 50 to 75, by half.
+    expect(e.result.series[0]?.points.map((p) => p.value)).toEqual([null, null, 50]);
+  });
+
+  it("says what is wrong with a request it refuses, and how to put it right", async () => {
+    const month = { from: "2024-01", to: "2024-01" };
+    const hint = expect.stringMatching(/\S/);
+    for (const [args, error] of [
+      [
+        { ...month, from: "2024-02" },
+        { code: "INVALID_ARGUMENT", field: "from", hint },
+      ],
+      [
+        { from: "2000-01", to: "2010-01" },
+        // January 2000 to January 2010 is 121 months.
+        { field: "interval", hint, message: expect.stringMatching(/121 .* 120\b/) },
+      ],
+      [
+        { ...month, page: 9 },
+        { field: "page", hint, message: expect.stringMatching(/\b9\b.*\b0\b/) },
+      ],
+      [
+        { ...month, accountIds: ["acc_000000000000"] },
+        { code: "NOT_FOUND", field: "accountIds", hint: expect.stringContaining("list_accounts") },
+      ],
+    ] as const) {
+      const { isError, body } = await askHistory(emptyUser, args);
+      expect(isError).toBe(true);
+      expect(body).toMatchObject({ error });
+    }
   });
 });

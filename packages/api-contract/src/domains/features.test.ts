@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { allRoutes, findRoute } from "../manifest.js";
 import {
+  AddFeatureReviewRequest,
   AdminFeatureListResponse,
   FEATURE_KEYS,
   FEATURE_NAME,
@@ -110,5 +111,25 @@ describe("routes tagged with a rollout flag", () => {
         expect(isFeatureKey(route.feature), route.id).toBe(true);
       }
     }
+  });
+});
+
+describe("AddFeatureReviewRequest", () => {
+  it("saves what was typed without the spaces around it", () => {
+    const typed = {
+      step: "copy",
+      checkedBy: " Sam ",
+      checkedOn: "2026-12-20",
+      link: " https://example.test/doc ",
+      note: " Read twice ",
+    };
+    expect(AddFeatureReviewRequest.parse(typed)).toEqual({
+      step: "copy",
+      checkedBy: "Sam",
+      checkedOn: "2026-12-20",
+      link: "https://example.test/doc",
+      note: "Read twice",
+    });
+    expect(AddFeatureReviewRequest.safeParse({ ...typed, checkedBy: "  " }).success).toBe(false);
   });
 });

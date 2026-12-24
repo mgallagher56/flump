@@ -173,60 +173,75 @@ describe("get_tax_year_position notes, provenance and bands", () => {
 });
 
 describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16A)", () => {
-  it("shows property income at the property rates, stacked above other non-savings income", async () => {
-    // Signed row 2 of tax-calculator.property-rates.test.ts. 2027/28, England: salary 45,000,
-    // rent 25,000 less 5,000 repairs = profit 20,000 (finance costs 6,000 only give the credit).
-    // Allowance 12,570 against the salary first (ITA 2007 s.25(3A)): salary taxable 32,430,
-    // all basic at 20% = 6,486. Property is the top slice, 32,430 to 52,430, at 24/44/49:
-    // 37,700 - 32,430 = 5,270 x 24% = 1,264.80; 20,000 - 5,270 = 14,730 x 44% = 6,481.20.
-    // Total property tax 7,746, the ledger's rental tax before the credit.
-    const at = { date: "2027-06-06", frequency: "annual" } as Partial<TaxRecord>;
-    const records = [
-      rent({ ...at, amount: 25_000 }),
-      rent({
-        ...at,
-        id: "rep1",
-        type: "expense",
-        category: "repairs_maintenance",
-        amount: 5000,
-      }),
-      rent({
-        ...at,
-        id: "int1",
-        type: "expense",
-        category: "mortgage_interest",
-        amount: 6000,
-      }),
-    ];
-    const h = await connectTestClient({
-      ...emptyUser,
-      profileFacts: facts({
-        employmentType: "employed",
-        annualSalary: 45_000,
-        taxRegion: "ENGLAND",
-      }),
-      taxRecords: records,
-    });
-    try {
-      const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
-        taxYear: "2027/28",
+  // The other income is 45,000 either way: a salary, or a salary of 30,000 and a trade that took
+  // 16,000, less the 1,000 trading allowance (ITTOIA 2005 s.783A) = 15,000.
+  it.each([
+    ["a salary", 45_000, 0],
+    ["a salary and a trade", 30_000, 16_000],
+  ] as const)(
+    "shows property income at the property rates, stacked above %s",
+    async (_other, annualSalary, trade) => {
+      // Signed row 2 of tax-calculator.property-rates.test.ts. 2027/28, England: salary 45,000,
+      // rent 25,000 less 5,000 repairs = profit 20,000 (finance costs 6,000 only give the credit).
+      // Allowance 12,570 against the salary first (ITA 2007 s.25(3A)): salary taxable 32,430,
+      // all basic at 20% = 6,486. Property is the top slice, 32,430 to 52,430, at 24/44/49:
+      // 37,700 - 32,430 = 5,270 x 24% = 1,264.80; 20,000 - 5,270 = 14,730 x 44% = 6,481.20.
+      // Total property tax 7,746, the ledger's rental tax before the credit.
+      const at = { date: "2027-06-06", frequency: "annual" } as Partial<TaxRecord>;
+      const records = [
+        rent({ ...at, amount: 25_000 }),
+        rent({
+          ...at,
+          id: "rep1",
+          type: "expense",
+          category: "repairs_maintenance",
+          amount: 5000,
+        }),
+        rent({
+          ...at,
+          id: "int1",
+          type: "expense",
+          category: "mortgage_interest",
+          amount: 6000,
+        }),
+        ...(trade > 0
+          ? [
+              rent({
+                ...at,
+                id: "trade1",
+                source: "self-employed",
+                category: "self_employed_income",
+                amount: trade,
+              }),
+            ]
+          : []),
+      ];
+      const h = await connectTestClient({
+        ...emptyUser,
+        profileFacts: facts({ employmentType: "employed", annualSalary, taxRegion: "ENGLAND" }),
+        taxRecords: records,
       });
-      const { incomeTaxBands, section24 } = e.result;
-      expect(incomeTaxBands?.taxableGbp).toBe(52_430);
-      expect(incomeTaxBands?.bands).toEqual([
-        { name: "Basic", ratePct: 20, taxableGbp: 32_430, taxGbp: 6486 },
-        { name: "Higher", ratePct: 40, taxableGbp: 0, taxGbp: 0 },
-        { name: "Additional", ratePct: 45, taxableGbp: 0, taxGbp: 0 },
-        { name: "Property basic", ratePct: 24, taxableGbp: 5270, taxGbp: 1264.8 },
-        { name: "Property higher", ratePct: 44, taxableGbp: 14_730, taxGbp: 6481.2 },
-        { name: "Property additional", ratePct: 49, taxableGbp: 0, taxGbp: 0 },
-      ]);
-      expect(incomeTaxBands?.topBand).toBe("Property higher");
-      expect(section24.rentalTaxBeforeCreditGbp).toBe(7746);
-    } finally {
-      await h.close();
-    }
-  });
+      try {
+        const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+          taxYear: "2027/28",
+        });
+        const { incomeTaxBands, section24 } = e.result;
+        expect(incomeTaxBands?.taxableGbp).toBe(52_430);
+        expect(incomeTaxBands?.bands).toEqual([
+          { name: "Basic", ratePct: 20, taxableGbp: 32_430, taxGbp: 6486 },
+          { name: "Higher", ratePct: 40, taxableGbp: 0, taxGbp: 0 },
+          { name: "Additional", ratePct: 45, taxableGbp: 0, taxGbp: 0 },
+          { name: "Property basic", ratePct: 24, taxableGbp: 5270, taxGbp: 1264.8 },
+          { name: "Property higher", ratePct: 44, taxableGbp: 14_730, taxGbp: 6481.2 },
+          { name: "Property additional", ratePct: 49, taxableGbp: 0, taxGbp: 0 },
+        ]);
+        expect(incomeTaxBands?.topBand).toBe("Property higher");
+        expect(section24.rentalTaxBeforeCreditGbp).toBe(7746);
+      } finally {
+        await h.close();
+      }
+    },
+  );
 });
 
 describe("get_tax_year_position verification for a provisional year (ruling B)", () => {
@@ -277,5 +292,86 @@ describe("get_tax_year_position with a jointly owned rental sold and closed sinc
     expect(open.result.income.rentalProfitShareGbp).toBe(9000);
     expect(closed.result.income).toEqual(open.result.income);
     expect(closed.result.estimate).toEqual(open.result.estimate);
+  });
+});
+
+describe("get_tax_year_position while next year's Scottish rates are not published", () => {
+  it("still counts half the rent of a flat held in halves", async () => {
+    // Rent of 20,000 halved = 10,000, less the £1,000 property allowance (ITTOIA 2005 s.783BD)
+    // = 9,000. With the 40,000 salary: 49,000.
+    const h = await connectTestClient({
+      ...emptyUser,
+      profileFacts: facts({
+        employmentType: "employed",
+        annualSalary: 40_000,
+        taxRegion: "SCOTLAND",
+      }),
+      accounts: [
+        {
+          id: "flat",
+          name: "Flat",
+          type: "Property",
+          accountSubtype: "rental",
+          balance: 0,
+          ownership: "joint",
+          sharePercent: 50,
+        },
+      ],
+      taxRecords: [
+        rent({ amount: 20_000, frequency: "annual", date: "2027-06-06", accountId: "flat" }),
+      ],
+    });
+    try {
+      const { result } = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+        taxYear: "2027/28",
+      });
+      expect(result.incomeTaxBands).toBeNull();
+      expect(result.income).toMatchObject({ rentalProfitShareGbp: 9000, totalGbp: 49_000 });
+    } finally {
+      await h.close();
+    }
+  });
+});
+
+describe("get_tax_year_position and the Personal Allowance taper", () => {
+  // 2025/26: the allowance falls by £1 for every £2 over £100,000 and is gone at £125,140
+  // (ITA 2007 s.35; gov.uk/income-tax-rates). So both ends of the taper are outside it.
+  it.each([
+    [100_000, "below_taper"],
+    [100_002, "in_taper"],
+    [125_138, "in_taper"],
+    [125_140, "above_taper"],
+  ])("reads a total of %s as %s", async (annualSalary, where) => {
+    const e = await position(facts({ employmentType: "employed", annualSalary }));
+    expect(e.result.income.totalGbp).toBe(annualSalary);
+    expect(e.result.personalAllowance.position).toBe(where);
+  });
+
+  it("charges the salary and the trading profit together", async () => {
+    // Salary 30,000 and trading income of 11,000 less the £1,000 trading allowance (ITTOIA 2005
+    // s.783A) = 10,000: 40,000. Less the 12,570 allowance (ITA 2007 s.35) = 27,430 taxable, all
+    // inside the 37,700 basic rate band (s.10), at 20%: 27,430 x 0.2 = 5,486.
+    const e = await position(facts({ employmentType: "employed", annualSalary: 30_000 }), [
+      rent({
+        id: "se1",
+        source: "self-employed",
+        category: "self_employed_income",
+        amount: 11_000,
+        frequency: "one-off",
+        date: "2025-06-01",
+      }),
+    ]);
+    const charged = (e.result.incomeTaxBands?.bands ?? []).filter((b) => b.taxableGbp > 0);
+    expect(charged.map((b) => [b.ratePct, b.taxableGbp, b.taxGbp])).toEqual([[20, 27_430, 5486]]);
+  });
+});
+
+describe("get_tax_year_position says why there is no estimate", () => {
+  it("tells no salary at all from a salary the estimate waits for", async () => {
+    const nothing = await position(facts());
+    expect(nothing.missing[0]?.why).toMatch(/no tax records fall in this tax year/);
+    const waiting = await position(facts({ employmentType: "employed" }), [rent()]);
+    expect(waiting.missing[0]?.field).toBe("annualSalary");
+    expect(waiting.missing[0]?.why).toMatch(/the estimate is not worked out/);
   });
 });

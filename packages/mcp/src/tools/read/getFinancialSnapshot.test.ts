@@ -1,6 +1,7 @@
 import { profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { notSharedMissing } from "../../data-access.js";
 import { callResult } from "../../testing/call-result.js";
 import type { ResultEnvelope } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
@@ -132,6 +133,23 @@ describe("get_financial_snapshot: current figures", () => {
     expect(fields(e)).toEqual(["monthlyIncome"]);
   });
 
+  it("asks for the essentials of someone who pays their family nothing", async () => {
+    const e = await snapshotOf({
+      ...emptyUser,
+      profileFacts: {
+        ...profileFactsFromProfile(null),
+        housingStatus: "living_with_family",
+        monthlyHousingCost: 0,
+      },
+      accounts: [{ id: "c", name: "Current", type: "Current", balance: 2000 }],
+      budgetEntries: [
+        entry({ id: "pay", category: "income", name: "Pay", isIncome: true, amount: 2000 }),
+        entry({ id: "home", category: "housing", name: "Board", linkKind: "housing" }),
+      ],
+    });
+    expect(fields(e)).toEqual(["monthlyEssentialSpendGbp"]);
+  });
+
   it("a linked housing line with no saved payment asks for the payment, not for essentials or income", async () => {
     const e = await snapshotOf({
       ...emptyUser,
@@ -217,8 +235,139 @@ describe("get_financial_snapshot: a past month", () => {
     }
   });
 
+  it.each([
+    // The old saver was closed in October 2024 with £250 recorded in June 2024.
+    // August: 500 + 1,000 + 250 = 1,750. September carries the same values.
+    ["2024-08", 1750, 3],
+    ["2024-09", 1750, 3],
+    // Closed by the end of October, so it is not in October: 500 + 1,000 = 1,500.
+    ["2024-10", 1500, 2],
+    ["2024-11", 1500, 2],
+  ])("an account closed in October 2024, at the end of %s: %s", async (asOfMonth, total, count) => {
+    const e = await snapshotOf(
+      {
+        ...history,
+        closedAccounts: [
+          { id: "o", name: "Old saver", type: "Saving", balance: 0, closedOn: "2024-10-09" },
+        ],
+        accountDetails: [
+          ...(history.accountDetails ?? []),
+          { accountId: "o", year: 2024, month: 6, value: 250 },
+        ],
+      },
+      { asOfMonth },
+    );
+    expect(e.result).toMatchObject({ netWorthGbp: total, accountCount: count });
+  });
+
   it("accepts the current month", async () => {
     const e = await snapshotOf(history, { asOfMonth: now });
     expect(e.result.asOfMonth).toBe(now);
+  });
+
+  it("refuses a month to come, and says what to ask for instead", async () => {
+    const h = await connectTestClient(history);
+    try {
+      const args = { asOfMonth: "2999-01" };
+      expect(await h.callJson("get_financial_snapshot", args)).toMatchObject({
+        error: {
+          code: "INVALID_ARGUMENT",
+          field: "asOfMonth",
+          message: expect.stringMatching(/future/),
+          hint: expect.stringMatching(/current month/),
+        },
+      });
+    } finally {
+      await h.close();
+    }
+  });
+});
+
+const withoutBudget = async (data: BuildContextPackInput) => {
+  const h = await connectTestClient(data, {
+    dataAccess: { dataSets: ["accounts"], showPersonalDetails: false },
+  });
+  try {
+    return await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
+  } finally {
+    await h.close();
+  }
+};
+
+describe("get_financial_snapshot with the budget not shared", () => {
+  const BUDGET_FIGURES = [
+    "monthlyIncomeGbp",
+    "monthlyEssentialSpendGbp",
+    "monthlySurplusAfterStoredMinimumsGbp",
+    "emergencyRunwayMonths",
+  ] as const;
+
+  it("nulls the four budget figures, names the set, and keeps the balances", async () => {
+    const shared = await snapshotOf(mixedAccountsWithHistory);
+    const e = await withoutBudget(mixedAccountsWithHistory);
+    expect(BUDGET_FIGURES.map((field) => e.result[field])).toEqual([null, null, null, null]);
+    expect(e.missing).toEqual([notSharedMissing("budget", BUDGET_FIGURES.join(","))]);
+    expect(e.provenance).toMatchObject({
+      netWorthGbp: "account_balances",
+      debtCount: "account_balances",
+      ...Object.fromEntries(BUDGET_FIGURES.map((field) => [field, "not_shared"])),
+    });
+    expect(e.result.netWorthGbp).toBe(shared.result.netWorthGbp);
+    expect(e.result.notes.some((n) => /not shared their budget/.test(n))).toBe(true);
+  });
+
+  it("asks for accounts too when there are none", async () => {
+    const e = await withoutBudget(emptyUser);
+    expect(e.missing).toHaveLength(2);
+    expect(e.missing[0]?.field).toBe("accounts");
+  });
+});
+
+describe("get_financial_snapshot says what net worth leaves out", () => {
+  it("names a child's savings and uncounted pensions, each only when the user has some", async () => {
+    const child = { id: "c", name: "Child", type: "Saving", balance: 700, childMoney: true };
+    const pension = { id: "p", name: "Pension", type: "Pension", balance: 9000 };
+    const saver = { id: "s", name: "Saver", type: "Saving", balance: 1000 };
+    const netWorthBasis = { countProperty: true, countStudentLoan: false, countPension: false };
+    const said = async (accounts: BuildContextPackInput["accounts"]) => {
+      const { result } = await snapshotOf({ ...emptyUser, netWorthBasis, accounts });
+      return {
+        netWorth: result.netWorthGbp,
+        child: result.notes.some((n) => /child's money/.test(n)),
+        pension: result.notes.some((n) => /^Pensions are not counted/.test(n)),
+      };
+    };
+    expect(await said([saver])).toEqual({ netWorth: 1000, child: false, pension: false });
+    expect(await said([saver, child])).toEqual({ netWorth: 1000, child: true, pension: false });
+    expect(await said([saver, pension])).toEqual({ netWorth: 1000, child: false, pension: true });
+  });
+});
+
+describe("get_financial_snapshot with a line not set beside a set not shared", () => {
+  it("leaves income out, since a line it cannot read may change it", async () => {
+    const data: BuildContextPackInput = {
+      ...emptyUser,
+      accounts: [
+        { id: "card", name: "Card", type: "Credit Card", balance: -500, monthlyContribution: 25 },
+      ],
+      budgetEntries: [
+        entry({ id: "pay", category: "income", amount: 2000, isIncome: true }),
+        entry({ id: "rent", category: "housing", linkKind: "housing" }),
+        entry({ id: "card-line", category: "debt", linkKind: "debt", linkAccountId: "card" }),
+      ],
+    };
+    const h = await connectTestClient(data, {
+      dataAccess: {
+        dataSets: ["accounts", "budget", "profile"],
+        showPersonalDetails: false,
+      },
+    });
+    try {
+      const e = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
+      expect(e.result.monthlyIncomeGbp).toBeNull();
+      expect(e.provenance.monthlyIncomeGbp).toBe("not_available");
+    } finally {
+      await h.close();
+    }
   });
 });

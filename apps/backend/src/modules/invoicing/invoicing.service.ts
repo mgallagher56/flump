@@ -226,73 +226,40 @@ export class InvoicingService {
     page: PageRequest,
   ): Promise<Page<WorkLogEntryDto>> {
     const query = (rawQuery ?? {}) as Partial<WorkLogListQuery>;
-    if (typeof this.workLogRepository.createQueryBuilder === "function") {
-      const qb = this.workLogRepository
-        .createQueryBuilder("w")
-        .where(`"w"."user_id" = :userId`, { userId });
-      if (query.fromDate) {
-        qb.andWhere(`"w"."date" >= :fromDate`, { fromDate: query.fromDate });
-      }
-      if (query.toDate) {
-        qb.andWhere(`"w"."date" <= :toDate`, { toDate: query.toDate });
-      }
-      if (query.billed === "true") {
-        qb.andWhere(`"w"."invoice_id" IS NOT NULL`);
-      } else if (query.billed === "false") {
-        qb.andWhere(`"w"."invoice_id" IS NULL`);
-      }
-      if (query.invoiceId) {
-        qb.andWhere(`"w"."invoice_id" = :invoiceId`, { invoiceId: query.invoiceId });
-      }
-      if (query.incomeSource) {
-        qb.andWhere(`"w"."income_source" = :incomeSource`, { incomeSource: query.incomeSource });
-      }
-      const paged = await keysetPage(
-        qb,
-        {
-          keys: [
-            { column: `"w"."date"`, kind: "date" },
-            { column: `"w"."id"`, kind: "uuid" },
-          ],
-          direction: "DESC",
-        },
-        page,
-      );
-      return {
-        items: paged.items.map(toWorkLogEntryDto),
-        nextCursor: paged.nextCursor,
-      };
+    const qb = this.workLogRepository
+      .createQueryBuilder("w")
+      .where(`"w"."user_id" = :userId`, { userId });
+    if (query.fromDate) {
+      qb.andWhere(`"w"."date" >= :fromDate`, { fromDate: query.fromDate });
     }
-
-    const rows = await this.workLogRepository.find({ where: { userId } });
-    const filtered = rows
-      .filter((row) => {
-        if (query.fromDate && row.date < query.fromDate) {
-          return false;
-        }
-        if (query.toDate && row.date > query.toDate) {
-          return false;
-        }
-        if (query.billed === "true" && row.invoiceId === null) {
-          return false;
-        }
-        if (query.billed === "false" && row.invoiceId !== null) {
-          return false;
-        }
-        if (query.invoiceId && row.invoiceId !== query.invoiceId) {
-          return false;
-        }
-        if (query.incomeSource && row.incomeSource !== query.incomeSource) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => (a.date === b.date ? b.id.localeCompare(a.id) : b.date.localeCompare(a.date)))
-      .slice(0, page.limit);
-
+    if (query.toDate) {
+      qb.andWhere(`"w"."date" <= :toDate`, { toDate: query.toDate });
+    }
+    if (query.billed === "true") {
+      qb.andWhere(`"w"."invoice_id" IS NOT NULL`);
+    } else if (query.billed === "false") {
+      qb.andWhere(`"w"."invoice_id" IS NULL`);
+    }
+    if (query.invoiceId) {
+      qb.andWhere(`"w"."invoice_id" = :invoiceId`, { invoiceId: query.invoiceId });
+    }
+    if (query.incomeSource) {
+      qb.andWhere(`"w"."income_source" = :incomeSource`, { incomeSource: query.incomeSource });
+    }
+    const paged = await keysetPage(
+      qb,
+      {
+        keys: [
+          { column: `"w"."date"`, kind: "date" },
+          { column: `"w"."id"`, kind: "uuid" },
+        ],
+        direction: "DESC",
+      },
+      page,
+    );
     return {
-      items: filtered.map(toWorkLogEntryDto),
-      nextCursor: null,
+      items: paged.items.map(toWorkLogEntryDto),
+      nextCursor: paged.nextCursor,
     };
   }
 
@@ -332,57 +299,29 @@ export class InvoicingService {
     page: PageRequest,
   ): Promise<Page<InvoiceDto>> {
     const query = (rawQuery ?? {}) as Partial<InvoiceListQuery>;
-    let invoices: Array<Invoice>;
-    let nextCursor: string | null = null;
-
-    if (typeof this.invoiceRepository.createQueryBuilder === "function") {
-      const qb = this.invoiceRepository
-        .createQueryBuilder("i")
-        .where(`"i"."user_id" = :userId`, { userId });
-      if (query.status) {
-        qb.andWhere(`"i"."status" = :status`, { status: query.status });
-      }
-      if (query.fromDate) {
-        qb.andWhere(`"i"."issue_date" >= :fromDate`, { fromDate: query.fromDate });
-      }
-      if (query.toDate) {
-        qb.andWhere(`"i"."issue_date" <= :toDate`, { toDate: query.toDate });
-      }
-      const paged = await keysetPage(
-        qb,
-        {
-          keys: [
-            { column: `"i"."issue_date"`, kind: "date" },
-            { column: `"i"."id"`, kind: "uuid" },
-          ],
-          direction: "DESC",
-        },
-        page,
-      );
-      invoices = paged.items;
-      nextCursor = paged.nextCursor;
-    } else {
-      const all = await this.invoiceRepository.find({ where: { userId } });
-      invoices = all
-        .filter((inv) => {
-          if (query.status && inv.status !== query.status) {
-            return false;
-          }
-          if (query.fromDate && inv.issueDate < query.fromDate) {
-            return false;
-          }
-          if (query.toDate && inv.issueDate > query.toDate) {
-            return false;
-          }
-          return true;
-        })
-        .sort((a, b) =>
-          a.issueDate === b.issueDate
-            ? b.id.localeCompare(a.id)
-            : b.issueDate.localeCompare(a.issueDate),
-        )
-        .slice(0, page.limit);
+    const qb = this.invoiceRepository
+      .createQueryBuilder("i")
+      .where(`"i"."user_id" = :userId`, { userId });
+    if (query.status) {
+      qb.andWhere(`"i"."status" = :status`, { status: query.status });
     }
+    if (query.fromDate) {
+      qb.andWhere(`"i"."issue_date" >= :fromDate`, { fromDate: query.fromDate });
+    }
+    if (query.toDate) {
+      qb.andWhere(`"i"."issue_date" <= :toDate`, { toDate: query.toDate });
+    }
+    const { items: invoices, nextCursor } = await keysetPage(
+      qb,
+      {
+        keys: [
+          { column: `"i"."issue_date"`, kind: "date" },
+          { column: `"i"."id"`, kind: "uuid" },
+        ],
+        direction: "DESC",
+      },
+      page,
+    );
 
     if (invoices.length === 0) {
       return { items: [], nextCursor: null };

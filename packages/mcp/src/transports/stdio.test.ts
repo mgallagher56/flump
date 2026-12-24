@@ -557,6 +557,22 @@ describe("runStdio details", () => {
     expect(err).toMatchObject({ message: expect.stringContaining("req-42") });
   });
 
+  it.each([
+    ["hides account names from a person who keeps their details hidden", true],
+    ["shows account names to a person who shares their details", false],
+  ])("%s", async (_name, anonymizeInstitutions) => {
+    const [account] = okInput.input.accounts;
+    const client = await connectWith(async () =>
+      json({
+        token: { ...okInput.token, anonymizeInstitutions },
+        input: { ...okInput.input, accounts: [{ ...account, name: "Harbour Bank joint" }] },
+      }),
+    );
+    const text = await listText(client);
+    expect(text).toContain(shortId(TOKEN_ID, "acc", ACCOUNT_ID));
+    expect(text.includes("Harbour Bank joint")).toBe(!anonymizeInstitutions);
+  });
+
   it("keys short ids on the token id, as the remote server does", async () => {
     const client = await connectWith(async () => json(okInput));
     expect(await listText(client)).toContain(shortId(TOKEN_ID, "acc", ACCOUNT_ID));

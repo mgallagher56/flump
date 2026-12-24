@@ -76,6 +76,15 @@ describe("AI data sets", () => {
     );
   });
 
+  it.each(["budget", "debt", "selfAssessment", "workLog", "savingsGoals", "retirement"] as const)(
+    "stops offering %s, and nothing else, when its area is closed",
+    (closed) => {
+      const offered = offeredAiDataSets((area) => area !== closed);
+      expect(offered).toHaveLength(7);
+      expect(offered).not.toContain(closed);
+    },
+  );
+
   it("isAiDataSet refuses anything not on the list", () => {
     expect(isAiDataSet("budget")).toBe(true);
     expect(isAiDataSet("calculators")).toBe(false);

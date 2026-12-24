@@ -67,10 +67,9 @@ export function sanitiseAuditMetadata(
     }
     // Row counts per table (account deletion): identifier keys, integer values.
     if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-      const counts = Object.entries(raw as Record<string, unknown>)
+      out[key] = Object.entries(raw as Record<string, unknown>)
         .filter(([k, v]) => IDENT.test(k) && Number.isInteger(v))
         .map(([k, v]) => `${k}:${v}`);
-      out[key] = counts.slice(0, MAX_LIST * 2);
       continue;
     }
     const value = safeValue(raw);
