@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { AuthenticationError, AuthorizationError, ConnectionNotApprovedError } from "@flump/mcp";
 import { ConflictException, Logger, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import type { FindManyOptions, Repository } from "typeorm";
 import {
   afterAll,
   afterEach,
@@ -26,7 +27,7 @@ import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { fencedRequest } from "../privacy/user-data-lock";
-import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
+import { McpOAuthConnectionService, notApprovedMessage } from "./mcp-oauth-connection.service";
 import type { McpOAuthClaims } from "./mcp-oauth.verifier";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -45,15 +46,6 @@ const REVOKED = {
   code: "connection_revoked",
   message: "This AI app was disconnected. Connect it again from the app, then approve it here.",
 };
-const NOT_APPROVED = {
-  code: "connection_not_approved",
-  message: "Approve this AI app before you change what it can do.",
-};
-const STALE = {
-  code: "precondition_failed",
-  message: "This was changed somewhere else since you loaded it. Reload it and try again.",
-};
-
 const noPlus = () =>
   allowAllPlanService({
     isPlusEnforcedFor: async () => true,
@@ -77,6 +69,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     const repo = () => ds.getRepository(McpOAuthConnection);
 
+    const repoFinding = (findOne: Repository<McpOAuthConnection>["findOne"]) => {
+      const real = repo();
+      return {
+        findOne,
+        find: (options?: FindManyOptions<McpOAuthConnection>) => real.find(options),
+        update: (...args: Parameters<typeof real.update>) => real.update(...args),
+        manager: real.manager,
+        createQueryBuilder: () => real.createQueryBuilder(),
+        query: noQuery,
+      };
+    };
+
     const service = (
       over: {
         repo?: ConstructorParameters<typeof McpOAuthConnectionService>[0];
@@ -91,6 +95,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         over.features ?? ALL_AREAS_ON,
         over.plan ?? allowAllPlanService(),
         { assertAnyShared },
+        { endAppAuthorizations: nothing },
       );
 
     const claims = (over: Partial<McpOAuthClaims> = {}): McpOAuthClaims => ({
@@ -98,6 +103,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       clientId: APP,
       sessionKey: "a".repeat(64),
       claimedScopes: ["openid"],
+      issuedAt: null,
       ...over,
     });
 
@@ -265,7 +271,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("tells a waiting and a disconnected connection what to do next", async () => {
         const waiting = await caught(service().resolve(claims()), ConnectionNotApprovedError);
-        expect(waiting.message).toBe("Open Flump, go to Connect AI and approve this connection.");
+        expect(waiting.message).toBe(notApprovedMessage());
+        expect(notApprovedMessage({})).toBe(
+          "Open Flump, go to Connect AI and approve this connection. Then start a new chat here.",
+        );
         await add(1, { sessionKey: "b".repeat(64), approvedAt: MADE, revokedAt: LATER });
         const gone = await caught(
           service().resolve(claims({ sessionKey: "b".repeat(64) })),
@@ -350,12 +359,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           .mockImplementation((options) => real.findOne(options));
         await caught(
           service({
-            repo: {
-              findOne,
-              manager: real.manager,
-              createQueryBuilder: () => real.createQueryBuilder(),
-              query: noQuery,
-            },
+            repo: repoFinding(findOne),
           }).resolve(claims()),
           ConnectionNotApprovedError,
         );
@@ -365,14 +369,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("fails when the row it inserted cannot be read back", async () => {
-        const real = repo();
         const blind = service({
-          repo: {
-            findOne: async () => null,
-            manager: real.manager,
-            createQueryBuilder: () => real.createQueryBuilder(),
-            query: noQuery,
-          },
+          repo: repoFinding(async () => null),
         });
         await expect(blind.resolve(claims())).rejects.toThrow(
           "mcp oauth connection missing after insert",
@@ -462,7 +460,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { action: "mcp_connection.approved", targetId: id, metadata: {} },
         ]);
         expect(await consents()).toEqual([
-          { kind: "ai_access", version: "oauth-read", targetId: id, withdrawnAt: null },
+          { kind: "ai_access", version: "oauth-read-propose", targetId: id, withdrawnAt: null },
         ]);
         expect(assertAnyShared.mock.calls).toEqual([[person]]);
       });
@@ -498,12 +496,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             return real.findOne(options);
           });
         const item = await service({
-          repo: {
-            findOne,
-            manager: real.manager,
-            createQueryBuilder: () => real.createQueryBuilder(),
-            query: noQuery,
-          },
+          repo: repoFinding(findOne),
         }).approve(person, id);
         expect(item).toMatchObject({ id, status: "revoked", revokedAt: LATER });
         expect((await audits()).map((a) => a.action)).toEqual(["mcp_connection.approved"]);
@@ -534,54 +527,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe("changing and disconnecting", () => {
       it("says why each change is refused, changing nothing", async () => {
-        const waiting = await add(1);
-        const revoked = await add(2, { approvedAt: MADE, revokedAt: LATER });
-        const approved = await add(3, { approvedAt: MADE });
+        const revoked = await add(1, { approvedAt: MADE, revokedAt: LATER });
         const tries: Array<[() => Promise<object>, object]> = [
           [() => service().approve(person, uuid(1)), NOT_FOUND],
           [() => service().approve(person, revoked), REVOKED],
-          [() => service().setAllowProposals(person, uuid(1), true), NOT_FOUND],
-          [() => service().setAllowProposals(person, revoked, true), REVOKED],
-          [() => service().setAllowProposals(person, waiting, true), NOT_APPROVED],
-          [() => service().setAllowProposals(person, approved, true, new Date(+MADE + 1)), STALE],
-          [() => service().setAllowProposals(person, approved, true, new Date(+MADE - 1)), STALE],
           [() => service().revoke(person, uuid(1)), NOT_FOUND],
         ];
         for (const [attempt, response] of tries) {
           await expect(attempt()).rejects.toMatchObject({ response });
         }
-        const rows = await repo().find({ where: { userId: person }, order: { id: "ASC" } });
-        expect(rows.map((r) => [r.id, r.allowProposals, r.updatedAt])).toEqual([
-          [waiting, false, MADE],
-          [revoked, false, MADE],
-          [approved, false, MADE],
-        ]);
-        expect(await audits()).toEqual([]);
-      });
-
-      it("changes only that connection, against the version it was read at", async () => {
-        const id = await add(1, { approvedAt: MADE });
-        const other = await add(2, { approvedAt: MADE });
-        const item = await service().setAllowProposals(person, id, true, new Date(MADE));
-        expect(item).toMatchObject({ id, allowProposals: true });
-        expect(await stored(other)).toMatchObject({ allowProposals: false, updatedAt: MADE });
-        expect(await audits()).toEqual([
-          {
-            action: "mcp_connection.proposals_changed",
-            targetId: id,
-            metadata: { allowStaging: true },
-          },
-        ]);
-      });
-
-      it("waits for a disconnect in progress, then refuses the change", async () => {
-        const id = await add(1, { approvedAt: MADE });
-        const { error } = await whileHeld(
-          [[`UPDATE "mcp_oauth_connections" SET "revoked_at" = $2 WHERE "id" = $1`, [id, LATER]]],
-          () => service().setAllowProposals(person, id, true),
-        );
-        expect(error).toMatchObject({ response: REVOKED });
-        expect((await stored(id)).allowProposals).toBe(false);
+        expect(await stored(revoked)).toMatchObject({ revokedAt: LATER, updatedAt: MADE });
         expect(await audits()).toEqual([]);
       });
 
