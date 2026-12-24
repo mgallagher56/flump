@@ -9,6 +9,8 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.20":
+      "Adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out.",
     "0.19":
       "Adds past pay. When your pay changes, we keep the amount you had before and the month the new amount began. We do this so that you can see your pay over time. We keep these from the day this version is published. You can add, correct or remove past amounts.",
     "0.18":
@@ -33,6 +35,8 @@ const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>>
       "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
   },
   terms: {
+    "0.11":
+      "Adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time.",
     "0.10":
       "Adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump.",
     "0.9": "Removes AI answers, which Flump does not offer. Version 0.4 had added them.",

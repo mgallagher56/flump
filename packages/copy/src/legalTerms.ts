@@ -110,6 +110,23 @@ export const TERMS_DOCUMENT: LegalDocument = {
       ],
     },
     {
+      id: "household",
+      title: "Sharing a household",
+      blocks: [
+        list(
+          "Two people, each with their own Flump account, can share a household. Joining shares none of your figures. Each of you chooses what the other can see. The [privacy notice](/privacy) says what that is.",
+          "One of you makes a link in Settings and gives it to the other. It works once, for 48 hours. Whoever opens it first can join, so give it only to the person you mean.",
+          "What you enter stays yours. The other person can look at what you share, but cannot change or delete it. The one exception is the household's retirement target, which either of you can set or clear.",
+          "Either of you can stop sharing or leave at any time, without giving a reason. We do not tell the other person. If they stop or leave, we do not tell you, and what they shared is no longer in your household.",
+          "The household ends when either of you leaves or deletes their account. Your own accounts and figures stay as they are.",
+          "What the other person shares is for you to see in Flump. Ask them before you pass it on.",
+          "Marking an account or a cost as joint in Flump, or setting your share of it, changes nothing outside Flump. What each of you owns or owes stays as it is with the bank, lender or company.",
+          "If you have both added the same account and both share it, it appears twice.",
+          "If you use different currencies, Flump converts shared amounts at the day's reference rates, so they are approximate.",
+        ),
+      ],
+    },
+    {
       id: "group-expenses",
       title: "Group expenses (preview)",
       blocks: [
@@ -155,7 +172,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           `It costs ${formatPrice(PRICE_FOR_TWO.monthly)} a month or ${formatPrice(PRICE_FOR_TWO.annual)} a year. It renews until you cancel.`,
           "You are the customer. You pay for both of you, and only you can change or cancel the plan.",
           "The other person has their own Flump account and agrees to these terms themselves. They pay us nothing.",
-          "The two accounts share the payment and nothing else. Neither of you can see the other's account or figures, and Flump does not tell either of you who the other is. You can see whether somebody has joined and on what date.",
+          "The two accounts share the payment and nothing else. The plan does not let either of you see the other's account or figures, and does not tell either of you who the other is. Sharing a household is separate. You can see whether somebody has joined and on what date.",
           "You make a link in Settings and give it to the other person yourself. It works once and for 7 days. Whoever opens it first can take the place, so give it only to the person you mean.",
           "One other person can have Flump Plus from your plan at a time. You can remove them in Settings. They keep Flump Plus for 14 days after that, or until your plan ends if that is sooner. You can then give the place to somebody else.",
           "The other person can leave at any time. Their Flump Plus from your plan then ends at once. What you pay stays the same.",
@@ -244,6 +261,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           "We will put the new version on this page, with its date, at least 14 days before it applies. We will also email you about any change that is more than a wording fix. A change needed urgently for legal or security reasons may apply sooner. If you do not agree with a change, you can delete your account before it applies.",
         ),
         history(
+          "Version 0.11, 24 December 2026, applying from 12 January 2027: adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time.",
           "Version 0.10, 24 December 2026, applying from 12 January 2027: adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump.",
           "Version 0.9, 24 December 2026, applying from 12 January 2027: removes AI answers, which Flump does not offer. Version 0.4 had added them.",
           "Version 0.8, 23 December 2026, applying from 12 January 2027: removes the line that said you need an invite to create an account.",

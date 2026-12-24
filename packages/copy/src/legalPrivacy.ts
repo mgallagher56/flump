@@ -75,7 +75,35 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         ),
         heading("Accounts and costs you share with someone"),
         p(
-          "You can mark an account, a debt or a budget line as joint. You then set your share of it. Flump then counts your share in your figures. We hold that it is joint and your share, as a percentage. Flump does not ask who the other person is, and it does not link or invite them. The whole balance of a joint account is held on your account only. If you type someone's name into a name or a note, we hold that as part of your figures. Lawful basis: our contract with you.",
+          "You can mark an account, a debt or a budget line as joint. You then set your share of it. Flump then counts your share in your figures. We hold that it is joint and your share, as a percentage. Marking something as joint does not link or invite the other person, and Flump does not ask who they are. The whole balance of a joint account is held on your account only. If you type someone's name into a name or a note, we hold that as part of your figures. Lawful basis: our contract with you.",
+        ),
+        heading("Sharing a household"),
+        p(
+          "Two people who each have a Flump account can share a household. One makes a link in Settings and gives it to the other. We do not send the link or ask who it is for. Joining shares none of your figures. Each of you then chooses what to share. For a household we hold:",
+        ),
+        list(
+          "that your two accounts share a household, and when it began",
+          "a one-way code of the link, when it was made and when it stops working",
+          "which accounts and budget lines each of you shares, the month you began to share each account, and whether you included its earlier balances",
+          "whether each of you shares your retirement estimate, and the household's yearly retirement target if either of you sets one",
+          "whether each of you compares your income for the Child Benefit charge, which of you had the higher income when Flump last checked, and when that was",
+          "if you match a joint account of yours to one the other person shares, that you say they are the same",
+        ),
+        p(
+          "The other person sees your first name, or your display name if you have not saved one. They see your figures only if you share them:",
+        ),
+        list(
+          "**An account.** They see its name, type and whole balance, whether it is joint, and whether it is a child's money. They see its monthly balances from the month you share it, and earlier ones only if you include them. If it is joint and they match it to a joint account of theirs, their check-in offers them the balance you recorded for that month.",
+          "**A budget line.** They see its name, category and monthly amount at your share, and whether it is joint. If the line is linked to an account, they see that account's monthly amount, even if you do not share the account. An income line can never be shared.",
+          "**Totals.** You both see totals of what the two of you share, and how long your shared savings would cover your shared essential costs. A shared debt counts at its minimum payment. A joint account counts at your share, so they may work out the share you set.",
+          "**Your retirement estimate.** They see your retirement age while it is ahead, or that you have retired. They see your State Pension and your estimated yearly income after tax, for up to two different years at a time. One of those years moves when they change their own retirement age, so they may see other years too. From these they may be able to work out how old you are, and roughly what income of yours starts and when.",
+          "**The Child Benefit comparison.** If you both switch it on, each of you sees who has the higher income, checked at most once every 30 days. No amounts are shown. Over several months, they could narrow your income down by changing their own saved salary.",
+        ),
+        p(
+          "If you and the other person use different currencies, you can both see that, even if you share nothing. It can show which country you live in, or that you have moved.",
+        ),
+        p(
+          "The other person can look at what you share, but cannot change it. An AI connection never reads what the other person shares. You can stop sharing or leave at any time. We do not tell the other person, but they can notice that something is no longer there. Lawful basis: our contract with each of you.",
         ),
         heading("Group expenses (preview)"),
         p(
@@ -123,7 +151,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         ),
         heading("Security records"),
         p(
-          "A record of sensitive actions on your account, such as creating or removing an AI connection, changing your sign-in email or deleting data. A record of permissions you gave and withdrew. The day you last used Flump. Counters that limit how many requests an account or an internet address can make, and how many confirm emails our website form sends to one email address. For that form, the counters hold one-way codes, not the addresses. Lawful basis: our legitimate interest in keeping Flump secure and stopping misuse.",
+          "A record of sensitive actions on your account, such as creating or removing an AI connection, changing your sign-in email, joining or leaving a household, or deleting data. A record of permissions you gave and withdrew. The day you last used Flump. Counters that limit how many requests an account or an internet address can make, and how many confirm emails our website form sends to one email address. For that form, the counters hold one-way codes, not the addresses. Lawful basis: our legitimate interest in keeping Flump secure and stopping misuse.",
         ),
         p(
           "Which version of the terms you agreed to, which version of this notice we showed you, and when. We keep this until your account is deleted. Lawful basis: our legitimate interest in keeping a record of the agreement between us.",
@@ -154,7 +182,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           `If you buy Flump Plus in our phone app, you pay through the App Store or Google Play. We hear about the purchase from RevenueCat, a service that checks store purchases for us. Our phone app gives RevenueCat a reference to your Flump account when you choose "See plans" or "Restore purchases" in Settings, under "Security", whether or not you buy. That lets a purchase be matched to your account. Until then, our phone app does not give RevenueCat your account reference. For each purchase we keep the same details as for a Stripe plan, with the store's reference in place of Stripe's. Lawful basis: our contract with you, and the steps you ask us to take before you buy.`,
         ),
         p(
-          "Flump Plus for two lets one person pay for another. If you pay for two, or somebody else pays for you, we keep which account pays for which, the date the second person joined and, if it has been set, the date their place ends. We also keep whether a plan is for one person or two. We do not tell either of you who the other is. The person who pays can see that somebody has joined, the date they joined, the date their place ends and whether the place is free. The second person can see that somebody else pays, and the date their Flump Plus is paid until or ends. If you make a link to your plan, we keep a scrambled copy that cannot be turned back into the link, and the date it stops working. Lawful basis: our contract with each of you.",
+          "Flump Plus for two lets one person pay for another. If you pay for two, or somebody else pays for you, we keep which account pays for which, the date the second person joined and, if it has been set, the date their place ends. We also keep whether a plan is for one person or two. The plan does not tell either of you who the other is. The person who pays can see that somebody has joined, the date they joined, the date their place ends and whether the place is free. The second person can see that somebody else pays, and the date their Flump Plus is paid until or ends. If you make a link to your plan, we keep a scrambled copy that cannot be turned back into the link, and the date it stops working. Lawful basis: our contract with each of you.",
         ),
         p(
           "If a payment is disputed, or Stripe warns us of possible fraud, we add a note of it to the record of sensitive actions described below.",
@@ -244,6 +272,9 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         p("We do not sell personal data, and we do not share it for advertising."),
         p(
+          "**The person you share a household with.** They see what you choose to share, as set out above. When you stop sharing, they no longer see it in Flump. We cannot take back what they have already seen or copied.",
+        ),
+        p(
           "**People in your expense groups.** If you use Group expenses, the other people in a group see what is in it, as set out above. So does anyone who has its link while the link is on.",
         ),
         p("These companies process data for us, under a contract with each:"),
@@ -291,6 +322,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         list(
           "**Your account and figures:** until you delete them. You can delete single items, all your financial data, or your whole account.",
+          "**Your household:** until either of you leaves or deletes their account. Then we delete the household, its retirement target, the last Child Benefit comparison and what each of you chose to share. Your own accounts and figures stay as they are. Deleting your financial data stops sharing your accounts and budget lines, but does not end the household. Your retirement estimate and the Child Benefit comparison stay switched on if you had them on. A link to join works once, for 48 hours. We delete it when it is used or cancelled, or in our daily clean-up after it stops working.",
           `**Expense groups:** until the last person in the group who has a Flump account leaves it or deletes their account. Then the whole group is deleted. Until then, a cost that someone deletes is kept and marked as deleted, so that it can be put back. A deleted payment goes, and the list of who changed what notes it. If you leave a group, your name and your costs stay in it for the others. If you delete your account, your name is removed from the group, which shows "Former member" in its place, and the costs stay. Deleting your financial data does not delete your groups. In our phone app, a copy of your groups is kept on the phone for up to 7 days, or until you sign out if that is sooner, so that you can add a cost with no signal.`,
           "**When you delete your account:** your data is removed from our database straight away and your sign-in is removed from WorkOS. We keep one record that an account was deleted, for 24 months. It holds a one-way code, not your details. If you have a customer record at Stripe, we cancel any subscription at once and ask Stripe to delete the record. We keep trying until that is done. Stripe may keep its own records of your payments, under its own privacy notice. If you have chosen to see the plans or restore purchases in our phone app, RevenueCat may hold a record for us with your account reference and what you bought. We do not record whether it does. So we ask RevenueCat to delete any record under your account reference, and keep trying until that is done. Until then we keep your account reference so that we can ask. The store keeps its own records, under its own privacy notice. Deleting your account does not cancel a store subscription. You cancel it in the store where you bought it.",
           "**Flump Plus records:** until you delete your account. Deleting your financial data does not delete them or end Flump Plus.",
@@ -326,7 +358,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         p("You have these rights over your personal data. Using them costs nothing."),
         list(
-          `**Get a copy.** In Flump, open Settings, then "Data and export", then "Download your data". You get one file with the data in your account. Your sign-in details are held by WorkOS and are not in the file, so email us for those. The file includes your Flump Plus records. Your card details are held by Stripe, Apple or Google and are not in the file. The file includes the log of receipts read. You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out. For an expense group, both have your own name, the costs you paid or have a part in and your payments, and no one else's name. The list of who changed what is not in it. Ask us.`,
+          `**Get a copy.** In Flump, open Settings, then "Data and export", then "Download your data". You get one file with the data in your account. Your sign-in details are held by WorkOS and are not in the file, so email us for those. The file includes your Flump Plus records. Your card details are held by Stripe, Apple or Google and are not in the file. The file includes the log of receipts read. You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out. For an expense group, both have your own name, the costs you paid or have a part in and your payments, and no one else's name. The list of who changed what is not in it. Ask us. If you share a household, both have when you joined, what you chose to share, the household's retirement target and the last Child Benefit comparison.`,
+          "**What a copy leaves out about your household.** It does not have what the other person shares with you. That is their data. If you ask us, we will not tell you whether there is anything they have not shared, or when they changed something, stopped sharing or left, unless the law requires us to.",
           "**Correct it.** Change any figure or detail in Flump, or ask us.",
           `**Delete it.** In Settings, under "Data and export", you can delete your financial data or your whole account.`,
           "**Take it elsewhere.** The download is a JSON file and the spreadsheet is a CSV file. Other software can read both.",
@@ -373,6 +406,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "When this notice changes, we put the new version and its date at the top of this page. If a change affects how we use data you have already given us, we will tell you before it takes effect.",
         ),
         history(
+          "Version 0.20, 24 December 2026: adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out.",
           "Version 0.19, 24 December 2026: adds past pay. When your pay changes, we keep the amount you had before and the month the new amount began. We do this so that you can see your pay over time. We keep these from the day this version is published. You can add, correct or remove past amounts.",
           "Version 0.18, 24 December 2026: adds that any AI app you approve can propose changes, with no separate switch for it, and that we delete the record of an AI app 90 days after you disconnect it. Adds our registration number with the ICO, the UK's data protection regulator.",
           "Version 0.17, 24 December 2026: removes AI answers, which Flump does not offer. Version 0.10 had added them. Anthropic now only reads receipts, if you turn that on.",

@@ -16,10 +16,7 @@
  * the owner dropped both on 23 December 2026
  * (docs/audit/plans/decisions/2026-12-23-household-launch-conditions.md).
  *
- * Before turning it on, the public cookies page and the privacy notice must list the household
- * invitation cookie `flump_household_invite` (and the notice the household itself), and the
- * cookie's `NOT_LISTED` entry in apps/marketing/src/pages/CookiesPage/CookiesPage.test.tsx is
- * removed in the same change.
+ * The cookies page lists the household invitation cookie `flump_household_invite` from version 0.9.
  *
  * A production-like process (NODE_ENV=production or Railway) refuses to boot with the switch on
  * while `HOUSEHOLD_LAUNCH_CONDITIONS_MET` is false (HouseholdGateError in boot-guards.ts). The owner

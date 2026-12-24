@@ -57,8 +57,15 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     name: "flump_sign_in_again",
     kind: "Cookie, set by the Flump app",
     purpose:
-      'Remembers which page to bring you back to when you press "Sign in again". It holds the address of one of three pages in the Flump app and nothing else, and scripts on the page cannot read it.',
+      'Remembers which page to bring you back to when you press "Sign in again". It holds the address of one of a few pages in the Flump app and nothing else, and scripts on the page cannot read it.',
     lifetime: "10 minutes, or until you are back at sign-in.",
+  },
+  {
+    name: "flump_household_invite",
+    kind: "Cookie, set by the Flump app",
+    purpose:
+      "Holds the code from a link to join somebody's household while you sign in, so you can join. Set only when you open one. Scripts on the page cannot read it.",
+    lifetime: "1 hour, or until you join or the link cannot be used, if that is sooner.",
   },
   {
     name: "flump_split_link",
@@ -198,9 +205,9 @@ export const CookiesPage: FC = () => (
 
     <LegalSection id="needed" title="Items Flump needs">
       <p>
-        These are needed to do what you asked for: sign in, look at an expense group someone shared
-        with you, or keep a choice you made. They cannot be switched off here. You can clear them in
-        your browser, which signs you out.
+        These are needed to do what you asked for: sign in, open a link someone gave you, or keep a
+        choice you made. They cannot be switched off here. You can clear them in your browser, which
+        signs you out.
       </p>
       <Items items={NEEDED_ITEMS} label="Items Flump needs" />
       <p>
@@ -300,6 +307,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.9, 24 December 2026: adds the item that holds a link to join somebody&apos;s
+          household.
+        </li>
         <li>
           Version 0.8, 23 December 2026: adds Flump&apos;s own sign-in page: the two items it keeps
           and the check from Cloudflare. Adds the item that brings you back after &quot;Sign in

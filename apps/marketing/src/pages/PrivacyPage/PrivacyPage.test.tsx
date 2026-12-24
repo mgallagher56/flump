@@ -62,6 +62,7 @@ describe("PrivacyPage", () => {
       "Your sign-in",
       "The figures and details you enter",
       "Accounts and costs you share with someone",
+      "Sharing a household",
       "Group expenses (preview)",
       "The AI connection (preview)",
       "Receipt reading (preview)",
@@ -83,7 +84,8 @@ describe("PrivacyPage", () => {
     // news and offers by email, and receipt reading, in 0.13; Group expenses, and receipts as images only, in 0.14; Flump Plus for two in 0.15;
     // a second sentence in "Your sign-in", for changing the sign-in email, in 0.16.
     // The group for invites went when invites did, in 0.16 too, and AI answers (0.10) in 0.17.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(17);
+    // Sharing a household came in 0.20.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(18);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -96,7 +98,7 @@ describe("PrivacyPage", () => {
       "Lawful basis: our legitimate interest in keeping a record of the agreement between us.",
     );
     expect(what.textContent).toContain(
-      "Flump does not ask who the other person is, and it does not link or invite them.",
+      "Marking something as joint does not link or invite the other person, and Flump does not ask who they are.",
     );
   });
 
@@ -283,12 +285,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.20 and 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest20,
       newest19,
       newest18,
       newest17,
@@ -302,6 +305,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest20?.textContent).toBe(
+      "Version 0.20, 24 December 2026: adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out.",
+    );
     expect(newest19?.textContent).toBe(
       "Version 0.19, 24 December 2026: adds past pay. When your pay changes, we keep the amount you had before and the month the new amount began. We do this so that you can see your pay over time. We keep these from the day this version is published. You can add, correct or remove past amounts.",
     );
@@ -339,7 +345,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 11)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 12)).toEqual([
+      { version: "0.20", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.19", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.18", updated: "24 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.17", updated: "24 December 2026", effectiveFrom: "2027-01-05" },
@@ -352,13 +359,32 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.19, 24 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.20, 24 December 2026");
+  });
+
+  it("says what a household shows the other person, how it ends and what a copy leaves out", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    expect(what).toContain("Joining shares none of your figures.");
+    expect(what).toContain("An income line can never be shared.");
+    expect(what).toContain(
+      "You can stop sharing or leave at any time. We do not tell the other person, but they can notice that something is no longer there.",
+    );
+    expect(sectionText("Who we share data with")).toContain(
+      "The person you share a household with. They see what you choose to share",
+    );
+    expect(sectionText("How long we keep it")).toContain(
+      "Your household: until either of you leaves or deletes their account.",
+    );
+    expect(sectionText("Your rights")).toContain(
+      "It does not have what the other person shares with you. That is their data.",
+    );
   });
 
   it("says what each person on a plan for two can see, and how long the link between them is kept", () => {
     renderPage();
     const what = sectionText("What we hold and why");
-    expect(what).toContain("We do not tell either of you who the other is.");
+    expect(what).toContain("The plan does not tell either of you who the other is.");
     expect(what).toContain("Lawful basis: our contract with each of you.");
     expect(sectionText("How long we keep it")).toContain(
       "we keep the second person's place for up to 30 days in case the plan starts again",
