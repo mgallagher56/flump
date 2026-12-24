@@ -1112,7 +1112,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   const overrideTakeHome = (amount: number, endMonth: BudgetMonth | null) => {
     const replaced = entries.find((e) => shadowedIds.includes(e.id) && e.linkKind === "take_home");
     if (replaced) {
-      return save(replaced.id, { amount, linkKind: null });
+      return save(replaced.id, { amount, frequency: "monthly", linkKind: null });
     }
     return add(INCOME, { replacesLinkedLine: true })({
       name: "Take-home pay",

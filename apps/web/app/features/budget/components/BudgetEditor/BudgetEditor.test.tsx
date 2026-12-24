@@ -499,7 +499,11 @@ describe("BudgetEditor", () => {
       fireEvent.change(amount, { target: { value: "2500" } });
       fireEvent.blur(amount);
       await waitFor(() =>
-        expect(onUpdate).toHaveBeenCalledWith("pay", { amount: 2500, linkKind: null }),
+        expect(onUpdate).toHaveBeenCalledWith("pay", {
+          amount: 2500,
+          frequency: "monthly",
+          linkKind: null,
+        }),
       );
       expect(onAdd).not.toHaveBeenCalled();
     });
