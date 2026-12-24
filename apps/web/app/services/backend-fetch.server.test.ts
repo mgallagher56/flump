@@ -573,6 +573,7 @@ describe("backendFetchAll", () => {
       total: 150,
       notes: null,
       taxRecordId: null,
+      voidedLines: null,
       entries: [],
       createdAt: "2026-11-18T17:00:00.000Z",
       updatedAt: "2026-11-18T17:00:00.000Z",
