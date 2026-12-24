@@ -936,7 +936,11 @@ describe("the signed-in routes", () => {
     const { router, api } = await openApp("/calculators/childcare-cost-calculator");
     await userEvent.setup().press(await screen.findByRole("button", { name: "Add to budget" }));
     expect(router.getPathname()).toBe("/budget");
-    expect(JSON.stringify(router.getSearchParams())).not.toContain("401");
+    // The whole link, so an amount cannot be in it. `add` is made from the clock, whose digits may hold 401.
+    expect(router.getSearchParams()).toEqual({
+      slug: "childcare-cost-calculator",
+      add: expect.stringMatching(/^childcare-\d{13}-\d{1,2}$/),
+    });
     expect(await screen.findByTestId("budget-entry-form-amount")).toHaveDisplayValue("401");
     expect(api.calls.filter((call) => call.method === "POST")).toEqual([]);
   });
