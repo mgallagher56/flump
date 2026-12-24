@@ -101,6 +101,8 @@ const reads = (api: ReturnType<typeof fakeApi>) =>
   api.calls.filter((c) => c.method === "GET" && c.path === PATH).length;
 
 const field = (name: string) => screen.getByTestId(`split-cost-form-${name}`);
+const canPullDown = () =>
+  screen.getByTestId("split-sheet-window").props.allowSwipeDismissal === true;
 
 const shareButton = (name: string) => screen.getByTestId(`split-share-form-${name}`);
 
@@ -332,6 +334,26 @@ describe("SplitGroup", () => {
       ifMatch: `"${LATER}"`,
       body: { what: typed, date: "2026-12-19" },
     });
+  });
+
+  it("holds the sheet around what it kept after somebody else's change", async () => {
+    const state = server();
+    const { user } = await show(
+      {
+        [`PATCH ${PATH}/costs/${FLAT}`]: () => {
+          const changed = { ...LISBON_COSTS[1], date: "2026-12-19", updatedAt: LATER };
+          state.group = { ...state.group, costs: [LISBON_COSTS[0], changed] };
+          return fail("client", 412);
+        },
+      },
+      { state },
+    );
+    await user.press(await screen.findByTestId(`split-cost-${FLAT}`));
+    expect(canPullDown()).toBe(true);
+    await user.type(field("what"), " by the sea");
+    await user.press(field("submit"));
+    expect(await screen.findByText(COST_CHANGED_MEANWHILE)).toBeOnTheScreen();
+    expect(canPullDown()).toBe(false);
   });
 
   it("keeps what is typed after a conflict whose latest version could not be read", async () => {

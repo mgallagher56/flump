@@ -1,6 +1,7 @@
 import { NavigationRouteContext } from "expo-router/react-navigation";
-import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
+import { useCallback, useContext, useLayoutEffect, useState } from "react";
 import type { OrbArea } from "../components/OrbGroup/OrbGroup.styles";
+import { InSheetContext } from "../components/SheetModal/inSheet";
 
 /** How the title is drawn at the top of its page. */
 export interface ScrollingTitleLook {
@@ -84,9 +85,6 @@ function useFollowed<T>(read: () => T): T {
   }, [read]);
   return value;
 }
-
-/** True inside a sheet (`SheetModal`): a window over the page, which never repeats its title. */
-export const InSheetContext = createContext(false);
 
 /** The title this page draws at the top of its content, or null while the header keeps it. */
 export function useScrollingTitle(): ScrollingTitle | null {

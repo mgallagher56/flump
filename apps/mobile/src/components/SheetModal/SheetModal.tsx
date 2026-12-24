@@ -1,35 +1,27 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { ComponentProps } from "react";
-import { Modal, Platform, StyleSheet, View } from "react-native";
-import { InSheetContext } from "../../navigation/scrollingTitle";
-import { SwitcherCoverContext } from "../../navigation/switcherCover";
-import { NARROW_PAGE_LAYOUT, PageLayoutContext } from "../../theme/pageColumn";
-import { sheetGone, sheetUp } from "./openSheets";
-import type { OpenSheet } from "./openSheets";
+import { useCallback, useContext, useState } from "react";
+import { Platform } from "react-native";
+import { DISCARD } from "../../copy/forms";
+import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { SheetEditContext } from "./sheetEdit";
+import type { MarkSheetEdited } from "./sheetEdit";
+import { SheetWindow } from "./SheetWindow";
+import type { SheetWindowProps } from "./SheetWindow";
 
-export type SheetModalProps = Omit<ComponentProps<typeof Modal>, "onRequestClose" | "onDismiss"> & {
-  onRequestClose?: () => void;
-  onLinkClose?: () => void;
-  onDismiss?: () => void;
+export type SheetModalProps = SheetWindowProps & {
+  /** While a step of the form is open: goes back to the form in place of closing the sheet. */
+  onStepBack?: () => void;
+  /** Which form the sheet holds. Another one in its place starts clean. */
+  form?: unknown;
 };
 
 /**
- * The app's only React Native `Modal` (a test bans any other import of it): a sheet (Budget, Pay,
- * Self Assessment, a select field) is a native window above the signed-in shell, so the iOS app
- * switcher cover `SessionGate` draws over the shell would sit under it. While that cover is on, the
- * sheet draws the same cover as its last child, over its own page (E12 S18 security review), in a
- * view marked `accessibilityViewIsModal` so VoiceOver cannot read the page under it either. The
- * cover is iOS only, so Android needs no `importantForAccessibility` on the page. A sheet is
- * narrower than a wide page under it, so what it holds is laid out as one column (tablet plan,
- * piece 3), whether or not it holds a `Screen` of its own, and that `Screen` never draws the title
- * of the page under it.
+ * A sheet over the page (`SheetWindow`), which never loses what was typed in it to a slip.
  *
  * On iOS the sheet follows a finger that pulls it down and closes when let go, by the platform's
  * own gesture (Marc, 22 Dec 2026; STYLE-GUIDE 11.1). Once something in it is typed or chosen
- * (`useMarkSheetEdited`) the pull springs back instead, so nothing typed is lost: Cancel closes it.
- * iOS asks to close even for a pull it held back, so that ask is not passed on. Android's asks come
- * from Back, which closes as before.
+ * (`useMarkSheetEdited`) the pull springs back instead. iOS asks to close even for a pull it held
+ * back, so that ask is not passed on. On Android, Back and the swipe from the edge ask first
+ * whether to discard it (Marc, 24 Dec 2026), in a step of a form as in the form. On both, the form's own Cancel closes it at once.
  *
  * A link or a reminder that opens a page closes the sheets over it first (`closeOpenSheets`), by
  * the same rule: one with something typed or chosen in it stays, and the page opens once the person
@@ -41,59 +33,69 @@ export function SheetModal({
   visible,
   onRequestClose,
   onLinkClose = onRequestClose,
-  onDismiss,
+  onStepBack,
+  form,
   ...props
 }: SheetModalProps) {
-  const cover = useContext(SwitcherCoverContext);
   const markOuter = useContext(SheetEditContext);
-  const [edited, setEdited] = useState(false);
+  const [changed, setChanged] = useState<{
+    form: unknown;
+    own: boolean;
+    step?: () => void;
+  } | null>(null);
+  const [asking, setAsking] = useState(false);
   // Each opening starts clean.
-  if (edited && !visible) {
-    setEdited(false);
+  if (changed && !visible) {
+    setChanged(null);
+  }
+  const sameForm = changed !== null && Object.is(changed.form, form);
+  const ownEdited = sameForm && changed.own;
+  const stepEdited = sameForm && onStepBack !== undefined && changed.step === onStepBack;
+  const edited = ownEdited || stepEdited;
+  // Nothing left to ask: the form was sent while the question was up, or another took its place.
+  if (asking && !(edited && onRequestClose)) {
+    setAsking(false);
   }
   // A list opened from a form is a sheet on a sheet: a choice in it edits the form too.
-  const markEdited = useCallback(() => {
-    setEdited(true);
-    markOuter();
-  }, [markOuter]);
-  const ios = Platform.OS === "ios";
-  const held = ios && edited;
-
-  const sheet = useRef<OpenSheet>({ close: undefined });
-  useEffect(() => {
-    const it = sheet.current;
-    it.close = edited ? undefined : onLinkClose;
-    // Let go of with the page it belongs to, however long the sheet takes to slide away.
-    return () => {
-      it.close = undefined;
-    };
-  }, [edited, onLinkClose]);
-  useEffect(() => (visible ? sheetUp(sheet.current) : undefined), [visible]);
+  const markEdited = useCallback<MarkSheetEdited>(
+    (what) => {
+      const own = onStepBack === undefined || what?.stepKept === true;
+      if (own ? !ownEdited : !stepEdited) {
+        setChanged({ form, own: own || ownEdited, step: own ? undefined : onStepBack });
+      }
+      markOuter();
+    },
+    [ownEdited, stepEdited, form, onStepBack, markOuter],
+  );
+  const held = edited && Platform.OS === "ios";
+  const leave = onStepBack ?? onRequestClose;
+  const requestClose = () => {
+    if (onStepBack ? stepEdited : edited) {
+      setAsking(true);
+    } else {
+      leave?.();
+    }
+  };
   return (
-    <Modal
+    <SheetWindow
       {...props}
       visible={visible}
-      onDismiss={() => {
-        sheetGone(sheet.current);
-        onDismiss?.();
-      }}
-      allowSwipeDismissal={ios && !held && onRequestClose !== undefined}
-      onRequestClose={held ? undefined : onRequestClose}
+      onRequestClose={held || !onRequestClose ? undefined : requestClose}
+      onLinkClose={edited ? undefined : onLinkClose}
     >
-      <SheetEditContext.Provider value={markEdited}>
-        <PageLayoutContext.Provider value={NARROW_PAGE_LAYOUT}>
-          <InSheetContext.Provider value>{children}</InSheetContext.Provider>
-        </PageLayoutContext.Provider>
-      </SheetEditContext.Provider>
-      {cover ? (
-        <View
-          style={StyleSheet.absoluteFill}
-          accessibilityViewIsModal
-          testID="sheet-switcher-cover"
-        >
-          {cover}
-        </View>
-      ) : null}
-    </Modal>
+      <SheetEditContext.Provider value={markEdited}>{children}</SheetEditContext.Provider>
+      <ConfirmDialog
+        visible={asking && edited}
+        title={DISCARD.title}
+        message={DISCARD.message}
+        confirmLabel={DISCARD.confirm}
+        cancelLabel={DISCARD.cancel}
+        onConfirm={() => {
+          setAsking(false);
+          leave?.();
+        }}
+        onCancel={() => setAsking(false)}
+      />
+    </SheetWindow>
   );
 }

@@ -45,7 +45,6 @@ import {
 import { QuickActionsRoomContext, QuickActionsScrollContext } from "../../navigation/pageActions";
 import { claimWideRoute } from "../../navigation/routeColumn";
 import {
-  InSheetContext,
   setTitleFolded,
   useKeepTitleInHeader,
   useScrollingTitle,
@@ -64,6 +63,7 @@ import {
 import type { PageColumn } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { PageTitle } from "../PageTitle/PageTitle";
+import { InSheetContext } from "../SheetModal/inSheet";
 import { isSheetUp } from "../SheetModal/openSheets";
 import { createStyles, stickySlotStyle } from "./Screen.styles";
 

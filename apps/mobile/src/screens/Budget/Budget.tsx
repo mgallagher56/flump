@@ -1036,7 +1036,7 @@ function EntrySheet({
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   // Out of the dates and back to the entry, while they are open in the sheet.
-  const stepBack = useRef<(() => void) | null>(null);
+  const [stepBack, setStepBack] = useState<(() => void) | null>(null);
   // The entry being saved: held until the save ends, as the save itself changes the rows.
   const [held, setHeld] = useState<Sheet>(null);
   const sheet = saving ? held : openSheet;
@@ -1047,7 +1047,7 @@ function EntrySheet({
   useEffect(() => {
     setError(null);
     setConfirming(false);
-    stepBack.current = null;
+    setStepBack(null);
   }, [sheetKey]);
 
   const finish = (result: BudgetWriteResult, failed: string, message: string) => {
@@ -1157,8 +1157,8 @@ function EntrySheet({
       visible={sheet !== null}
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
-      onRequestClose={saving ? undefined : () => (stepBack.current ?? onClose)()}
-      onLinkClose={saving ? undefined : onClose}
+      onRequestClose={saving ? undefined : onClose}
+      onStepBack={stepBack ?? undefined}
     >
       {sheet && initial ? (
         <Screen testID="budget-entry-sheet" keyboardAware sheet ref={sheetScroll}>
@@ -1179,7 +1179,7 @@ function EntrySheet({
             checkAmount={budgetAmountProblem}
             onInvalid={() => sheetScroll.current?.scrollToTop()}
             onStep={(back) => {
-              stepBack.current = back;
+              setStepBack(() => back);
               sheetScroll.current?.scrollToTop();
             }}
             onCancel={onClose}
