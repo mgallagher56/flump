@@ -6,6 +6,7 @@
  * `selectDebtPageFromRows`, which web's Debt page calls the parts of too: the app adds, subtracts
  * and compares no money.
  */
+import type { AccountLines } from "@flump/finance-engine/accounts";
 import { selectDebtPageFromRows } from "@flump/finance-engine/debt";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -16,6 +17,7 @@ import { classifyApiError } from "../../data/problems";
 import type { ApiProblem } from "../../data/problems";
 import { queryKeys } from "../../data/queryKeys";
 import { useToday } from "../../device/useToday";
+import { useAccountLines } from "../accounts/useAccountLines";
 import { useCheckInData } from "../check-in/useCheckInData";
 
 /** The page the engine builds from the rows, as `selectDebtPageFromRows` returns it. */
@@ -25,7 +27,12 @@ export type DebtDataState =
   | { status: "loading" }
   | { status: "notSetUp" }
   | { status: "error"; problem: ApiProblem; retry: () => void }
-  | { status: "ready"; page: DebtPageState };
+  | {
+      status: "ready";
+      page: DebtPageState;
+      /** The balance over time, or null with too little saved to draw. */
+      lines: AccountLines | null;
+    };
 
 export function useDebtData(now: () => Date = () => new Date()): DebtDataState {
   const checkIn = useCheckInData(now);
@@ -57,6 +64,10 @@ export function useDebtData(now: () => Date = () => new Date()): DebtDataState {
       today,
     });
   }, [facts, a, d, b, today]);
+  const lines = useAccountLines("debt", {
+    debts: page?.payoffAchievable && !page.aprUnknown ? page.debts : undefined,
+    today,
+  });
 
   if (checkIn.status === "notSetUp") {
     return checkIn;
@@ -86,5 +97,5 @@ export function useDebtData(now: () => Date = () => new Date()): DebtDataState {
   if (!page) {
     return { status: "loading" };
   }
-  return { status: "ready", page };
+  return { status: "ready", page, lines };
 }

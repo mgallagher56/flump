@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { ACME, IDLE, TODAY } from "../../business.fixtures";
 import { BusinessView } from "./BusinessView";
 
@@ -13,8 +13,13 @@ const meta: Meta<typeof BusinessView> = {
 export default meta;
 type Story = StoryObj<typeof BusinessView>;
 
-export const Default: Story = {};
+/** The payments chart's code comes after the page, so its picture waits for it. */
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Paid each month")).toBeVisible();
+  },
+};
 
-export const Dark: Story = { globals: { theme: "dark" } };
+export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
 export const Empty: Story = { args: { business: null, costs: [], payments: [] } };

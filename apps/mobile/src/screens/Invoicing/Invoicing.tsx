@@ -22,6 +22,7 @@ import {
   WORK_LOG_FORM,
 } from "@flump/copy/invoicing";
 import { mtdNoticeCopy } from "@flump/copy/selfAssessment";
+import { selectPaidInvoiceBars } from "@flump/finance-engine/bar-history";
 import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
@@ -50,6 +51,7 @@ import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { DraftInvoiceForm } from "../../components/DraftInvoiceForm/DraftInvoiceForm";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HistoryBars } from "../../components/HistoryBars/HistoryBars";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { InvoiceCard } from "../../components/InvoiceCard/InvoiceCard";
 import { InvoiceEditForm } from "../../components/InvoiceEditForm/InvoiceEditForm";
@@ -1160,6 +1162,11 @@ function Ready({
             disabled={invoices.length === 0 || exporting === "work-log"}
             testID="invoicing-export-invoices"
             onPress={() => void handleExport("invoices")}
+          />
+          <HistoryBars
+            bars={selectPaidInvoiceBars(invoices, today)}
+            of="invoices"
+            testID="invoicing-paid-each-month"
           />
           {savedPage.invoiceCount === 0 ? (
             <Card variant="glass" testID="invoicing-invoices-empty">

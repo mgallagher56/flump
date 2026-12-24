@@ -3,6 +3,7 @@ import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "./figure-workings
 import { salarySacrificeFromProfile } from "./picture/input.js";
 import type { PortfolioSnapshot } from "./portfolio.js";
 import type { UserProfileData } from "./profile.js";
+import { getUkTaxYearContext } from "./uk-tax-year-calendar.js";
 import {
   calculatePensionQualifyingEarnings,
   resolveUkTaxYear,
@@ -145,6 +146,20 @@ export function workplacePensionFromProfile(
     passEmployerNi: isSalarySacrifice && profile?.isSalarySacrificeEmployerNi === true,
     ...(notSet.length > 0 ? { notSet } : {}),
   };
+}
+
+/** What a saved profile's workplace pension takes in each month, employer included. 0 without one. */
+export function workplacePensionMonthly(
+  profile: Partial<UserProfileData> | null | undefined,
+  asOf: Date,
+): number {
+  const pension = workplacePensionFromProfile(profile);
+  return pension
+    ? calculateWorkplacePensionContributions({
+        ...pension,
+        taxYear: getUkTaxYearContext(asOf).ratesYear,
+      }).monthlyTotal
+    : 0;
 }
 
 /**

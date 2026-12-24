@@ -159,6 +159,9 @@ describe("Pension", () => {
     it("the home owner: the figures web's Pension page shows for the same rows", async () => {
       await pension(fakeApi(routes(ownerPensionHousehold())));
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(screen.getByTestId("pension-over-time-chart").props.accessibilityLabel).toMatch(
+        /a year from now, if the same keeps being paid in each month/,
+      );
       // Going in (web's characterisation, by hand): 58,000 x (8% + 5%) / 12 = 628.33, £628.
       expect(
         screen.getByLabelText("Going in each month, £628, You and your employer"),
@@ -397,9 +400,11 @@ describe("Pension", () => {
       expect(screen.getByTestId("pension-what-if-input").props.value).toBe("11");
       expect(api.calls.length).toBe(sent);
       // A tax figure is shown beside the £100,000 line: the notice leads with Unverified estimate.
-      expect(screen.getByTestId("pension-what-if-zone-notice")).toHaveTextContent(
+      // "Guidance, not advice" is above, under the balance line.
+      expect(screen.getByTestId("pension-what-if-zone-notice-lead")).toHaveTextContent(
         /^Unverified estimate\./,
       );
+      expect(screen.getAllByText("Guidance, not advice.")).toHaveLength(1);
     });
 
     it("near the taper with no region: the general line and Set your region opens Pay details", async () => {
@@ -440,7 +445,7 @@ describe("Pension", () => {
   });
 
   describe("details, links and order", () => {
-    it("web's order: hero, strip, retirement line, details, rules, zone", async () => {
+    it("web's order: hero, strip, line, details, zone, rules, retirement line", async () => {
       await pension(fakeApi(routes(taperHousehold())));
       await screen.findByTestId("pension-hero");
       const ids = testIdsInOrder();
@@ -448,11 +453,12 @@ describe("Pension", () => {
       const order = [
         "pension-hero",
         "pension-figures",
-        "pension-retirement",
+        "pension-over-time",
         "pension-details",
-        "pension-rules",
         "pension-what-if-zone",
         "pension-trap-note",
+        "pension-rules",
+        "pension-retirement",
       ].map(at);
       expect(order.every((i) => i >= 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);

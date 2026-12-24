@@ -147,6 +147,24 @@ export function compareRecordedMonths(
   };
 }
 
+/** What was owned less what was owed in one month: the working of that month's net worth. */
+export function monthNetWorthWorking(
+  point: { netWorth: number; totalAssets: number; totalLiabilities: number },
+  leftOut: ReadonlyArray<NetWorthLeftOut> = [],
+): FigureWorking {
+  const note = netWorthLeftOutNote(leftOut);
+  return {
+    kind: "sum",
+    figureLabel: "net worth",
+    parts: [
+      { labelKey: "own", label: "what you own", sign: "+", amount: point.totalAssets },
+      { labelKey: "owe", label: "what you owe", sign: "-", amount: point.totalLiabilities },
+    ],
+    total: point.netWorth,
+    notes: note ? [note] : undefined,
+  };
+}
+
 /**
  * Which two months the History hero compares, and the change between them.
  *

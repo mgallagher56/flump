@@ -1,6 +1,6 @@
 import { isPageEnabled } from "@flump/api-contract";
 import type { AccountGoalDto } from "@flump/api-contract";
-import { SAVINGS, SAVINGS_EMPTY, ZONE, zoneBasis } from "@flump/copy/savings";
+import { SAVINGS, SAVINGS_EMPTY, ZONE, ZONE_BASIS } from "@flump/copy/savings";
 import {
   DEFAULT_FORECAST_YEARS,
   defaultDepositTarget,
@@ -26,6 +26,8 @@ import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useNavigate } from "react-router";
+import { AccountLineChart } from "~/components/charts/AccountLineChart/AccountLineChart";
+import type { AccountLineChartRanges } from "~/components/charts/AccountLineChart/AccountLineChart";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
@@ -57,7 +59,7 @@ import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUkRules } from "~/hooks/useUkRules";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { isFeatureOn } from "~/utils/rollout";
-import { emptyWrap, toolPanel, zoneFigures } from "./SavingsContainer.styles";
+import { emptyWrap, toolPanel } from "./SavingsContainer.styles";
 
 type Tool = "forecast" | "deposit";
 
@@ -68,6 +70,7 @@ interface SavingsLoaderWorkings {
   /** Breathing room from the loader's picture, as Budget shows it (owner answer 2C). */
   breathingRoomMonths?: number | null;
   goals?: Array<AccountGoalDto>;
+  balanceLine?: AccountLineChartRanges | null;
   /** The tax year's allowances and what the saved figures use of them; null outside the UK. */
   taxAllowances?: TaxAllowancesFigures | null;
 }
@@ -86,6 +89,7 @@ const SavingsContainer: FC = () => {
     breathingRoomMonths = null,
     goals: goalRecords = NO_GOALS,
     taxAllowances = null,
+    balanceLine = null,
   } = useLoaderData<SavingsLoaderWorkings>() ?? {};
   const { formatCurrency } = useFormatCurrency();
   const { profile } = useUserProfile();
@@ -263,6 +267,10 @@ const SavingsContainer: FC = () => {
               {/* Breathing room belongs to Budget; Savings says it once and links there (2C). */}
               <BreathingRoomLine months={budgetShown ? breathingRoomMonths : null} />
 
+              {balanceLine ? (
+                <AccountLineChart domain="savings" id="savings-over-time" ranges={balanceLine} />
+              ) : null}
+
               <SavingsAccountsList accounts={saved.accounts} pageActions={pageActions} />
             </>
           ) : null}
@@ -298,7 +306,7 @@ const SavingsContainer: FC = () => {
           {hasOwnAccounts ? (
             <ScenarioZone
               announcement={announcement}
-              basis={<span className={zoneFigures()}>{zoneBasis(saved.total, saved.monthly)}</span>}
+              basis={ZONE_BASIS}
               footer={
                 // Mortgage estimates work from UK lending and tax rules.
                 tool === "deposit" && ukRules ? (
@@ -309,7 +317,8 @@ const SavingsContainer: FC = () => {
               id="forecast"
               isModified={isModified}
               intro={ZONE.intro}
-              notice={<ProjectionNotice />}
+              // The balance line above has the page's one notice when it shows an estimate.
+              showNotice={!balanceLine?.year.ahead.length}
               title={ZONE.title}
               tools={
                 <Tabs
@@ -322,7 +331,7 @@ const SavingsContainer: FC = () => {
                   panels={{
                     forecast: (
                       <SavingsForecast
-                        hasSavedRate={saved.seedRate !== null}
+                        savedRate={saved.seedRate}
                         startingBalance={saved.total}
                         values={forecast.values}
                         onChange={(key, value) => forecast.set(key, value)}

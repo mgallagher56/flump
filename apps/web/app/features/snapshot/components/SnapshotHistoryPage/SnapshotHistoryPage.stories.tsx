@@ -52,7 +52,7 @@ export const TwoMonths: Story = {
     await expect(canvas.getAllByText(/You have two months of history/)[0]).toBeDefined();
     // November has no check-in: the hero names the recorded months and links to the check-in.
     const hero = canvas.getByTestId("hero-figure");
-    await expect(hero).toHaveTextContent("September to October 2026.");
+    await expect(hero).toHaveTextContent("Change from September to October.");
     await expect(
       within(hero).getByRole("link", { name: "November check-in not done yet" }),
     ).toBeDefined();

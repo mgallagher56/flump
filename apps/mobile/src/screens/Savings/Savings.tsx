@@ -10,8 +10,9 @@ import {
   savingsTypeLabel,
   SUMMARY,
   ZONE,
-  zoneBasis,
+  ZONE_BASIS,
 } from "@flump/copy/savings";
+import type { AccountLines } from "@flump/finance-engine/accounts";
 import { isFigureKnown } from "@flump/finance-engine/budget";
 import {
   DEFAULT_FORECAST_YEARS,
@@ -31,6 +32,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useContext, useMemo, useState } from "react";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
+import { AccountLineChart } from "../../components/AccountLineChart/AccountLineChart";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { BreathingRoomLine } from "../../components/BreathingRoomLine/BreathingRoomLine";
 import { Button } from "../../components/Button/Button";
@@ -201,7 +203,7 @@ function Body({
       />
     ) : null;
   }
-  return <Ready page={data.page} currentMonth={data.currentMonth} {...props} />;
+  return <Ready page={data.page} lines={data.lines} currentMonth={data.currentMonth} {...props} />;
 }
 
 /** The strip's cards in web's words, from the engine's `selectSavingsStrip` cards. */
@@ -235,6 +237,7 @@ function stripItem(card: SavingsStripCard) {
 
 function Ready({
   page,
+  lines,
   currentMonth,
   onOpenEstimates,
   onAddAccount,
@@ -244,6 +247,7 @@ function Ready({
   now,
 }: {
   page: SavingsPageState;
+  lines: AccountLines | null;
   currentMonth: string;
   onOpenEstimates: () => void;
   onAddAccount: () => void;
@@ -324,6 +328,7 @@ function Ready({
             </Text>
           ) : null}
           {budgetShown ? <BreathingRoom now={now} onOpen={onOpenBreathingRoom} /> : null}
+          {lines ? <AccountLineChart domain="savings" lines={lines} /> : null}
           <SavingsList
             accounts={page.accounts.map((account) => ({
               id: String(account.id ?? ""),
@@ -340,7 +345,12 @@ function Ready({
       {allowances.status === "ready" ? <TaxAllowances allowances={allowances.allowances} /> : null}
       <Goals page={page} offline={offline} onOpenAccount={onOpenAccount} now={now} />
       {page.accountCount > 0 ? (
-        <WhatIf page={page} currentMonth={currentMonth} onOpenEstimates={onOpenEstimates} />
+        <WhatIf
+          page={page}
+          currentMonth={currentMonth}
+          noticeAbove={Boolean(lines?.year.estimate)}
+          onOpenEstimates={onOpenEstimates}
+        />
       ) : null}
     </>
   );
@@ -459,10 +469,12 @@ function differs<T extends object>(values: T, saved: T): boolean {
 function WhatIf({
   page,
   currentMonth,
+  noticeAbove,
   onOpenEstimates,
 }: {
   page: SavingsPageState;
   currentMonth: string;
+  noticeAbove: boolean;
   onOpenEstimates: () => void;
 }) {
   const savedForecast = useMemo<SavingsForecastValues>(
@@ -504,7 +516,7 @@ function WhatIf({
   const announcement =
     tool === "forecast"
       ? forecastModified
-        ? forecastOutcomeText(forecast.projection, forecastValues.years)
+        ? forecastOutcomeText(forecast, forecastValues.years)
         : ""
       : depositModified
         ? depositOutcomeText(deposit)
@@ -513,7 +525,8 @@ function WhatIf({
     <ScenarioZone
       title={ZONE.title}
       intro={ZONE.intro}
-      basis={zoneBasis(page.total, page.monthly)}
+      noticeAbove={noticeAbove}
+      basis={ZONE_BASIS}
       isModified={forecastModified || depositModified}
       onReset={() => {
         setForecastValues(savedForecast);
@@ -541,7 +554,7 @@ function WhatIf({
         forecastValues={forecastValues}
         onForecastChange={(key, value) => setForecastValues((v) => ({ ...v, [key]: value }))}
         forecast={forecast}
-        hasSavedRate={page.seedRate !== null}
+        savedRate={page.seedRate}
         startYear={year}
         depositValues={depositValues}
         onDepositChange={(key, value) => setDepositValues((v) => ({ ...v, [key]: value }))}

@@ -19,7 +19,13 @@ export {
   formatWorkingPounds,
   sumWorkingParts,
 } from "./figure-working.js";
-export { estimateHomeEquity, type HomeEquity, type HomeProperty } from "./home-equity.js";
+export {
+  estimateHomeEquity,
+  type HomeEquity,
+  type HomeEquityParts,
+  homeEquityParts,
+  type HomeProperty,
+} from "./home-equity.js";
 export {
   type CompareMortgageRatesResult,
   calculateMortgageCostSummary,

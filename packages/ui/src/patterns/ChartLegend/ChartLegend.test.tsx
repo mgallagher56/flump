@@ -81,6 +81,7 @@ describe("ChartSwatch shapes", () => {
         <ChartSwatch color="primary" swatch="line" />
         <ChartSwatch color="wealth" swatch="area" />
         <ChartSwatch color="projection" swatch="dashed" />
+        <ChartSwatch color="projection" swatch="dotted" />
       </>,
     );
     const svg = (swatch: string) =>
@@ -90,6 +91,11 @@ describe("ChartSwatch shapes", () => {
     expect(svg("area").querySelector("rect")).not.toBeNull();
     expect(svg("dashed").querySelector("rect")).toBeNull();
     expect(svg("dashed").querySelector("line")?.getAttribute("stroke-dasharray")).not.toBeNull();
+    const dots = svg("dotted").querySelector("line");
+    expect(dots?.getAttribute("stroke-linecap")).toBe("round");
+    expect(dots?.getAttribute("stroke-dasharray")).not.toBe(
+      svg("dashed").querySelector("line")?.getAttribute("stroke-dasharray"),
+    );
   });
 
   it("shows no figure for an item without a value", () => {

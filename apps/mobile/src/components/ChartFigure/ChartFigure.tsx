@@ -3,7 +3,7 @@ import type { ColorKey } from "@flump/tokens/native";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
-import Svg, { Circle, Line, Polyline } from "react-native-svg";
+import Svg, { Circle, Line, Polygon, Polyline } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { ChartScale, useScaleGutter } from "../ChartScale/ChartScale";
@@ -17,6 +17,7 @@ import {
   DOT_RING,
   END_RADIUS,
   FORECAST_DASH,
+  FORECAST_DOTS,
   POINT_RADIUS,
   STROKE,
 } from "./ChartFigure.styles";
@@ -27,6 +28,12 @@ interface MonthLinePoint {
   fraction: number;
   /** Not recorded: it has no dot, or an open one as the last month. */
   carried: boolean;
+}
+
+/** The band's two heights at one point, on the points' own scale. */
+interface ChartBandPoint {
+  low: number;
+  high: number;
 }
 
 export interface ChartFigureProps {
@@ -41,7 +48,9 @@ export interface ChartFigureProps {
   /** The value scale left of the line, from the same `selectChartScale` as the points. */
   ticks?: ReadonlyArray<ChartTick>;
   /** Every point after the first is an estimate, so the line is dashed (UX C5). */
-  forecast?: boolean;
+  forecast?: boolean | "dotted";
+  /** A shaded range round a forecast: its low and high heights at each point. */
+  band?: ReadonlyArray<ChartBandPoint>;
   /** The first and last month ("Sep 25", "Nov 26"), named under the line's two ends. */
   ends?: readonly [string, string];
   /**
@@ -61,7 +70,8 @@ interface MonthLineProps {
   width: number;
   height: number;
   color: ColorKey;
-  dashed?: boolean;
+  dashed?: boolean | "dotted";
+  band?: ReadonlyArray<ChartBandPoint>;
   testID: string;
 }
 
@@ -77,6 +87,7 @@ export function MonthLine({
   height,
   color,
   dashed = false,
+  band,
   testID,
 }: MonthLineProps) {
   const theme = useTheme();
@@ -89,15 +100,28 @@ export function MonthLine({
   const r = points.length > MANY_MONTHS ? POINT_RADIUS / 2 : POINT_RADIUS;
   return (
     <Svg width={width} height={height}>
+      {band ? (
+        <Polygon
+          testID={`${testID}-band`}
+          points={[
+            ...band.map((b, i) => place(i, band.length, b.high, width, height)),
+            ...band.map((b, i) => place(i, band.length, b.low, width, height)).reverse(),
+          ]
+            .map((p) => `${p.x},${p.y}`)
+            .join(" ")}
+          fill={theme.colors["chart.band"]}
+        />
+      ) : null}
       {dashed ? (
-        // One line, square ended, so the dashes run on evenly however short each year's part is.
+        // One line, so the dashes or dots run on evenly however short each year's part is.
         <Polyline
           testID={`${testID}-forecast`}
           points={placed.map((p) => `${p.x},${p.y}`).join(" ")}
           fill="none"
           stroke={ink}
           strokeWidth={STROKE}
-          strokeDasharray={FORECAST_DASH}
+          strokeDasharray={dashed === "dotted" ? FORECAST_DOTS : FORECAST_DASH}
+          strokeLinecap={dashed === "dotted" ? "round" : "butt"}
         />
       ) : (
         placed.slice(1).map((to, i) => {
@@ -191,7 +215,13 @@ export function MonthEnds({ ends }: { ends: readonly [string, string] }) {
   return (
     <View {...SAID_BY_CHART} style={styles.ends}>
       {ends.map((month, i) => (
-        <Text key={i} textStyle="body.sm" color="secondary" tabular>
+        <Text
+          key={i}
+          textStyle="body.sm"
+          color="secondary"
+          tabular
+          style={i === 1 ? styles.lastEnd : null}
+        >
           {month}
         </Text>
       ))}
@@ -222,6 +252,7 @@ export function ChartFigure({
   ends,
   ticks = NO_TICKS,
   forecast = false,
+  band,
   drawOnce,
   testID = "month-line-chart",
 }: ChartFigureProps) {
@@ -273,6 +304,7 @@ export function ChartFigure({
                   height={height}
                   color="chart.primary"
                   dashed={forecast}
+                  band={band}
                   testID={testID}
                 />
               </DrawIn>

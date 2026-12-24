@@ -444,6 +444,7 @@ Component: `AccountDetailContainer`. Status: Usable.
 
 Component: `SnapshotHistoryPage`. Status: Usable.
 
+The card at the top leads with net worth in the latest month on the chart, this month's saved balances included. The change sits smaller beside it with the months it compares ("Change from October to November"), and with one recorded month a line says when it will show (owner, 24 December 2026).
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`. An account closed since keeps its months up to the one it closed in.
 The current month counts as recorded once its check-in is completed or every open account has a figure for it (`holdPendingMonth`); until then its balances show as an open dot, marked as not recorded, and the changes compare the month before. With every figure in but no check-in, the page says "December balances saved. Check-in not done".
 **Download spreadsheet** and **Add earlier months** share a row under the chart, and **Where your money is held** follows without a button.
@@ -508,6 +509,7 @@ Features:
   It shows an estimate of the monthly amount that would bring that account up to every estimated bill still to come by its due date, how the amount steps down, and what is counted towards each bill, earliest first.
   Payments on account are stated and never added.
   The account is saved on the profile (`taxPotAccountId`) only on Save, and goes with the account; Flump moves no money and sends no reminder.
+- **Income by tax year** (web and phone): a bar for each tax year's income outside PAYE before expenses, from three years with a figure (`selfAssessmentIncomeBars`), above the records and "Year by year". A year with no estimate has no bar and says "no figure"; this tax year says "not over".
 - **Income sources**: the list of sources with records in the year, with no visible heading or intro (owner, 20 December 2026).
 - **Notice**: `TaxEstimateNotice` at the foot, the standard `ProjectionNotice` led by the "Unverified estimate" badge (`UnverifiedEstimateBadge`, shared with the Home tax card), whose popover holds the fixed tax sentence; "Guidance, not advice." and "About these estimates" stay in view, as do a Scottish taxpayer's rates note and the rental share note.
 - **Delete all records for a year**: in the year's "More" menu beside the year select, at every width.
@@ -529,6 +531,7 @@ Self-employed work log and invoice builder (`app.invoicing.tsx`).
 Listed under Income in the row of page tabs, the side menu and the All features grid for anyone whose main work is self-employed or who has Self Assessment on, and linked from the Self Assessment self-employed page; `/features` leaves it out on purpose.
 Set a default hourly rate, log itemised work entries from a Log work button that opens a dialog (the quick action menu's Log work opens it straight away; it stays open until the entry is saved, so a refusal shows in it; each entry may have an optional extra detail for the person's own records, shown under the description and printed on an invoice only when Show extra detail is chosen in the preview; web and phone), narrow the list by billed state, words, client and a from and to date (a range that runs backwards says so), edit an unbilled entry, or delete it after a confirm, with icon buttons (web and phone), build a draft from a Create invoice button whose dialog lists the unbilled work to bill with its own client and date filters (started from the list's; with no client chosen there, it starts on the client of the newest work still to bill, with the name filled in and that client's work ticked) and a Select all shown box (up to 200 entries, a second click clears them; the invoice bills only the entries the dialog shows, and closing it clears the picks and its filters; web and phone), create and manage numbered draft/issued/paid/void invoices (an undo icon beside an issued or void invoice's status puts it back to draft; a void invoice takes back the work entries it had, refused if one was deleted or is now on another invoice; voids from before 17 December 2026 kept no entries and cannot be restored), Print / Save as PDF opens a preview dialog (`InvoicePrintDialog`, layout A: business details, client, number and dates, the line table, totals and payment details, black on white in both themes; a void invoice says "Amount" and "Total", not due or paid, and leaves the payment details out) with a Show extra detail tick, off each time and for each invoice, and greyed out when no entry has extra detail (on the phone Preview invoice opens the same preview, `InvoicePreview`, with Share as PDF in it); every figure shows pence ("£36.00 per hour", `formatInvoicePrintMoney` in the engine) and the rate shows once when every line shares it and as a Rate column when rates differ (`invoiceRateDisplay`), both shared with the phone's PDF; printing prints the invoice alone on A4 pages that keep their own 14mm by 16mm margins (`data-print-root` in `index.css`; the browser may add its header and footer lines there unless switched off in its print dialog), export formula-safe CSVs, and sync paid invoices into Self Assessment `tax_records` (a tick in the Mark as paid dialog or sheet, on by default, adds it in the same save; web and phone).
 That tick starts off, and says why, when the tax year of the paid date already has self-employed income no invoice added, or when Self Assessment could not be read; it follows the paid date until the person ticks or unticks it, and the same warning sits beside a paid invoice's Add to Self Assessment. A paid invoice also has Change paid date and Mark as not paid: the Self Assessment record it added moves to the new date, or is removed, in the same save, and Flump refuses either when that record is no longer one-off self-employed income, and refuses to mark as not paid while it has a receipt. A draft can carry its own invoice number (up to 50 characters, not used by another invoice), for past invoices; the next number in the sequence stays the same and steps over numbers already used. A void invoice keeps showing the hours it billed; voids from before those were kept say so. Web and phone.
+Under Invoices, **Paid each month** charts paid invoices with VAT, by the month they were paid (or issued, when no paid date was kept), for up to the last twelve months, once two of them hold one (web and phone).
 The four figures at the top, and the list's filters, appear with the first entry (or invoice); work already on a draft shows under Unbilled amount ("Plus £337.50 on 1 draft invoice"). A draft says "Issue date" and can be deleted, not voided. The Making Tax Digital notice sits below the work log and invoices.
 A work timer above the entries (`WorkTimerCard`, web and phone; one at a time, held on the server in `work_timers` so it keeps running when the page or app closes): start it for a new task or to add time to an unbilled entry, now or up to an hour ago; Stop and save adds the time (to 0.01 hour) to that entry, or saves a new entry dated the UK day it started if the entry was billed or deleted meanwhile; Discard asks first; after 10 hours it notes the hours can be changed after saving.
 
@@ -545,16 +548,19 @@ Authenticated resource route streaming uploaded tax receipt PDFs and images (enc
 Component: `SavingsContainer`. Status: Usable.
 
 - **Saved summary**: Total savings balance, monthly contributions, average AER, ISA allowance used (`isaAllowanceUsed` from the shared picture; "Not known" in a tax year an ISA was closed in), interest earned over the next year (`SavingsSummaryCards`), then one quiet line with Breathing room as Budget shows it (the picture's `monthsOfCover` with the saved choices) linking to Budget's "How long your money lasts" (`/app/budget#breathing-room`, which opens that section; `BreathingRoomLine`, owner, 21 December 2026; hidden while Budget is turned off or its rollout area is closed), `SavingsAccountsList` (a second list, "Children's savings", holds accounts marked as a child's money, Junior ISAs included, outside every figure above) and `SavingsGoals` ("Your goals": add a goal on a savings account, its progress, estimated time to reach it and savings with it spent).
+- **Your savings over time** (`AccountLineChart`, 24 December 2026, also on Pension, Cards and loans, and Mortgage): under the strip, the last 12 recorded months as a line, then a dotted estimate for the next 12 from the saved rates and monthly amounts, in words above it. **All** shows every recorded month, and **Show data** says which months were recorded, carried or estimated.
 - **Your tax allowances** (`TaxAllowances`, 22 December 2026): behind the `allowances` switch (off by default, UK only), after the account lists and before the goals. One row each for the ISA allowance (monthly saving since 6 April), the Personal Savings Allowance and the dividend allowance (the Self Assessment estimate's own split, for the whole tax year), with what is and is not counted, the working and the unverified notice. A figure that cannot be worked out says why, never £0: with an adult ISA closed this tax year, the ISA row says what was paid in is not known. It states what is used and never what is left; capital gains is a line saying Flump does not record them. While it shows, it replaces the ISA card in the summary. The phone's Savings screen shows the same; offline, the two rows from tax records say they could not be loaded.
-- **How your savings could grow**: `ScenarioZone`, always open, with `Tabs` for **Balance over time** (`SavingsForecast`, with axis lines on its chart, starting from the balance-weighted average of the saved rates and saying so) and **Time to a target** (`DepositTimeline`: interest added monthly at the accounts' rate weighted by balance, up to 50 years).
+- **How your savings could grow**: `ScenarioZone`, always open, with `Tabs` for **Balance over time** (`SavingsForecast`, with axis lines on its chart, starting from the balance-weighted average of the saved rates and saying so; its result is a range, from a rate one point lower to one point higher, drawn as a band round the dotted line) and **Time to a target** (`DepositTimeline`: interest added monthly at the accounts' rate weighted by balance, up to 50 years).
   Each result card has an info button.
 
 #### `/app/pension`
 
 Component: `PensionContainer`. Status: Usable.
 
-- **Saved facts**: Total in pension pots (`HeroFigure`), monthly employee and employer contributions, employer NI savings (`PensionSummary`), **Your pots** (what is paid straight into each one each month), the salary and contributions they are built from (`PensionDetails`, always shown, with Edit beside them), and `PensionRules` drawer.
-- **Scenario zone**: Collapsible `ScenarioZone` (`PensionContributionScenario`) modelling contribution and salary sacrifice changes on take-home pay and on the pot after 10 years (in today's money, investments growing 5% a year before inflation of 2%), plus a link to `/app/retirement` and the £100,000 threshold factual note when in band.
+- **Your pots over time**: the line described under Savings, under the strip.
+- **Saved facts**: Total in pension pots (`HeroFigure`), monthly employee and employer contributions, employer NI savings (`PensionSummary`), **Your pots** (what is paid straight into each one each month), the salary and contributions they are built from (`PensionDetails`, always shown, with Edit beside them).
+- **Scenario zone**: Collapsible `ScenarioZone` (`PensionContributionScenario`) modelling contribution and salary sacrifice changes on take-home pay and on the pot after 10 years (in today's money, investments growing 5% a year before inflation of 2%), plus the £100,000 threshold factual note when in band.
+- **Foot of the page**: `PensionRules` drawer, then the link to `/app/retirement`. The same order on the phone.
 
 #### `/app/retirement`
 
@@ -580,6 +586,7 @@ Component: `DebtContainer`. Status: Usable.
   Each debt's row links to its paid-off-by month on its account page, or offers **Set a month to finish by**.
   The total is labelled **Cards and loans**, because a mortgage is not in it.
   Overdrawn current accounts are listed read-only after the debts and link to the account; an arranged overdraft is set on its current account.
+- **What you owe over time**: the line described under Savings, on a scale from £0. The estimate assumes the saved minimum payments.
 - **Pay extra model**: `PayExtraTool` comparing highest rate first (avalanche) and smallest balance first (snowball) with `ProjectionNotice`.
 - **UK debt tools**: `UkDebtInstrumentsCard` with four tabs (0% balance transfer, arranged overdraft cost, car finance final payment, student loan outlook) and `DebtHelpLink`.
 
@@ -589,6 +596,8 @@ Component: `MortgageContainer`. Status: Usable.
 
 - **Property switcher**: Tabs for **Residential** and **Buy to let** when both exist (the page opens on Buy to let when every mortgage account is one), plus a header link to `/app/mortgage-estimates`.
 - **Saved overview**: Remaining balance, monthly payment, interest rate, years left, loan to value (LTV, its tip saying how it is worked out and, in general, that lenders group rates into bands of their own), `BtlOverview` yield (reading rental income from Self Assessment records), and `MortgageAlerts`.
+- **What is owed and your equity** (`MortgageEquityBar`, 24 December 2026): the saved home value as one bar, split into what is owed and equity, at the person's share. It takes the place of the equity line in the details, and shows when something is owed and the value covers it.
+- **Your balance over time**: the line described under Savings, for the mortgage shown, whole even when it is joint.
 - **Scenario zone**: `Tabs` for **Overpay**, **Rate change** (`RateChangeTool`, modelling `+/- N` points projected to fix-end balance via `estimateMortgageAtFixEnd`), and **Overpay or save** (both totals at one size in one fixed order, never which gives more, stopping when the overpaid mortgage would end).
   Behind the `overpayBesidePension` switch (off by default, UK only, residential only), a fourth tool, **Overpay beside a pension** (`MortgageBesidePension`, also on the phone), puts the same amount less take-home pay each month towards the mortgage and into a pension, side by side, with no difference or winner named. Nothing typed is saved.
 - **What your mortgage costs**: `MortgageTracker` (interest and total to the end of the term), always shown between **Your recorded balances** (collapsible, closed by default) and the scenario zone, with the page's one projection notice. On **Buy to let**, which has no cost section, that notice shows just above the scenario zone.
@@ -648,6 +657,7 @@ A cost can be priced in another currency at a typed rate or at what the bank cha
 A person also lists each payment, on its own or for one of the costs, with who made it and its receipt (`/app/business/receipts/:id` serves the file).
 What the owner paid and has not had back is added up as "Owed back to you" (`businessPaymentTotals`), and can be marked as paid back in one go or payment by payment.
 Receipts count towards the same free 20 a tax year as Self Assessment ones, and share their space.
+What was paid each month shows as bars over the payments, the business's part only, for up to the last twelve months, once two of them hold a payment (web and phone).
 It is a record, not the company's accounts: nothing here counts towards the budget, net worth or Self Assessment, and Flump works out no tax for it and never says what can be claimed.
 
 ### 3.6 Imports, settings, redirects, and system routes
@@ -878,7 +888,7 @@ A savings or investment account's goals, with add, change and remove; goals save
 
 Screen: `NetWorthHistory`.
 
-Net worth history: the latest change, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and **Add earlier months** on one row and, from three recorded months, where your money is held as a small line chart for each kind, then **Show details**, one drawer with each account's change, debts over time in the same charts (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
+Net worth history: net worth with its latest change beside it, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and **Add earlier months** on one row and, from three recorded months, where your money is held as a small line chart for each kind, then **Show details**, one drawer with each account's change, debts over time in the same charts (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
 
 #### `/accounts/your-year`
 
@@ -899,7 +909,7 @@ While the `taxPot` rollout flag is on (UK only), the same "Tax pot" card as the 
 
 Screen: `Savings`, `Pension`.
 
-Web's Savings page (total savings, the strip, accounts, children's savings in their own list, your goals, how your savings could grow and the time to a target, always in view) and Pension page (total in your pots, going in each month, details, UK pension rules, the contribution what-if for take-home pay and the pot, and the £100,000 line when it applies).
+Web's Savings page (total savings, the strip, your savings over time, accounts, children's savings in their own list, your goals, how your savings could grow and the time to a target, always in view) and Pension page (total in your pots, going in each month, your pots over time, details, UK pension rules, the contribution what-if for take-home pay and the pot, and the £100,000 line when it applies).
 
 #### `/page/retirement`
 
@@ -912,7 +922,7 @@ Online, a household member (only while the backend's household switch is on) get
 
 Screen: `Debt`, `Mortgage`.
 
-Cards and loans (the cards and loans total, the strip, your debts, the pay extra what-if, the debt help line) and Mortgage (Residential and Buy to let tabs, the hero, the strip, the fixed rate line, details, **Your recorded balances** once the shown mortgage has two recorded months (against the schedule, equity and savings, each with its working and months, closed as on web) and the what-if).
+Cards and loans (the cards and loans total, the strip, what you owe over time, your debts, the pay extra what-if, the debt help line) and Mortgage (Residential and Buy to let tabs, the hero, the strip, the fixed rate line, the equity bar, your balance over time, details, **Your recorded balances** once the shown mortgage has two recorded months (against the schedule, equity and savings, each with its working and months, closed as on web) and the what-if).
 
 #### `/page/mortgage-estimates`
 

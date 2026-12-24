@@ -9,6 +9,7 @@ import {
   TRAP,
   ZONE,
 } from "@flump/copy/pension";
+import type { AccountLines } from "@flump/finance-engine/accounts";
 import {
   contributionChangeYearly,
   contributionInputMax,
@@ -27,6 +28,7 @@ import type {
 } from "@flump/finance-engine/pension";
 import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
+import { AccountLineChart } from "../../components/AccountLineChart/AccountLineChart";
 import { Button } from "../../components/Button/Button";
 import { ContributionWhatIf } from "../../components/ContributionWhatIf/ContributionWhatIf";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
@@ -80,11 +82,11 @@ export interface PensionProps {
 /**
  * Your pension (E12 S12, plan 9.10e): web's Pension page for the same rows, in its order: the line
  * under the header's title and "Add pension pot", the hero "Total in your pots", the one cell
- * "Going in each month" (or web's prompt, never £0), the retirement line, "Your pots" with the
- * pots and the salary and contributions, "UK pension rules", the contribution what-if closed under
- * them, and the £100,000 line only in the engine's alert band. Every figure and every sentence with
- * a threshold in it comes from the engine. Pots are added and edited through S8's account form; the
- * salary and contributions through the profile save.
+ * "Going in each month" (or web's prompt, never £0), "Your pots" with the pots and the salary and
+ * contributions, the contribution what-if closed under them, the £100,000 line only in the engine's
+ * alert band, then "UK pension rules" and the way to the retirement plan. Every figure and every
+ * sentence with a threshold in it comes from the engine. Pots are added and edited through S8's
+ * account form; the salary and contributions through the profile save.
  */
 export function Pension({
   onSignOut,
@@ -177,7 +179,7 @@ function Body({
       />
     ) : null;
   }
-  return <Ready page={data.page} today={data.today} {...props} />;
+  return <Ready page={data.page} lines={data.lines} today={data.today} {...props} />;
 }
 
 /** What the person typed into the what-if, on screen only: never saved, never sent. */
@@ -197,12 +199,13 @@ const checkSalary = (value: number | null, text: string): string | null => {
 
 function Ready({
   page,
+  lines,
   today,
   onOpenPayDetails,
   onAddPot,
   onEditPot,
   onOpenRetirement,
-}: { page: PensionPage; today: Date } & ReadyProps) {
+}: { page: PensionPage; lines: AccountLines | null; today: Date } & ReadyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Restored offline (E12 S7): no add or pot edit, since each writes. The what-if stays. With
@@ -346,18 +349,7 @@ function Ready({
         }
         testID="pension-figures"
       />
-      <View style={styles.retirement} testID="pension-retirement">
-        <Text>{RETIREMENT.sentence}</Text>
-        <Button
-          label={RETIREMENT.link}
-          variant="link"
-          size="sm"
-          accessibilityRole="link"
-          style={styles.action}
-          testID="pension-retirement-link"
-          onPress={onOpenRetirement}
-        />
-      </View>
+      {lines ? <AccountLineChart domain="pension" lines={lines} /> : null}
       <PensionDetails
         hasSalary={hasSalary}
         annualSalary={annualSalary}
@@ -378,7 +370,6 @@ function Ready({
           onEdit={offline ? undefined : onEditPot}
         />
       </PensionDetails>
-      <PensionRules lines={page.rulesLines} />
       {hasSalary ? (
         <ScenarioZone
           title={ZONE.title}
@@ -393,6 +384,7 @@ function Ready({
           onReset={() => setEdit(null)}
           announcement={announcement}
           noticeLead={noticeLead}
+          noticeAbove={Boolean(lines?.year.estimate)}
           testID="pension-what-if-zone"
         >
           <ContributionWhatIf
@@ -420,6 +412,7 @@ function Ready({
           intro={ZONE.intro}
           basis={ZONE.noSalary}
           noticeLead={taxTrap.showTrapNote ? TAKE_HOME.unverifiedLead : undefined}
+          noticeAbove={Boolean(lines?.year.estimate)}
           testID="pension-what-if-zone"
         >
           {openDetailsForm ? (
@@ -488,6 +481,19 @@ function Ready({
           ) : null}
         </View>
       ) : null}
+      <PensionRules lines={page.rulesLines} />
+      <View style={styles.retirement} testID="pension-retirement">
+        <Text>{RETIREMENT.sentence}</Text>
+        <Button
+          label={RETIREMENT.link}
+          variant="link"
+          size="sm"
+          accessibilityRole="link"
+          style={styles.action}
+          testID="pension-retirement-link"
+          onPress={onOpenRetirement}
+        />
+      </View>
     </>
   );
 }

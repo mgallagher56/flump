@@ -1,9 +1,10 @@
 import {
   ACCOUNTS,
   basisSentence,
-  comparedMonthsText,
+  changeMonths,
   fewMonthsPrompt,
   HISTORY,
+  historyChange,
   historyChartSummary,
   nextCheckInSentence,
   notRecordedPrompt,
@@ -18,6 +19,7 @@ import {
   resolveNetWorthScope,
   selectDebtsOverTime,
   selectHoldingsOverTime,
+  monthNetWorthWorking,
   selectRecordedMonthComparison,
   selectSeriesChange,
   snapshotCsvFileName,
@@ -158,8 +160,8 @@ const HISTORY_COPY = {
 
 /**
  * Net worth history (E30, E16 PR 5). Saved data only: every figure comes from recorded monthly
- * balances, and the only writes are the check-in and back-fill saves. First view (P13): the h1, the
- * change since the previous recorded month as the hero, then the chart with its summary and the end
+ * balances, and the only writes are the check-in and back-fill saves. First view (P13): the h1, net
+ * worth as the hero with its change since the previous recorded month beside it, then the chart with its summary and the end
  * point labelled with net worth. With fewer than 3 recorded months there is no chart (P10.6): the
  * summary, one prompt and the check-in button show instead.
  */
@@ -194,7 +196,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   const { stage, series, recordedMonths } = history;
   const latest = history.latestRecorded;
   const previous = history.previousRecorded;
-  // The hero compares the last two recorded months only (owner ruling 4): a carried month is
+  // The change beside net worth compares the last two recorded months only (owner ruling 4): a carried month is
   // never one side of the change. The engine picks the months; this page only words them.
   const {
     comparison,
@@ -204,6 +206,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
     () => selectRecordedMonthComparison(series, currentMonth, leftOut),
     [series, currentMonth, leftOut],
   );
+  const end = series.at(-1);
   const enoughForChart = recordedMonths >= MIN_CHART_MONTHS;
   // Where the money is held and what is owed, month by month (E30 v2): the same series as the
   // chart, so every month adds up to its net worth. Offered with the chart, from 3 recorded
@@ -238,7 +241,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   // The hero's one quiet notice: neutral, in the hero's own ink, never a warning.
   const heroSubline = comparison ? (
     <>
-      {comparedMonthsText(comparison)}.
+      {changeMonths(comparison, currentMonth)}.
       {checkedIn ? null : (
         <>
           {" "}
@@ -274,7 +277,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   // "chart appears after your third check-in" prompt. At 375 the header holds this one action only.
   const headerActions = stage !== "none" && enoughForChart ? checkInButton : undefined;
 
-  // At most 2 figures (P10.1). The end point's net worth is the chart's direct label.
+  // At most 2 figures (P10.1). The end point's net worth is the hero's.
   const summary = enoughForChart
     ? chartSummary(series, currentMonth)
     : latest
@@ -332,22 +335,17 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
         />
       ) : (
         <>
-          {comparison ? (
-            <HeroFigure
-              label={HISTORY_COPY.heroLabel}
-              subline={heroSubline}
-              value={comparison.netWorthChange}
-              valueFormat={{ fractionDigits: 0, signDisplay: "always" }}
-              working={comparison.working}
-              workingId="net-worth-change-working"
-            />
-          ) : (
-            <HeroFigure
-              emptyPrompt={sentences(HISTORY_COPY.noChangePrompt, basisText)}
-              label={HISTORY_COPY.noChangeLabel}
-              notSetLabel={HISTORY_COPY.noEarlierMonth}
-            />
-          )}
+          <HeroFigure
+            changeBeside={comparison ? historyChange(comparison.netWorthChange) : undefined}
+            label={HISTORY_COPY.heroLabel}
+            subline={heroSubline ?? sentences(HISTORY_COPY.noChangePrompt, basisText)}
+            value={end?.netWorth}
+            valueFormat={{ fractionDigits: 0 }}
+            changeWorking={comparison?.working}
+            changeWorkingId="net-worth-change-working"
+            workingId="net-worth-history-working"
+            working={end ? monthNetWorthWorking(end, leftOut) : undefined}
+          />
 
           <PageSection
             className={sectionStack()}
@@ -358,6 +356,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
             tone="neutral"
           >
             <NetWorthHistoryChart
+              endAmount={false}
               // Before the chart shows, the one primary button leads the row (P7.4).
               dataActions={enoughForChart ? undefined : checkInButton}
               dataNote={

@@ -47,7 +47,7 @@ const UK_WORDS =
 const OPEN_PAGES: ReadonlyArray<{ path: string; shows: ReadonlyArray<string> }> = [
   { path: "/", shows: ["€169,900", "€1,735", "€2,275", "€240,000"] },
   { path: "/app/accounts", shows: ["€169,900", "€411,400", "€241,500", "€2,400"] },
-  { path: "/app/accounts/history", shows: ["€169,900", "+€1,735"] },
+  { path: "/app/accounts/history", shows: ["€169,900", "Up€1,735"] },
   { path: "/app/budget", shows: ["€1,025", "€3,600", "€2,275", "€300"] },
   { path: "/app/take-home", shows: ["€3,600", "The take-home pay you entered"] },
   { path: "/app/savings", shows: ["€9,000", "€300"] },

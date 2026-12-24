@@ -254,6 +254,20 @@ export function equityShareSubline(
   return "At your share of the home and of the mortgage";
 }
 
+/** Under the Mortgage page's bar, whose amounts are the person's share: the page's others are not. */
+export function equityBarShareNote(
+  homeSharePercent: number | null | undefined,
+  mortgageSharePercent: number | null | undefined,
+): string | null {
+  const share = equityShareSubline(homeSharePercent, mortgageSharePercent, true);
+  if (!share) {
+    return null;
+  }
+  return shareOf(mortgageSharePercent) < 100
+    ? `${share}. The balance on the rest of this page is the whole mortgage.`
+    : `${share}.`;
+}
+
 /** The what-if zone. */
 export const ZONE = {
   title: "Estimate a change",
@@ -281,6 +295,9 @@ export function zoneAnnouncement(withOverpayment: number, overpayment: number): 
 }
 
 export const zoneSummaryModified = (announcement: string) => `Your illustration: ${announcement}.`;
+
+/** The closed what-if's line: the page shows each of these figures above it (UX S11, H5). */
+export const ZONE_SUMMARY_SAVED = "Starting from your saved mortgage figures, shown above.";
 
 export const zoneSummarySaved = (loan: number, rate: number, termYears: number) =>
   `Starting from your mortgage of ${pounds(loan)} at ${rateNumber(rate)}% with ${formatYearsLeft(termYears)} left.`;

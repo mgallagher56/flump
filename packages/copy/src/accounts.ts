@@ -11,7 +11,7 @@ import { ACCOUNT_SUBTYPE_LABEL } from "@flump/finance-engine/account-form";
 import { categorizeAccountType, jointShareLabel } from "@flump/finance-engine/accounts";
 import type { NetWorthLeftOut, RecordedMonthComparison } from "@flump/finance-engine/accounts";
 import { formatCurrency, formatMonthYear } from "@flump/format";
-import { HOME, leftOutSentence } from "./home.js";
+import { HOME, leftOutSentence, spokenChange } from "./home.js";
 
 export { formatSignedChange, spokenChange } from "./home.js";
 
@@ -299,10 +299,9 @@ export const HISTORY = {
   /** The check-in button once this month's check-in is done. */
   seeCheckIn: "See this month's check-in",
   description: "Your net worth, recorded once a month.",
-  heroLabel: "Net worth change",
-  noChangeLabel: "Monthly change",
-  noChangePrompt: "The change shows once you have two months recorded.",
+  heroLabel: "Net worth",
   noEarlierMonth: "No earlier month",
+  noChangePrompt: "The change shows once you have two months recorded.",
   chartTitle: "Net worth over time",
   chartDescription: "Your net worth each month, from your recorded balances.",
   earlierCarried: "Filled dots mark recorded months.",
@@ -348,6 +347,23 @@ export const comparedMonthsText = (comparison: RecordedMonthComparison): string 
   return from.year === to.year
     ? `${from.name} to ${to.name} ${to.year}`
     : `${from.name} ${from.year} to ${to.name} ${to.year}`;
+};
+
+/** The change beside net worth: its size, since the arrow says which way it went. */
+export const historyChange = (change: number) =>
+  ({
+    direction: change > 0 ? "up" : change < 0 ? "down" : "flat",
+    text: pounds(change).replace(/^-/, ""),
+    spoken: spokenChange(change),
+  }) as const;
+
+/** "Change from October to November", under it. The years only when they are not this one. */
+export const changeMonths = (comparison: RecordedMonthComparison, currentMonth: string): string => {
+  const { previousMonth: from, month: to } = comparison;
+  const thisYear = Number(currentMonth.slice(0, 4));
+  return from.year === thisYear && to.year === thisYear
+    ? `Change from ${from.name} to ${to.name}`
+    : `Change from ${comparedMonthsText(comparison)}`;
 };
 
 /** "November check-in not done yet", or once every account has a figure, that they are saved. */

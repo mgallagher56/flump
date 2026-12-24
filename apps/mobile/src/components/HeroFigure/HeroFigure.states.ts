@@ -33,6 +33,13 @@ export const heroFigureStates = {
     value: 52_100,
     change: { direction: "flat", text: "Same as October", spoken: "same as October" },
   },
+  /** Net worth history: the change smaller beside net worth, its months under both. */
+  changeBeside: {
+    label: "Net worth",
+    value: 123_514,
+    changeBeside: { direction: "down", text: "£3,000", spoken: "down £3,000" },
+    caption: "Change from October to November.",
+  },
   withBars: {
     label: "Net worth",
     value: 52_100,

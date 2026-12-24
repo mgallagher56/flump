@@ -14,16 +14,6 @@ import { currencyWords, formatCurrency, formatDate } from "@flump/format";
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only.
  */
 
-/** The "Me / Household" switch. */
-export const HOUSEHOLD_SWITCH = {
-  label: "Whose figures to show",
-  me: "Me",
-  household: "Household",
-  opening: "Opening the household view",
-  failed: "We could not open the household view. Check your connection and try again.",
-  tryAgain: "Try again",
-} as const;
-
 const otherPerson = (otherName: string | null) => otherName ?? "the other person";
 
 /**

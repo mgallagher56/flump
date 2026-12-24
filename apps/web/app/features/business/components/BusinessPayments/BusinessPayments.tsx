@@ -6,7 +6,9 @@ import {
   businessPaymentLine,
   businessRepaidLine,
 } from "@flump/copy/business";
+import { selectMonthBars } from "@flump/finance-engine/bar-history";
 import {
+  businessPaidAmounts,
   businessPaymentTotals,
   businessShare,
   isOwedBack,
@@ -24,6 +26,7 @@ import {
 import type { DataListItem, PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
+import { LazyHistoryBars } from "~/components/charts/LazyHistoryBars/LazyHistoryBars";
 import { rowButton, rowLine } from "../BusinessView/BusinessView.styles";
 
 export interface BusinessPaymentsProps {
@@ -33,6 +36,8 @@ export interface BusinessPaymentsProps {
   currency: string;
   /** Writes an amount in a currency, or in the person's own when none is given. */
   money: (amount: number, currency?: string) => string;
+  /** Today in London, YYYY-MM-DD: the last month drawn. */
+  today: string;
   addPayment: PageAction;
   /** What went wrong with the last payment's receipt, said where the payment is. */
   notice?: ReactNode;
@@ -47,6 +52,7 @@ export const BusinessPayments: FC<BusinessPaymentsProps> = ({
   payments,
   currency,
   money,
+  today,
   addPayment,
   notice,
   onOpen,
@@ -122,6 +128,13 @@ export const BusinessPayments: FC<BusinessPaymentsProps> = ({
         title={COPY.paymentsTitle}
       >
         {notice}
+        <LazyHistoryBars
+          card
+          bars={selectMonthBars(businessPaidAmounts(payments), today)}
+          of="businessPayments"
+          currency={currency}
+          id="business-paid-each-month"
+        />
         {payments.length > 0 ? (
           <Card grain="standard">
             <DataList

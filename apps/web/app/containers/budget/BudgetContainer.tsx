@@ -81,9 +81,9 @@ import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
 import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
-import type { HouseholdBudgetViewProps } from "~/features/household/components/HouseholdBudgetView/HouseholdBudgetView";
-import type { HouseholdViewSwitchProps } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
-import type { HouseholdViewMode } from "~/features/household/household";
+import { HouseholdViewWait } from "~/features/household/components/HouseholdViewWait/HouseholdViewWait";
+import { LazyHouseholdViewSwitch } from "~/features/household/components/LazyHouseholdViewSwitch/LazyHouseholdViewSwitch";
+import { useHouseholdView } from "~/features/household/hooks/useHouseholdView";
 import {
   HousingDetails,
   housingTenureLabel,
@@ -149,25 +149,11 @@ const BreathingRoomTargetPart = lazy<FC<BreathingRoomTargetPartProps>>(() =>
   ),
 );
 
-/* The Household view and its switch (E34 C5), only for someone in a household. The switch waits for
-   both files, so it never opens a view that is not here. */
-const householdFiles = () =>
-  Promise.all([
-    import("~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch"),
-    import("~/features/household/components/HouseholdBudgetView/HouseholdBudgetView"),
-  ]);
-const HouseholdViewSwitch = lazy<FC<HouseholdViewSwitchProps>>(() =>
-  householdFiles().then(
-    ([module]) => ({ default: module.HouseholdViewSwitch }),
-    () => nothing,
-  ),
-);
-const HouseholdBudgetView = lazy<FC<HouseholdBudgetViewProps>>(() =>
-  householdFiles().then(
-    ([, module]) => ({ default: module.HouseholdBudgetView }),
-    () => nothing,
-  ),
-);
+/* The Household view (E34 C5), only for someone in a household. */
+const loadHouseholdView = () =>
+  import("~/features/household/components/HouseholdBudgetView/HouseholdBudgetView").then(
+    (module) => module.HouseholdBudgetView,
+  );
 
 /** A stable empty list, so a missing loader value never reads as new rows on every render. */
 const NO_ENTRIES: Array<BudgetEntry> = [];
@@ -180,7 +166,7 @@ const BudgetContainer: FC = () => {
     userProfile,
     householdBudget = null,
   } = useLoaderData<typeof loader>();
-  const [whose, setWhose] = useState<HouseholdViewMode>("me");
+  const household = useHouseholdView(loadHouseholdView);
 
   const { updateProfile, markChecklistStep } = useUserProfile();
   const ukRules = useUkRules();
@@ -850,8 +836,17 @@ const BudgetContainer: FC = () => {
     </>
   );
 
+  const householdSwitch =
+    householdBudget && view === "budget" ? (
+      <LazyHouseholdViewSwitch
+        opening={household.opening}
+        value={household.mode}
+        onChange={household.changeMode}
+      />
+    ) : null;
+
   // Read only, so it stands in for the page's own view alone: the editor and the wizard stay Me.
-  if (householdBudget && whose === "household" && view === "budget") {
+  if (householdBudget && household.mode === "household" && view === "budget") {
     return (
       <PageBody>
         <PageHeader
@@ -861,13 +856,13 @@ const BudgetContainer: FC = () => {
           title={BUDGET.title}
         />
         {/* The same place as in the page's own view, so a switch by keyboard keeps the focus. */}
-        <Suspense fallback={null}>
-          <HouseholdViewSwitch value={whose} onChange={setWhose} />
-        </Suspense>
+        {householdSwitch}
         {notices}
-        <Suspense fallback={null}>
-          <HouseholdBudgetView data={householdBudget} />
-        </Suspense>
+        {household.View ? (
+          <household.View data={householdBudget} />
+        ) : (
+          <HouseholdViewWait failed={household.failed} onRetry={household.retry} />
+        )}
       </PageBody>
     );
   }
@@ -883,11 +878,7 @@ const BudgetContainer: FC = () => {
         title={BUDGET.title}
       />
 
-      {householdBudget && view === "budget" ? (
-        <Suspense fallback={null}>
-          <HouseholdViewSwitch value={whose} onChange={setWhose} />
-        </Suspense>
-      ) : null}
+      {householdSwitch}
 
       {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
 

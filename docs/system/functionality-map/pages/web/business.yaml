@@ -7,6 +7,7 @@ purpose: |-
   Name your company, list what it pays for, and see what its regular costs come to in a year and a month.
   Planned and ended costs are kept apart and left out of the totals.
   List each payment with its receipt, and see what the company owes you for what you paid yourself.
+  See what was paid each month as bars, up to the last twelve, once two months hold a payment.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
   Closed until the business rollout flag is on, then listed in the row of Income pages under the top bar, and in the menu, once the person switches Business on in Settings.
 route_file: apps/web/app/routes/app.business.tsx
@@ -30,6 +31,11 @@ sections:
 
   - id: payments
     component: apps/web/app/features/business/components/BusinessPayments/BusinessPayments.tsx
+    facts_read:
+      - business-payments
+
+  - id: paid-each-month
+    component: apps/web/app/components/charts/HistoryBars/HistoryBars.tsx
     facts_read:
       - business-payments
 

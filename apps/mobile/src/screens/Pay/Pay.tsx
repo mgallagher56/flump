@@ -704,7 +704,7 @@ function PayRise({ page, savedSalary }: { page: PayPage; savedSalary: number }) 
       isModified={modified}
       onReset={() => setChange(DEFAULT_PAY_CHANGE)}
       announcement={modified ? zoneAnnouncement(monthly) : ""}
-      showNotice={false}
+      noticeAbove
       testID="pay-what-if"
     >
       <PayChangeTool

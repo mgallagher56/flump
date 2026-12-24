@@ -113,6 +113,7 @@ export const HouseholdHistoryView: FC<HouseholdHistoryViewProps> = ({ data }) =>
         tone="neutral"
       >
         <NetWorthHistoryChart
+          endAmount={false}
           notEnoughDataText={
             series.recordedMonths < MIN_CHART_MONTHS
               ? `There ${series.recordedMonths === 1 ? "is 1 month" : `are ${series.recordedMonths} months`} of shared history. The chart appears once 3 months are recorded.`

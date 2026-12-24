@@ -190,7 +190,13 @@ describe("Savings", () => {
     it("shows web's sections in web's order", async () => {
       await savings(fakeApi(routes(savingsOwnerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
-      const order = ["savings-hero", "savings-figures", "savings-list", "savings-what-if"];
+      const order = [
+        "savings-hero",
+        "savings-figures",
+        "savings-over-time",
+        "savings-list",
+        "savings-what-if",
+      ];
       expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
       expect(screen.queryByRole("header", { name: "Your savings" })).toBeNull();
       expect(
@@ -407,10 +413,8 @@ describe("Savings", () => {
       const api = fakeApi(routes(savingsOwnerHousehold()));
       await savings(api);
       await screen.findByLabelText(OWNER_HERO);
-      // Open, with web's line on the saved figures.
-      expect(
-        screen.getByText("Starting from your savings of £17,600 and £300 a month going in."),
-      ).toBeOnTheScreen();
+      // Open, with web's line on what it starts from.
+      expect(screen.getByText("Starting from your total savings, shown above.")).toBeOnTheScreen();
       const sent = api.calls.length;
       const u = user();
       // Seeded from the saved figures: £300 a month and the balance-weighted rate to one place,
@@ -423,7 +427,10 @@ describe("Savings", () => {
       await u.type(screen.getByTestId("savings-tools-grow-monthly"), "500");
       await settle();
       // By hand: no interest, £500 a month for 5 years is 30,000 on top of 17,600: 47,600.
-      expect(screen.getByTestId("savings-tools-grow-outcome").props.children).toBe("~£47,600");
+      // At 1%, 17,600 x 1.05101 = 18,498 and 500 x 0.05101 / 0.00082954 = 30,747: 49,245.
+      expect(screen.getByTestId("savings-tools-grow-outcome").props.children).toBe(
+        "£47,600 to £49,200",
+      );
       expect(api.calls.length).toBe(sent);
       expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
       expect(screen.getByLabelText("Saved each month, £300")).toBeOnTheScreen();

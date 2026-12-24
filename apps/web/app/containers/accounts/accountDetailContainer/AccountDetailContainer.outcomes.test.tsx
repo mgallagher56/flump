@@ -1,7 +1,8 @@
 import type { RawAccount } from "@flump/finance-engine";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { fetchAddEditAccountsDialog } from "~/components/dialogs/addEditAccountsDialog/addEditAccountsDialogFile";
 import AccountDetailContainer from "./AccountDetailContainer";
 
 /**
@@ -106,6 +107,10 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+beforeAll(async () => {
+  await fetchAddEditAccountsDialog();
 });
 
 describe("AccountDetailContainer: goals on a savings account", () => {

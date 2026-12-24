@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import PensionContainer from "~/containers/pension/PensionContainer";
+import { accountLineChart } from "~/features/accounts/accountLines.server";
 import { backendFetch, loadWorkspaceSnapshot } from "~/services/backend-client.server";
 import { revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
@@ -57,8 +58,15 @@ export const action = async (args: ActionFunctionArgs) => {
 export const shouldRevalidate = revalidateOnConflict;
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { accounts, accountDetails, userProfile, user } = await loadWorkspaceSnapshot(args);
-  return data({ accounts, accountDetails, userProfile, user });
+  const workspace = await loadWorkspaceSnapshot(args);
+  const { accounts, accountDetails, userProfile, user } = workspace;
+  return data({
+    accounts,
+    accountDetails,
+    userProfile,
+    user,
+    balanceLine: accountLineChart("pension", workspace),
+  });
 };
 
 const PensionRoute = (): ReactElement => {

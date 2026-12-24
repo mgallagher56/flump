@@ -65,6 +65,11 @@ export interface HeroFigureProps {
   caption?: string | null;
   /** One change under the figure, an arrow and its words in the figure's own colour. */
   change?: HeroChange | null;
+  /**
+   * The figure's change, smaller and beside it, or under it where both do not fit. For a screen about
+   * how the figure moves (Net worth history), where `caption` says between which months.
+   */
+  changeBeside?: HeroChange | null;
   /** With an unknown value: one sentence naming what to add ("Add an account to see..."). */
   emptyPrompt?: string;
   /** With an unknown value: the one way to add it. */
@@ -144,6 +149,7 @@ export function HeroFigure({
   text,
   caption,
   change,
+  changeBeside,
   emptyPrompt,
   emptyAction,
   loading = false,
@@ -282,6 +288,7 @@ export function HeroFigure({
   }
 
   const shownChange = masked ? null : change;
+  const shownBeside = masked || !known ? null : changeBeside;
   const shownCaption = masked ? null : caption;
   const shownCaptionLabel = shownCaption && !shownChange ? captionLabel : undefined;
   const line = shownChange
@@ -289,9 +296,34 @@ export function HeroFigure({
     : [shownCaptionLabel, shownCaption].filter(Boolean).join(", ") || null;
   const shownEstimate = known && estimateLabel ? estimateLabel : null;
   const spokenFigure = masked ? HIDE_AMOUNTS.spoken : (text ?? spokenPounds(value, signed));
-  const spoken = [label, shownEstimate, spokenFigure, line, status].filter(Boolean).join(", ");
+  const spoken = [label, shownEstimate, spokenFigure, shownBeside?.spoken, line, status]
+    .filter(Boolean)
+    .join(", ");
   const shownCaptionWorking =
     known && shownCaption && !shownChange && captionWorking ? captionWorking : null;
+  const figure =
+    text !== undefined ? (
+      // One line, shrinking where it cannot fit, as `Money` draws a figure.
+      <Text
+        textStyle="numeric.hero"
+        color="heroFigure"
+        tabular
+        lineClamp={1}
+        adjustsFontSizeToFit
+        minimumFontScale={fitScale("hero", theme)}
+        testID={testID ? `${testID}-figure` : undefined}
+      >
+        {masked ? HIDE_AMOUNTS.mask : text}
+      </Text>
+    ) : (
+      <Money
+        value={value}
+        size={known ? "hero" : "lg"}
+        signed={signed}
+        color={known ? "heroFigure" : "secondary"}
+        testID={testID ? `${testID}-figure` : undefined}
+      />
+    );
   const content = (
     <>
       {/* Busy is cleared outright as well: a screen reader never hears a loaded figure as busy. */}
@@ -325,27 +357,18 @@ export function HeroFigure({
             </Text>
           </View>
         ) : null}
-        {text !== undefined ? (
-          // One line, shrinking where it cannot fit, as `Money` draws a figure.
-          <Text
-            textStyle="numeric.hero"
-            color="heroFigure"
-            tabular
-            lineClamp={1}
-            adjustsFontSizeToFit
-            minimumFontScale={fitScale("hero", theme)}
-            testID={testID ? `${testID}-figure` : undefined}
-          >
-            {masked ? HIDE_AMOUNTS.mask : text}
-          </Text>
+        {shownBeside ? (
+          <View style={styles.figureRow}>
+            {figure}
+            <View style={styles.change} testID={testID ? `${testID}-change-beside` : undefined}>
+              <Icon name={CHANGE_ICON[shownBeside.direction]} size="md" color="onHero" />
+              <Text textStyle="numeric.lg" tabular color="onHero" style={styles.changeText}>
+                {shownBeside.text}
+              </Text>
+            </View>
+          </View>
         ) : (
-          <Money
-            value={value}
-            size={known ? "hero" : "lg"}
-            signed={signed}
-            color={known ? "heroFigure" : "secondary"}
-            testID={testID ? `${testID}-figure` : undefined}
-          />
+          figure
         )}
         {shownChange ? (
           <View style={styles.change} testID={testID ? `${testID}-change` : undefined}>
@@ -390,6 +413,8 @@ export function HeroFigure({
       {shownCaptionWorking ? (
         <FigureWorking
           working={shownCaptionWorking}
+          stamp="hero"
+          fill={!shownCaptionLabel}
           reachBack={false}
           testID={testID ? `${testID}-caption-working` : undefined}
         >

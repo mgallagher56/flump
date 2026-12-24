@@ -2,9 +2,7 @@ import { usesUkRules } from "@flump/api-contract";
 import {
   accountCategory,
   budgetRefusalNotice,
-  calculateWorkplacePensionContributions,
   getCurrentUKTaxYear,
-  getUkTaxYearContext,
   isFigureKnown,
   isRecordActiveInTaxYear,
   netWorthChoicesAvailable,
@@ -15,7 +13,7 @@ import {
   selectNetWorthTrend,
   selectTakeHome,
   withClosedAccounts,
-  workplacePensionFromProfile,
+  workplacePensionMonthly,
 } from "@flump/finance-engine";
 import type {
   TaxRecord as EngineTaxRecord,
@@ -216,9 +214,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
   });
 
   const profile: Partial<UserProfileData> | null | undefined = userProfile;
-  const workplacePension = usesUkRules(profile?.country)
-    ? workplacePensionFromProfile(profile)
-    : null;
   const cardLines = homeCardLineViews(
     selectHomeCardLines({
       accounts: withClosedAccounts({ accounts, closedAccounts }),
@@ -227,11 +222,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
       checkedIn: latestCheckInMonth === currentMonth,
       debts: picture.debtSummary?.debtFreeDate ? picture.debtSummary.debts : [],
       asOf: new Date(),
-      workplacePensionMonthly: workplacePension
-        ? calculateWorkplacePensionContributions({
-            ...workplacePension,
-            taxYear: getUkTaxYearContext().ratesYear,
-          }).monthlyTotal
+      workplacePensionMonthly: usesUkRules(profile?.country)
+        ? workplacePensionMonthly(profile, new Date())
         : 0,
     }),
   );

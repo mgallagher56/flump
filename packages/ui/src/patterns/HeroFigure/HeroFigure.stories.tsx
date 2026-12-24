@@ -63,6 +63,17 @@ export const WithDeltaDark: Story = {
   play: deltaPlay,
 };
 
+const besideArgs = {
+  value: 123_514,
+  changeBeside: { direction: "down" as const, text: "£3,000" },
+  subline: "Change from October to November.",
+};
+
+/** Net worth history: the change smaller beside the figure, its months under both. */
+export const WithChangeBeside: Story = { args: besideArgs, globals: { theme: "light" } };
+
+export const WithChangeBesideDark: Story = { args: besideArgs, globals: { theme: "dark" } };
+
 /** One short sub-line instead of a delta. */
 export const WithSubline: Story = {
   args: {

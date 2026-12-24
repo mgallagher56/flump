@@ -325,6 +325,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
               ) : null
             }
             payments={payments}
+            today={today}
             onOpen={(payment) =>
               setOpen({ kind: "payment", form: newForm(), payment, version: payment.updatedAt })
             }

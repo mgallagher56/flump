@@ -27,10 +27,17 @@ const filled: SavingsForecastValues = {
   goal: null,
 };
 
-const Harness = ({ initial }: { initial: SavingsForecastValues }) => {
+const Harness = ({
+  initial,
+  savedRate,
+}: {
+  initial: SavingsForecastValues;
+  savedRate?: number;
+}) => {
   const [values, setValues] = useState(initial);
   return (
     <SavingsForecast
+      savedRate={savedRate}
       startYear={2026}
       startingBalance={21_000}
       values={values}
@@ -49,8 +56,45 @@ describe("SavingsForecast", () => {
     fireEvent.click(screen.getByRole("button", { name: /Show data/ }));
     const split = screen.getByTestId("savings-forecast-split");
     expect(split.textContent).toContain("You pay in£18,000");
-    expect(split.textContent).toMatch(/Interest~£[\d,]+/);
+    expect(split.textContent).toMatch(/Interest at 4%~£[\d,]+/);
     expect(screen.queryByText(FORECAST.prompt)).toBeNull();
+  });
+
+  // £21,000 for a year with nothing added: £21,630 at 3%, £21,840 at 4% and £22,050 at 5%.
+  const oneYear = { ...filled, monthly: null, years: 1 };
+
+  it("leads with a range a point either side of the rate, and says what it assumes", () => {
+    render(<Harness initial={oneYear} savedRate={4} />);
+    const outcome = screen.getByTestId("savings-forecast-outcome");
+    expect(outcome.textContent).toContain("£21,600 to £22,100");
+    expect(screen.getByTestId("savings-forecast-assumes").textContent).toBe(
+      "Assumes nothing paid in and a rate between 3% and 5%. The dotted line uses the average of the rates you saved, 4%. The range comes from those two rates. It is not a best or worst case, and investments can fall in value.",
+    );
+    // One year on is two points, enough for a line.
+    expect(document.querySelectorAll(".recharts-area")).toHaveLength(1);
+    expect(screen.queryByText(FORECAST.prompt)).toBeNull();
+  });
+
+  it("gives each year at all three rates behind Show data", () => {
+    render(<Harness initial={oneYear} />);
+    fireEvent.click(screen.getByRole("button", { name: /Show data/ }));
+    const cells = screen
+      .getAllByRole("row")
+      .map((row) => Array.from(row.children, (cell) => cell.textContent));
+    expect(cells).toEqual([
+      ["Year", "At 3%", "At 4%", "At 5%"],
+      ["2026", "£21,000", "£21,000", "£21,000"],
+      ["2027", "~£21,600", "~£21,800", "~£22,100"],
+    ]);
+  });
+
+  it("gives one estimate and no band without a rate", () => {
+    render(<Harness initial={{ ...filled, rate: null }} />);
+    expect(screen.getByTestId("savings-forecast-outcome").textContent).toContain("~£39,000");
+    expect(screen.getByTestId("savings-forecast-assumes").textContent).toBe(
+      "Assumes the monthly amount set here and no interest. Add a rate to see a range.",
+    );
+    expect(document.querySelectorAll(".recharts-area")).toHaveLength(0);
   });
 
   it("explains the outcome figure from an info button in the card's corner (S7)", () => {
@@ -90,7 +134,7 @@ describe("SavingsForecast", () => {
   it("shows the time to a goal from Goal and inflation options", () => {
     render(<Harness initial={{ ...filled, goal: 30_000 }} />);
     expect(screen.getByTestId("savings-forecast-goal").textContent).toMatch(
-      /^Estimated time to reach your goal: /,
+      /^Estimated time to reach your goal at 4%: /,
     );
   });
 
@@ -117,7 +161,7 @@ describe("SavingsForecast", () => {
   });
 
   it("builds the announcement text", () => {
-    expect(forecastOutcomeText(filled, 21_000)).toMatch(/^~£[\d,]+ in 5 years$/);
+    expect(forecastOutcomeText(filled, 21_000)).toMatch(/^£[\d,]+ to £[\d,]+ in 5 years$/);
     expect(forecastOutcomeText({ ...filled, monthly: null, rate: null }, 21_000)).toBe(
       FORECAST.prompt,
     );

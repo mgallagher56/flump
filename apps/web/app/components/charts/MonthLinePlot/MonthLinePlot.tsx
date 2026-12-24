@@ -285,7 +285,7 @@ export interface MonthLinePlotProps {
 /**
  * The drawing itself, shared by net worth history and the account page so both read the same:
  * evenly spaced month ticks, round £k y ticks, the same gridlines, one solid line, a dot on each month
- * with a check-in when some have none, and the end point labelled. A dash is for forecasts only. Reads the end-point annotation and
+ * with a check-in when some have none, and the end point labelled unless the annotation's label is empty. A dash is for forecasts only. Reads the end-point annotation and
  * tick limit from the enclosing `ChartFigure`.
  */
 export const MonthLinePlot: FC<MonthLinePlotProps> = ({
@@ -340,12 +340,14 @@ export const MonthLinePlot: FC<MonthLinePlotProps> = ({
             <ReferenceDot
               {...endDotProps(annotated.recorded !== null, "primary")}
               label={
-                <DirectLabel
-                  floor={yDomain[0]}
-                  line={linePoints(points, annotation.x)}
-                  shift={labelOffset}
-                  text={annotation.label}
-                />
+                annotation.label ? (
+                  <DirectLabel
+                    floor={yDomain[0]}
+                    line={linePoints(points, annotation.x)}
+                    shift={labelOffset}
+                    text={annotation.label}
+                  />
+                ) : undefined
               }
               r={6}
               x={annotation.x}

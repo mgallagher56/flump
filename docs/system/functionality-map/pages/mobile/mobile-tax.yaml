@@ -4,7 +4,7 @@ route: /tax
 title: Self Assessment
 auth: required
 purpose: |-
-  Self Assessment when shown as a tab in the phone bottom bar, or opened from the row of Income pages while Income is on the bar, rendering the Self Assessment screen with estimated bill, the calculation and payment dates in a sheet, income sources, MTD notice and records, added (one after another when wanted), edited and deleted in a sheet, linked to the account they describe, with their receipts (add from the camera, photos or files, replace, remove and view).
+  Self Assessment when shown as a tab in the phone bottom bar, or opened from the row of Income pages while Income is on the bar, rendering the Self Assessment screen with estimated bill, the calculation and payment dates in a sheet, income sources, income by tax year as bars once three years have a figure, MTD notice and records, added (one after another when wanted), edited and deleted in a sheet, linked to the account they describe, with their receipts (add from the camera, photos or files, replace, remove and view).
   The payment dates show payments on account or paying all at once.
   Figures to check offers interest worked out from mortgages and savings, and a buy-to-let mortgage's rate dates.
   Year by year sets the tax years side by side, a year's records can be copied into another or deleted, and a list can be searched and filtered by type.
@@ -102,6 +102,12 @@ sections:
     component: apps/mobile/src/screens/SelfAssessment/CopyYearSheet.tsx
     facts_read:
       - tax-records
+
+  - id: income-by-tax-year
+    component: apps/mobile/src/components/HistoryBars/HistoryBars.tsx
+    facts_read:
+      - tax-records
+      - rental-share-for-tax
 
   - id: record-sheet
     component: apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx

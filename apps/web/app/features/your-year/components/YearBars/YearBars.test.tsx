@@ -1,21 +1,31 @@
-import { describe, expect, it } from "vite-plus/test";
-import { labelsEveryYear, yearAxis } from "./YearBars";
+import { render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vite-plus/test";
+import type { ValueBarsProps } from "~/features/charts/components/ValueBars/ValueBars";
+import { YearBars } from "./YearBars";
 
-describe("yearAxis", () => {
-  it("always holds zero and every bar", () => {
-    expect(yearAxis([4200, 9300])).toEqual([0, 9300]);
-    expect(yearAxis([-6200, 7100])).toEqual([-6200, 7100]);
-    expect(yearAxis([-900, -300])).toEqual([-900, 0]);
-  });
+// The drawing needs a real size, which only the stories have: here, what it is asked to draw.
+vi.mock("~/features/charts/components/ValueBars/ValueBars", () => ({
+  ValueBars: ({ bars, amounts, seriesName }: ValueBarsProps) => (
+    <ul aria-label={seriesName}>
+      {bars.map((bar) => (
+        <li key={bar.id}>{[bar.label, bar.note, bar.name, amounts.whole(bar.value)].join("|")}</li>
+      ))}
+    </ul>
+  ),
+}));
 
-  it("still has a height when every year is £0", () => {
-    expect(yearAxis([0, 0])).toEqual([0, 1]);
-  });
-});
-
-describe("labelsEveryYear", () => {
-  it("fits six years on a wide screen and four on a phone", () => {
-    expect([6, 7].map((n) => labelsEveryYear(n, false))).toEqual([true, false]);
-    expect([4, 5].map((n) => labelsEveryYear(n, true))).toEqual([true, false]);
-  });
+it("draws net worth for each year in order, naming the month an unfinished one stops at", () => {
+  render(
+    <YearBars
+      years={[
+        { year: 2025, month: "2025-12", netWorth: -900, comparison: null, isCurrent: false },
+        { year: 2026, month: "2026-10", netWorth: 7100, comparison: null, isCurrent: true },
+      ]}
+    />,
+  );
+  expect(screen.getByRole("list", { name: "Net worth" })).toBeDefined();
+  expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+    "2025||2025|-£900",
+    "2026|to Oct|2026 so far|£7,100",
+  ]);
 });

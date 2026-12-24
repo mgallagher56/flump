@@ -5,6 +5,7 @@ import {
   btlPropertyCount,
   emptyWords,
   endsWithMortgageLine,
+  equityBarShareNote,
   equityShareSubline,
   grossYieldLine,
   higherLabel,
@@ -107,6 +108,11 @@ describe("the Mortgage page's words", () => {
       "At your share of the home and of the mortgage",
     );
     expect(equityShareSubline(60, null, false)).toBe("At your 60% share");
+    expect(equityBarShareNote(null, 100)).toBeNull();
+    expect(equityBarShareNote(50, 50)).toBe(
+      "At your 50% share. The balance on the rest of this page is the whole mortgage.",
+    );
+    expect(equityBarShareNote(50, null)).toBe("At your share of the home and of the mortgage.");
   });
 
   it("the what-if zone's announcement and summaries", () => {

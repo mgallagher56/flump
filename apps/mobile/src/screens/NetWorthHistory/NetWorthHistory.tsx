@@ -2,11 +2,12 @@ import {
   ACCOUNTS,
   basisSentence,
   changeByAccountCaption,
-  comparedMonthsText,
+  changeMonths,
   fewMonthsPrompt,
   formatMonth,
   formatSignedChange,
   HISTORY,
+  historyChange,
   historyChartSummary,
   historySourceLabel,
   nextCheckInLine,
@@ -20,6 +21,7 @@ import {
 import { FORECAST_COPY } from "@flump/copy/historyForecast";
 import { OVER_TIME } from "@flump/copy/historyOverTime";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
+import { monthNetWorthWorking } from "@flump/finance-engine/accounts";
 import { useContext, useMemo, useState } from "react";
 import { Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -81,8 +83,8 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
 const website = (link: WebLink, words: string) => (link.exact ? words : OPEN_FLUMP_WEBSITE);
 
 /**
- * Net worth history (E12 S6, plan 9.9), as web's `SnapshotHistoryPage`: the change between the
- * last two recorded months, the chart from three recorded months with its summary, every month,
+ * Net worth history (E12 S6, plan 9.9), as web's `SnapshotHistoryPage`: net worth with its
+ * change between the last two recorded months beside it, the chart from three recorded months with its summary, every month,
  * and each account's change behind one control. Read only: nothing here edits a month.
  */
 export function NetWorthHistory({
@@ -289,24 +291,20 @@ function Loaded({
   return (
     <>
       {enoughForChart ? checkIn : null}
-      {comparison ? (
-        <HeroFigure
-          label={HISTORY.heroLabel}
-          value={comparison.netWorthChange}
-          signed
-          caption={sentences(`${comparedMonthsText(comparison)}.`, basisText)}
-          working={comparison.working}
-          testID="history-hero"
-        />
-      ) : (
-        <HeroFigure
-          label={HISTORY.noChangeLabel}
-          value={null}
-          notSetLabel={HISTORY.noEarlierMonth}
-          emptyPrompt={sentences(HISTORY.noChangePrompt, basisText)}
-          testID="history-hero-empty"
-        />
-      )}
+      <HeroFigure
+        label={HISTORY.heroLabel}
+        value={lastPoint?.netWorth ?? null}
+        changeBeside={comparison ? historyChange(comparison.netWorthChange) : null}
+        caption={sentences(
+          comparison
+            ? `${changeMonths(comparison, history.currentMonth)}.`
+            : HISTORY.noChangePrompt,
+          basisText,
+        )}
+        working={lastPoint ? monthNetWorthWorking(lastPoint, history.leftOut) : null}
+        captionWorking={comparison?.working}
+        testID="history-hero"
+      />
       {comparison && !history.checkedIn ? (
         <Button
           label={notRecordedPrompt(history.currentMonthName, history.currentMonthRecorded)}
@@ -329,7 +327,6 @@ function Loaded({
           ticks={history.chartTicks}
           title={HISTORY.chartTitle}
           summary={summary}
-          endLabel={lastPoint ? pounds(lastPoint.netWorth) : undefined}
           ends={monthEndsOf(history.series)}
           drawOnce="net-worth-history"
           testID="history-chart"

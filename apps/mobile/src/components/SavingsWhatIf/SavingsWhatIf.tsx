@@ -1,14 +1,21 @@
 import { SHOW_DATA } from "@flump/copy/accounts";
 import {
+  atRate,
   DEPOSIT,
   depositOutcomeText,
   depositRateNote,
   estimatedBalanceIn,
+  estimateRange,
   FORECAST,
+  forecastAssumption,
   forecastChartSummary,
+  forecastExplain,
+  forecastFigure,
   formatEstimate,
   goalSentence,
+  interestAt,
   inYears,
+  rateRange,
   reachedByLabel,
   stillToSave,
   ZONE,
@@ -60,8 +67,8 @@ export interface SavingsWhatIfProps {
   ) => void;
   /** The engine's `selectSavingsForecast` for those inputs. */
   forecast: SavingsForecast;
-  /** Whether the opening rate is the average of the accounts' saved rates, so the field says so. */
-  hasSavedRate?: boolean;
+  /** The average of the accounts' saved rates, which the rate opens on; null with none saved. */
+  savedRate?: number | null;
   /** The calendar year of "today", for the yearly table's labels. */
   startYear: number;
   /** "Time to a target"'s inputs. */
@@ -125,11 +132,29 @@ type PanelProps = Omit<SavingsWhatIfProps, "tool" | "onToolChange" | "testID"> &
   testID: string;
 };
 
+/** The line, its band and the scale both share, from the engine's one placing of every balance. */
+function forecastDrawing({ projection, range }: SavingsForecast) {
+  const count = projection.points.length;
+  const ends = range ? [...range.low.points, ...range.high.points] : [];
+  const { fractions, ticks } = selectChartScale(
+    [...projection.points, ...ends].map((p) => p.balance),
+  );
+  return {
+    points: fractions.slice(0, count).map((fraction) => ({ fraction, carried: false })),
+    band: range
+      ? fractions
+          .slice(count, count * 2)
+          .map((low, i) => ({ low, high: fractions[count * 2 + i] ?? low }))
+      : undefined,
+    ticks,
+  };
+}
+
 function Grow({
   forecastValues: values,
   onForecastChange,
   forecast,
-  hasSavedRate = false,
+  savedRate = null,
   startYear,
   testID,
 }: PanelProps) {
@@ -142,11 +167,10 @@ function Grow({
     goal: values.goal,
   });
   const result = forecast.projection;
-  const { fractions, ticks } = useMemo(
-    () => selectChartScale(result.points.map((p) => p.balance)),
-    [result.points],
-  );
-  const goal = goalSentence(forecast.goal, forecast.goalSearchYears);
+  const { range } = forecast;
+  const { points, band, ticks } = useMemo(() => forecastDrawing(forecast), [forecast]);
+  const goal = goalSentence(forecast.goal, forecast.goalSearchYears, values.rate);
+  const assumes = forecastAssumption(forecast, values, savedRate);
   // Web's `SavingsForecast` split: the fields and options on the left, the outcome, chart and data
   // on the right on a wide page; stacked 12 apart, as before, anywhere else. One tree throughout.
   const controls = (
@@ -166,7 +190,7 @@ function Grow({
       </FormField>
       <FormField
         label={FORECAST.rate}
-        hint={hasSavedRate ? FORECAST.rateHint : undefined}
+        hint={savedRate !== null ? FORECAST.rateHint : undefined}
         error={unreadable.has("rate") ? unreadableError("percent", 1) : null}
       >
         <PercentInput
@@ -174,7 +198,7 @@ function Grow({
           decimals={1}
           onValueChange={unreadable.read("rate", (value) => onForecastChange("rate", value))}
           accessibilityLabel={FORECAST.rate}
-          accessibilityHint={hasSavedRate ? FORECAST.rateHint : undefined}
+          accessibilityHint={savedRate !== null ? FORECAST.rateHint : undefined}
           testID={`${testID}-rate`}
         />
       </FormField>
@@ -240,12 +264,15 @@ function Grow({
     <>
       <Outcome
         label={estimatedBalanceIn(values.years)}
-        spoken={[formatEstimate(result.final), goal]}
-        explain={FORECAST.explain}
+        spoken={[forecastFigure(forecast), assumes, goal]}
+        explain={forecastExplain(range !== null)}
         testID={`${testID}-result`}
       >
         <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
-          {formatEstimate(result.final)}
+          {forecastFigure(forecast)}
+        </Text>
+        <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-assumes`}>
+          {assumes}
         </Text>
         {goal ? (
           <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-goal-line`}>
@@ -254,12 +281,13 @@ function Grow({
         ) : null}
       </Outcome>
       <ChartFigure
-        points={fractions.map((fraction) => ({ fraction, carried: false }))}
+        points={points}
+        band={band}
         ticks={ticks}
-        forecast
+        forecast="dotted"
         title={FORECAST.chartTitle}
-        summary={forecastChartSummary(values.todaysMoney)}
-        endLabel={inYears(values.years)}
+        summary={forecastChartSummary(range !== null, values.todaysMoney)}
+        ends={[FORECAST.chartStart, inYears(values.years)]}
         testID={`${testID}-chart`}
       />
       <CollapsibleDrawer
@@ -277,20 +305,35 @@ function Grow({
               },
               {
                 id: "interest",
-                label: FORECAST.interest,
+                label: interestAt(values.rate),
                 figure: formatEstimate(result.interest),
               },
             ]}
             testID={`${testID}-split`}
           />
           <DataList
-            caption={FORECAST.tableCaption}
-            rows={result.points.map((p) => ({
-              id: String(p.year),
-              label: String(startYear + p.year),
-              // The first row is what is saved now, so it is not an estimate.
-              figure: p.year === 0 ? formatWholePounds(p.balance) : formatEstimate(p.balance),
-            }))}
+            caption={
+              range
+                ? `${FORECAST.tableCaption}, ${atRate(values.rate ?? 0).toLowerCase()}`
+                : FORECAST.tableCaption
+            }
+            rows={result.points.map((p, i) => {
+              const low = range?.low.points[i]?.balance;
+              const high = range?.high.points[i]?.balance;
+              // The first row is what is saved now, so it is not an estimate and has no range.
+              const ranged = range && p.year > 0 && low !== undefined && high !== undefined;
+              return {
+                id: String(p.year),
+                label: String(startYear + p.year),
+                figure: p.year === 0 ? formatWholePounds(p.balance) : formatEstimate(p.balance),
+                detail: ranged
+                  ? {
+                      label: rateRange(range),
+                      figure: estimateRange(low, high),
+                    }
+                  : undefined,
+              };
+            })}
             testID={`${testID}-table`}
           />
         </View>

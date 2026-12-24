@@ -11,7 +11,7 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 ### 1.1 Home and net worth
 
 - **Net worth**: latest balances across accounts give what you own, what you owe and net worth. Two choices in Settings decide whether property (less its mortgage) and the student loan count; the page says what the figure leaves out.
-- **Change and trend**: the change since the last check-in and trend bars on Home; the net worth history page shows every recorded month, holdings and debts over time, month-by-month changes, and recorded net worth beside an estimate from saved rates.
+- **Change and trend**: the change since the last check-in and trend bars on Home; the net worth history page leads with net worth, its latest change beside it, and shows every recorded month, holdings and debts over time, month-by-month changes, and recorded net worth beside an estimate from saved rates.
 - **Section summaries**: Home shows a summary for each switched-on area (accounts, budget, cards and loans, savings, pension, mortgage, Self Assessment), which the person can show, hide and order.
 
 ### 1.2 Accounts and the monthly check-in
@@ -34,11 +34,13 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 
 ### 1.5 Savings, pension and retirement
 
-- **Savings**: balances, average AER, ISA allowance used this tax year, a 12-month interest estimate, recorded investment returns, and what-ifs for how savings could grow and time to a target. The former Forecast page is part of Savings (`/app/forecast` redirects there).
+- **Savings**: balances, average AER, ISA allowance used this tax year, a 12-month interest estimate, recorded investment returns, and what-ifs for how savings could grow (a low to high range, one point either side of the rate) and time to a target. The former Forecast page is part of Savings (`/app/forecast` redirects there).
 - **Pension**: pots, employee and employer contributions, UK pension rules, and a contribution and salary sacrifice what-if showing the change to take-home pay.
 - **Retirement plan**: a target the person sets, an estimate of yearly income in retirement in today's prices from saved pots and the State Pension (pensions counted only from the usual minimum age for taking them), the accounts and budget lines that count, a year-by-year breakdown, and what-ifs.
 
 ### 1.6 Debt and mortgage
+
+Savings, Pension, Cards and loans, and Mortgage each draw their balance over time: the months recorded at check-ins, then an estimate for the next 12 months from the figures saved. Mortgage also shows the home's value split into what is owed and equity.
 
 - **Cards and loans**: debts with rates, an estimated debt-free date on minimum payments, and a pay extra model comparing highest rate first with smallest balance first, plus UK debt estimates (when a 0% deal ends, arranged overdraft cost, car finance final payment, student loan outlook).
 - **Mortgage**: residential and buy-to-let mortgages with balance, payment, rate, term, loan to value, home equity, fixed-rate alerts, a repayment schedule, and what-ifs for overpayments, a rate change, and overpaying versus saving.

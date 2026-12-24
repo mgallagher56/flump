@@ -190,3 +190,9 @@ export function businessPaymentTotals(
   }
   return { paid: paid / 100, owedBack: owed / 100, owedCount };
 }
+
+/** Each payment's part for the business and the day it was paid, for the bars by month. */
+export const businessPaidAmounts = (
+  payments: ReadonlyArray<BusinessPaymentInput & { paidOn: string }>,
+): Array<{ date: string; amount: number }> =>
+  payments.map((p) => ({ date: p.paidOn, amount: businessShare(p.amount, p.sharePercent) }));

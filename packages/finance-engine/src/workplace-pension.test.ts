@@ -7,6 +7,7 @@ import {
   UK_QUALIFYING_EARNINGS_LOWER,
   UK_QUALIFYING_EARNINGS_UPPER,
   workplacePensionFromProfile,
+  workplacePensionMonthly,
   workplaceSalaryNotSet,
 } from "./workplace-pension.js";
 
@@ -127,6 +128,24 @@ describe("workplacePensionFromProfile", () => {
       monthlyEmployer: 100,
       monthlyTotal: 100,
     });
+  });
+});
+
+describe("workplacePensionMonthly", () => {
+  const asOf = new Date("2026-12-15T12:00:00Z");
+
+  it("adds the employer's part to the person's own", () => {
+    // £30,000 at 5% and 3%: 1,500 + 900 = £2,400 a year; ÷ 12 = £200 a month.
+    expect(
+      workplacePensionMonthly(
+        { annualSalary: 30_000, pensionPercent: 5, pensionEmployerPercent: 3 },
+        asOf,
+      ),
+    ).toBe(200);
+  });
+
+  it("is 0 with no workplace pension", () => {
+    expect(workplacePensionMonthly(null, asOf)).toBe(0);
   });
 });
 

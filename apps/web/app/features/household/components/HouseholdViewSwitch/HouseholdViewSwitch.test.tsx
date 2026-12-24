@@ -11,6 +11,16 @@ describe("<HouseholdViewSwitch />", () => {
     expect(tabs[1]?.getAttribute("aria-selected")).toBe("false");
   });
 
+  it("says the Household view is opening only while it is", () => {
+    const { rerender } = render(
+      <HouseholdViewSwitch opening value="household" onChange={vi.fn()} />,
+    );
+    const said = screen.getByText("Opening the household view");
+    expect(said.getAttribute("aria-live")).toBe("polite");
+    rerender(<HouseholdViewSwitch value="household" onChange={vi.fn()} />);
+    expect(said.textContent).toBe("");
+  });
+
   it("calls onChange when switching between Me and Household", () => {
     const onChange = vi.fn();
     render(<HouseholdViewSwitch value="me" onChange={onChange} />);

@@ -93,6 +93,16 @@ const openPayment = async (user: User, id: string) =>
   user.press(await screen.findByTestId(`business-payment-${id}`));
 
 describe("Business payments", () => {
+  it("charts the business's part of what was paid each month", async () => {
+    await show();
+    // November 103.40 + 60% of 180.00 = 211.40; December 4.60 + 50% of 9.60 = 9.40.
+    expect(
+      await screen.findByLabelText(
+        "Paid each month. £220.80 paid from October 2026 to December 2026. The largest month was November 2026, at £211.40.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it("shows what is owed back, what has been paid and each payment's part for the business", async () => {
     await show();
     expect(await screen.findByLabelText("2 payments you made, £108.20")).toBeOnTheScreen();

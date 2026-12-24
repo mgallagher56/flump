@@ -128,7 +128,9 @@ describe("ChartFigure", () => {
     await draw(chartFigureStates.withGap);
     expect(screen.queryByText("Aug")).toBeNull();
     expect(screen.getByText("Aug", { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByText("Nov", { includeHiddenElements: true })).toBeOnTheScreen();
+    const last = screen.getByText("Nov", { includeHiddenElements: true });
+    // Large text can put it on a row of its own, where it still sits at the line's end.
+    expect(viewStyle(last.props.style).marginLeft).toBe("auto");
   });
 
   it("draws no line below two points", async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  businessPaidAmounts,
   businessCostTotals,
   businessPaymentTotals,
   businessShare,
@@ -169,5 +170,20 @@ describe("businessPaymentTotals", () => {
     const payment = { amount: 9.99, paidBy: "owner", sharePercent: 33 } as const;
     expect(businessPaymentTotals([payment, payment, payment]).owedBack).toBe(9.9);
     expect(businessPaymentTotals([])).toEqual({ paid: 0, owedBack: 0, owedCount: 0 });
+  });
+});
+
+describe("businessPaidAmounts", () => {
+  it("dates the business's part of each payment", () => {
+    // 60% of 180.00 = 108.00.
+    expect(
+      businessPaidAmounts([
+        { amount: 180, sharePercent: 60, paidBy: "owner", paidOn: "2026-11-05" },
+        { amount: 4.6, paidBy: "business", paidOn: "2026-12-01" },
+      ]),
+    ).toEqual([
+      { date: "2026-11-05", amount: 108 },
+      { date: "2026-12-01", amount: 4.6 },
+    ]);
   });
 });

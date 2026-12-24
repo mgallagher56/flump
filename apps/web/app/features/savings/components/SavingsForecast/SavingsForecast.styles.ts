@@ -59,3 +59,6 @@ export const checkboxRow = css({ display: "flex", alignItems: "center", gap: "1"
 export const moreOptions = cva({
   base: { display: "flex", flexDirection: "column", gap: "4", pt: "2" },
 });
+
+/** Each sentence of the result's note on its own line. */
+export const assumption = css({ display: "block" });

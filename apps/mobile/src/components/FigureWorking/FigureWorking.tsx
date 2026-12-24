@@ -30,6 +30,8 @@ export interface FigureWorkingProps {
   reachBack?: boolean;
   /** Off, the button is left out and the label stays mounted where it was, as `InfoTip`'s. */
   offered?: boolean;
+  /** The button's stamp, as `InfoTip`'s: `hero` on the hero card. Defaults to the small stamp. */
+  stamp?: InfoTipProps["stamp"];
   testID?: string;
 }
 
@@ -162,6 +164,7 @@ export function FigureWorking({
   fill,
   reachBack,
   offered,
+  stamp = true,
   testID,
 }: FigureWorkingProps) {
   const tip = workingTip(working);
@@ -169,7 +172,14 @@ export function FigureWorking({
     return children ?? null;
   }
   return (
-    <InfoTip {...tip} fill={fill} reachBack={reachBack} offered={offered} testID={testID}>
+    <InfoTip
+      {...tip}
+      stamp={stamp}
+      fill={fill}
+      reachBack={reachBack}
+      offered={offered}
+      testID={testID}
+    >
       {children}
     </InfoTip>
   );

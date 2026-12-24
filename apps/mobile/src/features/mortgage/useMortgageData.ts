@@ -6,6 +6,8 @@
  * page calls too: the app adds, subtracts and compares no money.
  */
 import { UserProfileResponse } from "@flump/api-contract";
+import { selectMortgageLines } from "@flump/finance-engine/accounts";
+import type { AccountLines } from "@flump/finance-engine/accounts";
 import {
   btlAccountTerm,
   mortgageAccountFigures,
@@ -52,6 +54,8 @@ export type MortgageDataState =
        * web's; null below two recorded months or with no mortgage shown.
        */
       history: MortgageHistory | null;
+      /** The shown mortgage's balance over time, the whole loan. */
+      lines: AccountLines | null;
       /**
        * What "Overpay beside a pension" reads. Its profile is null when the pay facts do not
        * parse: the tool then offers a pension of the person's own, which needs none of them.
@@ -107,6 +111,19 @@ export function useMortgageData(
         : null,
     [page, a, d, today],
   );
+  const selectedId = page?.selectedAccountId ?? null;
+  const lines = useMemo(
+    () =>
+      a && d
+        ? selectMortgageLines(selectedId, {
+            accounts: a,
+            details: d,
+            currentMonth: londonToday(today).month,
+            asOf: today,
+          })
+        : null,
+    [selectedId, a, d, today],
+  );
 
   const besidePension = useMemo(
     () => (a && d ? { profile: parsePensionProfile(p), accounts: a, details: d } : null),
@@ -143,6 +160,7 @@ export function useMortgageData(
     ),
     btlTerm: btlAccountTerm(a),
     history,
+    lines,
     besidePension,
   };
 }

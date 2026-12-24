@@ -1,5 +1,5 @@
 import type { FeatureKey } from "@flump/api-contract";
-import { SUMMARY } from "@flump/copy/savings";
+import { SUMMARY, ZONE_BASIS } from "@flump/copy/savings";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -104,6 +104,7 @@ vi.mock("recharts", async () => {
 });
 
 import { selectTaxAllowances } from "@flump/finance-engine";
+import { SAVINGS_RANGES } from "~/components/charts/AccountLineChart/__fixtures__/accountLineChart";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import SavingsContainer from "./SavingsContainer";
@@ -161,6 +162,14 @@ describe("SavingsContainer", () => {
     expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
   });
 
+  it("keeps to 12 figures and one notice with the balance line, whose notice it then is", () => {
+    loader.overrides = { balanceLine: SAVINGS_RANGES };
+    const { container } = render(<SavingsContainer />);
+    expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
+    const chart = screen.getByRole("region", { name: "Your savings over time" });
+    expect(within(chart).getByRole("note", { name: "Guidance, not advice" })).toBeDefined();
+  });
+
   it("puts the one notice in the zone footer, below the h1", () => {
     render(<SavingsContainer />);
     const notes = screen.getAllByRole("note", { name: "Guidance, not advice" });
@@ -171,7 +180,7 @@ describe("SavingsContainer", () => {
   it("shows the model open below the saved figures, with what it starts from", () => {
     render(<SavingsContainer />);
     expect(screen.queryByRole("button", { name: /(Show|Hide) estimate/ })).toBeNull();
-    expect(screen.getByText(/^Starting from your savings of/)).toBeDefined();
+    expect(screen.getByText(ZONE_BASIS)).toBeDefined();
     expect(within(zone()).getAllByRole("slider").length).toBeGreaterThan(0);
   });
 
@@ -312,8 +321,6 @@ describe("SavingsContainer", () => {
   });
 
   describe("which accounts count and what the page shows", () => {
-    /** What the zone says the estimate starts from. */
-    const basisText = () => screen.getByText(/^Starting from your savings/).textContent ?? "";
     const selectTab = (name: string) => {
       const tab = screen.getByRole("tab", { name });
       fireEvent.pointerDown(tab, { button: 0 });
@@ -498,25 +505,11 @@ describe("SavingsContainer", () => {
       expect(anchor?.textContent).toContain("How your savings could grow");
     });
 
-    it("says the model starts from the saved total and the monthly amount going in", () => {
-      render(<SavingsContainer />);
-      const summary = basisText();
-      expect(summary).toContain("£21,000");
-      expect(summary).toContain("£300 a month going in");
-    });
-
-    it("leaves the monthly amount out of that line when nothing is saved each month", () => {
-      loader.accounts = [{ id: "a", name: "Saver", type: "Saving", balance: 5000 }];
-      render(<SavingsContainer />);
-      const summary = basisText();
-      expect(summary).toContain("£5,000");
-      expect(summary).not.toContain("a month going in");
-    });
-
     it("keeps the starting point in view while the figures move, and switches tab when asked", () => {
       render(<SavingsContainer />);
       fireEvent.change(screen.getByLabelText("Monthly amount input"), { target: { value: "800" } });
-      expect(basisText()).toContain("£300 a month going in");
+      expect(screen.getByText(ZONE_BASIS)).toBeDefined();
+      expect(screen.getByTestId("hero-figure").textContent).toContain("£21,000");
       expect(selectTab("Time to a target").getAttribute("aria-selected")).toBe("true");
       fireEvent.change(screen.getByLabelText("Target amount input"), {
         target: { value: "31000" },

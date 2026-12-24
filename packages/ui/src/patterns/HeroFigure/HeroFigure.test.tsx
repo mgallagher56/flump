@@ -490,7 +490,46 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
   });
 });
 
+const working = (figureLabel: string, total: number) => ({
+  kind: "sum" as const,
+  figureLabel,
+  parts: [{ labelKey: "a", label: "one part", sign: "+" as const, amount: total }],
+  total,
+});
+
 const frame = (value: ReactNode) => <span data-testid="frame">{value}</span>;
+
+describe("HeroFigure changeBeside", () => {
+  it("says the change after the figure and before the line under both", () => {
+    render(
+      <HeroFigure
+        changeBeside={{ direction: "down", text: "£3,000" }}
+        label="Net worth"
+        subline="Change from October to November."
+        value={123_514}
+      />,
+    );
+    expect(screen.getByTestId("hero-figure").textContent).toBe(
+      "Net worth£123,514Down£3,000Change from October to November.",
+    );
+  });
+
+  it("gives the figure and its change a working each, the change's named after its element", () => {
+    render(
+      <HeroFigure
+        changeBeside={{ direction: "up", text: "£3,000" }}
+        changeWorking={working("net worth change", 3000)}
+        label="Net worth"
+        value={123_514}
+        working={working("net worth", 123_514)}
+      />,
+    );
+    const change = screen.getByRole("button", { name: "How net worth change is worked out" });
+    expect(change.dataset.workingId).toBe("hero-figure-change-working");
+    expect(screen.getByTestId("hero-figure-change").textContent).toBe("Up£3,000");
+    expect(screen.getByRole("button", { name: "How net worth is worked out" })).toBeDefined();
+  });
+});
 
 describe("HeroFigure frameValue", () => {
   it("wraps the drawn figure, and nothing when there is none", () => {

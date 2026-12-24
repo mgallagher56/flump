@@ -140,6 +140,11 @@
       "import": "./dist/business-costs.js",
       "default": "./src/business-costs.ts"
     },
+    "./bar-history": {
+      "types": "./dist/bar-history.d.ts",
+      "import": "./dist/bar-history.js",
+      "default": "./src/bar-history.ts"
+    },
     "./split-costs": {
       "types": "./dist/split-costs.d.ts",
       "import": "./dist/split-costs.js",

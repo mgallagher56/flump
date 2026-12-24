@@ -62,6 +62,7 @@ import {
   WORK_LOG_FORM,
   WORK_LOG_LIST,
 } from "@flump/copy/invoicing";
+import { selectPaidInvoiceBars } from "@flump/finance-engine/bar-history";
 import {
   buildCreateInvoiceRequest,
   buildCreateWorkLogRequest,
@@ -145,6 +146,7 @@ import {
 import { cx } from "@repo/ui/styled-system/css";
 import { useMemo, useRef, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
+import { LazyHistoryBars } from "~/components/charts/LazyHistoryBars/LazyHistoryBars";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import type { PlusPromptKind } from "~/features/plus/plusCopy";
@@ -1793,6 +1795,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           {INVOICING_EXPORT.invoicesCsv}
         </Button>
       </div>
+
+      <LazyHistoryBars
+        bars={selectPaidInvoiceBars(invoices, todayIso)}
+        of="invoices"
+        id="invoices-paid-each-month"
+      />
 
       {savedPage.invoiceCount === 0 ? (
         <div className={emptyBox()}>{INVOICE_ACTIONS.emptyOnWeb}</div>

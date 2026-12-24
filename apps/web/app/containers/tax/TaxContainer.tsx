@@ -47,6 +47,7 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useRevalidator, useSearchParams } from "react-router";
+import { LazyHistoryBars } from "~/components/charts/LazyHistoryBars/LazyHistoryBars";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIntro";
@@ -626,6 +627,14 @@ const SelfAssessmentPage: FC<{
           records: initialRecords,
           taxYear: selectedTaxYear,
         })}
+      />
+
+      <LazyHistoryBars
+        card
+        bars={page.incomeBars}
+        of="taxYears"
+        headingLevel="h2"
+        id="tax-income-by-year"
       />
 
       <div className={drawers()}>

@@ -2,7 +2,7 @@ import { formatCurrency } from "@flump/format";
 import { Plus } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "storybook/test";
-import { ACME } from "../../business.fixtures";
+import { ACME, TODAY } from "../../business.fixtures";
 import { BusinessPayments } from "./BusinessPayments";
 
 const meta: Meta<typeof BusinessPayments> = {
@@ -11,6 +11,7 @@ const meta: Meta<typeof BusinessPayments> = {
   args: {
     payments: ACME.payments,
     currency: "GBP",
+    today: TODAY,
     money: (amount, currency = "GBP") => formatCurrency(amount, currency, { fractionDigits: 2 }),
     addPayment: { id: "story-add-payment", label: "Add a payment", icon: Plus, onSelect: fn() },
     onOpen: fn(),

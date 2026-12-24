@@ -3,6 +3,8 @@ import type { ComponentType, ReactElement } from "react";
 import { ScrollView, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { accountGroupStates } from "../../components/AccountGroup/AccountGroup.states";
+import { AccountLineChart } from "../../components/AccountLineChart/AccountLineChart";
+import { accountLineChartStates } from "../../components/AccountLineChart/AccountLineChart.states";
 import { AccountLinkNotice } from "../../components/AccountLinkNotice/AccountLinkNotice";
 import { accountLinkNoticeStates } from "../../components/AccountLinkNotice/AccountLinkNotice.states";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
@@ -177,6 +179,8 @@ import {
 } from "../../components/HeroFigure/HeroFigure.states";
 import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
 import { hideAmountsSettingStates } from "../../components/HideAmountsSetting/HideAmountsSetting.states";
+import { HistoryBars } from "../../components/HistoryBars/HistoryBars";
+import { historyBarsStates } from "../../components/HistoryBars/HistoryBars.states";
 import { HomeCard } from "../../components/HomeCard/HomeCard";
 import { homeCardStates } from "../../components/HomeCard/HomeCard.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
@@ -263,6 +267,8 @@ import { MortgageBesidePension } from "../../components/MortgageBesidePension/Mo
 import { mortgageBesidePensionStates } from "../../components/MortgageBesidePension/MortgageBesidePension.states";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
+import { MortgageEquityBar } from "../../components/MortgageEquityBar/MortgageEquityBar";
+import { mortgageEquityBarStates } from "../../components/MortgageEquityBar/MortgageEquityBar.states";
 import { MortgageEstimateTools } from "../../components/MortgageEstimateTools/MortgageEstimateTools";
 import { mortgageEstimateToolsStates } from "../../components/MortgageEstimateTools/MortgageEstimateTools.states";
 import { MortgageRecordedHistory } from "../../components/MortgageRecordedHistory/MortgageRecordedHistory";
@@ -491,6 +497,8 @@ import { ToolList } from "../../components/ToolList/ToolList";
 import { toolListStates } from "../../components/ToolList/ToolList.states";
 import { ToolOutcome } from "../../components/ToolOutcome/ToolOutcome";
 import { toolOutcomeStates } from "../../components/ToolOutcome/ToolOutcome.states";
+import { ValueBars } from "../../components/ValueBars/ValueBars";
+import { valueBarsStates } from "../../components/ValueBars/ValueBars.states";
 import { VisitCountSetting } from "../../components/VisitCountSetting/VisitCountSetting";
 import { visitCountSettingStates } from "../../components/VisitCountSetting/VisitCountSetting.states";
 import { WaitingAppCard } from "../../components/WaitingAppCard/WaitingAppCard";
@@ -1011,8 +1019,12 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ChartFigure", ChartFigure, chartFigureStates),
   entry("ChartScale", ChartScale, chartScaleStates),
   entry("MonthPanels", MonthPanels, monthPanelsStates),
+  entry("AccountLineChart", AccountLineChart, accountLineChartStates),
+  entry("MortgageEquityBar", MortgageEquityBar, mortgageEquityBarStates),
   entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
+  entry("ValueBars", ValueBars, valueBarsStates),
   entry("YearBars", YearBars, yearBarsStates),
+  entry("HistoryBars", HistoryBars, historyBarsStates),
   entry("YearPartsChooser", YearPartsChooser, yearPartsChooserStates),
   entry("ForecastChart", ForecastChart, forecastChartStates),
   entry("ForecastComparison", ForecastComparison, forecastComparisonStates),

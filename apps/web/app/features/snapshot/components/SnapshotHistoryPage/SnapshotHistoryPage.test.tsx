@@ -195,15 +195,15 @@ describe("SnapshotHistoryPage", () => {
     );
   });
 
-  it("with one month, shows no chart and no change, only the prompt and the check-in button", async () => {
+  it("with one month, shows net worth with no chart and no change, only the prompt and the check-in button", async () => {
     const { container } = renderPage({
       accountDetails: [row(CURRENT, 2026, 10, 2000), row(MORTGAGE, 2026, 10, -150_000)],
     });
     const hero = screen.getByTestId("hero-figure");
-    expect(hero.getAttribute("data-tone")).toBeNull();
-    expect(hero.textContent).toContain("Monthly change");
-    expect(hero.textContent).toContain("No earlier month");
-    expect(hero.textContent).not.toMatch(/£/);
+    // 2,000 - 150,000.
+    expect(hero.textContent).toContain("Net worth-£148,000");
+    expect(hero.textContent).toContain("The change shows once you have two months recorded.");
+    expect(within(hero).queryByText(/^(Up|Down|No change)$/)).toBeNull();
     expect(screen.getByText("Net worth recorded for October 2026: -£148,000.")).toBeDefined();
     expect(screen.getByText(fewMonthsPrompt(1))).toBeDefined();
     expect(screen.queryByTestId("net-worth-history-chart")).toBeNull();
@@ -258,8 +258,8 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.queryByText(/check-in not done yet/)).toBeNull();
     // This month is recorded: compared with the month before, named, and no prompt or link.
     const hero = screen.getByTestId("hero-figure");
-    expect(hero.textContent).toContain("+£100");
-    expect(hero.textContent).toContain("October to November 2026.");
+    expect(hero.textContent).toContain("£2,100Up£100");
+    expect(hero.textContent).toContain("Change from October to November.");
     expect(screen.queryByTestId("snapshot-hero-check-in")).toBeNull();
   });
 
@@ -274,8 +274,8 @@ describe("SnapshotHistoryPage", () => {
     });
     const hero = screen.getByTestId("hero-figure");
     // August to November: the carried September and October are skipped, never a change of zero.
-    expect(hero.textContent).toContain("-£300");
-    expect(hero.textContent).toContain("August to November 2026.");
+    expect(hero.textContent).toContain("£2,100Down£300");
+    expect(hero.textContent).toContain("Change from August to November.");
     expect(screen.queryByTestId("snapshot-hero-check-in")).toBeNull();
   });
 
@@ -290,9 +290,12 @@ describe("SnapshotHistoryPage", () => {
       ],
       lastCheckInMonth: "2026-10",
     });
-    // The mortgage has no November figure. September to October: 2,000 - 1,800. November's 2,100 is not one side of the change.
-    expect(screen.getByTestId("hero-figure").textContent).toContain("+£200");
-    expect(screen.getByTestId("hero-figure").textContent).toContain("September to October 2026.");
+    // Net worth is today's 2,100. The change is September to October, 2,000 - 1,800: November's
+    // is not one side of it.
+    expect(screen.getByTestId("hero-figure").textContent).toContain("£2,100Up£200");
+    expect(screen.getByTestId("hero-figure").textContent).toContain(
+      "Change from September to October.",
+    );
     expect(screen.getByRole("link", { name: "November check-in not done yet" })).toBeDefined();
     expect(screen.queryByText(/Next check-in/)).toBeNull();
   });
@@ -310,8 +313,8 @@ describe("SnapshotHistoryPage", () => {
     });
     const hero = screen.getByTestId("hero-figure");
     // (2,100 - 149,500) - (2,000 - 150,000) = 600.
-    expect(hero.textContent).toContain("+£600");
-    expect(hero.textContent).toContain("October to November 2026.");
+    expect(hero.textContent).toContain("Up£600");
+    expect(hero.textContent).toContain("Change from October to November.");
     expect(
       screen.getByRole("link", { name: "November balances saved. Check-in not done" }),
     ).toBeDefined();
@@ -319,9 +322,11 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.queryByText(/Next check-in|The open dot/)).toBeNull();
   });
 
-  it("with one month recorded and this month not recorded, shows no change and no prompt", () => {
+  it("with one month recorded and this month not recorded, shows net worth, no change and no prompt", () => {
     renderPage({ accountDetails: [row(CURRENT, 2026, 11, 2000)] });
-    expect(screen.getByTestId("hero-figure").textContent).not.toMatch(/£| to /);
+    const hero = screen.getByTestId("hero-figure");
+    expect(hero.textContent).toContain("Net worth£2,000");
+    expect(hero.textContent).not.toMatch(/Up|Down| to /);
     expect(screen.queryByTestId("snapshot-hero-check-in")).toBeNull();
   });
 
@@ -335,7 +340,7 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.getByRole("dialog", { name: "Monthly check-in" })).toBeDefined();
   });
 
-  it("with two months, shows the change as the hero and the account table, still no chart", async () => {
+  it("with two months, shows net worth with its change beside it and the account table, still no chart", async () => {
     const { container } = renderPage({
       accountDetails: [
         row(CURRENT, 2026, 9, 2000),
@@ -346,12 +351,14 @@ describe("SnapshotHistoryPage", () => {
     });
     const hero = screen.getByTestId("hero-figure");
     expect(hero.getAttribute("data-tone")).toBe("hero");
-    expect(hero.textContent).toContain("+£800");
+    // 2,300 - 149,500 = -147,200; the month before was 2,000 - 150,000 = -148,000.
+    expect(hero.textContent).toContain("-£147,200");
+    expect(hero.textContent).toContain("Up£800");
     // The change is October against September; November has no check-in yet.
-    expect(hero.textContent).toContain("Net worth change");
+    expect(hero.textContent).toMatch(/^Net worth(?! change)/);
     expect(hero.textContent).not.toContain("since last month");
     expect(hero.textContent).toContain(
-      "September to October 2026. November check-in not done yet.",
+      "Change from September to October. November check-in not done yet.",
     );
     expect(
       screen.getByRole("button", { name: "How net worth change is worked out" }),
@@ -369,12 +376,12 @@ describe("SnapshotHistoryPage", () => {
     expectPageRules(firstView(), { maxFigures: 4 });
   });
 
-  it("with three or more months, shows the hero change, the chart with its summary and the tables", async () => {
+  it("with three or more months, shows net worth and its change, the chart with its summary and the tables", async () => {
     const { container } = renderPage({ accountDetails: TREND });
-    expect(screen.getByTestId("hero-figure").textContent).toContain("-£200");
+    expect(screen.getByTestId("hero-figure").textContent).toContain("£1,900Down£200");
     // October against August: the carried September is skipped.
     expect(screen.getByTestId("hero-figure").textContent).toContain(
-      "August to October 2026. November check-in not done yet.",
+      "Change from August to October. November check-in not done yet.",
     );
     expect(screen.getByTestId("net-worth-history-chart")).toBeDefined();
     // The takeaway, then what the dots mean in words (no legend): September has no check-in, and
@@ -402,7 +409,7 @@ describe("SnapshotHistoryPage", () => {
       showData.compareDocumentPosition(backfill) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // The whole page view, drawer closed (P1.3 target for history: 6).
-    expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
+    expectPageRules(container, { maxFigures: 7, projectionNotices: 0 });
     expectPageRules(firstView(), { maxFigures: 4 });
 
     // The change by account sits behind one quiet drawer; no "By month" tab (the chart's "Show
@@ -432,7 +439,7 @@ describe("SnapshotHistoryPage", () => {
       ).toBeDefined();
       expect(screen.queryByRole("region", { name: "Debts over time" })).toBeNull();
       // The whole page view, drawers closed (P1.3 target for history: 6).
-      expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
+      expectPageRules(container, { maxFigures: 7, projectionNotices: 0 });
       await userEvent.click(toggle);
       await settleOverTime();
       expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -506,7 +513,7 @@ describe("SnapshotHistoryPage", () => {
     const toggle = screen.getByRole("button", { name: "Show details" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("snapshot-forecast")).toBeNull();
-    expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
+    expectPageRules(container, { maxFigures: 7, projectionNotices: 0 });
     await userEvent.click(toggle);
     // The current account has no saved rate, so the estimate stays at July's £2,000. October was
     // recorded at £1,900: £100 different.
@@ -604,7 +611,7 @@ describe("SnapshotHistoryPage", () => {
         basis: { countProperty: false, countStudentLoan: false, countPension: true },
       });
       expect(screen.getByTestId("hero-figure").textContent).toContain(
-        "September to October 2026. November check-in not done yet. Not counting your mortgage.",
+        "Change from September to October. November check-in not done yet. Not counting your mortgage.",
       );
       expect(screen.queryByTestId("snapshot-net-worth-basis")).toBeNull();
       expect(screen.queryByRole("link", { name: "Change what counts" })).toBeNull();

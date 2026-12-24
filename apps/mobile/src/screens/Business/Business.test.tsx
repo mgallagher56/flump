@@ -4,6 +4,7 @@ import { Alert } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { ACME, HOSTING, TODAY, VERSION } from "../../data/businessTestData";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { Business } from "./Business";
 
@@ -78,6 +79,24 @@ describe("Business", () => {
     expect(screen.queryByText("Old host")).toBeNull();
     await user.press(screen.getByText("Ended costs"));
     expect(screen.getByText("Old host")).toBeOnTheScreen();
+  });
+
+  it("lines the older payments' control up with the payments above it", async () => {
+    const [paid] = ACME.payments;
+    if (!paid) {
+      throw new Error("the test business has no payments");
+    }
+    // Eight show, so nine leave one behind the control.
+    held = {
+      ...ACME,
+      payments: Array.from({ length: 9 }, (_, i) => ({
+        ...paid,
+        id: `${paid.id.slice(0, -1)}${i}`,
+      })),
+    };
+    await show();
+    const control = await screen.findByTestId("business-older-payments-toggle");
+    expect(viewStyle(control.props.style).paddingHorizontal).toBe(16);
   });
 
   it("names the business the first time, with no version", async () => {

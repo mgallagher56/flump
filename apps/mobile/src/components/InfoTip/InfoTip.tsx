@@ -10,9 +10,11 @@ import { Text } from "../Text/Text";
 import {
   cornerTrigger,
   createStyles,
+  rowTriggerAtEnd,
   rowTriggerBeside,
   rowTriggerOverlap,
   stackedTrigger,
+  stackedTriggerAtEnd,
 } from "./InfoTip.styles";
 import type { CornerPlace } from "./InfoTip.styles";
 
@@ -118,8 +120,12 @@ export function useInfoTip({
           ? reachBack
             ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, Boolean(stamp))]
             : stacked
-              ? stackedTrigger(theme, textScale, Boolean(stamp))
-              : rowTriggerBeside(theme, textScale, Boolean(stamp))
+              ? fill
+                ? stackedTriggerAtEnd(theme, textScale)
+                : stackedTrigger(theme, textScale, Boolean(stamp))
+              : fill
+                ? rowTriggerAtEnd(theme, textScale)
+                : rowTriggerBeside(theme, textScale, Boolean(stamp))
           : corner
             ? cornerTrigger(theme, textScale, corner)
             : null,

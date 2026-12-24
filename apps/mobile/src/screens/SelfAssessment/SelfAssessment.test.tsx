@@ -56,6 +56,9 @@ function routesFor({
   };
 }
 
+const sale = (id: string, date: string, amount: number) =>
+  taxRecord({ id, amount, frequency: "one-off", date });
+
 async function selfAssessment(
   api: Api,
   {
@@ -1719,6 +1722,24 @@ describe("SelfAssessment: the tax pot", () => {
     expect(await screen.findByTestId("tax-pot-bills-row-2025/26")).toHaveAccessibleName(/£1,672/);
     expect(screen.queryByTestId("self-assessment-strip")).toBeNull();
     expect(screen.getByTestId("self-assessment-notice")).toBeOnTheScreen();
+  });
+
+  it("charts income by tax year once three years have records", async () => {
+    const three = [
+      sale(IDS.trading, "2024-05-01", 9000),
+      sale(IDS.expense, "2025-05-01", 14_000),
+      sale(IDS.rent, "2026-05-01", 12_500),
+    ];
+    await selfAssessment(fakeApi(routesFor({ records: three })));
+    await screen.findByTestId("self-assessment-income-by-year");
+    const page = JSON.stringify(screen.toJSON());
+    expect(page.indexOf('"self-assessment-income-by-year"')).toBeLessThan(
+      page.indexOf('"self-assessment-records"'),
+    );
+    await userEvent.setup().press(screen.getByText("Show data"));
+    expect(screen.getByTestId("self-assessment-income-by-year-rows")).toHaveTextContent(
+      /2024\/25.*£9,000.*2025\/26.*£14,000.*2026\/27, not over.*£12,500/,
+    );
   });
 
   it("says in the notice which other year's rent is counted in full", async () => {

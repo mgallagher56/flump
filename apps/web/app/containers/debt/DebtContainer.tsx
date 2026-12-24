@@ -33,6 +33,8 @@ import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useFetcher, useLoaderData } from "react-router";
+import { AccountLineChart } from "~/components/charts/AccountLineChart/AccountLineChart";
+import type { AccountLineChartRanges } from "~/components/charts/AccountLineChart/AccountLineChart";
 import { AddDebtDialog } from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
 import type { DebtOwnership } from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
 import { DebtAccountsList } from "~/features/debt/components/DebtAccountsList/DebtAccountsList";
@@ -85,6 +87,8 @@ export const DebtContainer: FC = () => {
   // Debts come straight from the user's liability accounts. Add, edit and delete persist through
   // the route action, and the loader revalidation refreshes this list. Balances are amounts owed:
   // liabilities are stored negative (#665), so every figure below uses the absolute value.
+  const { balanceLine = null } =
+    useLoaderData<{ balanceLine?: AccountLineChartRanges | null }>() ?? {};
   const accounts = loaderData?.accounts;
   const accountDetails = loaderData?.accountDetails;
   // Each row's minimum is at the user's share. The edit form also gets the whole stored payment
@@ -340,6 +344,10 @@ export const DebtContainer: FC = () => {
             onAddRate={() => setEditingId(missingAprIds[0] ?? null)}
           />
 
+          {balanceLine ? (
+            <AccountLineChart domain="debt" id="debt-over-time" ranges={balanceLine} />
+          ) : null}
+
           <DebtAccountsList
             debts={debts}
             overdrawnAccounts={overdrawnAccounts}
@@ -349,7 +357,12 @@ export const DebtContainer: FC = () => {
 
           <ScenarioZone
             announcement={debtHeadline}
-            notice={<ProjectionNotice lead={zoneNoticeLead(budgetLeftOver === null, aprUnknown)} />}
+            notice={
+              <ProjectionNotice
+                lead={zoneNoticeLead(budgetLeftOver === null, aprUnknown)}
+                leadOnly={Boolean(balanceLine?.year.ahead.length)}
+              />
+            }
             footer={
               // The same control as the mortgage page's zone footer.
               <Button

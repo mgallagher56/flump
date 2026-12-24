@@ -43,6 +43,13 @@ export {
   sumWorkingParts,
 } from "./figure-working.js";
 export {
+  type AccountLine,
+  type AccountLines,
+  type HomeCardLineKey,
+  selectAccountLines,
+  selectMortgageLines,
+} from "./home-card-lines.js";
+export {
   type AccountOwnership,
   describeJointShareOfWhole,
   describeJointWholeHistory,
@@ -58,6 +65,7 @@ export {
   resolveNetWorthScope,
 } from "./net-worth-basis.js";
 export {
+  monthNetWorthWorking,
   type RecordedMonthComparison,
   selectRecordedMonthComparison,
 } from "./recorded-month-comparison.js";
