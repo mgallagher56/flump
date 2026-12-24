@@ -272,8 +272,10 @@ const readingKey = (id: string | null): QueryKey =>
  * days. `id` is the group's, or null for the list. It reads nothing itself.
  */
 export function useSplitCostsReading(id: string | null) {
+  const api = useApi();
   const queryClient = useQueryClient();
-  const { data, dataUpdatedAt } = useQuery<unknown>({ queryKey: readingKey(id), enabled: false });
+  const query = id === null ? groupsQuery(api) : groupQuery(api, id);
+  const { data, dataUpdatedAt } = useQuery<unknown>({ ...query, enabled: false });
   const held = data !== undefined;
   const onOwnTooOld = useCallback(() => {
     queryClient.removeQueries({ queryKey: readingKey(id), exact: true });
