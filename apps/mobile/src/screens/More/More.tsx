@@ -158,13 +158,16 @@ export function More({
           <View style={styles.theme}>
             <ThemeSwitch testID="more-theme" />
           </View>
-          <ListRow
-            label={SEND_FEEDBACK}
-            tile={{ name: "inbox", tone: "teal", size: 24 }}
-            accessibilityRole="link"
-            testID="more-send-feedback"
-            onPress={onSendFeedback}
-          />
+          {/* Feedback is sent from an account. */}
+          {example ? null : (
+            <ListRow
+              label={SEND_FEEDBACK}
+              tile={{ name: "inbox", tone: "teal", size: 24 }}
+              accessibilityRole="link"
+              testID="more-send-feedback"
+              onPress={onSendFeedback}
+            />
+          )}
           <ListRow
             label={example ? EXAMPLE_LEAVE : SIGN_OUT}
             tile={{ name: "log-out", tone: "neutral", size: 24 }}

@@ -14,6 +14,7 @@ import {
 import type {
   AccountDetailDto,
   AccountWithDetailsDto,
+  BudgetEntryLinkKind,
   RetirementPlanDto,
   UserProfileResponse,
 } from "@flump/api-contract";
@@ -155,12 +156,15 @@ export interface SavedBudgetRow {
   isEssential?: boolean;
   ownership?: "sole" | "joint";
   sharePercent?: number;
+  /** The saved figure the line reads, with its account for a savings or debt line. */
+  link?: { kind: BudgetEntryLinkKind; accountId?: string };
 }
 
 /**
  * The saved budget as `GET /budget-entries` answers it, parsed with the contract's schema. With
  * `linkTakeHome` the income row is linked to take-home pay: its stored amount is 0 and never read,
- * as the backend stores it, and the engine works the line out from the profile.
+ * as the backend stores it, and the engine works the line out from the profile. A row with its own
+ * `link` is stored the same way.
  */
 export function savedBudget(
   userId: string,
@@ -172,13 +176,13 @@ export function savedBudget(
   const iso = now.toISOString();
   return BudgetEntryListResponse.parse(
     rows.map((row) => {
-      const linked = linkTakeHome && row.isIncome === true;
+      const link = row.link ?? (linkTakeHome && row.isIncome ? { kind: "take_home" } : null);
       return {
         id: newId(),
         userId,
         category: row.category,
         name: row.name,
-        amount: linked ? 0 : row.amount,
+        amount: link ? 0 : row.amount,
         frequency: "monthly",
         isIncome: row.isIncome ?? false,
         isPrimaryIncome: row.isIncome ?? false,
@@ -187,8 +191,8 @@ export function savedBudget(
         isDefault: false,
         ownership: row.ownership ?? "sole",
         sharePercent: row.sharePercent ?? null,
-        linkKind: linked ? "take_home" : null,
-        linkAccountId: null,
+        linkKind: link?.kind ?? null,
+        linkAccountId: row.link?.accountId ?? null,
         createdAt: iso,
         updatedAt: iso,
       };

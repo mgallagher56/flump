@@ -28,8 +28,8 @@ import { EXAMPLE_AI_APP } from "@flump/copy/example";
 import { getUkCalendarDate } from "@flump/finance-engine";
 import {
   EXAMPLE_PEOPLE,
-  householdAccounts,
-  householdBudget,
+  exampleAccounts,
+  exampleBudget,
   householdFacts,
   pagesOn,
 } from "./people.js";
@@ -79,7 +79,7 @@ export function exampleAnswers(
   const userId = `example-${id}`;
   const newId = idsOf(id);
   const at = now.toISOString();
-  const store = savedStore(userId, now, newId, householdAccounts(household));
+  const store = savedStore(userId, now, newId, exampleAccounts(person));
   const savings = store.accounts.find((account) => account.type === "Saving");
   const thisYear = Number(getUkCalendarDate(now).slice(0, 4));
   const bodies = {
@@ -116,8 +116,18 @@ export function exampleAnswers(
       latestCompletedMonth: store.latestCompletedMonth,
       latestStartedMonth: store.latestStartedMonth,
     }),
-    "/budget-entries": savedBudget(userId, now, newId, householdBudget(household)),
-    "/retirement-plan": savedRetirementPlan(userId),
+    "/budget-entries": savedBudget(userId, now, newId, exampleBudget(person, store.accounts)),
+    "/retirement-plan": savedRetirementPlan(userId, {
+      id: newId(),
+      retirementAge: person.retirement.retirementAge,
+      planToAge: 90,
+      // Born after 5 April 1978, so 68, with the 35 years a full State Pension takes.
+      statePensionAge: 68,
+      statePensionQualifyingYears: 35,
+      target: { kind: "typed", yearlyAmount: person.retirement.targetYearly },
+      createdAt: at,
+      updatedAt: at,
+    }),
     // Flump Plus is on, so its pages show filled in. They carry the "Flump Plus" tag.
     "/me/entitlements": EntitlementsResponse.parse({ plus: true, until: null, source: null }),
     "/plus-sharing": PlusSharingResponse.parse({

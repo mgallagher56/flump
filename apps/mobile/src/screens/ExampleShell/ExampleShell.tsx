@@ -2,7 +2,7 @@ import type { FeatureKey } from "@flump/api-contract";
 import { EXAMPLE_NOTICE } from "@flump/copy/example";
 import type { ExampleId } from "@flump/copy/example";
 import { StatusBar } from "expo-status-bar";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import { SessionProvider } from "../../auth/SessionProvider";
 import type { AppSession } from "../../auth/SessionProvider";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { ExampleBar } from "../../components/ExampleBar/ExampleBar";
+import { SavingOffContext } from "../../components/SheetModal/savingOff";
 import { ApiProvider } from "../../data/ApiProvider";
 import { createExampleData } from "../../data/exampleData";
 import { OutboxProvider } from "../../data/OutboxProvider";
@@ -18,6 +19,7 @@ import { ExampleContext } from "../../navigation/exampleMode";
 import type { ExampleMode } from "../../navigation/exampleMode";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { styles } from "./ExampleShell.styles";
 
 export interface ExampleShellProps {
@@ -50,9 +52,8 @@ export function ExampleShell({
 }: ExampleShellProps) {
   const [id, setId] = useState(first);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const [data] = useState(() =>
-    createExampleData({ id: first, open, onSave: () => setNoticeOpen(true) }),
-  );
+  const showNotice = useCallback(() => setNoticeOpen(true), []);
+  const [data] = useState(() => createExampleData({ id: first, open, onSave: showNotice }));
   const { width, height } = useWindowDimensions();
   const [session] = useState(() => exampleSession(app, data.api));
   const mode = useMemo<ExampleMode>(
@@ -64,7 +65,6 @@ export function ExampleShell({
         data.show(next);
       },
       createAccount: onCreateAccount,
-      showNotice: () => setNoticeOpen(true),
     }),
     [id, offered, data, onCreateAccount],
   );
@@ -96,7 +96,14 @@ export function ExampleShell({
           <ApiProvider client={data.api} queryClient={data.queryClient}>
             <OutboxProvider api={data.api} queryClient={data.queryClient} offline={false}>
               <ShellContext.Provider value={shell}>
-                <ExampleContext.Provider value={mode}>{children}</ExampleContext.Provider>
+                <ExampleContext.Provider value={mode}>
+                  {/* In memory, so a section opened here is not remembered on the phone. */}
+                  <SectionOpenProvider>
+                    <SavingOffContext.Provider value={showNotice}>
+                      {children}
+                    </SavingOffContext.Provider>
+                  </SectionOpenProvider>
+                </ExampleContext.Provider>
               </ShellContext.Provider>
             </OutboxProvider>
           </ApiProvider>

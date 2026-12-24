@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import { useUkRules } from "../../country/ukRules";
+import { useExample } from "../../navigation/exampleMode";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -73,6 +74,7 @@ export function AiDataAccessSection({
   const reduceMotion = motion.system !== false || motion.chosen;
   /** What was shared before the last switch went off here, so turning it back on shares no more. */
   const [setsBefore, setSetsBefore] = useState<ReadonlyArray<AiDataSet> | null>(null);
+  const example = useExample();
   const [error, setError] = useState<string | null>(null);
   /** Counts the saves since the sheet last opened or closed: "Saved" shows where they were made. */
   const [saves, setSaves] = useState(0);
@@ -151,22 +153,24 @@ export function AiDataAccessSection({
     void save({ dataSets: on ? setsToShare : [], showPersonalDetails: false });
 
   const anyOn = shown.dataSets.length > 0;
-  const problem = error ? (
-    <>
-      <InlineAlert message={error} testID="ai-data-access-error" />
-      {error === AI_DATA_ACCESS.conflict ? (
-        <View style={styles.actionRow}>
-          <Button
-            label={AI_DATA_ACCESS.reload}
-            variant="outline"
-            size="sm"
-            testID="ai-data-access-reload"
-            onPress={onReload}
-          />
-        </View>
-      ) : null}
-    </>
-  ) : null;
+  // In an example the notice has already said that nothing is saved.
+  const problem =
+    error && !example ? (
+      <>
+        <InlineAlert message={error} testID="ai-data-access-error" />
+        {error === AI_DATA_ACCESS.conflict ? (
+          <View style={styles.actionRow}>
+            <Button
+              label={AI_DATA_ACCESS.reload}
+              variant="outline"
+              size="sm"
+              testID="ai-data-access-reload"
+              onPress={onReload}
+            />
+          </View>
+        ) : null}
+      </>
+    ) : null;
 
   let body;
   if (access === null) {

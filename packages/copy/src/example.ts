@@ -4,6 +4,8 @@
  * description here names the figures its example holds.
  */
 
+import { formatCurrency } from "@flump/format";
+
 /** The people a visitor can look around as, in the order both apps list them. */
 export const EXAMPLE_IDS = ["renting", "mortgage"] as const;
 export type ExampleId = (typeof EXAMPLE_IDS)[number];
@@ -22,15 +24,19 @@ export const EXAMPLE_WORDS: Readonly<Record<ExampleId, ExampleWords>> = {
   renting: {
     name: "Renting",
     heading: "Employed and renting",
-    description:
-      "Employed on a £30,000 salary and paying £750 a month in rent. Has £2,000 in savings, a £5,000 pension and £1,000 owed on a credit card.",
+    // Read as it is shown, so it is written in the currency in use (pounds with nobody signed in).
+    get description() {
+      return `Employed on a ${formatCurrency(30_000)} salary and paying ${formatCurrency(750)} a month in rent. Has ${formatCurrency(2000)} in savings, a ${formatCurrency(5000)} pension and ${formatCurrency(1000)} owed on a credit card.`;
+    },
     see: "See a budget, savings and net worth.",
   },
   mortgage: {
     name: "Mortgage",
     heading: "Employed with a mortgage",
-    description:
-      "Employed on a £35,000 salary with a £175,000 home and £155,000 left on the mortgage. Has savings, a pension, a credit card and a loan.",
+    // Read as it is shown, so it is written in the currency in use (pounds with nobody signed in).
+    get description() {
+      return `Employed on a ${formatCurrency(35_000)} salary with a ${formatCurrency(175_000)} home and ${formatCurrency(155_000)} left on the mortgage. Has savings, a pension, a credit card and a loan.`;
+    },
     see: "See a home, a mortgage and a debt-free date.",
   },
 };

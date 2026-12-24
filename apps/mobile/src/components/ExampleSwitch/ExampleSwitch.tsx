@@ -27,6 +27,8 @@ export interface ExampleSwitchProps {
   bottom: number;
   /** Told its height, so the page can leave room under its last row. */
   onHeight?: (height: number) => void;
+  /** Whether its page is the one in view (default true). The details close once it is not. */
+  inFront?: boolean;
   /** Starts with the details open (the dev gallery). */
   initiallyOpen?: boolean;
 }
@@ -42,11 +44,16 @@ export function ExampleSwitch({
   onPick,
   bottom,
   onHeight,
+  inFront = true,
   initiallyOpen = false,
 }: ExampleSwitchProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [open, setOpen] = useState(initiallyOpen);
+  // Left open under another page, the details would take that page's Back.
+  if (!inFront && open) {
+    setOpen(false);
+  }
   const heading = useRef<ComponentRef<typeof View>>(null);
   const button = useRef<PressableRef>(null);
   const largeText = useLargeText();
@@ -64,6 +71,7 @@ export function ExampleSwitch({
     focusScreenReader(heading.current);
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       setOpen(false);
+      focusScreenReader(button.current);
       return true;
     });
     return () => back.remove();

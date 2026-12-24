@@ -7,6 +7,7 @@ import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { useNoticeInstead } from "../SheetModal/savingOff";
 import { createStyles } from "./QuickBalanceUpdate.styles";
 
 export interface QuickBalanceUpdateProps {
@@ -65,7 +66,8 @@ export function QuickBalanceUpdate({
 }: QuickBalanceUpdateProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [open, setOpen] = useState(startsOpen && !offline);
+  const [asked, setOpen] = useState(startsOpen && !offline);
+  const open = !useNoticeInstead(asked, () => setOpen(false)) && asked;
   const [value, setValue] = useState<number | null>(current);
   // What was typed, so a minus or text that is not an amount can be told apart from blank.
   const [text, setText] = useState(startsOpen ? shownText(current) : "");

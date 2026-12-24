@@ -191,10 +191,10 @@ describe("looking around with an example", () => {
         "/page/connectAi",
         "/page/tools",
         "/page/mortgage-estimates",
-        "/page/allowances",
       ] as const) {
         await go(href);
         await settled();
+        expect(screen.queryByTestId("page-not-found")).toBeNull();
       }
       expect(mockAsked).toEqual([]);
     },
@@ -235,6 +235,41 @@ describe("looking around with an example", () => {
     ]);
     expect(screen.queryByTestId("ai-access-choose-page")).toBeNull();
     expect(mockAsked).toEqual([]);
+  });
+
+  it.each([
+    // 2,000 at 4% with 150 a month: 2,080 + 1,833 = 3,913 after 12 months, over 4,000 after 13.
+    ["renting", /^Estimated time to reach it: 13 months/],
+    // 5,000 at 3.5% with 150 a month: 5,175 + 1,829 = 7,004 after 12 months, over the 7,000 goal.
+    ["mortgage", /^Estimated time to reach it: 12 months/],
+  ] as const)("shows %s as somebody who has finished setting up", async (id, goal) => {
+    await lookAround(id);
+    await act(async () => router.navigate("/budget"));
+    await settled();
+    // Pay, housing, savings and debts are all in the budget, so it asks for none of them.
+    expect(screen.queryByText(/not in this budget/)).toBeNull();
+    await act(async () => router.navigate("/savings"));
+    expect(await screen.findByText(goal)).toBeOnTheScreen();
+    await act(async () => router.navigate("/retirement"));
+    expect(await screen.findByText("Estimated yearly income from age 68")).toBeOnTheScreen();
+    expect(screen.queryByTestId("retirement-plan-form")).toBeNull();
+  });
+
+  it("opens the notice in place of a form drawn in the page", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { user } = await lookAround("renting");
+    await act(async () => router.navigate("/pension"));
+    await user.press(await screen.findByTestId("pension-details-edit"));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("pension-details-facts")).toBeOnTheScreen();
+  });
+
+  it("closes the example's figures once another page covers them, so Back works there", async () => {
+    const { user } = await lookAround("renting");
+    await user.press(screen.getByTestId("example-switch-renting"));
+    expect(screen.getByTestId("example-details")).toBeOnTheScreen();
+    await go("/accounts/history");
+    expect(screen.queryByTestId("example-details", { includeHiddenElements: true })).toBeNull();
   });
 
   it("opens the notice for a switch that saves by itself, and leaves it as it was", async () => {

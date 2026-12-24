@@ -472,12 +472,15 @@ export function Sidebar({
         testID="sidebar-row-profile"
         onPress={() => onOpen("profile")}
       />
-      <Row
-        label={SEND_FEEDBACK}
-        icon="inbox"
-        testID="sidebar-send-feedback"
-        onPress={onSendFeedback}
-      />
+      {/* Feedback is sent from an account. */}
+      {example ? null : (
+        <Row
+          label={SEND_FEEDBACK}
+          icon="inbox"
+          testID="sidebar-send-feedback"
+          onPress={onSendFeedback}
+        />
+      )}
       <Row
         label={example ? EXAMPLE_LEAVE : SIGN_OUT}
         icon="log-out"

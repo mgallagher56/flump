@@ -1,8 +1,10 @@
+import { useIsFocused } from "expo-router";
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ExampleSwitch } from "../components/ExampleSwitch/ExampleSwitch";
+import type { ExampleSwitchProps } from "../components/ExampleSwitch/ExampleSwitch";
 import { QuickActionsButton } from "../components/QuickActionsButton/QuickActionsButton";
 import {
   quickActionsGap,
@@ -44,6 +46,11 @@ export interface QuickActionsHostProps {
    */
   pageReachesBottom?: boolean;
   children: ReactNode;
+}
+
+/** The switch, told whether this host's page is the one in view. */
+function HostSwitch(props: ExampleSwitchProps) {
+  return <ExampleSwitch {...props} inFront={useIsFocused()} />;
 }
 
 /**
@@ -137,7 +144,7 @@ export function QuickActionsHost({
           />
         ) : null}
         {switchShown ? (
-          <ExampleSwitch
+          <HostSwitch
             offered={example.offered}
             chosen={example.id}
             onPick={example.pick}

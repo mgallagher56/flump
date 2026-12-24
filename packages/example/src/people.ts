@@ -23,11 +23,19 @@ interface ExamplePerson {
   /** Set with the figures: the retirement pages need an age. */
   readonly age: number;
   readonly goal: { readonly label: string; readonly targetAmount: number };
+  /** Months left on the mortgage. */
+  readonly mortgageTermMonths?: number;
+  /** The saved retirement plan. A yearly target is in today's money. */
+  readonly retirement: { readonly retirementAge: number; readonly targetYearly: number };
   /** The pages switched off for them. */
   readonly pagesOff: ReadonlyArray<string>;
   /** The areas the example is about: it is offered once every one is open to everyone. */
   readonly needs: ReadonlyArray<FeatureKey>;
 }
+
+/** The budget category of card and loan payments. */
+const DEBT_CATEGORY = "debt";
+const SAVINGS_CATEGORY = "savings";
 
 const budgetRow = (category: string, name: string, amount: number, isEssential = false) => ({
   id: name,
@@ -89,7 +97,7 @@ const RENTING: Household = {
       budgetRow("expenses", "Groceries", 260, true),
       budgetRow("expenses", "Bus and train", 120, true),
       budgetRow("expenses", "Going out", 180),
-      budgetRow("expenses", "Card payment", 50, true),
+      budgetRow(DEBT_CATEGORY, "Card payment", 50, true),
       budgetRow("savings", "Saving", 150),
     ],
     taxRecords: [],
@@ -101,6 +109,7 @@ export const EXAMPLE_PEOPLE: Readonly<Record<ExampleId, ExamplePerson>> = {
     household: RENTING,
     age: 29,
     goal: { label: "Emergency savings", targetAmount: 4000 },
+    retirement: { retirementAge: 68, targetYearly: 20_000 },
     pagesOff: ["mortgage"],
     needs: ["budget", "savings", "accountsList"],
   },
@@ -109,6 +118,10 @@ export const EXAMPLE_PEOPLE: Readonly<Record<ExampleId, ExamplePerson>> = {
     household: SAMPLE_HOUSEHOLDS.homeowner,
     age: 36,
     goal: { label: "Emergency savings", targetAmount: 7000 },
+    // 155,000 at 4.19% costs 541.21 of interest in the first month, and 800 a month clears it in
+    // ln(800 / (800 - 541.21)) / ln(1 + 0.0419 / 12) = 1.1286 / 0.003486 = 324 months, 27 years.
+    mortgageTermMonths: 324,
+    retirement: { retirementAge: 68, targetYearly: 24_000 },
     pagesOff: [],
     needs: ["budget", "accountsList", "mortgage", "debt"],
   },
@@ -143,7 +156,7 @@ function monthlyChange(
     toPence(payment - (account.balance * (account.interestRate ?? 0)) / 100 / 12);
   switch (account.type) {
     case "Saving":
-      return budgetTotal(household, "savings");
+      return budgetTotal(household, SAVINGS_CATEGORY);
     case "Pension":
       return toPence(
         ((profile.annualSalary ?? 0) *
@@ -195,6 +208,61 @@ export function householdBudget({ fixture }: Household): Array<SavedBudgetRow> {
     isIncome,
     isEssential,
   }));
+}
+
+/**
+ * An example's accounts, with what somebody who has finished setting up would have added: what goes
+ * into the savings each month, and the mortgage's years left.
+ */
+export function exampleAccounts({ household, mortgageTermMonths }: ExamplePerson) {
+  return householdAccounts(household).map((account): SavedAccount => {
+    switch (account.type) {
+      case "Saving":
+        return { ...account, monthlyContribution: budgetTotal(household, SAVINGS_CATEGORY) };
+      case "Mortgage":
+        return { ...account, termMonths: mortgageTermMonths };
+      default:
+        return account;
+    }
+  });
+}
+
+/**
+ * An example's budget with its lines linked to the saved pay, housing cost, savings and debts, as
+ * the app adds them: left unlinked, Budget would ask for each of them to be added. A debt line reads
+ * one account, so the payments are one line for each debt.
+ */
+export function exampleBudget(
+  { household }: ExamplePerson,
+  accounts: ReadonlyArray<{
+    id: string;
+    name: string;
+    type: string;
+    monthlyContribution: number | null;
+  }>,
+): Array<SavedBudgetRow> {
+  const saving = accounts.find(({ type }) => type === "Saving");
+  const debts = accounts.filter(({ type }) => type === "Credit Card" || type === "Loan");
+  return householdBudget(household).flatMap((row): Array<SavedBudgetRow> => {
+    switch (row.category) {
+      case INCOME_CATEGORY:
+        return [{ ...row, link: { kind: "take_home" } }];
+      case "housing":
+        return [{ ...row, link: { kind: "housing" } }];
+      case SAVINGS_CATEGORY:
+        return [{ ...row, link: { kind: "savings", accountId: saving?.id } }];
+      case DEBT_CATEGORY:
+        return debts.map(({ id, name, monthlyContribution }) => ({
+          ...row,
+          name,
+          amount: monthlyContribution ?? 0,
+          isEssential: true,
+          link: { kind: "debt", accountId: id },
+        }));
+      default:
+        return [row];
+    }
+  });
 }
 
 /** A sample household's own answers on its profile. */
