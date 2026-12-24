@@ -911,6 +911,48 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ]);
       });
 
+      it("adds and edits the months before the bank's first one, through review and commit", async () => {
+        const now = new Date();
+        const bank = await insertAccount(OWNER_ID, { connected: true });
+        const jan = await insertDetail(OWNER_ID, bank.id, 2026, 1, 800);
+        await insertDetail(OWNER_ID, bank.id, 2026, 3, 900, "connected");
+        const staged = await stage(
+          "bal-before-bank",
+          [
+            {
+              ref: "feb",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: bank.id, month: "2026-02", value: 810 },
+            },
+            {
+              ref: "jan",
+              kind: "balance",
+              action: "edit",
+              targetId: String(jan.id),
+              version: etagFor(jan.updatedAt),
+              fields: { value: 750 },
+            },
+            {
+              ref: "apr",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: bank.id, month: "2026-04", value: 1 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "apr", code: "bank_month_locked", field: "month" },
+        ]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["feb", "jan"] }, now);
+        expect((await details(bank.id)).map((d) => [d.month, d.value, d.source])).toEqual([
+          [1, 750, "manual"],
+          [2, 810, "manual"],
+          [3, 900, "connected"],
+        ]);
+      });
+
       it("blocks a past-month add or edit at review and commit once the account is connected", async () => {
         const now = new Date();
         const saver = await insertAccount(OWNER_ID);
@@ -939,11 +981,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           `INSERT INTO bank_connections (user_id, institution_id) VALUES ($1, 'later-bank') RETURNING id`,
           [OWNER_ID],
         );
-        // The balances themselves do not change: only the rule refuses them now.
+        // The balances themselves do not change: only the rule refuses them now. The bank recorded
+        // January, so January and every later past month are the bank's.
         await ds.query(`UPDATE accounts SET connection_id = $2 WHERE id = $1`, [
           saver.id,
           must(c, "connection").id,
         ]);
+        await ds.query(`UPDATE account_details SET source = 'connected' WHERE id = $1`, [jan.id]);
         const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
         expect(preview.changes.map((row) => [row.ref, row.status, row.code])).toEqual([
           ["a", "conflict", "bank_month_locked"],

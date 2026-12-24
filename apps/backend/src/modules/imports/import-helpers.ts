@@ -11,6 +11,7 @@ import {
   ImportBatch as ImportBatchEntity,
 } from "../../entities/import-batch.entity";
 import type { ImportBatch, StagedAccount, StagedBalance } from "../../entities/import-batch.entity";
+import { firstBankMonths, isBankMonthLocked } from "../snapshots/bank-months";
 import { isRealDate, londonYearMonth, monthKey } from "../snapshots/london-date";
 import {
   checkSnapshotMonth,
@@ -63,6 +64,8 @@ export type RefAccount = {
   id: string;
   type: string;
   connected: boolean;
+  /** The first month the bank recorded on a connected account (see `isBankMonthLocked`). */
+  firstBankMonth?: string | null;
   /** The day the account was closed; null or absent while it is open. */
   closedOn?: string | null;
 };
@@ -98,7 +101,12 @@ export async function resolveAccountMap(
   userId: string,
   batch: ImportBatch,
   accountMap: Map<string, string | null>,
-): Promise<{ mappedIds: Array<string>; ownedById: Map<string, Account> }> {
+  lock = false,
+): Promise<{
+  mappedIds: Array<string>;
+  ownedById: Map<string, Account>;
+  bankMonths: Map<string, string>;
+}> {
   const refs = new Set(batch.payload.accounts.map((a) => a.ref));
   for (const ref of accountMap.keys()) {
     if (!refs.has(ref)) {
@@ -114,13 +122,20 @@ export async function resolveAccountMap(
     ? await m.find(Account, {
         where: { id: In(mappedIds), userId },
         select: { id: true, type: true, balance: true, connectionId: true, closedOn: true },
+        order: { id: "ASC" },
+        lock: lock ? { mode: "pessimistic_write" } : undefined,
       })
     : [];
   if (owned.length !== mappedIds.length) {
     throw new NotFoundException("Account not found");
   }
   checkAliasMatches(batch.payload.accounts, accountMap, new Map(owned.map((a) => [a.id, a.type])));
-  return { mappedIds, ownedById: new Map(owned.map((a) => [a.id, a])) };
+  return {
+    mappedIds,
+    ownedById: new Map(owned.map((a) => [a.id, a])),
+    // Read after the accounts are locked, so a first bank sync cannot land in between.
+    bankMonths: await firstBankMonths(m, userId, owned),
+  };
 }
 
 /** Stored monthly values of the given (already ownership-checked) accounts, by cell key. */
@@ -193,8 +208,16 @@ export function classifyRows(
     const value = storedBalance(account.type, b.value);
     const prior = existing.get(cellKey(account.id, year, mm)) ?? null;
     // A bank-connected account's current month belongs to sync unless the user ticks it.
+    const bank = {
+      connectionId: account.connected ? account.id : null,
+      firstBankMonth: account.firstBankMonth ?? null,
+    };
     const connectedNow = account.connected && year === current.year && mm === current.month;
     const unchanged = !!prior && prior.value === value;
+    // Left out like a closed account's months, so the rest of the import can still be saved.
+    if (!unchanged && isBankMonthLocked(monthKey(month.target), bank, now)) {
+      return { status: "error" };
+    }
     return {
       status: unchanged ? "unchanged" : prior ? "overwrite" : "new",
       key: rowKey(b.accountRef, b.month),

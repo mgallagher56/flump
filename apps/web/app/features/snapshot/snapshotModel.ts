@@ -1,4 +1,6 @@
 import {
+  firstBankMonth,
+  isBankFilledMonth,
   addCheckInMonths,
   compareCheckInMonths,
   holdPendingMonth,
@@ -309,6 +311,30 @@ export function recordedMonthSet(
     const key = `${r.year}-${String(r.month).padStart(2, "0")}`;
     if (MONTH_RE.test(key)) {
       months.add(key);
+    }
+  }
+  return months;
+}
+
+/**
+ * Every month with a balance the user keeps themselves: all of an account's months, but on a
+ * bank-connected account only the ones its bank does not fill in.
+ */
+export function userRecordedMonths(
+  accounts: ReadonlyArray<SnapshotAccountInput>,
+  details: ReadonlyArray<AccountDetailInput>,
+  currentMonth: MonthKey,
+): Set<MonthKey> {
+  const months = new Set<MonthKey>();
+  for (const account of accounts) {
+    if (!account.id) {
+      continue;
+    }
+    const first = account.connectionId ? firstBankMonth(account.id, details) : null;
+    for (const month of recordedMonthSet(details, [account.id])) {
+      if (!account.connectionId || !isBankFilledMonth(month, currentMonth, first)) {
+        months.add(month);
+      }
     }
   }
   return months;

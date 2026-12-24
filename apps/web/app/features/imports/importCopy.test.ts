@@ -289,7 +289,7 @@ describe("change set copy", () => {
       "This account is connected to your bank, so its balances cannot be deleted here.",
     );
     expect(changeReason({ status: "conflict", code: "bank_month_locked", kind: "balance" })).toBe(
-      "Past months on a bank-connected account come from your bank, so they cannot be changed here.",
+      "The balance for that month comes from your bank, so it cannot be changed here.",
     );
     expect(changeReason({ status: "blocked", code: "has_mortgage", kind: "account" })).toBe(
       "A mortgage is linked to this property. Delete the mortgage first.",

@@ -446,6 +446,7 @@ Component: `SnapshotHistoryPage`. Status: Usable.
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`. An account closed since keeps its months up to the one it closed in.
 The current month counts as recorded only once its check-in is completed; until then its balances show as an open dot, marked as not recorded, and the changes compare the month before.
 **Download spreadsheet** and **Add earlier months** share a row under the chart, and **Where your money is held** follows without a button.
+**Add earlier months** starts each empty field empty, with the last figure given beside it, and saves only what was typed or already recorded. It stays open after a save and moves to the month before (or after, when working forwards) until **Done**. A bank-connected account can be filled in for the months before the first one its bank recorded.
 One "Show details" holds the changes by account, debts over time, and recorded net worth against the estimate.
 Sentences say which way a figure went ("What you owe went down by £4,680", "above the estimate").
 For household members when the household switch is on, `HouseholdViewSwitch` toggles to `HouseholdHistoryView`, showing the monthly balance series built from `GET /household/view` shared accounts only. Two currencies are converted to the viewer's at today's rate for every month.

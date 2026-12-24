@@ -34,7 +34,7 @@ describe("useSaveSnapshot", () => {
     revalidate.mockReset();
   });
 
-  it("PUTs the month through the /api proxy, confirms with a toast and reloads saved data", async () => {
+  it("PUTs the month through the /api proxy, reloads saved data and leaves the sheet to confirm it", async () => {
     apiFetch.mockResolvedValue({ month: "2026-11" });
     const { result } = renderHook(() => useSaveSnapshot());
     let ok = false;
@@ -47,23 +47,22 @@ describe("useSaveSnapshot", () => {
       method: "PUT",
       body: args.payload,
     });
-    expect(toast).toHaveBeenCalledWith({
-      title: "Balances saved for November 2026",
-      tone: "positive",
-    });
+    expect(toast).not.toHaveBeenCalled();
     expect(revalidate).toHaveBeenCalled();
   });
 
-  it("describes a partial save", async () => {
-    apiFetch.mockResolvedValue({});
+  it("says an account has changed and reloads when the month no longer takes a figure", async () => {
+    apiFetch.mockRejectedValue(new BackendError("client", "/snapshots/2026-11", 409));
     const { result } = renderHook(() => useSaveSnapshot());
+    let ok = true;
     await act(async () => {
-      await result.current({ ...args, saved: 2, skipped: 1 });
+      ok = await result.current(args);
     });
-    expect(toast.mock.calls[0]?.[0]).toMatchObject({
-      title: "2 balances saved for November 2026",
-      tone: "positive",
-    });
+    expect(ok).toBe(false);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "We did not save these balances", tone: "warning" }),
+    );
+    expect(revalidate).toHaveBeenCalledTimes(1);
   });
 
   it("reports a failure and leaves saved data alone", async () => {

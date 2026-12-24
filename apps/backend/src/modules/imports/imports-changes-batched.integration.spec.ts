@@ -192,7 +192,7 @@ const beforeFirstBalanceWrite = (
   };
 };
 
-/** Connects the account to a bank, in the caller's transaction. */
+/** Connects the account to a bank that recorded every month it holds now, in the caller's transaction. */
 const connect = async (em: EntityManager, userId: string, accountId: string): Promise<void> => {
   const [connection] = await em.query(
     `INSERT INTO bank_connections (user_id, institution_id)
@@ -201,6 +201,9 @@ const connect = async (em: EntityManager, userId: string, accountId: string): Pr
   );
   await em.query(`UPDATE accounts SET connection_id = $1 WHERE id = $2`, [
     connection.id,
+    accountId,
+  ]);
+  await em.query(`UPDATE account_details SET source = 'connected' WHERE account_id = $1`, [
     accountId,
   ]);
 };
@@ -693,11 +696,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ] as const) {
         const seeded = await seed(userId);
         const staged = await stage(userId, changeSet(seeded));
-        const [connection] = await ds.query(
-          `INSERT INTO bank_connections (user_id, institution_id)
-           VALUES ($1, 'test-bank-' || gen_random_uuid()) RETURNING id`,
-          [userId],
-        );
         // Connected after the check read the account (the racing handlers skip the read).
         const checked = new Set<string>();
         const balance = handlers.balance;
@@ -711,10 +709,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
               // The commit rechecks every balance add and edit (deletes have no recheck).
               const rechecked = staged.filter((c) => c.kind === "balance" && c.action !== "delete");
               if (checked.size === rechecked.length) {
-                await em.query(`UPDATE accounts SET connection_id = $1 WHERE id = $2`, [
-                  connection.id,
-                  must(seeded.accounts.get("Loan"), "Loan"),
-                ]);
+                await connect(em, userId, must(seeded.accounts.get("Loan"), "Loan"));
               }
               return refused ?? null;
             },

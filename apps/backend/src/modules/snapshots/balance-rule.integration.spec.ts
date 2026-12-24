@@ -99,6 +99,89 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         0,
       );
 
+    it("PUT /snapshots/:month opens the months before the bank's first one and refuses the bank's", async () => {
+      const [connection] = await ds.query<Array<{ id: string }>>(
+        `INSERT INTO bank_connections (user_id, institution_id) VALUES ($1, 'test-bank') RETURNING id`,
+        [USER],
+      );
+      const bank = await insertAccount({
+        name: "Bank saver",
+        type: "Saving",
+        balance: 900,
+        connection_id: connection?.id,
+      });
+      const other = await insertAccount({ name: "Other", type: "Saving", balance: 5 });
+      await insertMonth(bank, 2026, 9, 900);
+      await ds.query(`UPDATE account_details SET source = 'connected' WHERE account_id = $1`, [
+        bank,
+      ]);
+      const save = (month: string) =>
+        snapshots().upsertMonth(
+          USER,
+          month,
+          {
+            values: [
+              { accountId: bank, value: 700 },
+              { accountId: other, value: 7 },
+            ],
+          },
+          NOW,
+        );
+      const months = async (id: string) =>
+        (
+          await ds.query<Array<{ month: number; value: string }>>(
+            "SELECT month, value FROM account_details WHERE account_id = $1 ORDER BY month",
+            [id],
+          )
+        ).map((r) => [r.month, Number(r.value)]);
+
+      await save("2026-08");
+      expect(await months(bank)).toEqual([
+        [8, 700],
+        [9, 900],
+      ]);
+      // September is the bank's first month and October a later one with no figure: both refused,
+      // and the other account in the same save is not written either.
+      for (const month of ["2026-09", "2026-10"]) {
+        await expect(save(month)).rejects.toMatchObject({ status: 409 });
+      }
+      expect(await months(bank)).toEqual([
+        [8, 700],
+        [9, 900],
+      ]);
+      expect(await months(other)).toEqual([[8, 7]]);
+      // The current month stays the user's to correct (E30 D7).
+      await save("2026-11");
+      expect(await months(bank)).toEqual([
+        [8, 700],
+        [9, 900],
+        [11, 700],
+      ]);
+    });
+
+    it("a first bank month the user corrected while it was current stays theirs to correct", async () => {
+      const [connection] = await ds.query<Array<{ id: string }>>(
+        `INSERT INTO bank_connections (user_id, institution_id) VALUES ($1, 'test-bank') RETURNING id`,
+        [USER],
+      );
+      const bank = await insertAccount({
+        name: "Bank saver",
+        type: "Saving",
+        balance: 900,
+        connection_id: connection?.id,
+      });
+      await insertMonth(bank, 2026, 8, 850);
+      await insertMonth(bank, 2026, 9, 900);
+      await ds.query(
+        `UPDATE account_details SET source = 'connected' WHERE account_id = $1 AND month = 9`,
+        [bank],
+      );
+      const save = (month: string) =>
+        snapshots().upsertMonth(USER, month, { values: [{ accountId: bank, value: 700 }] }, NOW);
+      await expect(save("2026-08")).resolves.toBeDefined();
+      await expect(save("2026-09")).rejects.toMatchObject({ status: 409 });
+    });
+
     it("correcting the newest recorded month moves today's balance, and a newer month wins (L68)", async () => {
       // October was checked in at £1,000 by mistake; it is now November with no November figure.
       const saver = await insertAccount({ name: "Saver", type: "Saving", balance: 1000 });

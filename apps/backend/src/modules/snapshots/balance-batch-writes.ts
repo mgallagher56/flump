@@ -12,6 +12,8 @@ import { Account } from "../../entities/account.entity";
 import { BalanceTrail, syncBalancesToNewestRecord } from "./balance-rule";
 import { balanceNotFound, checkMonthWrite, monthRecorded } from "./balance-writes";
 import type { MonthWriteAccount, StoredBalance } from "./balance-writes";
+import { firstBankMonths } from "./bank-months";
+import type { BankMonthAccount } from "./bank-months";
 import { londonYearMonth, monthKey } from "./london-date";
 import { UUID } from "./snapshot-rules";
 import { writeSnapshotRows } from "./snapshot-write";
@@ -37,9 +39,8 @@ import { storedBalance } from "./stored-balance";
  */
 
 /** An account as a batch locked it: what the writes and their undo read of it. */
-export interface LockedBalanceAccount {
+export interface LockedBalanceAccount extends BankMonthAccount {
   account: MonthWriteAccount;
-  connectionId: string | null;
   /** The day the account was closed, or null while it is open. */
   closedOn: string | null;
   /** The balance as stored, to the penny (numeric text). */
@@ -83,6 +84,7 @@ async function lockBalanceAccountsIn(
     order: { id: "ASC" },
     lock: { mode: "pessimistic_write" },
   });
+  const firstMonths = await firstBankMonths(em, userId, rows);
   return new Map(
     rows.map((row) => [
       row.id,
@@ -95,6 +97,7 @@ async function lockBalanceAccountsIn(
           monthlyContribution: row.monthlyContribution,
         },
         connectionId: row.connectionId ?? null,
+        firstBankMonth: firstMonths.get(row.id) ?? null,
         closedOn: row.closedOn ?? null,
         balance: moneyText(row.balance),
         updatedAt: row.updatedAt,

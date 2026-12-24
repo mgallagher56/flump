@@ -304,10 +304,10 @@ describe("ImportReview, accounts and balances", () => {
     expect(screen.getByRole("button", { name: "Save 4 monthly balances" })).toBeEnabled();
   });
 
-  it("says rows that were not valid will not be saved", async () => {
+  it("says how many rows cannot be saved, and why", async () => {
     await openBalances({ preview: { ...PREVIEW, totals: { ...PREVIEW.totals, errors: 2 } } });
     expect(screen.getByTestId("import-invalid")).toBeOnTheScreen();
-    expect(screen.getByText(/2 rows in the import were not valid/)).toBeOnTheScreen();
+    expect(screen.getByText(/2 rows in the import cannot be saved/)).toBeOnTheScreen();
   });
 
   it("offers nothing to save when every row is unchanged", async () => {

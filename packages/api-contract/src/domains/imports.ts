@@ -218,8 +218,8 @@ export const CHANGE_VALIDATION_CODES = [
   /** A change to an account another change in the same change set deletes, or the reverse. */
   "deleted_in_set",
   /**
-   * A balance add or edit for a past month of a bank-connected account: an agent may change only
-   * the current month, as the app does (owner decision, 11 Dec 2026: this month only).
+   * A balance add or edit for a past month of a bank-connected account, from the first month the
+   * bank recorded on. The months before it and the current month are open.
    */
   "bank_month_locked",
   /**

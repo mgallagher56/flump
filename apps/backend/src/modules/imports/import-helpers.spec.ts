@@ -1,7 +1,13 @@
 import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it } from "vite-plus/test";
 import type { ImportBatch } from "../../entities/import-batch.entity";
-import { checkAliasMatches, classifyRows, holdsOf, parseStageInput } from "./import-helpers";
+import {
+  cellKey,
+  checkAliasMatches,
+  classifyRows,
+  holdsOf,
+  parseStageInput,
+} from "./import-helpers";
 import type { StageImportInput } from "./imports.types";
 
 const stage = (
@@ -192,5 +198,39 @@ describe("classifyRows: a closed account takes only the months before it closed"
   it("leaves out the closing month and later, and takes them all while it is open", () => {
     expect(statuses("2026-12-22")).toEqual(["new", "error", "error"]);
     expect(statuses(null)).toEqual(["new", "new", "new"]);
+  });
+});
+
+const bankRow = (month: string, value: number) => ({ accountRef: "bank", month, value });
+
+describe("classifyRows: a bank-connected account keeps the months its bank recorded", () => {
+  const NOW = new Date("2026-11-14T12:00:00Z");
+  const classify = (firstBankMonth: string | null) =>
+    classifyRows(
+      [
+        bankRow("2026-07", 1),
+        bankRow("2026-08", 2),
+        bankRow("2026-08", 800),
+        bankRow("2026-09", 3),
+        bankRow("2026-11", 4),
+      ],
+      new Map([["bank", { id: "acc", type: "Saving", connected: true, firstBankMonth }]]),
+      new Map([
+        [
+          cellKey("acc", 2026, 8),
+          { value: 800, asOfDate: "2026-08-31", source: "connected", importBatchId: null },
+        ],
+      ]),
+      NOW,
+    ).map((r) => [r.status, "needsTick" in r && r.needsTick]);
+
+  it("leaves out a bank month and a gap after it, and takes earlier months and the current one", () => {
+    expect(classify("2026-08")).toEqual([
+      ["new", false],
+      ["error", false],
+      ["unchanged", false],
+      ["error", false],
+      ["new", true],
+    ]);
   });
 });
