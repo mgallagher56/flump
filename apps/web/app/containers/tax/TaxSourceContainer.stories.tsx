@@ -99,6 +99,7 @@ export const SelfEmployed: Story = {
     await expect(invoicing).toHaveAttribute("href", "/app/invoicing");
     const [add] = await canvas.findAllByRole("button", { name: "Add expense" });
     await userEvent.click(add);
+    await within(document.body).findByRole("dialog", { name: "Add expense" }, { timeout: 5000 });
   },
 };
 

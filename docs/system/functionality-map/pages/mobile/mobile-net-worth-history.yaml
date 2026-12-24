@@ -9,6 +9,7 @@ purpose: |-
   Read only.
   Links to Your year (one calendar year at a time) while its rollout flag is on.
   With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now.
+  While the check-in rollout flag is off it offers no check-in, and earlier months alone start the history.
   Restored offline it shows the saved figures with their age.
 route_file: apps/mobile/app/(app)/accounts/history.tsx
 

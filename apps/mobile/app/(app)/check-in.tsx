@@ -1,6 +1,7 @@
 import { Redirect, router } from "expo-router";
 import { useSession } from "../../src/auth/SessionProvider";
 import { useRefreshCheckInOnLeave } from "../../src/data/checkIn";
+import { AreaGate } from "../../src/navigation/areaGate";
 import { CheckIn } from "../../src/screens/CheckIn/CheckIn";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -18,11 +19,13 @@ export default function CheckInRoute() {
     return <Redirect href="/" />;
   }
   return (
-    <CheckIn
-      offline={status === "restoredOffline"}
-      marketingOrigin={app.marketingOrigin}
-      onAddAccount={() => router.push("/accounts/new")}
-      onClose={close}
-    />
+    <AreaGate pageKey="checkIn">
+      <CheckIn
+        offline={status === "restoredOffline"}
+        marketingOrigin={app.marketingOrigin}
+        onAddAccount={() => router.push("/accounts/new")}
+        onClose={close}
+      />
+    </AreaGate>
   );
 }

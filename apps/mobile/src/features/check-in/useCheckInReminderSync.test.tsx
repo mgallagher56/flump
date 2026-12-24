@@ -128,6 +128,41 @@ describe("useCheckInReminderSync", () => {
     expect(reminder.fakeNotifications.scheduled).toHaveLength(1);
   });
 
+  it("cancels the reminders while the check-in is closed, and schedules them again once it opens", async () => {
+    const reminder = memoryCheckInReminder({ initialEnabled: true });
+    const h = household([{ name: "Current account", type: "Current", balance: 1000 }]);
+    h.profile.checkInDay = 10;
+    const api = fakeApi({
+      ...routes(h),
+      "GET /features": () => ({ features: ["accountsList", "checkIn"] }),
+    });
+    const app = fakeApp({ status: "signedIn" }, { checkInReminder: reminder });
+    const queryClient = testQueryClient();
+    await render(
+      <SessionProvider app={app.app}>
+        <ApiProvider client={api.client} queryClient={queryClient}>
+          <Bridge />
+        </ApiProvider>
+      </SessionProvider>,
+    );
+    await settle();
+    await settle();
+    expect(reminder.fakeNotifications.pending.size).toBe(1);
+
+    await act(async () => {
+      queryClient.setQueryData(queryKeys.features(), { features: ["accountsList"] });
+    });
+    await settle();
+    expect(reminder.fakeNotifications.pending.size).toBe(0);
+    expect(reminder.getState().enabled).toBe(true);
+
+    await act(async () => {
+      queryClient.setQueryData(queryKeys.features(), { features: ["accountsList", "checkIn"] });
+    });
+    await settle();
+    expect(reminder.fakeNotifications.pending.size).toBe(1);
+  });
+
   it("navigates to /check-in on both live and cold-start notification taps", async () => {
     const reminder = memoryCheckInReminder();
     reminder.fakeNotifications.setLastTap("/check-in");

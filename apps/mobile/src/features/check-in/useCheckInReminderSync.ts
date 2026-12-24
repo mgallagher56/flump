@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { useCheckInReminder, useSession } from "../../auth/SessionProvider";
+import { isFeatureOn, useFeatures } from "../../data/features";
 import { useProfile } from "../../data/profile";
 import { CHECK_IN_REMINDER_ROUTE } from "../../device/checkInReminder";
 
@@ -20,6 +21,7 @@ export function useCheckInReminderSync(): void {
   const reminder = useCheckInReminder();
   const signedIn = app?.state.status === "signedIn";
   const profile = useProfile({ enabled: signedIn });
+  const areaClosed = !isFeatureOn(useFeatures({ enabled: signedIn }), "checkIn");
   const checkInDay = profile.data?.checkInDay ?? 1;
   const hasProfile = Boolean(profile.data);
   const dayRef = useRef(checkInDay);
@@ -53,6 +55,10 @@ export function useCheckInReminderSync(): void {
     if (!reminder || !hasProfile) {
       return;
     }
+    if (areaClosed) {
+      void reminder.pause();
+      return;
+    }
     void reminder.syncOnOpen(dayRef.current);
     const subscription = AppState.addEventListener("change", (next) => {
       if (next === "active") {
@@ -60,5 +66,5 @@ export function useCheckInReminderSync(): void {
       }
     });
     return () => subscription.remove();
-  }, [hasProfile, reminder]);
+  }, [areaClosed, hasProfile, reminder]);
 }

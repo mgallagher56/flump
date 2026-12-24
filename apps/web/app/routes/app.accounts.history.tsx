@@ -8,6 +8,7 @@ import { londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
+import { isFeatureOn } from "~/utils/rollout";
 
 export const meta: MetaFunction = () => [{ title: "Net worth history | Flump" }];
 
@@ -56,12 +57,14 @@ const AccountsHistory = (): ReactElement => {
   const [params] = useSearchParams();
   const onSave = useSaveSnapshot(accountDetails);
   // Offered only when the flags were read and it is on: unknown never shows an unopened page.
-  const yourYear = useRolloutFeatures()?.includes("yourYear") === true;
+  const features = useRolloutFeatures();
+  const yourYear = features?.includes("yourYear") === true;
   return (
     <SnapshotHistoryPage
       accountDetails={accountDetails}
       accounts={accounts}
       basis={basis}
+      checkInOpen={isFeatureOn(features, "checkIn")}
       checkInDay={checkInDay}
       currentMonth={currentMonth}
       householdView={householdView}

@@ -179,6 +179,49 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.getByRole("dialog", { name: "Monthly check-in" })).toBeDefined();
   });
 
+  describe("while the check-in is closed to the person", () => {
+    it("offers earlier months alone with no history", async () => {
+      renderPage({ checkInOpen: false });
+      expect(
+        screen.getByText("Add balances for earlier months to start your history."),
+      ).toBeDefined();
+      expect(
+        within(screen.getByTestId("snapshot-empty"))
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual(["Add earlier months"]);
+      await userEvent.click(screen.getByRole("button", { name: "Add earlier months" }));
+      expect(screen.getByRole("dialog").textContent).not.toContain("Monthly check-in");
+    });
+
+    it("counts recorded months, not check-ins, before the chart", () => {
+      renderPage({
+        checkInOpen: false,
+        accountDetails: [row(CURRENT, 2026, 9, 2000), row(CURRENT, 2026, 10, 2100)],
+      });
+      expect(
+        screen.getByText(
+          "You have two months of history. The chart appears after three recorded months.",
+        ),
+      ).toBeDefined();
+      expect(screen.queryByText(/check-in/i)).toBeNull();
+    });
+
+    it("gives no next check-in date and no button with the chart shown", () => {
+      renderPage({
+        checkInOpen: false,
+        accountDetails: TREND.concat(row(CURRENT, 2026, 11, 2000)),
+        lastCheckInMonth: "2026-11",
+      });
+      expect(screen.queryByText(/check-in/i)).toBeNull();
+    });
+
+    it("does not open it from a link", () => {
+      renderPage({ checkInOpen: false, initialSheet: "checkIn" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
   it("with no accounts, points to adding one", () => {
     renderPage({ accounts: [] });
     expect(screen.getByRole("link", { name: "Add an account" }).getAttribute("href")).toBe(

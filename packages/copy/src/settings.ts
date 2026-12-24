@@ -251,7 +251,7 @@ export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: strin
 export const CHECK_IN_REMINDER = {
   label: "Remind me on check-in day",
   get hint() {
-    return `Sends a reminder on ${thisDevice()} at 9am on your check-in day.`;
+    return `Sends a reminder at 9am or later on your check-in day, if ${thisDevice()} is switched on at 9am.`;
   },
   get permissionDenied() {
     return `Notifications are off for Flump. Allow them in ${yourDevices()} settings to turn on reminders.`;

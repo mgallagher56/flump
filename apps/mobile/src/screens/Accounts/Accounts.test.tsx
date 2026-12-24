@@ -1,4 +1,12 @@
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 import { createRef, useImperativeHandle, useState } from "react";
 import { Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
@@ -389,6 +397,17 @@ describe("Accounts", () => {
     expect(props.onAddEstimate).toHaveBeenCalledTimes(1);
     expect(props.onAddAccount).toHaveBeenCalledTimes(1);
     expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("offers no check-in while that area is closed to the person", async () => {
+    await accounts(
+      fakeApi({
+        ...routes(household()),
+        "GET /features": () => ({ features: ["accountsList", "netWorthHistory"] }),
+      }),
+    );
+    await screen.findByTestId("accounts-view-history");
+    await waitFor(() => expect(screen.queryByTestId("accounts-open-check-in")).toBeNull());
   });
 
   it("a save that left something out says so once, at the top", async () => {

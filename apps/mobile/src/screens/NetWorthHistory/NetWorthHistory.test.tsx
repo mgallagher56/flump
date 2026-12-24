@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { CsvShareDeps } from "../../data/invoicingExport";
@@ -74,6 +74,15 @@ async function history(api: ReturnType<typeof fakeApi>, links = LINKS, csvShare?
   await render(ui);
   return props;
 }
+
+const checkInClosed = (h: Parameters<typeof routes>[0]) =>
+  fakeApi({
+    ...routes(h),
+    "GET /features": () => ({ features: ["accountsList", "netWorthHistory"] }),
+  });
+
+const checkInGone = () =>
+  waitFor(() => expect(screen.queryByTestId("history-check-in")).toBeNull());
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
@@ -197,6 +206,59 @@ describe("NetWorthHistory", () => {
     await screen.findByTestId("history-few-months");
     const order = ["history-description", "history-hero", "history-few-months", "history-check-in"];
     expect(idsInOrder().filter((id) => order.includes(id))).toEqual(order);
+  });
+
+  describe("while the check-in is closed to the person", () => {
+    it("offers earlier months alone with none recorded", async () => {
+      await history(
+        checkInClosed(household([{ name: "Current account", type: "Current", balance: 900 }])),
+      );
+      await screen.findByTestId("history-empty");
+      await checkInGone();
+      expect(
+        screen.getByText("Add balances for earlier months to start your history."),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId("history-add-earlier")).toBeOnTheScreen();
+    });
+
+    it("counts recorded months, not check-ins, before the chart", async () => {
+      await history(
+        checkInClosed(
+          household([
+            { name: "Current account", type: "Current", balance: 900, sep: 700, oct: 800 },
+          ]),
+        ),
+      );
+      await screen.findByTestId("history-few-months");
+      await checkInGone();
+      expect(screen.getByTestId("history-few-months")).toHaveTextContent(
+        "You have two months of history. The chart appears after three recorded months.",
+      );
+      expect(screen.queryByTestId("history-hero-check-in")).toBeNull();
+    });
+
+    it("shows the chart with no next check-in date", async () => {
+      await history(
+        checkInClosed(
+          household(
+            [
+              {
+                name: "Current account",
+                type: "Current",
+                balance: 900,
+                sep: 700,
+                oct: 800,
+                nov: 900,
+              },
+            ],
+            { latestCompletedMonth: "2026-11", latestStartedMonth: "2026-11" },
+          ),
+        ),
+      );
+      await screen.findByTestId("history-chart");
+      await checkInGone();
+      expect(screen.queryByTestId("history-next-check-in")).toBeNull();
+    });
   });
 
   it("not checked in this month: the button starts the check-in", async () => {

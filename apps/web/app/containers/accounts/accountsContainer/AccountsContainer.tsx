@@ -37,9 +37,11 @@ import {
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useLateComponent } from "~/hooks/useLateComponent";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts._index";
 import { offersBuyToLet } from "~/utils/buyToLetOffers";
+import { isFeatureOn } from "~/utils/rollout";
 import { emptyWrap, historyLink } from "./AccountsContainer.styles";
 
 /* Loaded when the switch is first set to the household: most people have none, so its code and
@@ -105,7 +107,8 @@ const AccountsContainer: FC = () => {
   };
   // Read at the time, so the effect below runs on the params alone.
   const onAddParam = useEffectEvent(requestAdd);
-  const [checkInOpen, setCheckInOpen] = useState(params.get("checkIn") === "1");
+  const offersCheckIn = isFeatureOn(useRolloutFeatures(), "checkIn");
+  const [checkInOpen, setCheckInOpen] = useState(offersCheckIn && params.get("checkIn") === "1");
   // Each arrival, and each time a link is followed again while the page is open (the phone quick
   // actions menu, the empty state included), opens its flow: a new open request, not a first
   // render's initial state.
@@ -114,7 +117,7 @@ const AccountsContainer: FC = () => {
     if (add === "1" || add === "property") {
       onAddParam(add === "property");
     }
-    if (params.get("checkIn") === "1") {
+    if (offersCheckIn && params.get("checkIn") === "1") {
       setCheckInOpen(true);
     }
     if (params.has("add") || params.has("checkIn")) {
@@ -123,18 +126,23 @@ const AccountsContainer: FC = () => {
       next.delete("checkIn");
       setParams(next, { replace: true, preventScrollReset: true });
     }
-  }, [params, setParams]);
-  // The page's main action, decided here once: Add account, with the check-in beside it from md.
+  }, [offersCheckIn, params, setParams]);
+  // The page's main action, decided here once: Add account, with the check-in (while its area is
+  // open) beside it from md.
   // A phone shows neither in the page: the quick actions menu lists both under "On this page".
   const pageActions: Array<PageAction> = [
-    {
-      id: "accounts-open-check-in",
-      label: ACCOUNTS.startCheckIn,
-      variant: "outline",
-      href: CHECK_IN_HREF,
-      onSelect: () => setCheckInOpen(true),
-      quickAction: "checkIn",
-    },
+    ...(offersCheckIn
+      ? [
+          {
+            id: "accounts-open-check-in",
+            label: ACCOUNTS.startCheckIn,
+            variant: "outline",
+            href: CHECK_IN_HREF,
+            onSelect: () => setCheckInOpen(true),
+            quickAction: "checkIn",
+          } satisfies PageAction,
+        ]
+      : []),
     {
       id: "add-account-link",
       label: ACCOUNT_FORM.addTitle,

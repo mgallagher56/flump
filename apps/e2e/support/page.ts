@@ -15,7 +15,7 @@ export async function syncBrowserClock(page: Page): Promise<void> {
   await page.clock.install({ time: serverDate ? new Date(serverDate) : new Date(FROZEN_NOW) });
 }
 
-/** Waits until the page has stopped changing: network quiet, web fonts in, layout settled. */
+/** Waits until the page has stopped changing: network quiet, web fonts in, pictures decoded, layout settled. */
 /**
  * Waits for React to hydrate the web app (`html[data-hydrated]`, set by root.tsx), so a click on a
  * script-driven control (the account menu, the theme switch) is not lost. Use it instead of a timeout.
@@ -28,6 +28,10 @@ export async function settle(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
   await page.evaluate(async () => {
     await document.fonts.ready;
+    const pictures = [...document.images].filter(
+      (img) => img.complete && img.naturalWidth > 0 && img.checkVisibility(),
+    );
+    await Promise.all(pictures.map((img) => img.decode()));
     // Two frames, so ResizeObserver-driven charts have drawn at their final size.
     await new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));

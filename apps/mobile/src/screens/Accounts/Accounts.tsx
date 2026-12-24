@@ -32,6 +32,7 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
+import { isFeatureOn, useFeatures } from "../../data/features";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountRow as Row } from "../../features/accounts/accountsModel";
@@ -167,6 +168,7 @@ function Body({
   const ukRules = useUkRules();
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
+  const offersCheckIn = isFeatureOn(useFeatures({ enabled: !offline }), "checkIn");
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // The page's main action lives in the plus menu ("On this page"), never offline or on an error.
@@ -369,12 +371,14 @@ function Body({
             onPress={onOpenHistory}
           />
         </View>
-        <Button
-          label={ACCOUNTS.startCheckIn}
-          variant="outline"
-          testID="accounts-open-check-in"
-          onPress={onOpenCheckIn}
-        />
+        {offersCheckIn ? (
+          <Button
+            label={ACCOUNTS.startCheckIn}
+            variant="outline"
+            testID="accounts-open-check-in"
+            onPress={onOpenCheckIn}
+          />
+        ) : null}
       </View>
       {/* Web's groupsGrid: what you own and what you owe side by side on a wide page, so a name
           sits near its figure, 32 apart; a lone last group keeps its column, as web's grid leaves
