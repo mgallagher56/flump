@@ -42,6 +42,7 @@ describe("IconTile", () => {
     ["violet", "var(--colors-chart-series4)"],
     ["rose", "var(--colors-chart-series5)"],
     ["sky", "var(--colors-chart-series6)"],
+    ["slate", "var(--colors-chart-other)"],
     ["accent", "var(--colors-chart-accounts)"],
   ] as const)("inks the %s stamp with %s", (tone, expected) => {
     const { container } = render(<IconTile icon={Landmark} tone={tone} />);

@@ -72,10 +72,12 @@ export {
   breathingRoomFixedReason,
   budgetCategoryEntries,
   budgetEntryShownMonthly,
+  budgetGoingOutTotal,
   budgetLinesOutsideMonth,
   budgetPageCategories,
   clampRunwayCut,
   clampRunwayLump,
+  goingOutShare,
   INCOME_CATEGORY,
   isBudgetEmpty,
   isIncomeCategory,
@@ -100,6 +102,14 @@ export {
   selectBudgetPageFromRows,
   selectRunwayIllustration,
 } from "./budget-page.js";
+export {
+  type BudgetCategoryGroup,
+  type BudgetGroupKey,
+  type BudgetRingSlice,
+  budgetGroupKey,
+  budgetRingSlices,
+  groupBudgetCategories,
+} from "./budget-ring.js";
 export {
   FIGURE_WORKING_TITLE,
   type FigureWorking,

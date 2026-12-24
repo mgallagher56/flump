@@ -41,13 +41,16 @@ const entries = [
 
 const categories = ["housing", "bills", "expenses", "savings", "income", "pets"];
 
+const middle = () => screen.getByTestId("budget-ring-middle").textContent;
+const press = (testId: string) => fireEvent.click(screen.getByTestId(testId));
+
 describe("rankCategories", () => {
-  it("ranks by monthly amount, largest first, leaving out income and categories with no amount", () => {
+  it("keeps one order, leaving out income and categories with no amount", () => {
     // Owner item 33a: savings and pets hold nothing, so they are not shown as empty lines.
     expect(rankCategories(categories, entries).map((r) => r.category)).toEqual([
       "housing",
-      "expenses",
       "bills",
+      "expenses",
     ]);
   });
 
@@ -61,7 +64,7 @@ describe("rankCategories", () => {
 
   it("keeps empty categories at the foot for the editor", () => {
     expect(rankCategories(categories, entries, { keepEmpty: true }).map((r) => r.category)).toEqual(
-      ["housing", "expenses", "bills", "savings", "pets"],
+      ["housing", "bills", "expenses", "savings", "pets"],
     );
   });
 
@@ -171,7 +174,7 @@ describe("<BudgetCategoryList />", () => {
     expect(screen.queryByTestId("budget-category-savings")).toBeNull();
     expect(screen.queryByText("£3,000")).toBeNull();
     expect(within(rows[0] as HTMLElement).getByText("£1,000")).toBeDefined();
-    expect(within(rows[2] as HTMLElement).getByText("£40")).toBeDefined();
+    expect(within(rows[1] as HTMLElement).getByText("£40")).toBeDefined();
     // No entry-count line and no share bars: the amount is the row's one figure.
     expect(screen.queryByText(/\d+ entr(y|ies)|No entries yet/)).toBeNull();
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
@@ -230,27 +233,23 @@ describe("<BudgetCategoryList />", () => {
     expect(screen.queryByTestId("budget-share-housing")).toBeNull();
   });
 
-  it("puts savings in their own Saved line after the spending, with no share (owner, 21 Dec 2026)", () => {
+  it("puts savings last, said not to be part of going out, with no share and no slice", () => {
     const withSavings = [
-      ...entries,
       entry({ id: "isa", category: "savings", name: "ISA", amount: 200, isEssential: false }),
+      ...entries,
     ];
     const { container } = customRender(<BudgetCategoryList {...props} entries={withSavings} />);
-    const group = screen.getByTestId("budget-savings-group");
-    expect(within(group).getByText("Saved")).toBeDefined();
-    expect(within(group).getByRole("list", { name: "Saved" })).toBeDefined();
-    const savings = within(group).getByTestId("budget-category-savings");
-    expect(within(savings).getByText("£200")).toBeDefined();
-    // Savings are not going out, so the row has no share of it.
-    expect(screen.queryByTestId("budget-share-savings")).toBeNull();
-    // The savings line comes after every spending row, though 200 is more than bills' 40.
+    expect(screen.getByTestId("budget-category-savings").textContent).toBe(
+      "SavingsNot part of going out£200",
+    );
+    expect(screen.queryByTestId("budget-ring-slice-savings")).toBeNull();
     const rows = [...container.querySelectorAll("[data-list-row]")];
     expect(
       rows.map((row) => row.querySelector("[data-testid]")?.getAttribute("data-testid")),
     ).toEqual([
       "budget-category-housing",
-      "budget-category-expenses",
       "budget-category-bills",
+      "budget-category-expenses",
       "budget-category-savings",
     ]);
   });
@@ -267,9 +266,122 @@ describe("<BudgetCategoryList />", () => {
     expect(screen.getByTestId("budget-share-expenses").textContent).toBe("28% of going out, ");
   });
 
-  it("shows no Saved line when no savings row has an amount", () => {
-    customRender(<BudgetCategoryList {...props} />);
-    expect(screen.queryByTestId("budget-savings-group")).toBeNull();
+  describe("the ring", () => {
+    // Going out: 1,000 + 40 + 400 + 90 + 30 = 1,560. Other: 90 + 30 = 120.
+    const withOwn = [
+      ...entries,
+      entry({ id: "p", category: "pets", name: "Vet", amount: 30 }),
+      entry({ id: "c", category: "car", name: "Fuel", amount: 90 }),
+    ];
+    const ringProps = {
+      ...props,
+      categories: [...categories, "car"],
+      entries: withOwn,
+      goingOut: 1560,
+    };
+
+    it("gives each row's icon its slice's colour, in the same order", () => {
+      const { container } = customRender(<BudgetCategoryList {...ringProps} />);
+      const tones = (selector: string) =>
+        [...container.querySelectorAll(selector)].map((el) => el.getAttribute("data-tile-tone"));
+      expect(tones("#budget-ring [data-tile-tone]")).toEqual(["teal", "violet", "rose", "slate"]);
+      expect(tones("button [data-tile-tone]")).toEqual(["teal", "violet", "rose", "slate"]);
+    });
+
+    it("chooses a slice when it is pressed and lets it go when pressed again", () => {
+      const onToggleCategory = vi.fn();
+      customRender(<BudgetCategoryList {...ringProps} onToggleCategory={onToggleCategory} />);
+      expect(middle()).toBe("Going out£1,560a month");
+      press("budget-ring-hit-housing");
+      // 1,000 / 1,560 = 64.1%.
+      expect(middle()).toBe("Housing£1,00064% of going out");
+      press("budget-ring-hit-housing");
+      expect(middle()).toBe("Going out£1,560a month");
+      expect(onToggleCategory).not.toHaveBeenCalled();
+    });
+
+    it("shows the open category in the middle", () => {
+      customRender(<BudgetCategoryList {...ringProps} openCategory="expenses" />);
+      // 400 / 1,560 = 25.6%.
+      expect(middle()).toBe("Expenses£40026% of going out");
+    });
+
+    it("groups the person's own categories in Other, largest first, which opens to list them", () => {
+      customRender(<BudgetCategoryList {...ringProps} />);
+      // 120 / 1,560 = 7.7%.
+      const other = screen.getByTestId("budget-group-other");
+      expect(other.textContent).toBe("OtherCar and Pets8% of going out, £120");
+      expect(other.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.queryByTestId("budget-category-car")).toBeNull();
+      fireEvent.click(other);
+      expect(other.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByTestId("budget-category-car").textContent).toContain("£90");
+      expect(screen.getByTestId("budget-category-pets").textContent).toContain("£30");
+      expect(middle()).toBe("Other£1208% of going out");
+      fireEvent.click(other);
+      expect(screen.queryByTestId("budget-category-car")).toBeNull();
+    });
+
+    it("opens Other with one of its categories, and closes that category with it", () => {
+      const onToggleCategory = vi.fn();
+      customRender(
+        <BudgetCategoryList
+          {...ringProps}
+          openCategory="pets"
+          onToggleCategory={onToggleCategory}
+        />,
+      );
+      expect(screen.getByText("Entries for pets")).toBeDefined();
+      press("budget-group-other");
+      expect(onToggleCategory).toHaveBeenCalledExactlyOnceWith("pets");
+    });
+
+    it("closes another open category when Other opens", () => {
+      const onToggleCategory = vi.fn();
+      customRender(
+        <BudgetCategoryList
+          {...ringProps}
+          openCategory="bills"
+          onToggleCategory={onToggleCategory}
+        />,
+      );
+      press("budget-group-other");
+      expect(onToggleCategory).toHaveBeenCalledExactlyOnceWith("bills");
+    });
+
+    it("names the slice after a lone category of the person's own, with no Other row", () => {
+      customRender(
+        <BudgetCategoryList
+          {...props}
+          entries={[entry({}), entry({ id: "p", category: "pets", amount: 250 })]}
+          goingOut={1250}
+        />,
+      );
+      expect(screen.queryByTestId("budget-group-other")).toBeNull();
+      press("budget-ring-hit-other");
+      // 250 / 1,250 = 20%.
+      expect(middle()).toBe("Pets£25020% of going out");
+    });
+
+    it("shows a notice for a category inside Other while Other is closed", () => {
+      customRender(
+        <BudgetCategoryList
+          {...ringProps}
+          noticeFor={(cat) => (cat === "pets" ? <div role="note">Pets note</div> : null)}
+        />,
+      );
+      expect(screen.getByRole("note").textContent).toBe("Pets note");
+      press("budget-group-other");
+      expect(screen.getAllByRole("note")).toHaveLength(1);
+    });
+
+    it("draws no ring while going out is unknown, or with one category", () => {
+      const { rerender } = customRender(<BudgetCategoryList {...ringProps} goingOut={null} />);
+      expect(screen.queryByTestId("budget-ring")).toBeNull();
+      expect(screen.getByTestId("budget-category-housing")).toBeDefined();
+      rerender(<BudgetCategoryList {...props} entries={[entry({})]} goingOut={1000} />);
+      expect(screen.queryByTestId("budget-ring")).toBeNull();
+    });
   });
 
   it("makes a row a link with hrefFor, named in full, with no entries panel", () => {

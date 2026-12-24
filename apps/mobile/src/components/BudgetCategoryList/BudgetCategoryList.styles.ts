@@ -16,6 +16,7 @@ export const createStyles = (theme: Theme) =>
     rowStacked: { alignItems: "flex-start" },
     openRow: { backgroundColor: theme.colors["surface.subtle"] },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
+    inOther: { marginLeft: theme.spacing["6"] },
     // The name wraps by word; the figure sits beside it, or under it at large text.
     name: { flex: 1, gap: theme.spacing["0"] },
     // The ledger's amount column (A7): right-aligned; the figure keeps its own width (Money

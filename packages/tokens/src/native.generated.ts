@@ -26,6 +26,7 @@ export type ColorKey =
   | "chart.baseline"
   | "chart.debt"
   | "chart.grid"
+  | "chart.other"
   | "chart.primary"
   | "chart.projection"
   | "chart.series1"
@@ -214,6 +215,7 @@ export const light: NativeTheme = {
     "chart.baseline": "#5e837a",
     "chart.debt": "#c26a18",
     "chart.grid": "rgba(15, 42, 42, 0.08)",
+    "chart.other": "#758f9d",
     "chart.primary": "#0b6b5d",
     "chart.projection": "#6b3f2a",
     "chart.series1": "#0b6b5d",
@@ -409,6 +411,7 @@ export const dark: NativeTheme = {
     "chart.baseline": "#737c88",
     "chart.debt": "#eda45f",
     "chart.grid": "rgba(241, 238, 232, 0.08)",
+    "chart.other": "#7c8cae",
     "chart.primary": "#6fd0ba",
     "chart.projection": "#ffd2a8",
     "chart.series1": "#6fd0ba",

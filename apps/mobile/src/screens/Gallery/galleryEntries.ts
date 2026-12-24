@@ -35,6 +35,8 @@ import { BudgetEntryForm } from "../../components/BudgetEntryForm/BudgetEntryFor
 import { budgetEntryFormStates } from "../../components/BudgetEntryForm/BudgetEntryForm.states";
 import { BudgetMonthField } from "../../components/BudgetMonthField/BudgetMonthField";
 import { budgetMonthFieldStates } from "../../components/BudgetMonthField/BudgetMonthField.states";
+import { BudgetRing } from "../../components/BudgetRing/BudgetRing";
+import { budgetRingStates } from "../../components/BudgetRing/BudgetRing.states";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { budgetSetupWizardStates } from "../../components/BudgetSetupWizard/BudgetSetupWizard.states";
 import { BusinessCostForm } from "../../components/BusinessCostForm/BusinessCostForm";
@@ -947,6 +949,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   wideEntry("ListDetailLayout", ListDetailLayout, listDetailLayoutStates),
   wideEntry("SimulatorSplitLayout", SimulatorSplitLayout, simulatorSplitLayoutStates),
   entry("DebtHelpLink", DebtHelpLink, debtHelpLinkStates),
+  entry("BudgetRing", BudgetRing, budgetRingStates),
   entry("BudgetCategoryList", BudgetCategoryList, budgetCategoryListStates),
   entry("BreathingRoom", BreathingRoom, breathingRoomStates),
   entry("BreathingRoomTarget", BreathingRoomTarget, breathingRoomTargetStates),

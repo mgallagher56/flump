@@ -157,7 +157,7 @@ describe("budgetPageCategories", () => {
 });
 
 describe("rankBudgetCategories", () => {
-  it("ranks by monthly amount at the person's share, ties in the order given", () => {
+  it("keeps the fixed order with savings last, custom categories largest first, at the person's share", () => {
     const rows = rankBudgetCategories(
       ["housing", "bills", "expenses", "savings", "income"],
       [
@@ -169,7 +169,6 @@ describe("rankBudgetCategories", () => {
         // 900 joint at 40% = 360, plus 40: housing 400.
         row({ category: "housing", amount: 900, ownership: "joint", sharePercent: 40 }),
         row({ category: "housing", amount: 40 }),
-        // 400: ties with housing, which comes first in the list.
         row({ category: "savings", amount: 400 }),
         // No amount: left out. 0.4 rounds to 0: left out.
         row({ category: "gym", amount: 0 }),
@@ -181,12 +180,43 @@ describe("rankBudgetCategories", () => {
     expect(
       rows.map((r) => [r.category, Math.round(r.total * 100) / 100, r.count, r.notSet]),
     ).toEqual([
-      ["expenses", 433.33, 1, false],
       ["housing", 400, 2, false],
-      ["savings", 400, 1, false],
       ["bills", 100, 1, false],
+      ["expenses", 433.33, 1, false],
       ["coffee", 0.5, 1, false],
+      ["savings", 400, 1, false],
     ]);
+  });
+
+  it("puts debt payments between housing and bills, whatever the amounts and the order given", () => {
+    const rows = rankBudgetCategories(
+      ["savings", "pets", "expenses", "bills", "debt", "housing"],
+      [
+        row({ category: "savings", amount: 900 }),
+        row({ category: "pets", amount: 800 }),
+        row({ category: "expenses", amount: 700 }),
+        row({ category: "bills", amount: 600 }),
+        row({ category: "debt", amount: 500 }),
+        row({ category: "housing", amount: 1 }),
+      ],
+    );
+    expect(rows.map((r) => r.category)).toEqual([
+      "housing",
+      "debt",
+      "bills",
+      "expenses",
+      "pets",
+      "savings",
+    ]);
+  });
+
+  it("keeps empty categories at the foot, in the order given, below any with an amount", () => {
+    const rows = rankBudgetCategories(
+      ["bills", "housing", "savings", "pets"],
+      [row({ category: "savings", amount: 10 }), row({ category: "pets", amount: 20 })],
+      { keepEmpty: true },
+    );
+    expect(rows.map((r) => r.category)).toEqual(["pets", "savings", "bills", "housing"]);
   });
 
   it("keeps a smaller category given first below a larger one given later", () => {
@@ -210,8 +240,8 @@ describe("rankBudgetCategories", () => {
       ],
     );
     expect(rows).toEqual([
-      { category: "bills", total: 55, count: 3, notSet: true },
       { category: "housing", total: 0, count: 1, notSet: true },
+      { category: "bills", total: 55, count: 3, notSet: true },
     ]);
   });
 
@@ -1040,17 +1070,17 @@ describe("selectBudgetPageFromRows", () => {
     // Housing 1,000; savings: the ISA's 300; pets 25 + 15 = 40.
     expect(result.categories.map((c) => [c.category, c.total])).toEqual([
       ["housing", 1000],
-      ["savings", 300],
       ["pets", 40],
+      ["savings", 300],
     ]);
-    expect(result.categories[1]?.entries.map((e) => [e.entry.id, e.figure, e.source])).toEqual([
+    expect(result.categories[2]?.entries.map((e) => [e.entry.id, e.figure, e.source])).toEqual([
       [
         "linked:savings:line",
         { kind: "amount", monthly: 300 },
         { kind: "fromAccount", link: "savings", accountName: "Stocks ISA" },
       ],
     ]);
-    expect(result.categories[2]?.entries.map((e) => [e.entry.id, e.figure])).toEqual([
+    expect(result.categories[1]?.entries.map((e) => [e.entry.id, e.figure])).toEqual([
       ["vet", { kind: "amount", monthly: 25 }],
       ["food", { kind: "amount", monthly: 15 }],
     ]);

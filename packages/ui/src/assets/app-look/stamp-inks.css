@@ -24,6 +24,9 @@
   [data-tile-tone="sky"] {
     --stamp-ink: var(--colors-chart-series6);
   }
+  [data-tile-tone="slate"] {
+    --stamp-ink: var(--colors-chart-other);
+  }
   [data-tile-tone="accent"] {
     --stamp-ink: var(--colors-chart-accounts);
   }

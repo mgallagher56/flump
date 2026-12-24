@@ -9,7 +9,7 @@ The same rules are exported as `CHART_RULES` from `@repo/ui`.
 1. **Legend for two or more series.** Or a direct label on every series.
 2. **Never colour alone.** Each series also gets a dash, a marker or a direct label. Forecast lines (`chart.projection`) are always dashed, and nothing else is (dotted on the Home cards, below): on a chart of months a filled dot is a month with a check-in, a carried month has none, and an open dot at the end is a last month with no check-in (this month's saved balances, not yet recorded).
 3. **Gradients stay faint.** Area fills reach at most 0.15 opacity at their strongest point, and fade to transparent. Confidence bands use `chart.band`, a fill behind lines, never a line.
-4. **Donut and pie: at most 5 slices.** Group the tail into "Other" with `capSeriesWithOther(items)`, which defaults to `CHART_RULES.donutMaxSlices` (the result has at most 5 slices including "Other"). The cap was 6 until the owner ruling of 2026-11-14 (UX assessment decision U6), which follows UK Government Analysis Function guidance. No donut where a ranked list already shows the split (P10.8).
+4. **Donut and pie: at most 5 slices.** Group the tail into "Other" with `capSeriesWithOther(items)`, which defaults to `CHART_RULES.donutMaxSlices` (the result has at most 5 slices including "Other"). The cap was 6 until the owner ruling of 2026-11-14 (UX assessment decision U6), which follows UK Government Analysis Function guidance. A donut may sit with a list of the same split only when the list is its key: no legend or slice labels, each row's icon in its slice's colour, in the ring's order (Budget's "Where your money goes"; owner, 24 Dec 2026, which changed P10.8).
 5. **Colour identifies the entity, not the outcome.** An account, asset or scenario keeps its colour wherever it appears. Good or bad is shown by text, icon and the `status.*` tokens, not by switching a bar from one series colour to another. Liabilities use amber (`chart.debt`), never red; red is reserved for errors.
 6. **Unknown is "Not set".** Never plot or print `0`, `NaN` or an empty cell for a missing figure.
 7. **Honour reduced motion.** `ChartFigure` draws the marks in once a visit (`useDrawOnce`), never under reduced motion or while a slider moves. Keep `isAnimationActive={false}` on every Recharts mark.
@@ -26,13 +26,15 @@ chartColor("accentPurple"); // "var(--colors-chart-accent-purple)" (camelCase ro
 seriesColor(i); // series1..series8, cycling
 ```
 
-`chartColor` is for SVG attributes and chart libraries that cannot take Panda style props. The variables switch with the theme, so one set of values works in light and dark. In Panda recipes, use the token names directly (`stroke: "chart.series1"`). Roles: `primary`, `wealth`, `debt`, `warning`, `accentPurple`, `accentCyan`, `accent`, `grid`, `series1`..`series8`, `projection`, `band`, `baseline`. A test checks every role against Panda's generated variable names.
+`chartColor` is for SVG attributes and chart libraries that cannot take Panda style props. The variables switch with the theme, so one set of values works in light and dark. In Panda recipes, use the token names directly (`stroke: "chart.series1"`). Roles: `primary`, `wealth`, `debt`, `warning`, `accentPurple`, `accentCyan`, `accent`, `grid`, `series1`..`series8`, `other`, `projection`, `band`, `baseline`. A test checks every role against Panda's generated variable names.
 
 Since Midnight and Mint (owner, 24 Nov 2026) `chart.primary` and `series1` are teal `#0b6b5d` in light and mint `#6fd0ba` in dark, the band is a low-alpha fill of the same colour, and `chart.accent` is the deep blue-teal in light and the soft pink in dark (at most one series, dashed and labelled). Mint is never a line on a light ground. Values: STYLE-GUIDE section 10.
 
 ### Colouring by entity
 
 Assign a colour to an entity once (for example by its position in a stable, sorted list of accounts), and reuse it across the page, the legend and tooltips. Do not recolour on filter, hover or sort. `series1..8` are ordered so adjacent pairs stay distinguishable under colour-vision deficiency; non-adjacent warm pairs (3 and 7) can look alike, which is why markers, dashes and labels are required.
+
+`chart.other` is "everything else in a split" (Budget's Other slice, the share of a home that is yours). It is never an account or a category of its own.
 
 ## Axes and numbers
 

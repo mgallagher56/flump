@@ -120,9 +120,26 @@ export const CATEGORIES = {
   addCommonItems: "Add common budget items",
   /** Read after the figure of a row that opens another page. */
   aMonth: "a month",
+  /** The person's own categories together, named under it. */
+  other: "Other",
+  /** The middle of the ring, over the monthly total. */
+  goingOut: "Going out",
+  /** Under the savings row. */
+  savingsNote: "Not part of going out",
   /** A linked or joint entry is changed on the website for now (S11, S12). Phone. */
   changeOnWebsite: "Change it on the website",
 } as const;
+
+/** "Car, Gifts and Pets": the categories inside Other. */
+export function otherCategoryNames(categories: ReadonlyArray<string>): string {
+  const names = categories.map(categoryLabel);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join();
+}
+
+/** A category's share, in the ring's middle and read with its row: "28% of going out". */
+export function shareOfGoingOut(share: string): string {
+  return `${share} of going out`;
+}
 
 /** How the person pays for housing, under the housing row. */
 export function housingTenureLabel(status: string | null | undefined): string | undefined {

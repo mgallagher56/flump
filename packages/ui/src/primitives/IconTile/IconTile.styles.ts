@@ -31,6 +31,7 @@ export const iconTile = cva({
       sky: { backgroundColor: "surface.tint.sky" },
       rose: { backgroundColor: "surface.tint.rose" },
       violet: { backgroundColor: "surface.tint.violet" },
+      slate: { backgroundColor: "surface.subtle" },
       /** Accounts and its pages (net worth history, the check-in): the area's own blue-teal. */
       accent: { backgroundColor: "surface.tint.petrol", color: "chart.accounts" },
       neutral: {
@@ -52,6 +53,7 @@ export const iconTile = cva({
     { tone: "apricot", colouredIcon: true, css: { color: "chart.series3" } },
     { tone: "violet", colouredIcon: true, css: { color: "chart.series4" } },
     { tone: "sky", colouredIcon: true, css: { color: "chart.series6" } },
+    { tone: "slate", colouredIcon: true, css: { color: "chart.other" } },
     { tone: "rose", colouredIcon: true, css: { color: "chart.series5" } },
   ],
   defaultVariants: { tone: "neutral", colouredIcon: false },

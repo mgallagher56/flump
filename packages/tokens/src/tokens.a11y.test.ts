@@ -577,6 +577,22 @@ describe("E15 chart series CVD distinguishability", () => {
     });
   }
 
+  // The Budget ring's slices in their fixed order; a category with no amount leaves its slice out.
+  it.each([
+    ["chart.series1", "chart.series3"],
+    ["chart.series3", "chart.series4"],
+    ["chart.series4", "chart.series5"],
+    ["chart.series5", "chart.other"],
+    ["chart.other", "chart.series1"],
+  ])("ring neighbours %s and %s stay apart in both themes, colour blindness included", (a, b) => {
+    for (const theme of BOTH) {
+      const [ra, rb] = [toRgb(resolveColor(a, theme)), toRgb(resolveColor(b, theme))];
+      for (const kind of Object.keys(CVD)) {
+        expect(deltaE76(ra, rb, kind), `${kind} ${theme}`).toBeGreaterThanOrEqual(MIN_CVD_DELTA_E);
+      }
+    }
+  });
+
   it("also separates normal vision (sanity: simulation of identical colours is 0)", () => {
     const a = toRgb(resolveColor("chart.series1", "light"));
     expect(deltaE76(a, a, "deuteranopia")).toBe(0);
@@ -612,6 +628,7 @@ describe("E15 new colour keys exist with light and dark values", () => {
     "chart.series6",
     "chart.series7",
     "chart.series8",
+    "chart.other",
     "chart.projection",
     "chart.band",
     "chart.baseline",

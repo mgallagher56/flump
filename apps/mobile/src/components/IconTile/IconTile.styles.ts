@@ -10,6 +10,7 @@ export type IconTileTone =
   | "violet"
   | "rose"
   | "sky"
+  | "slate"
   | "accent"
   | "neutral"
   | "secondary";
@@ -30,6 +31,7 @@ export const TONE_INK = {
   violet: "chart.series4",
   rose: "chart.series5",
   sky: "chart.series6",
+  slate: "chart.other",
   accent: "chart.accounts",
   neutral: "primary",
   /** The bottom bar's resting seals (spec 2.12): web draws them in the item's text.secondary. */

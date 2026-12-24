@@ -1,6 +1,16 @@
-import { CATEGORIES, openPage } from "@flump/copy/budget";
-import { isSavingsCategory, rankBudgetCategories } from "@flump/finance-engine";
-import type { BudgetCategoryRank } from "@flump/finance-engine";
+import { CATEGORIES, openPage, otherCategoryNames } from "@flump/copy/budget";
+import {
+  budgetGroupKey,
+  budgetRingSlices,
+  groupBudgetCategories,
+  isSavingsCategory,
+  rankBudgetCategories,
+} from "@flump/finance-engine";
+import type {
+  BudgetCategoryGroup,
+  BudgetCategoryRank,
+  BudgetGroupKey,
+} from "@flump/finance-engine";
 import { ChartPie, Pencil, Plus } from "@flump/icons/web";
 import {
   Button,
@@ -15,21 +25,26 @@ import {
 import type { PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { useMemo } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import type { BudgetEntry } from "~/types/budget";
 import { CATEGORY_LABELS } from "~/types/budget";
+import { BUDGET_SLICE_TONE } from "../../budgetSliceTone";
 import { categoryIcon } from "../../categoryIcons";
+import { BudgetRing } from "../BudgetRing/BudgetRing";
 import { GoingOutShareLabel } from "../GoingOutShareLabel/GoingOutShareLabel";
 import {
   categoryList,
   chevron,
   entriesPanel,
   listFoot,
-  openRow,
+  otherPanel,
+  ringAndList,
+  ringSpace,
   rowAmount,
   rowEnd,
+  rowFace,
 } from "./BudgetCategoryList.styles";
 
 /** A safe id fragment from a category name (custom names may hold spaces or symbols). */
@@ -83,23 +98,18 @@ export interface BudgetCategoryListProps {
   pageActions?: ReadonlyArray<PageAction>;
 }
 
-/** The heading of the savings line under the spending, as the "Saved" card beside going out. */
-const SAVINGS_GROUP_LABEL = "Saved";
+const OTHER_PANEL_ID = "budget-group-other-categories";
+
+const ringRows = (count: number) => (count >= 6 ? "six" : count === 5 ? "five" : "four");
 
 export interface CategoryRow extends BudgetCategoryRank {
   label: string;
 }
 
-/**
- * A savings row with something in it. An empty savings category stays with the other empty ones
- * at the foot, so no "Saved" line shows with nothing in it.
- */
-const isSavedRow = (row: CategoryRow): boolean => isSavingsCategory(row.category) && row.count > 0;
-
 export { INCOME_CATEGORY } from "@flump/finance-engine";
 
 /**
- * Where the money goes, ranked by the engine (`rankBudgetCategories`), each row with its label.
+ * Where the money goes, in the engine's order (`rankBudgetCategories`), each row with its label.
  * The editor keeps empty categories (`keepEmpty`), at the foot in their order.
  */
 export function rankCategories(
@@ -115,7 +125,9 @@ export function rankCategories(
 
 /**
  * The budget's one category list (E16 PR 5, R2-6): one figure per row, and the row opens its
- * entries, or links to the page that holds them. Neutral ink throughout.
+ * entries, or links to the page that holds them. The list is the ring's only key: each row's icon
+ * takes its slice's colour, in the same order. The person's own categories share one slice, Other,
+ * whose row opens to list them. Savings are not part of going out, so they have no slice or share.
  */
 export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
   categories,
@@ -133,23 +145,60 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
 }) => {
   const slots = categoryList();
   const rows = useMemo(() => rankCategories(categories, entries), [categories, entries]);
-  // Savings are money put by, not spent: their own line after the spending, with no share of
-  // going out, which is spending only (owner answer 3B, 21 Dec 2026).
-  const spendingRows = rows.filter((row) => !isSavedRow(row));
-  const savingsRows = rows.filter(isSavedRow);
+  const { spending, savings } = groupBudgetCategories(rows);
+  const slices = budgetRingSlices(spending, goingOut);
+  const other = spending.find((group) => group.key === "other" && group.rows.length > 1);
+  const inOther = (category: string | null) =>
+    other?.rows.some((row) => row.category === category) ?? false;
+
+  const [pressed, setPressed] = useState<BudgetGroupKey | null>(null);
+  const [otherOpened, setOtherOpened] = useState(false);
+  const otherOpen = otherOpened || inOther(openCategory);
+  const openKey =
+    openCategory &&
+    rows.some((row) => row.category === openCategory) &&
+    !isSavingsCategory(openCategory)
+      ? budgetGroupKey(openCategory)
+      : null;
+  const chosen = pressed ?? openKey ?? (other && otherOpen ? "other" : null);
+
+  const toggleRow = (category: string) => {
+    setPressed(null);
+    setOtherOpened(inOther(category));
+    onToggleCategory(category);
+  };
+  const toggleOther = () => {
+    setPressed(null);
+    setOtherOpened(!otherOpen);
+    if (openCategory && (inOther(openCategory) || !otherOpen)) {
+      onToggleCategory(openCategory);
+    }
+  };
+  const nameFor = (key: BudgetGroupKey): string => {
+    const group = spending.find((g) => g.key === key);
+    return group?.rows.length === 1 && group.rows[0] ? group.rows[0].label : CATEGORIES.other;
+  };
 
   const renderRow = (row: CategoryRow): ReactNode => {
     const open = openCategory === row.category;
     const slug = categorySlug(row.category);
     const panelId = `budget-category-${slug}-entries`;
-    const meta = metaFor?.(row.category);
+    const saved = isSavingsCategory(row.category);
+    const highlighted =
+      open || (!saved && !inOther(row.category) && pressed === budgetGroupKey(row.category));
+    const meta = metaFor?.(row.category) ?? (saved ? CATEGORIES.savingsNote : undefined);
     const link = hrefFor?.(row.category);
     const notice = noticeFor?.(row.category) ?? null;
     const identity = (end: ReactNode, spoken?: string) => (
       <span className={slots.identity}>
         <span className={slots.text}>
           <span className={slots.icon}>
-            <IconTile domain="budget" icon={categoryIcon(row.category)} size={32} />
+            <IconTile
+              domain="budget"
+              icon={categoryIcon(row.category)}
+              size={32}
+              tone={saved ? "sage" : BUDGET_SLICE_TONE[budgetGroupKey(row.category)]}
+            />
           </span>
           <span className={slots.name}>
             <span>{row.label}</span>
@@ -157,7 +206,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
           </span>
         </span>
         <span className={rowEnd()}>
-          {row.count > 0 && !row.notSet && !isSavingsCategory(row.category) ? (
+          {row.count > 0 && !row.notSet && !saved ? (
             <GoingOutShareLabel
               goingOut={goingOut}
               id={`budget-share-${slug}`}
@@ -184,7 +233,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
       return (
         <li className={slots.item} data-list-row="" key={row.category}>
           <Link
-            className={slots.row}
+            className={cx(slots.row, rowFace({ marked: highlighted }))}
             data-testid={`budget-category-${row.category}`}
             id={`budget-category-${slug}`}
             to={link.to}
@@ -205,11 +254,11 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
         <button
           aria-controls={open ? panelId : undefined}
           aria-expanded={open}
-          className={cx(slots.row, open ? openRow() : undefined)}
+          className={cx(slots.row, rowFace({ marked: highlighted }))}
           data-testid={`budget-category-${row.category}`}
           id={`budget-category-${slug}`}
           type="button"
-          onClick={() => onToggleCategory(row.category)}
+          onClick={() => toggleRow(row.category)}
         >
           {identity(
             <span className={chevron({ open })}>
@@ -224,6 +273,75 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
       </li>
     );
   };
+
+  const renderOther = (group: BudgetCategoryGroup<CategoryRow>): ReactNode => (
+    <li className={slots.item} data-list-row="" key="other">
+      <button
+        aria-controls={otherOpen ? OTHER_PANEL_ID : undefined}
+        aria-expanded={otherOpen}
+        className={cx(slots.row, rowFace({ marked: otherOpen || pressed === "other" }))}
+        data-testid="budget-group-other"
+        id="budget-group-other"
+        type="button"
+        onClick={toggleOther}
+      >
+        <span className={slots.identity}>
+          <span className={slots.text}>
+            <span className={slots.icon}>
+              <IconTile
+                domain="budget"
+                icon={categoryIcon(CATEGORIES.other)}
+                size={32}
+                tone={BUDGET_SLICE_TONE.other}
+              />
+            </span>
+            <span className={slots.name}>
+              <span>{CATEGORIES.other}</span>
+              <span className={slots.meta}>
+                {otherCategoryNames(group.rows.map((row) => row.category))}
+              </span>
+            </span>
+          </span>
+          <span className={rowEnd()}>
+            {group.notSet ? null : (
+              <GoingOutShareLabel
+                goingOut={goingOut}
+                id="budget-group-other-share"
+                monthly={group.total}
+              />
+            )}
+            <Money
+              className={rowAmount({ unset: group.notSet })}
+              data-testid="budget-group-other-amount"
+              id="budget-group-other-amount"
+              size="md"
+              value={group.notSet ? null : group.total}
+            />
+            <span className={chevron({ open: otherOpen })}>
+              <Icon icon={ChevronDown} size="sm" />
+            </span>
+          </span>
+        </span>
+      </button>
+      {otherOpen
+        ? null
+        : group.rows.map((row) => (
+            <Fragment key={row.category}>{noticeFor?.(row.category)}</Fragment>
+          ))}
+      <DisclosurePanel className={otherPanel()} id={OTHER_PANEL_ID} open={otherOpen}>
+        <ul aria-labelledby="budget-group-other" className={slots.list}>
+          {group.rows.map(renderRow)}
+        </ul>
+      </DisclosurePanel>
+    </li>
+  );
+
+  const list = (
+    <ul className={slots.list}>
+      {spending.map((group) => (group === other ? renderOther(group) : group.rows.map(renderRow)))}
+      {savings ? renderRow(savings) : null}
+    </ul>
+  );
 
   return (
     <PageSection
@@ -249,21 +367,22 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
       title={CATEGORIES.title}
     >
       <Card grain="standard" padding="lg">
-        <ul className={slots.list}>{spendingRows.map(renderRow)}</ul>
-        {savingsRows.length > 0 ? (
-          <div
-            className={slots.savings}
-            data-testid="budget-savings-group"
-            id="budget-savings-group"
-          >
-            <p className={slots.groupLabel} id="budget-savings-group-label">
-              {SAVINGS_GROUP_LABEL}
-            </p>
-            <ul aria-labelledby="budget-savings-group-label" className={slots.list}>
-              {savingsRows.map(renderRow)}
-            </ul>
+        {slices && goingOut !== null ? (
+          <div className={ringAndList()}>
+            <div className={ringSpace({ rows: ringRows(spending.length + (savings ? 1 : 0)) })}>
+              <BudgetRing
+                chosen={chosen}
+                goingOut={goingOut}
+                nameFor={nameFor}
+                slices={slices}
+                onChoose={(key) => setPressed((was) => (was === key ? null : key))}
+              />
+            </div>
+            {list}
           </div>
-        ) : null}
+        ) : (
+          list
+        )}
         {onAddCategory ? (
           <div className={listFoot()}>
             <Button

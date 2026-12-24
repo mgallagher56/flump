@@ -3898,7 +3898,7 @@ figures:
       (owner, 21 Dec 2026, point 7B); the phone keeps it until its own Home change (E12 parity
       log).
   - id: budget-page
-    name: The Budget page's overview facts, ranked categories, breathing room basis and illustration
+    name: The Budget page's overview facts, categories in order, breathing room basis and illustration
     area: budget
     computed_by: { function: selectBudgetPage, path: packages/finance-engine/src/budget-page.ts }
     other_paths:
@@ -3928,7 +3928,7 @@ figures:
       - {
           surface: budget,
           path: apps/web/app/containers/budget/BudgetContainer.tsx,
-          note: "BudgetOverview, BudgetCategoryList (with goingOutShare) and RunwayCalculator call the same module's functions (E12 S10)",
+          note: "BudgetOverview, BudgetCategoryList (with goingOutShare, and budgetRingSlices from budget-ring.ts) and RunwayCalculator call the same module's functions (E12 S10)",
         }
       - {
           surface: mobile-budget,
