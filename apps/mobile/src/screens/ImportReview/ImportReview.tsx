@@ -1,3 +1,5 @@
+import type { ImportBatch } from "@flump/finance-engine/imports";
+import { useState } from "react";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { Screen } from "../../components/Screen/Screen";
@@ -10,10 +12,12 @@ import {
   useImportReviewQuery,
   useImportsQuery,
 } from "../../data/imports";
+import type { ImportActions, ImportReviewData } from "../../data/imports";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { Offline } from "../Offline/Offline";
-import { BalancesReview } from "./BalancesReview";
-import { ChangeSetReview } from "./ChangeSetReview";
+import { ClosedImport } from "./ClosedImport";
+import { OpenImportReview } from "./OpenImportReview";
+import { SavedImport } from "./SavedImport";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
@@ -35,9 +39,55 @@ export interface ImportReviewProps {
   now?: Date;
 }
 
+interface OneImportProps extends Omit<ImportReviewData, "batch"> {
+  batch: ImportBatch;
+  actions: ImportActions;
+  onOpenHistory: () => void;
+  onOpenNext?: () => void;
+  now?: Date;
+}
+
+/** One import, in whichever state it is in: waiting for review, saved, undone or cleared. */
+function OneImport({
+  batch,
+  initialPreview,
+  existingAccounts,
+  actions,
+  onOpenHistory,
+  onOpenNext,
+  now,
+}: OneImportProps) {
+  const [acted, setActed] = useState(false);
+  if (batch.status === "committed" || batch.status === "reverted") {
+    return (
+      <SavedImport
+        batch={batch}
+        revert={actions.revert}
+        acted={acted}
+        onOpenHistory={onOpenHistory}
+        onOpenNext={onOpenNext}
+        now={now}
+      />
+    );
+  }
+  // Staged and not expired: with no dry run to show, it reads as expired.
+  if (batch.status === "expired" || !initialPreview) {
+    return <ClosedImport batch={batch} />;
+  }
+  return (
+    <OpenImportReview
+      batch={batch}
+      initialPreview={initialPreview}
+      existingAccounts={existingAccounts}
+      actions={actions}
+      onSaved={() => setActed(true)}
+      now={now}
+    />
+  );
+}
+
 /**
- * One import (`flump://imports/<id>`), as web's `/app/imports/<id>`: an accounts and balances
- * import or a change set, in whichever state it is in (waiting for review, saved, undone, expired or
+ * One import (`flump://imports/<id>`), as web's `/app/imports/<id>`: in whichever state it is in (waiting for review, saved, undone, expired or
  * discarded). The import and its first dry run are read once and held while the screen is open.
  * A failed read is a failure with Try again, and an import that is not there says so with one way
  * back to the list.
@@ -98,10 +148,9 @@ export function ImportReview({
   const { batch, initialPreview, existingAccounts } = query.data;
   const next = list.data?.find((b) => b.status === "staged" && b.batchId !== batch.batchId);
   const holds = list.data?.find((b) => b.batchId === batch.batchId)?.holds ?? null;
-  const Review = batch.mode === "changes" ? ChangeSetReview : BalancesReview;
   // Keyed by the import, so a different import never inherits another's ticks.
   return (
-    <Review
+    <OneImport
       key={batch.batchId}
       batch={{ ...batch, holds: batch.holds ?? holds }}
       initialPreview={initialPreview}

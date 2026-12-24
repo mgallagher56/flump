@@ -2,7 +2,7 @@ import { importStatusName } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { StatusBadge } from "@repo/ui";
 import type { FC } from "react";
-import { STATUS_TONE } from "../../importCopy";
+import { STATUS_TONE } from "../../importsListCopy";
 
 export interface ImportStatusBadgeProps {
   batch: Pick<ImportBatch, "status" | "discardedAt">;

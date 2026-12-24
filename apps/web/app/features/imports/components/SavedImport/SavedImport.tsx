@@ -1,6 +1,6 @@
-import { changesSavedSentence, importSavedSentence, SAVED_IMPORT } from "@flump/copy/importReview";
+import { reviewSavedSentence, SAVED_IMPORT } from "@flump/copy/importReview";
 import { backToDraftLines } from "@flump/copy/imports";
-import { canUndoChanges, undoDeadline } from "@flump/finance-engine/imports";
+import { canUndoChanges, partsOf, undoDeadline } from "@flump/finance-engine/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { Button, Card, ConfirmDialog, DataList, PageBody, PageHeader } from "@repo/ui";
 import { Fragment, useState } from "react";
@@ -51,14 +51,13 @@ const CHANGES_WORDS = {
   undoError: CHANGES_REVERT_ERROR,
 };
 
-function outcome(batch: ImportBatch, isChangeSet: boolean): string {
+const JOINED_WORDS = { ...IMPORT_WORDS, undoBody: SAVED_IMPORT.undoAll };
+
+function outcome(batch: ImportBatch, hasOnlyChanges: boolean): string {
   if (batch.status === "reverted" && batch.revert) {
-    return isChangeSet ? changesUndoneSentence(batch.revert) : undoneSentence(batch.revert);
+    return hasOnlyChanges ? changesUndoneSentence(batch.revert) : undoneSentence(batch.revert);
   }
-  const { changes } = batch.counts;
-  return isChangeSet
-    ? changesSavedSentence(changes?.saved ?? 0, changes?.skipped ?? 0)
-    : importSavedSentence(batch);
+  return reviewSavedSentence(batch);
 }
 
 function facts(batch: ImportBatch, undoUntil: Date | null) {
@@ -101,12 +100,14 @@ export const SavedImport: FC<SavedImportProps> = ({ batch, onUndo, nextId, resul
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isChangeSet = batch.mode === "changes";
+  const parts = partsOf(batch);
+  const hasChanges = parts.includes("changes");
+  const hasAccounts = parts.includes("accounts");
   const isUndone = batch.status === "reverted";
-  const words = isChangeSet ? CHANGES_WORDS : IMPORT_WORDS;
-  // Only a change set has a last day to undo it.
-  const canUndo = !isUndone && (!isChangeSet || canUndoChanges(batch.committedAt, now));
-  const undoUntil = isChangeSet && canUndo ? undoDeadline(batch.committedAt) : null;
+  const words = hasAccounts ? (hasChanges ? JOINED_WORDS : IMPORT_WORDS) : CHANGES_WORDS;
+  // Only an import that holds changes has a last day to undo it.
+  const canUndo = !isUndone && (!hasChanges || canUndoChanges(batch.committedAt, now));
+  const undoUntil = hasChanges && canUndo ? undoDeadline(batch.committedAt) : null;
 
   const undo = async () => {
     setPending(true);
@@ -130,7 +131,7 @@ export const SavedImport: FC<SavedImportProps> = ({ batch, onUndo, nextId, resul
       />
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
       <p className={statusLine()} id="import-result" ref={resultRef} role="status" tabIndex={-1}>
-        {outcome(batch, isChangeSet)}
+        {outcome(batch, !hasAccounts)}
       </p>
       <Card grain="standard" as="section" aria-label="About this import" padding="md">
         <DataList items={facts(batch, undoUntil)} label="About this import" />
@@ -144,7 +145,7 @@ export const SavedImport: FC<SavedImportProps> = ({ batch, onUndo, nextId, resul
             </Link>
           </Button>
         ) : null}
-        {isChangeSet || isUndone ? null : (
+        {!hasAccounts || isUndone ? null : (
           <Button asChild variant={nextId ? "outline" : undefined}>
             <Link to="/app/accounts/history">{SAVED_IMPORT.history}</Link>
           </Button>

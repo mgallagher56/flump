@@ -8,3 +8,7 @@ export const statusLine = cva({
     fontVariantNumeric: "tabular-nums",
   },
 });
+
+export const stepButtons = cva({
+  base: { display: "flex", flexDirection: { base: "column-reverse", lg: "row" }, gap: "8px" },
+});

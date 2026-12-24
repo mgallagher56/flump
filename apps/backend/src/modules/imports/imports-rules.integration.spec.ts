@@ -206,7 +206,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           KEY_TAKEN,
         );
         expect((await stored(other.batchId)).payload).toEqual({
-          accounts: [isa],
+          accounts: [{ ...isa, newId: expect.any(String) }],
           balances: [balance("2026-10", 1000)],
           chunkKeys: [],
         });
@@ -365,6 +365,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           version: 1,
           stillArriving: false,
           mode: "import",
+          parts: ["accounts"],
+          matches: [],
+          netWorth: null,
           changes: [],
           accounts: [
             {
@@ -408,6 +411,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           version: 1,
           stillArriving: false,
           mode: "changes",
+          parts: ["changes"],
+          matches: [],
+          netWorth: null,
           changes: [],
           accounts: [],
           rows: [],

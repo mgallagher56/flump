@@ -4,8 +4,8 @@ import { STEP_IDS } from "./onboarding-steps.js";
 import type { StepId } from "./onboarding-steps.js";
 import { isFigureKnown } from "./picture/figure.js";
 import type { ProfileFacts } from "./picture/input.js";
-import { HOME_ESTIMATE_LABEL } from "./picture/selectors/portfolio-totals.js";
 import { selectTakeHome } from "./picture/selectors/take-home.js";
+import { SET_UP_ACCOUNTS, SET_UP_BUDGET_LINES } from "./set-up-records.js";
 import type { UkTaxYear } from "./types.js";
 import { studentLoanThresholdNotPublishedNotice } from "./uk-tax-year.js";
 
@@ -825,12 +825,8 @@ export interface OnboardingMortgageWithHomeJob extends SeedJobBase {
 
 export type OnboardingSeedJob = OnboardingRecordJob | OnboardingMortgageWithHomeJob;
 
-/** The name onboarding gives the mortgage it seeds. */
-const ONBOARDING_MORTGAGE_NAME = "Residential Mortgage";
-
 const accountJob = (
-  name: string,
-  type: string,
+  { name, type }: (typeof SET_UP_ACCOUNTS)[keyof typeof SET_UP_ACCOUNTS],
   balance: number,
   accountSubtype?: string,
 ): OnboardingRecordJob => ({
@@ -841,8 +837,7 @@ const accountJob = (
 });
 
 const budgetEntryJob = (
-  name: string,
-  category: string,
+  { name, category }: (typeof SET_UP_BUDGET_LINES)[keyof typeof SET_UP_BUDGET_LINES],
   amount: number,
   isIncome: boolean,
 ): OnboardingRecordJob => ({
@@ -854,9 +849,9 @@ const budgetEntryJob = (
 
 /** The budget entry name for each answer that has a monthly housing payment. */
 const HOUSING_ENTRY: Partial<Record<HousingStatus, string>> = {
-  renting: "Rent Payment",
-  mortgage: "Mortgage Payment",
-  living_with_family: "Household contribution",
+  renting: SET_UP_BUDGET_LINES.rent.name,
+  mortgage: SET_UP_BUDGET_LINES.mortgagePayment.name,
+  living_with_family: SET_UP_BUDGET_LINES.household.name,
 };
 
 /**
@@ -871,37 +866,33 @@ export function buildOnboardingSeedJobs(input: OnboardingSeedInput): Array<Onboa
     homeValue > 0 && (input.housingStatus === "mortgage" || input.housingStatus === "own_outright");
   const hasMortgage = input.mortgageBalance > 0;
   return [
-    accountJob("Cash and emergency savings", "Saving", input.cash),
-    accountJob("Workplace and personal pension", "Pension", input.pensionPot),
+    accountJob(SET_UP_ACCOUNTS.cash, input.cash),
+    accountJob(SET_UP_ACCOUNTS.pension, input.pensionPot),
     // A mortgage and a home: one call creates both and links them (slice 4), in place of two.
     ...(savesHome && hasMortgage
       ? [
           {
-            key: `account:${ONBOARDING_MORTGAGE_NAME}`,
+            key: `account:${SET_UP_ACCOUNTS.mortgage.name}`,
             endpoint: "/accounts/mortgage-with-property",
             payload: {
               mortgage: {
-                name: ONBOARDING_MORTGAGE_NAME,
+                name: SET_UP_ACCOUNTS.mortgage.name,
                 accountSubtype: "residential_mortgage",
                 balance: input.mortgageBalance,
                 isCurrent: true,
               },
-              property: { name: HOME_ESTIMATE_LABEL, balance: homeValue },
+              property: { name: SET_UP_ACCOUNTS.home.name, balance: homeValue },
             },
             enabled: true,
           } satisfies OnboardingMortgageWithHomeJob,
         ]
       : [
           // Saved as the home, so it counts as the home and not as a second property.
-          ...(savesHome ? [accountJob(HOME_ESTIMATE_LABEL, "Property", homeValue, "home")] : []),
-          ...(hasMortgage
-            ? [accountJob(ONBOARDING_MORTGAGE_NAME, "Mortgage", input.mortgageBalance)]
-            : []),
+          ...(savesHome ? [accountJob(SET_UP_ACCOUNTS.home, homeValue, "home")] : []),
+          ...(hasMortgage ? [accountJob(SET_UP_ACCOUNTS.mortgage, input.mortgageBalance)] : []),
         ]),
-    ...(input.unsecuredDebt > 0
-      ? [accountJob("Cards and loans", "Credit Card", input.unsecuredDebt)]
-      : []),
-    budgetEntryJob("Monthly Take-Home Income", "income", input.monthlyTakeHome, true),
+    ...(input.unsecuredDebt > 0 ? [accountJob(SET_UP_ACCOUNTS.debts, input.unsecuredDebt)] : []),
+    budgetEntryJob(SET_UP_BUDGET_LINES.takeHome, input.monthlyTakeHome, true),
     // Linked to the saved housing payment (the profile figure saved with these answers, or the
     // mortgage account's payment once one is saved): no copy that goes stale (audit slice 5).
     ...(input.monthlyHousing > 0 && housingEntry
@@ -923,7 +914,7 @@ export function buildOnboardingSeedJobs(input: OnboardingSeedInput): Array<Onboa
         ]
       : []),
     ...(input.otherOutgoings > 0
-      ? [budgetEntryJob("General living and outgoings", "living", input.otherOutgoings, false)]
+      ? [budgetEntryJob(SET_UP_BUDGET_LINES.living, input.otherOutgoings, false)]
       : []),
   ];
 }

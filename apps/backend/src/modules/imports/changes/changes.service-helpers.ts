@@ -207,6 +207,7 @@ export async function validateChanges(
   userId: string,
   existing: ReadonlyArray<StagedChange>,
   incoming: ParsedStageChanges["changes"],
+  stagedAccounts: ReadonlyArray<{ ref: string; newId: string }> = [],
 ): Promise<{ accepted: Array<StagedChange>; errors: Array<ChangeError> }> {
   const refs = new Set(existing.map((c) => c.ref));
   const targets = new Set(
@@ -218,6 +219,9 @@ export async function validateChanges(
       c.action === "add" ? [targetKey(c.kind, c.ref)] : [],
     ),
   );
+  for (const { ref } of stagedAccounts) {
+    stagedAdds.add(targetKey("account", ref));
+  }
   const links: Links = { claimed: new Set(), deleted: new Set(), parents: new Set() };
   // One staging call: the scopes it builds share reads keyed on it (see ChangeScope.call).
   const scope = newChangeScope(existing);
@@ -227,7 +231,10 @@ export async function validateChanges(
   }
   const accepted: Array<StagedChange> = [];
   const errors: Array<ChangeError> = [];
-  const newIds: NewIds = new Map(existing.flatMap(newIdOf));
+  const newIds: NewIds = new Map([
+    ...existing.flatMap(newIdOf),
+    ...stagedAccounts.map((a) => [targetKey("account", a.ref), a.newId] as const),
+  ]);
   const naming = new Set(incoming.filter((row) => namesStagedRef(handlers, row)));
   // A row that names an add of the set is checked after the adds it can name.
   for (const row of [...incoming.filter((r) => !naming.has(r)), ...naming]) {
@@ -404,11 +411,19 @@ type IncomingRow = ParsedStageChanges["changes"][number];
 const isStagedRef = (id: unknown): id is string =>
   typeof id === "string" && id.startsWith(STAGED_REF_PREFIX);
 
+const stagedIdFields = (
+  handlers: ChangeHandlers,
+  kind: string,
+): Readonly<Record<string, ChangeKind>> => {
+  const handler = handlerFor(handlers, kind);
+  return { ...handler?.idFields, ...(handler?.takesStagedAccounts && handler.refFields) };
+};
+
 /** Whether a row's id fields hold a ref (marked by the MCP adapter) in place of a saved id. */
 const namesStagedRef = (handlers: ChangeHandlers, row: IncomingRow): boolean =>
-  Object.keys(handlerFor(handlers, row.kind)?.idFields ?? {}).some((field) => {
+  Object.keys(stagedIdFields(handlers, row.kind)).some((field) => {
     const value = row.fields?.[field];
-    return Array.isArray(value) && value.some(isStagedRef);
+    return Array.isArray(value) ? value.some(isStagedRef) : isStagedRef(value);
   });
 
 /** The id each staged add will be saved at, by its targetKey of kind and ref. */
@@ -420,15 +435,16 @@ const newIdOf = (change: StagedChange): Array<[string, string]> =>
 /** The row with each ref in its id fields swapped for the id the add it names will be saved at. */
 function withStagedIds(handlers: ChangeHandlers, row: IncomingRow, newIds: NewIds): IncomingRow {
   const fields = { ...row.fields };
-  for (const [field, kind] of Object.entries(handlerFor(handlers, row.kind)?.idFields ?? {})) {
+  for (const [field, kind] of Object.entries(stagedIdFields(handlers, row.kind))) {
     const value: unknown = fields[field];
-    if (Array.isArray(value)) {
-      fields[field] = value.map((id: unknown) =>
-        isStagedRef(id)
-          ? (newIds.get(targetKey(kind, id.slice(STAGED_REF_PREFIX.length))) ?? id)
-          : id,
-      );
+    if (value === undefined) {
+      continue;
     }
+    const swap = (id: unknown) =>
+      isStagedRef(id)
+        ? (newIds.get(targetKey(kind, id.slice(STAGED_REF_PREFIX.length))) ?? id)
+        : id;
+    fields[field] = Array.isArray(value) ? value.map(swap) : swap(value);
   }
   return { ...row, fields };
 }
@@ -766,6 +782,7 @@ export async function previewChanges(
       ...(check.status !== "ready" && { code: check.code }),
       possibleDuplicate,
       requires: (handler.uses?.(change, changes) ?? []).filter((ref) => ready.has(ref)),
+      accountRefs: [],
       ...(confirm !== null && { confirm }),
       title: projection.title,
       fields: projection.fields,
@@ -897,11 +914,17 @@ class LocksForWrites {
 
   /** Before a run of `handler`'s kind: every kind's account locks, the first time one is needed. */
   async before(handler: ChangeHandler): Promise<void> {
-    if (!handler.lockedAccounts || this.taken) {
+    if (handler.lockedAccounts) {
+      await this.take();
+    }
+  }
+
+  async take(others: ReadonlyArray<string> = []): Promise<void> {
+    if (this.taken) {
       return;
     }
     this.taken = true;
-    const ids = new Set<string>();
+    const ids = new Set(others);
     for (const one of Object.values(this.handlers)) {
       if (one?.lockedAccounts) {
         for (const id of await one.lockedAccounts(this.m, this.userId, this.records)) {
@@ -920,6 +943,16 @@ class LocksForWrites {
   }
 }
 
+export async function lockAccountsTogether(
+  handlers: ChangeHandlers,
+  m: EntityManager,
+  userId: string,
+  records: { changes: ReadonlyArray<StagedChange> } | { entries: ReadonlyArray<UndoEntry> },
+  others: ReadonlyArray<string>,
+): Promise<void> {
+  await new LocksForWrites(handlers, m, userId, records).take(others);
+}
+
 /** 409 `import_conflict`: the commit rolls back whole and names each refused ref. */
 /**
  * Why a ticked change was refused at commit: a row code, or `requires_change` for a row saved
@@ -927,7 +960,7 @@ class LocksForWrites {
  */
 type CommitConflictCode = ChangeValidationCode | "requires_change";
 
-const importConflict = (conflicts: Array<{ ref: string; code: CommitConflictCode }>) =>
+export const importConflict = (conflicts: Array<{ ref: string; code: CommitConflictCode }>) =>
   new ConflictException({
     code: "import_conflict",
     message: "Some changes can no longer be saved. Nothing was saved. Review the changes again.",

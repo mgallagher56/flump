@@ -116,7 +116,7 @@ export type ImportBatchResult = z.infer<typeof importBatchResult>;
 
 const IMPORT_NEXT_STEP: Record<McpImportBatch["status"], string> = {
   staged:
-    "Nothing has been saved to the user's Flump data. Ask the user to open reviewUrl in Flump, match each ref to a new or existing account, review the changes and commit them there. Then check progress with get_import_status.",
+    "Nothing has been saved to the user's Flump data. Ask the user to open reviewUrl in Flump, match each account to a new or existing one, review everything in the batch and save it there. Then check progress with get_import_status.",
   committed:
     "The user reviewed and committed this batch in Flump. The counts say what was written, left unchanged or skipped.",
   reverted: "The user committed this batch in Flump and then undid it there.",

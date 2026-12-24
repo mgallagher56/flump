@@ -91,6 +91,7 @@ export * from "./savings-interest.js";
 export * from "./savings-page.js";
 export * from "./section24.js";
 export * from "./self-assessment-page.js";
+export * from "./set-up-records.js";
 export * from "./settled-save.js";
 export * from "./snapshot-csv.js";
 export * from "./snapshot-forecast.js";

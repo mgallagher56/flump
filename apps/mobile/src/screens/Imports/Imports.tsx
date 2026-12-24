@@ -1,10 +1,5 @@
-import { changeKindsLine } from "@flump/copy/importReview";
-import {
-  IMPORT_STATUS_FILTER,
-  importHoldsLine,
-  importListTitle,
-  importStatusName,
-} from "@flump/copy/imports";
+import { importOutcomeLine, importTitle } from "@flump/copy/importReview";
+import { IMPORT_STATUS_FILTER, importStatusName } from "@flump/copy/imports";
 import { daysLeft } from "@flump/finance-engine/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useCallback, useMemo, useState } from "react";
@@ -24,7 +19,6 @@ import {
   LIST_DESCRIPTION,
   LIST_EMPTY_BODY,
   LIST_EMPTY_TITLE,
-  outcomeLine,
   PHONE,
 } from "../../copy/imports";
 import { useImportActions, useImportsQuery } from "../../data/imports";
@@ -63,9 +57,6 @@ const expiryFor = (batch: ImportBatch, now: Date | undefined): string | null => 
   return batch.mode === "changes" ? changesExpiryLine(days) : expiryLine(days);
 };
 
-const titleOf = (batch: ImportBatch) =>
-  importHoldsLine(batch.holds) ?? changeKindsLine(batch.changeKinds) ?? importListTitle(batch.mode);
-
 function ListedImport({
   batch,
   now,
@@ -81,10 +72,10 @@ function ListedImport({
   };
   return (
     <ImportListRow
-      title={titleOf(batch)}
+      title={importTitle(batch)}
       received={formatDate(batch.createdAt)}
       batch={batch}
-      outcome={outcomeLine(batch)}
+      outcome={importOutcomeLine(batch)}
       expiry={expiryFor(batch, now)}
       onOpen={onOpen}
       onDiscard={batch.status === "staged" ? discard : undefined}

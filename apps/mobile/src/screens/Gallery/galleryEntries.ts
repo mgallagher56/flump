@@ -212,6 +212,8 @@ import { ImportAccountRow } from "../../components/ImportAccountRow/ImportAccoun
 import { importAccountRowStates } from "../../components/ImportAccountRow/ImportAccountRow.states";
 import { ImportListRow } from "../../components/ImportListRow/ImportListRow";
 import { importListRowStates } from "../../components/ImportListRow/ImportListRow.states";
+import { ImportMatchCard } from "../../components/ImportMatchCard/ImportMatchCard";
+import { importMatchCardStates } from "../../components/ImportMatchCard/ImportMatchCard.states";
 import { ImportMonthRow } from "../../components/ImportMonthRow/ImportMonthRow";
 import { importMonthRowStates } from "../../components/ImportMonthRow/ImportMonthRow.states";
 import { IncomeComparisonSharing } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing";
@@ -295,6 +297,8 @@ import { NamedTextInput } from "../../components/NamedTextInput/NamedTextInput";
 import { namedTextInputStates } from "../../components/NamedTextInput/NamedTextInput.states";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
 import { netWorthBasisLineStates } from "../../components/NetWorthBasisLine/NetWorthBasisLine.states";
+import { NetWorthChange } from "../../components/NetWorthChange/NetWorthChange";
+import { netWorthChangeStates } from "../../components/NetWorthChange/NetWorthChange.states";
 import { NetWorthSwitches } from "../../components/NetWorthSwitches/NetWorthSwitches";
 import { netWorthSwitchesStates } from "../../components/NetWorthSwitches/NetWorthSwitches.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
@@ -1007,6 +1011,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("HomeSectionsSheet", HomeSectionsSheetPreview, homeSectionsSheetStates),
   entry("BottomSheet", BottomSheetPreview, bottomSheetStates),
   entry("NetWorthSwitches", NetWorthSwitches, netWorthSwitchesStates),
+  entry("NetWorthChange", NetWorthChange, netWorthChangeStates),
   entry("NetWorthTrendBars", NetWorthTrendBars, netWorthTrendBarsStates),
   entry("NetWorthBasisLine", NetWorthBasisLine, netWorthBasisLineStates),
   {
@@ -1246,6 +1251,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ChangeReviewRow", ChangeReviewRow, changeReviewRowStates),
   entry("ChangeGroupRow", ChangeGroupRow, changeGroupRowStates),
   entry("ImportAccountRow", ImportAccountRow, importAccountRowStates),
+  entry("ImportMatchCard", ImportMatchCard, importMatchCardStates),
   entry("ImportMonthRow", ImportMonthRow, importMonthRowStates),
   entry("StillArriving", StillArriving, stillArrivingStates),
   entry("DiscardImport", DiscardImport, discardImportStates),

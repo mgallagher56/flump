@@ -15,6 +15,21 @@ export type ImportStatus = "staged" | "committed" | "reverted" | "expired";
 
 /** `import`: accounts and month-end balances. `changes`: a change set (adds, edits, deletes). */
 type ImportMode = "import" | "changes";
+export type ImportPart = "accounts" | "changes";
+export type MatchChoice = "file" | "saved" | "both";
+
+export interface ImportMatch {
+  id: string;
+  area: "accounts" | "budget";
+  name: string;
+  value: number;
+  rows: Array<{ part: ImportPart; ref: string; name: string; value: number }>;
+  choices: Array<MatchChoice>;
+  suggested: MatchChoice;
+  choice: MatchChoice;
+  deletes?: string | null;
+  version: string;
+}
 
 // Nullable fields are optional (`?:`) so a contract-parsed body assigns: with this app's
 // `strictNullChecks: false`, zod types a nullable key as optional (BE-10).
@@ -23,6 +38,7 @@ export interface ImportBatch {
   status: ImportStatus;
   /** Absent from an older backend, which has accounts and balances imports only. */
   mode?: ImportMode;
+  parts?: Array<ImportPart>;
   counts: {
     staged: number;
     /** Accounts the commit made. Absent from an older backend. */
@@ -91,6 +107,8 @@ export interface NewAccountDetails {
   termMonths?: number;
   fixedRateEndDate?: string;
   repaymentType?: "repayment" | "interest-only";
+  creditLimit?: number;
+  promoZeroPercentUntil?: string;
 }
 
 export interface ImportPreview {
@@ -101,12 +119,21 @@ export interface ImportPreview {
   version?: number | null;
   stillArriving?: boolean;
   mode?: ImportMode;
+  parts?: Array<ImportPart>;
+  matches?: Array<ImportMatch>;
+  netWorth?: { now: number; after: number } | null;
   /** A change set's staged changes, in staged order (empty on an import). */
   changes?: Array<ChangeRow>;
   accounts: Array<PreviewAccount>;
   rows: Array<PreviewRow>;
   totals: { new: number; overwrite: number; unchanged: number; needsTick: number; errors: number };
 }
+
+export const partsOf = ({
+  parts = [],
+  mode,
+}: Pick<ImportBatch, "parts" | "mode">): Array<ImportPart> =>
+  parts.length > 0 ? parts : [mode === "changes" ? "changes" : "accounts"];
 
 /** An existing Flump account the user can map a staged account to. */
 export interface ExistingAccount {
@@ -220,12 +247,6 @@ export function keepOverwriteTicks(
   return new Set(overwriteKeys(same, ticked));
 }
 
-/** Whether `preview` was worked out with this account map, so a save does what it shows. */
-export const isPreviewOf = (preview: ImportPreview, map: AccountMap): boolean =>
-  preview.accounts.every(
-    (a) => Object.hasOwn(map, a.ref) && map[a.ref] === (a.mappedAccountId ?? null),
-  );
-
 export interface MonthGroup {
   month: string;
   rows: Array<PreviewRow>;
@@ -333,6 +354,7 @@ export interface ChangeRow {
    * log change): it is saved only with them. Absent from an older backend.
    */
   requires?: Array<string>;
+  accountRefs?: Array<string>;
   /**
    * Saving this change needs a warning the user confirms: `business_details` is an edit of the
    * business name, email, address or VAT number, which every invoice prints. Starts unticked.
@@ -664,22 +686,6 @@ export function ticksAfterArrival(
   const shown = new Set(before.map((c) => c.ref));
   const started = [...initialChangeSelection(after)].filter((ref) => !shown.has(ref));
   return keepReadyTicks(after, new Set([...ticked, ...started]));
-}
-
-/** The person's ticks once a set is read again, with the changes to mark and what to tell them. */
-export function changesAfterArrival(
-  before: ReadonlyArray<ChangeRow>,
-  after: ReadonlyArray<ChangeRow>,
-  ticked: ReadonlySet<string>,
-) {
-  const sent = new Set(tickedRefs(before, ticked));
-  const kept = ticksAfterArrival(before, after, ticked);
-  return {
-    ticked: kept,
-    changed: changedSince(before, after),
-    /** A ticked draft lost its tick because a change it needs is not ticked. */
-    hasUntickedDraft: untickedForRequired(after, sent, kept).length > 0,
-  };
 }
 
 /**

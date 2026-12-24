@@ -22,8 +22,8 @@ const MAX_LISTED_DELETES = 10;
 
 export interface DeleteChangesSheetProps {
   visible: boolean;
-  /** The ticked, ready deletes. */
-  deletes: ReadonlyArray<ChangeRow>;
+  /** The records the save deletes. */
+  deletes: ReadonlyArray<Pick<ChangeRow, "ref" | "kind" | "title">>;
   /** Commits with `confirmDeletes: true`. Only this sheet's confirm calls it. */
   onConfirm: () => void;
   onCancel: () => void;

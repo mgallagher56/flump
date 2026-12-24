@@ -20,7 +20,7 @@ describe("useImportActions", () => {
   it("previews through the /api proxy without reloading saved data", async () => {
     apiFetch.mockResolvedValue({ rows: [] });
     const { result } = renderHook(() => useImportActions(ID));
-    await result.current.preview({ saver: null });
+    await result.current.preview({ accountMap: { saver: null } });
     expect(apiFetch).toHaveBeenCalledWith(`/imports/${ID}/preview`, {
       method: "POST",
       schema: ImportPreviewResponse,
@@ -51,7 +51,7 @@ describe("useImportActions", () => {
   it("previews a change set with no account map", async () => {
     apiFetch.mockResolvedValue({ changes: [] });
     const { result } = renderHook(() => useImportActions(ID));
-    await result.current.previewChanges();
+    await result.current.preview({});
     expect(apiFetch).toHaveBeenCalledWith(`/imports/${ID}/preview`, {
       method: "POST",
       schema: ImportPreviewResponse,
@@ -64,14 +64,14 @@ describe("useImportActions", () => {
   it("commits ticked changes, and sends confirmDeletes only when asked", async () => {
     apiFetch.mockResolvedValue({ status: "committed" });
     const { result } = renderHook(() => useImportActions(ID));
-    await result.current.commitChanges(["c1", "c2"], {}, 4);
+    await result.current.commit({ rows: ["c1", "c2"] }, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
       body: { version: 4, rows: ["c1", "c2"] },
       timeoutMs: 60_000,
     });
-    await result.current.commitChanges(["c3"], { deletes: true }, 4);
+    await result.current.commit({ rows: ["c3"], confirmDeletes: true }, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
@@ -84,21 +84,24 @@ describe("useImportActions", () => {
   it("sends confirmBusinessDetails only when the business details warning was confirmed", async () => {
     apiFetch.mockResolvedValue({ status: "committed" });
     const { result } = renderHook(() => useImportActions(ID));
-    await result.current.commitChanges(["s1"], { deletes: false, businessDetails: true }, 4);
+    await result.current.commit({ rows: ["s1"], confirmBusinessDetails: true }, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
       body: { version: 4, rows: ["s1"], confirmBusinessDetails: true },
       timeoutMs: 60_000,
     });
-    await result.current.commitChanges(["s1", "d1"], { deletes: true, businessDetails: true }, 4);
+    await result.current.commit(
+      { rows: ["s1", "d1"], confirmDeletes: true, confirmBusinessDetails: true },
+      4,
+    );
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
       body: { version: 4, rows: ["s1", "d1"], confirmDeletes: true, confirmBusinessDetails: true },
       timeoutMs: 60_000,
     });
-    await result.current.commitChanges(["s1"], { businessDetails: false }, 4);
+    await result.current.commit({ rows: ["s1"] }, 4);
     expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
@@ -111,7 +114,7 @@ describe("useImportActions", () => {
     apiFetch.mockResolvedValue({ status: "committed" });
     const { result } = renderHook(() => useImportActions(ID));
     await result.current.commit({ accountMap: {}, overwriteManual: [] }, null);
-    await result.current.commitChanges(["c1"], {}, null);
+    await result.current.commit({ rows: ["c1"] }, null);
     expect(apiFetch).toHaveBeenNthCalledWith(
       1,
       expect.any(String),
@@ -127,7 +130,7 @@ describe("useImportActions", () => {
   it("does not reload when a change set commit is refused", async () => {
     apiFetch.mockRejectedValueOnce(new Error("409"));
     const { result } = renderHook(() => useImportActions(ID));
-    await expect(result.current.commitChanges(["c1"], {}, 4)).rejects.toThrow("409");
+    await expect(result.current.commit({ rows: ["c1"] }, 4)).rejects.toThrow("409");
     expect(revalidate).not.toHaveBeenCalled();
   });
 

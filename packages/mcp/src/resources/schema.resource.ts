@@ -96,7 +96,7 @@ export const SCHEMA_DOCUMENT = {
     stage_import:
       "Stages the user's own accounts and month-end balances for them to review and commit in Flump. Never saves anything itself.",
     stage_changes:
-      "Stages proposed adds, edits and deletes of the user's records for them to review and save in Flump. Never saves anything itself.",
+      "Stages proposed adds, edits and deletes of the user's records for them to review and save in Flump, on their own or in a batch with accounts and balances. Never saves anything itself.",
     get_import_status:
       "Whether a staged import or change set is waiting for review, saved, undone or expired.",
   },

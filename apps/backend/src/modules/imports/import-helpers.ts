@@ -1,9 +1,10 @@
 import {
   ChangeValidationCode,
+  etagFor,
   MAX_LISTED_IMPORT_ACCOUNTS,
   MORTGAGE_REPAYMENT_TYPES,
 } from "@flump/api-contract";
-import type { ChangeKind, ImportHolds, ImportMode } from "@flump/api-contract";
+import type { ChangeKind, ImportHolds, ImportMode, ImportPart } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -14,7 +15,13 @@ import {
   BLANK_STAGED_PAYLOAD_SQL,
   ImportBatch as ImportBatchEntity,
 } from "../../entities/import-batch.entity";
-import type { ImportBatch, StagedAccount, StagedBalance } from "../../entities/import-batch.entity";
+import type {
+  ImportBatch,
+  StagedAccount,
+  StagedBalance,
+  StagedChange,
+} from "../../entities/import-batch.entity";
+import { takesCreditLimit, takesPromoDate } from "../finance/account-writes";
 import { firstBankMonths, isBankMonthLocked } from "../snapshots/bank-months";
 import { isRealDate, londonYearMonth, monthKey } from "../snapshots/london-date";
 import {
@@ -317,14 +324,43 @@ const NO_CHANGES = { add: 0, edit: 0, delete: 0, saved: null, skipped: null, con
 /** A batch's mode: rows written before change sets have none and are all imports. */
 export const modeOf = (batch: ImportBatch): ImportMode => batch.payload.mode ?? "import";
 
-/** A batch is one mode: an accounts and balances call on a change set, or the reverse, is a 409. */
-export function assertMode(batch: ImportBatch, mode: ImportMode): void {
-  if (modeOf(batch) !== mode) {
-    throw new ConflictException(
-      mode === "import"
-        ? "This import holds changes, not accounts and balances"
-        : "This import holds accounts and balances, not changes",
-    );
+export function partsOf(batch: Pick<ImportBatch, "counts" | "payload">): Array<ImportPart> {
+  const { changes, rows } = batch.counts;
+  const changeRows = changes ? changes.add + changes.edit + changes.delete : 0;
+  if (batch.payload.mode === "changes") {
+    return ["changes"];
+  }
+  return changeRows > 0
+    ? rows > changeRows
+      ? ["accounts", "changes"]
+      : ["changes"]
+    : ["accounts"];
+}
+
+const heldParts = (batch: ImportBatch): Array<ImportPart> => {
+  const parts = partsOf(batch);
+  return batch.revertData?.changes && !parts.includes("changes") ? [...parts, "changes"] : parts;
+};
+
+export const changeKeysOf = (batch: ImportBatch): Array<string> =>
+  batch.payload.changeKeys ??
+  (modeOf(batch) === "changes" ? [batch.idempotencyKey, ...batch.payload.chunkKeys] : []);
+
+export function assertKeyIsFor(batch: ImportBatch, key: string, part: ImportPart): void {
+  if (changeKeysOf(batch).includes(key) !== (part === "changes")) {
+    throw new ConflictException("idempotencyKey belongs to another staging call");
+  }
+}
+
+export function assertPartsShown(
+  parts: ReadonlyArray<ImportPart>,
+  shown: ReadonlyArray<ImportPart> | undefined,
+): void {
+  if (parts.length > 1 && !parts.every((part) => shown?.includes(part))) {
+    throw new ConflictException({
+      code: "import_changed",
+      message: "This import holds more than was shown. Open it again before saving it.",
+    });
   }
 }
 
@@ -368,6 +404,7 @@ export function toView(
     batchId: batch.id,
     status: batch.status,
     mode: modeOf(batch),
+    parts: heldParts(batch),
     counts: {
       staged: c.staged,
       accounts: c.accounts ?? null,
@@ -485,6 +522,20 @@ function parseDetails(d: unknown): StagedAccount["details"] | undefined {
     }
     out.repaymentType = known;
   }
+  const creditLimit = "creditLimit" in d ? d.creditLimit : undefined;
+  if (creditLimit !== undefined) {
+    if (!isValidSnapshotValue(creditLimit) || creditLimit < 0) {
+      throw new BadRequestException("creditLimit must be a non-negative amount");
+    }
+    out.creditLimit = creditLimit;
+  }
+  const promoZeroPercentUntil = "promoZeroPercentUntil" in d ? d.promoZeroPercentUntil : undefined;
+  if (promoZeroPercentUntil !== undefined) {
+    if (typeof promoZeroPercentUntil !== "string" || !isRealDate(promoZeroPercentUntil)) {
+      throw new BadRequestException("promoZeroPercentUntil must be a valid YYYY-MM-DD date");
+    }
+    out.promoZeroPercentUntil = promoZeroPercentUntil;
+  }
   const extra = Object.keys(d).filter(
     (k) =>
       ![
@@ -493,6 +544,8 @@ function parseDetails(d: unknown): StagedAccount["details"] | undefined {
         "termMonths",
         "fixedRateEndDate",
         "repaymentType",
+        "creditLimit",
+        "promoZeroPercentUntil",
       ].includes(k),
   );
   if (extra.length > 0) {
@@ -558,6 +611,12 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
     const details = parseDetails(a.details);
     if (details?.repaymentType !== undefined && a.type !== "Mortgage") {
       throw new BadRequestException("repaymentType applies to Mortgage accounts only");
+    }
+    if (details?.creditLimit !== undefined && !takesCreditLimit(alias ?? a.type)) {
+      throw new BadRequestException("creditLimit applies to Credit Card and Current accounts only");
+    }
+    if (details?.promoZeroPercentUntil !== undefined && !takesPromoDate(alias ?? a.type)) {
+      throw new BadRequestException("promoZeroPercentUntil applies to Credit Card accounts only");
     }
     return {
       ref: a.ref,
@@ -673,8 +732,10 @@ export function readChangeErrors(batch: ImportBatch, key: string): Array<ChangeE
   return StoredChangeErrors.parse(batch.validationErrors[key] ?? []);
 }
 
-/** A change-set commit's ticked refs: at least one, each a valid ref. */
-export function parseTickedRefs(raw: unknown): Set<string> {
+export function parseTickedRefs(raw: unknown, mayBeEmpty = false): Set<string> {
+  if (mayBeEmpty && (raw === undefined || (Array.isArray(raw) && raw.length === 0))) {
+    return new Set();
+  }
   if (!Array.isArray(raw) || raw.length === 0) {
     throw new BadRequestException("Tick at least one change to save");
   }
@@ -686,4 +747,92 @@ export function parseTickedRefs(raw: unknown): Set<string> {
     throw new BadRequestException("rows must be an array of refs");
   }
   return new Set(refs);
+}
+
+export function assertInputIsFor(parts: ReadonlyArray<ImportPart>, input: CommitImportInput): void {
+  if (!parts.includes("accounts")) {
+    if (input.accountMap !== undefined || input.overwriteManual !== undefined) {
+      throw new BadRequestException("accountMap and overwriteManual are for imports");
+    }
+    if (input.leaveOutAccounts ?? input.leaveOutRows ?? input.accountNames) {
+      throw new BadRequestException("leaving out or naming accounts is for imports");
+    }
+  }
+  if (!parts.includes("changes")) {
+    if (input.rows !== undefined || (input.confirmDeletes !== undefined && !input.matches)) {
+      throw new BadRequestException("rows and confirmDeletes are for change sets");
+    }
+    if (input.confirmBusinessDetails !== undefined) {
+      throw new BadRequestException("confirmBusinessDetails is for change sets");
+    }
+    if (input.confirmInvoiceStatus !== undefined) {
+      throw new BadRequestException("confirmInvoiceStatus is for change sets");
+    }
+  }
+}
+
+export const refsByNewId = (accounts: ReadonlyArray<StagedAccount>): Map<string, string> =>
+  new Map(accounts.flatMap((a) => (a.newId ? [[a.newId, a.ref] as const] : [])));
+
+export const matchedIds = (
+  accounts: ReadonlyArray<StagedAccount>,
+  accountByRef: ReadonlyMap<string, RefAccount>,
+): Map<string, string> =>
+  new Map(
+    accounts.flatMap((a) => {
+      const id = accountByRef.get(a.ref)?.id;
+      return a.newId && id && id !== a.newId && UUID.test(id) ? [[a.newId, id] as const] : [];
+    }),
+  );
+
+export const monthOf = (accountId: string, month: string) => `${accountId}:${month}`;
+
+const AccountVersionRow = z.object({ id: z.string(), updated_at: z.date() });
+
+export async function accountVersions(
+  m: EntityManager,
+  userId: string,
+  ids: ReadonlyArray<string>,
+): Promise<Map<string, string>> {
+  const rows = ids.length
+    ? parseRows(
+        "imports.account-versions",
+        AccountVersionRow,
+        await m.query(
+          `SELECT "id"::text AS "id", "updated_at" FROM "accounts"
+           WHERE "id" = ANY($1::uuid[]) AND "user_id" = $2`,
+          [ids, userId],
+        ),
+      )
+    : [];
+  return new Map(rows.map((row) => [row.id, etagFor(row.updated_at)]));
+}
+
+export function atSavedVersion(
+  change: StagedChange,
+  moved: ReadonlyMap<string, { from: string; to: string }>,
+): StagedChange {
+  const move = change.kind === "account" ? moved.get(change.targetId ?? "") : undefined;
+  return move && move.from === change.baseEtag ? { ...change, baseEtag: move.to } : change;
+}
+
+export function accountClashes(
+  changes: ReadonlyArray<StagedChange>,
+  mappedIds: ReadonlySet<string>,
+  written: ReadonlySet<string>,
+): Map<string, "deleted_in_set" | "month_recorded"> {
+  const clashes = new Map<string, "deleted_in_set" | "month_recorded">();
+  for (const change of changes) {
+    if (change.kind === "account" && change.action === "delete") {
+      if (mappedIds.has(change.targetId ?? "")) {
+        clashes.set(change.ref, "deleted_in_set");
+      }
+    } else if (change.kind === "balance") {
+      const { accountId, month } = (change.action === "add" ? change.fields : change.prior) ?? {};
+      if (written.has(monthOf(String(accountId).toLowerCase(), String(month)))) {
+        clashes.set(change.ref, "month_recorded");
+      }
+    }
+  }
+  return clashes;
 }

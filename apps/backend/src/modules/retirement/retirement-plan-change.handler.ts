@@ -429,6 +429,7 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
   snapshotSchema: NoSnapshot,
   // The accounts left out of the plan: the agent names them by list_accounts ids.
   refFields: { excludedAccountIds: "account" },
+  takesStagedAccounts: true,
   // The budget lines of a budget line target: the agent names them by list_budget_entries ids.
   nestedRefs: [
     { field: "target", list: "lineSettings", key: "budgetEntryId", kind: "budget_entry" },

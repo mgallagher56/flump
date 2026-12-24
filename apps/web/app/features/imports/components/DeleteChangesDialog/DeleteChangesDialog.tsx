@@ -19,8 +19,8 @@ const MAX_LISTED_DELETES = 10;
 export interface DeleteChangesDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The ticked, ready deletes. */
-  deletes: ReadonlyArray<ChangeRow>;
+  /** The records the save deletes. */
+  deletes: ReadonlyArray<Pick<ChangeRow, "ref" | "kind" | "title">>;
   /** Commits with `confirmDeletes: true`. Only this dialog's confirm calls it. */
   onConfirm: () => void | Promise<void>;
   pending?: boolean;

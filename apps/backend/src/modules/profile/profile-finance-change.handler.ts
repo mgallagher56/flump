@@ -14,6 +14,7 @@ import {
   payFrequencyFromApi,
   payFrequencyOrMonthly,
   salaryFromHourlyAnswers,
+  samePay,
 } from "@flump/finance-engine";
 import type { PayFrequency } from "@flump/finance-engine";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
@@ -24,8 +25,10 @@ import type {
   ReviewField,
   ReviewValue,
 } from "../../changes/change-handler";
+import { preconditionFailed } from "../../contract/etag";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { payOf } from "./pay-history-rules";
 import { PayHistoryUndo, undoPayChangeIn } from "./pay-history-writes";
 import {
   endsHourlyPay,
@@ -79,6 +82,12 @@ const ProfileUndoSnapshot = UpdateProfileRequest.pick({
 } satisfies Record<ProfileFinanceField, true>).extend({
   /** What the edit did to the pay history. Never in a batch view: an AI app is not told of it. */
   payHistory: PayHistoryUndo.optional(),
+});
+
+const OWN_AMOUNTS = ["monthlyHousingCost", "monthlyTakeHome", "monthlyOtherOutgoings"] as const;
+
+const StoredUndo = ProfileUndoSnapshot.extend({
+  written: z.partialRecord(z.enum(OWN_AMOUNTS), z.number().nullable()).optional(),
 });
 
 /** The profile never has a delete, so no delete snapshot is ever taken; this refuses anything. */
@@ -560,6 +569,10 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
         snapshot[key] = before[key] ?? null;
       }
     }
+    const amounts = OWN_AMOUNTS.filter((key) => keys.has(key));
+    if (after && amounts.length === keys.size) {
+      snapshot.written = Object.fromEntries(amounts.map((key) => [key, after[key] ?? null]));
+    }
     if (applied?.payHistory !== undefined) {
       snapshot.payHistory = applied.payHistory;
     }
@@ -579,9 +592,27 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   },
 
   async undoEdit(em, userId, _id, raw, expected) {
-    const { payHistory, ...fields } = ProfileUndoSnapshot.parse(raw);
-    const written = await updateProfileIn(em, userId, fields, expected, { recordPay: false });
-    if (payHistory) {
+    const { written: wrote, payHistory, ...fields } = StoredUndo.parse(raw);
+    const row = await em
+      .getRepository(UserProfile)
+      .findOne({ where: { userId }, lock: { mode: "for_no_key_update" } });
+    if (!wrote || row?.updatedAt.getTime() === expected.getTime()) {
+      const written = await updateProfileIn(em, userId, fields, expected, { recordPay: false });
+      if (payHistory) {
+        await undoPayChangeIn(em, userId, payHistory);
+      }
+      return { updatedAt: written.saved.updatedAt };
+    }
+    const now = row ? toPrior(row) : {};
+    const back = OWN_AMOUNTS.filter(
+      (key) => typeof wrote[key] === "number" && sameValue(now[key], wrote[key]),
+    );
+    if (!row || back.length === 0) {
+      throw preconditionFailed();
+    }
+    const amounts = Object.fromEntries(back.map((key) => [key, fields[key] ?? null]));
+    const written = await updateProfileIn(em, userId, amounts, undefined, { recordPay: false });
+    if (payHistory && !samePay(payOf(written.before), payOf(written.saved))) {
       await undoPayChangeIn(em, userId, payHistory);
     }
     return { updatedAt: written.saved.updatedAt };

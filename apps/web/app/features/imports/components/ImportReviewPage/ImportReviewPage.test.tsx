@@ -1,5 +1,4 @@
 import {
-  CHANGE_COMMITTED_BATCH,
   CHANGE_PREVIEW,
   CHANGE_STAGED_BATCH,
   COMMITTED_BATCH,
@@ -25,10 +24,8 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const NOW = new Date("2026-11-14T10:00:00Z");
 
 const makeActions = (over: Partial<ImportActions> = {}): ImportActions => ({
-  preview: vi.fn(async (map) => previewFor(PREVIEW, map)),
+  preview: vi.fn(async ({ accountMap }) => previewFor(PREVIEW, accountMap)),
   commit: vi.fn(async () => COMMITTED_BATCH),
-  previewChanges: vi.fn(async () => CHANGE_PREVIEW),
-  commitChanges: vi.fn(async () => CHANGE_COMMITTED_BATCH),
   revert: vi.fn(async () => REVERTED_BATCH),
   discard: vi.fn(async () => DISCARDED_BATCH),
   ...over,
@@ -94,7 +91,7 @@ describe("ImportReviewPage", () => {
     await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
     await waitFor(() =>
       expect(actions.preview).toHaveBeenCalledWith(
-        { saver: EXISTING_ACCOUNTS[1]?.id, isa: EXISTING_ACCOUNTS[0]?.id },
+        { accountMap: { saver: EXISTING_ACCOUNTS[1]?.id, isa: EXISTING_ACCOUNTS[0]?.id } },
         expect.any(AbortSignal),
       ),
     );
@@ -216,7 +213,7 @@ describe("ImportReviewPage", () => {
     };
     const actions = makeActions({
       commit: vi.fn().mockRejectedValueOnce(err).mockResolvedValue(COMMITTED_BATCH),
-      preview: vi.fn(async (map) => previewFor(grown, map)),
+      preview: vi.fn(async ({ accountMap }) => previewFor(grown, accountMap)),
     });
     renderPage({ actions });
     await user.click(screen.getByTestId("import-commit"));
@@ -225,7 +222,9 @@ describe("ImportReviewPage", () => {
     expect((await screen.findByTestId("import-notice")).textContent).toContain(words);
     expect(document.activeElement?.id).toBe("import-notice");
     const map = { saver: EXISTING_ACCOUNTS[1]?.id, isa: null, late: current };
-    await waitFor(() => expect(actions.preview).toHaveBeenLastCalledWith(map, expect.anything()));
+    await waitFor(() =>
+      expect(actions.preview).toHaveBeenLastCalledWith({ accountMap: map }, expect.anything()),
+    );
     await waitFor(() =>
       expect(screen.getByTestId<HTMLButtonElement>("import-commit").disabled).toBe(false),
     );
@@ -257,7 +256,9 @@ describe("ImportReviewPage", () => {
       rows: PREVIEW.rows.map((r) => (r.needsTick ? { ...r, value: r.value + 5000 } : r)),
     };
     const actions = renderPage({
-      actions: makeActions({ preview: vi.fn(async (map) => previewFor(grown, map)) }),
+      actions: makeActions({
+        preview: vi.fn(async ({ accountMap }) => previewFor(grown, accountMap)),
+      }),
     });
     await user.click(screen.getByTestId("import-tick-saver:2026-09"));
     await user.click(screen.getByTestId("import-edit-isa"));
@@ -293,11 +294,13 @@ describe("ImportReviewPage", () => {
     const raced = { ...PREVIEW, accounts: [...PREVIEW.accounts, late] };
     const actions = renderPage({
       initialPreview: raced,
-      actions: makeActions({ preview: vi.fn(async (map) => previewFor(raced, map)) }),
+      actions: makeActions({
+        preview: vi.fn(async ({ accountMap }) => previewFor(raced, accountMap)),
+      }),
     });
     await waitFor(() =>
       expect(actions.preview).toHaveBeenCalledWith(
-        expect.objectContaining({ late: EXISTING_ACCOUNTS[0]?.id }),
+        { accountMap: expect.objectContaining({ late: EXISTING_ACCOUNTS[0]?.id }) },
         expect.anything(),
       ),
     );
@@ -337,7 +340,9 @@ describe("ImportReviewPage", () => {
     const actions = renderPage({
       initialPreview: { ...PREVIEW, stillArriving: true },
       actions: makeActions({
-        preview: vi.fn(async (map) => previewFor({ ...PREVIEW, version: 4 }, map)),
+        preview: vi.fn(async ({ accountMap }) =>
+          previewFor({ ...PREVIEW, version: 4 }, accountMap),
+        ),
       }),
     });
     expect(screen.getByTestId<HTMLButtonElement>("import-commit").disabled).toBe(true);

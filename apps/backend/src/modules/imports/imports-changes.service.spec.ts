@@ -128,6 +128,7 @@ const managerWith = (opts: { replayId?: string; open?: number } = {}) => {
         : [];
     }),
     count: vi.fn(async () => opts.open ?? 0),
+    find: vi.fn(async (): Promise<Array<unknown>> => []),
     findOneByOrFail: vi.fn(async () => saved.at(-1) ?? batchRef.current),
   };
   const em: EntityManager = Object.assign(Object.create(null), m);
@@ -317,43 +318,48 @@ describe("ImportsService.stageChanges", () => {
         ALL_AREAS_ON,
         allowAllPlanService(),
       ).stageChanges(OWNER_ID, { idempotencyKey: "first-key", changes: [] }, NOW),
-    ).rejects.toThrow(
-      new ConflictException("This import holds accounts and balances, not changes"),
-    );
+    ).rejects.toThrow(new ConflictException("idempotencyKey belongs to another staging call"));
   });
 
-  it("refuses to append changes to an accounts and balances import (409)", async () => {
-    batchRef.current = importBatch();
+  it("puts changes in with accounts and balances, as one import of two parts", async () => {
+    const saver = { ref: "isa", name: "Rainy day", type: "Saving" };
+    const open = importBatch();
+    open.payload = { accounts: [saver], balances: [], chunkKeys: [] };
+    batchRef.current = open;
     const { ds, saved } = managerWith();
-    await expect(
-      new ImportsService(
-        ds,
-        CHANGE_HANDLERS_FOR_TESTS,
-        ALL_AREAS_ON,
-        allowAllPlanService(),
-      ).stageChanges(
-        OWNER_ID,
-        { ...stageInput([{ ref: "a", action: "add" }]), batchId: BATCH_ID },
-        NOW,
-      ),
-    ).rejects.toThrow(
-      new ConflictException("This import holds accounts and balances, not changes"),
+    const view = await new ImportsService(
+      ds,
+      CHANGE_HANDLERS_FOR_TESTS,
+      ALL_AREAS_ON,
+      allowAllPlanService(),
+    ).stageChanges(
+      OWNER_ID,
+      { ...stageInput([{ ref: "a", action: "add" }]), batchId: BATCH_ID },
+      NOW,
     );
-    expect(saved).toHaveLength(0);
+    expect(view).toMatchObject({ mode: "import", parts: ["accounts", "changes"] });
+    expect(saved[0]?.payload).toMatchObject({ accounts: [saver], changes: [change("a", "add")] });
   });
 
-  it("refuses to stage accounts and balances on a change set (409)", async () => {
+  it("puts accounts in with a change set, which is then no longer changes alone", async () => {
     batchRef.current = changeBatch();
     const { ds } = managerWith();
-    await expect(
-      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON, allowAllPlanService()).stage(
-        OWNER_ID,
-        { idempotencyKey: "third-key", batchId: BATCH_ID, accounts: [], balances: [] },
-        NOW,
-      ),
-    ).rejects.toThrow(
-      new ConflictException("This import holds changes, not accounts and balances"),
+    const view = await new ImportsService(
+      ds,
+      CHANGE_HANDLERS_FOR_TESTS,
+      ALL_AREAS_ON,
+      allowAllPlanService(),
+    ).stage(
+      OWNER_ID,
+      {
+        idempotencyKey: "third-key",
+        batchId: BATCH_ID,
+        accounts: [{ ref: "isa", name: "Rainy day", type: "Saving" }],
+        balances: [],
+      },
+      NOW,
     );
+    expect(view).toMatchObject({ mode: "import", parts: ["accounts", "changes"] });
   });
 
   it("refuses a missing or closed batch", async () => {

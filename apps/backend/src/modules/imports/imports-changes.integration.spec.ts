@@ -623,11 +623,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(next.rows).toBe(1);
       const preview = await svc.preview(OWNER_ID, first.batchId, {}, now);
       expect(preview.changes[0]?.possibleDuplicate).toBe(true);
-      // An accounts and balances call on a change set is refused.
       await expect(
         svc.stage(
           OWNER_ID,
-          { idempotencyKey: "import-on-cs", batchId: first.batchId, accounts: [], balances: [] },
+          {
+            idempotencyKey: "change-set-dup-2",
+            batchId: first.batchId,
+            accounts: [],
+            balances: [],
+          },
           now,
         ),
       ).rejects.toThrow(ConflictException);

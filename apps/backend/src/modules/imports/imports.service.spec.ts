@@ -99,6 +99,7 @@ const managerWith = (answer: (sql: string) => unknown, currency = "GBP") => {
     query: vi.fn(async (sql: string) => answer(sql)),
     count: vi.fn(async () => 0),
     find: vi.fn(async (): Promise<Array<unknown>> => []),
+    findOneByOrFail: vi.fn(async () => batchRef.current),
     // The commit reads the person's currency from their profile.
     getRepository: () => ({ findOne: async () => ({ currency }) }),
   };

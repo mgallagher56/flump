@@ -1,7 +1,11 @@
 import {
+  CHANGE_COMMITTED_BATCH,
+  CHANGE_EXPIRED_BATCH,
+  CHANGE_REVERTED_BATCH,
   COMMITTED_BATCH,
   EXISTING_ACCOUNTS,
   EXPIRED_BATCH,
+  JOINED_COMMITTED_BATCH,
   LONG_PREVIEW,
   PREVIEW,
   previewFor,
@@ -25,10 +29,10 @@ const meta: Meta<typeof ImportReviewPage> = {
     existingAccounts: EXISTING_ACCOUNTS,
     now: new Date("2026-11-14T10:00:00Z"),
     actions: {
-      preview: fn<ImportActions["preview"]>(async (map) => previewFor(PREVIEW, map)),
+      preview: fn<ImportActions["preview"]>(async ({ accountMap }) =>
+        previewFor(PREVIEW, accountMap),
+      ),
       commit: fn(async () => COMMITTED_BATCH),
-      previewChanges: fn(async () => PREVIEW),
-      commitChanges: fn(async () => COMMITTED_BATCH),
       revert: fn(async () => REVERTED_BATCH),
       discard: fn(async () => DISCARDED_BATCH),
     },
@@ -91,6 +95,30 @@ export const Saved: Story = {
 
 export const Undone: Story = {
   args: { batch: REVERTED_BATCH, initialPreview: null },
+};
+
+export const JoinedSaved: Story = {
+  args: { batch: JOINED_COMMITTED_BATCH, initialPreview: null },
+};
+
+export const ChangesSaved: Story = {
+  args: {
+    batch: CHANGE_COMMITTED_BATCH,
+    initialPreview: null,
+    now: new Date("2026-12-10T12:00:00Z"),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId("import-undo")).toBeDefined();
+  },
+};
+
+export const ChangesUndone: Story = {
+  args: { batch: CHANGE_REVERTED_BATCH, initialPreview: null },
+};
+
+export const ChangesExpired: Story = {
+  args: { batch: CHANGE_EXPIRED_BATCH, initialPreview: null },
 };
 
 export const Expired: Story = {

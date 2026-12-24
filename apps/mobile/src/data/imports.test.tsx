@@ -1,4 +1,5 @@
 import { BackendError } from "@flump/api-client";
+import { PreviewImportRequest } from "@flump/api-contract";
 import {
   BUSINESS_DETAILS_PREVIEW,
   CHANGE_COMMITTED_BATCH,
@@ -9,6 +10,7 @@ import {
   DISCARDED_BATCH,
   EXISTING_ACCOUNTS,
   PREVIEW,
+  previewFor,
   REVERTED_BATCH,
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
@@ -150,12 +152,13 @@ describe("useImportReviewQuery", () => {
     const { api, wrapper } = setUp({
       ...reads,
       [`GET /imports/${BALANCES}`]: () => onTheWire(STAGED_BATCH),
-      [`POST /imports/${BALANCES}/preview`]: () => PREVIEW,
+      [`POST /imports/${BALANCES}/preview`]: (body) =>
+        previewFor(PREVIEW, PreviewImportRequest.parse(body).accountMap),
     });
     const { result } = await renderHook(() => useImportReviewQuery(BALANCES), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(bodiesTo(api, "/preview")).toEqual([
-      { accountMap: {} },
+      {},
       // The saver account is suggested for Easy access saver; Stocks ISA gets a new account.
       { accountMap: { saver: SAVER, isa: null } },
     ]);
@@ -181,7 +184,7 @@ describe("useImportReviewQuery", () => {
     });
     const { result } = await renderHook(() => useImportReviewQuery(BALANCES), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(bodiesTo(api, "/preview")).toEqual([{ accountMap: {} }]);
+    expect(bodiesTo(api, "/preview")).toEqual([{}]);
   });
 
   it("for a change set sends one dry run with no account map", async () => {
@@ -291,7 +294,7 @@ describe("useImportActions", () => {
   it("previews with the account map, as web's `useImportActions` sends it", async () => {
     const { api, wrapper } = setUp(routes());
     const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
-    const next = await result.current.preview({ saver: SAVER, isa: null });
+    const next = await result.current.preview({ accountMap: { saver: SAVER, isa: null } });
     expect(next).toMatchObject(PREVIEW);
     expect(bodiesTo(api, "/preview")).toEqual([{ accountMap: { saver: SAVER, isa: null } }]);
   });
@@ -323,32 +326,15 @@ describe("useImportActions", () => {
   it("previews a change set with an empty body", async () => {
     const { api, wrapper } = setUp(routes());
     const { result } = await renderHook(() => useImportActions(CHANGES), { wrapper });
-    await result.current.previewChanges();
+    await result.current.preview({});
     expect(bodiesTo(api, "/preview")).toEqual([{}]);
   });
 
-  it.each([
-    ["no confirmation", {}, { rows: ["c1", "c3"] }],
-    ["the delete warning", { deletes: true }, { rows: ["c1", "c3"], confirmDeletes: true }],
-    [
-      "the business details warning",
-      { businessDetails: true },
-      { rows: ["c1", "c3"], confirmBusinessDetails: true },
-    ],
-    [
-      "both warnings",
-      { deletes: true, businessDetails: true },
-      { rows: ["c1", "c3"], confirmDeletes: true, confirmBusinessDetails: true },
-    ],
-    [
-      "a confirmation that is false",
-      { deletes: false, businessDetails: false },
-      { rows: ["c1", "c3"] },
-    ],
-  ] as const)("commits a change set after %s", async (_name, confirm, body) => {
+  it("commits a change set with the warnings that were confirmed", async () => {
     const { api, wrapper } = setUp(routes());
     const { result } = await renderHook(() => useImportActions(CHANGES), { wrapper });
-    await result.current.commitChanges(["c1", "c3"], confirm, 4);
+    const body = { rows: ["c1", "c3"], confirmDeletes: true, confirmInvoiceStatus: true } as const;
+    await result.current.commit({ ...body, rows: [...body.rows] }, 4);
     expect(bodiesTo(api, "/commit")).toEqual([{ version: 4, ...body }]);
   });
 
@@ -413,7 +399,6 @@ describe("useImportActions", () => {
 
     it.each([
       ["commit", (a: ReturnType<typeof useImportActions>) => a.commit(NO_CHOICES, 4)],
-      ["commitChanges", (a: ReturnType<typeof useImportActions>) => a.commitChanges(["c1"], {}, 4)],
       ["revert", (a: ReturnType<typeof useImportActions>) => a.revert()],
     ] as const)("%s reads again every kind of record it can touch", async (_name, run) => {
       const { queryClient, wrapper } = setUp(routes());
@@ -470,7 +455,7 @@ describe("useImportActions", () => {
     queryClient.setQueryData(queryKeys.accounts(), ["saved"]);
     const { result } = await renderHook(() => useImportActions(CHANGES), { wrapper });
     const error = await result.current
-      .commitChanges(["c1"], {}, 4)
+      .commit({ rows: ["c1"] }, 4)
       .catch((error_: unknown) => error_);
     expect(isImportConflict(error)).toBe(true);
     expect(queryClient.getQueryState(queryKeys.accounts())?.isInvalidated).toBe(false);
@@ -484,9 +469,9 @@ describe("useImportActions", () => {
     const { api, writeApi, wrapper } = setUpSplit(routes());
     const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
     await result.current.preview({});
-    await result.current.previewChanges();
+    await result.current.preview({});
     await result.current.commit(NO_CHOICES, 4);
-    await result.current.commitChanges(["c1"], {}, 4);
+    await result.current.commit({ rows: ["c1"] }, 4);
     await result.current.revert();
     expect(api.calls.map((c) => `${c.method} ${c.path}`)).toEqual([
       `POST /imports/${BALANCES}/preview`,
@@ -559,7 +544,7 @@ describe("useImportActions", () => {
         }),
       );
       const { result } = await renderHook(() => useImportActions(CHANGES), { wrapper });
-      const done = await result.current.commitChanges(["c1"], {}, 4);
+      const done = await result.current.commit({ rows: ["c1"] }, 4);
       expect(done.status).toBe("committed");
     });
 
@@ -612,7 +597,7 @@ describe("useImportActions", () => {
       );
       const { result } = await renderHook(() => useImportActions(CHANGES), { wrapper });
       const error = await result.current
-        .commitChanges(["c1"], {}, 4)
+        .commit({ rows: ["c1"] }, 4)
         .catch((error_: unknown) => error_);
       expect(isImportConflict(error)).toBe(true);
       expect(api.calls).toEqual([]);
@@ -624,7 +609,7 @@ describe("useImportActions", () => {
       routes({ [`POST /imports/${CHANGES}/preview`]: () => BUSINESS_DETAILS_PREVIEW }),
     );
     const { result } = await renderHook(() => useImportActions(CHANGES), { wrapper });
-    const next = await result.current.previewChanges();
+    const next = await result.current.preview({});
     expect(next.changes).toHaveLength(8);
     expect(api.calls.map((c) => c.path)).toEqual([`/imports/${CHANGES}/preview`]);
   });
