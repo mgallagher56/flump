@@ -442,7 +442,21 @@ describe("DebtContainer", () => {
       interestRate: "",
       monthlyContribution: "",
     });
+    expect(fields).not.toHaveProperty("heldBefore");
     expect(options).toEqual({ method: "POST", action: "/app/debt" });
+  });
+
+  it("sends that the borrowing is new", () => {
+    render(<DebtContainer />);
+    fireEvent.click(addInSection());
+    const dialog = within(screen.getByRole("dialog", { name: "Add a debt" }));
+    fireEvent.change(dialog.getByLabelText(/^Name of the debt/), {
+      target: { value: "New car loan" },
+    });
+    fireEvent.change(dialog.getByLabelText(/^Balance you owe/), { target: { value: "8000" } });
+    fireEvent.click(dialog.getByRole("switch", { name: "I already owed this before this month" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Add debt" }));
+    expect(fetcherState.submit.mock.calls[0]?.[0]).toMatchObject({ heldBefore: "false" });
   });
 
   it("asks for confirmation before deleting and only submits after confirming", () => {

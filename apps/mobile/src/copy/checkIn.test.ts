@@ -64,13 +64,13 @@ describe("check-in words", () => {
 
   it("the month in brief says since when for a change from further back than the month before", () => {
     expect(facts("2026-12", "2025-12")).toEqual([
-      "Net worth changed by +£7,000 since December 2025.",
-      "Debts changed by −£200 since December 2025.",
+      "Net worth changed by +\u2060£7,000 since December 2025.",
+      "Debts changed by −\u2060£200 since December 2025.",
       "No accounts added.",
     ]);
     expect(facts("2027-01", "2026-12")).toEqual([
-      "Net worth changed by +£7,000.",
-      "Debts changed by −£200.",
+      "Net worth changed by +\u2060£7,000.",
+      "Debts changed by −\u2060£200.",
       "No accounts added.",
     ]);
   });

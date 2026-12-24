@@ -282,6 +282,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const now = new Date();
         const childMoney = (id: string): Promise<Array<{ child_money: boolean }>> =>
           ds.query(`SELECT child_money FROM accounts WHERE id = $1`, [id]);
+        const heldBefore = async (id: string) => {
+          const [saved]: Array<{ held_before: boolean }> = await ds.query(
+            `SELECT held_before FROM accounts WHERE id = $1`,
+            [id],
+          );
+          return saved?.held_before;
+        };
         const saver = await insertAccount(OWNER_ID, { name: "For Sam" });
         const marked = await stage("acc-child", [edit("e", saver, { childMoney: true })], now);
         expect(marked.changeErrors).toEqual([]);
@@ -318,6 +325,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await childMoney(saver.id)).toEqual([]);
         await svc.revert(OWNER_ID, removed.batchId, now);
         expect(await childMoney(saver.id)).toEqual([{ child_money: true }]);
+        // The answer about new money comes back with it.
+        expect(await heldBefore(saver.id)).toBe(true);
       });
 
       it("never takes a name, balance, link or bank field in an edit", async () => {

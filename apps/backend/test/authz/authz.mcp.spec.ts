@@ -425,6 +425,9 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     }
   });
 
+  const addHeld = (token: string, name: string, heldBefore: boolean) =>
+    createAccount(token, { name, type: "Saving", balance: 1, heldBefore });
+
   const input = (authorization?: string, query = "") => {
     const req = request(h.app.getHttpServer()).get(`/mcp/input${query}`);
     return authorization === undefined ? req : req.set("Authorization", authorization);
@@ -847,6 +850,32 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
           to: "2025-01",
         }),
       ).toEqual([]);
+    });
+
+    it("getAccountSnapshots gives the first row after the range of an account held before it was added", async () => {
+      const had = await addHeld(h.tokens.a, "had", true);
+      const isNew = await addHeld(h.tokens.a, "new", false);
+      const early = await addHeld(h.tokens.a, "early", true);
+      const theirs = await addHeld(h.tokens.b, "theirs", true);
+      const later: Array<[number, number, number, string]> = [
+        [2025, 8, 200, "backfill"],
+        [2025, 9, 210, "manual"],
+      ];
+      await insertDetails(had, USER_A, later);
+      await insertDetails(isNew, USER_A, later);
+      await insertDetails(early, USER_A, [[2025, 3, 5, "manual"], ...later]);
+      await insertDetails(theirs, USER_B, later);
+      const ids = [had, isNew, early, theirs];
+      const rows = await provider().getAccountSnapshots(USER_A, {
+        from: "2025-01",
+        to: "2025-06",
+        accountIds: ids,
+      });
+      expect(
+        ids.map((id) =>
+          rows.filter((r) => r.accountId === id).map((r) => [r.month, r.value, r.source]),
+        ),
+      ).toEqual([[[8, 200, "backfill"]], [], [[3, 5, "manual"]], []]);
     });
 
     it("getBalances and getSavingsGoals return the caller's rows only, bounded, with versions", async () => {

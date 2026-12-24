@@ -348,6 +348,7 @@ const toRawAccount = (a: HouseholdVisibleAccount): RawAccount => ({
   type: a.type,
   accountSubtype: a.accountSubtype,
   childMoney: a.childMoney,
+  heldBefore: a.heldBefore,
   linkedAccountId: a.linkedAccountId,
   repaymentType:
     a.repaymentType === "interest-only" || a.repaymentType === "repayment" ? a.repaymentType : null,

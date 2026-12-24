@@ -16,6 +16,8 @@ export type Account = Omit<Partial<Database["public"]["Tables"]["accounts"]["Row
   isCurrent?: boolean;
   /** Saving and Investment only: marked as a child's money. */
   childMoney?: boolean;
+  /** They already had it before they added it, so adding it is no change in net worth. */
+  heldBefore?: boolean;
   /** "sole" or "joint", as the backend stores it. */
   ownership?: string | null;
   /** The user's share of a joint account, 1 to 100, or null for a sole account. */

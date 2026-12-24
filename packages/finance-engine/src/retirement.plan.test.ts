@@ -347,6 +347,13 @@ describe("Retirement plan: hand-worked cases", () => {
   });
 });
 
+const pensionHeld = (id: string, heldBefore: boolean) => ({
+  id,
+  type: "Pension",
+  balanceGbp: 0,
+  heldBefore,
+});
+
 describe("Counted retirement series", () => {
   it("applies the saved share of a joint savings account", () => {
     // A joint savings account with a 30% share counts 10,000 × 0.3 = 3,000.
@@ -364,6 +371,19 @@ describe("Counted retirement series", () => {
       [{ accountId: "s1", year: 2026, month: 9, value: 10_000 }],
     );
     expect(series.map((p) => p.totalCountedGbp)).toEqual([3000]);
+  });
+
+  it("counts a pension held before it was added in the months before its first balance", () => {
+    const series = selectRetirementCountedSeries(
+      [pensionHeld("old", false), pensionHeld("had", true), pensionHeld("new", false)],
+      [
+        { accountId: "old", year: 2026, month: 9, value: 1000 },
+        { accountId: "had", year: 2026, month: 10, value: 200 },
+        { accountId: "new", year: 2026, month: 10, value: 30 },
+      ],
+    );
+    // September: 1,000 + 200. October: 1,000 + 200 + 30.
+    expect(series.map((p) => p.totalCountedGbp)).toEqual([1200, 1230]);
   });
 
   it("is empty when no account counts towards retirement", () => {

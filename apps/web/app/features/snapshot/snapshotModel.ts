@@ -112,6 +112,8 @@ export interface AccountChange {
   /** The change's effect on net worth: the same as `change`, with the sign flipped for a debt. */
   effect: number;
   carried: boolean;
+  /** `carried`, from a later month: an account they already had (Your year, for a past year). */
+  addedLater?: true;
   /** How this month's figure was given, when not typed: "calculated" or "confirmed" (R2-5). */
   currentSource?: "calculated" | "confirmed" | null;
 }

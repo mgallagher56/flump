@@ -67,6 +67,7 @@ sections:
       - account-name
       - account-type
       - account-balance
+      - account-held-before
       - account-rate
       - account-monthly-amount
       - card-limit-and-zero-percent-end

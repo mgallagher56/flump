@@ -23,6 +23,7 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
 import { ChildMoneyField } from "~/features/accounts/components/ChildMoneyField/ChildMoneyField";
+import { HeldBeforeField } from "~/features/accounts/components/HeldBeforeField/HeldBeforeField";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { savingsKindGroupsFor, savingsKindFromValue } from "~/features/accounts/savingsKinds";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -73,6 +74,7 @@ const AccountForm: FC<AccountFormProps> = ({ onClose, partnerMode = false }) => 
     fieldSet.joint && ownership === "joint" ? "joint" : "sole";
   const shareToSave = resolveSharePercent(effectiveOwnership, sharePercent);
   const [balance, setBalance] = useState<number | null>(null);
+  const [heldBefore, setHeldBefore] = useState(true);
   // A joint account's balance is the whole of it, and says so beside the field (decision 9 A).
   const jointNote = describeJointWholeValue(
     { type: kind?.type ?? "Saving", ownership: effectiveOwnership, sharePercent: shareToSave },
@@ -113,6 +115,7 @@ const AccountForm: FC<AccountFormProps> = ({ onClose, partnerMode = false }) => 
           ...(shareToSave !== null && { sharePercent: String(shareToSave) }),
         }),
         balance: String(Number(balance) || 0),
+        ...(!heldBefore && { heldBefore: "false" }),
         interestRate: interestRate === null ? "" : String(interestRate),
         monthlyContribution: monthlyContribution === null ? "" : String(monthlyContribution),
       },
@@ -191,6 +194,8 @@ const AccountForm: FC<AccountFormProps> = ({ onClose, partnerMode = false }) => 
           )}
         </FormField>
       </div>
+
+      <HeldBeforeField checked={heldBefore} type={kind?.type} onChange={setHeldBefore} />
 
       {fieldSet.joint && (partnerMode || ownership === "joint") ? (
         <JointOwnershipFields

@@ -27,6 +27,7 @@ import {
   WholeNumberInput,
 } from "@repo/ui";
 import type { FC, ReactNode } from "react";
+import { HeldBeforeField } from "~/features/accounts/components/HeldBeforeField/HeldBeforeField";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
 import { kindOptionsFor } from "~/utils/buyToLetOffers";
@@ -50,6 +51,8 @@ export interface HomeFormFieldsProps {
   showsOwnership: boolean;
   /** A mortgage is saved: no switch, and "Delete the mortgage" instead of turning it off. */
   savedMortgage: boolean;
+  /** The property is saved, so its "already owned" switch is about when it was added. */
+  savedProperty: boolean;
   onDeleteMortgage?: () => void;
   /** The link select (`homePairChoices`), the row chosen and what a choice does. */
   choices?: HomePairChoices;
@@ -97,6 +100,7 @@ export const HomeFormFields: FC<HomeFormFieldsProps> = ({
   errors = {},
   showsOwnership,
   savedMortgage,
+  savedProperty,
   onDeleteMortgage,
   choices,
   chosenId = "",
@@ -204,6 +208,15 @@ export const HomeFormFields: FC<HomeFormFieldsProps> = ({
             />
           )}
         </FormField>
+        {/* With no value there is no property row to ask about. */}
+        {savedProperty || state.value !== "" || !state.splitHeldBefore ? (
+          <HeldBeforeField
+            checked={state.heldBefore}
+            editing={savedProperty}
+            type="Property"
+            onChange={(heldBefore) => onChange({ heldBefore })}
+          />
+        ) : null}
         {state.hasMortgage && !rental ? (
           <HomeEquityLine
             homeSharePercent={propertyShare}
@@ -318,6 +331,15 @@ export const HomeFormFields: FC<HomeFormFieldsProps> = ({
                 />
               )}
             </FormField>
+            {state.splitHeldBefore ? (
+              <HeldBeforeField
+                checked={state.mortgageHeldBefore}
+                editing={savedMortgage}
+                name="mortgageHeldBefore"
+                type="Mortgage"
+                onChange={(mortgageHeldBefore) => onChange({ mortgageHeldBefore })}
+              />
+            ) : null}
             {!savedMortgage && numberOrNull(state.value) === null ? (
               <p
                 className={homeNote()}

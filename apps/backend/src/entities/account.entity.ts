@@ -98,6 +98,15 @@ export class Account {
   @Column({ name: "child_money", type: "boolean", default: false })
   childMoney: boolean;
 
+  /**
+   * The person already had this account, or owed it, before they added it, so the months before its
+   * first recorded balance count that balance (finance-engine `selectNetWorthSeries`). True for a new
+   * account unless they say it is new money; false for one added before the question existed
+   * (AddAccountHeldBefore1798710000000), whose history keeps starting in its first recorded month.
+   */
+  @Column({ name: "held_before", type: "boolean", default: true })
+  heldBefore: boolean;
+
   @Column("decimal", { precision: 12, scale: 2, transformer: numericTransformer })
   balance: number;
 

@@ -7,6 +7,7 @@
  * the person: "Updated", "No change" and "Calculated" say how a figure was given. Changes read the
  * same whichever way a figure moved (advice policy R1). No streaks, targets or missed months.
  */
+import { formatSignedChange } from "@flump/copy/home";
 import { addCheckInMonths } from "@flump/finance-engine/check-in";
 import type {
   CalculatedFigure,
@@ -235,16 +236,6 @@ export function netWorthChangeText(change: number | null, since: CheckInMonth): 
   return `${direction} ${formatCurrency(Math.abs(rounded))} on ${monthLabel(since)}.`;
 }
 
-/** "+£1,200", "−£300" or "£0". */
-function signedChange(change: number): string {
-  const rounded = Math.round(change);
-  if (rounded === 0) {
-    return formatCurrency(0);
-  }
-  const body = formatCurrency(Math.abs(rounded));
-  return rounded > 0 ? `+${body}` : `−${body}`;
-}
-
 /** Web's "Month in brief" (E35 Set 3): plain facts after a check-in, the same both ways. */
 export function monthInBrief(
   month: CheckInMonth,
@@ -262,10 +253,10 @@ export function monthInBrief(
       ? ""
       : ` since ${monthLabel(summary.previousMonth)}`;
   if (summary.change !== null) {
-    facts.push(`Net worth changed by ${signedChange(summary.change)}${since}.`);
+    facts.push(`Net worth changed by ${formatSignedChange(summary.change)}${since}.`);
   }
   if (summary.debtsChange !== null && summary.debtsChange !== undefined) {
-    facts.push(`Debts changed by ${signedChange(summary.debtsChange)}${since}.`);
+    facts.push(`Debts changed by ${formatSignedChange(summary.debtsChange)}${since}.`);
   }
   const added = summary.accountsAdded ?? 0;
   if (added === 1) {

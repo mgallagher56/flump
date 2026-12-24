@@ -676,7 +676,7 @@ describe("AccountDetail", () => {
         await screen.findByText("Goal: £2,000 in this account by June 2027."),
       ).toBeOnTheScreen();
       // By hand: September's £1,100 to £1,204 now is up £104.
-      expect(screen.getByText("Balance changed by +£104 since September.")).toBeOnTheScreen();
+      expect(screen.getByText("Balance changed by +\u2060£104 since September.")).toBeOnTheScreen();
       // £1,204 is under £2,000: not reached, so no balance line.
       expect(screen.queryByText(/^Balance £/)).toBeNull();
       expect(screen.getByRole("button", { name: "Change Holiday" })).toHaveTextContent(

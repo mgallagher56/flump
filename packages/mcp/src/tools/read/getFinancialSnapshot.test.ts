@@ -206,6 +206,29 @@ describe("get_financial_snapshot: a past month", () => {
     });
   });
 
+  it("counts an account they had but added later at its first balance, and says so", async () => {
+    const e = await snapshotOf(
+      {
+        ...history,
+        accounts: [
+          { id: "c", name: "Current", type: "Current", balance: 900 },
+          { id: "s", name: "Saver", type: "Saving", balance: 5000, heldBefore: true },
+        ],
+        accountDetails: [
+          { accountId: "c", year: 2024, month: 6, value: 500 },
+          { accountId: "s", year: 2024, month: 10, value: 4000 },
+        ],
+      },
+      { asOfMonth: "2024-08" },
+    );
+    // Current 500 carried from June + saver 4,000, first recorded in October.
+    expect(e.result).toMatchObject({ netWorthGbp: 4500, accountCount: 2 });
+    // Only the current account repeats an earlier value; the saver is counted apart.
+    expect(e.result.notes[0]).toContain("1 of 2");
+    expect(e.result.notes[1]).toContain("added to Flump after 2024-08");
+    expect(e.result.notes[1]).toContain("1 of 2");
+  });
+
   it("asks for nothing when every account has a value that month", async () => {
     const e = await snapshotOf(
       { ...history, accounts: (history.accounts ?? []).filter((a) => a.id !== "k") },

@@ -34,7 +34,7 @@ export const WithGoal: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Goal: £1,000 in this account by June 2027.")).toBeDefined();
-    await expect(canvas.getByText("Balance changed by +£300 since January.")).toBeDefined();
+    await expect(canvas.getByText("Balance changed by +\u2060£300 since January.")).toBeDefined();
     await userEvent.click(canvas.getByRole("button", { name: "Remove goal" }));
     await expect(args.onRemove).toHaveBeenCalledOnce();
   },

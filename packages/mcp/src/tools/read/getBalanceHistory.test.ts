@@ -557,6 +557,58 @@ describe("get_balance_history with an account closed since", () => {
   });
 });
 
+const total = async (data: BuildContextPackInput, to: string) => {
+  const e = await historyOf(data, { from: "2024-02", to });
+  return e.result.series[0]?.points.map((p) => p.value);
+};
+
+const saver = (heldBefore?: true): BuildContextPackInput => ({
+  ...emptyUser,
+  accounts: [
+    { id: ID.current, name: "Current", type: "Current", balance: 100 },
+    { id: ID.saver, name: "Saver", type: "Saving", balance: 5000, heldBefore },
+  ],
+  accountDetails: [
+    row(ID.current, 2024, 1, 100),
+    row(ID.saver, 2024, 4, 4000, "connected"),
+    row(ID.saver, 2024, 5, 5000),
+  ],
+});
+
+describe("get_balance_history with an account they had before they added it", () => {
+  it("counts its first recorded balance in the months before, so adding it is no change", async () => {
+    // Current 100 carried + saver 4,000 from the start, then 5,000 in May.
+    expect(await total(saver(true), "2024-05")).toEqual([4100, 4100, 4100, 5100]);
+    // New money: nothing before April.
+    expect(await total(saver(), "2024-05")).toEqual([100, 100, 4100, 5100]);
+  });
+
+  it("counts it in a range that ends before its first recorded month", async () => {
+    expect(await total(saver(true), "2024-03")).toEqual([4100, 4100]);
+    expect(await total(saver(), "2024-03")).toEqual([100, 100]);
+  });
+
+  it("marks those months carried forward, from the first record's source", async () => {
+    const e = await historyOf(saver(true), {
+      from: "2024-02",
+      to: "2024-03",
+      groupBy: "account",
+    });
+    const points = e.result.series.find((s) => s.key === acc(ID.saver))?.points;
+    expect(points?.[0]).toMatchObject({ value: 4000, source: "connected", carriedForward: true });
+  });
+
+  it("names no empty series for it alone, before any history starts", async () => {
+    const e = await historyOf(saver(true), {
+      from: "2024-02",
+      to: "2024-03",
+      groupBy: "account",
+      accountIds: [acc(ID.saver)],
+    });
+    expect(e.result.series).toEqual([]);
+  });
+});
+
 const askHistory = async (data: BuildContextPackInput, args: ToolArguments) => {
   const h = await connectTestClient(data);
   try {

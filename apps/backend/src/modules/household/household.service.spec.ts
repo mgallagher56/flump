@@ -117,6 +117,7 @@ const viewRow = (fields: ViewRowFields) => ({
   viewer_currency: "GBP",
   account_subtype: null,
   child_money: false,
+  held_before: false,
   interest_rate: null,
   monthly_contribution: null,
   credit_limit: null,

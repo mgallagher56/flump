@@ -739,6 +739,19 @@ describe("selectHouseholdNetWorthSeries (E34 C4 History)", () => {
     ]);
   });
 
+  it("counts an account held before it was added at its first shared value until then", () => {
+    const [current, loan] = other;
+    if (!current || !loan) {
+      throw new Error("the other member has two accounts");
+    }
+    const series = selectHouseholdNetWorthSeries({
+      a: you,
+      b: [{ ...current, heldBefore: true }, loan],
+    });
+    // September now counts October's 2,000 too: 4,000 + 2,000 - 1,000 = 5,000. The rest is as above.
+    expect(series.map((p) => p.netWorth)).toEqual([5000, 5500, 5700]);
+  });
+
   it("counts the student loan when the household's basis does", () => {
     const series = selectHouseholdNetWorthSeries({
       a: you,

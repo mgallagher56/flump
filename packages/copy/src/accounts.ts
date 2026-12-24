@@ -324,6 +324,8 @@ export const HISTORY = {
   effectOnNetWorth: "Effect on net worth",
   owed: " (owed)",
   carriedForward: "Carried forward",
+  /** An account they already had, first recorded after the month shown. */
+  addedLater: "Added later",
   recorded: "Recorded",
   loading: "Loading your net worth history",
 } as const;

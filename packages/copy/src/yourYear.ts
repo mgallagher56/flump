@@ -31,6 +31,8 @@ export const YOUR_YEAR = {
   notRecorded: "Not recorded",
   /** Phone: after the month whose balance is an earlier one. */
   carried: "carried forward",
+  /** Phone: after the month, for an account they already had but recorded later. */
+  addedLater: "added later",
   yearsTitle: "Your years side by side",
   yearsDescription: "Your net worth in the last month you recorded each year.",
   yearsChartTitle: "Net worth by year",

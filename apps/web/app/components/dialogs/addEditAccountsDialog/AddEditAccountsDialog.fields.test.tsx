@@ -236,6 +236,36 @@ describe("ISA kind and joint ownership", () => {
   });
 });
 
+describe("money they already had", () => {
+  test("is asked of every new account, on, and sent only when switched off", async () => {
+    const { getByText, getByLabelText, getByRole, user } = customRender(
+      <AddEditAccountsDialogBtn />,
+    );
+    await user.click(getByText("Add account"));
+    await user.type(getByLabelText("Name"), "Bonus");
+    await user.selectOptions(getByLabelText("Account type"), "Saving");
+    const control = getByRole("switch", { name: "I already had this money before this month" });
+    expect(control).toMatchObject({ checked: true });
+    await user.click(control);
+    await user.click(within(getByRole("dialog")).getByText("Add account", { selector: "button" }));
+    expect(submitted()).toMatchObject({ type: "Saving", heldBefore: "false" });
+  });
+
+  test("a debt is asked in its own words, and nothing is sent when they had it", async () => {
+    const { getByText, getByLabelText, getByRole, user } = customRender(
+      <AddEditAccountsDialogBtn />,
+    );
+    await user.click(getByText("Add account"));
+    await user.type(getByLabelText("Name"), "Card");
+    await user.selectOptions(getByLabelText("Account type"), "Credit Card");
+    expect(getByRole("switch", { name: "I already owed this before this month" })).toMatchObject({
+      checked: true,
+    });
+    await user.click(within(getByRole("dialog")).getByText("Add account", { selector: "button" }));
+    expect(submitted()).not.toHaveProperty("heldBefore");
+  });
+});
+
 describe("a child's money", () => {
   const NAME = { name: "This is a child's money" };
 

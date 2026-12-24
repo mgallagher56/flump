@@ -62,6 +62,72 @@ describe("selectNetWorthSeries (E30)", () => {
     expect(series.map((p) => p.netWorth)).toEqual([100, -4900]);
   });
 
+  it("counts an account held before it was added at its first value in every earlier month", () => {
+    // £4,000 of cash since January and a £500 card. In March a mortgage already owed is added at
+    // £5,000, and paid down to £4,800 in April.
+    const series = seriesOf(
+      accounts.map((a) => (a.id === "mort" ? { ...a, heldBefore: true } : a)),
+      [
+        row("cash", 2026, 1, 4000),
+        row("mort", 2026, 4, -4800),
+        row("mort", 2026, 3, -5000),
+        row("debt", 2026, 3, 500),
+      ],
+    );
+    // January and February: 4,000 - 5,000. March: the £500 card is new. April: 200 less owed.
+    expect(series.map((p) => p.netWorth)).toEqual([-1000, -1000, -1500, -1300]);
+    expect(series.map((p) => p.addedAccountIds)).toEqual([[], [], ["debt"], []]);
+    const mortgage = series.map((p) => p.accounts.find((a) => a.accountId === "mort"));
+    expect(mortgage.map((a) => [a?.value, a?.carried, a?.beforeFirstRecord ?? false])).toEqual([
+      [5000, true, true],
+      [5000, true, true],
+      [5000, false, false],
+      [4800, false, false],
+    ]);
+    // A month with no row of its own is still a carried month.
+    expect(series.map((p) => p.allCarried)).toEqual([false, true, false, false]);
+  });
+
+  it("counts an account held before it was added, and never recorded, at its saved balance", () => {
+    const held = [
+      { id: "cash", type: "Current" },
+      { id: "save", type: "Saving", heldBefore: true },
+    ];
+    const rows = [row("cash", 2026, 1, 100)];
+    const series = seriesOf(held, rows, {
+      through: "2026-02",
+      currentBalances: new Map([
+        ["cash", 100],
+        ["save", 40],
+      ]),
+    });
+    expect(series.map((p) => p.netWorth)).toEqual([140, 140]);
+    expect(series.map((p) => p.addedAccountIds)).toEqual([[], []]);
+    // From recorded rows alone there is no value to count.
+    expect(seriesOf(held, rows, { through: "2026-02" }).map((p) => p.netWorth)).toEqual([100, 100]);
+  });
+
+  it("never starts the series before the first recorded month", () => {
+    const series = seriesOf(
+      [{ id: "save", type: "Saving", heldBefore: true }],
+      [row("save", 2026, 3, 40)],
+    );
+    expect(series.map((p) => [p.month, p.netWorth])).toEqual([["2026-03", 40]]);
+  });
+
+  it("counts a joint account held before it was added at the person's share", () => {
+    const joint = { id: "save", type: "Saving", ownership: "joint", sharePercent: 25 };
+    const series = seriesOf(
+      [
+        { id: "cash", type: "Current" },
+        { ...joint, heldBefore: true },
+      ],
+      [row("cash", 2026, 1, 100), row("save", 2026, 2, 400)],
+    );
+    // 25% of £400 is £100 in both months.
+    expect(series.map((p) => p.netWorth)).toEqual([200, 200]);
+  });
+
   it("extends to a later month with carried values when asked", () => {
     const series = seriesOf(accounts, [row("cash", 2026, 1, 100)], {
       through: "2026-03",

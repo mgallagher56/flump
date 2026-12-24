@@ -329,8 +329,9 @@ async function historicalSnapshot(ctx: McpServerContext, asOfMonth: string) {
           to: asOfMonth,
           accountIds: tracked.map((a) => a.id),
         });
+  const held = new Set(rawAccounts.flatMap((a) => (a.heldBefore === true ? [String(a.id)] : [])));
   const series = selectNetWorthSeries(
-    tracked.map((a) => ({ id: a.id, type: a.rawType })),
+    tracked.map((a) => ({ id: a.id, type: a.rawType, heldBefore: held.has(a.id) })),
     rows,
     COUNT_EVERY_ACCOUNT,
     { through: monthLabel(asOf) },
@@ -358,7 +359,8 @@ async function historicalSnapshot(ctx: McpServerContext, asOfMonth: string) {
       askUser: "Would you like to record month-end balances for the accounts with no history?",
     });
   }
-  const carried = (point?.accounts ?? []).filter((v) => v.carried).length;
+  const later = (point?.accounts ?? []).filter((v) => v.beforeFirstRecord).length;
+  const carried = (point?.accounts ?? []).filter((v) => v.carried).length - later;
   return {
     result: {
       netWorthGbp: round2(s.getTotalNetWorth(basis)),
@@ -381,6 +383,11 @@ async function historicalSnapshot(ctx: McpServerContext, asOfMonth: string) {
       netWorthLeavesOut: leftOut,
       notes: [
         `Balances are month-end values recorded for ${asOfMonth}. Accounts repeating their last earlier value because nothing was recorded that month: ${carried} of ${values.size}.`,
+        ...(later > 0
+          ? [
+              `Accounts the user already had but added to Flump after ${asOfMonth}, counted at their first recorded balance: ${later} of ${values.size}.`,
+            ]
+          : []),
         "Budget figures are not kept by month, so they are null here.",
         ...netWorthBasisNotes(basis, leftOut),
       ],

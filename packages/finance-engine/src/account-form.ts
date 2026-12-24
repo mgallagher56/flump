@@ -322,6 +322,17 @@ export function accountFormIsChildMoney(
   return childMoney !== null && (childMoney.fixedOn || state.childMoney);
 }
 
+/** What the "already had it" switch is about: money held, a debt, a home or money owed to them. */
+export type HeldBeforeKind = "money" | "debt" | "home" | "owedToYou";
+
+/** The words the form's "already had it" switch takes for an account of this type. */
+export function heldBeforeKind(type: string | null | undefined): HeldBeforeKind {
+  if (isOwedAccountType(type)) {
+    return "debt";
+  }
+  return type === "Property" ? "home" : type === "Owed" ? "owedToYou" : "money";
+}
+
 // ---------------------------------------------------------------------------------------------
 // The form's sections
 // ---------------------------------------------------------------------------------------------
@@ -504,6 +515,11 @@ export interface AccountFormState {
   isCurrent: boolean | null;
   /** The switch as set. A Junior ISA counts as on whatever it holds (`accountFormIsChildMoney`). */
   childMoney: boolean;
+  /**
+   * They already had it (or owed it) before they added it, so adding it is no change in net worth.
+   * On for a new account; off says the money, or the debt, is new.
+   */
+  heldBefore: boolean;
 }
 
 /** A saved account, as stored, that the edit form opens with. */
@@ -528,6 +544,8 @@ export interface SavedAccountForForm {
   isCurrent?: boolean | null;
   /** Saving and Investment only: the person marked it as a child's money. */
   childMoney?: boolean | null;
+  /** They already had it before they added it (`RawAccount.heldBefore`). */
+  heldBefore?: boolean | null;
   /** The saved account's version, sent with an edit so a change made elsewhere is not overwritten. */
   updatedAt?: string;
 }
@@ -582,6 +600,7 @@ export function accountFormFromSaved(
     sharePercent: account.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
     isCurrent: potStatus ? account.isCurrent !== false : null,
     childMoney: account.childMoney === true,
+    heldBefore: account.heldBefore === true,
   };
 }
 
@@ -609,6 +628,7 @@ export function newAccountForm(
     sharePercent: prefill.initialSharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
     isCurrent: potStatus ? true : null,
     childMoney: false,
+    heldBefore: true,
   };
 }
 
@@ -706,6 +726,7 @@ export function accountFormValues(state: AccountFormState): Record<string, strin
     linkedAccountId: set.mortgageFields ? state.linkedAccountId : "",
     ownership,
     sharePercent: share === null ? "" : String(share),
+    heldBefore: String(state.heldBefore),
   };
   return {
     ...values,
@@ -821,10 +842,11 @@ export function accountFormToSend(input: {
             (key === "creditLimit" && set.creditFields) ||
             (key === "promoZeroPercentUntil" && set.creditFields) ||
             (key === "studentLoanPlan" && set.studentLoanPlan) ||
-            // A new pot is current unless marked past: the stored default, so only "false" is sent.
+            // A new pot is current unless marked past, and a new account already held unless it is
+            // new money: the stored defaults, so only "false" is sent.
             (key === "childMoney"
               ? value === "true"
-              : key === "isCurrent"
+              : key === "isCurrent" || key === "heldBefore"
                 ? value === "false"
                 : value !== ""),
         ),
@@ -889,6 +911,8 @@ export interface AccountFormFields {
   isCurrent?: boolean;
   /** Saving and Investment only. */
   childMoney?: boolean;
+  /** Already had, or owed, before it was added. */
+  heldBefore?: boolean;
 }
 
 /** Money and percentages to 2 decimals: the API contract (E21) refuses more. */
@@ -973,6 +997,7 @@ export function accountFieldsFromValues(get: (key: string) => string | null): Ac
     linkedAccountId: optionalText(get("linkedAccountId")),
     isCurrent: optionalFlag(get("isCurrent")),
     childMoney: optionalFlag(get("childMoney")),
+    heldBefore: optionalFlag(get("heldBefore")),
   };
   return Object.fromEntries(
     Object.entries(fields).filter(([, value]) => value !== undefined),

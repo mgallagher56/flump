@@ -89,6 +89,7 @@ const ACCOUNT_COLUMNS = {
   name: true,
   type: true,
   childMoney: true,
+  heldBefore: true,
   balance: true,
   interestRate: true,
   monthlyContribution: true,
@@ -394,6 +395,7 @@ export class AgentDataService implements McpUserDataProvider {
       type: a.type,
       // A child's money is in none of the person's totals.
       childMoney: a.childMoney === true,
+      heldBefore: a.heldBefore === true,
       balance: Number(a.balance),
       interestRate: a.interestRate == null ? null : Number(a.interestRate),
       monthlyContribution: a.monthlyContribution == null ? null : Number(a.monthlyContribution),
@@ -682,7 +684,9 @@ export class AgentDataService implements McpUserDataProvider {
       accounts = ' AND d."account_id" = ANY($4::uuid[])';
     }
     const columns = `d."account_id" AS "accountId", d."year", d."month", d."value", d."source"`;
-    // In-range rows, plus each account's latest row before the range (the carry-forward seed).
+    // In-range rows, plus each account's latest row before the range (the carry-forward seed), plus
+    // the first row after it of an account held before it was added, when it has none by `to`: the
+    // months before that row count its value.
     const rows = parseRows(
       "agent.account-snapshots",
       RawSnapshotRow,
@@ -693,7 +697,13 @@ export class AgentDataService implements McpUserDataProvider {
          SELECT DISTINCT ON (d."account_id") ${columns}
            ${ownedDetails(`${accounts} AND ${MONTH_INDEX} < $2`)}
           ORDER BY d."account_id", d."year" DESC, d."month" DESC
-       ) seeds`,
+       ) seeds
+       UNION ALL
+       SELECT "accountId", "year", "month", "value", "source" FROM (
+         SELECT DISTINCT ON (d."account_id") ${columns}, ${MONTH_INDEX} AS "month_index"
+           ${ownedDetails(`${accounts} AND a."held_before"`)}
+          ORDER BY d."account_id", d."year", d."month"
+       ) firsts WHERE "month_index" > $3`,
         params,
       ),
     );

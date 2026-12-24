@@ -39,6 +39,8 @@ export interface YearAccountChange {
   effect: number;
   /** No balance was recorded for this account in the year's last recorded month. */
   carried: boolean;
+  /** `carried`, from a later month: money already held, first recorded after this year's end. */
+  addedLater?: true;
 }
 
 /** What the year reads of an account, the closed ones included: their past months still count. */
@@ -156,6 +158,7 @@ function accountChanges(
           effect: selectAccountChangeEffect(change, a.isLiability),
           // Closed is £0 for certain, not an older balance carried on.
           carried: a.carried && !closedBy(a.accountId, to.month),
+          ...(a.beforeFirstRecord && { addedLater: true as const }),
         };
       })
       .sort(

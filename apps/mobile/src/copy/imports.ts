@@ -241,6 +241,7 @@ const FIELD_LABEL = new Map([
   ["defaultPaymentTermsDays", "Default payment terms (days)"],
   ["accountSubtype", "Kind"],
   ["childMoney", "A child's money"],
+  ["heldBefore", "You had it before you added it"],
   ["interestRate", "Interest rate (%)"],
   ["monthlyContribution", "Monthly contribution"],
   ["creditLimit", "Credit limit"],

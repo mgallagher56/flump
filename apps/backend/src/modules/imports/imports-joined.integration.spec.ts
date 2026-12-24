@@ -207,6 +207,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       }
     });
 
+    it("counts a new account as already had only when its own months do not say when it began", async () => {
+      const { batchId } = await stage(
+        [saver, isa],
+        [at("saver", "2026-10", 500), at("isa", "2026-09", 100), at("isa", "2026-10", 200)],
+        [],
+      );
+      await commit(batchId);
+      expect(
+        await ds.query(`SELECT "name", "held_before" FROM "accounts" ORDER BY "name"`),
+      ).toMatchObject([{ held_before: false }, { held_before: true }]);
+    });
+
     describe("saving both parts", () => {
       it("saves accounts, balances and changes together, and undoes them together", async () => {
         await addProfile();

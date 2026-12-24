@@ -11,6 +11,9 @@ import type { RawAccount } from "./portfolio.js";
  *
  * - Carry-forward is computed here, never stored: a month with no row for an account shows the
  *   account's last known value, flagged `carried`.
+ * - An account the person already had when they added it (`heldBefore`) counts at its first recorded
+ *   value in every month before that record, so adding it moves no month's net worth. An account
+ *   opened with new money starts in its first recorded month, where its whole value is a change.
  * - Every change is **current minus previous**, whether the figure went up or down. Wording is
  *   the caller's job and must be the same in both directions (advice policy R1).
  * - Assets keep their real sign, liabilities (cards, loans, mortgages and, when the basis counts
@@ -35,7 +38,13 @@ export type SnapshotAccount = Pick<RawAccount, "id" | "type"> &
   Partial<
     Pick<
       RawAccount,
-      "name" | "accountSubtype" | "childMoney" | "closedOn" | "ownership" | "sharePercent"
+      | "name"
+      | "accountSubtype"
+      | "childMoney"
+      | "closedOn"
+      | "heldBefore"
+      | "ownership"
+      | "sharePercent"
     >
   >;
 
@@ -48,8 +57,10 @@ export interface SnapshotAccountValue {
    */
   value: number;
   isLiability: boolean;
-  /** True when no row exists for this month and the value comes from an earlier month. */
+  /** True when no row exists for this month and the value comes from another month. */
   carried: boolean;
+  /** Set on a `heldBefore` account in the months before its first record: that record's value. */
+  beforeFirstRecord?: true;
 }
 
 export interface NetWorthPoint {
@@ -60,9 +71,9 @@ export interface NetWorthPoint {
   totalLiabilities: number;
   accounts: Array<SnapshotAccountValue>;
   /**
-   * Accounts whose first recorded value is this month. Their whole value enters the series here,
-   * so a change in this month is partly a new account, not growth; callers wording a delta
-   * should account for it.
+   * Accounts whose first recorded value is this month, except those held before it
+   * (`heldBefore`). Their whole value enters the series here, so a change in this month is partly a
+   * new account, not growth; callers wording a delta should account for it.
    */
   addedAccountIds: Array<string>;
   /** No account has a recorded row this month: every figure is carried forward. */
@@ -137,6 +148,7 @@ export function selectNetWorthSeries(
   const types = new Map<string, string>();
   const shares = new Map<string, AccountShareInput>();
   const closedAt = new Map<string, number>();
+  const heldBefore = new Set<string>();
   for (const a of accounts) {
     if (!a.id) {
       continue;
@@ -146,6 +158,9 @@ export function selectNetWorthSeries(
       continue;
     }
     types.set(String(a.id), type);
+    if (a.heldBefore === true) {
+      heldBefore.add(String(a.id));
+    }
     const closedMonth = parseMonth(closedMonthOf(a) ?? "");
     if (closedMonth !== null) {
       closedAt.set(String(a.id), closedMonth);
@@ -221,6 +236,16 @@ export function selectNetWorthSeries(
   const ids = [...idSet].sort();
   const points: Array<NetWorthPoint> = [];
   const known = new Map<string, number>();
+  const firstRecordAt = new Map<string, number>();
+  for (const id of heldBefore) {
+    const months = byAccount.get(id);
+    const earliest = months ? Math.min(...months.keys()) : (balancesAt ?? first);
+    const value = months ? months.get(earliest) : current.get(id);
+    if (value !== undefined) {
+      known.set(id, value);
+      firstRecordAt.set(id, earliest);
+    }
+  }
   for (let idx = first; idx <= end; idx++) {
     let assets = 0;
     let liabilities = 0;
@@ -257,6 +282,7 @@ export function selectNetWorthSeries(
         value: liability ? Math.abs(value) : value,
         isLiability: liability,
         carried: recorded === undefined,
+        ...(idx < (firstRecordAt.get(id) ?? first) && { beforeFirstRecord: true as const }),
       });
       if (liability) {
         liabilities += Math.abs(value);

@@ -449,9 +449,12 @@ describe("AccountIntakeService (Deep Module)", () => {
       });
     });
 
-    it.each([0, -1, 601, 12.5, "300", Number.NaN])("rejects termMonths %s", async (termMonths) => {
+    it.each([
+      ...[0, -1, 601, 12.5, "300", Number.NaN].map((value) => ["termMonths", value]),
+      ["heldBefore", "no"],
+    ])("rejects %s %s", async (field, value) => {
       await expect(
-        service.createAccount("userA", { ...mortgage, termMonths } as never),
+        service.createAccount("userA", { ...mortgage, [String(field)]: value }),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(mockAccountRepo.save).not.toHaveBeenCalled();
     });
@@ -548,6 +551,36 @@ describe("AccountIntakeService (Deep Module)", () => {
     });
   });
 
+  describe("whether the account was held before it was added", () => {
+    const saver = { name: "Bonus", type: "Saving", balance: 5000 };
+
+    it("is yes unless the person says the money is new, and can be changed later", async () => {
+      await service.createAccount("userA", saver);
+      expect(mockAccountRepo.create.mock.calls.at(-1)?.[0]).toMatchObject({ heldBefore: true });
+      await service.createAccount("userA", { ...saver, heldBefore: false });
+      expect(mockAccountRepo.create.mock.calls.at(-1)?.[0]).toMatchObject({ heldBefore: false });
+
+      const saved = { ...saver, id: "a1", userId: "userA", currency: "GBP", heldBefore: true };
+      mockAccountRepo.findOne.mockResolvedValueOnce({ ...saved });
+      await service.updateAccount("userA", "a1", { heldBefore: false });
+      expect(mockAccountRepo.save.mock.calls.at(-1)?.[0]).toMatchObject({ heldBefore: false });
+      mockAccountRepo.findOne.mockResolvedValueOnce({ ...saved });
+      await service.updateAccount("userA", "a1", { name: "Renamed" });
+      expect(mockAccountRepo.save.mock.calls.at(-1)?.[0]).toMatchObject({ heldBefore: true });
+    });
+
+    it("gives a mortgage's property the mortgage's answer", async () => {
+      await service.createMortgageWithProperty("userA", {
+        mortgage: { name: "Mortgage", balance: 180_000, heldBefore: false },
+        property: { balance: 250_000 },
+      });
+      expect(mockAccountRepo.create.mock.calls.slice(-2).map(([a]) => a)).toMatchObject([
+        { type: "Property", heldBefore: false },
+        { type: "Mortgage", heldBefore: false },
+      ]);
+    });
+  });
+
   describe("account writes ignore client-supplied ids and ownership", () => {
     const valid = { name: "Savings", type: "Saving", balance: 100, currency: "GBP" };
 
@@ -560,6 +593,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       expect(created).toEqual({
         ...valid,
         childMoney: false,
+        heldBefore: true,
         ownership: "sole",
         sharePercent: null,
         userId: "userA",

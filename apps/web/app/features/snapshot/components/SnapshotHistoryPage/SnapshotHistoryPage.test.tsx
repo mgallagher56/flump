@@ -406,7 +406,7 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.queryByRole("tab")).toBeNull();
     const mortgage = screen.getByRole("rowheader", { name: "Mortgage (owed)" }).closest("tr");
     // The mortgage fell by £500, which raised net worth by £500.
-    expect(mortgage?.textContent).toContain("+£500");
+    expect(mortgage?.textContent).toContain("+\u2060£500");
     expectPageRules(firstView(), { maxFigures: 4 });
   });
 

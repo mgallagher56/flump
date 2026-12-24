@@ -91,6 +91,7 @@ describe("response shapes", () => {
         "currency",
         "details",
         "fixedRateEndDate",
+        "heldBefore",
         "id",
         "interestRate",
         "isCurrent",

@@ -31,6 +31,8 @@ export {
   accountKindOptions,
   accountRequestFrom,
   changedFields,
+  heldBeforeKind,
+  type HeldBeforeKind,
   INVESTMENT_SUBTYPE_OPTIONS,
   LOAN_SUBTYPE_OPTIONS,
   MORTGAGE_REPAYMENT_OPTIONS,

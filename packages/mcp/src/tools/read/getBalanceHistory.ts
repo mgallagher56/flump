@@ -174,8 +174,14 @@ function buildGrid(
   const currentBalances =
     to === currentMonth ? new Map(accounts.map((a) => [a.id, wholeBalance(a.id)])) : undefined;
   const sourceAt = new Map<string, string>();
+  const firstAt = new Map<string, { idx: number; source: string }>();
   for (const r of rows) {
-    sourceAt.set(`${r.accountId}|${monthIndex(r.year, r.month)}`, safeSnapshotSource(r.source));
+    const idx = monthIndex(r.year, r.month);
+    const source = safeSnapshotSource(r.source);
+    sourceAt.set(`${r.accountId}|${idx}`, source);
+    if (idx < (firstAt.get(r.accountId)?.idx ?? Number.POSITIVE_INFINITY)) {
+      firstAt.set(r.accountId, { idx, source });
+    }
   }
   const series = selectNetWorthSeries(
     accounts.map((a) => ({
@@ -183,6 +189,7 @@ function buildGrid(
       type: a.rawType,
       name: a.name,
       closedOn: saved.get(a.id)?.closedOn,
+      heldBefore: saved.get(a.id)?.heldBefore,
       ownership: saved.get(a.id)?.ownership,
       sharePercent: saved.get(a.id)?.sharePercent,
     })),
@@ -203,7 +210,7 @@ function buildGrid(
       cells.set(v.accountId, {
         value: v.value,
         carried: v.carried,
-        source: lastSource.get(v.accountId) ?? "manual",
+        source: lastSource.get(v.accountId) ?? firstAt.get(v.accountId)?.source ?? "manual",
       });
     }
     grid.set(idx, cells);
@@ -357,11 +364,14 @@ export const getBalanceHistory = defineFlumpTool({
             accountIds: selected.map((a) => a.id),
           });
     const cells = buildGrid(selected, saved, rows, to, listBasis);
-    const recorded = new Set(rows.map((r) => r.accountId));
+    // The first row after the range (an account held before it was added) records nothing in it.
+    const recorded = new Set(
+      rows.flatMap((r) => (monthIndex(r.year, r.month) <= to ? [r.accountId] : [])),
+    );
     const withRecorded = selected.filter((a) => recorded.has(a.id));
     // An account with no recorded month still joins the current month at its saved balance
     // (buildGrid), so it is a member of the series there, as on the web history page.
-    const inGrid = new Set([...cells.values()].flatMap((m) => [...m.keys()]));
+    const inGrid = new Set([...cells].flatMap(([idx, m]) => (idx <= to ? [...m.keys()] : [])));
     const withData = selected.filter((a) => recorded.has(a.id) || inGrid.has(a.id));
 
     let groups: Array<Group>;
@@ -491,7 +501,7 @@ export const getBalanceHistory = defineFlumpTool({
     const notes = [
       "Values are month-end balances recorded in Flump; a month with no recorded value repeats the last known value (carriedForward true unless that value is zero). accountsCarried of accountsTotal says how much of a figure is carried forward.",
       "A quarter or year shows the balance at its last month within the range; a delta compares it with the month before the period starts.",
-      "An account's first recorded month adds its whole balance, so a delta there is partly a new account rather than a change; accountsAdded counts such accounts.",
+      "An account's first recorded month adds its whole balance, so a delta there is partly a new account rather than a change; accountsAdded counts such accounts. An account the user already had when they added it counts its first recorded balance in earlier months too, as carriedForward.",
       "Quarters and years are calendar periods, not UK tax years.",
       ...(input.groupBy === "total"
         ? [

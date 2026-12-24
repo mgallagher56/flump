@@ -2,6 +2,7 @@ import {
   ACCOUNT_FORM,
   DELETE_ACCOUNT,
   FIX_FIELDS,
+  heldBeforeWords,
   PAST_POT_MONTHLY,
 } from "@flump/copy/accountForms";
 import { ACCOUNT, ACCOUNTS, TYPE_LABEL } from "@flump/copy/accounts";
@@ -9,6 +10,7 @@ import {
   accountFormSections,
   describeJointLiabilityNotice,
   describeJointWholeValue,
+  heldBeforeKind,
   HOME_FORM_COPY,
   homeEquityOwed,
   HOME_FORM_TYPE,
@@ -248,7 +250,7 @@ function AccountForm(props: AccountFormProps) {
   // Read out a moment later: the list the type was chosen from is still closing.
   useEffect(() => {
     if (!blocked) {
-      return undefined;
+      return;
     }
     const timer = setTimeout(() => AccessibilityInfo.announceForAccessibility(blocked), 500);
     return () => clearTimeout(timer);
@@ -402,6 +404,36 @@ function Note({ children, testID }: { children: string; testID?: string }) {
   );
 }
 
+/** "I already had this money before this month", as web's `HeldBeforeField`. */
+function HeldBeforeSwitch({
+  type,
+  editing,
+  value,
+  onChange,
+  editable,
+  testID,
+}: {
+  type: string | null | undefined;
+  /** The account is saved already, so the words are about when it was added. */
+  editing: boolean;
+  value: boolean;
+  onChange: (on: boolean) => void;
+  editable: boolean;
+  testID: string;
+}) {
+  const { label, hint } = heldBeforeWords(heldBeforeKind(type), editing);
+  return (
+    <Switch
+      label={label}
+      hint={hint}
+      value={value}
+      onValueChange={onChange}
+      disabled={!editable}
+      testID={testID}
+    />
+  );
+}
+
 function Fields({
   form,
   landlordOn,
@@ -523,6 +555,14 @@ function Fields({
             testID="account-form-balance"
           />
         </FormField>
+        <HeldBeforeSwitch
+          type={values.type}
+          editing={form.editing}
+          value={values.heldBefore}
+          onChange={(on) => form.set("heldBefore", on)}
+          editable={editable}
+          testID="account-form-held-before"
+        />
         {fieldSet.interestRate ? (
           <FormField
             label={fieldSet.interestRate.label}
@@ -1055,6 +1095,17 @@ function HomeFields({
             testID="home-form-value"
           />
         </FormField>
+        {/* With no value there is no property row to ask about. */}
+        {form.savedProperty || values.value !== "" || !values.splitHeldBefore ? (
+          <HeldBeforeSwitch
+            type="Property"
+            editing={form.savedProperty}
+            value={values.heldBefore}
+            onChange={(heldBefore) => form.patch({ heldBefore })}
+            editable={editable}
+            testID="home-form-held-before"
+          />
+        ) : null}
         {values.hasMortgage && values.kind !== "rental" ? (
           <HomeEquityLine
             homeValue={numberOrNull(values.value)}
@@ -1130,6 +1181,16 @@ function HomeFields({
                 testID="home-form-owed"
               />
             </FormField>
+            {values.splitHeldBefore ? (
+              <HeldBeforeSwitch
+                type="Mortgage"
+                editing={form.savedMortgage}
+                value={values.mortgageHeldBefore}
+                onChange={(mortgageHeldBefore) => form.patch({ mortgageHeldBefore })}
+                editable={editable}
+                testID="home-form-mortgage-held-before"
+              />
+            ) : null}
             {!form.savedMortgage && numberOrNull(values.value) === null ? (
               <Note testID="home-form-no-value-note">{C.noValueNote}</Note>
             ) : null}

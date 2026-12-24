@@ -296,7 +296,7 @@ describe("NetWorthHistory", () => {
     // as web's table does: the card 1,800 + 35 owed, the pension 9,000 - 260.
     expect(row("Credit card")).toBe("Credit card (owed), up £35, October 2026 £1,835");
     expect(row("Workplace pension")).toBe("Workplace pension, up £260, October 2026 £8,740");
-    expect(screen.getByText("+£35")).toBeOnTheScreen();
+    expect(screen.getByText("+\u2060£35")).toBeOnTheScreen();
     expect(screen.getByText("October 2026: £1,835")).toBeOnTheScreen();
   });
 

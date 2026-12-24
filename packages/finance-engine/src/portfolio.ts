@@ -57,6 +57,11 @@ export interface RawAccount {
   isCurrent?: boolean;
   /** The day the account was closed, "YYYY-MM-DD"; null while it is open. */
   closedOn?: string | null;
+  /**
+   * Whether the person already had this account, or owed it, before they added it to Flump. The
+   * months before its first recorded balance then count that balance; otherwise they count nothing.
+   */
+  heldBefore?: boolean | null;
   ownership?: AccountOwnership | string | null;
   sharePercent?: number | string | null;
   [key: string]: any;

@@ -32,7 +32,7 @@ export const MORTGAGE_HISTORY_COPY = {
   showEquity: "Show equity by month",
   showSavings: "Show savings by month",
   legend:
-    "Carried means no balance was recorded that month, so the last one recorded is used. Saved means this month's saved balance, not yet recorded.",
+    "Carried means no balance was recorded that month, so the last one recorded is used, or the first one if they all came later. Saved means this month's saved balance, not yet recorded.",
   notAllRecorded: "Not all recorded",
   /** The table captions and column names. */
   scheduleCaption: "Recorded balance and schedule by month",

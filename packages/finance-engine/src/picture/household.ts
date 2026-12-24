@@ -384,6 +384,17 @@ interface HistorySide {
 }
 
 function historySide(accounts: ReadonlyArray<HouseholdHistoryAccount>): HistorySide {
+  const latest = new Map<number, number>();
+  accounts.forEach((account, i) => {
+    // An account held before it was added counts at its first saved value until that month, as in
+    // the owner's own history (`selectNetWorthSeries`).
+    const [first] = [...account.history].sort(
+      (x, y) => x.year * 12 + x.month - (y.year * 12 + y.month),
+    );
+    if (account.heldBefore === true && first) {
+      latest.set(i, first.value);
+    }
+  });
   return {
     accounts: accounts.map(({ history: _history, ...account }) => account),
     values: accounts.map((account) => {
@@ -393,7 +404,7 @@ function historySide(accounts: ReadonlyArray<HouseholdHistoryAccount>): HistoryS
       }
       return byMonth;
     }),
-    latest: new Map(),
+    latest,
   };
 }
 
@@ -418,7 +429,8 @@ function rowsAtMonth(side: HistorySide, month: string) {
 /**
  * The household net worth for every month any shared account has a saved value, oldest first.
  * Each month, each account counts its latest saved value on or before that month in place of its
- * balance, and an account with none yet is left out; the rows then go through the same snapshot
+ * balance. An account with none yet counts at its first one when it was held before it was
+ * added, and is left out otherwise. The rows then go through the same snapshot
  * and net worth as `buildHouseholdPicture`, so a liability saved either sign counts as owed, and
  * the basis leaves out what the picture leaves out.
  */

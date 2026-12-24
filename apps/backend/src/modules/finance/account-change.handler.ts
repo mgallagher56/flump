@@ -102,6 +102,8 @@ export const AccountSnapshot = z.strictObject({
     accountSubtype: AccountSubtype.nullable(),
     // Optional: a snapshot stored before the mark existed has none.
     childMoney: z.boolean().optional(),
+    // Optional for the same reason; agents never set it.
+    heldBefore: z.boolean().optional(),
     balance: Money2,
     interestRate: Money2.nullable(),
     monthlyContribution: Money2.nullable(),
@@ -490,6 +492,7 @@ function toSnapshot(deleted: DeletedAccount): AccountSnapshot {
       type: a.type,
       accountSubtype: AccountSubtype.nullable().parse(a.accountSubtype ?? null),
       childMoney: a.childMoney === true,
+      heldBefore: a.heldBefore === true,
       balance: Number(a.balance),
       interestRate: num(a.interestRate),
       monthlyContribution: num(a.monthlyContribution),

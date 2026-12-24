@@ -250,7 +250,7 @@ describe("adding a property for a mortgage (Add an estimate)", () => {
     expect((getByLabelText("Ownership") as HTMLSelectElement).value).toBe("joint");
     expect((getByLabelText("Your share") as HTMLInputElement).value).toBe("40");
     // The mortgage is saved, so it shows with no switch to turn it off.
-    expect(queryByRole("switch")).toBeNull();
+    expect(queryByRole("switch", { name: "There is a mortgage on it" })).toBeNull();
     fireEvent.change(getByLabelText("What it is worth (optional)"), {
       target: { value: "300000" },
     });

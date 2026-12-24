@@ -16,6 +16,7 @@ import {
   accountKindOptions,
   accountRequestFrom,
   changedFields,
+  heldBeforeKind,
   mortgageLinkChoices,
   newAccountForm,
   propertyPrefillFor,
@@ -220,6 +221,7 @@ describe("the form's state", () => {
       sharePercent: 40,
       isCurrent: null,
       childMoney: false,
+      heldBefore: false,
     });
   });
 
@@ -272,7 +274,8 @@ describe("the form's state", () => {
   });
 
   it("an empty saved account opens as an empty Current, sole, at the default share", () => {
-    expect(accountFormFromSaved({})).toEqual(newAccountForm());
+    // Alike but for the already held answer, which starts on only for an add.
+    expect(accountFormFromSaved({})).toEqual({ ...newAccountForm(), heldBefore: false });
     expect(newAccountForm()).toMatchObject({
       type: "Current",
       ownership: "sole",
@@ -364,6 +367,7 @@ describe("accountFormValues", () => {
       linkedAccountId: "",
       ownership: "joint",
       sharePercent: "40",
+      heldBefore: "true",
     });
   });
 
@@ -699,6 +703,47 @@ describe("withAccountType", () => {
     expect(withAccountType(form({ type: "Current", balance: "-20" }), "Saving").balance).toBe(
       "-20",
     );
+  });
+});
+
+const sends = (editing: boolean, was: boolean, is: boolean) =>
+  accountFormToSend({
+    editing,
+    opened: form({ type: "Saving", name: "Bonus", heldBefore: was }),
+    current: form({ type: "Saving", name: "Bonus", heldBefore: is }),
+    linkedAccountId: "",
+  }).heldBefore;
+
+describe("the already held answer", () => {
+  it("starts on for an add, and as saved for an edit", () => {
+    expect(newAccountForm().heldBefore).toBe(true);
+    expect(accountFormFromSaved({ type: "Saving", heldBefore: true }).heldBefore).toBe(true);
+    expect(accountFormFromSaved({ type: "Saving", heldBefore: false }).heldBefore).toBe(false);
+    // An account from before the question keeps the history it has.
+    expect(accountFormFromSaved({ type: "Saving" }).heldBefore).toBe(false);
+  });
+
+  it("an add sends only new money; an edit sends only a change", () => {
+    expect(sends(false, true, true)).toBeUndefined();
+    expect(sends(false, true, false)).toBe("false");
+    expect(sends(true, true, true)).toBeUndefined();
+    expect(sends(true, false, false)).toBeUndefined();
+    expect(sends(true, false, true)).toBe("true");
+    expect(sends(true, true, false)).toBe("false");
+  });
+
+  it("is read back from a posted form as true or false, anything else not at all", () => {
+    expect(accountFieldsFromValues(getter({ heldBefore: "true" }))).toEqual({ heldBefore: true });
+    expect(accountFieldsFromValues(getter({ heldBefore: "false" }))).toEqual({ heldBefore: false });
+    expect(accountFieldsFromValues(getter({ heldBefore: "yes" }))).toEqual({});
+  });
+
+  it("is asked in the words of the kind of account", () => {
+    expect(
+      ["Saving", "Pension", "Credit Card", "Mortgage", "Property", "Owed", undefined].map(
+        heldBeforeKind,
+      ),
+    ).toEqual(["money", "money", "debt", "debt", "home", "owedToYou", "money"]);
   });
 });
 

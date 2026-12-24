@@ -44,6 +44,7 @@ const toWireAccount = (a: RawAccount): WireInput["accounts"][number] =>
     // Only when marked, so the input of everyone else is as older clients know it.
     childMoney: a.childMoney === true ? true : undefined,
     accountSubtype: isLifetimeIsa(a) ? "lifetime_isa" : undefined,
+    heldBefore: a.heldBefore === true ? true : undefined,
     balance: num(a.balance),
     interestRate: numOrNull(a.interestRate),
     monthlyContribution: numOrNull(a.monthlyContribution),

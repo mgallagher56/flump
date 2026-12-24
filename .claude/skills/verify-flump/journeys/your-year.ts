@@ -9,7 +9,7 @@ import { expect, journey, open, openArea } from "../scripts/lib.ts";
 /** "+£1,820" or "−£40" as a number. */
 const signed = (text: string): number => {
   const amount = Number(/£([\d,]+)/.exec(text)?.[1]?.replaceAll(",", ""));
-  return /[-−]\s*£/.test(text) ? -amount : amount;
+  return /[-−][\s\u2060]*£/.test(text) ? -amount : amount;
 };
 
 await journey("your-year", async (j) => {

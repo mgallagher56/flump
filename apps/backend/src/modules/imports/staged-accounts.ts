@@ -36,12 +36,22 @@ export function latestBalances(balances: ReadonlyArray<StagedBalance>): Map<stri
   return latest;
 }
 
+/**
+ * Whether a new account's own imported months leave what came before unsaid, so it counts as one
+ * the person already had. One with several months says itself when its money arrived.
+ */
+export function heldBeforeImport(ref: string, balances: ReadonlyArray<StagedBalance>): boolean {
+  const months = new Set(balances.flatMap((b) => (b.accountRef === ref ? [b.month] : [])));
+  return months.size <= 1;
+}
+
 export async function newAccountOf(
   m: EntityManager,
   userId: string,
   staged: StagedAccount,
   balance: number,
   currency: string,
+  heldBefore: boolean,
 ): Promise<Account> {
   try {
     const fields = await newAccountFields(
@@ -51,6 +61,7 @@ export async function newAccountOf(
         name: staged.name,
         type: staged.type,
         balance,
+        heldBefore,
         isCurrent: true,
         interestRate: staged.details?.interestRate ?? null,
         monthlyContribution: staged.details?.monthlyContribution ?? null,
@@ -157,7 +168,7 @@ export async function withTrialAccounts<T>(
       for (const staged of trial.accounts) {
         const balance = latest.get(staged.ref)?.value ?? 0;
         try {
-          accounts.push(await newAccountOf(tx, userId, staged, balance, trial.currency));
+          accounts.push(await newAccountOf(tx, userId, staged, balance, trial.currency, true));
         } catch (error) {
           if (!(error instanceof HttpException)) {
             throw error;

@@ -21,6 +21,7 @@ const Interactive = ({
       onChange={(patch) => setState((current) => ({ ...current, ...patch }))}
       showsOwnership={showsOwnership}
       savedMortgage={savedMortgage}
+      savedProperty={savedMortgage}
       onDeleteMortgage={() => undefined}
     />
   );
@@ -48,7 +49,7 @@ export const NewHome: Story = {
 
 export const NewHomeDark: Story = { ...NewHome, globals: { theme: "dark" } };
 
-/** A saved pair, held in different shares: both kept and shown, and no switch to turn off. */
+/** A saved pair, held in different shares: both kept and shown, and no switch to take the mortgage off. */
 export const SavedPair: Story = {
   args: {
     initial: homeFormFromPair({
@@ -76,7 +77,10 @@ export const SavedPair: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole("switch")).toBeNull();
+    await expect(canvas.queryByRole("switch", { name: "There is a mortgage on it" })).toBeNull();
+    await expect(
+      canvas.getByRole("switch", { name: "I already owned this before I added it" }),
+    ).not.toBeChecked();
     await expect(canvas.getByRole("button", { name: "Delete the mortgage" })).toBeDefined();
     await expect(canvas.getAllByLabelText("Ownership")).toHaveLength(2);
   },

@@ -80,6 +80,39 @@ export const ACCOUNT_FORM = {
     "Your last save may have gone through before you changed the account type, so we have not saved this one. Close this form and check your accounts before you add it. What you typed here will not be kept.",
 } as const;
 
+/**
+ * The switch that says whether an account's money, debt or home is new, on every form that adds or
+ * edits one (owner, 24 December 2026). On: it counts in earlier months too, so net worth does not
+ * move. Off: its whole balance is a change this month.
+ */
+const HELD_BEFORE = {
+  money: {
+    had: "I already had this money",
+    hint: "If so, we count it in your earlier months too, so your net worth does not jump. Turn this off if the money is new, such as a bonus.",
+  },
+  debt: {
+    had: "I already owed this",
+    hint: "If so, we count it in your earlier months too, so your net worth does not drop. Turn this off if the borrowing is new.",
+  },
+  home: {
+    had: "I already owned this",
+    hint: "If so, we count it in your earlier months too, so your net worth does not jump. Turn this off if you have just bought it.",
+  },
+  owedToYou: {
+    had: "I was already owed this",
+    hint: "If so, we count it in your earlier months too, so your net worth does not jump. Turn this off if you have just lent it.",
+  },
+} as const;
+
+/** The switch's label and hint: about this month when adding, about when it was added when editing. */
+export const heldBeforeWords = (
+  kind: keyof typeof HELD_BEFORE,
+  editing: boolean,
+): { label: string; hint: string } => ({
+  label: `${HELD_BEFORE[kind].had} before ${editing ? "I added it" : "this month"}`,
+  hint: HELD_BEFORE[kind].hint,
+});
+
 /** What a failed save says, by the kind of failure. */
 export const SAVE_FAILED = {
   unavailable: "We could not reach Flump. Check your connection and try again.",

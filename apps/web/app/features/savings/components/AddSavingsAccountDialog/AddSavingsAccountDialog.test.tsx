@@ -217,6 +217,11 @@ describe("AddSavingsAccountDialog", () => {
 const kinds = () =>
   [...screen.getByLabelText<HTMLSelectElement>(/Kind of account/).options].map((o) => o.value);
 
+const held = () =>
+  screen.getByRole<HTMLInputElement>("switch", {
+    name: "I already had this money before this month",
+  });
+
 describe("AddSavingsAccountDialog outside the UK", () => {
   it("offers no ISA kind", () => {
     render(<AddSavingsAccountDialog isOpen onClose={vi.fn()} />, { wrapper: OutsideUk });
@@ -224,6 +229,20 @@ describe("AddSavingsAccountDialog outside the UK", () => {
     expect(kinds().filter((kind) => kind.includes("isa"))).toEqual([]);
     expect(screen.getByPlaceholderText("For example, Easy access")).toBeDefined();
   });
+  describe("money they already had", () => {
+    it("is on for a new account, and nothing is sent about it", () => {
+      addForSam("Saving:easy_access");
+      expect(held().checked).toBe(true);
+      expect(add()).not.toHaveProperty("heldBefore");
+    });
+
+    it("is sent when switched off", () => {
+      addForSam("Saving:easy_access");
+      fireEvent.click(held());
+      expect(add()).toMatchObject({ heldBefore: "false" });
+    });
+  });
+
   describe("a child's money", () => {
     it("is off for a new account, and nothing is sent about it", () => {
       addForSam("Saving:easy_access");

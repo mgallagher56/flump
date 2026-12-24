@@ -860,6 +860,8 @@ export interface RetirementPotAccountInput {
   countsTowardsRetirement?: boolean | null;
   /** The day it was closed: in the monthly series only up to that month. */
   closedOn?: string | null;
+  /** The months before its first recorded balance count that balance (`RawAccount.heldBefore`). */
+  heldBefore?: boolean | null;
   /** Joint ownership fields (E34), passed through to the monthly series so it can apply the share. */
   ownership?: AccountShareInput["ownership"];
   sharePercent?: AccountShareInput["sharePercent"];
@@ -2092,6 +2094,7 @@ export function selectRetirementCountedSeries(
             // The name too, so the share resolves as it does for the balance (an ISA cannot be joint).
             ...(a.name !== undefined ? { name: a.name } : {}),
             closedOn: a.closedOn ?? null,
+            heldBefore: a.heldBefore,
             ...(a.ownership !== undefined ? { ownership: a.ownership } : {}),
             ...(a.sharePercent !== undefined ? { sharePercent: a.sharePercent } : {}),
           },

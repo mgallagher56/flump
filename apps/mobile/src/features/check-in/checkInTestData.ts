@@ -40,6 +40,8 @@ interface Seed {
   sources?: Readonly<Partial<Record<number, "manual" | "calculated" | "confirmed">>>;
   accountSubtype?: AccountListResponse[number]["accountSubtype"];
   childMoney?: boolean;
+  /** Already had before it was added; false (as an account from before the question) when left out. */
+  heldBefore?: boolean;
   ownership?: "sole" | "joint";
   sharePercent?: number | null;
   /** The day the person closed it, "YYYY-MM-DD". */
@@ -111,6 +113,7 @@ export function household(
       studentLoanPlan: null,
       accountSubtype: s.accountSubtype ?? null,
       childMoney: s.childMoney ?? false,
+      heldBefore: s.heldBefore ?? false,
       ownership: s.ownership ?? "sole",
       sharePercent: s.sharePercent ?? null,
       connectionId: null,

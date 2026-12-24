@@ -363,7 +363,9 @@ export interface McpUserDataProvider {
   getNetWorthBasis(userId: string): Promise<NetWorthBasis>;
   /**
    * Monthly rows in `range` (inclusive), plus, for each account, its latest row before
-   * `range.from` so a value can be carried forward into the range. `accountIds` narrows to those
+   * `range.from` so a value can be carried forward into the range, plus the first row after
+   * `range.to` of an account held before it was added (`heldBefore`) with none by then, because
+   * the months before that row count its value. `accountIds` narrows to those
    * of the user's accounts; ids the user does not own match nothing.
    */
   getAccountSnapshots(

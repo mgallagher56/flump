@@ -1,0 +1,12 @@
+# Is a new account's money new? (24 December 2026)
+
+A device check found that the check-in summary and Home gave different changes in net worth when accounts were added in the middle of a month. The check-in counted a new account as if it had always been there. Home counted it as nothing before the month it was added. The owner asked: "What if someone got a bonus at work and they put all the bonus into a new account then add it to Flump?" Asked whether adding an account should ask if they already had the money, with yes as the starting answer, the owner chose: "yes, just make it a checkbox or toggle".
+
+- **A switch on every form that adds an account**, on to start: "I already had this money before this month". A debt, a home and money owed to them have their own words. Edit account can change it.
+- **On:** the months before the account's first recorded value count that value, so adding it is no change in net worth. **Off:** its whole balance is a change in the month it was added.
+- **The answer has one home**, `accounts.held_before`. `selectNetWorthSeries` applies it for one person's figures, `picture/household.ts` for a household's history and `mortgage-history.ts` for the savings beside a mortgage. Home, Accounts, net worth history, Your year, the check-in summary, the household's history and an AI app all read it. The check-in summary no longer works out a change of its own.
+- **The estimate from saved rates** holds such an account flat, in both lines, until its first record. Growing it from an earlier month would show the months of saving as a shortfall.
+- **A known limit:** a month keeps one balance for each account, the last one recorded. With the switch on, a balance changed again in the month it was added (£500, then £800 at the check-in) shows no change for that month, and earlier months count £800. An account added and closed in the same month counts £0. Keeping the first balance as well would need a second stored figure, so it is left.
+- **Accounts added before the question** are saved as off, so nobody's history moves by itself.
+- **Not asked:** set-up, a bank connection, the home value on the Mortgage page and an AI app's changes. They save on. An import saves on for an account with one month of balances or none, and off for one that brings its own history.
+- **A home and its mortgage** share one switch when both are added together. A mortgage added to a home already saved has its own, since a home owned for years can have a new mortgage.

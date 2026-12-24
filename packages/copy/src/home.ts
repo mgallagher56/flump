@@ -191,13 +191,16 @@ export const CHECKLIST = {
   skipError: "We could not save that step change. Try again.",
 } as const;
 
-/** A signed change: "+£1,200", "−£300" (a true minus sign) or "£0". */
+/** Holds a sign to its amount: text may otherwise break between "−" and "£" at a line's end. */
+const NO_BREAK = "\u2060";
+
+/** A signed change: "+£1,200", "−£300" (a true minus sign) or "£0", never split over two lines. */
 export function formatSignedChange(change: number): string {
   const text = pounds(change);
   if (text === pounds(0)) {
     return text;
   }
-  return text.startsWith("-") ? `−${text.slice(1)}` : `+${text}`;
+  return text.startsWith("-") ? `−${NO_BREAK}${text.slice(1)}` : `+${NO_BREAK}${text}`;
 }
 
 /** A change as spoken: "up £1,200", "down £300" or "no change". */

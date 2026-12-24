@@ -6,6 +6,7 @@ auth: required
 purpose: |-
   Add an account (E12 S8), also opened by flump://accounts/new, with web's fields for each type, web's words and web's rules from the engine's shared form logic; joint ownership shows with partner mode on or for an account already joint.
   Opened with ?estimate=1 it starts as web's "Add an estimate" does, and ?type=<type> starts on that type (the Debt, Mortgage, Savings and Pension pages' add buttons); &subtype=rental starts a home or property as a rental (Mortgage's Buy to let tab).
+  A switch, on to start, asks whether they already had the money, debt or home before this month; off, its whole balance is a change in net worth this month (24 December 2026).
   A mortgage with no property to link can add the property's value (as the home, or as a rental for a buy to let mortgage), and both are added together; if the link fails the Accounts list says so.
   Opened offline it says so; already open when the connection drops, Save waits.
 route_file: apps/mobile/app/(app)/accounts/new.tsx
@@ -17,6 +18,7 @@ sections:
       - account-name
       - account-type
       - account-child-money
+      - account-held-before
       - account-balance
       - account-rate
       - account-monthly-amount

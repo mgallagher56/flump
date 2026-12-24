@@ -73,6 +73,20 @@ describe("YourYear", () => {
     expect(screen.getAllByText(/August 2025: carried forward/)).toHaveLength(1);
   });
 
+  it("says a past year's balance was added later for an account they already had", async () => {
+    const h = twoYears();
+    const [first] = h.accounts;
+    h.accounts = h.accounts.map((a) => (a === first ? { ...a, heldBefore: true } : a));
+    h.details = h.details.filter((d) => !(d.accountId === first?.id && d.year === 2025));
+    await open(h);
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("your-year-select"));
+    await user.press(await screen.findByTestId("your-year-select-option-2025"));
+    await user.press(screen.getByTestId("your-year-accounts-toggle"));
+    expect(screen.getAllByText(/August 2025: added later/)).toHaveLength(1);
+    expect(screen.queryByText(/August 2025: carried forward/)).toBeNull();
+  });
+
   it("still counts an account closed since in the months before it closed", async () => {
     const h = twoYears();
     const mortgage = h.accounts.find((a) => a.name === "Residential mortgage");
@@ -145,7 +159,7 @@ describe("YourYear", () => {
     await user.press(screen.getByTestId("your-year-accounts-toggle"));
     // Three months of £550 off the mortgage: 186,000 + 550 * 6 = 189,300 in May, 187,650 in August.
     const mortgage = screen.getByLabelText(/^Residential mortgage \(owed\)/);
-    expect(mortgage).toHaveTextContent(/\+£1,650/);
+    expect(mortgage).toHaveTextContent(/\+\u2060£1,650/);
     expect(mortgage).toHaveTextContent(/August 2025.*£187,650/);
     expect(mortgage).toHaveTextContent(/May 2025: £189,300/);
     await user.press(screen.getByTestId("your-year-years-data-toggle"));
@@ -154,8 +168,8 @@ describe("YourYear", () => {
         .getAllByTestId(/^your-year-year-rows-row-\d+$/)
         .map((r) => stringProp(r, "accessibilityLabel")),
     ).toEqual([
-      "2025, £223,675, Change +£7,725, August 2025",
-      "2026 so far, £228,825, Change +£5,150, October 2026",
+      "2025, £223,675, Change +\u2060£7,725, August 2025",
+      "2026 so far, £228,825, Change +\u2060£5,150, October 2026",
     ]);
   });
 
