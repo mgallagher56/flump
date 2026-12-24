@@ -390,6 +390,9 @@ export class UserProfile {
   @Column({ name: "your_year_hidden", type: "text", array: true, nullable: true })
   yourYearHidden: Array<string> | null;
 
+  @Column({ name: "year_start_month", type: "smallint", nullable: true })
+  yearStartMonth: number | null;
+
   /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
    * are due for erasure). Written by LastActiveInterceptor; new rows start at now().

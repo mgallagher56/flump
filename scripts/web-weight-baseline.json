@@ -205,6 +205,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.year-plan": {
+      "baseline": {
+        "firstLoadJsGzip": 351513,
+        "cssGzip": 41406
+      }
+    },
     "routes/callback": {
       "baseline": {
         "firstLoadJsGzip": 267529,

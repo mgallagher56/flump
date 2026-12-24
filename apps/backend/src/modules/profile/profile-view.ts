@@ -159,6 +159,16 @@ export function quickActionsOrNull(value: unknown): Array<string> | null {
   );
 }
 
+export function yearStartMonthOrNull(value: unknown): number | null {
+  if (value === null) {
+    return null;
+  }
+  if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 12) {
+    return value;
+  }
+  throw new BadRequestException("yearStartMonth must be a whole month from 1 to 12 or null");
+}
+
 /**
  * The parts of "Your year" the person hid: known part keys, each once. Null shows every part.
  * Anything else is a 400.
@@ -258,6 +268,7 @@ export function formatProfileRow(profile: UserProfile) {
     quickActions: Array.isArray(profile.quickActions) ? profile.quickActions : null,
     introsSeen: Array.isArray(profile.introsSeen) ? profile.introsSeen : [],
     yourYearHidden: Array.isArray(profile.yourYearHidden) ? profile.yourYearHidden : null,
+    yearStartMonth: profile.yearStartMonth ?? null,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,

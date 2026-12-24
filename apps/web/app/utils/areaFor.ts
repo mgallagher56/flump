@@ -13,7 +13,7 @@ export function areaFor(pathname: string): OrbArea {
   if (under("/app/accounts")) {
     return "accounts";
   }
-  if (under("/app/budget") || under("/app/split-costs")) {
+  if (under("/app/budget") || under("/app/year-plan") || under("/app/split-costs")) {
     return "budget";
   }
   if (

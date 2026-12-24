@@ -35,6 +35,7 @@ import { MoneyHelp } from "../../../src/screens/MoneyHelp/MoneyHelp";
 import { MortgageEstimates } from "../../../src/screens/MortgageEstimates/MortgageEstimates";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
+import { YearPlan } from "../../../src/screens/YearPlan/YearPlan";
 
 /**
  * Goes back to the one set of tabs beneath and selects `href`'s tab. `<Redirect>` replaces, which
@@ -172,6 +173,15 @@ function MorePageBody({
             }
           />
         </InvoicingReading>
+      ) : page?.key === "yearPlan" ? (
+        <OfflineReading>
+          <YearPlan
+            onSignOut={shell.signOut}
+            marketingOrigin={shell.marketingOrigin}
+            offline={shell.offline}
+            onOpenBudget={() => openTab("/budget")}
+          />
+        </OfflineReading>
       ) : page?.key === "tools" ? (
         <Calculators onOpenTool={openTool} />
       ) : page?.key === "learn" ? (

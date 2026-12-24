@@ -73,6 +73,7 @@ const CLOSED_HERE: ReadonlyArray<string> = [
   "homeWidget",
   "household",
   "mailingList",
+  "moneyInOut",
   "overpayBesidePension",
   "parentalLeave",
   "plus",
@@ -85,6 +86,7 @@ const CLOSED_HERE: ReadonlyArray<string> = [
   "retirementSpendingByAge",
   "splitCosts",
   "taxPot",
+  "yearPlan",
   "yearlyBills",
   "yourYear",
 ];

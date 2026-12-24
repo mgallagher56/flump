@@ -112,7 +112,9 @@ describe("pageSwitches", () => {
 });
 
 const listsGroupExpenses = (pages: Array<string>, features: ReadonlyArray<FeatureKey> | null) =>
-  moreEntries(pages, { features }).some((e) => e.kind === "group" && e.key === "budget");
+  moreEntries(pages, { features }).some(
+    (e) => e.kind === "group" && e.pages.some((page) => page.key === "splitCosts"),
+  );
 
 describe("Group expenses in More", () => {
   it("is there only once it is open and the person has picked it", () => {

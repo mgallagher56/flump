@@ -12,6 +12,7 @@ const PAGE_AREAS: Readonly<Record<string, OrbArea>> = {
   "mortgage-estimates": "mortgage",
   savings: "savings",
   splitCosts: "budget",
+  yearPlan: "budget",
   pension: "pension",
   retirement: "pension",
   connectAi: "settings",

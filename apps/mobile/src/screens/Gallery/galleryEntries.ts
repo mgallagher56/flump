@@ -269,6 +269,8 @@ import { Money } from "../../components/Money/Money";
 import { moneyStates } from "../../components/Money/Money.states";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance";
 import { moneyHelperGuidanceStates } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance.states";
+import { MoneyInOut } from "../../components/MoneyInOut/MoneyInOut";
+import { moneyInOutStates } from "../../components/MoneyInOut/MoneyInOut.states";
 import { MonthPanels } from "../../components/MonthPanels/MonthPanels";
 import { monthPanelsStates } from "../../components/MonthPanels/MonthPanels.states";
 import { MonthYearField } from "../../components/MonthYearField/MonthYearField";
@@ -359,6 +361,8 @@ import { PictureScene } from "../../components/PictureScene/PictureScene";
 import { pictureSceneStates } from "../../components/PictureScene/PictureScene.states";
 import { PlanAction } from "../../components/PlanAction/PlanAction";
 import { planActionStates } from "../../components/PlanAction/PlanAction.states";
+import { PlanLine } from "../../components/PlanLine/PlanLine";
+import { planLineStates } from "../../components/PlanLine/PlanLine.states";
 import { PlanSection } from "../../components/PlanSection/PlanSection";
 import { planSectionStates } from "../../components/PlanSection/PlanSection.states";
 import { PlusForTwoSection } from "../../components/PlusForTwoSection/PlusForTwoSection";
@@ -551,6 +555,8 @@ import { YearlyBills } from "../../components/YearlyBills/YearlyBills";
 import { yearlyBillsStates } from "../../components/YearlyBills/YearlyBills.states";
 import { YearPartsChooser } from "../../components/YearPartsChooser/YearPartsChooser";
 import { yearPartsChooserStates } from "../../components/YearPartsChooser/YearPartsChooser.states";
+import { YearPlanMonths } from "../../components/YearPlanMonths/YearPlanMonths";
+import { yearPlanMonthsStates } from "../../components/YearPlanMonths/YearPlanMonths.states";
 import {
   PAGE_GRID_THREE_FROM,
   pageLayoutFor,
@@ -1088,6 +1094,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SharingFailureNote", SharingFailureNote, sharingFailureNoteStates),
   entry("IncomeComparisonSharing", IncomeComparisonSharing, incomeComparisonSharingStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
+  entry("YearPlanMonths", YearPlanMonths, yearPlanMonthsStates),
+  entry("MoneyInOut", MoneyInOut, moneyInOutStates),
+  entry("PlanLine", PlanLine, planLineStates),
   entry("PlanSection", PlanSection, planSectionStates),
   entry("PlanAction", PlanAction, planActionStates),
   entry("PlusForTwoSection", PlusForTwoSection, plusForTwoSectionStates),

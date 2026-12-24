@@ -69,6 +69,7 @@ async function budget(
   const onOpenAccount = jest.fn();
   const onAddSalary = jest.fn();
   const onOpenGuide = jest.fn();
+  const onOpenYearPlan = jest.fn();
   const probe = pageActionsProbe();
   const { ui, queryClient } = withApi(
     <Budget
@@ -78,6 +79,7 @@ async function budget(
       onOpenAccount={onOpenAccount}
       onAddSalary={onAddSalary}
       onOpenGuide={onOpenGuide}
+      onOpenYearPlan={onOpenYearPlan}
       marketingOrigin="https://m.test.invalid"
       now={now}
       {...extra}
@@ -92,6 +94,7 @@ async function budget(
     onSignOut,
     onOpenAccounts,
     onOpenGuide,
+    onOpenYearPlan,
     onOpenMortgage,
     onOpenAccount,
     onAddSalary,
@@ -2900,6 +2903,21 @@ const budgetWithAreas = (
       }),
     ),
   );
+
+describe("the Year plan row", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("opens Year plan, and is left out while that area is closed", async () => {
+    const { onOpenYearPlan } = await budgetWithAreas(renterHousehold(), ["budget", "yearPlan"]);
+    await user().press(await screen.findByTestId("budget-year-plan"));
+    expect(onOpenYearPlan).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+    await budgetWithAreas(renterHousehold(), ["budget"]);
+    await settle();
+    expect(screen.queryByTestId("budget-year-plan")).toBeNull();
+  });
+});
 
 describe("the Help with living costs note", () => {
   beforeEach(() => jest.useFakeTimers());

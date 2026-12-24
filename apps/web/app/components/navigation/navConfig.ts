@@ -7,12 +7,13 @@ import {
   resolvePhoneTabs,
   usesUkRules,
 } from "@flump/api-contract";
-import type { FeatureKey, PhoneTabKey } from "@flump/api-contract";
+import type { EnabledKey, FeatureKey, PhoneTabKey } from "@flump/api-contract";
 import {
   Banknote,
   Briefcase,
   Building2,
   Calculator,
+  CalendarDays,
   ClipboardList,
   Coins,
   FileText,
@@ -38,6 +39,7 @@ export interface NavRouteItem {
   icon?: IconComponent;
   /** Not a switchable module: always shown (e.g. Take-home pay), while its `feature` is on. */
   alwaysOn?: boolean;
+  switchKey?: EnabledKey;
   /**
    * The rollout flag of an item that is not a page or a switch (those are in the contract's list,
    * `areaOfKey`). While the area is off for the person, the item is left out.
@@ -144,11 +146,18 @@ export const SIGNED_OUT_NAV_ROUTES: Array<NavRouteItem> = [
  */
 export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
   {
-    // One link to Budget until Group expenses opens to the person; then a group of the two.
     key: "budget",
     icon: Wallet,
     children: [
       { key: "budget", route: "/app/budget", icon: Wallet },
+      {
+        key: "yearPlan",
+        route: "/app/year-plan",
+        icon: CalendarDays,
+        switchKey: "budget",
+        feature: "yearPlan",
+        onlyOnceOpen: true,
+      },
       {
         key: "splitCosts",
         route: "/app/split-costs",
@@ -268,8 +277,10 @@ export function filterNavRoutes(
   facts: NavRouteFacts = {},
 ): Array<NavRouteItem> {
   const features = facts.features ?? null;
-  const isChosen = (item: NavRouteItem) =>
-    Boolean(item.alwaysOn) || (isEnabledKey(item.key) && isPageEnabled(enabled, item.key));
+  const isChosen = (item: NavRouteItem) => {
+    const key = item.switchKey ?? item.key;
+    return Boolean(item.alwaysOn) || (isEnabledKey(key) && isPageEnabled(enabled, key));
+  };
   const inCountry = (item: NavRouteItem) => {
     const area = areaOfNavItem(item);
     return area === undefined || featureAllowedInCountry(area, facts.country);

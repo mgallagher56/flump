@@ -144,6 +144,12 @@ export {
   formatWorkingPounds,
   sumWorkingParts,
 } from "./figure-working.js";
+export {
+  type MoneyInOut,
+  type MoneyInOutBar,
+  type MoneyInOutGroup,
+  selectMoneyInOut,
+} from "./money-in-out.js";
 export { type BudgetRowLike, budgetEntryFromRow } from "./picture/budget-rows.js";
 export { type Figure, isFigureKnown } from "./picture/figure.js";
 export { type BudgetAccountLinkOffer } from "./picture/selectors/account-link-offers.js";
@@ -190,3 +196,18 @@ export {
   type WizardCommonEntryTemplate,
   type WizardTotals,
 } from "./budget-wizard.js";
+export {
+  selectYearPlan,
+  type YearPlan,
+  type YearPlanBills,
+  type YearPlanEnding,
+  type YearPlanFigures,
+  yearPlanFromMonth,
+  type YearPlanFacts,
+  yearPlanFactsFromRows,
+  type YearPlanInput,
+  type YearPlanLine,
+  type YearPlanLineKind,
+  type YearPlanMonth,
+  type YearPlanShortMonth,
+} from "./year-plan.js";

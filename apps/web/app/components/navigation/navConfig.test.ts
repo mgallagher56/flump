@@ -74,14 +74,33 @@ describe("navConfig", () => {
     expect(routeFiles).toEqual(["../../routes/app.retirement.tsx"]);
   });
 
+  it("lists Year plan beside Budget once it is open and Budget is on, never as coming soon", () => {
+    const open = ["budget", "yearPlan"] as const;
+    expect(budgetWith(open, ["budget"])?.children?.map((c) => [c.key, c.route])).toEqual([
+      ["budget", "/app/budget"],
+      ["yearPlan", "/app/year-plan"],
+    ]);
+    for (const [features, pages] of [
+      [["budget"], ["budget"]],
+      [null, ["budget"]],
+    ] as const) {
+      expect(budgetWith(features, [...pages])).toMatchObject({ key: "budget" });
+      expect(budgetWith(features, [...pages])?.children).toBeUndefined();
+    }
+    expect(budgetWith(open, ["savings"])?.key).not.toBe("yearPlan");
+  });
+
   it("keeps Budget one direct link until Group expenses is open and picked, never listing it as coming soon", () => {
-    const closed = FEATURE_KEYS.filter((key) => key !== "splitCosts");
+    const withoutYearPlan = FEATURE_KEYS.filter((key) => key !== "yearPlan");
+    const closed = withoutYearPlan.filter((key) => key !== "splitCosts");
     for (const features of [closed, null]) {
       expect(budgetWith(features)).toMatchObject({ key: "budget", route: "/app/budget" });
       expect(budgetWith(features)?.children).toBeUndefined();
     }
-    expect(budgetWith(FEATURE_KEYS, ["budget"])).toMatchObject({ route: "/app/budget" });
-    expect(budgetWith(FEATURE_KEYS)?.children?.map((c) => [c.key, c.route, c.comingSoon])).toEqual([
+    expect(budgetWith(withoutYearPlan, ["budget"])).toMatchObject({ route: "/app/budget" });
+    expect(
+      budgetWith(withoutYearPlan)?.children?.map((c) => [c.key, c.route, c.comingSoon]),
+    ).toEqual([
       ["budget", "/app/budget", undefined],
       ["splitCosts", "/app/split-costs", undefined],
     ]);
@@ -274,8 +293,7 @@ describe("rollout flags in the navigation", () => {
     keys(filterNavRoutes(AUTH_NAV_ROUTES, pages, { features }));
 
   it("leaves the menus as they are while every area is open or the flags are unknown", () => {
-    // Group expenses alone shows only once it is known to be open (above).
-    expect(shown(openAllBut("splitCosts"))).toEqual(shown(null));
+    expect(shown(openAllBut("splitCosts", "yearPlan"))).toEqual(shown(null));
   });
 
   // Owner choice, 16 December 2026: a page still to come shows, marked "Coming soon".
@@ -285,7 +303,7 @@ describe("rollout flags in the navigation", () => {
       .flatMap((route) => (route.comingSoon ? [route.key] : []));
 
   it("keeps a chosen page whose area is closed, and an always-on one, marked coming soon", () => {
-    const features = openAllBut("debt", "pay", "mortgageEstimates", "splitCosts");
+    const features = openAllBut("debt", "pay", "mortgageEstimates", "splitCosts", "yearPlan");
     expect(shown(features)).toEqual(shown(null));
     expect(soon(features)).toEqual(["takeHome", "debt", "mortgageEstimates"]);
     expect(soon(openAllBut())).toEqual([]);
@@ -346,7 +364,7 @@ describe("the navigation by country", () => {
     const gone = listed("GB").filter((key) => !listed("IE").includes(key));
     expect(gone.toSorted()).toEqual(["mortgageEstimates", "pension", "retirement", "tax"]);
     // Closed for the country, their areas are off in the flags too: still not listed.
-    expect(listed("IE", openAllBut("selfAssessment", "pension", "splitCosts"))).toEqual(
+    expect(listed("IE", openAllBut("selfAssessment", "pension", "splitCosts", "yearPlan"))).toEqual(
       listed("IE"),
     );
   });

@@ -40,6 +40,7 @@ Web application (apps/web)
 ├── /app/accounts/history           # Net worth history across months and monthly check-in sheet
 ├── /app/accounts/your-year         # Recorded balances one calendar year at a time (yourYear flag, off)
 ├── /app/budget                     # Budget overview, breathing room, housing cost link, categories, and setup wizard
+├── /app/year-plan                  # The budget as twelve months side by side, and the year by group (yearPlan and moneyInOut flags, off)
 ├── /app/take-home                  # Income: UK take-home pay and a change in pay what-if (always on under Income)
 ├── /app/self-assessment            # Self Assessment overview, tax years, records by source, and tax bill estimate (opt-in)
 ├── /app/self-assessment/:source    # One income source's ledger (self-employed, rental, savings, paye)
@@ -74,7 +75,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 ├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the eleven calculators with no account
 ├── Tabs: Home, Accounts, Budget, Income, More
 ├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /accounts/your-year, /check-in
-├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Mortgage estimates from Mortgage, Savings and More
+├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Year plan from Budget and More; Mortgage estimates from Mortgage, Savings and More
 ├── /self-assessment/:source, /calculators/:slug, /onboarding
 └── /settings, /settings/profile, /settings/phone, /settings/widgets, /settings/security, /settings/plan, /settings/data, /settings/household, /settings/reset-data, /settings/change-email, /settings/delete-account
 ```
@@ -486,6 +487,16 @@ Component: `BudgetContainer`. Status: Usable.
   It is the same for everyone in the UK, whatever their budget, and never says who can get anything.
 - **Me / Household switch** (E34 C5, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdBudgetView`, which reads only `GET /household/budget`: the costs each person chose to share, their total, what each category comes to, and shared breathing room. Amounts kept in another currency are converted at the day's rate, with the original amount beside each cost and the rate's date.
   It has no income and no left over, and nothing in it can be edited.
+
+#### `/app/year-plan`
+
+Component: `YearPlanPage`. Closed until the `yearPlan` rollout flag is on; the way in is **Year plan** beside Budget in the menu.
+
+- **When your year starts** (the next 12 months, or any month from January, saved on the profile), **The year after**, and **Yearly bills**: in the month they land, or spread over the year as Budget counts them.
+- **Where the year could end**: what the savings entries would set aside from next month, marked as an estimate. What would be left over is a separate figure beside it.
+- **Month by month**: money in, going out, saved and left over, twelve columns on a wide page and a row a month on a narrow one. A month opens to its entries; a short one says where the difference could come from.
+- **Money in and out** (`MoneyInOutSection`, behind the `moneyInOut` flag): the same twelve months added up by budget group, each opening to its entries, largest first.
+- A month with an entry that is not set reads "Not set", never £0. A past month shows the budget as it is now, and is left out of the estimate.
 
 #### `/app/take-home`
 
@@ -910,6 +921,12 @@ Net worth history: net worth with its latest change beside it, the chart, every 
 Screen: `YourYear`.
 
 Your year, as web's `/app/accounts/your-year` and closed by the same flag: **Choose what shows here** (opened in place, under the page's description), the year picker, the year's change, net worth by month, what is owned and owed by month, each account and the years side by side. Opened from Net worth history.
+
+#### `/page/yearPlan`
+
+Screen: `YearPlan`.
+
+Year plan and Money in and out, as web's `/app/year-plan` and closed by the same flags: the estimate, the start month, how yearly bills count, a row a month that opens to its entries, then the year by group. Opened from a row on the Budget tab, or from More. Offline it shows the saved figures and the start month cannot be changed. **Hide amounts** covers every figure and bar here.
 
 #### `/page/tax`, `/self-assessment/:source`
 

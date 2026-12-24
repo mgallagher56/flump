@@ -151,7 +151,7 @@ export interface BudgetCategoryRank {
 /** Where a category sits in the list: the ring's slice order, then the person's own, then savings. */
 const LIST_ORDER: ReadonlyArray<string> = ["housing", DEBT_CATEGORY, "bills", "expenses"];
 
-function listPosition(category: string): number {
+export function budgetListPosition(category: string): number {
   if (category === SAVINGS_CATEGORY) {
     return LIST_ORDER.length + 1;
   }
@@ -179,7 +179,8 @@ export function rankBudgetCategories(
       (a, b) =>
         Number(hasAmount(b.row)) - Number(hasAmount(a.row)) ||
         (hasAmount(a.row)
-          ? listPosition(a.row.category) - listPosition(b.row.category) || b.row.total - a.row.total
+          ? budgetListPosition(a.row.category) - budgetListPosition(b.row.category) ||
+            b.row.total - a.row.total
           : 0) ||
         a.index - b.index,
     )
@@ -931,6 +932,25 @@ export type BudgetPageSavedRow = BudgetEntryItem;
 /** An account as the page names it, mapped from the API's row. */
 export type BudgetPageAccount = RawAccount & { id: string; name: string; type: string };
 
+/** The budget's figures from the saved rows: the one assembly the Budget page and the year plan share. */
+export function budgetFiguresFromRows(rows: BudgetPageRows) {
+  const accounts: Array<RawAccount> = Array.isArray(rows.accounts) ? [...rows.accounts] : [];
+  const details = Array.isArray(rows.details) ? [...rows.details] : [];
+  const savedRows = Array.isArray(rows.budgetEntries) ? rows.budgetEntries : [];
+  const budget = savedRows.flatMap((row, index) =>
+    row == null ? [] : [budgetEntryFromRow(row, index)],
+  );
+  const snapshot = new PortfolioSnapshot(accounts, details);
+  const taxYear = takeHomeTaxYearOn(rows.today);
+  const month = getUkMonth(rows.today);
+  const figures = selectBudgetFigures(
+    { profile: profileFactsFromProfile(rows.profile), accounts, budget },
+    snapshot,
+    { month, taxYear },
+  );
+  return { accounts, details, savedRows, budget, snapshot, month, figures };
+}
+
 /**
  * The Budget page straight from the saved rows, for the mobile app: the same figures
  * `buildFinancialPicture` works out (`selectBudgetFigures`, `selectSafeToSpend`,
@@ -958,21 +978,9 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
   accountLinkOffers: Array<BudgetAccountLinkOffer>;
   accounts: Array<BudgetPageAccount>;
 } {
-  const accounts: Array<RawAccount> = Array.isArray(rows.accounts) ? [...rows.accounts] : [];
-  const details = Array.isArray(rows.details) ? [...rows.details] : [];
-  const savedRows = Array.isArray(rows.budgetEntries) ? rows.budgetEntries : [];
-  const budget = savedRows.flatMap((row, index) =>
-    row == null ? [] : [budgetEntryFromRow(row, index)],
-  );
-  const snapshot = new PortfolioSnapshot(accounts, details);
+  const { accounts, details, savedRows, budget, snapshot, month, figures } =
+    budgetFiguresFromRows(rows);
   const rates = ratesContextOn(rows.today);
-  const taxYear = takeHomeTaxYearOn(rows.today);
-  const month = getUkMonth(rows.today);
-  const figures = selectBudgetFigures(
-    { profile: profileFactsFromProfile(rows.profile), accounts, budget },
-    snapshot,
-    { month, taxYear },
-  );
   const budgetRows = figures.linked.rows;
   const custom = rows.profile?.customBudgetCategories;
   const pageAccounts = accounts.map((a) => ({

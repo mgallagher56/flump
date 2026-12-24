@@ -23,6 +23,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "helpSignposts",
   "homeWidget",
   "mailingList",
+  "moneyInOut",
   "overpayBesidePension",
   "parentalLeave",
   "plus",
@@ -35,6 +36,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "retirementSpendingByAge",
   "splitCosts",
   "taxPot",
+  "yearPlan",
   "yearlyBills",
   "yourYear",
 ]);

@@ -56,5 +56,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Business and receipts](./business.md) covers a business's regular costs, a payment with its receipt and what is owed back. Needs `V up --admin`. Shipped journey: `business`.
 - [Imports](./imports.md) covers reviewing, saving, undoing and discarding an import. Needs the `everything` persona. Shipped journeys: `imports` and `imports-discard`.
 - [Your year](./your-year.md) covers the year's change, its sum by account and choosing what shows. Needs `V up --admin`. Shipped journey: `your-year`.
+- [Year plan](./year-plan.md) covers twelve months of the budget, the saved start month and money in and out. Needs `V up --admin`. Shipped journey: `year-plan`.
 - [Flump Plus](./plus.md) covers choosing a plan, agreeing to its terms and an account with Plus. Needs `V up --admin`. Shipped journey: `plus`.
 - [Main pages at phone width](./phone-pass.md) covers each main page at 375 wide: no sideways scroll, the bottom bar and the h1. Shipped journey: `phone-pass`.

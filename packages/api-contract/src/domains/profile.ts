@@ -405,6 +405,8 @@ export const UpdateProfileRequest = z.strictObject({
   introsSeen: IntrosSeen.optional(),
   /** "Your year": the parts the person hid (null or [] = none). */
   yourYearHidden: YourYearHidden.nullish(),
+  /** Year plan: the month the year starts, 1 to 12. Null shows the next 12 months. */
+  yearStartMonth: z.number().int().min(1).max(12).nullish(),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
@@ -503,6 +505,7 @@ const REFUSED_PROFILE_FIELDS = {
   // The pay history is not shown to AI, so an agent cannot date a change of pay in it either.
   payPaidFrom: refused,
   payCorrection: refused,
+  yearStartMonth: refused,
 } satisfies Record<RefusedProfileField, typeof refused>;
 
 /**
@@ -698,6 +701,8 @@ export const UserProfileDto = z.strictObject({
    * room while they load. Only GET and PATCH /user-profile send it.
    */
   hasPayLine: z.boolean().optional(),
+  /** Year plan: the month the year starts, 1 to 12, or null for the next 12 months. */
+  yearStartMonth: z.number().int().nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

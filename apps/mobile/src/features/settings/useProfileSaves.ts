@@ -21,7 +21,8 @@ type ProfileGroup =
   | "sections"
   | "phoneTabs"
   | "quickActions"
-  | "yourYear";
+  | "yourYear"
+  | "yearStart";
 
 export interface ProfileSaves {
   /** The values being saved, shown in place of the saved ones until the save ends. */

@@ -61,6 +61,9 @@ export default function BudgetTab() {
             onOpenAccount={(id) => router.push({ pathname: "/accounts/[id]", params: { id } })}
             onAddSalary={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
             onOpenGuide={(slug) => router.push(learnGuidePath(slug))}
+            onOpenYearPlan={() =>
+              router.push({ pathname: "/page/[key]", params: { key: "yearPlan" } })
+            }
             openWizard={setup === "common"}
             onWizardOpened={forgetSetup}
             addRequest={add}

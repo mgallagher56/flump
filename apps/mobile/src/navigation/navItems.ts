@@ -63,6 +63,7 @@ export type StampIconName =
   | "user-round"
   | "receipt"
   | "calendar-check"
+  | "calendar-days"
   | "rotate-ccw"
   | "pencil"
   | "trash-2"
@@ -214,6 +215,7 @@ export interface MorePage {
   readonly webRoute: string;
   /** Shown whatever the person has switched off (web's `alwaysOn`): Take-home pay. */
   readonly alwaysOn?: boolean;
+  readonly switchKey?: string;
   /**
    * Left out of More until its area is known to be open to the person (web's `onlyOnceOpen`): an
    * area nobody chose. Unknown flags leave it out, where they list any other page.
@@ -245,6 +247,14 @@ export const MORE_GROUPS = [
     icon: "wallet",
     pages: [
       { key: "budget", label: "Budget", icon: "wallet", webRoute: "/app/budget" },
+      {
+        key: "yearPlan",
+        label: "Year plan",
+        icon: "calendar-days",
+        webRoute: "/app/year-plan",
+        switchKey: "budget",
+        onlyOnceOpen: true,
+      },
       {
         key: "splitCosts",
         label: "Group expenses",

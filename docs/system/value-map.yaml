@@ -75,6 +75,19 @@ surfaces:
       path: apps/mobile/src/screens/YourYear/YourYear.tsx,
     }
   - {
+      id: year-plan,
+      name: Year plan,
+      kind: page,
+      route: /app/year-plan,
+      path: apps/web/app/routes/app.year-plan.tsx,
+    }
+  - {
+      id: mobile-year-plan,
+      name: Mobile app Year plan,
+      kind: page,
+      path: apps/mobile/src/screens/YearPlan/YearPlan.tsx,
+    }
+  - {
       id: mobile-history,
       name: Mobile app Net worth history,
       kind: page,
@@ -3419,6 +3432,27 @@ facts:
     verdict: holds
     note: Owner, 22 Dec 2026. Distinct part keys, or null for none hidden. Hidden ones are saved, so a part added later shows. Saved through PATCH /user-profile, never by an AI connection.
 
+  - id: year-plan-start
+    name: The month the person's year starts, for Year plan
+    area: preferences
+    source_of_truth:
+      {
+        ref: user_profiles.year_start_month,
+        path: apps/backend/src/entities/user-profile.entity.ts,
+      }
+    writers:
+      - { surface: year-plan, path: apps/web/app/features/year-plan/useYearStart.ts }
+      - { surface: mobile-year-plan, path: apps/mobile/src/screens/YearPlan/YearPlan.tsx }
+    readers:
+      - {
+          surface: year-plan,
+          path: packages/finance-engine/src/year-plan.ts,
+          note: "yearPlanFromMonth: the first of the twelve months; web and the mobile app call it",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: 'Owner, 22 Dec 2026 ("Allow the user to choose"). 1 to 12, or null for the next 12 months. Saved through PATCH /user-profile, never by an AI connection. It moves no other figure.'
+
   - id: enabled-pages-and-widgets
     name: Enabled pages and dashboard widgets
     area: preferences
@@ -4591,6 +4625,41 @@ figures:
       (budgetGoingOut) is spending only, essentials and other spending, and Saved is the savings
       rows on their own, each with its own working; left over is money in less going out less
       saved, the same figure as before (owner answer 3B, 21 Dec 2026).
+
+  - id: year-plan-months
+    name: Twelve months of the budget, and where the year could end
+    area: budget
+    computed_by: { function: selectYearPlan, path: packages/finance-engine/src/year-plan.ts }
+    other_paths: []
+    inputs: [budget-entries, year-plan-start, account-balance]
+    shown_on:
+      - {
+          surface: year-plan,
+          path: apps/web/app/features/year-plan/components/YearPlanPage/YearPlanPage.tsx,
+        }
+      - { surface: mobile-year-plan, path: apps/mobile/src/screens/YearPlan/YearPlan.tsx }
+    verdict: holds
+    note: >-
+      Each month is selectBudgetTotals over the entries that count in it, so a month with no yearly
+      bill is Budget's own left over. A bill counts in full in the month it lands
+      (budgetRowLanding), or as Budget's monthly share when the person picks Spread over the year.
+      Set aside and left over count from next month and are never added together. A short month
+      draws on what earlier months leave, then on the Savings page's total as it is today.
+
+  - id: money-in-and-out
+    name: Money in and out over the year, by budget group
+    area: budget
+    computed_by: { function: selectMoneyInOut, path: packages/finance-engine/src/money-in-out.ts }
+    other_paths: []
+    inputs: [budget-entries, year-plan-start]
+    shown_on:
+      - {
+          surface: year-plan,
+          path: apps/web/app/features/year-plan/components/MoneyInOutSection/MoneyInOutSection.tsx,
+        }
+      - { surface: mobile-year-plan, path: apps/mobile/src/components/MoneyInOut/MoneyInOut.tsx }
+    verdict: holds
+    note: "The year plan's own twelve months added up, so the two sections of the page agree. Shares of going out are Budget's goingOutShare."
 
   - id: safe-to-spend
     name: Safe to spend

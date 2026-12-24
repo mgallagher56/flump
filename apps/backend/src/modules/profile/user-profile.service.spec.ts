@@ -842,6 +842,28 @@ describe("UserProfileService (Deep Module)", () => {
     });
   });
 
+  describe("the year plan's start month", () => {
+    it("saves it, leaves it alone when absent, clears it with null and starts as null", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      expect((await service.getProfile("user-123")).yearStartMonth).toBeNull();
+      const saved = await service.updateProfile("user-123", { yearStartMonth: 4 });
+      expect(saved.yearStartMonth).toBe(4);
+      const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
+      expect(untouched.yearStartMonth).toBe(4);
+      const cleared = await service.updateProfile("user-123", { yearStartMonth: null });
+      expect(cleared.yearStartMonth).toBeNull();
+    });
+
+    it("refuses anything but a month from 1 to 12", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      for (const yearStartMonth of [0, 13, 1.5]) {
+        await expect(service.updateProfile("user-123", { yearStartMonth })).rejects.toThrow(
+          /yearStartMonth must be a whole month from 1 to 12 or null/,
+        );
+      }
+    });
+  });
+
   describe("the hidden parts of Your year", () => {
     it("saves the list, leaves it alone when absent, clears it with null and starts as null", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });

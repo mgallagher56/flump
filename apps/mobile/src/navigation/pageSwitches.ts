@@ -88,6 +88,7 @@ const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
   // The imports an AI connection staged belong to Connect AI's area.
   ["imports", "connectAi"],
   ["yourYear", "yourYear"],
+  ["yearPlan", "yearPlan"],
   ["checkIn", "checkIn"],
 ]);
 
@@ -150,7 +151,11 @@ export function isMoreRowListed(
   if (area !== undefined && !isAreaOpen(facts, area)) {
     return false;
   }
-  if (page.alwaysOn !== true && !(isEnabledKey(key) && isPageEnabled(enabledPages, key))) {
+  const switchKey = page.switchKey ?? key;
+  if (
+    page.alwaysOn !== true &&
+    !(isEnabledKey(switchKey) && isPageEnabled(enabledPages, switchKey))
+  ) {
     return false;
   }
   return (

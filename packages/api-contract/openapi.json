@@ -14562,6 +14562,7 @@
                           "helpSignposts",
                           "homeWidget",
                           "mailingList",
+                          "moneyInOut",
                           "overpayBesidePension",
                           "parentalLeave",
                           "plus",
@@ -14574,6 +14575,7 @@
                           "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
+                          "yearPlan",
                           "yearlyBills",
                           "yourYear"
                         ],
@@ -14697,6 +14699,7 @@
                               "helpSignposts",
                               "homeWidget",
                               "mailingList",
+                              "moneyInOut",
                               "overpayBesidePension",
                               "parentalLeave",
                               "plus",
@@ -14709,6 +14712,7 @@
                               "retirementSpendingByAge",
                               "splitCosts",
                               "taxPot",
+                              "yearPlan",
                               "yearlyBills",
                               "yourYear"
                             ],
@@ -15309,6 +15313,7 @@
                         "helpSignposts",
                         "homeWidget",
                         "mailingList",
+                        "moneyInOut",
                         "overpayBesidePension",
                         "parentalLeave",
                         "plus",
@@ -15321,6 +15326,7 @@
                         "retirementSpendingByAge",
                         "splitCosts",
                         "taxPot",
+                        "yearPlan",
                         "yearlyBills",
                         "yourYear"
                       ],
@@ -15553,6 +15559,7 @@
                           "helpSignposts",
                           "homeWidget",
                           "mailingList",
+                          "moneyInOut",
                           "overpayBesidePension",
                           "parentalLeave",
                           "plus",
@@ -15565,6 +15572,7 @@
                           "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
+                          "yearPlan",
                           "yearlyBills",
                           "yourYear"
                         ],
@@ -42132,6 +42140,19 @@
                       "default": null,
                       "type": ["number", "null"]
                     },
+                    "yearStartMonth": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "yourYearHidden": {
                       "anyOf": [
                         {
@@ -42204,6 +42225,7 @@
                     "quickActions",
                     "introsSeen",
                     "yourYearHidden",
+                    "yearStartMonth",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -42753,6 +42775,18 @@
                       }
                     ]
                   },
+                  "yearStartMonth": {
+                    "anyOf": [
+                      {
+                        "maximum": 12,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "yourYearHidden": {
                     "anyOf": [
                       {
@@ -43166,6 +43200,19 @@
                       "default": null,
                       "type": ["number", "null"]
                     },
+                    "yearStartMonth": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "yourYearHidden": {
                       "anyOf": [
                         {
@@ -43238,6 +43285,7 @@
                     "quickActions",
                     "introsSeen",
                     "yourYearHidden",
+                    "yearStartMonth",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -43773,6 +43821,19 @@
                       "default": null,
                       "type": ["number", "null"]
                     },
+                    "yearStartMonth": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "yourYearHidden": {
                       "anyOf": [
                         {
@@ -43845,6 +43906,7 @@
                     "quickActions",
                     "introsSeen",
                     "yourYearHidden",
+                    "yearStartMonth",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -46261,6 +46323,19 @@
                           "default": null,
                           "type": ["number", "null"]
                         },
+                        "yearStartMonth": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "yourYearHidden": {
                           "anyOf": [
                             {
@@ -46333,6 +46408,7 @@
                         "quickActions",
                         "introsSeen",
                         "yourYearHidden",
+                        "yearStartMonth",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -49571,6 +49647,19 @@
                           "default": null,
                           "type": ["number", "null"]
                         },
+                        "yearStartMonth": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "yourYearHidden": {
                           "anyOf": [
                             {
@@ -49643,6 +49732,7 @@
                         "quickActions",
                         "introsSeen",
                         "yourYearHidden",
+                        "yearStartMonth",
                         "createdAt",
                         "updatedAt"
                       ],

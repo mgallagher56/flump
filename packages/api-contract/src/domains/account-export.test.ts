@@ -53,6 +53,7 @@ const ROWS = {
     quickActions: ["addDebt"],
     introsSeen: ["tour"],
     yourYearHidden: ["own"],
+    yearStartMonth: 4,
     studentLoanPlans: ["PLAN_4"],
     housingStatus: "mortgage",
     monthlyHousingCost: 845.2,
