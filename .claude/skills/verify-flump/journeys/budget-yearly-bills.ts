@@ -80,8 +80,8 @@ await journey("budget-yearly-bills", async (j) => {
     await card.scrollIntoViewIfNeeded();
   });
   await step("saved as sent", async () => {
-    const entries = (await api("/budget-entries")) as Array<Record<string, unknown>>;
-    const rows = entries.filter((entry) => ["Boiler", "Car insurance"].includes(`${entry.name}`));
+    const entries = (await api("/budget-entries")) as Array<{ name: string }>;
+    const rows = entries.filter((entry) => ["Boiler", "Car insurance"].includes(entry.name));
     save("rows.json", rows);
     const boiler = rows.find((entry) => entry.name === "Boiler");
     expect(boiler).toMatchObject({
