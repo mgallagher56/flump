@@ -1167,7 +1167,6 @@ export function RecordSheet({
     );
   };
 
-  const lastAdd = useRef<{ sheet: string; body: string; key: string } | null>(null);
   const save = async (values: TaxRecordValues, receipt: ReceiptChange, another = false) => {
     if (!sheet || saving || offline) {
       return;
@@ -1175,19 +1174,8 @@ export function RecordSheet({
     setSaving(true);
     setError(null);
     if (sheet.mode === "add") {
-      // The same record tried again keeps its key, so an add that landed but timed out is not made
-      // twice; a changed record is a new add with a new key.
-      const body = JSON.stringify(values);
-      const last = lastAdd.current;
-      const key =
-        last?.sheet !== sheetKey
-          ? sheet.requestKey
-          : last.body === body
-            ? last.key
-            : Crypto.randomUUID();
-      lastAdd.current = { sheet: sheetKey, body, key };
       await finishWithReceipt(
-        await writes.add(values, key),
+        await writes.add(values, sheet.requestKey),
         receipt,
         RECORD_FORM.addFailed,
         another

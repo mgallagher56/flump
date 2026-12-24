@@ -44,10 +44,13 @@ import type { ReceiptUploadProblem } from "./receiptUpload";
 import {
   explainNewRecords,
   idsOf,
+  isTypedAdd,
   keyFor,
+  landedTypedAdd,
   figureOf,
   leftToCopy,
   samePersonSignedIn,
+  triedAs,
   unansweredOf,
   valuesOf,
 } from "./unansweredTaxWrites";
@@ -320,8 +323,8 @@ class ListNotReadError extends Error {}
 type Rows = ReadonlyArray<AppTaxRecord>;
 
 export interface TaxRecordWrites {
-  /** `idempotencyKey`: one per add the person makes, the same on its retries. Left out, the same record is the same add until one is answered. */
-  add(values: TaxRecordValues, idempotencyKey?: string): Promise<TaxRecordSaved>;
+  /** `form`: the open form's own id, so its retries are one add. Left out, the account, category and date say which add it is. */
+  add(values: TaxRecordValues, form?: string): Promise<TaxRecordSaved>;
   /** `clearReceipt`: removes the stored receipt in the same write (web's `receiptClear`). */
   update(
     id: string,
@@ -368,18 +371,103 @@ export function useTaxRecordWrites(): TaxRecordWrites {
     }
     return rows;
   }, [readAgain]);
+  const update = useCallback(
+    async (
+      id: string,
+      values: TaxRecordValues,
+      options?: { clearReceipt?: boolean },
+    ): Promise<TaxRecordSaved> => {
+      const stillSignedIn = samePersonSignedIn(queryClient);
+      const { copied } = unansweredOf(queryClient);
+      const current = queryClient
+        .getQueryData<Array<AppTaxRecord>>(key)
+        ?.find((row) => row.id === id);
+      try {
+        const wasCopied = current && copied.has(valuesOf(current));
+        const saved = await updateTaxRecord(
+          api,
+          id,
+          values,
+          current,
+          options?.clearReceipt ?? false,
+        );
+        if (wasCopied) {
+          copied.add(valuesOf(saved));
+        }
+        await setRows(stillSignedIn, (rows) => rows.map((row) => (row.id === id ? saved : row)));
+        return { result: "saved", id };
+      } catch (error) {
+        if (!isConflict(error)) {
+          return { result: "failed" };
+        }
+        await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+        return { result: "conflict" };
+      }
+    },
+    [api, queryClient, setRows],
+  );
+  const addTyped = useCallback(
+    async (values: TaxRecordValues, form: string): Promise<TaxRecordSaved> => {
+      const stillSignedIn = samePersonSignedIn(queryClient);
+      const unanswered = unansweredOf(queryClient);
+      const held = unanswered.typed.get(form) ?? {
+        idsBefore: idsOf(queryClient.getQueryData<Rows>(key) ?? []),
+        tried: new Set<string>(),
+        keys: new Map<string, string>(),
+      };
+      const body = JSON.stringify(values);
+      const addKey = held.keys.get(body) ?? (held.keys.size === 0 ? form : Crypto.randomUUID());
+      const changed = [...held.keys.keys()].some((tried) => tried !== body);
+      unanswered.typed.set(form, held);
+      try {
+        const landed = changed ? landedTypedAdd(held, await readAgainOrFail()) : undefined;
+        held.keys.set(body, addKey);
+        held.tried.add(triedAs(values));
+        if (!stillSignedIn()) {
+          throw new SignedOutError();
+        }
+        if (landed) {
+          const updated = await update(landed.id, values);
+          if (updated.result === "saved") {
+            unanswered.typed.delete(form);
+            explainNewRecords(unanswered, [landed.id]);
+          }
+          return updated;
+        }
+        const created = await createTaxRecord(api, values, addKey);
+        unanswered.typed.delete(form);
+        explainNewRecords(unanswered, [created.id]);
+        // A retry of an add that landed answers with the same record: it replaces, never doubles.
+        await setRows(stillSignedIn, (rows) => [
+          ...rows.filter((row) => row.id !== created.id),
+          created,
+        ]);
+        return { result: "saved", id: created.id };
+      } catch {
+        // A POST that timed out or lost its answer may still have landed: read the list again so
+        // the record shows if it did. Not awaited, so the sheet says the add failed at once.
+        void queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+        return { result: "failed" };
+      }
+    },
+    [api, queryClient, readAgainOrFail, setRows, update],
+  );
   const add = useCallback(
-    async (values: TaxRecordValues, idempotencyKey?: string): Promise<TaxRecordSaved> => {
+    async (values: TaxRecordValues, form?: string): Promise<TaxRecordSaved> => {
+      if (form !== undefined) {
+        return addTyped(values, form);
+      }
       const stillSignedIn = samePersonSignedIn(queryClient);
       const unanswered = unansweredOf(queryClient);
       const { adds } = unanswered;
       const figure = figureOf(values);
-      const held = idempotencyKey === undefined ? adds.get(figure) : undefined;
+      const held = adds.get(figure);
       try {
         if (held) {
           const landed = (await readAgainOrFail()).find(
             (row) =>
               !held.idsBefore.has(row.id) &&
+              (held.tried.has(triedAs(row)) || !isTypedAdd(unanswered, row)) &&
               (figureOf(row) === figure || !adds.has(figureOf(row))) &&
               (row.accountId === values.accountId ||
                 (row.name === values.name && !unanswered.copied.has(valuesOf(row)))),
@@ -396,26 +484,23 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         }
         const body = JSON.stringify(values);
         const sentBefore = held?.body === body;
-        const addKey = idempotencyKey ?? (sentBefore ? held.key : Crypto.randomUUID());
-        if (idempotencyKey === undefined) {
-          const idsBefore = held?.idsBefore ?? idsOf(queryClient.getQueryData<Rows>(key) ?? []);
-          adds.set(figure, { idsBefore, body, key: addKey });
-        }
+        const addKey = sentBefore ? held.key : Crypto.randomUUID();
+        const idsBefore = held?.idsBefore ?? idsOf(queryClient.getQueryData<Rows>(key) ?? []);
+        const tried = new Set([...(held?.tried ?? []), triedAs(values)]);
+        adds.set(figure, { idsBefore, tried, body, key: addKey });
         if (!stillSignedIn()) {
           throw new SignedOutError();
         }
         let created = await createTaxRecord(api, values, addKey);
         if (sentBefore && !(await readAgainOrFail()).some((row) => row.id === created.id)) {
           const newKey = Crypto.randomUUID();
-          adds.set(figure, { idsBefore: held.idsBefore, body, key: newKey });
+          adds.set(figure, { idsBefore, tried, body, key: newKey });
           if (!stillSignedIn()) {
             throw new SignedOutError();
           }
           created = await createTaxRecord(api, values, newKey);
         }
-        if (idempotencyKey === undefined) {
-          adds.delete(figure);
-        }
+        adds.delete(figure);
         explainNewRecords(unanswered, [created.id]);
         // A retry of an add that landed answers with the same record: it replaces, never doubles.
         await setRows(stillSignedIn, (rows) => [
@@ -430,37 +515,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         return { result: "failed" };
       }
     },
-    [api, queryClient, readAgainOrFail, setRows],
-  );
-  const update = useCallback(
-    async (
-      id: string,
-      values: TaxRecordValues,
-      options?: { clearReceipt?: boolean },
-    ): Promise<TaxRecordSaved> => {
-      const stillSignedIn = samePersonSignedIn(queryClient);
-      const current = queryClient
-        .getQueryData<Array<AppTaxRecord>>(key)
-        ?.find((row) => row.id === id);
-      try {
-        const saved = await updateTaxRecord(
-          api,
-          id,
-          values,
-          current,
-          options?.clearReceipt ?? false,
-        );
-        await setRows(stillSignedIn, (rows) => rows.map((row) => (row.id === id ? saved : row)));
-        return { result: "saved", id };
-      } catch (error) {
-        if (!isConflict(error)) {
-          return { result: "failed" };
-        }
-        await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
-        return { result: "conflict" };
-      }
-    },
-    [api, queryClient, setRows],
+    [addTyped, api, queryClient, readAgainOrFail, setRows],
   );
   const remove = useCallback(
     async (id: string): Promise<TaxRecordWriteResult> => {
@@ -519,7 +574,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         if (before) {
           const { left, unsure, landedIds } = leftToCopy(
             copy,
-            unanswered.adds,
+            unanswered,
             request,
             choice,
             await readAgainOrFail(),
@@ -534,13 +589,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           done = total - left.records.length;
         }
         if (await send(toSend)) {
-          const { left } = leftToCopy(
-            copy,
-            unanswered.adds,
-            request,
-            choice,
-            await readAgainOrFail(),
-          );
+          const { left } = leftToCopy(copy, unanswered, request, choice, await readAgainOrFail());
           copy.keys.clear();
           done = total - left.records.length;
           await send(left);
@@ -550,7 +599,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       }
       const now = await readAgain();
       if (result === "failed" && now) {
-        const { left, unsure } = leftToCopy(copy, unanswered.adds, request, choice, now);
+        const { left, unsure } = leftToCopy(copy, unanswered, request, choice, now);
         done = total - left.records.length;
         if (!unsure && done === total && left.capPreviousRecordIds.length === 0) {
           result = "saved";
@@ -561,7 +610,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         if (now) {
           explainNewRecords(
             unanswered,
-            leftToCopy(copy, unanswered.adds, request, choice, now).landedIds,
+            leftToCopy(copy, unanswered, request, choice, now).landedIds,
           );
         }
       }

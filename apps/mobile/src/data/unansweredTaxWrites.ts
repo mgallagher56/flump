@@ -4,7 +4,6 @@ import * as Crypto from "expo-crypto";
 import type { AppTaxRecord } from "./taxRecords";
 
 type Rows = ReadonlyArray<AppTaxRecord>;
-type Copied = CopyTaxYearRequest["records"][number];
 
 export interface CopyYearChoice {
   from: ReadonlyArray<string>;
@@ -20,12 +19,20 @@ export interface UnansweredCopy {
 
 interface UnansweredAdd {
   idsBefore: Set<string>;
+  tried: Set<string>;
   body: string;
   key: string;
 }
 
+interface UnansweredTypedAdd {
+  idsBefore: Set<string>;
+  tried: Set<string>;
+  keys: Map<string, string>;
+}
+
 interface Unanswered {
   adds: Map<string, UnansweredAdd>;
+  typed: Map<string, UnansweredTypedAdd>;
   copy: UnansweredCopy | null;
   copied: Set<string>;
 }
@@ -33,7 +40,12 @@ interface Unanswered {
 const byClient = new WeakMap<QueryClient, Unanswered>();
 
 export const unansweredOf = (client: QueryClient): Unanswered => {
-  const held = byClient.get(client) ?? { adds: new Map(), copy: null, copied: new Set() };
+  const held = byClient.get(client) ?? {
+    adds: new Map(),
+    typed: new Map(),
+    copy: null,
+    copied: new Set(),
+  };
   byClient.set(client, held);
   return held;
 };
@@ -49,9 +61,12 @@ export function samePersonSignedIn(client: QueryClient): () => boolean {
 
 export const idsOf = (rows: Rows): Set<string> => new Set(rows.map((row) => row.id));
 
-export function explainNewRecords({ adds, copy }: Unanswered, ids: ReadonlyArray<string>): void {
+export function explainNewRecords(
+  { adds, typed, copy }: Unanswered,
+  ids: ReadonlyArray<string>,
+): void {
   for (const id of ids) {
-    for (const held of adds.values()) {
+    for (const held of [...adds.values(), ...typed.values()]) {
       held.idsBefore.add(id);
     }
     copy?.idsBefore.add(id);
@@ -66,13 +81,25 @@ export function keyFor(keys: Map<string, string>, body: object) {
   return { key, sentBefore: before !== undefined };
 }
 
-type Compared = AppTaxRecord | Copied;
+type Compared = Pick<
+  AppTaxRecord,
+  "source" | "type" | "category" | "name" | "frequency" | "date"
+> & { amount: number | string; accountId?: string | null };
 
 export const figureOf = (r: Pick<AppTaxRecord, "accountId" | "category" | "date">) =>
   JSON.stringify([r.accountId ?? null, r.category, r.date]);
 
 export const valuesOf = (r: Compared) =>
   JSON.stringify([r.source, r.type, r.category, r.name, r.frequency, r.date, Number(r.amount)]);
+
+export const triedAs = (r: Compared) => JSON.stringify([valuesOf(r), r.accountId ?? null]);
+
+export const landedTypedAdd = (held: UnansweredTypedAdd, rows: Rows) =>
+  rows.find((row) => !held.idsBefore.has(row.id) && held.tried.has(triedAs(row)));
+
+export const isTypedAdd = ({ typed, copied }: Unanswered, row: AppTaxRecord): boolean =>
+  !copied.has(valuesOf(row)) &&
+  [...typed.values()].some((held) => landedTypedAdd(held, [row]) !== undefined);
 
 const endsToSend = (ends: CopyTaxYearRequest["capPreviousRecordIds"], rows: Rows) =>
   ends.filter(({ id, endDate }) =>
@@ -81,14 +108,17 @@ const endsToSend = (ends: CopyTaxYearRequest["capPreviousRecordIds"], rows: Rows
 
 export function leftToCopy(
   held: UnansweredCopy,
-  adds: Unanswered["adds"],
+  unanswered: Unanswered,
   request: CopyTaxYearRequest,
   choice: CopyYearChoice,
   rows: Rows,
 ): { left: CopyTaxYearRequest; unsure: boolean; landedIds: Array<string> } {
   const landed = new Map<string, Array<string>>();
   const landedIds: Array<string> = [];
-  const added = rows.filter((row) => !held.idsBefore.has(row.id) && !adds.has(figureOf(row)));
+  const added = rows.filter(
+    (row) => !held.idsBefore.has(row.id) && !unanswered.adds.has(figureOf(row)),
+  );
+  const isUnexplained = (row: AppTaxRecord) => !isTypedAdd(unanswered, row);
   for (const row of added) {
     landed.set(valuesOf(row), [...(landed.get(valuesOf(row)) ?? []), row.id]);
   }
@@ -109,8 +139,8 @@ export function leftToCopy(
     left: { records, capPreviousRecordIds: endsToSend(request.capPreviousRecordIds, rows) },
     unsure:
       endsUnwanted ||
-      (otherRecords && added.length > 0) ||
-      [...landed.values()].some((ids) => ids.length > 0),
+      (otherRecords && added.some(isUnexplained)) ||
+      added.some((row) => landed.get(valuesOf(row))?.includes(row.id) && isUnexplained(row)),
     landedIds,
   };
 }

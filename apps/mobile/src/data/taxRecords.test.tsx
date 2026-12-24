@@ -287,6 +287,54 @@ describe("an add whose answer was lost", () => {
     expect(keysOf(api)).toEqual([expect.any(String)]);
   });
 
+  it("is not taken for a copy of the same name whose amount was corrected here since", async () => {
+    const ID_OF_NEW = "00000000-0000-4000-8000-0000000000fd";
+    const figure = { ...VALUES, name: "Rent", date: "2026-04-06", accountId: OTHER };
+    let list = [RECORD];
+    let down = true;
+    const addFigure = () => {
+      const made = { ...RECORD, accountId: OTHER, id: ID_OF_NEW };
+      list = [...list, made];
+      return made;
+    };
+    const { api, writes, queryClient } = await setUp({
+      "POST /tax-records": () => (down ? fail("unavailable", 503) : addFigure()),
+      "POST /tax-records/bulk": () => {
+        list = [RECORD, { ...RECORD, ...copyOf("Rent"), id: OTHER }];
+        return fail("unavailable", 504);
+      },
+      [`PATCH /tax-records/${OTHER}`]: () => {
+        list = list.map((r) => (r.id === OTHER ? { ...r, amount: 120 } : r));
+        return list[1];
+      },
+    });
+    const observer = new QueryObserver(queryClient, {
+      queryKey: queryKeys.taxRecords(),
+      queryFn: () => (down ? Promise.reject(new Error("offline")) : list),
+      retry: false,
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => undefined);
+    let result: unknown;
+    await act(async () => {
+      await writes.add(figure);
+      await writes.copyYear({ records: [copyOf("Rent")], capPreviousRecordIds: [] }, CHOICE);
+      down = false;
+      await observer.refetch();
+      await writes.update(OTHER, {
+        ...VALUES,
+        ...copyOf("Rent"),
+        amount: 120,
+        endDate: "",
+        notes: "",
+      });
+      result = await writes.add(figure);
+    });
+    stop();
+    expect(result).toEqual({ result: "saved", id: ID_OF_NEW });
+    expect(keysOf(api)).toHaveLength(2);
+  });
+
   it("writes nothing for the next person when it answers after sign-out", async () => {
     const { promise, resolve } = Promise.withResolvers<void>();
     const { writes, rows, queryClient } = await setUp({

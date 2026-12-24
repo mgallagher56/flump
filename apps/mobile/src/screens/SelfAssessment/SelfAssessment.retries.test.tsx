@@ -720,3 +720,78 @@ describe("deleting a year", () => {
     expect(screen.getByTestId("self-assessment-hero")).toBeOnTheScreen();
   });
 });
+
+const editing = (rowsOf: () => Array<TaxRecordDto>, id: string): Record<string, FakeRoute> => ({
+  [`PATCH /tax-records/${id}`]: (body) => {
+    const row = rowsOf().find((r) => r.id === id);
+    return row ? Object.assign(row, body) : fail("not-found", 404);
+  },
+});
+const typeAmount = async (text: string) => {
+  await user().clear(screen.getByTestId("tax-record-form-amount"));
+  await user().type(screen.getByTestId("tax-record-form-amount"), text);
+};
+
+const typeRecord = async (name: string, amount: string) => {
+  await user().press(await screen.findByRole("button", { name: "Add income or expense" }));
+  await user().press(screen.getByRole("button", { name: "Self-employed income" }));
+  await user().type(await screen.findByTestId("tax-record-form-name"), name);
+  await typeAmount(amount);
+};
+
+describe("a typed record whose answer was lost", () => {
+  const NEW_ROW = "00000000-0000-4000-8000-000000000901";
+  it("is changed, not added again, when its amount was corrected before the retry", async () => {
+    const { api, server } = flump(
+      [LAST_YEAR],
+      editing(() => server.rows, NEW_ROW),
+    );
+    await open(api);
+    await typeRecord("Design work", "40");
+    server.losing = 1;
+    await press("tax-record-form-save");
+    await typeAmount("45");
+    server.listDown = true;
+    await press("tax-record-form-save");
+    await listGivesUp();
+    expect(screen.getByTestId("tax-record-form-error")).toBeOnTheScreen();
+    expect(server.rows).toHaveLength(2);
+    server.listDown = false;
+    await press("tax-record-form-save");
+    expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+    expect(server.rows.map((r) => [r.name, r.amount])).toEqual([
+      ["Client", LAST_YEAR.amount],
+      ["Design work", 45],
+    ]);
+  });
+
+  it("is added as it is now when the first try never landed", async () => {
+    const { api, server } = flump([LAST_YEAR]);
+    await open(api);
+    await typeRecord("Design work", "40");
+    server.refusing = true;
+    await press("tax-record-form-save");
+    server.refusing = false;
+    await typeAmount("45");
+    await press("tax-record-form-save");
+    expect(server.rows.slice(1).map((r) => [r.name, r.amount])).toEqual([["Design work", 45]]);
+  });
+
+  it("is not taken for records a refused copy made", async () => {
+    const { api, server } = flump([LAST_YEAR]);
+    await open(api);
+    server.refusing = true;
+    await openCopy();
+    await press("copy-tax-year-copy");
+    await press("copy-tax-year-cancel");
+    server.refusing = false;
+    await typeRecord("Design work", "40");
+    server.losing = 1;
+    await press("tax-record-form-save");
+    await press("tax-record-form-cancel");
+    await openCopy();
+    await press("copy-tax-year-copy");
+    expect(screen.getByText("1 record copied into 2026/27")).toBeOnTheScreen();
+    expect(server.rows.map((r) => r.name)).toEqual(["Client", "Design work", "Client"]);
+  });
+});
