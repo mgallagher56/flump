@@ -2,7 +2,9 @@
 
 How a new Android version gets to testers without anyone opening the Play Console. The owner asked for the service account on 24 December 2026.
 
-**Actions, "Play release", Run workflow** (`.github/workflows/play-release.yml`, from `main` only) asks Expo (EAS) for a store build. Expo builds it, signs it, and uploads it to the **internal testing** track. Follow it at expo.dev, in the project's Builds and Submissions.
+Merging a release pull request starts "Play release" (`.github/workflows/play-release.yml`). No other merge does. A release pull request opens for web, backend and marketing changes only, so after a change to the phone app alone, or for a version in between, start it by hand: **Actions, "Play release", Run workflow**, from `main` only. It does not wait for `main`'s checks on the release commit: if those fail, the phone version still reaches testers.
+
+"Play release" asks Expo (EAS) for a store build. Expo builds it, signs it, and uploads it to the **internal testing** track. Follow it at expo.dev, in the project's Builds and Submissions.
 
 | What                            | Where it is kept                                                 | What it can do                                                                                                                                   |
 | ------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -26,7 +28,7 @@ None of them is ever put in the repository, a log or a message.
    ```
 
 5. **First upload, by hand.** Download the `.aab` from Expo. In the Play Console, Internal testing, make a tester list and a release, choose the Google-generated signing key, upload the file and roll it out. Google's guide to its API asks for the first one to be made there.
-6. **Token.** Keep to this order, and do not run "Play release" before it is finished.
+6. **Token.** Keep to this order, and do not run "Play release" or merge a release pull request before it is finished.
    1. In GitHub, Settings, Environments, open `google-play`, or make it. It may be there already with no protection: GitHub makes a missing environment by itself when a workflow asks for it.
    2. Under deployment branches and tags, choose "Selected branches and tags" and add `main` alone. Without this, any branch can read the token.
    3. Under Settings, Secrets and variables, Actions, check that there is no repository secret called `EXPO_TOKEN`, and delete it if there is. The workflow would use it, and every branch can read it.
