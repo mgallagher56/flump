@@ -1,6 +1,7 @@
 import type { FeatureKey } from "@flump/api-contract";
-import { AI_CONNECTION, MONEY_AREAS } from "./featureAreas";
-import type { MoneyAreaKey } from "./featureAreas";
+import { AI_CONNECTION } from "./aiConnection";
+import { MONEY_AREAS } from "./featureAreas";
+import type { MoneyAreaKey } from "./featureLinks";
 import { isAreaOpen } from "./openAreas";
 
 /**

@@ -2,9 +2,13 @@ import { Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { ThemeProvider } from "./context/ThemeContext";
 import type { PageSet } from "./pageSet";
-import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "./utils/featureAreas";
+import {
+  AI_CONNECTION_LINK,
+  FEATURES_INDEX_LINK,
+  MOBILE_APP_LINK,
+  MONEY_AREA_LINKS,
+} from "./utils/featureLinks";
 import { FIGURES_PAGE } from "./utils/figuresPage";
-import { MOBILE_APP } from "./utils/mobileApp";
 
 /**
  * The routes. `pages` is the eager set on the server and in tests, and the lazy set in the browser,
@@ -35,21 +39,21 @@ export default function App({ pages }: { pages: PageSet }) {
       <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path={FEATURES_INDEX.path} element={<FeaturesIndexPage />} />
-          {MONEY_AREAS.map((area) => (
+          <Route path={FEATURES_INDEX_LINK.path} element={<FeaturesIndexPage />} />
+          {Object.values(MONEY_AREA_LINKS).map((area) => (
             <Route
               key={area.key}
               path={area.path}
-              element={<AreaPage feature={area} key={area.key} />}
+              element={<AreaPage area={area.key} key={area.key} />}
             />
           ))}
           {/* /mcp answers 301 here, and /tools and the former calculator pages to the web app's
             calculators (server/redirects.ts). */}
-          <Route path={AI_CONNECTION.path} element={<AiConnectionPage />} />
+          <Route path={AI_CONNECTION_LINK.path} element={<AiConnectionPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/security" element={<SecurityPage />} />
           <Route path={FIGURES_PAGE.path} element={<FiguresPage />} />
-          <Route path={MOBILE_APP.path} element={<MobileAppPage />} />
+          <Route path={MOBILE_APP_LINK.path} element={<MobileAppPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />

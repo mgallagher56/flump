@@ -1,33 +1,22 @@
-import { AI_USES } from "./aiConnection";
+import { MONEY_AREA_LINKS } from "./featureLinks";
+import type { FeatureLink, MoneyAreaKey } from "./featureLinks";
 
 /**
  * The marketing site's map of Flump (E42 S1): the five areas of the app, named and ordered as the
- * app's own navigation names them, plus the AI connection. Every feature page, the Features menu,
- * the footer and the "Part of one picture" strip read this one file, so they cannot drift apart.
+ * app's own navigation names them. The area pages read their words here; the AI connection's are in
+ * `aiConnection.ts` and the features page's in `featuresPage.ts`.
+ * Names, paths and menu lines come from `featureLinks.ts`, which every page loads, so never import
+ * this file from the routes, the header or the footer: each page would then carry all of it.
  * Pure data (no React), so the Express server can read the paths.
  *
  * `featureAreas.test.ts` checks each area name against the web app's navigation labels.
  */
 
-export type MoneyAreaKey =
-  | "accounts"
-  | "budget"
-  | "pay"
-  | "savings-and-pension"
-  | "debt-and-borrowing";
-type FeatureKey = MoneyAreaKey | "ai-connection";
-
 /** Which sample the "See it" section shows. `none` shows no sample section. */
 type FeatureSample = "dashboard" | "breathing-room" | "savings-pension" | "debt-borrowing" | "none";
 
 /** What every feature page has, whatever the shape of its facts. */
-export interface FeatureSummary {
-  key: FeatureKey;
-  /** The app's own name for the area, used as the small label, menu label and strip label. */
-  name: string;
-  path: `/features/${FeatureKey}`;
-  /** One line under the name in the desktop Features menu. */
-  menuDescription: string;
+export interface FeatureSummary extends FeatureLink {
   h1: string;
   /** The one sentence under the h1 (copy guide 5.2). */
   lead: string;
@@ -92,11 +81,8 @@ const INCOME_DEPTH: ReadonlyArray<DepthGroup> = [
 
 export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
   {
-    key: "accounts",
+    ...MONEY_AREA_LINKS.accounts,
     appLabelKey: "accounts",
-    name: "Accounts",
-    path: "/features/accounts",
-    menuDescription: "Every account and your net worth",
     h1: "Accounts and net worth",
     lead: "See all your accounts together and what they add up to.",
     facts: [
@@ -126,11 +112,8 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     },
   },
   {
-    key: "budget",
+    ...MONEY_AREA_LINKS.budget,
     appLabelKey: "budget",
-    name: "Budget",
-    path: "/features/budget",
-    menuDescription: "What is left over each month",
     h1: "Budget and breathing room",
     lead: "Add your income and regular spending to see what is left over each month and how long your savings would cover the essentials.",
     facts: [
@@ -160,11 +143,8 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     },
   },
   {
-    key: "pay",
+    ...MONEY_AREA_LINKS.pay,
     appLabelKey: "taxAndPay",
-    name: "Income",
-    path: "/features/pay",
-    menuDescription: "Take-home pay and Self Assessment",
     h1: "Income and take-home pay",
     lead: "See your take-home pay, estimate how a change would affect it and use other income tools like Self Assessment.",
     facts: [
@@ -191,11 +171,8 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     },
   },
   {
-    key: "savings-and-pension",
+    ...MONEY_AREA_LINKS["savings-and-pension"],
     appLabelKey: "savingsAndPension",
-    name: "Savings and retirement",
-    path: "/features/savings-and-pension",
-    menuDescription: "Savings, pension pots and retirement plan",
     h1: "Savings and retirement",
     lead: "Keep your savings, pension and retirement plan beside the rest of your figures.",
     facts: [
@@ -225,11 +202,8 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     },
   },
   {
-    key: "debt-and-borrowing",
+    ...MONEY_AREA_LINKS["debt-and-borrowing"],
     appLabelKey: "borrowing",
-    name: "Debt and borrowing",
-    path: "/features/debt-and-borrowing",
-    menuDescription: "What you owe and when it could be paid off",
     h1: "Debt and borrowing",
     lead: "Add what you owe to compare payment strategies and see an estimate of when it could be paid off.",
     facts: [
@@ -260,50 +234,14 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
   },
 ];
 
-/** The AI connection, presented like any other feature (owner, 20 November 2026). */
-export const AI_CONNECTION: Feature = {
-  key: "ai-connection",
-  // One name with the app (feature review, 9 Dec 2026): the page keeps its address.
-  name: "Connect AI",
-  path: "/features/ai-connection",
-  menuDescription: "Use your own AI assistant with your saved figures",
-  h1: "Connect AI",
-  lead: "Use Claude, ChatGPT or another AI assistant with the figures you keep in Flump.",
-  // The three plain uses (owner, 21 December 2026), in the words of the page's cards.
-  facts: [AI_USES[0].text, AI_USES[1].text, AI_USES[2].text],
-  depth: [],
-  sample: "none",
-  meta: {
-    title: "Connect AI | Flump",
-    description:
-      "Use your own AI assistant with your Flump figures. Ask questions, set Flump up from your spreadsheet and keep your work records up to date.",
-  },
+/** One area's page, by its key. */
+export const moneyArea = (key: MoneyAreaKey): MoneyArea => {
+  const area = MONEY_AREAS.find((a) => a.key === key);
+  if (!area) {
+    throw new Error(`No money area ${key}`);
+  }
+  return area;
 };
-
-/** The note in the page's hero while Flump Plus and Connect AI are both open to everyone. */
-export const AI_CONNECTION_PLUS_ACCESS = "Part of Flump Plus.";
-
-/** The five areas, then the AI connection: the order of the Features menu and the features page. */
-export const FEATURES: ReadonlyArray<FeatureSummary> = [...MONEY_AREAS, AI_CONNECTION];
-
-/** The "Flump features" page (D1: never "What Flump covers"). */
-export const FEATURES_INDEX = {
-  path: "/features",
-  navLabel: "Features",
-  /** The home page's features band and its link name the page this way. */
-  title: "Flump features",
-  /** The Features menu and the footer (the approved features prototype, 27 Nov 2026). */
-  menuLabel: "All features",
-  menuDescription: "The full list of features",
-  heading: "Everything Flump does",
-  lead: "You add your figures once. Flump shows your net worth, what is left over each month, your income, your savings and what you owe.",
-  hint: "Select a line to read a little more.",
-  meta: {
-    title: "Flump features | Flump",
-    description:
-      "Every Flump feature is listed by area: accounts, budget, income, savings and retirement, debt and borrowing, and Connect AI.",
-  },
-} as const;
 
 /**
  * The Retirement plan section on the Savings and retirement page (E42 S6c). Retirement

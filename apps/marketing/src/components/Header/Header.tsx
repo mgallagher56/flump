@@ -17,8 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLocation } from "react-router";
 import { useThemeContext } from "../../context/ThemeContext";
-import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
-import { MOBILE_APP } from "../../utils/mobileApp";
+import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "../../utils/featureLinks";
 import { getAppUrl } from "../../utils/url";
 import { MotionToggle } from "../MotionToggle/MotionToggle";
 import { StoreBadges } from "../StoreBadges/StoreBadges";
@@ -59,7 +58,7 @@ const FEATURES_INDEX_KEY = "features-index";
  * privacy, so it stays one press from every page.
  */
 const featureLinks = (): Array<AppNavChild> => [
-  ...FEATURES.map((feature) => ({
+  ...FEATURE_LINKS.map((feature) => ({
     key: feature.key,
     label: feature.name,
     href: feature.path,
@@ -67,16 +66,16 @@ const featureLinks = (): Array<AppNavChild> => [
   })),
   {
     key: FEATURES_INDEX_KEY,
-    label: FEATURES_INDEX.menuLabel,
-    href: FEATURES_INDEX.path,
-    description: FEATURES_INDEX.menuDescription,
+    label: FEATURES_INDEX_LINK.menuLabel,
+    href: FEATURES_INDEX_LINK.path,
+    description: FEATURES_INDEX_LINK.menuDescription,
   },
   // The mobile app after the list of features (feature review, owner, 9 Dec 2026).
   {
     key: "mobile-app",
-    label: MOBILE_APP.navLabel,
-    href: MOBILE_APP.path,
-    description: MOBILE_APP.menuDescription,
+    label: MOBILE_APP_LINK.navLabel,
+    href: MOBILE_APP_LINK.path,
+    description: MOBILE_APP_LINK.menuDescription,
   },
   {
     key: "security",
@@ -105,10 +104,10 @@ const renderHomeLogoLink = ({ children, ...props }: HomeLogoLinkProps) => (
 
 /** Feature paths and the menu key each one marks (the Features group then shows as current). */
 const MENU_KEYS: Readonly<Record<string, string>> = {
-  [FEATURES_INDEX.path]: FEATURES_INDEX_KEY,
-  ...Object.fromEntries(FEATURES.map((feature) => [feature.path, feature.key])),
+  [FEATURES_INDEX_LINK.path]: FEATURES_INDEX_KEY,
+  ...Object.fromEntries(FEATURE_LINKS.map((feature) => [feature.path, feature.key])),
   "/security": "security",
-  [MOBILE_APP.path]: "mobile-app",
+  [MOBILE_APP_LINK.path]: "mobile-app",
   "/pricing": "pricing",
   "/contact": "contact",
 };
@@ -138,8 +137,8 @@ export const Header: FC = () => {
     () => [
       {
         key: "features",
-        label: FEATURES_INDEX.navLabel,
-        href: FEATURES_INDEX.path,
+        label: FEATURES_INDEX_LINK.navLabel,
+        href: FEATURES_INDEX_LINK.path,
         children: links,
       },
       { key: "pricing", label: "Pricing", href: "/pricing" },
@@ -273,7 +272,7 @@ export const Header: FC = () => {
             )}
           </div>
           <p className={drawerGroupHeading()} id="drawer-features-heading">
-            {FEATURES_INDEX.navLabel}
+            {FEATURES_INDEX_LINK.navLabel}
           </p>
           <ul aria-labelledby="drawer-features-heading" className={drawerGroup()}>
             {links.map((link) => (

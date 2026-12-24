@@ -3,7 +3,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../entry-server";
-import { AI_CONNECTION, MONEY_AREAS } from "./featureAreas";
+import { AI_CONNECTION } from "./aiConnection";
+import { MONEY_AREAS } from "./featureAreas";
 import {
   ALL_FEATURE_LINES,
   FEATURE_GROUPS,

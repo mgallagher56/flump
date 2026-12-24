@@ -1,7 +1,6 @@
 import { LEGAL_PAGES } from "@flump/business-details";
-import { FEATURES, FEATURES_INDEX } from "./featureAreas";
+import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "./featureLinks";
 import { FIGURES_PAGE } from "./figuresPage";
-import { MOBILE_APP } from "./mobileApp";
 
 /**
  * Every real page. Pure data (no React) so the Express server can read it for the sitemap, the 404
@@ -10,12 +9,12 @@ import { MOBILE_APP } from "./mobileApp";
  */
 export const STATIC_PATHS: ReadonlyArray<string> = [
   "/",
-  FEATURES_INDEX.path,
-  ...FEATURES.map((feature) => feature.path),
+  FEATURES_INDEX_LINK.path,
+  ...FEATURE_LINKS.map((feature) => feature.path),
   "/pricing",
   "/security",
   FIGURES_PAGE.path,
-  MOBILE_APP.path,
+  MOBILE_APP_LINK.path,
   "/contact",
   ...LEGAL_PAGES.map((page) => page.path),
 ];

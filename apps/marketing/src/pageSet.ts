@@ -1,8 +1,12 @@
 import type { ComponentType } from "react";
-import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "./utils/featureAreas";
-import type { MoneyArea } from "./utils/featureAreas";
+import {
+  AI_CONNECTION_LINK,
+  FEATURES_INDEX_LINK,
+  MOBILE_APP_LINK,
+  MONEY_AREA_LINKS,
+} from "./utils/featureLinks";
+import type { MoneyAreaKey } from "./utils/featureLinks";
 import { FIGURES_PAGE } from "./utils/figuresPage";
-import { MOBILE_APP } from "./utils/mobileApp";
 
 /**
  * Every page component, by name. The server renders from the eager set (`eagerPages.ts`); the
@@ -12,8 +16,8 @@ import { MOBILE_APP } from "./utils/mobileApp";
 export interface PageSet {
   HomePage: ComponentType;
   FeaturesIndexPage: ComponentType;
-  // The routes pass only `feature`; the page's other props are for the AI connection page.
-  AreaPage: ComponentType<{ feature: MoneyArea }>;
+  // The routes pass only the area's key: the page brings its own words, so the entry script has none.
+  AreaPage: ComponentType<{ area: MoneyAreaKey }>;
   AiConnectionPage: ComponentType;
   PricingPage: ComponentType;
   SecurityPage: ComponentType;
@@ -54,12 +58,12 @@ export const pageSource = (name: PageName) => `src/pages/${name}/${name}.tsx`;
 
 const FIXED: Record<string, PageName> = {
   "/": "HomePage",
-  [FEATURES_INDEX.path]: "FeaturesIndexPage",
-  [AI_CONNECTION.path]: "AiConnectionPage",
+  [FEATURES_INDEX_LINK.path]: "FeaturesIndexPage",
+  [AI_CONNECTION_LINK.path]: "AiConnectionPage",
   "/pricing": "PricingPage",
   "/security": "SecurityPage",
   [FIGURES_PAGE.path]: "FiguresPage",
-  [MOBILE_APP.path]: "MobileAppPage",
+  [MOBILE_APP_LINK.path]: "MobileAppPage",
   "/contact": "ContactPage",
   "/privacy": "PrivacyPage",
   "/terms": "TermsPage",
@@ -85,7 +89,7 @@ export function pageForPath(pathname: string): PageName {
   if (fixed) {
     return fixed;
   }
-  if (MONEY_AREAS.some((area) => area.path === path)) {
+  if (Object.values(MONEY_AREA_LINKS).some((area) => area.path === path)) {
     return "AreaPage";
   }
   return "NotFoundPage";

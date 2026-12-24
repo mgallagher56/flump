@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { AI_CONNECTION } from "../src/utils/featureAreas";
+import { AI_CONNECTION } from "../src/utils/aiConnection";
 import { buildCsp } from "./security";
 import {
   headersFile,

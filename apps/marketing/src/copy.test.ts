@@ -16,6 +16,8 @@ describe("marketing copy (R-10)", () => {
     "components/TryItSection/TryItSection.tsx",
     "pages/AreaPage/AreaPage.tsx",
     "utils/featureAreas.ts",
+    "utils/featureLinks.ts",
+    "utils/featuresPage.ts",
   ])("%s does not over-claim", (file) => {
     expect(read(file)).not.toMatch(/\bexact\b|guaranteed|gross take-home/i);
   });
@@ -39,6 +41,8 @@ const PR12_SOURCES = [
   "pages/FeaturesIndexPage/FeaturesIndexPage.tsx",
   "components/AreaPills/AreaPills.tsx",
   "utils/featureAreas.ts",
+  "utils/featureLinks.ts",
+  "utils/featuresPage.ts",
   "pages/ContactPage/ContactPage.tsx",
   "pages/NotFoundPage/NotFoundPage.tsx",
   "components/HomeHero/HomeHero.tsx",

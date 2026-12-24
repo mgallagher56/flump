@@ -3,14 +3,11 @@ import { Suspense } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { lazyPages, preloadPage } from "./lazyPages";
 import type { PageName } from "./pageSet";
-import { MONEY_AREAS } from "./utils/featureAreas";
 
 // Each page module stands in for the real page: a heading with its name, so a render shows which
 // chunk it came from, without loading every page's tree.
 const stub = vi.hoisted(() => (name: string) => () => ({
-  [name]: (props: { feature?: { name: string } }) => (
-    <h1>{props.feature ? `${name}: ${props.feature.name}` : name}</h1>
-  ),
+  [name]: (props: { area?: string }) => <h1>{props.area ? `${name}: ${props.area}` : name}</h1>,
 }));
 
 vi.mock("./pages/HomePage/HomePage", stub("HomePage"));
@@ -56,8 +53,6 @@ const NAMES: Array<PageName> = [
   "NotFoundPage",
 ];
 
-const feature = MONEY_AREAS[0] as (typeof MONEY_AREAS)[number];
-
 describe("lazyPages", () => {
   it("has a chunk for every page", () => {
     expect(Object.keys(lazyPages)).toEqual(NAMES);
@@ -102,11 +97,11 @@ describe("lazyPages", () => {
     expect(screen.queryByText("Loading")).toBeNull();
   });
 
-  it("passes the feature through to the feature page", async () => {
+  it("passes the area through to the feature page", async () => {
     await preloadPage("AreaPage");
     const Page = lazyPages.AreaPage;
-    render(<Page feature={feature} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`AreaPage: ${feature.name}`);
+    render(<Page area="accounts" />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("AreaPage: accounts");
   });
 
   it.each(NAMES.filter((name) => name !== "AreaPage"))(

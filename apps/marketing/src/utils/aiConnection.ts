@@ -1,3 +1,6 @@
+import type { Feature } from "./featureAreas";
+import { AI_CONNECTION_LINK } from "./featureLinks";
+
 /**
  * The one line about changes proposed through the AI connection (#661's meaning in plainer words,
  * E16 PR 12 round 3; imports and change sets, 11 December 2026). The security page renders it.
@@ -100,3 +103,22 @@ export const AI_TECH_FACTS: ReadonlyArray<{ term: string; text: string }> = [
   { term: "Limits", text: "Each connection can make 60 tool calls a minute and 300 an hour." },
   { term: "Payments", text: "Flump's AI tools have no payment feature." },
 ];
+
+/** The AI connection, presented like any other feature (owner, 20 November 2026). */
+export const AI_CONNECTION: Feature = {
+  ...AI_CONNECTION_LINK,
+  h1: "Connect AI",
+  lead: "Use Claude, ChatGPT or another AI assistant with the figures you keep in Flump.",
+  // The three plain uses (owner, 21 December 2026), in the words of the page's cards.
+  facts: [AI_USES[0].text, AI_USES[1].text, AI_USES[2].text],
+  depth: [],
+  sample: "none",
+  meta: {
+    title: "Connect AI | Flump",
+    description:
+      "Use your own AI assistant with your Flump figures. Ask questions, set Flump up from your spreadsheet and keep your work records up to date.",
+  },
+};
+
+/** The note in the page's hero while Flump Plus and Connect AI are both open to everyone. */
+export const AI_CONNECTION_PLUS_ACCESS = "Part of Flump Plus.";

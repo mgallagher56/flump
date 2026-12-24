@@ -3,10 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
-import { MONEY_AREAS } from "../../utils/featureAreas";
 import { AreaPage } from "./AreaPage";
-
-const [accounts, , pay, savings, debt] = MONEY_AREAS;
 
 const meta: Meta<typeof AreaPage> = {
   title: "6. Pages/Marketing/AreaPage",
@@ -28,7 +25,7 @@ const meta: Meta<typeof AreaPage> = {
     ),
   ],
   parameters: { layout: "fullscreen" },
-  args: { feature: accounts },
+  args: { area: "accounts" },
 };
 
 export default meta;
@@ -62,13 +59,13 @@ const assertSavings: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const SavingsLight: Story = {
-  args: { feature: savings },
+  args: { area: "savings-and-pension" },
   globals: { theme: "light" },
   play: assertSavings,
 };
 
 export const SavingsDark: Story = {
-  args: { feature: savings },
+  args: { area: "savings-and-pension" },
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   play: assertSavings,
@@ -85,13 +82,13 @@ const assertPay: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const PayLight: Story = {
-  args: { feature: pay },
+  args: { area: "pay" },
   globals: { theme: "light" },
   play: assertPay,
 };
 
 export const PayDark: Story = {
-  args: { feature: pay },
+  args: { area: "pay" },
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   play: assertPay,
@@ -104,13 +101,13 @@ const assertDebt: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const DebtLight: Story = {
-  args: { feature: debt },
+  args: { area: "debt-and-borrowing" },
   globals: { theme: "light" },
   play: assertDebt,
 };
 
 export const DebtDark: Story = {
-  args: { feature: debt },
+  args: { area: "debt-and-borrowing" },
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   play: assertDebt,

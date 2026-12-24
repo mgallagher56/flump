@@ -11,9 +11,11 @@ import { PageMeta } from "../../components/PageMeta/PageMeta";
 import { StartHere } from "../../components/StartHere/StartHere";
 import { dealEachMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { AI_CONNECTION } from "../../utils/aiConnection";
 import { FEATURES_HERO_TONES } from "../../utils/areaOrbTones";
-import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "../../utils/featureAreas";
+import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { FeatureGroup } from "../../utils/featureIndex";
+import { FEATURES_INDEX } from "../../utils/featuresPage";
 import { indexBand, mainContent } from "./FeaturesIndexPage.styles";
 
 /** Each area's group heading links to its own page. */
