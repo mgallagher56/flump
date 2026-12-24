@@ -540,11 +540,13 @@ describe("BudgetContainer", () => {
     const finish = screen.getByTestId("finish-editing-btn");
     expect(finish.id).toBe("finish-editing-btn");
     expect(finish.textContent).toBe("Finish editing");
+    expect(screen.getByTestId("budget-editor").contains(finish)).toBe(true);
     expect(screen.queryByTestId("setup-wizard-btn")).toBeNull();
     fireEvent.click(finish);
     expect(screen.queryByTestId("budget-editor")).toBeNull();
     expect(screen.getByTestId("budget-category-housing")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
+    // The pressed button is gone, so the focus is on the page's own edit button.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit budget" }));
   });
 
   describe("Add common budget items", () => {
@@ -1441,7 +1443,7 @@ describe("BudgetContainer", () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
       fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
-      // The same action at the head of the page and at the foot of the editor (owner item 29).
+      // The same action at the head and at the foot of the editor (owner item 29).
       const finish = screen.getAllByRole("button", { name: "Finish editing" });
       expect(finish).toHaveLength(2);
       fireEvent.click(finish[1] as HTMLElement);
