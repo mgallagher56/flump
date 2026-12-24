@@ -19,37 +19,28 @@ export interface AccountDataActionsProps {
    * download and the account deletion, as web's Data tab.
    */
   onOpenReset?: () => void;
-  /**
-   * `page` (the default): the Data page's sections, the delete action on its own below a divider
-   * (A9). `quiet`: compact rows under another card, on the Terms screen (A6).
-   */
-  layout?: "page" | "quiet";
 }
 
 /**
- * "Download your data" and "Delete your account" (E12 S9): on the Data page, and on the
- * Terms screen, since data rights do not depend on agreeing to new terms (the backend allows both
- * routes there).
+ * "Download your data" and "Delete your account" (E12 S9) as the Data page's sections, the delete
+ * action on its own below a divider (A9). The terms screen offers both as rows (`TermsWayOut`).
  */
 export function AccountDataActions({
   offline = false,
   onOpenDelete,
   onOpenReset,
-  layout = "page",
 }: AccountDataActionsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const ukRules = useUkRules();
   const exportData = useExportData();
   const disabled = offline || !exportData.available;
-  const quiet = layout === "quiet";
   return (
-    <View style={quiet ? styles.quiet : styles.page} testID="account-data-actions">
+    <View style={styles.page} testID="account-data-actions">
       <ExportDataSection
         state={exportData.state}
         format={exportData.format}
         disabled={disabled}
-        quiet={quiet}
         onDownload={exportData.download}
       />
       {onOpenReset ? (
@@ -69,8 +60,8 @@ export function AccountDataActions({
           </View>
         </View>
       ) : null}
-      <View style={quiet ? styles.quietDelete : styles.delete} testID="account-data-delete">
-        <Text accessibilityRole="header" textStyle={quiet ? "label.md" : "heading.sm"}>
+      <View style={styles.delete} testID="account-data-delete">
+        <Text accessibilityRole="header" textStyle="heading.sm">
           {WEB_DELETE.heading}
         </Text>
         <Text color="secondary">{WEB_DELETE.description}</Text>
@@ -78,7 +69,6 @@ export function AccountDataActions({
           <Button
             label={WEB_DELETE.trigger}
             variant="dangerSubtle"
-            size={quiet ? "sm" : undefined}
             disabled={disabled}
             testID="delete-account-open"
             onPress={onOpenDelete}

@@ -5,6 +5,8 @@ import {
   legalPage,
 } from "@flump/business-details";
 import type { LegalPageKey } from "@flump/business-details";
+import { legalRuns } from "@flump/copy/legalDocument";
+import type { LegalBlock, LegalDocument } from "@flump/copy/legalDocument";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { mailto, SUPPORT_EMAIL } from "../../utils/site";
@@ -27,6 +29,7 @@ import {
   pageShell,
   section,
   sectionHeading,
+  versionHistory,
   versionLine,
 } from "./LegalPage.styles";
 
@@ -174,3 +177,59 @@ export const ContactEmail: FC<{ subject: string }> = ({ subject }) => (
     {SUPPORT_EMAIL}
   </a>
 );
+
+/** One marked line (`@flump/copy/legalDocument`) as text, bold words and links. */
+const LegalLine: FC<{ line: string }> = ({ line }) =>
+  // A line's stretches never move, so their place in it is a stable key.
+  legalRuns(line).map(({ text, strong, link: to }, i) => {
+    if (to?.startsWith("/")) {
+      return (
+        <LegalLink key={i} to={to}>
+          {text}
+        </LegalLink>
+      );
+    }
+    if (to) {
+      return (
+        <a
+          className={link()}
+          href={to}
+          key={i}
+          rel={to.startsWith("mailto:") ? undefined : "noreferrer"}
+        >
+          {text}
+        </a>
+      );
+    }
+    return strong ? <strong key={i}>{text}</strong> : text;
+  });
+
+const LegalBlockView: FC<{ block: LegalBlock }> = ({ block: { kind, lines } }) => {
+  if (kind === "list" || kind === "history") {
+    return (
+      <ul className={kind === "history" ? versionHistory() : undefined}>
+        {lines.map((line) => (
+          <li key={line}>
+            <LegalLine line={line} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  const Tag = kind === "heading" ? "h3" : "p";
+  return lines.map((line) => (
+    <Tag key={line}>
+      <LegalLine line={line} />
+    </Tag>
+  ));
+};
+
+/** The sections of a document whose words are shared with the phone app. */
+export const LegalDocumentSections: FC<{ document: LegalDocument }> = ({ document }) =>
+  document.sections.map(({ id, title, blocks }) => (
+    <LegalSection id={id} key={id} title={title}>
+      {blocks.map((block) => (
+        <LegalBlockView block={block} key={block.lines[0]} />
+      ))}
+    </LegalSection>
+  ));

@@ -728,9 +728,9 @@ export const AcceptTermsResponse = z.strictObject({
 export type AcceptTermsResponse = z.infer<typeof AcceptTermsResponse>;
 
 /**
- * One legal page in GET /user-profile/terms-acceptance: the version to show and to record. While
- * a caller who agreed before must agree again, the version in force (or a newer one they already
- * agreed to); otherwise, and for a first-time caller, the newest, which the legal pages carry.
+ * One legal page in GET /user-profile/terms-acceptance: the version to show and to record. The
+ * newest, which the legal pages carry, except the terms of a caller who must only read a new privacy
+ * notice: the ones they agreed to.
  */
 export const LegalDocumentStatus = z.strictObject({
   version: LegalPageVersionNumber,
@@ -751,9 +751,9 @@ export type LegalDocumentStatus = z.infer<typeof LegalDocumentStatus>;
  *   `terms_not_accepted` until one is recorded.
  * - `agreed`: the newest versions are already recorded (nothing to show).
  * - `firstTime`: the caller has never agreed to any version.
- * Required, having agreed before: `terms` and `privacyNotice` are the versions in force, never
- * terms not yet in force, so a privacy notice that applies at once does not bring forward a terms
- * change. Required for the first time: the newest versions, agreed early if not yet in force.
+ * Required: the newest versions, agreed early if not yet in force. A caller whose terms still stand
+ * and who must only read a new privacy notice keeps those terms, so the notice does not bring
+ * forward a terms change.
  * Not required and not agreed means a newer version is published but not yet in force: show it,
  * and let the person agree early or carry on.
  */
@@ -765,6 +765,49 @@ export const TermsStatusResponse = z.strictObject({
   privacyNotice: LegalDocumentStatus,
 });
 export type TermsStatusResponse = z.infer<typeof TermsStatusResponse>;
+
+/** The documents a person reads before they agree: the terms of use and the privacy notice. */
+export const LegalDocumentKey = z.enum(["terms", "privacy"]);
+export type LegalDocumentKey = z.infer<typeof LegalDocumentKey>;
+export const LegalDocumentParams = z.strictObject({ document: LegalDocumentKey });
+
+/** A stretch of a legal document's text drawn one way. */
+export const LegalTextRun = z.strictObject({
+  text: z.string(),
+  strong: z.literal(true).optional(),
+  /** Where the words lead: a page of the website (`/privacy#rights`), `https:` or `mailto:`. */
+  link: z.string().optional(),
+});
+export type LegalTextRun = z.infer<typeof LegalTextRun>;
+
+/**
+ * GET /user-profile/legal-documents/:document: the words of one legal page, for the phone app to
+ * show in the app. Always the newest version, as the website's page: `version` says which.
+ */
+export const LegalDocumentResponse = z.strictObject({
+  title: z.string(),
+  version: LegalPageVersionNumber,
+  /** The day the version was written, en-GB long form: "25 November 2026". */
+  updated: z.string(),
+  /** Who has reviewed the page, shown with its version. */
+  reviewNote: z.string(),
+  intro: z.string(),
+  sections: z.array(
+    z.strictObject({
+      /** The anchor a link names after its `#`. */
+      id: z.string(),
+      title: z.string(),
+      blocks: z.array(
+        z.strictObject({
+          /** `history` is the list of versions. A heading or a paragraph has one line. */
+          kind: z.enum(["heading", "paragraph", "list", "history"]),
+          lines: z.array(z.array(LegalTextRun)),
+        }),
+      ),
+    }),
+  ),
+});
+export type LegalDocumentResponse = z.infer<typeof LegalDocumentResponse>;
 
 /**
  * GET /user-profile/export/summary: whether the caller has anything to export beyond the bare

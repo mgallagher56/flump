@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import type { CanActivate, ExecutionContext, INestApplication } from "@nestjs/common";
@@ -708,6 +709,14 @@ describe("UserProfileController terms acceptance", () => {
     const status = vi.fn().mockResolvedValue(answer);
     await expect(make({ status }).termsStatus({ user })).resolves.toBe(answer);
     expect(status).toHaveBeenCalledWith("user-123");
+  });
+
+  it("answers the words of either document, and 404 for any other name", () => {
+    expect(make().legalDocument("terms")).toMatchObject({ title: "Terms of use" });
+    expect(make().legalDocument("privacy")).toMatchObject({ title: "Privacy notice" });
+    for (const name of ["plus", "__proto__", "constructor", ""]) {
+      expect(() => make().legalDocument(name), name).toThrow(NotFoundException);
+    }
   });
 
   it("is a 200 POST with the default write rate limit, like the other profile writes", () => {

@@ -276,7 +276,7 @@ With `?state=pending` and an active session, completes a pending deletion.
 
 Component: `terms-acceptance.tsx`. Status: Usable.
 
-Signed-in gate (`terms-gate.server.ts`): asks the person to agree to the terms of use and shows the privacy notice before they use Flump, and again when either changes.
+Signed-in gate (`terms-gate.server.ts`): asks the person to agree to the terms of use and shows the privacy notice before they use Flump, and again when either changes; the text shown and agreed to is always the newest, and someone who agreed before is told the day the terms start when that is still to come.
 When only the privacy notice changed, the person reads it and selects Continue under the terms already agreed (nothing new is agreed); a terms change not yet in force shows its date and can be agreed early.
 While the `mailingList` rollout area is on for everyone, a new person also sees an unticked, optional box for news and offers by email, apart from the agreement; it is saved only once the agreement is.
 Someone who does not agree can download their data (when there is something to export), delete their account or sign out.
@@ -789,7 +789,7 @@ Nothing is read, stored or sent.
 
 Screen: `SessionGate` and its screens.
 
-Before the tabs: Terms required (which offers download your data and delete your account), Update required, Session ended, Sign-in unavailable, and the app lock cover (`Locked`).
+Before the tabs: Terms required (which opens the terms and the privacy notice in a sheet in the app, and offers download your data and delete your account), Update required, Session ended, Sign-in unavailable, and the app lock cover (`Locked`).
 A finished account deletion shows `AccountDeleted`.
 
 ### 4.2 Tabs
@@ -1008,7 +1008,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Error, empty and loading states keep the one column's width from the start of a wide page.
   An account page, its edit form, the add form or net worth history opened from Home, Savings, Pension, Cards and loans or Mortgage stays under that page in the sidebar; opened from Accounts or by a link, it is under Accounts.
   Words that name the device (sign-out, offline changes, Settings hints, app lock) say "this iPad" on an iPad and "this device" on a large Android screen (a tablet, an unfolded foldable, a Chromebook or a desktop window), where a phone says "this phone"; the Settings page for choices kept on the device is "This iPad" or "This device" there too (16 December 2026), and Phone tabs keeps its name.
-  On a tablet the sign-in card, its legal links and the terms welcome sit in the middle of the column.
+  On a tablet the sign-in card, its legal links and the terms screen sit in the middle of the column.
   Settings is list and detail from 840 points wide (tablet plan, piece 3, PR F, as web's settings page shows one tab beside its tab list): the list sits on the left, 320 points wide, and the picked page (Profile, Preferences, This iPad or This device, Security, Data, or Household for someone in one) fills the rest under its title, each scrolling on its own.
   Profile shows until a row is picked, then the last one picked; the picked row is marked and announced as selected, and the path stays `/settings`.
   Connect AI, and the pages a pane opens (delete your account, delete your financial data, Connect AI), still open on their own pages, with Back to the list and the same pane.

@@ -64,6 +64,20 @@ export const bot: NativeGlyph = {
   ],
 };
 
+export const braces: NativeGlyph = {
+  lucide: "Braces",
+  parts: [
+    {
+      role: "stem",
+      d: "M8.5 3.5H7.5a2 2 0 0 0-2 2v4.5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4.5a2 2 0 0 0 2 2h1",
+    },
+    {
+      role: "stem",
+      d: "M15.5 3.5h1a2 2 0 0 1 2 2v4.5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4.5a2 2 0 0 1-2 2h-1",
+    },
+  ],
+};
+
 export const briefcase: NativeGlyph = {
   lucide: "Briefcase",
   parts: [
@@ -783,6 +797,19 @@ export const sun: NativeGlyph = {
   ],
 };
 
+export const table2: NativeGlyph = {
+  lucide: "Table2",
+  parts: [
+    {
+      role: "body",
+      d: "M5 3.5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z",
+    },
+    { role: "detail", d: "M3 9h18" },
+    { role: "detail", d: "M3 14.75h18" },
+    { role: "detail", d: "M9.5 9v11.5" },
+  ],
+};
+
 export const trash2: NativeGlyph = {
   lucide: "Trash2",
   parts: [
@@ -908,6 +935,7 @@ export const nativeGlyphs = {
   banknote,
   "bar-chart-3": barChart3,
   bot,
+  braces,
   briefcase,
   "building-2": building2,
   calculator,
@@ -976,6 +1004,7 @@ export const nativeGlyphs = {
   "sliders-horizontal": slidersHorizontal,
   sprout,
   sun,
+  "table-2": table2,
   "trash-2": trash2,
   "trending-down": trendingDown,
   "trending-up": trendingUp,

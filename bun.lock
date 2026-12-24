@@ -33,6 +33,7 @@
         "@flump/api-contract": "workspace:*",
         "@flump/banking": "workspace:*",
         "@flump/business-details": "workspace:*",
+        "@flump/copy": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "@flump/format": "workspace:*",
         "@flump/mcp": "workspace:*",
@@ -310,6 +311,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@flump/api-contract": "workspace:*",
+        "@flump/business-details": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "@flump/format": "workspace:*",
       },

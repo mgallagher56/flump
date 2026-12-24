@@ -3,6 +3,7 @@ import {
   PublicFeatureListResponse,
   TermsStatusResponse,
 } from "@flump/api-contract";
+import { ukDate } from "@flump/business-details";
 import { termsScreenWords } from "@flump/copy/terms";
 import type { TermsAcceptanceError } from "@flump/copy/terms";
 import type { ReactElement } from "react";
@@ -62,6 +63,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   return data(
     {
       status,
+      today: ukDate(new Date()),
       next,
       marketingUrl: getMarketingUrl(args.request.url),
       offerDownload: await offerDownload,
@@ -113,13 +115,14 @@ export const meta: MetaFunction = () => [
 ];
 
 const TermsAcceptanceRoute = (): ReactElement => {
-  const { status, next, marketingUrl, offerDownload, offerNews } = useLoaderData<typeof loader>();
+  const { status, today, next, marketingUrl, offerDownload, offerNews } =
+    useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   return (
     <TermsAcceptanceScreen
       status={status}
-      words={termsScreenWords(status, actionData?.error)}
+      words={termsScreenWords(status, today, actionData?.error)}
       marketingOrigin={marketingUrl}
       offerDownload={offerDownload}
       offerNews={offerNews}

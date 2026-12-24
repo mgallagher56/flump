@@ -38,6 +38,7 @@ Added 22 December 2026.
    - **Sending data to the US.** Does Anthropic's data agreement with the UK Addendum protect it to a standard not materially lower than the UK's, and does Flump need its own written transfer risk assessment?
 7. **Moving from a plan for one to a plan for two.** Flump Plus for two costs more and covers a second person. Is a move, agreed on Stripe's page, a new contract with its own 14 days to cancel? The key terms promise a full refund of what was paid for the move within 14 days. And do the 2024 Act's rules, once in force, give a new right to cancel at each yearly renewal, which the key terms for yearly plans do not mention?
 8. **Flump's own sign-in page (built, off).** The page keeps a pass in the browser or phone for 180 days, which stays after signing out so that a stranger cannot use up someone's sign-in tries. Cloudflare also checks that a visitor is a person before a code is sent. Are the pass and the check strictly necessary, so that no consent is needed (PECR Schedule A1)? Is 180 days short enough?
+9. **When new terms start for a new person.** The terms say they apply "when you create an account or use Flump", and their version list says 0.8 applies "from 12 January 2027". Someone who joins before that day is shown only 0.8. Are they bound by it from the day they agree, so that the later date is notice only for people who had already agreed to earlier terms? Should the terms say so?
 
 ## The law behind the privacy assessments
 

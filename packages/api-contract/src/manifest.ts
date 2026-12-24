@@ -143,6 +143,7 @@ import {
   ConfirmEmailChangeResponse,
   CreatePayHoursRequest,
   DeleteUserRequest,
+  LegalDocumentParams,
   ResetFinancialDataRequest,
   StartEmailChangeRequest,
   StartEmailChangeResponse,
@@ -243,6 +244,7 @@ import {
   InvoiceListResponse,
   InvoiceResponse,
   InvoicingSettingsResponse,
+  LegalDocumentResponse,
   McpConnectionListResponse,
   McpConnectionResponse,
   McpInputResponse,
@@ -1383,6 +1385,17 @@ export const routes = {
       ownership: "user",
       group: "profile",
       response: TermsStatusResponse,
+    }),
+    /** The words of the terms of use or the privacy notice, for the phone app to show. */
+    legalDocument: defineRoute({
+      id: "profile.legalDocument",
+      method: "GET",
+      path: "user-profile/legal-documents/:document",
+      auth: "user",
+      ownership: "user",
+      params: LegalDocumentParams,
+      group: "profile",
+      response: LegalDocumentResponse,
     }),
     /** Records the caller's agreement to the terms shown, with the privacy notice shown. */
     acceptTerms: defineRoute({

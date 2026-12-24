@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Table2"
+  data-label="Spreadsheet"
+  data-group="Actions"
+  data-tone="neutral">
+  <path data-role="body" d="M5 3.5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/>
+  <path data-role="detail" d="M3 9h18"/>
+  <path data-role="detail" d="M3 14.75h18"/>
+  <path data-role="detail" d="M9.5 9v11.5"/>
+</svg>

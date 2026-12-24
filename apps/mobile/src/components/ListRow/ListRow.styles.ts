@@ -34,6 +34,8 @@ export const createStyles = (theme: Theme) =>
     labelSelected: { color: theme.colors.primary, fontWeight: "600" },
     // The label wraps at large text rather than clip.
     label: { flex: 1 },
+    labelOverDetails: { fontWeight: "600" },
+    off: { opacity: 0.6 },
     labelStacked: { alignSelf: "stretch" },
     badgeStacked: { alignSelf: "flex-start" },
     end: {

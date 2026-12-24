@@ -71,6 +71,31 @@ describe("ListRow", () => {
     expect(screen.getByText("Sam Taylor")).toBeOnTheScreen();
   });
 
+  it("details sit under the label and are read with it", async () => {
+    await drawRow(listRowStates.details);
+    const { label, details } = listRowStates.details;
+    expect(screen.getByRole("button", { name: [label, ...details].join(", ") })).toBeOnTheScreen();
+    for (const line of details) {
+      expect(screen.getByText(line)).toBeOnTheScreen();
+    }
+  });
+
+  it("a danger row draws its label in the danger colour", async () => {
+    await drawRow(listRowStates.danger);
+    expect(textStyle(screen.getByText(listRowStates.danger.label).props.style).color).toBe(
+      light.colors["status.danger.text"],
+    );
+  });
+
+  it("while busy, is announced as busy and ignores presses", async () => {
+    const onPress = jest.fn();
+    await drawRow({ ...listRowStates.busy, onPress });
+    const row = screen.getByRole("link");
+    expect(row).toBeBusy();
+    await fireEvent.press(row);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it("an action is a button with no chevron", async () => {
     await render(
       <ThemeProvider scheme="light">

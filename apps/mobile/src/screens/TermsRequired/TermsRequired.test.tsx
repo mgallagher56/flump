@@ -1,14 +1,21 @@
 import { AcceptTermsRequest } from "@flump/api-contract";
 import type { TermsStatusResponse } from "@flump/api-contract";
-import { TERMS_ERRORS, TERMS_PHONE, TERMS_WAY_OUT } from "@flump/copy/terms";
-import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import { TERMS_ERRORS, TERMS_PHONE, TERMS_WAY_OUT_SECTION } from "@flump/copy/terms";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TermsRequired } from "./TermsRequired";
 
 const ORIGIN = "https://m.test.invalid";
@@ -28,13 +35,26 @@ const FIRST_TIME: TermsStatusResponse = {
   terms: page("0.7", "/terms"),
   privacyNotice: page("0.15", "/privacy"),
 };
+const words = (title: string) => ({
+  title,
+  version: "0.7",
+  updated: "25 November 2026",
+  reviewNote: "Not reviewed.",
+  intro: `The words of ${title}`,
+  sections: [],
+});
 const agreed: FakeRoute = (body) => ({
   ...AcceptTermsRequest.parse(body),
   recorded: true,
 });
 
 async function open(read: FakeRoute, write: FakeRoute = agreed) {
-  const api = fakeApi({ [`GET ${ROUTE}`]: read, [`POST ${ROUTE}`]: write });
+  const api = fakeApi({
+    [`GET ${ROUTE}`]: read,
+    [`POST ${ROUTE}`]: write,
+    "GET /user-profile/legal-documents/terms": () => words("Terms of use"),
+    "GET /user-profile/legal-documents/privacy": () => words("Privacy notice"),
+  });
   const onRetry = jest.fn();
   const onSignOut = jest.fn();
   await render(
@@ -54,10 +74,18 @@ describe("TermsRequired", () => {
     expect(
       await screen.findByRole("header", { name: "Please read and agree to our terms" }),
     ).toBeOnTheScreen();
-    await user.press(screen.getByTestId("terms-read-terms"));
-    await user.press(screen.getByTestId("terms-read-privacy"));
-    expect(link.mock.calls).toEqual([[`${ORIGIN}/terms?app=1`], [`${ORIGIN}/privacy?app=1`]]);
-    expect(screen.getByText(TERMS_WAY_OUT.agree)).toBeOnTheScreen();
+    for (const [row, title] of [
+      ["terms-read-terms", "Terms of use"],
+      ["terms-read-privacy", "Privacy notice"],
+    ] as const) {
+      await user.press(screen.getByTestId(row));
+      expect(await screen.findByText(`The words of ${title}`)).toBeOnTheScreen();
+      await user.press(screen.getByRole("button", { name: "Done" }));
+      expect(screen.queryByTestId("legal-reader-done")).toBeNull();
+    }
+    // Both were read without leaving the app.
+    expect(link).not.toHaveBeenCalled();
+    expect(screen.getByText(TERMS_WAY_OUT_SECTION.agree.alone ?? "")).toBeOnTheScreen();
     expect(sent()).toEqual([]);
     expect(onRetry).not.toHaveBeenCalled();
     await user.press(screen.getByRole("button", { name: "Agree and continue" }));
@@ -67,6 +95,18 @@ describe("TermsRequired", () => {
     await user.press(screen.getByRole("button", { name: "Sign out" }));
     expect(onSignOut).toHaveBeenCalledTimes(1);
     link.mockRestore();
+  });
+
+  it("says when the terms start to someone agreeing before that day, and not after", async () => {
+    const terms = { ...page("0.8", "/terms", true), effectiveFrom: "2999-01-12" };
+    await open(() => ({ ...FIRST_TIME, firstTime: false, terms }));
+    expect(
+      await screen.findByText(/you agree to the terms of use\. They apply from 12 January 2999\./),
+    ).toBeOnTheScreen();
+    await screen.unmount();
+    await open(() => FIRST_TIME);
+    expect(await screen.findByText(/you agree to the terms of use\./)).toBeOnTheScreen();
+    expect(screen.queryByText(/They apply from/)).toBeNull();
   });
 
   it("on a privacy notice change alone, asks only to read it and never to agree", async () => {
@@ -91,7 +131,7 @@ describe("TermsRequired", () => {
         AcceptTermsRequest.parse(body).termsVersion === "0.7" ? fail("client", 409) : agreed(body),
     );
     await user.press(await screen.findByTestId("terms-accept"));
-    expect(await screen.findByText(/version 0\.8/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Version 0\.8/)).toBeOnTheScreen();
     expect(screen.getByTestId("terms-error")).toHaveTextContent(TERMS_ERRORS.changed);
     expect(onRetry).not.toHaveBeenCalled();
     await user.press(screen.getByTestId("terms-accept"));
@@ -174,66 +214,89 @@ describe("TermsRequired", () => {
   });
 
   it("without onSignOut, offers no Sign out", async () => {
+    const api = fakeApi({ [`GET ${ROUTE}`]: () => FIRST_TIME });
     await render(
-      <ThemeProvider scheme="light">
-        <TermsRequired marketingOrigin={ORIGIN} onRetry={() => {}} />
-      </ThemeProvider>,
+      withApi(<TermsRequired marketingOrigin={ORIGIN} onRetry={() => {}} />, api.client).ui,
     );
+    expect(await screen.findByTestId("terms-way-out")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
-  it("a decorative welcome panel above the card, hidden from screen readers and without words (A6)", async () => {
-    await render(
-      <ThemeProvider scheme="light">
-        <TermsRequired marketingOrigin={ORIGIN} onRetry={() => {}} />
-      </ThemeProvider>,
-    );
-    const panel = screen.getByTestId("terms-welcome-panel", { includeHiddenElements: true });
-    expect(panel.props.accessibilityElementsHidden).toBe(true);
-    expect(panel.props.importantForAccessibility).toBe("no-hide-descendants");
-    // The picture alone: no heading or words of the panel's own.
-    expect(
-      within(panel).getByTestId("terms-welcome-picture", { includeHiddenElements: true }),
-    ).toBeTruthy();
-    expect(within(panel).queryAllByRole("header", { includeHiddenElements: true })).toHaveLength(0);
-    // The card heads with its words alone: no logo under the panel.
-    expect(JSON.stringify(screen.toJSON())).not.toContain("RNSVGRadialGradient");
+  it("the way out waits for the form it sits under, so its rows never move, and is there on a failure", async () => {
+    const read = Promise.withResolvers<TermsStatusResponse>();
+    let reads = 0;
+    const { user } = await open(() => (reads++ === 0 ? fail("unavailable") : read.promise));
+    await screen.findByTestId("terms-load-failed");
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByTestId("terms-loading")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+    await act(async () => read.resolve(FIRST_TIME));
+    expect(await screen.findByTestId("terms-accept")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
   });
 
-  it("the welcome panel is the card's column, centred: never stretched left of a tablet's centre", async () => {
-    await render(
-      <ThemeProvider scheme="light">
-        <TermsRequired marketingOrigin={ORIGIN} onRetry={() => {}} />
-      </ThemeProvider>,
-    );
-    const panel = screen.getByTestId("terms-welcome-panel", { includeHiddenElements: true });
-    const style = viewStyle(panel.props.style);
-    // Stretched and held to 560, it started at the left edge of a 720 column, off the card.
-    expect(style.maxWidth).toBe(560);
-    expect(style.width).toBe("100%");
-    expect(style.alignSelf).toBeUndefined();
+  it("holds the page to one column of 560, centred on a tablet", async () => {
+    await open(() => FIRST_TIME);
+    expect(viewStyle(screen.getByTestId("terms-column").props.style)).toMatchObject({
+      maxWidth: 560,
+      width: "100%",
+      alignSelf: "center",
+    });
   });
 
-  it("the data rights sit under the card as quiet rows, with Sign out, not in it (A6)", async () => {
+  it("the way out is three rows: download, delete and sign out, under the words that offer them", async () => {
+    const onDeleteAccount = jest.fn();
+    const app = fakeApp();
+    const api = fakeApi({ [`GET ${ROUTE}`]: () => FIRST_TIME });
     await renderWithSession(
-      <TermsRequired
-        marketingOrigin={ORIGIN}
-        onRetry={() => {}}
-        onSignOut={() => {}}
-        onDeleteAccount={() => {}}
-      />,
+      withApi(
+        <TermsRequired
+          marketingOrigin={ORIGIN}
+          onRetry={() => {}}
+          onSignOut={() => {}}
+          onDeleteAccount={onDeleteAccount}
+        />,
+        api.client,
+      ).ui,
+      app,
+    );
+    expect(await screen.findByText(TERMS_WAY_OUT_SECTION.agree.body)).toBeOnTheScreen();
+    const rows = within(screen.getByTestId("terms-way-out")).getAllByRole("button");
+    expect(rows.map((row) => String(row.props.testID))).toEqual([
+      "terms-download",
+      "delete-account-open",
+      "terms-sign-out",
+    ]);
+    await fireEvent.press(screen.getByRole("button", { name: "Delete your account" }));
+    expect(onDeleteAccount).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Download your data" }));
+    await fireEvent.press(screen.getByTestId("export-spreadsheet-button"));
+    expect(app.accountData.exportData.mock.calls).toEqual([["csv"]]);
+    // What happened is said on the sheet, which stays open until it is closed.
+    expect(within(screen.getByTestId("download-data-sheet")).getByRole("alert")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("download-data-close"));
+    expect(screen.queryByTestId("download-data-sheet")).toBeNull();
+  });
+
+  it("a download sheet that is open stays open while the versions are read again", async () => {
+    let reads = 0;
+    const api = fakeApi({
+      [`GET ${ROUTE}`]: () => (reads++ === 0 ? fail("unavailable") : new Promise(() => {})),
+    });
+    await renderWithSession(
+      withApi(
+        <TermsRequired marketingOrigin={ORIGIN} onRetry={() => {}} onDeleteAccount={() => {}} />,
+        api.client,
+      ).ui,
       fakeApp(),
     );
-    const card = within(screen.getByTestId("status-card"));
-    expect(card.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
-    expect(card.queryByTestId("account-data-actions")).toBeNull();
-    expect(card.queryByRole("button", { name: "Sign out" })).toBeNull();
-    expect(screen.getByTestId("account-data-actions")).toBeOnTheScreen();
-    // Quiet: no divider over the delete row.
-    expect(
-      viewStyle(screen.getByTestId("account-data-delete").props.style).borderTopWidth,
-    ).toBeUndefined();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
+    const again = await screen.findByRole("button", { name: "Try again" });
+    await fireEvent.press(screen.getByRole("button", { name: "Download your data" }));
+    await fireEvent.press(again);
+    expect(await screen.findByTestId("terms-loading")).toBeOnTheScreen();
+    expect(screen.queryByTestId("terms-download")).toBeNull();
+    expect(screen.getByTestId("download-data-sheet")).toBeOnTheScreen();
   });
 
   it("holds at 200% text", async () => {

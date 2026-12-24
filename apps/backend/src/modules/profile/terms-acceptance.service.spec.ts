@@ -889,40 +889,36 @@ describe("TermsAcceptanceService with AI answers: terms 0.4 and privacy 0.13", (
     });
   });
 
-  describe("(c) someone who agreed to terms 0.2 with privacy 0.9, agreeing again on 3 January", () => {
-    it("is asked for terms 0.3, in force, with privacy 0.9: never 0.4 or 0.10 before 5 January", async () => {
+  describe("(c) someone who agreed to terms 0.2 with privacy 0.9, asked again on 3 January", () => {
+    it("is asked for the newest pair, 0.4 and 0.13, the only text the pages carry", async () => {
       const made = onLegalPages([row("u1", "0.2", "0.9", "2026-12-20T09:00:00Z")]);
       expect(await made.service.hasAgreedToTermsInForce("u1", on3Jan)).toBe(false);
       const status = await made.service.status("u1", on3Jan);
       expect(status).toMatchObject({ required: true, agreed: false, firstTime: false });
       expect(status.terms).toMatchObject({
-        version: "0.3",
-        effectiveFrom: "2027-01-03",
+        version: "0.4",
+        effectiveFrom: "2027-01-05",
         changed: true,
       });
-      expect(status.privacyNotice).toMatchObject({
-        version: "0.9",
-        effectiveFrom: "2026-12-20",
-        changed: false,
-      });
-      // The newest pair is not in force and is not what the screen shows them.
-      await expect(made.service.accept("u1", pairOf("0.4", "0.13"), on3Jan)).rejects.toThrow(
+      expect(status.privacyNotice).toMatchObject({ version: "0.13", changed: true });
+      // Terms 0.3, in force, are words the screen cannot show them.
+      await expect(made.service.accept("u1", pairOf("0.3", "0.9"), on3Jan)).rejects.toThrow(
         TermsVersionMismatchError,
       );
-      await made.service.accept("u1", pairOf("0.3", "0.9"), on3Jan);
+      await made.service.accept("u1", pairOf("0.4", "0.13"), on3Jan);
       expect(made.builder.values).toHaveBeenCalledWith({
         userId: "u1",
-        termsVersionAgreed: "0.3",
-        privacyNoticeVersionShown: "0.9",
+        termsVersionAgreed: "0.4",
+        privacyNoticeVersionShown: "0.13",
       });
     });
 
-    it("shown an older privacy notice on 4 January, is asked for privacy 0.9, not 0.10", async () => {
-      const { service } = onLegalPages([row("u1", "0.2", "0.8", "2026-12-11T09:00:00Z")]);
-      const status = await service.status("u1", new Date("2027-01-04T12:00:00Z"));
-      expect(status).toMatchObject({ required: true });
-      expect(status.terms.version).toBe("0.3");
-      expect(status.privacyNotice).toMatchObject({ version: "0.9", changed: true });
+    it("having agreed to 0.4 and 0.13 then, is not asked again on 5 January", async () => {
+      const { service } = onLegalPages([
+        row("u1", "0.2", "0.9", "2026-12-20T09:00:00Z"),
+        row("u1", "0.4", "0.13", "2027-01-03T12:00:00Z"),
+      ]);
+      expect(await service.hasAgreedToTermsInForce("u1", on5JanEarly)).toBe(true);
     });
 
     it("once agreed to 0.3, is offered 0.4 and 0.13 early, and asked for them only from 5 January", async () => {
@@ -942,6 +938,26 @@ describe("TermsAcceptanceService with AI answers: terms 0.4 and privacy 0.13", (
       expect(await tookIt.service.hasAgreedToTermsInForce("u1", on5JanEarly)).toBe(true);
     });
   });
+});
+
+describe("TermsAcceptanceService with LEGAL_PAGES, for people who agreed before", () => {
+  it.each(["2026-12-25", "2027-01-03", "2027-01-05", "2027-01-12"])(
+    "on %s, someone on terms 0.1 is asked once, for the text the pages carry",
+    async (day) => {
+      const now = new Date(`${day}T12:00:00Z`);
+      const rows = [row("u1", "0.1", "0.9", "2026-12-20T09:00:00Z")];
+      const { service } = serviceWith(rows);
+      service.pages = LEGAL_PAGES;
+      const status = await service.status("u1", now);
+      const newest = newestPair();
+      expect(status).toMatchObject({ required: true, firstTime: false });
+      expect(pairOf(status.terms.version, status.privacyNotice.version)).toEqual(newest);
+      rows.push(row("u1", newest.termsVersion, newest.privacyNoticeVersion, now.toISOString()));
+      expect(await service.hasAgreedToTermsInForce("u1", new Date("2027-01-12T12:00:00Z"))).toBe(
+        true,
+      );
+    },
+  );
 });
 
 describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.8 and privacy 0.16", () => {
@@ -979,5 +995,21 @@ describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.8 and privacy 0.16", 
       true,
     );
     expect(await service.hasAgreedToTermsInForce("u1", on5Jan)).toBe(false);
+  });
+
+  it("keeps them on terms 0.6, agreed early, not 0.4 in force nor 0.8 newest", async () => {
+    const made = onLegalPages([row("u1", "0.6", "0.14", "2026-12-23T09:00:00Z")], [...LEGAL_PAGES]);
+    const status = await made.service.status("u1", on5Jan);
+    expect(status.terms).toMatchObject({ version: "0.6", changed: false });
+    expect(status.privacyNotice).toMatchObject({ version: "0.16", changed: true });
+    await expect(made.service.accept("u1", pairOf("0.8", "0.16"), on5Jan)).rejects.toThrow(
+      TermsVersionMismatchError,
+    );
+    await made.service.accept("u1", pairOf("0.6", "0.16"), on5Jan);
+    expect(made.builder.values).toHaveBeenCalledWith({
+      userId: "u1",
+      termsVersionAgreed: "0.6",
+      privacyNoticeVersionShown: "0.16",
+    });
   });
 });

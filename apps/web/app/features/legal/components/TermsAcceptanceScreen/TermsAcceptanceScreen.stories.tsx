@@ -13,6 +13,7 @@ const page = (version: string, path: string, changed = false) => ({
   changed,
 });
 
+const TODAY = "2026-12-25";
 const firstTime: TermsStatus = {
   required: true,
   agreed: false,
@@ -26,7 +27,7 @@ const meta: Meta<typeof TermsAcceptanceScreen> = {
   component: TermsAcceptanceScreen,
   args: {
     status: firstTime,
-    words: termsScreenWords(firstTime),
+    words: termsScreenWords(firstTime, TODAY),
     marketingOrigin: "https://example.com",
     next: "/app",
     download: async () => undefined,
@@ -151,7 +152,7 @@ const termsChanged: TermsStatus = {
 };
 
 export const TermsChanged: Story = {
-  args: { status: termsChanged, words: termsScreenWords(termsChanged) },
+  args: { status: termsChanged, words: termsScreenWords(termsChanged, TODAY) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId("terms-welcome-panel")).toBeNull();
@@ -165,7 +166,7 @@ const privacyChanged: TermsStatus = {
 };
 
 export const PrivacyNoticeChanged: Story = {
-  args: { status: privacyChanged, words: termsScreenWords(privacyChanged) },
+  args: { status: privacyChanged, words: termsScreenWords(privacyChanged, TODAY) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: "Continue" })).toBeDefined();
@@ -181,11 +182,11 @@ const changeComingUp: TermsStatus = {
 };
 
 export const ChangeComingUp: Story = {
-  args: { status: changeComingUp, words: termsScreenWords(changeComingUp) },
+  args: { status: changeComingUp, words: termsScreenWords(changeComingUp, TODAY) },
 };
 
 export const ChangedWhileReading: Story = {
-  args: { words: termsScreenWords(firstTime, "changed") },
+  args: { words: termsScreenWords(firstTime, TODAY, "changed") },
 };
 
 /** A brand-new account has nothing to download: the line and the sections offer deletion only. */

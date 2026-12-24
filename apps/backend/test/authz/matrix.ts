@@ -174,6 +174,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "GET /user-profile/export/summary": userProfile,
   "GET /user-profile/terms-acceptance": userProfile,
   "POST /user-profile/terms-acceptance": userProfile,
+  "GET /user-profile/legal-documents/:document": userProfile,
 
   // Retirement plan controller (E33).
   "GET /retirement-plan": userProfile,

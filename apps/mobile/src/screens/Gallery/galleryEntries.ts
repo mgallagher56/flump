@@ -104,6 +104,9 @@ import type { DeleteChangesSheetProps } from "../../components/DeleteChangesShee
 import { deleteChangesSheetStates } from "../../components/DeleteChangesSheet/DeleteChangesSheet.states";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { documentPictureStates } from "../../components/DocumentPicture/DocumentPicture.states";
+import { DownloadDataSheet } from "../../components/DownloadDataSheet/DownloadDataSheet";
+import type { DownloadDataSheetProps } from "../../components/DownloadDataSheet/DownloadDataSheet";
+import { downloadDataSheetStates } from "../../components/DownloadDataSheet/DownloadDataSheet.states";
 import { DraftInvoiceForm } from "../../components/DraftInvoiceForm/DraftInvoiceForm";
 import { draftInvoiceFormStates } from "../../components/DraftInvoiceForm/DraftInvoiceForm.states";
 import { DrawIn } from "../../components/DrawIn/DrawIn";
@@ -186,6 +189,9 @@ import {
 } from "../../components/KpiStrip/KpiStrip.states";
 import { LegalLinks } from "../../components/LegalLinks/LegalLinks";
 import { legalLinksStates } from "../../components/LegalLinks/LegalLinks.states";
+import { LegalReaderSheet } from "../../components/LegalReaderSheet/LegalReaderSheet";
+import type { LegalReaderSheetProps } from "../../components/LegalReaderSheet/LegalReaderSheet";
+import { legalReaderSheetStates } from "../../components/LegalReaderSheet/LegalReaderSheet.states";
 import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLayout";
 import { listDetailLayoutStates } from "../../components/ListDetailLayout/ListDetailLayout.states";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -235,6 +241,8 @@ import { onboardingStepperStates } from "../../components/OnboardingStepper/Onbo
 import { OptionList } from "../../components/OptionList/OptionList";
 import type { OptionListProps } from "../../components/OptionList/OptionList";
 import { optionListStates } from "../../components/OptionList/OptionList.states";
+import { OrbBand } from "../../components/OrbBand/OrbBand";
+import { orbBandStates } from "../../components/OrbBand/OrbBand.states";
 import { OrbGroup } from "../../components/OrbGroup/OrbGroup";
 import type { OrbGroupProps } from "../../components/OrbGroup/OrbGroup";
 import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
@@ -632,6 +640,42 @@ function WarningSheetPreview(props: WarningSheetProps) {
   );
 }
 
+function DownloadDataSheetPreview(props: DownloadDataSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open the downloads",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(DownloadDataSheet, {
+      ...props,
+      visible: open,
+      onClose: () => setOpen(false),
+    }),
+  );
+}
+
+function LegalReaderSheetPreview(props: LegalReaderSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open the document",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(LegalReaderSheet, {
+      ...props,
+      document: open ? props.document : null,
+      onClose: () => setOpen(false),
+    }),
+  );
+}
+
 function ReceiptSourceSheetPreview(props: ReceiptSourceSheetProps) {
   const [open, setOpen] = useState(false);
   return createElement(
@@ -953,6 +997,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("MtdNotice", MtdNotice, mtdNoticeStates),
   entry("TaxRecordList", TaxRecordList, taxRecordListStates),
   entry("TaxReceiptViewer", TaxReceiptViewer, taxReceiptViewerStates),
+  entry("OrbBand", OrbBand, orbBandStates),
+  entry("DownloadDataSheet", DownloadDataSheetPreview, downloadDataSheetStates),
+  entry("LegalReaderSheet", LegalReaderSheetPreview, legalReaderSheetStates),
   entry("ReceiptSourceSheet", ReceiptSourceSheetPreview, receiptSourceSheetStates),
   entry("TaxRecordForm", TaxRecordForm, taxRecordFormStates),
   entry("ToolList", ToolList, toolListStates),

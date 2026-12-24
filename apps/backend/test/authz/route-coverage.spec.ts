@@ -116,6 +116,7 @@ describe("authz route coverage", () => {
       "GET /user-profile/export",
       "GET /user-profile/export/csv",
       "GET /user-profile/export/summary",
+      "GET /user-profile/legal-documents/:document",
       "GET /user-profile/terms-acceptance",
       "POST /session/sign-out",
       "POST /user-profile/terms-acceptance",

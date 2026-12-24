@@ -12,10 +12,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 | Page | Route | Source | Verdict |
 | --- | --- | --- | --- |
-| Privacy notice | `/privacy` | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx` | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
-| Terms of use | `/terms` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22) |
+| Privacy notice | `/privacy` | `packages/copy/src/legalPrivacy.ts` | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
+| Terms of use | `/terms` | `packages/copy/src/legalTerms.ts` | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22) |
 | Cookies and browser storage | `/cookies` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | Approved on the first look; 0.5 approved with changes (rounds 17, 18) |
 | Accessibility statement | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look |
+
+The words of the privacy notice and the terms live once, in `packages/copy`: the website draws them, and the phone app reads them from the backend (`GET /user-profile/legal-documents/:document`), so an installed app always shows the newest text.
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -107,6 +109,8 @@ A Fable decider reviewed round 14 on 11 December 2026 and asked for changes, all
 
 On 11 December 2026 the owner decided that privacy notice 0.7 applies that day and terms 0.2 still applies from 25 December. The terms acceptance gate used to record only the newest pair, so it would have made every user agree to terms 0.2 on 11 December without the promised notice. It now asks for the pair in force (`apps/backend/src/modules/profile/terms-acceptance.service.ts`). From 11 December, someone who agreed under privacy 0.6 is asked to read privacy 0.7 and continue under terms 0.1, and that records terms 0.1 with privacy 0.7. Until 25 December they see the coming terms change and may agree to 0.2 early. On 25 December anyone who has not agreed to 0.2 is asked to. Someone agreeing for the first time is shown terms 0.2 and privacy 0.7, the only text the pages carry, and that agreement counts early, so they are not asked again on 25 December. The server records only the pair it shows that person at that moment, by its own date, and refuses anything else with nothing written. Privacy 0.7 takes effect on the day it was published because the processing it describes is already live, and 0.6 was wrong to say the AI connection cannot read invoices or work logs; the owner will cover this in the email to testers. Drafted by an agent, not yet reviewed, and not legal advice.
 
+On 24 December 2026 the owner changed which version people who agreed before are asked about: the newest, as for someone agreeing for the first time, because it is the only text the pages carry. When they must agree is still decided by the version in force.
+
 ### Round 15: bank connections are not offered "currently" (security page)
 
 Agent-drafted on 11 December 2026, reviewed by a Fable decider on 11 December 2026. Bank connection code exists behind `BANK_CONNECTIONS_ENABLED` and an allow-list of user ids (`apps/backend/src/config/bank-connections.access.ts`). No web or phone screen offers it, and the backend refuses to start with the flag on until the bank launch gate passes (`apps/backend/src/config/boot-guards.ts:67-69`). The security page said "Flump does not connect to your bank", which reads as a promise about the product rather than a fact about today. It now says "Flump does not currently connect to your bank, so no bank login is needed." The security page carries no version.
@@ -196,7 +200,7 @@ The owner dropped the £149 lifetime option on 22 December 2026, before anything
 
 The release of 22 December 2026 published terms 0.4 and privacy notice 0.11 with the lifetime option still in them, so the removal is a new version of the terms, 0.5, and part of the notice's unreleased 0.12 (round 21). Removed from the terms: the lifetime price line, the 14-day line for lifetime, "This includes lifetime", "including lifetime" and the no-refund line. Removed from the notice: lifetime among the plans we keep. The version lines and `legalChangeSummaries.ts` say so. The two signed key terms left on the Plus page are unchanged; the pricing page's note loses its lifetime sentence.
 
-Terms 0.5 applies from 12 January 2027. 5 January was refused: it keeps the terms' 14 days' notice only if they are published on 22 December. The notice makes no such promise, so 0.12 keeps its 5 January date. Someone who does not agree early is asked on 5 January and again on 12 January.
+Terms 0.5 applies from 12 January 2027. 5 January was refused: it keeps the terms' 14 days' notice only if they are published on 22 December. The notice makes no such promise, so 0.12 keeps its 5 January date. Someone who does not agree early is asked on 5 January and again on 12 January. (Since 24 December 2026, someone who must agree again on 5 January is asked for the newest terms, so not again on 12 January; only someone already on terms 0.4 with an older notice is asked on both days.)
 
 Condition: 0.5 is released by 29 December 2026, or its date moves to release day plus 14 on the terms page and in `NO_LIFETIME_EFFECTIVE_FROM`.
 

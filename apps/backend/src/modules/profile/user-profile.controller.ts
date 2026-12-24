@@ -2,6 +2,7 @@ import {
   AcceptTermsRequest,
   ConfirmEmailChangeRequest,
   DeleteUserRequest,
+  LegalDocumentKey,
   ResetFinancialDataRequest,
   StartEmailChangeRequest,
 } from "@flump/api-contract";
@@ -11,6 +12,7 @@ import type {
   AccountExportSummaryResponse,
   ConfirmEmailChangeResponse,
   DeleteUserResponse,
+  LegalDocumentResponse,
   StartEmailChangeResponse,
   TermsStatusResponse,
   UpdateChecklistRequest,
@@ -28,6 +30,8 @@ import {
   HttpCode,
   Inject,
   Logger,
+  NotFoundException,
+  Param,
   Patch,
   Post,
   Query,
@@ -55,6 +59,7 @@ import {
   isAccountExportKey,
 } from "../privacy/account-export.service";
 import { EmailChangeService } from "./email-change.service";
+import { legalDocumentResponse } from "./legal-documents";
 import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
 import { UserProfileService } from "./user-profile.service";
 import type { ProfileView, ResetFinancialDataResult } from "./user-profile.service";
@@ -338,15 +343,31 @@ export class UserProfileController {
 
   /**
    * Whether the caller must agree to the terms of use before using Flump, and the versions of the
-   * terms and the privacy notice to show (terms acceptance): those in force while someone who
-   * agreed before must agree again, otherwise (and the first time) the newest. Reachable without agreeing, as it is how the web and mobile apps learn
-   * what to show.
+   * terms and the privacy notice to show (terms acceptance): the newest, except that someone who
+   * must only read a new privacy notice keeps the terms they agreed to. Reachable without agreeing,
+   * as it is how the web and mobile apps learn what to show.
    */
   @Get("user-profile/terms-acceptance")
   @AllowWithoutTerms("the acceptance screen reads what to show before the person has agreed")
   @HttpCode(200)
   async termsStatus(@Req() req: AuthenticatedRequest): Promise<TermsStatusResponse> {
     return this.termsAcceptance.status(req.user.id);
+  }
+
+  /**
+   * The words of the terms of use or the privacy notice, for the phone app to show: the newest
+   * version, the text the website's page carries. The same for everybody.
+   */
+  @Get("user-profile/legal-documents/:document")
+  @AllowWithoutTerms("a person reads the documents before they agree")
+  @HttpCode(200)
+  legalDocument(@Param("document") document: string): LegalDocumentResponse {
+    // Checked here as well as by the contract interceptor, as `acceptTerms` checks its body.
+    const key = LegalDocumentKey.safeParse(document);
+    if (!key.success) {
+      throw new NotFoundException("Not found");
+    }
+    return legalDocumentResponse(key.data);
   }
 
   /**

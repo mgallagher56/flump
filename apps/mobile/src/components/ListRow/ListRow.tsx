@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { View } from "react-native";
+import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
@@ -20,6 +21,15 @@ export interface ListRowProps {
    * points unless `size` says otherwise (the More list's 24 point stamps, as web's drawer rows).
    */
   tile?: { name: IconName; tone: IconTileTone; size?: IconTileSize };
+  /** Quieter lines under the label, for example what a document is and its version. */
+  details?: ReadonlyArray<string>;
+  /** `danger` for a row that leads to deleting something. */
+  tone?: "default" | "danger";
+  /** The mark at the row's end. Defaults to a chevron on a link and nothing on a button. */
+  end?: IconName;
+  disabled?: boolean;
+  /** The action is under way: announced, and presses are ignored until it clears. */
+  busy?: boolean;
   onPress: () => void;
   /** `link` for a row that opens a page (the default); `button` for an action such as Sign out. */
   accessibilityRole?: "link" | "button";
@@ -50,9 +60,14 @@ export function ListRow({
   label,
   icon,
   tile,
+  details,
+  tone = "default",
   onPress,
   accessibilityRole = "link",
-  accessibilityLabel,
+  end = accessibilityRole === "link" ? "chevron-right" : undefined,
+  disabled = false,
+  busy = false,
+  accessibilityLabel = details ? [label, ...details].join(", ") : undefined,
   selected,
   badge,
   testID,
@@ -69,27 +84,52 @@ export function ListRow({
       testID={testID && `${testID}-tile`}
     />
   ) : icon ? (
-    <Icon name={icon} />
+    <Icon name={icon} color={tone === "danger" ? "danger" : undefined} />
   ) : null;
   const badgeTag = badge ? (
     <StatusBadge label={badge} testID={testID && `${testID}-badge`} />
   ) : null;
-  const chevron =
-    accessibilityRole === "link" ? (
-      <Icon
-        name="chevron-right"
-        size="sm"
-        // Sharing the label's line at large text, it stays small, so long words have the room.
-        growWithText={!stacked || leading !== null}
-        testID="row-chevron"
-      />
-    ) : null;
+  const mark = end ? (
+    <Icon
+      name={end}
+      size="sm"
+      // Sharing the label's line at large text, it stays small, so long words have the room.
+      growWithText={!stacked || leading !== null}
+      testID={end === "chevron-right" ? "row-chevron" : undefined}
+    />
+  ) : null;
+  const words = (labelStyle: StyleProp<TextStyle>, wordsStyle: StyleProp<ViewStyle>) => {
+    const name = (
+      <Text
+        color={tone === "danger" ? "danger" : undefined}
+        style={[
+          details ? styles.labelOverDetails : labelStyle,
+          selected ? styles.labelSelected : null,
+        ]}
+        wholeWords
+      >
+        {label}
+      </Text>
+    );
+    return details ? (
+      <View style={wordsStyle}>
+        {name}
+        {details.map((line) => (
+          <Text key={line} textStyle="body.sm" color="secondary" tabular>
+            {line}
+          </Text>
+        ))}
+      </View>
+    ) : (
+      name
+    );
+  };
   // In a row the tag sits before the chevron; stacked, it follows the label, so it is read after it.
   const trailing =
-    chevron || badgeTag ? (
+    mark || badgeTag ? (
       <View style={styles.end}>
         {badgeTag}
-        {chevron}
+        {mark}
       </View>
     ) : null;
   return (
@@ -97,9 +137,12 @@ export function ListRow({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={selected === undefined ? undefined : { selected }}
+      disabled={disabled}
+      busy={busy}
       testID={testID}
       style={({ pressed }) => [
         styles.row,
+        disabled || busy ? styles.off : null,
         stacked ? styles.rowStacked : null,
         selected ? styles.selected : null,
         pressed ? (selected ? styles.selectedPressed : styles.pressed) : null,
@@ -114,26 +157,16 @@ export function ListRow({
             style={[styles.headerRow, leading ? null : styles.headerRowLabel]}
             testID={testID && `${testID}-header`}
           >
-            {leading ?? (
-              <Text style={[styles.label, selected ? styles.labelSelected : null]} wholeWords>
-                {label}
-              </Text>
-            )}
-            {chevron ? <View style={styles.end}>{chevron}</View> : null}
+            {leading ?? words(styles.label, styles.label)}
+            {mark ? <View style={styles.end}>{mark}</View> : null}
           </View>
-          {leading ? (
-            <Text style={[styles.labelStacked, selected ? styles.labelSelected : null]} wholeWords>
-              {label}
-            </Text>
-          ) : null}
+          {leading ? words(styles.labelStacked, styles.labelStacked) : null}
           {badgeTag ? <View style={styles.badgeStacked}>{badgeTag}</View> : null}
         </>
       ) : (
         <>
           {leading}
-          <Text style={[styles.label, selected ? styles.labelSelected : null]} wholeWords>
-            {label}
-          </Text>
+          {words(styles.label, styles.label)}
           {trailing}
         </>
       )}

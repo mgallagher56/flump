@@ -380,6 +380,16 @@ export function contractBody(method: string, path: string) {
   if (p === "/user-profile/terms-acceptance") {
     return m === "GET" ? termsStatusFixture : { ...termsPairFixture, recorded: true };
   }
+  if (/^\/user-profile\/legal-documents\/[^/]+$/.test(p)) {
+    return {
+      title: "Terms of use",
+      version: "0.1",
+      updated: "25 November 2026",
+      reviewNote: "Not reviewed.",
+      intro: "What you agree to.",
+      sections: [],
+    };
+  }
   if (p === "/user-profile/reset-financial-data") {
     return { success: true, message: "Financial data reset", profile: profileFixture };
   }

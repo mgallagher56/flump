@@ -85,7 +85,11 @@ describe("terms-acceptance loader", () => {
   it("reads the status for the signed-in person and keeps a safe next page", async () => {
     backendFetch.mockImplementation(answering(required));
     const res = await load("http://localhost/terms-acceptance?next=%2Fapp%2Fbudget");
-    expect(res.data).toMatchObject({ status: required, next: "/app/budget" });
+    expect(res.data).toMatchObject({
+      status: required,
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      next: "/app/budget",
+    });
     expect(backendFetch).toHaveBeenCalledWith(
       "/user-profile/terms-acceptance",
       expect.objectContaining({ accessToken: "tok" }),

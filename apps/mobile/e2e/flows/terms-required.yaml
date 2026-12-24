@@ -12,8 +12,16 @@ appId: app.flump.mobile
     env:
       AFTER: "Please read and agree to our terms"
 - takeScreenshot: terms-required-${THEME}
-# The welcome panel sits above the terms card (A6), so on a short screen the button is below
-# the fold.
+# Both documents are read in the app, without the browser.
+- tapOn:
+    id: "terms-read-terms"
+- extendedWaitUntil:
+    visible: "Words to read in the app."
+    timeout: 10000
+- takeScreenshot: terms-reader-${THEME}
+- tapOn:
+    id: "legal-reader-done"
+# On a short screen the button is below the fold.
 - scrollUntilVisible:
     element:
       id: "terms-accept"

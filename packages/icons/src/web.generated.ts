@@ -53,6 +53,15 @@ export const Bot = /* @__PURE__ */ createGlyph({
   ],
 });
 
+export const Braces = /* @__PURE__ */ createGlyph({
+  name: "Braces",
+  classes: "lucide-braces",
+  parts: [
+    ["stem", "M8.5 3.5H7.5a2 2 0 0 0-2 2v4.5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4.5a2 2 0 0 0 2 2h1"],
+    ["stem", "M15.5 3.5h1a2 2 0 0 1 2 2v4.5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4.5a2 2 0 0 1-2 2h-1"],
+  ],
+});
+
 export const Briefcase = /* @__PURE__ */ createGlyph({
   name: "Briefcase",
   classes: "lucide-briefcase",
@@ -790,6 +799,17 @@ export const Sun = /* @__PURE__ */ createGlyph({
   ],
 });
 
+export const Table2 = /* @__PURE__ */ createGlyph({
+  name: "Table2",
+  classes: "lucide-table-2",
+  parts: [
+    ["body", "M5 3.5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"],
+    ["detail", "M3 9h18"],
+    ["detail", "M3 14.75h18"],
+    ["detail", "M9.5 9v11.5"],
+  ],
+});
+
 export const Trash2 = /* @__PURE__ */ createGlyph({
   name: "Trash2",
   classes: "lucide-trash-2",
@@ -940,6 +960,7 @@ export const webGlyphs = {
   Banknote,
   BarChart3,
   Bot,
+  Braces,
   Briefcase,
   Building2,
   Calculator,
@@ -1017,6 +1038,7 @@ export const webGlyphs = {
   SlidersHorizontal,
   Sprout,
   Sun,
+  Table2,
   Trash2,
   TrendingDown,
   TrendingUp,

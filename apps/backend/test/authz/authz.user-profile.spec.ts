@@ -251,6 +251,11 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
         path: "/user-profile/terms-acceptance",
         body: NEWEST,
       },
+      {
+        key: "GET /user-profile/legal-documents/:document",
+        method: "get",
+        path: "/user-profile/legal-documents/terms",
+      },
       { key: "GET /user-profile/pay-hours", method: "get", path: "/user-profile/pay-hours" },
       {
         key: "POST /user-profile/pay-hours",
@@ -305,6 +310,22 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expect(b.text).not.toContain("A Secret Name");
     await expectProfileAUntouched();
     ran("GET /user-profile");
+  });
+
+  it("GET /user-profile/legal-documents/:document: the same words for everyone, and only the two documents", async () => {
+    for (const document of ["terms", "privacy"]) {
+      const path = `/user-profile/legal-documents/${document}`;
+      const a = await h.call("get", path, h.tokens.a);
+      const b = await h.call("get", path, h.tokens.b);
+      expect(a.status).toBe(200);
+      expect(b.body).toEqual(a.body);
+      expect(a.text).not.toContain("A Secret Name");
+    }
+    for (const other of ["plus", "__proto__", USER_A]) {
+      const res = await h.call("get", `/user-profile/legal-documents/${other}`, h.tokens.b);
+      expect(res.status, other).toBe(400);
+    }
+    ran("GET /user-profile/legal-documents/:document");
   });
 
   it("PATCH /user-profile: B's probe body (A's id and userId) is rejected; B edits only B's row", async () => {

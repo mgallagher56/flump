@@ -66,6 +66,9 @@
  *                                           another body is 422 idempotency_key_reused, as the
  *                                           backend's interceptor; counted as `feedbackSent`, replays
  *                                           left out (Send feedback, 12 Dec 2026)
+ *   GET  /v1/user-profile/legal-documents/:document
+ *                                           bearer; a short stand-in for the terms or the privacy
+ *                                           notice, open to people who have not agreed
  *   GET  /v1/user-profile/export/csv         bearer; the same as a small CSV file
  *   GET  /v1/user-profile/export             bearer; the export as an attachment with the backend's
  *                                           file name (S9); open to people who have
@@ -139,6 +142,8 @@ import { FEATURE_KEYS } from "@flump/api-contract";
 import {
   AcceptTermsRequest,
   AcceptTermsResponse,
+  LegalDocumentKey,
+  LegalDocumentResponse,
   TermsStatusResponse,
   AccountGoalListResponse,
   CreateAccountRequest,
@@ -887,6 +892,32 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   }
 
   /** Both routes are open to a person who has not agreed yet, as the backend's are. */
+  function handleLegalDocument(name: string, req: IncomingMessage, res: ServerResponse) {
+    if (!sessionFor(req)) {
+      return apiError(res, 401, "unauthorized", "Sign in to continue.");
+    }
+    const key = LegalDocumentKey.safeParse(name);
+    if (!key.success) {
+      return apiError(res, 404, "not_found", "Not found.");
+    }
+    const { version, updated } = FIXTURE_LEGAL_PAGE;
+    const answer: LegalDocumentResponse = {
+      title: key.data === "terms" ? "Terms of use" : "Privacy notice",
+      version,
+      updated,
+      reviewNote: "A solicitor has not reviewed this page.",
+      intro: `The fixture's ${key.data} words.`,
+      sections: [
+        {
+          id: "fixture",
+          title: "A fixture section",
+          blocks: [{ kind: "paragraph", lines: [[{ text: "Words to read in the app." }]] }],
+        },
+      ],
+    };
+    return json(res, 200, LegalDocumentResponse.parse(answer));
+  }
+
   async function handleTerms(req: IncomingMessage, res: ServerResponse) {
     if (!sessionFor(req)) {
       return apiError(res, 401, "unauthorized", "Sign in to continue.");
@@ -947,6 +978,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     }
     if (path === "/user-profile/terms-acceptance") {
       return handleTerms(req, res);
+    }
+    if (req.method === "GET" && path.startsWith("/user-profile/legal-documents/")) {
+      return handleLegalDocument(path.slice(path.lastIndexOf("/") + 1), req, res);
     }
     if (req.method === "GET" && path === "/user-profile/export") {
       return handleExport(req, res);

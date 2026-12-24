@@ -7,6 +7,7 @@
 import {
   banknote,
   bot,
+  braces,
   briefcase,
   building2,
   calculator,
@@ -19,6 +20,7 @@ import {
   clipboardList,
   coins,
   creditCard,
+  download,
   ellipsis,
   eyeOff,
   fileText,
@@ -52,6 +54,7 @@ import {
   slidersHorizontal,
   shieldCheck,
   sprout,
+  table2,
   sun,
   trash2,
   trendingDown,
@@ -122,4 +125,7 @@ export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   "list-checks": listChecks,
   sprout,
   "key-round": keyRound,
+  download,
+  "table-2": table2,
+  braces,
 };
