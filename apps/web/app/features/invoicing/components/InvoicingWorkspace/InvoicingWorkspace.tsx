@@ -1,5 +1,6 @@
 import { etagFor } from "@flump/api-contract";
 import type {
+  ChangeInvoicePaidDateRequest,
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   InvoiceDto,
@@ -12,6 +13,11 @@ import type {
 } from "@flump/api-contract";
 import {
   createDraftInvoiceTitle,
+  MARK_UNPAID,
+  markUnpaidRecordRemoved,
+  markUnpaidTitle,
+  otherSelfEmployedIncomeLine,
+  ownInvoiceNumberHint,
   defaultRateHint,
   deleteEntryLabel,
   deleteWorkLogTitle,
@@ -67,6 +73,7 @@ import {
   defaultWorkLogFormValues,
   filterWorkLogEntries,
   formatWorkLogHours,
+  getUkTaxYearForDate,
   hasFieldErrors,
   invoiceVatRateLabel,
   invoicingMoneyFractionDigits,
@@ -88,6 +95,7 @@ import {
   validateInvoiceFields,
   validateInvoicingSettingsFields,
   validateWorkLogFields,
+  voidedLinesMissing,
   WORK_LOG_ALL_CLIENTS,
   WORK_LOG_BILLED_FILTERS,
   WORK_LOG_NO_CLIENT,
@@ -102,6 +110,7 @@ import type {
   WorkLogClientChoices,
   WorkLogFieldErrors,
 } from "@flump/finance-engine/invoicing";
+import type { InvoicesInSelfAssessment } from "@flump/finance-engine/self-assessment";
 import { Pencil, Plus, RotateCcw, Trash2 } from "@flump/icons/web";
 import {
   Button,
@@ -176,6 +185,7 @@ import {
   pickerPanel,
   pickerSection,
   lockedNote,
+  figuresInText,
   numericValue,
   sectionCard,
   sectionHeaderRow,
@@ -217,6 +227,14 @@ export interface InvoicingWorkspaceProps {
   onDeleteInvoice?: (id: string) => void;
   onIssueInvoice?: (id: string, ifMatch: string) => void;
   onMarkInvoicePaid?: (id: string, payload: MarkInvoicePaidRequest, ifMatch: string) => void;
+  /** Moves a paid invoice's date, and its Self Assessment income with it. */
+  onChangeInvoicePaidDate?: (
+    id: string,
+    payload: ChangeInvoicePaidDateRequest,
+    ifMatch: string,
+  ) => void;
+  /** Puts a paid invoice back to issued and removes its Self Assessment income. */
+  onMarkInvoiceUnpaid?: (id: string, ifMatch: string) => void;
   onVoidInvoice?: (id: string, ifMatch: string) => void;
   /** Puts an issued or void invoice back to draft (a void one takes its work entries back). */
   onRestoreInvoice?: (id: string, ifMatch: string) => void;
@@ -243,6 +261,11 @@ export interface InvoicingWorkspaceProps {
    * invoice is added to it and nothing links to it.
    */
   selfAssessmentOn?: boolean;
+  /**
+   * What Self Assessment already holds, for the warnings against counting income twice; null when it
+   * could not be read.
+   */
+  invoicesInSelfAssessment: InvoicesInSelfAssessment | null;
   /** The work timer above the work log entries; left out, no timer shows. */
   workTimer?: Pick<WorkTimerCardProps, "timer" | "savedLine" | "onStart" | "onStop" | "onDiscard">;
 }
@@ -356,6 +379,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   onDeleteInvoice,
   onIssueInvoice,
   onMarkInvoicePaid,
+  onChangeInvoicePaidDate,
+  onMarkInvoiceUnpaid,
   onVoidInvoice,
   onRestoreInvoice,
   onSyncInvoiceToTax,
@@ -366,6 +391,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   notice,
   ukRules = true,
   selfAssessmentOn = true,
+  invoicesInSelfAssessment,
   workTimer,
 }) => {
   const savedPage = useMemo(
@@ -431,6 +457,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [deleteEntryTarget, setDeleteEntryTarget] = useState<WorkLogEntryDto | null>(null);
 
   // New draft invoice builder state (never defaults or suggests a VAT rate)
+  const [newInvoiceNumber, setNewInvoiceNumber] = useState<string>("");
   const [newClientName, setNewClientName] = useState<string>("");
   const [newClientEmail, setNewClientEmail] = useState<string>("");
   const [newClientAddress, setNewClientAddress] = useState<string>("");
@@ -438,6 +465,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   // The invoice the "Mark as paid" dialog asks about; kept while the dialog closes.
   const [markPaidTarget, setMarkPaidTarget] = useState<InvoiceDto | null>(null);
   const [markPaidOpen, setMarkPaidOpen] = useState(false);
+  const [markUnpaidTarget, setMarkUnpaidTarget] = useState<InvoiceDto | null>(null);
+  const [markUnpaidOpen, setMarkUnpaidOpen] = useState(false);
   // Today in London, read as the dialog opens (not at page load): a page left open past midnight
   // still offers the new day. The dialog's default and latest paid date.
   const [markPaidToday, setMarkPaidToday] = useState<string>(todayIso);
@@ -448,6 +477,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   // Draft invoice edit state
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
+  const [editInvoiceNumber, setEditInvoiceNumber] = useState<string>("");
   const [editInvoiceClientName, setEditInvoiceClientName] = useState<string>("");
   const [editInvoiceVatRateText, setEditInvoiceVatRateText] = useState<string>("");
   const [editInvoiceNotes, setEditInvoiceNotes] = useState<string>("");
@@ -551,6 +581,18 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     downloadCsv(fileName, content);
   };
 
+  const otherIncomeTaxYears = invoicesInSelfAssessment?.otherIncomeTaxYears ?? null;
+  const taxRecordOf = (invoice: InvoiceDto) =>
+    invoicesInSelfAssessment?.invoiceRecords.find((record) => record.id === invoice.taxRecordId);
+  const unpaidRecord = markUnpaidTarget ? taxRecordOf(markUnpaidTarget) : undefined;
+
+  /** Asks for the paid date: of an issued invoice being marked paid, or a paid one being moved. */
+  const handleOpenPaidDate = (invoice: InvoiceDto) => {
+    setMarkPaidTarget(invoice);
+    setMarkPaidToday(londonDate(now()));
+    setMarkPaidOpen(true);
+  };
+
   const handleOpenPrintView = (invoiceId: string) => {
     setPrintingInvoiceId(invoiceId);
   };
@@ -600,6 +642,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setPickFrom("");
     setPickTo("");
     // Everything typed goes too: the next opening may start on another client's work.
+    setNewInvoiceNumber("");
     setNewClientName("");
     setClientNameAutoFilled(false);
     setNewClientEmail("");
@@ -701,6 +744,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     }
     const form = {
       selectedEntryIds: selectedUnbilledEntries.map((entry) => entry.id),
+      invoiceNumber: newInvoiceNumber.trim() || undefined,
+      takenInvoiceNumbers: invoices.map((invoice) => invoice.invoiceNumber),
       clientName: newClientName,
       clientEmail: newClientEmail,
       clientAddress: newClientAddress,
@@ -725,6 +770,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleStartEditInvoice = (invoice: InvoiceDto) => {
     setEditingInvoiceId(invoice.id);
+    setEditInvoiceNumber(invoice.invoiceNumber);
     setEditInvoiceClientName(invoice.clientName);
     setEditInvoiceVatRateText(invoice.vatRatePct !== null ? String(invoice.vatRatePct) : "");
     setEditInvoiceNotes(invoice.notes ?? "");
@@ -733,6 +779,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleSaveEditInvoice = (invoice: InvoiceDto) => {
     const form = {
+      invoiceNumber:
+        editInvoiceNumber.trim() === invoice.invoiceNumber ? undefined : editInvoiceNumber,
+      takenInvoiceNumbers: invoices
+        .filter((other) => other.id !== invoice.id)
+        .map((other) => other.invoiceNumber),
       clientName: editInvoiceClientName,
       vatRateText: editInvoiceVatRateText,
       notes: editInvoiceNotes,
@@ -1055,7 +1106,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       id="create-invoice-dialog"
       open={createInvoiceOpen}
       onOpenChange={(next) => (next ? setCreateInvoiceOpen(true) : handleCloseCreateInvoice())}
-      title={createDraftInvoiceTitle(nextInvoiceNumberPreview)}
+      title={createDraftInvoiceTitle(newInvoiceNumber.trim() || nextInvoiceNumberPreview)}
       description={DRAFT_INVOICE_FORM.description}
       size="lg"
     >
@@ -1160,6 +1211,34 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         ) : null}
 
         <div className={formGrid()}>
+          <FormField
+            id="invoice-number"
+            label={DRAFT_INVOICE_FORM.invoiceNumberLabel}
+            hint={ownInvoiceNumberHint(nextInvoiceNumberPreview)}
+            error={createInvoiceErrors.invoiceNumber}
+          >
+            {(field) => (
+              <TextInput
+                id={field.id}
+                data-testid="invoice-number"
+                type="text"
+                autoComplete="off"
+                invalid={field.invalid}
+                aria-describedby={field.describedBy}
+                value={newInvoiceNumber}
+                onChange={(e) => {
+                  setNewInvoiceNumber(e.target.value);
+                  if (createInvoiceErrors.invoiceNumber) {
+                    setCreateInvoiceErrors((prev) => ({
+                      ...prev,
+                      invoiceNumber: undefined,
+                    }));
+                  }
+                }}
+              />
+            )}
+          </FormField>
+
           <FormField
             id="invoice-client-name"
             label={DRAFT_INVOICE_FORM.clientNameLabel}
@@ -1722,6 +1801,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           {savedPage.invoices.map(({ invoice, metaParts, notes, actions, showVat }) => {
             const isEditing = editingInvoiceId === invoice.id;
             const invoiceIfMatch = etagFor(invoice.updatedAt);
+            const otherIncomeLine =
+              selfAssessmentOn && invoice.paidDate && !actions.isSyncedToTax
+                ? otherSelfEmployedIncomeLine(
+                    getUkTaxYearForDate(invoice.paidDate),
+                    otherIncomeTaxYears,
+                  )
+                : null;
             return (
               <article
                 key={invoice.id}
@@ -1762,9 +1848,15 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
                 <div className={totalsGrid()}>
                   <div>
-                    <div className={fieldHelper()}>{invoiceHoursLabel(invoice.lineCount)}</div>
+                    <div className={fieldHelper()}>
+                      {voidedLinesMissing(invoice)
+                        ? INVOICE_CARD.hoursAndEntries
+                        : invoiceHoursLabel(invoice.lineCount)}
+                    </div>
                     <div className={numericValue()}>
-                      {hoursText(formatWorkLogHours(invoice.totalHours))}
+                      {voidedLinesMissing(invoice)
+                        ? INVOICE_CARD.entriesNotKept
+                        : hoursText(formatWorkLogHours(invoice.totalHours))}
                     </div>
                   </div>
                   <div>
@@ -1794,6 +1886,32 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
                 {isEditing && actions.canEditDraft ? (
                   <div className={formGrid()}>
+                    <FormField
+                      id={`edit-invoice-number-${invoice.id}`}
+                      label={INVOICE_EDIT_FORM.invoiceNumberLabel}
+                      error={editInvoiceErrors.invoiceNumber}
+                    >
+                      {(field) => (
+                        <TextInput
+                          id={field.id}
+                          data-testid={`edit-invoice-number-${invoice.id}`}
+                          type="text"
+                          autoComplete="off"
+                          invalid={field.invalid}
+                          aria-describedby={field.describedBy}
+                          value={editInvoiceNumber}
+                          onChange={(e) => {
+                            setEditInvoiceNumber(e.target.value);
+                            if (editInvoiceErrors.invoiceNumber) {
+                              setEditInvoiceErrors((prev) => ({
+                                ...prev,
+                                invoiceNumber: undefined,
+                              }));
+                            }
+                          }}
+                        />
+                      )}
+                    </FormField>
                     <FormField
                       id={`edit-invoice-client-${invoice.id}`}
                       label={INVOICE_EDIT_FORM.clientNameLabel}
@@ -1874,6 +1992,15 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   </div>
                 ) : null}
 
+                {otherIncomeLine ? (
+                  <InlineAlert
+                    id={`sync-warning-${invoice.id}`}
+                    data-testid={`sync-warning-${invoice.id}`}
+                    tone="warning"
+                  >
+                    <span className={figuresInText()}>{otherIncomeLine}</span>
+                  </InlineAlert>
+                ) : null}
                 <div className={actionRow()}>
                   <span className={fieldHelper()}>
                     {notes.hasNotes ? invoiceNotesText(notes.text) : INVOICE_CARD.noNotes}
@@ -1922,11 +2049,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         id={`mark-paid-${invoice.id}`}
                         data-testid={`mark-paid-${invoice.id}`}
                         disabled={isSubmitting}
-                        onClick={() => {
-                          setMarkPaidTarget(invoice);
-                          setMarkPaidToday(londonDate(now()));
-                          setMarkPaidOpen(true);
-                        }}
+                        onClick={() => handleOpenPaidDate(invoice)}
                       >
                         {INVOICE_CARD.markPaid}
                       </Button>
@@ -1978,6 +2101,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                             type="button"
                             id={`sync-to-tax-${invoice.id}`}
                             data-testid={`sync-to-tax-${invoice.id}`}
+                            aria-describedby={
+                              otherIncomeLine ? `sync-warning-${invoice.id}` : undefined
+                            }
                             disabled={isSubmitting}
                             onClick={() => onSyncInvoiceToTax?.(invoice.id, invoiceIfMatch)}
                           >
@@ -1988,6 +2114,33 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       )
                     ) : null}
 
+                    {actions.canChangePayment ? (
+                      <>
+                        <Button
+                          type="button"
+                          id={`change-paid-date-${invoice.id}`}
+                          data-testid={`change-paid-date-${invoice.id}`}
+                          variant="secondary"
+                          disabled={isSubmitting}
+                          onClick={() => handleOpenPaidDate(invoice)}
+                        >
+                          {INVOICE_CARD.changePaidDate}
+                        </Button>
+                        <Button
+                          type="button"
+                          id={`mark-unpaid-${invoice.id}`}
+                          data-testid={`mark-unpaid-${invoice.id}`}
+                          variant="secondary"
+                          disabled={isSubmitting}
+                          onClick={() => {
+                            setMarkUnpaidTarget(invoice);
+                            setMarkUnpaidOpen(true);
+                          }}
+                        >
+                          {INVOICE_CARD.markUnpaid}
+                        </Button>
+                      </>
+                    ) : null}
                     {actions.canPrint ? (
                       <Button
                         type="button"
@@ -2317,12 +2470,29 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <MarkPaidDialog
           open={markPaidOpen}
           invoice={markPaidTarget}
+          payment={
+            markPaidTarget?.paidDate
+              ? {
+                  paidDate: markPaidTarget.paidDate,
+                  recordDate: markPaidTarget.taxRecordId
+                    ? (taxRecordOf(markPaidTarget)?.date ?? markPaidTarget.paidDate)
+                    : null,
+                }
+              : null
+          }
+          otherIncomeTaxYears={otherIncomeTaxYears}
           todayIso={markPaidToday}
           ukRules={ukRules}
           selfAssessmentOn={selfAssessmentOn}
           onCancel={() => setMarkPaidOpen(false)}
           onConfirm={(paidDate, addToSelfAssessment) => {
-            if (markPaidTarget) {
+            if (markPaidTarget?.paidDate) {
+              onChangeInvoicePaidDate?.(
+                markPaidTarget.id,
+                { paidDate },
+                etagFor(markPaidTarget.updatedAt),
+              );
+            } else if (markPaidTarget) {
               onMarkInvoicePaid?.(
                 markPaidTarget.id,
                 { paidDate, addToSelfAssessment },
@@ -2330,6 +2500,36 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               );
             }
             setMarkPaidOpen(false);
+          }}
+        />
+
+        <ConfirmDialog
+          id="mark-unpaid-dialog"
+          scope="single"
+          open={markUnpaidOpen}
+          pending={isSubmitting}
+          title={markUnpaidTitle(markUnpaidTarget?.invoiceNumber ?? "")}
+          description={
+            <span className={figuresInText()}>
+              {markUnpaidTarget?.taxRecordId
+                ? `${MARK_UNPAID.message} ${
+                    unpaidRecord
+                      ? markUnpaidRecordRemoved(
+                          money(unpaidRecord.amount),
+                          formatDisplayDate(unpaidRecord.date),
+                        )
+                      : MARK_UNPAID.recordRemoved
+                  }`
+                : MARK_UNPAID.message}
+            </span>
+          }
+          confirmLabel={MARK_UNPAID.confirm}
+          onOpenChange={setMarkUnpaidOpen}
+          onConfirm={() => {
+            if (markUnpaidTarget) {
+              onMarkInvoiceUnpaid?.(markUnpaidTarget.id, etagFor(markUnpaidTarget.updatedAt));
+            }
+            setMarkUnpaidOpen(false);
           }}
         />
 

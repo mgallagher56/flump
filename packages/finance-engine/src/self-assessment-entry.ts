@@ -71,6 +71,10 @@ export {
   type TaxRecord,
   type TaxSource,
 } from "./tax-calculator.js";
+export {
+  selectInvoicesInSelfAssessment,
+  type InvoicesInSelfAssessment,
+} from "./invoices-in-self-assessment.js";
 export type { TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
 export { estimateShareNotice, selectTaxPot, type TaxPot, type TaxPotBill } from "./tax-pot.js";
 export { getCurrentUKTaxYear } from "./tax-rules.js";

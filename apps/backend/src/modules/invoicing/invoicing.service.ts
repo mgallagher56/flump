@@ -1,7 +1,9 @@
 import type {
+  ChangeInvoicePaidDateRequest,
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   InvoiceDto,
+  InvoiceLineDto,
   InvoiceListQuery,
   InvoicingSettingsDto,
   MarkInvoicePaidRequest,
@@ -19,13 +21,14 @@ import {
 import {
   calculateInvoiceTotals,
   checkPaidDate,
+  INVOICE_REFUSALS,
   INVOICE_RESTORE_REFUSALS,
 } from "@flump/finance-engine/invoicing";
 import type { PaidDateProblem } from "@flump/finance-engine/invoicing";
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In } from "typeorm";
-import type { Repository } from "typeorm";
+import type { EntityManager, Repository } from "typeorm";
 import { PlanService } from "../../billing/plan.service";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { keysetPage } from "../../contract/pagination";
@@ -34,6 +37,7 @@ import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { isInvoicePayment, taxRecordHasReceipt } from "../tax/tax-writes";
 import {
   createInvoiceIn,
   DEFAULT_INVOICE_PREFIX,
@@ -43,6 +47,7 @@ import {
   findInvoiceForUpdate,
   invoiceNotFound,
   invoiceStateConflict,
+  lockInvoiceAt,
   lockWorkLogEntries,
   updateInvoiceIn,
   updateSettingsIn,
@@ -118,13 +123,15 @@ export function toWorkLogEntryDto(row: WorkLogEntry): WorkLogEntryDto {
   };
 }
 
+const byDate = (a: WorkLogEntry, b: WorkLogEntry) =>
+  a.date === b.date ? a.id.localeCompare(b.id) : a.date.localeCompare(b.date);
+
 function toInvoiceDto(row: Invoice, entries: Array<WorkLogEntry>): InvoiceDto {
-  const sortedEntries = [...entries].sort((a, b) =>
-    a.date === b.date ? a.id.localeCompare(b.id) : a.date.localeCompare(b.date),
-  );
+  const sortedEntries = [...entries].sort(byDate);
   const vatRatePct = row.vatRatePct === null ? null : Number(row.vatRatePct);
+  const voidedLines = row.status === "void" ? (row.voidedLines ?? null) : null;
   const totals = calculateInvoiceTotals(
-    sortedEntries.map((entry) => ({
+    (voidedLines ?? sortedEntries).map((entry) => ({
       hoursWorked: Number(entry.hoursWorked),
       amount: Number(entry.amount),
     })),
@@ -145,7 +152,7 @@ function toInvoiceDto(row: Invoice, entries: Array<WorkLogEntry>): InvoiceDto {
     dueDate: row.dueDate,
     paidDate: row.paidDate ?? null,
     taxYear: getUkTaxYearForDate(effectiveDate),
-    lineCount: sortedEntries.length,
+    lineCount: totals.lineCount,
     totalHours: totals.totalHours,
     subtotal: useStoredFigures ? Number(row.subtotal) : totals.subtotal,
     vatRatePct,
@@ -154,9 +161,39 @@ function toInvoiceDto(row: Invoice, entries: Array<WorkLogEntry>): InvoiceDto {
     notes: row.notes ?? null,
     taxRecordId: row.taxRecordId ?? null,
     entries: sortedEntries.map(toWorkLogEntryDto),
+    voidedLines,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+const toVoidedLine = (entry: WorkLogEntry): InvoiceLineDto => ({
+  date: entry.date,
+  description: entry.description,
+  hoursWorked: Number(entry.hoursWorked),
+  hourlyRate: Number(entry.hourlyRate),
+  amount: Number(entry.amount),
+  notes: entry.notes ?? null,
+});
+
+/**
+ * Refuses a paid date that is not real, is before the issue date or is after today in the UK
+ * (S23 follow-ups ruling 1). Clients show their own lines; this one is for logs and API callers.
+ */
+function assertPaidDate(paidDate: string, issueDate: string): void {
+  const problem = checkPaidDate(paidDate, issueDate, getUkCalendarDate(new Date()));
+  if (problem) {
+    throw new BadRequestException({
+      code: "validation_failed",
+      message: PAID_DATE_REFUSALS[problem],
+    });
+  }
+}
+
+function assertStillMatchesInvoice(record: TaxRecord): void {
+  if (!isInvoicePayment(record)) {
+    throw invoiceStateConflict(INVOICE_REFUSALS.recordChanged);
+  }
 }
 
 /** What the service uses of the settings repository. */
@@ -518,19 +555,7 @@ export class InvoicingService {
         throw invoiceStateConflict("Only issued invoices can be marked as paid.");
       }
 
-      // S23 follow-ups ruling 1: a real date, not before the issue date, not after today in the
-      // UK. Clients show their own lines, so this message is for logs and API callers only.
-      const problem = checkPaidDate(
-        input.paidDate,
-        invoice.issueDate,
-        getUkCalendarDate(new Date()),
-      );
-      if (problem) {
-        throw new BadRequestException({
-          code: "validation_failed",
-          message: PAID_DATE_REFUSALS[problem],
-        });
-      }
+      assertPaidDate(input.paidDate, invoice.issueDate);
 
       invoice.status = "paid";
       invoice.paidDate = input.paidDate;
@@ -550,6 +575,80 @@ export class InvoicingService {
         invoice: toInvoiceDto(saved, entries),
         updatedAt: saved.updatedAt,
       };
+    });
+  }
+
+  /**
+   * Puts a paid invoice back to issued and deletes the Self Assessment record it added, together:
+   * on the cash basis income counts only once paid, so neither may stay without the other.
+   */
+  async markInvoiceUnpaid(userId: string, id: string, expected?: Date): Promise<InvoiceView> {
+    return this.changePayment(userId, id, expected, async (em, invoice, record) => {
+      if (record) {
+        assertStillMatchesInvoice(record);
+        if (await taxRecordHasReceipt(em, userId, record.id)) {
+          throw invoiceStateConflict(INVOICE_REFUSALS.recordHasReceipt);
+        }
+        await em.getRepository(TaxRecord).delete({ id: record.id, userId });
+      }
+      invoice.status = "issued";
+      invoice.paidDate = null;
+      invoice.taxRecordId = null;
+    });
+  }
+
+  /** Moves a paid invoice's paid date, and the Self Assessment record it added to the same date. */
+  async changeInvoicePaidDate(
+    userId: string,
+    id: string,
+    input: ChangeInvoicePaidDateRequest,
+    expected?: Date,
+  ): Promise<InvoiceView> {
+    return this.changePayment(userId, id, expected, async (em, invoice, record) => {
+      assertPaidDate(input.paidDate, invoice.issueDate);
+      if (record) {
+        assertStillMatchesInvoice(record);
+        record.date = input.paidDate;
+        await em.getRepository(TaxRecord).save(record);
+      }
+      invoice.paidDate = input.paidDate;
+    });
+  }
+
+  /**
+   * Runs a change to a paid invoice with its Self Assessment record locked first and the invoice
+   * second: deleting a record locks them in that order too (the delete clears the invoice's link),
+   * so the two queue instead of deadlocking. The link is read before either lock, so it is checked
+   * again under them.
+   */
+  private async changePayment(
+    userId: string,
+    id: string,
+    expected: Date | undefined,
+    change: (em: EntityManager, invoice: Invoice, record: TaxRecord | null) => Promise<void>,
+  ): Promise<InvoiceView> {
+    return this.invoiceRepository.manager.transaction(async (em) => {
+      const invoiceRepo = em.getRepository(Invoice);
+      const before = await invoiceRepo.findOne({ where: { id, userId } });
+      const record = before?.taxRecordId
+        ? await em.getRepository(TaxRecord).findOne({
+            where: { id: before.taxRecordId, userId },
+            lock: { mode: "pessimistic_write" },
+          })
+        : null;
+      const invoice = await lockInvoiceAt(invoiceRepo, id, userId, expected);
+      if (invoice.status !== "paid") {
+        throw invoiceStateConflict("Only paid invoices have a payment to change.");
+      }
+      if (invoice.taxRecordId !== (record?.id ?? null)) {
+        throw preconditionFailed();
+      }
+      await change(em, invoice, record);
+      const saved = await invoiceRepo.save(invoice);
+      const entries = await em
+        .getRepository(WorkLogEntry)
+        .find({ where: { userId, invoiceId: invoice.id } });
+      return { invoice: toInvoiceDto(saved, entries), updatedAt: saved.updatedAt };
     });
   }
 
@@ -590,6 +689,8 @@ export class InvoicingService {
 
       // Kept so the void can be undone: restoring to draft links these entries back.
       invoice.voidedEntryIds = entries.map((entry) => entry.id);
+      // The entries can be edited, billed again or deleted from now on, so the invoice keeps its own.
+      invoice.voidedLines = [...entries].sort(byDate).map(toVoidedLine);
       invoice.status = "void";
       const saved = await invoiceRepo.save(invoice);
       return {
@@ -668,6 +769,7 @@ export class InvoicingService {
       invoice.vatAmount = totals.vatAmount;
       invoice.total = totals.total;
       invoice.voidedEntryIds = [];
+      invoice.voidedLines = null;
       invoice.status = "draft";
       invoice.issuedAt = null;
       const saved = await invoiceRepo.save(invoice);

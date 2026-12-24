@@ -93,6 +93,7 @@ const invoicesFixture: Array<InvoiceDto> = [
     total: 1500,
     notes: "BACS reference INV-0001",
     taxRecordId: null,
+    voidedLines: null,
     entries: [workLogsFixture[2]],
     createdAt: "2026-11-06T09:00:00.000Z",
     updatedAt: "2026-11-06T09:00:00.000Z",
@@ -116,6 +117,7 @@ const invoicesFixture: Array<InvoiceDto> = [
     total: 400,
     notes: null,
     taxRecordId: null,
+    voidedLines: null,
     entries: [],
     createdAt: "2026-10-10T09:00:00.000Z",
     updatedAt: "2026-10-25T14:00:00.000Z",
@@ -128,6 +130,7 @@ const baseArgs = {
   workLogs: workLogsFixture,
   invoices: invoicesFixture,
   todayIso: "2026-11-21",
+  invoicesInSelfAssessment: { otherIncomeTaxYears: [], invoiceRecords: [] },
   onCreateWorkLog: fn(),
   onUpdateWorkLog: fn(),
   onDeleteWorkLog: fn(),
@@ -400,5 +403,65 @@ export const MarkAsPaid: Story = {
       { paidDate: "2026-11-21", addToSelfAssessment: true },
       '"2026-11-06T09:00:00.000Z"',
     );
+  },
+};
+
+const paidInto: InvoiceDto = {
+  ...invoicesFixture[1],
+  id: "33333333-3333-4333-8333-333333333303",
+  invoiceNumber: "INV-0003",
+  taxRecordId: "44444444-4444-4444-8444-444444444401",
+};
+
+/** Paid invoices can change their date or go back to not paid, and a void one keeps its hours. */
+export const PaymentsAndVoids: Story = {
+  args: {
+    ...baseArgs,
+    initialTab: "invoices",
+    onChangeInvoicePaidDate: fn(),
+    onMarkInvoiceUnpaid: fn(),
+    invoicesInSelfAssessment: {
+      otherIncomeTaxYears: ["2026/27"],
+      invoiceRecords: [{ id: paidInto.taxRecordId ?? "", amount: 333.33, date: "2026-10-25" }],
+    },
+    invoices: [
+      invoicesFixture[1],
+      paidInto,
+      {
+        ...invoicesFixture[0],
+        id: "33333333-3333-4333-8333-333333333304",
+        invoiceNumber: "2025-17",
+        status: "void",
+        entries: [],
+        voidedLines: [
+          {
+            date: "2026-11-05",
+            description: "Brand guidelines",
+            hoursWorked: 20,
+            hourlyRate: 62.5,
+            amount: 1250,
+            notes: null,
+          },
+        ],
+      },
+      {
+        ...invoicesFixture[0],
+        id: "33333333-3333-4333-8333-333333333305",
+        invoiceNumber: "INV-0004",
+        status: "void",
+        lineCount: 0,
+        totalHours: 0,
+        entries: [],
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId(`mark-unpaid-${paidInto.id}`));
+    await expect(
+      within(canvasElement.ownerDocument.body).getByRole("alertdialog", {
+        name: "Mark INV-0003 as not paid?",
+      }),
+    ).toHaveTextContent("£333");
   },
 };

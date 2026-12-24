@@ -162,6 +162,7 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
       timer: null,
       today: "2026-11-25",
       mtdPosition: { kind: "none" },
+      invoicesInSelfAssessment: { otherIncomeTaxYears: [], invoiceRecords: [] },
     });
     // Work logs, invoices, and tax records are read; no rental records, so accounts are not read.
     expect(backendFetchAll.mock.calls.map(([endpoint]) => endpoint)).toEqual([
@@ -190,6 +191,7 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     });
     const data = await loader(loaderArgs());
     expect(data.mtdPosition).toEqual({ kind: "none" });
+    expect(data.invoicesInSelfAssessment).toBeNull();
     expect(data.settings).toEqual(settingsFixture);
   });
 
@@ -215,6 +217,43 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     expect(data.mtdPosition).toMatchObject({
       kind: "over",
       check: { threshold: { startDate: "2027-04-06", thresholdGbp: 30_000 } },
+    });
+  });
+
+  it("loader tells the page which tax years have income no invoice added, even when the profile fails", async () => {
+    vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
+    const record = {
+      type: "income",
+      source: "self-employed",
+      category: "self_employed_income",
+      name: "Income",
+      amount: "1200.00",
+      frequency: "one-off",
+      date: "2026-06-01",
+    };
+    backendReturnsEmptyLists().mockImplementation(async (endpoint: string) => {
+      if (endpoint === "/invoicing/settings") {
+        return { settings: settingsFixture };
+      }
+      if (endpoint === "/work-timer") {
+        return { timer: null };
+      }
+      throw new Error("profile down");
+    });
+    workspace(
+      [
+        { ...record, id: "typed" },
+        { ...record, id: "from-invoice", date: "2025-06-01" },
+      ],
+      null,
+      [],
+      [{ id: "i1", issueDate: "2025-05-01", taxRecordId: "from-invoice" }],
+    );
+    const data = await loader(loaderArgs());
+    expect(data.mtdPosition).toEqual({ kind: "none" });
+    expect(data.invoicesInSelfAssessment).toEqual({
+      otherIncomeTaxYears: ["2026/27"],
+      invoiceRecords: [{ id: "from-invoice", amount: 1200, date: "2025-06-01" }],
     });
   });
 
@@ -406,6 +445,34 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     });
     const unknown = await refused("raw backend constraint message");
     expect(unknown.data).toEqual({ success: false, error: INVOICING_REFUSAL_MESSAGE });
+  });
+
+  it("changes a paid date and marks an invoice as not paid, with If-Match", async () => {
+    const id = "33333333-3333-4333-8333-333333333301";
+    const version = "2026-11-06T09:00:00.000Z";
+    backendFetch.mockResolvedValue({ invoice: { id } });
+    await action(
+      actionArgs("change-invoice-paid-date", {
+        id,
+        version,
+        payload: JSON.stringify({ paidDate: "2026-11-20" }),
+      }),
+    );
+    await action(actionArgs("mark-invoice-unpaid", { id, version }));
+    expect(backendFetch.mock.calls.map(([path, options]) => [path, options])).toEqual([
+      [
+        `/invoices/${id}/change-paid-date`,
+        expect.objectContaining({
+          method: "POST",
+          body: { paidDate: "2026-11-20" },
+          ifMatch: `"${version}"`,
+        }),
+      ],
+      [
+        `/invoices/${id}/mark-unpaid`,
+        expect.objectContaining({ method: "POST", body: {}, ifMatch: `"${version}"` }),
+      ],
+    ]);
   });
 
   it("issuing past the free plan's invoices this month answers the Plus prompt, not an error", async () => {

@@ -5,7 +5,6 @@ import {
   parseEtag,
   UpdateInvoicingSettingsRequest,
 } from "@flump/api-contract";
-import { ConflictException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { ABSENT_VERSION } from "../../changes/change-handler";
@@ -17,7 +16,6 @@ import {
   DEFAULT_INVOICE_PREFIX,
   DEFAULT_NEXT_SEQUENCE,
   DEFAULT_PAYMENT_TERMS_DAYS,
-  settingsWouldRepeatNumber,
   updateSettingsIn,
 } from "./invoice-writes";
 
@@ -119,36 +117,6 @@ const reviewValue = (value: JsonValue | undefined): ReviewValue =>
     ? value
     : null;
 
-const numberingRefusal = () =>
-  new ConflictException({
-    code: "conflict",
-    message: "These invoice number settings would give a number an invoice already has.",
-  });
-
-/** The field a numbering refusal names: the sequence when it was sent, else the prefix. */
-const numberingField = (fields: Edit): "nextInvoiceSequence" | "invoicePrefix" =>
-  fields.nextInvoiceSequence !== undefined ? "nextInvoiceSequence" : "invoicePrefix";
-
-/**
- * True when the prefix and next number after these fields would one day hand out a number an
- * invoice of the user already has. The form lets the user lower the next number; an agent may not
- * set numbering that would make a later invoice fail to save (UQ_invoices_user_number).
- */
-async function wouldRepeat(
-  em: EntityManager,
-  userId: string,
-  current: InvoicingSettings | null,
-  fields: Edit,
-): Promise<boolean> {
-  if (fields.invoicePrefix === undefined && fields.nextInvoiceSequence === undefined) {
-    return false;
-  }
-  const prior = toPrior(current);
-  const prefix = fields.invoicePrefix?.trim() ?? String(prior.invoicePrefix);
-  const next = fields.nextInvoiceSequence ?? Number(prior.nextInvoiceSequence);
-  return settingsWouldRepeatNumber(em, userId, prefix, next);
-}
-
 /**
  * The fields with the floor applied: an undo never puts the next number back below one a draft of
  * the same commit took under the prefix the settings will have. That draft's number is never
@@ -176,8 +144,8 @@ const lockedRow = (em: EntityManager, userId: string) =>
     .findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
 
 /**
- * Writes the fields at `expected` only, with the numbering rule. The settings row is locked first,
- * so no invoice can take a number between the check and the write. ABSENT_VERSION writes only
+ * Writes the fields at `expected` only. The settings row is locked first, so no invoice can take a
+ * number between the read and the write. ABSENT_VERSION writes only
  * while the user still has no settings row.
  */
 async function writeAt(
@@ -193,9 +161,6 @@ async function writeAt(
     throw preconditionFailed();
   }
   const fields = withFloor(requested, current, floor);
-  if (await wouldRepeat(em, userId, current, fields)) {
-    throw numberingRefusal();
-  }
   return updateSettingsIn(em, userId, fields, absent ? undefined : expected);
 }
 
@@ -203,8 +168,7 @@ async function writeAt(
  * An edit's undo, field by field (security review M1): a field goes back to its prior value while
  * it still holds the value the edit wrote, whatever else has saved the row since (a new invoice
  * moves the settings on to take its number). A field the user has changed since keeps their value.
- * The prefix and next number go back together or not at all, with the floor and the numbering
- * rule (409 keeps them). The business details go back as stored, never through the form's rules.
+ * The prefix and next number go back together or not at all, with the floor. The business details go back as stored, never through the form's rules.
  * Nothing left to put back: 412, so the undo keeps the settings as they are.
  */
 async function undoByValue(
@@ -237,9 +201,6 @@ async function undoByValue(
     row,
     floor,
   );
-  if (await wouldRepeat(em, userId, row, numbering)) {
-    throw numberingRefusal();
-  }
   if (numbering.invoicePrefix !== undefined) {
     row.invoicePrefix = numbering.invoicePrefix.trim();
   }
@@ -298,14 +259,7 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
     };
   },
 
-  async checkFields(em, userId, change) {
-    if (change.action !== "edit") {
-      return null;
-    }
-    const current = await em.getRepository(InvoicingSettings).findOne({ where: { userId } });
-    if (await wouldRepeat(em, userId, current, change.fields)) {
-      return { field: numberingField(change.fields), code: "locked" };
-    }
+  async checkFields() {
     return null;
   },
 
@@ -390,8 +344,8 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
   },
 
   async undoEdit(em, userId, _id, raw, expected) {
-    // The prior values with the same numbering rule: settings put back never hand out a number an
-    // invoice has taken since (409: kept as they are now), nor one a draft of the same commit took.
+    // Settings put back never hand out a number a draft of the same commit took; one any other
+    // invoice has is stepped over when the next draft is numbered.
     const { sequenceFloor, floorPrefix, written, ...fields } = SettingsUndoSnapshot.parse(raw);
     const floor =
       sequenceFloor !== undefined && floorPrefix !== undefined

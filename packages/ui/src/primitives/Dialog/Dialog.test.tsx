@@ -42,6 +42,29 @@ const ReturnHarness = ({ removable = false }: { removable?: boolean }) => {
   );
 };
 
+const Saving = () => {
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  return (
+    <main>
+      <button type="button" disabled={saving} onClick={() => setOpen(true)}>
+        open
+      </button>
+      <Dialog open={open} onOpenChange={setOpen} title="T">
+        <button
+          type="button"
+          onClick={() => {
+            setSaving(true);
+            setOpen(false);
+          }}
+        >
+          confirm
+        </button>
+      </Dialog>
+    </main>
+  );
+};
+
 describe("Dialog primitive ARIA and footer", () => {
   it("caps its height in dynamic viewport units and to the space above the keyboard, above the bottom bar (R2-8)", () => {
     render(
@@ -244,6 +267,15 @@ describe("Dialog primitive", () => {
     fireEvent.click(overlay);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it("lands on the main landmark when the save it confirmed has disabled the opener", async () => {
+    render(<Saving />);
+    const opener = screen.getByRole("button", { name: "open" });
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole("button", { name: "confirm" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
   });
 
   it("does not steal focus that has moved elsewhere", async () => {

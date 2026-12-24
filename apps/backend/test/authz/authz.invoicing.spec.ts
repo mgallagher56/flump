@@ -161,6 +161,18 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
         body: () => ({ paidDate: "2026-11-20" }),
       },
       {
+        key: "POST /invoices/:id/mark-unpaid",
+        method: "post",
+        path: () => `/invoices/${invoiceId}/mark-unpaid`,
+        body: () => ({}),
+      },
+      {
+        key: "POST /invoices/:id/change-paid-date",
+        method: "post",
+        path: () => `/invoices/${invoiceId}/change-paid-date`,
+        body: () => ({ paidDate: "2026-11-21" }),
+      },
+      {
         key: "POST /invoices/:id/void",
         method: "post",
         path: () => `/invoices/${invoiceId}/void`,
@@ -283,7 +295,7 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
     expect((await workLogs().findOneBy({ id: workLogId }))?.userId).toBe(USER_A);
   });
 
-  it("invoices CRUD and transitions: B cannot read, link A's work logs, edit, delete, issue, mark-paid, void or restore A's invoice", async () => {
+  it("invoices CRUD and transitions: B cannot read, link A's work logs, edit, delete, issue, mark-paid, mark-unpaid, re-date, void or restore A's invoice", async () => {
     const listB = await h.call("get", "/invoices", h.tokens.b);
     expect(listB.status).toBe(200);
     expect(listB.body.invoices).toEqual([]);
@@ -309,6 +321,13 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
       ["DELETE /invoices/:id", "delete", "", undefined],
       ["POST /invoices/:id/issue", "post", "/issue", {}],
       ["POST /invoices/:id/mark-paid", "post", "/mark-paid", { paidDate: "2026-11-20" }],
+      ["POST /invoices/:id/mark-unpaid", "post", "/mark-unpaid", {}],
+      [
+        "POST /invoices/:id/change-paid-date",
+        "post",
+        "/change-paid-date",
+        { paidDate: "2026-11-21" },
+      ],
       ["POST /invoices/:id/void", "post", "/void", {}],
       ["POST /invoices/:id/restore-draft", "post", "/restore-draft", {}],
       ["POST /invoices/:id/sync-to-tax", "post", "/sync-to-tax", {}],

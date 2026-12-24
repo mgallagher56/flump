@@ -37,7 +37,8 @@
  *                                            kept until the next reset (tax-records.ts, S13)
  *   GET and PATCH /v1/invoicing/settings, GET and POST /v1/work-logs, PATCH and DELETE
  *   /v1/work-logs/:id, GET and POST /v1/invoices, PATCH and DELETE /v1/invoices/:id, POST
- *   /v1/invoices/:id/issue, /mark-paid, /void and /sync-to-tax
+ *   /v1/invoices/:id/issue, /mark-paid, /change-paid-date, /mark-unpaid,
+ *   /void and /sync-to-tax
  *                                            bearer; the household's work log and invoicing (S23
  *                                            PR D, invoicing.ts): strict bodies, If-Match when
  *                                            sent, ETags, `Idempotency-Key` on the creates, a page
@@ -1542,9 +1543,10 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, listed.body);
     }
     const workLogId = /^\/work-logs\/([^/]+)$/.exec(path)?.[1];
-    const invoiceMatch = /^\/invoices\/([^/]+)(?:\/(issue|mark-paid|void|sync-to-tax))?$/.exec(
-      path,
-    );
+    const invoiceMatch =
+      /^\/invoices\/([^/]+)(?:\/(issue|mark-paid|change-paid-date|mark-unpaid|void|sync-to-tax))?$/.exec(
+        path,
+      );
     const invoiceId = invoiceMatch?.[1] ? decodeURIComponent(invoiceMatch[1]) : undefined;
     const named = invoiceMatch?.[2];
     const transition = isInvoiceTransition(named) ? named : undefined;
@@ -1580,6 +1582,15 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     }
     if (isRefused(result)) {
       return invoicingError(res, result);
+    }
+    if (result.movedTaxRecord) {
+      const { id, date } = result.movedTaxRecord;
+      taxRecords = {
+        ...taxRecords,
+        [key]: (taxRecords[key] ?? []).flatMap((r) =>
+          r.id !== id ? [r] : date === null ? [] : [{ ...r, date }],
+        ),
+      };
     }
     if (result.taxRecord) {
       taxRecords = { ...taxRecords, [key]: [...(taxRecords[key] ?? []), result.taxRecord] };
@@ -2161,5 +2172,10 @@ function isInvoicingRoute(method: string, path: string): boolean {
   if (/^\/(work-logs|invoices)\/[^/]+$/.test(path)) {
     return method === "PATCH" || method === "DELETE";
   }
-  return method === "POST" && /^\/invoices\/[^/]+\/(issue|mark-paid|void|sync-to-tax)$/.test(path);
+  return (
+    method === "POST" &&
+    /^\/invoices\/[^/]+\/(issue|mark-paid|change-paid-date|mark-unpaid|void|sync-to-tax)$/.test(
+      path,
+    )
+  );
 }

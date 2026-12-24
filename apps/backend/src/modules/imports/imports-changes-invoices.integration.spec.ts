@@ -558,9 +558,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await linkOf(w4)).toBe(other.id);
     });
 
-    it("creates the settings row before restoring a deleted draft when it has gone, and keeps the draft whose number it would hand out", async () => {
+    it("creates the settings row before restoring a deleted draft when it has gone, and later drafts step over the restored number", async () => {
       const now = new Date();
-      const { doomed } = await seed();
+      const { doomed, w1, w2 } = await seed();
       const staged = await svc.stageChanges(
         OWNER_ID,
         {
@@ -572,15 +572,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
       await ds.query(`DELETE FROM invoicing_settings WHERE user_id = $1`, [OWNER_ID]);
       const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
-      // Fresh settings start at INV-0001, which would reach INV-0002 again: the draft stays gone.
-      expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
       expect(await settings()).toMatchObject({ prefix: "INV-", next: 1 });
-      expect(await invoice(doomed.id)).toBeUndefined();
+      expect(await invoice(doomed.id)).toMatchObject({ invoiceNumber: "INV-0002" });
+      // Fresh settings start at INV-0001. The other draft has it and the restored one INV-0002.
+      expect((await draft(OWNER_ID, [w1])).invoiceNumber).toBe("INV-0003");
+      expect((await draft(OWNER_ID, [w2])).invoiceNumber).toBe("INV-0004");
     });
 
-    it("keeps a deleted draft deleted when its number is taken or would be handed out again", async () => {
+    it("keeps a deleted draft deleted when its number has been taken since, whatever its case", async () => {
       const now = new Date();
-      const { doomed, w4 } = await seed();
+      const { doomed, w1, w4 } = await seed();
       const staged = await svc.stageChanges(
         OWNER_ID,
         {
@@ -590,14 +592,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         now,
       );
       await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
-      // The user lowers the next number to 2 in the form: INV-0002 would be handed out again.
-      await invoicing.updateSettings(OWNER_ID, { nextInvoiceSequence: 2 });
+      await invoicing.createInvoice(OWNER_ID, {
+        workLogEntryIds: [w1],
+        clientName: "Took the number",
+        issueDate: "2026-02-01",
+        invoiceNumber: "inv-0002",
+      });
       const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
       expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
       expect(await invoice(doomed.id)).toBeUndefined();
       expect(await linkOf(w4)).toBeNull();
-      // And the form's next draft takes INV-0002 without a clash.
-      expect((await draft(OWNER_ID, [w4])).invoiceNumber).toBe("INV-0002");
     });
 
     it("keeps a new draft on undo once it has been issued", async () => {
@@ -735,7 +739,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
       });
 
-      it("refuses numbering that would hand out a number an invoice has, and takes numbering that would not", async () => {
+      it("takes a next number an invoice already has, since a new draft steps over it", async () => {
         const now = new Date();
         await seed();
         const current = must(await settings());
@@ -744,17 +748,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           {
             idempotencyKey: "settings-numbering-1",
             changes: [
+              edit("same", { nextInvoiceSequence: 3 }),
               edit("lower", { nextInvoiceSequence: 2 }),
-              edit("raise", { nextInvoiceSequence: 3 }),
             ],
           },
           now,
         );
-        // INV-0002 exists: a next number of 2 would give it again. 3 is the current one (no change).
-        expect(first.changeErrors).toEqual([
-          { ref: "lower", code: "locked", field: "nextInvoiceSequence" },
-          { ref: "raise", code: "no_change" },
-        ]);
+        // INV-0002 exists and is stepped over when a draft is numbered. 3 is the current one.
+        expect(first.changeErrors).toEqual([{ ref: "same", code: "no_change" }]);
         const second = await svc.stageChanges(
           OWNER_ID,
           {
@@ -831,9 +832,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect((await draft(OWNER_ID, [w2])).invoiceNumber).toBe("INV-0003");
       });
 
-      it("keeps settings on undo when putting them back would hand out a number an invoice has", async () => {
+      it("puts settings back on undo when an invoice has a number they would reach, and the next draft steps over it", async () => {
         const now = new Date();
-        await seed();
+        const { w1 } = await seed();
         const before = must(await settings());
         const staged = await svc.stageChanges(
           OWNER_ID,
@@ -856,13 +857,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         // A number the settings did not hand out (an import, say), saved without moving them.
         await ds.query(
           `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date)
-           VALUES ($1, 'INV-0012', 'Imported', '2026-01-31', '2026-03-02')`,
+           VALUES ($1, 'INV-0003', 'Imported', '2026-01-31', '2026-03-02')`,
           [OWNER_ID],
         );
-        // Back at INV- with 3, the sequence would reach INV-0012 again: the settings stay.
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
-        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
-        expect(await settings()).toMatchObject({ prefix: "INV-", next: 20 });
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await settings()).toMatchObject({ prefix: "INV-", next: 3 });
+        expect((await draft(OWNER_ID, [w1])).invoiceNumber).toBe("INV-0004");
+        expect(await settings()).toMatchObject({ next: 5 });
       });
 
       it("puts settings back on undo when no number would be handed out again", async () => {

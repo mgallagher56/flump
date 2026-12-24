@@ -1045,6 +1045,8 @@ describe("AgentDataService.getInvoices (change-set spec PR F, unit)", () => {
           vatRatePct: null,
           vatAmount: 0,
           total: 100,
+          invoiceNumber: "2025-17",
+          voidedEntryIds: ["w8", "w9"],
         }),
       ],
       [
@@ -1065,8 +1067,15 @@ describe("AgentDataService.getInvoices (change-set spec PR F, unit)", () => {
       workLogEntryIds: ["w1", "w2"],
       updatedAt: "2026-02-01T09:30:00.456Z",
     });
-    // A void invoice holds no entries: its stored figures, as the invoices page shows them.
-    expect(out.invoices[1]).toMatchObject({ lineCount: 0, subtotal: 100, total: 100 });
+    expect(out.invoices[0]?.ownNumber).toBe(false);
+    // A void invoice holds no entries: its stored figures and the count of what it billed.
+    expect(out.invoices[1]).toMatchObject({
+      lineCount: 2,
+      subtotal: 100,
+      total: 100,
+      workLogEntryIds: [],
+      ownNumber: true,
+    });
     expect(out.settingsUpdatedAt).toBeNull();
     const options = findAndCount.mock.calls[0]?.[0];
     expect(options?.where).toEqual({ userId: "u1", status: "draft" });

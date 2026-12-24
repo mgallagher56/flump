@@ -9,6 +9,7 @@ import {
   UpdateTaxRecordChangeRequest,
   Uuid,
 } from "@flump/api-contract";
+import { In } from "typeorm";
 import { z } from "zod";
 import { matchedPlaces, revertAddsInBatch } from "../../changes/batch-writes";
 import { ChangeBatchFallback, ChangeBatchRefusal } from "../../changes/change-handler";
@@ -16,6 +17,7 @@ import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/chan
 import { checkInMemory, dryRunRefusal } from "../../changes/dry-run";
 import { Account } from "../../entities/account.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
+import { Invoice } from "../../entities/invoice.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import {
   accountFitsSource,
@@ -24,6 +26,7 @@ import {
   createTaxRecordsIn,
   deleteAddedTaxRecordsIn,
   deleteTaxRecordIn,
+  isInvoicePayment,
   newTaxRecordRow,
   pickTaxRecordFields,
   taxRecordHasReceipt,
@@ -303,6 +306,28 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
     if (await repo.exists({ where: { id: snapshot.id } })) {
       return "kept";
     }
+    // A record an invoice added comes back only for an invoice still paid, with no record since and
+    // not issued again since (its amount could differ). Otherwise its income is gone or already
+    // counted, so putting it back would count it wrongly.
+    const invoices =
+      snapshot.invoiceIds.length === 0
+        ? []
+        : (
+            await em.getRepository(Invoice).find({
+              where: { userId, id: In(snapshot.invoiceIds) },
+              order: { id: "ASC" },
+              lock: { mode: "pessimistic_write" },
+            })
+          ).filter(
+            (invoice) =>
+              invoice.status === "paid" &&
+              invoice.taxRecordId === null &&
+              (!invoice.issuedAt || invoice.issuedAt <= new Date(snapshot.createdAt)),
+          );
+    if (snapshot.invoiceIds.length > 0 && invoices.length === 0) {
+      return "kept";
+    }
+    const paidDate = isInvoicePayment(snapshot) ? invoices[0]?.paidDate : null;
     // The account link was ON DELETE SET NULL: it comes back only to the user's own account that
     // still exists and still fits the record's source, as the form would allow.
     const account =
@@ -324,7 +349,8 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
         name: snapshot.name,
         amount: snapshot.amount,
         frequency: snapshot.frequency,
-        date: snapshot.date,
+        // The paid date may have moved while the record was gone.
+        date: paidDate ?? snapshot.date,
         endDate: snapshot.endDate,
         notes: snapshot.notes,
       }),
@@ -339,14 +365,12 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
       accountId,
       createdAt: new Date(snapshot.createdAt),
     });
-    // The user's invoices synced to it get their link back while they are still paid and not
-    // synced again since (their link then names the new record). Their version stays as it is.
-    if (snapshot.invoiceIds.length > 0) {
+    // The invoices' version stays as it is.
+    if (invoices.length > 0) {
       await em.query(
         `UPDATE "invoices" SET "tax_record_id" = $1
-         WHERE "id" = ANY($2::uuid[]) AND "user_id" = $3 AND "tax_record_id" IS NULL
-           AND "status" = 'paid'`,
-        [snapshot.id, snapshot.invoiceIds, userId],
+         WHERE "id" = ANY($2::uuid[]) AND "user_id" = $3`,
+        [snapshot.id, invoices.map((invoice) => invoice.id), userId],
       );
     }
     return "restored";

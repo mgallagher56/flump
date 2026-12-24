@@ -188,6 +188,16 @@ export const WorkLogListQuery = z.strictObject({
 });
 export type WorkLogListQuery = z.infer<typeof WorkLogListQuery>;
 
+export const InvoiceLineDto = z.strictObject({
+  date: IsoDate,
+  description: z.string(),
+  hoursWorked: ResponseMoney,
+  hourlyRate: ResponseMoney,
+  amount: ResponseMoney,
+  notes: z.string().nullable(),
+});
+export type InvoiceLineDto = z.infer<typeof InvoiceLineDto>;
+
 export const InvoiceDto = z.strictObject({
   id: Uuid,
   invoiceNumber: z.string(),
@@ -208,6 +218,8 @@ export const InvoiceDto = z.strictObject({
   notes: z.string().nullable(),
   taxRecordId: Uuid.nullable(),
   entries: z.array(WorkLogEntryDto),
+  /** A void invoice's lines as they were when it was voided; null when they were not kept. */
+  voidedLines: z.array(InvoiceLineDto).nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -224,6 +236,19 @@ export const InvoiceListResponse = z.strictObject({
 });
 export type InvoiceListResponse = z.infer<typeof InvoiceListResponse>;
 
+const IGNORABLE_CHARACTER = /[\p{Default_Ignorable_Code_Point}\p{Cs}]/u;
+
+/** An invoice number a person types: up to 50 characters, none of them hidden. */
+export const OwnInvoiceNumber = z
+  .string()
+  .trim()
+  .min(1)
+  .max(50)
+  .refine(
+    (text) => !hasHiddenCharacter(text, false) && !IGNORABLE_CHARACTER.test(text),
+    "must not contain hidden characters",
+  );
+
 export const CreateInvoiceRequest = z.strictObject({
   workLogEntryIds: z.array(Uuid).min(1).max(200),
   clientName: TrimmedName200,
@@ -233,8 +258,13 @@ export const CreateInvoiceRequest = z.strictObject({
   dueDate: IsoDate.optional(),
   vatRatePct: Percent.nullable().optional(),
   notes: Notes.nullable().optional(),
+  /** The invoice's own number, for one sent before; left out, it takes the next in the sequence. */
+  invoiceNumber: OwnInvoiceNumber.optional(),
 });
 export type CreateInvoiceRequest = z.infer<typeof CreateInvoiceRequest>;
+
+/** The draft an agent may propose: it always takes the next number in the sequence. */
+export const AgentCreateInvoiceRequest = CreateInvoiceRequest.omit({ invoiceNumber: true });
 
 export const UpdateInvoiceRequest = z.strictObject({
   workLogEntryIds: z.array(Uuid).min(1).max(200).optional(),
@@ -245,8 +275,12 @@ export const UpdateInvoiceRequest = z.strictObject({
   dueDate: IsoDate.optional(),
   vatRatePct: Percent.nullable().optional(),
   notes: Notes.nullable().optional(),
+  invoiceNumber: OwnInvoiceNumber.optional(),
 });
 export type UpdateInvoiceRequest = z.infer<typeof UpdateInvoiceRequest>;
+
+/** The edit of a draft an agent may propose: never its number. */
+export const AgentUpdateInvoiceRequest = UpdateInvoiceRequest.omit({ invoiceNumber: true });
 
 export const IssueInvoiceRequest = z.strictObject({});
 export type IssueInvoiceRequest = z.infer<typeof IssueInvoiceRequest>;
@@ -257,6 +291,14 @@ export const MarkInvoicePaidRequest = z.strictObject({
   addToSelfAssessment: z.boolean().optional(),
 });
 export type MarkInvoicePaidRequest = z.infer<typeof MarkInvoicePaidRequest>;
+
+export const MarkInvoiceUnpaidRequest = z.strictObject({});
+export type MarkInvoiceUnpaidRequest = z.infer<typeof MarkInvoiceUnpaidRequest>;
+
+export const ChangeInvoicePaidDateRequest = z.strictObject({
+  paidDate: IsoDate,
+});
+export type ChangeInvoicePaidDateRequest = z.infer<typeof ChangeInvoicePaidDateRequest>;
 
 export const VoidInvoiceRequest = z.strictObject({});
 export type VoidInvoiceRequest = z.infer<typeof VoidInvoiceRequest>;

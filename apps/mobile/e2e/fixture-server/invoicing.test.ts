@@ -173,6 +173,8 @@ async function act(
   return res;
 }
 
+const invoiceOf = async (res: Response) => InvoiceResponse.parse(await res.json()).invoice;
+
 describe("the self-employed household's pages", () => {
   it("are those set-up saves for them, with Self Assessment since switched off", async () => {
     // The invoicing switch alone shows Work log and invoicing: without it `invoicing.yaml` had no
@@ -418,6 +420,51 @@ describe("the work log and invoices", () => {
     expect((await act(api, issued, "mark-paid", { paidDate: "2026-11-25" })).status).toBe(200);
   });
 
+  it("moves a paid date with its Self Assessment record, and takes both back when not paid", async () => {
+    const api = await signedIn();
+    const entry = await addEntry(api);
+    const draft = await draftFor(api, [entry.id]);
+    const issued = await invoiceOf(await act(api, draft, "issue"));
+    expect((await act(api, issued, "mark-unpaid")).status).toBe(409);
+    const paid = await invoiceOf(await act(api, issued, "mark-paid", { paidDate: "2026-11-25" }));
+    const synced = await invoiceOf(await act(api, paid, "sync-to-tax"));
+    const recordDates = async () => {
+      const dates: Array<string> = [];
+      for (const cursor of ["", "?cursor=1", "?cursor=2"]) {
+        const rows = TaxRecordListResponse.parse(await (await api(`/tax-records${cursor}`)).json());
+        dates.push(...rows.filter((r) => r.id === synced.taxRecordId).map((r) => r.date));
+      }
+      return dates;
+    };
+    expect(await recordDates()).toEqual(["2026-11-25"]);
+
+    const early = await act(api, synced, "change-paid-date", { paidDate: "2026-11-24" });
+    expect(early.status).toBe(400);
+    const back = await invoiceOf(await act(api, synced, "mark-unpaid"));
+    expect(back).toMatchObject({ status: "issued", paidDate: null, taxRecordId: null });
+    expect(await recordDates()).toEqual([]);
+  });
+
+  it("keeps an invoice's own number, once, and leaves the sequence where it was", async () => {
+    const api = await signedIn();
+    const [first, second, third] = [await addEntry(api), await addEntry(api), await addEntry(api)];
+    const create = (entryId: string, invoiceNumber?: string) =>
+      api("/invoices", {
+        method: "POST",
+        body: {
+          workLogEntryIds: [entryId],
+          clientName: "Harbour Books",
+          issueDate: "2026-11-25",
+          ...(invoiceNumber !== undefined && { invoiceNumber }),
+        },
+        idempotencyKey: `${entryId}-${invoiceNumber}`,
+      });
+    expect((await create(first.id, "INV-0001")).status).toBe(201);
+    expect((await create(second.id, "inv-0001")).status).toBe(409);
+    const next = InvoiceResponse.parse(await (await create(third.id)).json()).invoice;
+    expect(next.invoiceNumber).toBe("INV-0002");
+  });
+
   it("the transitions keep the backend's state rules, and voiding unlinks the entries", async () => {
     const api = await signedIn();
     const entry = await addEntry(api);
@@ -429,7 +476,13 @@ describe("the work log and invoices", () => {
     expect((await act(api, draft, "issue", { extra: true })).status).toBe(400);
 
     const voided = InvoiceResponse.parse(await (await act(api, draft, "void")).json()).invoice;
-    expect(voided).toMatchObject({ status: "void", lineCount: 0, total: 144 });
+    expect(voided).toMatchObject({
+      status: "void",
+      lineCount: 1,
+      total: 144,
+      entries: [],
+      voidedLines: [expect.objectContaining({ amount: 120 })],
+    });
     expect((await workLogs(api)).rows[0]?.invoiceId).toBeNull();
     expect((await act(api, voided, "issue")).status).toBe(409);
     // A stale version is 412, after the row is found.

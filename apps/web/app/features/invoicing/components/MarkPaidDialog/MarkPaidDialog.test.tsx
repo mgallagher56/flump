@@ -12,6 +12,7 @@ function renderDialog(overrides: Partial<Parameters<typeof MarkPaidDialog>[0]> =
     <MarkPaidDialog
       open
       invoice={invoice}
+      otherIncomeTaxYears={[]}
       todayIso="2026-04-10"
       onCancel={onCancel}
       onConfirm={onConfirm}
@@ -27,7 +28,7 @@ describe("MarkPaidDialog", () => {
     const { dialog, field } = renderDialog();
     expect(
       within(dialog).getByText(
-        "This cannot be undone, and the paid date cannot be changed afterwards.",
+        "You can change the paid date later, or mark the invoice as not paid.",
       ),
     ).toBeTruthy();
     expect(within(dialog).getByText("The date the money reached you.")).toBeTruthy();
@@ -107,6 +108,7 @@ describe("MarkPaidDialog", () => {
       <MarkPaidDialog
         open={false}
         invoice={null}
+        otherIncomeTaxYears={[]}
         todayIso="2026-04-10"
         onCancel={vi.fn()}
         onConfirm={vi.fn()}
@@ -133,5 +135,108 @@ describe("MarkPaidDialog while Self Assessment is closed", () => {
     expect(within(dialog).queryByText(/Self Assessment/)).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     expect(onConfirm).toHaveBeenCalledWith("2026-04-10", false);
+  });
+});
+
+const box = () => screen.getByTestId<HTMLInputElement>("mark-paid-add-to-tax");
+const warning = () => screen.queryByTestId("mark-paid-other-income");
+
+const change = (recordDate: string | null, otherIncomeTaxYears: Array<string> | null = []) => {
+  const onConfirm = vi.fn();
+  render(
+    <MarkPaidDialog
+      open
+      invoice={invoice}
+      payment={{ paidDate: "2026-04-10", recordDate }}
+      otherIncomeTaxYears={otherIncomeTaxYears}
+      todayIso="2026-04-12"
+      onCancel={vi.fn()}
+      onConfirm={onConfirm}
+    />,
+  );
+  const dialog = screen.getByRole("dialog", { name: "Change the paid date of INV-0007" });
+  return { dialog, onConfirm, field: within(dialog).getByLabelText("Paid date") };
+};
+const submit = (dialog: HTMLElement) =>
+  fireEvent.click(within(dialog).getByRole("button", { name: "Change paid date" }));
+
+describe("MarkPaidDialog when Self Assessment already has other self-employed income", () => {
+  it("starts unticked, says why and sends false", () => {
+    const { dialog, onConfirm } = renderDialog({ otherIncomeTaxYears: ["2026/27"] });
+    expect(box().checked).toBe(false);
+    expect(warning()?.textContent).toContain(
+      "Self Assessment already has other self-employed income in 2026/27.",
+    );
+    expect(warning()?.textContent).toContain("will not be added to Self Assessment");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    expect(onConfirm).toHaveBeenCalledWith("2026-04-10", false);
+  });
+
+  it("follows the paid date's tax year until it is ticked by hand", () => {
+    const { field } = renderDialog({ otherIncomeTaxYears: ["2025/26"] });
+    expect(box().checked).toBe(true);
+    expect(warning()).toBeNull();
+    pickDate(field, "2026-04-05");
+    expect(box().checked).toBe(false);
+    pickDate(field, "2026-04-06");
+    expect(box().checked).toBe(true);
+    pickDate(field, "2026-04-05");
+    fireEvent.click(box());
+    expect(box().checked).toBe(true);
+    expect(warning()?.textContent).not.toContain("will not be added");
+    pickDate(field, "2026-04-06");
+    pickDate(field, "2026-04-05");
+    expect(box().checked).toBe(true);
+  });
+
+  it("starts unticked and says so when Self Assessment could not be read", () => {
+    renderDialog({ otherIncomeTaxYears: null });
+    expect(box().checked).toBe(false);
+    expect(warning()?.textContent).toContain("We could not check Self Assessment");
+  });
+});
+
+describe("MarkPaidDialog changing a paid date", () => {
+  it("starts on the date it has, and refuses to send that one again", () => {
+    const { dialog, field, onConfirm } = change("2026-04-10");
+    expect(field.textContent).toBe("10 Apr 2026");
+    submit(dialog);
+    expect(
+      within(dialog).getByText("That is already the paid date. Choose a different one."),
+    ).toBeTruthy();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("warns only when the income moves into a tax year that has other income", () => {
+    const { field } = change("2026-04-10", ["2025/26", "2026/27"]);
+    expect(screen.queryByTestId("mark-paid-other-income")).toBeNull();
+    pickDate(field, "2026-04-05");
+    expect(screen.getByTestId("mark-paid-other-income").textContent).toContain("in 2025/26");
+  });
+
+  it("names no UK tax year outside the UK", () => {
+    render(
+      <MarkPaidDialog
+        open
+        invoice={invoice}
+        payment={{ paidDate: "2026-04-10", recordDate: "2026-04-10" }}
+        otherIncomeTaxYears={null}
+        ukRules={false}
+        selfAssessmentOn={false}
+        todayIso="2026-04-12"
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+    pickDate(screen.getByLabelText("Paid date"), "2026-04-05");
+    expect(screen.queryByText(/tax year|Self Assessment/)).toBeNull();
+  });
+
+  it("says nothing of Self Assessment for an invoice that added nothing to it", () => {
+    const { dialog, field, onConfirm } = change(null, ["2025/26"]);
+    pickDate(field, "2026-04-05");
+    expect(within(dialog).queryByText(/Self Assessment/)).toBeNull();
+    submit(dialog);
+    expect(onConfirm).toHaveBeenCalledWith("2026-04-05", false);
   });
 });

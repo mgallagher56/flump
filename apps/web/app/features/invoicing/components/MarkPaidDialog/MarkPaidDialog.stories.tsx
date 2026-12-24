@@ -8,6 +8,7 @@ const meta: Meta<typeof MarkPaidDialog> = {
   args: {
     open: true,
     invoice: { invoiceNumber: "INV-0001", issueDate: "2026-11-06" },
+    otherIncomeTaxYears: [],
     todayIso: "2026-11-21",
     onCancel: fn(),
     onConfirm: fn(),
@@ -47,6 +48,31 @@ export const BeforeIssueDate: Story = {
     ).toBeInTheDocument();
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(args.onConfirm).not.toHaveBeenCalled();
+  },
+};
+
+/** That tax year already has self-employed income: unticked, with the reason. */
+export const OtherIncomeThatYear: Story = {
+  args: { otherIncomeTaxYears: ["2026/27"] },
+  play: async ({ canvasElement }) => {
+    const dialog = body(canvasElement).getByRole("dialog", { name: "Mark INV-0001 as paid?" });
+    await expect(within(dialog).getByRole("checkbox")).not.toBeChecked();
+  },
+};
+
+/** Already paid: a new date, and where its Self Assessment income goes. */
+export const ChangePaidDate: Story = {
+  args: {
+    invoice: { invoiceNumber: "INV-0001", issueDate: "2026-03-20" },
+    payment: { paidDate: "2026-11-10", recordDate: "2026-04-02" },
+    otherIncomeTaxYears: ["2026/27"],
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = body(canvasElement).getByRole("dialog", {
+      name: "Change the paid date of INV-0001",
+    });
+    await expect(within(dialog).getByText(/moves from 2025\/26 to 2026\/27/)).toBeInTheDocument();
+    await expect(within(dialog).queryByRole("checkbox")).toBeNull();
   },
 };
 

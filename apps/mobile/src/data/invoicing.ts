@@ -4,7 +4,8 @@
  * `PATCH /invoicing/settings`; work log writes
  * `POST /work-logs`, `PATCH /work-logs/:id`, `DELETE /work-logs/:id`; and invoice writes
  * `POST /invoices`, `PATCH /invoices/:id`, `DELETE /invoices/:id` and
- * `POST /invoices/:id/issue`, `/mark-paid`, `/void`, `/sync-to-tax`.
+ * `POST /invoices/:id/issue`, `/mark-paid`, `/change-paid-date`, `/mark-unpaid`, `/void`,
+ * `/restore-draft`, `/sync-to-tax`.
  *
  * List endpoints return `{ entries | invoices, nextCursor }` with `X-Next-Cursor`. Both reads
  * follow every page to the end; any failed page or mismatched cursor fails the whole read (a
@@ -19,15 +20,18 @@
 import { BackendError, isAreaClosed, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractIssue, ContractParseResult } from "@flump/api-client";
 import {
+  ChangeInvoicePaidDateRequest,
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   DeleteInvoiceResponse,
   DeleteWorkLogEntryResponse,
   InvoiceDto,
+  InvoiceLineDto,
   InvoiceListResponse,
   InvoiceResponse,
   IssueInvoiceRequest,
   MarkInvoicePaidRequest,
+  MarkInvoiceUnpaidRequest,
   RestoreInvoiceToDraftRequest,
   SyncInvoiceToTaxRequest,
   UpdateInvoiceRequest,
@@ -40,7 +44,7 @@ import {
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
 } from "@flump/api-contract";
-import { INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
+import { shownInvoiceRefusal } from "@flump/finance-engine/invoicing";
 import type {
   CreateInvoicePayload,
   CreateWorkLogPayload,
@@ -200,6 +204,7 @@ const AppInvoiceFields = InvoiceDto.pick({
 })
   .extend({
     entries: AppWorkLogEntryRow.array(),
+    voidedLines: InvoiceLineDto.loose().array().nullable(),
   })
   .partial()
   .required({
@@ -222,7 +227,14 @@ type AppInvoiceRow = ReturnType<typeof AppInvoiceFields.parse>;
 
 export type AppInvoice = Omit<
   AppInvoiceRow,
-  "clientEmail" | "clientAddress" | "paidDate" | "vatRatePct" | "notes" | "taxRecordId" | "entries"
+  | "clientEmail"
+  | "clientAddress"
+  | "paidDate"
+  | "vatRatePct"
+  | "notes"
+  | "taxRecordId"
+  | "voidedLines"
+  | "entries"
 > & {
   clientEmail: string | null;
   clientAddress: string | null;
@@ -230,6 +242,8 @@ export type AppInvoice = Omit<
   vatRatePct: number | null;
   notes: string | null;
   taxRecordId: string | null;
+  /** A void invoice's lines as they were; null on any other, or when they were not kept. */
+  voidedLines: NonNullable<AppInvoiceRow["voidedLines"]> | null;
   entries: Array<AppWorkLogEntry>;
 };
 
@@ -241,6 +255,7 @@ const asInvoice = (row: AppInvoiceRow): AppInvoice => ({
   vatRatePct: row.vatRatePct ?? null,
   notes: row.notes ?? null,
   taxRecordId: row.taxRecordId ?? null,
+  voidedLines: row.voidedLines ?? null,
   entries: (row.entries ?? []).map(asWorkLogEntry),
 });
 
@@ -716,8 +731,8 @@ export function useWorkLogWrites(): WorkLogWrites {
 // ---------------------------------------------------------------------------
 
 export interface InvoiceWrites {
-  create(payload: CreateInvoicePayload, idempotencyKey: string): Promise<InvoicingWriteResult>;
-  update(id: string, payload: UpdateInvoicePayload): Promise<InvoicingWriteResult>;
+  create(payload: CreateInvoicePayload, idempotencyKey: string): Promise<InvoiceWriteOutcome>;
+  update(id: string, payload: UpdateInvoicePayload): Promise<InvoiceWriteOutcome>;
   /**
    * The transitions and delete take the version the person acted on (`updatedAt`, for example the
    * one a confirm dialog was opened with). Left out, the cached invoice's version is sent.
@@ -731,32 +746,28 @@ export interface InvoiceWrites {
     updatedAt?: string | null,
     addToSelfAssessment?: boolean,
   ): Promise<InvoicingWriteResult>;
+  /** Moves a paid invoice's date, and the date of the income it added to Self Assessment. */
+  changePaidDate(
+    id: string,
+    paidDate: string,
+    updatedAt?: string | null,
+  ): Promise<InvoiceWriteOutcome>;
+  /** Puts a paid invoice back to issued and removes the income it added to Self Assessment. */
+  markUnpaid(id: string, updatedAt?: string | null): Promise<InvoiceWriteOutcome>;
   voidInvoice(id: string, updatedAt?: string | null): Promise<InvoicingWriteResult>;
-  /**
-   * Puts an issued or void invoice back to draft. A refusal the person can act on (an entry deleted
-   * since the void, or now on another invoice) comes back as the engine's line in `refusal`.
-   */
-  restoreToDraft(id: string, updatedAt?: string | null): Promise<InvoiceRestoreResult>;
+  /** Puts an issued or void invoice back to draft. */
+  restoreToDraft(id: string, updatedAt?: string | null): Promise<InvoiceWriteOutcome>;
   syncToTax(id: string, updatedAt?: string | null): Promise<InvoicingWriteResult>;
 }
 
-interface InvoiceRestoreResult {
+export interface InvoiceWriteOutcome {
   result: InvoicingWriteResult;
-  /** One of `INVOICE_RESTORE_REFUSALS`, when the backend refused for that reason; else null. */
+  /** The engine's line when the backend refused for a reason the person can act on; else null. */
   refusal: string | null;
 }
 
-const RESTORE_REFUSAL_LINES: ReadonlyArray<string> = Object.values(INVOICE_RESTORE_REFUSALS);
-
-/** The backend's restore refusal, only when it is one of the engine's known lines. */
-function restoreRefusalLine(error: unknown): string | null {
-  return error instanceof BackendError &&
-    error.status === 409 &&
-    error.detail !== undefined &&
-    RESTORE_REFUSAL_LINES.includes(error.detail)
-    ? error.detail
-    : null;
-}
+const refusalLine = (error: unknown): string | null =>
+  error instanceof BackendError && error.status === 409 ? shownInvoiceRefusal(error.detail) : null;
 
 const pathOf = (id: string, action?: string) =>
   `/invoices/${encodeURIComponent(id)}${action ? `/${action}` : ""}`;
@@ -826,16 +837,14 @@ export function useInvoiceWrites(): InvoiceWrites {
       parsed: { success: true; data: unknown } | { success: false } | null,
       scope: InvoiceRefresh,
       updatedAt?: string | null,
-      /** Reads a refused write's error before it is turned into a result. */
-      readError?: (error: unknown) => void,
-    ): Promise<InvoicingWriteResult> => {
+    ): Promise<InvoiceWriteOutcome> => {
       if (parsed !== null && !parsed.success) {
-        return "invalid";
+        return { result: "invalid", refusal: null };
       }
       const ifMatch = updatedAt === undefined ? ifMatchOf(id) : ifMatchFor(updatedAt);
       if (!ifMatch) {
         await refresh("billing");
-        return "refused";
+        return { result: "refused", refusal: null };
       }
       try {
         if (method === "DELETE") {
@@ -854,31 +863,28 @@ export function useInvoiceWrites(): InvoiceWrites {
           });
         }
         await refresh(scope);
-        return "saved";
+        return { result: "saved", refusal: null };
       } catch (error) {
-        readError?.(error);
         const result = await handleWriteError(error);
         if (result === "failed") {
           // A write that timed out may still have landed on the server.
           void refresh("billing");
-          if (scope === "tax") {
-            void refresh("tax");
-          }
         }
-        return result;
+        if (scope === "tax") {
+          // Refused too: a record changed or deleted elsewhere is read again before the next try.
+          void refresh("tax");
+        }
+        return { result, refusal: refusalLine(error) };
       }
     },
     [api, handleWriteError, ifMatchOf, refresh],
   );
 
   const create = useCallback(
-    async (
-      payload: CreateInvoicePayload,
-      idempotencyKey: string,
-    ): Promise<InvoicingWriteResult> => {
+    async (payload: CreateInvoicePayload, idempotencyKey: string): Promise<InvoiceWriteOutcome> => {
       const parsed = CreateInvoiceRequest.safeParse(payload);
       if (!parsed.success) {
-        return "invalid";
+        return { result: "invalid", refusal: null };
       }
       try {
         await need(api).request("/invoices", {
@@ -888,16 +894,18 @@ export function useInvoiceWrites(): InvoiceWrites {
           idempotencyKey,
         });
         await refresh("billing");
-        return "saved";
+        return { result: "saved", refusal: null };
       } catch (error) {
         // A 409 here is either the key still running or entries already on an invoice; the
         // contract gives both the same code, so the outcome is unknown, never "nothing changed".
-        const result = isBusyKey(error) ? "failed" : await handleWriteError(error);
+        // Only a refusal in the engine's own words is a definite answer.
+        const refusal = refusalLine(error);
+        const result = isBusyKey(error) && !refusal ? "failed" : await handleWriteError(error);
         if (result === "failed") {
           // A POST that timed out may still have landed on the server.
           void refresh("billing");
         }
-        return result;
+        return { result, refusal };
       }
     },
     [api, handleWriteError, refresh],
@@ -908,15 +916,19 @@ export function useInvoiceWrites(): InvoiceWrites {
       conditional(id, pathOf(id), "PATCH", UpdateInvoiceRequest.safeParse(payload), "invoices"),
     [conditional],
   );
+  const plain = useCallback(
+    async (...args: Parameters<typeof conditional>) => (await conditional(...args)).result,
+    [conditional],
+  );
   // The server takes no If-Match on DELETE today; it is sent anyway so no write goes without it.
   const remove = useCallback(
     (id: string, updatedAt?: string | null) =>
-      conditional(id, pathOf(id), "DELETE", null, "billing", updatedAt),
-    [conditional],
+      plain(id, pathOf(id), "DELETE", null, "billing", updatedAt),
+    [plain],
   );
   const issue = useCallback(
     (id: string, updatedAt?: string | null) =>
-      conditional(
+      plain(
         id,
         pathOf(id, "issue"),
         "POST",
@@ -924,11 +936,11 @@ export function useInvoiceWrites(): InvoiceWrites {
         "invoices",
         updatedAt,
       ),
-    [conditional],
+    [plain],
   );
   const markPaid = useCallback(
     (id: string, paidDate: string, updatedAt?: string | null, addToSelfAssessment?: boolean) =>
-      conditional(
+      plain(
         id,
         pathOf(id, "mark-paid"),
         "POST",
@@ -940,23 +952,16 @@ export function useInvoiceWrites(): InvoiceWrites {
         addToSelfAssessment ? "tax" : "invoices",
         updatedAt,
       ),
-    [conditional],
+    [plain],
   );
   const voidInvoice = useCallback(
     (id: string, updatedAt?: string | null) =>
-      conditional(
-        id,
-        pathOf(id, "void"),
-        "POST",
-        VoidInvoiceRequest.safeParse({}),
-        "billing",
-        updatedAt,
-      ),
-    [conditional],
+      plain(id, pathOf(id, "void"), "POST", VoidInvoiceRequest.safeParse({}), "billing", updatedAt),
+    [plain],
   );
   const syncToTax = useCallback(
     (id: string, updatedAt?: string | null) =>
-      conditional(
+      plain(
         id,
         pathOf(id, "sync-to-tax"),
         "POST",
@@ -964,13 +969,36 @@ export function useInvoiceWrites(): InvoiceWrites {
         "tax",
         updatedAt,
       ),
-    [conditional],
+    [plain],
   );
 
+  const changePaidDate = useCallback(
+    (id: string, paidDate: string, updatedAt?: string | null) =>
+      conditional(
+        id,
+        pathOf(id, "change-paid-date"),
+        "POST",
+        ChangeInvoicePaidDateRequest.safeParse({ paidDate }),
+        "tax",
+        updatedAt,
+      ),
+    [conditional],
+  );
+  const markUnpaid = useCallback(
+    (id: string, updatedAt?: string | null) =>
+      conditional(
+        id,
+        pathOf(id, "mark-unpaid"),
+        "POST",
+        MarkInvoiceUnpaidRequest.safeParse({}),
+        "tax",
+        updatedAt,
+      ),
+    [conditional],
+  );
   const restoreToDraft = useCallback(
-    async (id: string, updatedAt?: string | null): Promise<InvoiceRestoreResult> => {
-      let refusal: string | null = null;
-      const result = await conditional(
+    (id: string, updatedAt?: string | null) =>
+      conditional(
         id,
         pathOf(id, "restore-draft"),
         "POST",
@@ -978,16 +1006,22 @@ export function useInvoiceWrites(): InvoiceWrites {
         // A void invoice takes its work entries back.
         "billing",
         updatedAt,
-        (error) => {
-          refusal = restoreRefusalLine(error);
-        },
-      );
-      return { result, refusal };
-    },
+      ),
     [conditional],
   );
 
-  return { create, update, remove, issue, markPaid, voidInvoice, restoreToDraft, syncToTax };
+  return {
+    create,
+    update,
+    remove,
+    issue,
+    markPaid,
+    changePaidDate,
+    markUnpaid,
+    voidInvoice,
+    restoreToDraft,
+    syncToTax,
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -12,3 +12,5 @@ export const taxYearLine = cva({
     fontVariantNumeric: "tabular-nums",
   },
 });
+
+export const otherIncomeText = cva({ base: { fontVariantNumeric: "tabular-nums" } });

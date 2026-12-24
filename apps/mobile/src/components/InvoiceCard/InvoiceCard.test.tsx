@@ -91,11 +91,13 @@ describe("InvoiceCard", () => {
     expect(onViewSelfAssessment).toHaveBeenCalledTimes(1);
   });
 
-  it("a void invoice shows 0 items and its stored figures, with only restore to draft as a write", async () => {
+  it("a void invoice without kept entries says so and shows its stored figures, with only restore to draft as a write", async () => {
     const onRestoreDraft = jest.fn();
     await renderCard({ ...invoiceCardStates.void, onRestoreDraft });
     expect(screen.getByText("Void")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Hours (0 items), 0.00 hrs")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Hours and entries, Not kept for this void invoice"),
+    ).toBeOnTheScreen();
     expect(screen.getByLabelText("Subtotal, £500")).toBeOnTheScreen();
     expect(screen.getByLabelText("Total, £500")).toBeOnTheScreen();
     // The undo icon beside the status, and Preview invoice, which writes nothing to the account.
@@ -106,6 +108,18 @@ describe("InvoiceCard", () => {
     );
     expect(screen.getByLabelText("Preview invoice INV-0005")).toBeOnTheScreen();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
+  });
+
+  it("a void invoice shows the hours kept when it was voided", async () => {
+    await renderCard(invoiceCardStates.voidWithLines);
+    expect(screen.getByLabelText("Hours (1 item), 3.33 hrs")).toBeOnTheScreen();
+  });
+
+  it("a paid invoice warns beside Add to Self Assessment when that tax year has other income", async () => {
+    await renderCard(invoiceCardStates.paidWithOtherIncome);
+    expect(
+      screen.getByText(/already has other self-employed income in 2026\/27/),
+    ).toBeOnTheScreen();
   });
 
   it("offline hides every write and keeps Preview invoice, which needs no connection", async () => {

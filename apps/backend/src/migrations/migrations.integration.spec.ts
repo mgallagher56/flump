@@ -142,6 +142,7 @@ import {
   INVOICE_TAX_RECORD_CATEGORY_BACKFILL_TABLE,
   InvoiceTaxRecordCategory1795640000000,
 } from "./InvoiceTaxRecordCategory1795640000000";
+import { KeepVoidedInvoiceLines1798551724000 } from "./KeepVoidedInvoiceLines1798551724000";
 import { LinkBudgetLinesToAccounts1795490000000 } from "./LinkBudgetLinesToAccounts1795490000000";
 import { MoveBuyToLetProfileIntoAccounts1795470200000 } from "./MoveBuyToLetProfileIntoAccounts1795470200000";
 import {
@@ -223,6 +224,39 @@ const withClock = (now: string): ClearDefaultPensionRates1795480100000 => {
 };
 
 const m = () => new AddAccountStudentLoanPlanAndCurrencyDefault1794355800000();
+
+const addVoidedEntry = async (
+  ds: DataSource,
+  hours: number,
+  updatedAt: string,
+): Promise<string> => {
+  const [row]: Array<{ id: string }> = await ds.query(
+    `INSERT INTO "work_log_entries" ("user_id", "date", "description", "hours_worked", "hourly_rate", "amount", "updated_at")
+     VALUES ('user_void', '2026-11-02', $1, $2, 60, $3, $4) RETURNING "id"`,
+    [`Work of ${hours} hours`, hours, hours * 60, updatedAt],
+  );
+  return must(row, "entry").id;
+};
+
+const clearVoided = async (ds: DataSource) => {
+  await ds.query(`DELETE FROM "work_log_entries" WHERE "user_id" = 'user_void'`);
+  await ds.query(`DELETE FROM "invoices" WHERE "user_id" = 'user_void'`);
+};
+
+const voidedLine = (hours: number, amount: number) => ({
+  date: "2026-11-02",
+  description: `Work of ${hours} hours`,
+  hoursWorked: hours,
+  hourlyRate: 60,
+  amount,
+  notes: null,
+});
+
+const voidedLinesColumn = (ds: DataSource) =>
+  ds.query(
+    `SELECT 1 FROM information_schema.columns
+     WHERE table_name = 'invoices' AND column_name = 'voided_lines'`,
+  );
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Postgres)", () => {
   let ds: DataSource;
@@ -6865,6 +6899,78 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ]) {
         await ds.query(`DELETE FROM "${table}" WHERE "user_id" LIKE 'setup-%'`);
       }
+    });
+  });
+
+  describe("KeepVoidedInvoiceLines1798551724000 (a void invoice's lines, 24 Dec 2026)", () => {
+    const NAME = "KeepVoidedInvoiceLines1798551724000";
+    const VOIDED_AT = "2026-12-01T10:00:00.123456Z";
+    const EARLIER = "2026-11-30T10:00:00Z";
+    const LATER = "2026-12-01T10:00:00.123457Z";
+
+    const addInvoice = (
+      number: string,
+      entryIds: Array<string>,
+      subtotal: number,
+      status = "void",
+    ) =>
+      ds.query(
+        `INSERT INTO "invoices" ("user_id", "invoice_number", "client_name", "issue_date", "due_date", "status", "subtotal", "total", "voided_entry_ids", "updated_at")
+         VALUES ('user_void', $1, 'Client', '2026-11-03', '2026-12-03', $2, $3, $3, $4::uuid[], $5)`,
+        [number, status, subtotal, entryIds, VOIDED_AT],
+      );
+
+    it("copies an old void's lines only where they are certain to be what it billed", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      const [sameTime, before] = [
+        await addVoidedEntry(ds, 1.5, VOIDED_AT),
+        await addVoidedEntry(ds, 2, EARLIER),
+      ];
+      const editedSince = await addVoidedEntry(ds, 3, LATER);
+      const gone = "00000000-0000-4000-8000-000000000000";
+      // By hand at £60 an hour: 1.5 h is £90 and 2 h is £120, so £210 together. 3 h is £180.
+      await addInvoice("KEPT", [sameTime, before], 210);
+      await addInvoice("OTHER-TOTAL", [before], 119.99);
+      await addInvoice("EDITED-SINCE", [editedSince], 180);
+      await addInvoice("ENTRY-GONE", [before, gone], 120);
+      await addInvoice("NOTHING-KEPT", [], 0);
+      await addInvoice("ISSUED", [before], 120, "issued");
+      await ds.runMigrations();
+
+      const rows: Array<{ invoice_number: string; voided_lines: unknown; same: boolean }> =
+        await ds.query(
+          `SELECT "invoice_number", "voided_lines", "updated_at" = $1::timestamptz AS "same"
+             FROM "invoices" WHERE "user_id" = 'user_void'`,
+          [VOIDED_AT],
+        );
+      const lines = new Map(rows.map((row) => [row.invoice_number, row.voided_lines]));
+      expect(lines.get("KEPT")).toHaveLength(2);
+      expect(lines.get("KEPT")).toEqual(
+        expect.arrayContaining([voidedLine(1.5, 90), voidedLine(2, 120)]),
+      );
+      for (const number of [
+        "OTHER-TOTAL",
+        "EDITED-SINCE",
+        "ENTRY-GONE",
+        "NOTHING-KEPT",
+        "ISSUED",
+      ]) {
+        expect(lines.get(number), number).toBeNull();
+      }
+      expect(rows.every((row) => row.same)).toBe(true);
+      await clearVoided(ds);
+    });
+
+    it("down drops the column, and up runs again and twice", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      expect(await voidedLinesColumn(ds)).toEqual([]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new KeepVoidedInvoiceLines1798551724000())).resolves.toBe(
+        undefined,
+      );
+      expect(await voidedLinesColumn(ds)).toHaveLength(1);
     });
   });
 });

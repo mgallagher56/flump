@@ -5,8 +5,14 @@
  */
 import { selectInvoicingPage } from "@flump/finance-engine/invoicing";
 import type { InvoicingPageSaved } from "@flump/finance-engine/invoicing";
-import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
-import type { MtdIncomeTaxPosition } from "@flump/finance-engine/self-assessment";
+import {
+  getUkCalendarDate,
+  selectInvoicesInSelfAssessment,
+} from "@flump/finance-engine/self-assessment";
+import type {
+  InvoicesInSelfAssessment,
+  MtdIncomeTaxPosition,
+} from "@flump/finance-engine/self-assessment";
 import { useCallback, useMemo, useState } from "react";
 import {
   useInvoicesQuery,
@@ -16,7 +22,8 @@ import {
 import type { AppInvoice, AppInvoicingSettings, AppWorkLogEntry } from "../../data/invoicing";
 import { classifyApiError } from "../../data/problems";
 import type { ApiProblem } from "../../data/problems";
-import { useMtdNoticePosition } from "../tax/useMtdNoticePosition";
+import { useRefreshTaxRecords } from "../../data/taxRecords";
+import { useMtdNotice } from "../tax/useMtdNoticePosition";
 
 export type InvoicingDataState =
   | { status: "loading" }
@@ -29,6 +36,11 @@ export type InvoicingDataState =
       savedPage: InvoicingPageSaved<AppInvoice>;
       today: string;
       mtdPosition: MtdIncomeTaxPosition;
+      /**
+       * What Self Assessment already holds, for the warnings against counting income twice:
+       * undefined while loading, null when it could not be read.
+       */
+      invoicesInSelfAssessment: InvoicesInSelfAssessment | null | undefined;
       refreshAll: () => Promise<void>;
     }
   /**
@@ -48,7 +60,8 @@ export function useInvoicingData({
   const workLogs = useWorkLogsQuery({ enabled: online });
   const invoices = useInvoicesQuery({ enabled: online });
   const [today] = useState(() => getUkCalendarDate(now()));
-  const mtdPosition = useMtdNoticePosition({ online, today });
+  const { position: mtdPosition, records: taxRecords } = useMtdNotice({ online, today });
+  const refreshTaxRecords = useRefreshTaxRecords();
 
   const s = settings.data;
   const w = workLogs.data;
@@ -59,9 +72,19 @@ export function useInvoicingData({
     [s, w, inv, today],
   );
 
+  const invoicesInSelfAssessment = useMemo(
+    () => (taxRecords ? inv && selectInvoicesInSelfAssessment(taxRecords, inv, today) : taxRecords),
+    [taxRecords, inv, today],
+  );
+
   const refreshAll = useCallback(async () => {
-    await Promise.all([settings.refetch(), workLogs.refetch(), invoices.refetch()]);
-  }, [settings, workLogs, invoices]);
+    await Promise.all([
+      settings.refetch(),
+      workLogs.refetch(),
+      invoices.refetch(),
+      refreshTaxRecords(),
+    ]);
+  }, [settings, workLogs, invoices, refreshTaxRecords]);
 
   const failed = [settings, workLogs, invoices].find(
     (q) => q.error && q.data === undefined && !q.isFetching,
@@ -92,6 +115,7 @@ export function useInvoicingData({
     savedPage,
     today,
     mtdPosition,
+    invoicesInSelfAssessment,
     refreshAll,
   };
 }

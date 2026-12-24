@@ -8,6 +8,9 @@ The Work log and invoicing page records self-employed hours, builds numbered dra
 - `inv-draft` select unbilled entries and create a draft invoice.
 - `inv-issue` issue a draft invoice.
 - `inv-paid` mark an issued invoice paid.
+- `inv-paid-date` change a paid invoice's date; its Self Assessment record moves with it.
+- `inv-unpaid` mark a paid invoice as not paid; it goes back to Issued and its Self Assessment record is removed.
+- `inv-own-number` give a draft its own number; the next one in the sequence stays the same.
 - `inv-persist` after a reload the invoice keeps its status and the entry shows as billed.
 - `inv-sync-tax` add a paid invoice to Self Assessment; the estimate counts its subtotal as self-employed income.
 
@@ -27,8 +30,13 @@ Preconditions:
 - **Paid.** Choose `Mark as paid`. `Paid` and button `Add to Self Assessment` show.
 - **Persist.** Reload, choose the Invoices tab: the article still shows `Paid`, with no `Issue invoice` or `Mark as paid` button.
 - **Sync to Self Assessment.** Note the `Income outside PAYE` card in region `Summary` on `/app/self-assessment` (absent means £0). On the paid invoice's article choose `Add to Self Assessment`: `Added to Self Assessment` and link `View in Self Assessment` show. Follow the link: `Income outside PAYE` has risen by the subtotal (£195). `/app/self-assessment/self-employed` lists `Invoice INV-<n> - <client>`.
+- **Change the paid date.** On the paid article choose `Change paid date`, pick another day in the dialog and choose `Change paid date`: the card shows `Paid <date>`, and the record on `/app/self-assessment/self-employed` has the same date.
+- **Mark as not paid.** Choose `Mark as not paid`; the alert dialog names the income to be removed. Confirm: `Issued` and `Mark as paid` show again, and `Income outside PAYE` falls back.
+- **Own number.** In the `Create invoice` dialog fill `Invoice number (optional)`: the draft carries it, and the next dialog still offers the same `INV-` number.
 
 ## Gotchas
+
+- `Add to Self Assessment` starts unticked in a tax year that already has self-employed income no invoice added, so personas with records of their own show the warning first.
 
 - Work logs and invoices are not on the `/api` allow-list: prove saved state by a reload.
 - The page opens on the Work log tab after a reload; choose the Invoices tab again.

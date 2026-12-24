@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { INVOICE_REFUSALS } from "@flump/finance-engine/invoicing";
 import { ConflictException } from "@nestjs/common";
 import { DataSource, FindOperator, Repository } from "typeorm";
 import type { DataSourceOptions, QueryRunner } from "typeorm";
@@ -6,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
+import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
@@ -297,6 +299,140 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await release(holder);
       const winnerId = oneWonOneRefused(await Promise.allSettled(requests));
       expect(await linkedTo([e1])).toEqual([winnerId]);
+    });
+
+    /** An invoice for £100 (2 hours at £50) paid on its issue date and added to Self Assessment. */
+    const paidInvoice = async (): Promise<{ id: string; recordId: string }> => {
+      const id = await invoiceFor([await workLog("paid work")]);
+      await service.issueInvoice(PERSON, id);
+      const { invoice } = await service.markInvoicePaid(PERSON, id, {
+        paidDate: "2026-11-03",
+        addToSelfAssessment: true,
+      });
+      return { id, recordId: must(invoice.taxRecordId, "the linked record") };
+    };
+
+    it("marks an invoice as not paid while its record is being deleted: they queue, with no deadlock", async () => {
+      const { id, recordId } = await paidInvoice();
+      const { invoice } = await service.getInvoice(PERSON, id);
+      const holder = ds.createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      await holder.query("SELECT id FROM tax_records WHERE id = $1 FOR UPDATE", [recordId]);
+      const unpaid = service.markInvoiceUnpaid(PERSON, id, new Date(invoice.updatedAt));
+      const settled = Promise.allSettled([unpaid]);
+      await waitForBlocked(1);
+      // The delete clears the invoice's link, so it needs the invoice row the request must not hold.
+      await holder.query("DELETE FROM tax_records WHERE id = $1", [recordId]);
+      await release(holder);
+
+      const [result] = await settled;
+      expect(result?.status).toBe("fulfilled");
+      const [row] = await ds.query(
+        `SELECT status, paid_date, tax_record_id FROM invoices WHERE id = $1`,
+        [id],
+      );
+      expect(row).toEqual({ status: "issued", paid_date: null, tax_record_id: null });
+      expect(await ds.getRepository(TaxRecord).count()).toBe(0);
+    });
+
+    it("two payment changes at once: the second meets the first's result, and the record follows the invoice", async () => {
+      const { id, recordId } = await paidInvoice();
+      const holder = ds.createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      await holder.query("SELECT id FROM tax_records WHERE id = $1 FOR UPDATE", [recordId]);
+      const requests = [
+        service.markInvoiceUnpaid(PERSON, id),
+        service.changeInvoicePaidDate(PERSON, id, { paidDate: "2026-11-04" }),
+      ];
+      const settled = Promise.allSettled(requests);
+      await waitForBlocked(2);
+      await release(holder);
+      const results = await settled;
+
+      expect(results[0]?.status).toBe("fulfilled");
+      const [row]: Array<{ status: string; tax_record_id: string | null }> = await ds.query(
+        `SELECT status, tax_record_id FROM invoices WHERE id = $1`,
+        [id],
+      );
+      expect(row).toEqual({ status: "issued", tax_record_id: null });
+      expect(await ds.getRepository(TaxRecord).count()).toBe(0);
+    });
+
+    it("changes the paid date and the record's date together in one version", async () => {
+      const { id, recordId } = await paidInvoice();
+      await service.changeInvoicePaidDate(PERSON, id, { paidDate: "2026-11-05" });
+      const [row] = await ds.query(
+        `SELECT i.paid_date::text AS paid, t.date::text AS counted, t.amount::text AS amount
+           FROM invoices i JOIN tax_records t ON t.id = i.tax_record_id WHERE i.id = $1`,
+        [id],
+      );
+      expect(row).toEqual({ paid: "2026-11-05", counted: "2026-11-05", amount: "100.00" });
+      expect(recordId).toBe((await service.getInvoice(PERSON, id)).invoice.taxRecordId);
+    });
+
+    it("refuses to mark as not paid while the record has a receipt, and changes nothing", async () => {
+      const { id, recordId } = await paidInvoice();
+      await ds.query(
+        `UPDATE tax_records SET receipt_filename = 'receipt.pdf', receipt_mime_type = 'application/pdf',
+                receipt_data = 'v1:x:y:z' WHERE id = $1`,
+        [recordId],
+      );
+      await expect(service.markInvoiceUnpaid(PERSON, id)).rejects.toThrow(
+        INVOICE_REFUSALS.recordHasReceipt,
+      );
+      expect((await service.getInvoice(PERSON, id)).invoice).toMatchObject({
+        status: "paid",
+        taxRecordId: recordId,
+      });
+    });
+
+    it("two drafts given the same number at once: one takes it, the other gets a 409", async () => {
+      const entries = [await workLog("one"), await workLog("two")];
+      await invoiceFor([await workLog("first, so the settings row exists")]);
+      const holder = ds.createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      await holder.query("SELECT id FROM invoicing_settings WHERE user_id = $1 FOR UPDATE", [
+        PERSON,
+      ]);
+      const requests = entries.map((entryId, index) =>
+        service.createInvoice(PERSON, {
+          clientName: "Client",
+          issueDate: "2026-11-03",
+          workLogEntryIds: [entryId],
+          invoiceNumber: index === 0 ? "OLD-1" : "old-1",
+        }),
+      );
+      const settled = Promise.allSettled(requests);
+      await waitForBlocked(2);
+      await release(holder);
+      oneWonOneRefused(await settled);
+      expect(await ds.getRepository(Invoice).count()).toBe(2);
+    });
+
+    it("stores a void's lines, and reads them back once an entry is on another invoice", async () => {
+      const entry = await workLog("voided work");
+      const voided = await invoiceFor([entry]);
+      await service.voidInvoice(PERSON, voided);
+      await service.updateWorkLog(PERSON, entry, { hoursWorked: 9 });
+      await invoiceFor([entry], "Another client");
+      expect((await service.getInvoice(PERSON, voided)).invoice).toMatchObject({
+        lineCount: 1,
+        totalHours: 2,
+        subtotal: 100,
+        voidedLines: [
+          {
+            date: "2026-11-02",
+            description: "voided work",
+            hoursWorked: 2,
+            hourlyRate: 50,
+            amount: 100,
+            notes: null,
+          },
+        ],
+      });
     });
   },
 );

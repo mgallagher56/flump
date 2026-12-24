@@ -29,6 +29,7 @@ const TWO_ENTRIES: ReadonlyArray<InvoicingPageWorkLogEntry> = [
 export const draftInvoiceFormStates = {
   twoSelected: {
     nextInvoiceNumber: "INV-0005",
+    takenInvoiceNumbers: ["INV-0004"],
     startFrom: {},
     entries: TWO_ENTRIES,
     vatNumber: "GB123456789",
@@ -39,6 +40,7 @@ export const draftInvoiceFormStates = {
   },
   noVatNumber: {
     nextInvoiceNumber: "INV-0001",
+    takenInvoiceNumbers: ["INV-0004"],
     startFrom: {},
     entries: [FIRST_ENTRY],
     vatNumber: null,
@@ -49,6 +51,7 @@ export const draftInvoiceFormStates = {
   },
   nothingToBill: {
     nextInvoiceNumber: "INV-0005",
+    takenInvoiceNumbers: ["INV-0004"],
     startFrom: {},
     entries: [],
     vatNumber: null,
@@ -59,6 +62,7 @@ export const draftInvoiceFormStates = {
   },
   offlineWithError: {
     nextInvoiceNumber: "INV-0005",
+    takenInvoiceNumbers: ["INV-0004"],
     startFrom: {},
     entries: TWO_ENTRIES,
     vatNumber: "GB123456789",

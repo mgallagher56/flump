@@ -3,7 +3,12 @@ import type {
   UpdateInvoiceRequest,
   UpdateInvoicingSettingsRequest,
 } from "@flump/api-contract";
-import { calculateInvoiceTotals, formatInvoiceNumber } from "@flump/finance-engine/invoicing";
+import {
+  calculateInvoiceTotals,
+  INVOICE_REFUSALS,
+  isInvoiceNumberTaken,
+  nextInvoiceNumberInSequence,
+} from "@flump/finance-engine/invoicing";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager, Repository } from "typeorm";
@@ -48,6 +53,29 @@ export function findInvoiceForUpdate(
   userId: string,
 ): Promise<Invoice | null> {
   return invoiceRepo.findOne({ where: { id, userId }, lock: { mode: "pessimistic_write" } });
+}
+
+/** The caller's invoice locked for a change, at `expected` when given: 404 or 412 otherwise. */
+export async function lockInvoiceAt(
+  invoiceRepo: Repository<Invoice>,
+  id: string,
+  userId: string,
+  expected?: Date,
+): Promise<Invoice> {
+  if (expected) {
+    const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
+    if (claim === "missing") {
+      throw invoiceNotFound();
+    }
+    if (claim === "stale") {
+      throw preconditionFailed();
+    }
+  }
+  const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
+  if (!invoice) {
+    throw invoiceNotFound();
+  }
+  return invoice;
 }
 
 /**
@@ -110,7 +138,7 @@ const entryLinkedConflict = (message: string) =>
  * waits, then skips), so the caller can lock it. Every path that hands out or gives back an invoice
  * number locks this row first, which serialises them per user.
  */
-export async function ensureSettingsRow(em: EntityManager, userId: string): Promise<void> {
+async function ensureSettingsRow(em: EntityManager, userId: string): Promise<void> {
   await em
     .createQueryBuilder()
     .insert()
@@ -128,6 +156,37 @@ export async function ensureSettingsRow(em: EntityManager, userId: string): Prom
     })
     .orIgnore()
     .execute();
+}
+
+/**
+ * The settings row, locked until the transaction ends. Everything that gives an invoice a number
+ * holds it, so no two invoices of a user can take the same one. Locked before any invoice row, except
+ * when a change set that edits both is undone: Postgres then ends one side, which can be retried.
+ */
+export async function lockInvoiceNumbering(
+  em: EntityManager,
+  userId: string,
+): Promise<InvoicingSettings> {
+  await ensureSettingsRow(em, userId);
+  const settings = await em
+    .getRepository(InvoicingSettings)
+    .findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
+  if (!settings) {
+    throw new Error("invoicing settings row missing after insert");
+  }
+  return settings;
+}
+
+/** The numbers of the user's invoices, void ones included, leaving out `exceptId`. */
+export async function takenInvoiceNumbers(
+  em: EntityManager,
+  userId: string,
+  exceptId?: string,
+): Promise<Array<string>> {
+  const rows = await em
+    .getRepository(Invoice)
+    .find({ where: { userId }, select: { id: true, invoiceNumber: true } });
+  return rows.filter((row) => row.id !== exceptId).map((row) => row.invoiceNumber);
 }
 
 /** A work log entry a write saved again (to link or unlink it), with its version before and after. */
@@ -156,12 +215,37 @@ async function saveEntry(
   return saved;
 }
 
+/** The person's own number, which leaves the sequence where it is, or the next free one in it. */
+async function numberForNewInvoice(
+  em: EntityManager,
+  userId: string,
+  settings: InvoicingSettings,
+  ownNumber: string | undefined,
+): Promise<string> {
+  const taken = await takenInvoiceNumbers(em, userId);
+  if (ownNumber !== undefined) {
+    if (isInvoiceNumberTaken(ownNumber, taken)) {
+      throw invoiceStateConflict(INVOICE_REFUSALS.numberTaken);
+    }
+    return ownNumber.trim();
+  }
+  const next = nextInvoiceNumberInSequence(
+    {
+      invoicePrefix: settings.invoicePrefix,
+      nextInvoiceSequence: Number(settings.nextInvoiceSequence),
+    },
+    taken,
+  );
+  settings.nextInvoiceSequence = next.sequence + 1;
+  await em.getRepository(InvoicingSettings).save(settings);
+  return next.invoiceNumber;
+}
+
 export async function createInvoiceIn(
   em: EntityManager,
   userId: string,
   input: CreateInvoiceRequest,
 ): Promise<InvoiceWrite> {
-  const settingsRepo = em.getRepository(InvoicingSettings);
   const workLogRepo = em.getRepository(WorkLogEntry);
   const invoiceRepo = em.getRepository(Invoice);
 
@@ -173,18 +257,8 @@ export async function createInvoiceIn(
     });
   }
 
-  // The settings row first (created if missing; a concurrent create waits, then skips), locked
-  // until this transaction ends: it serialises a user's invoice creation, so two never take
-  // the same number. Then the entries, in id order.
-  await ensureSettingsRow(em, userId);
-  const settings = await settingsRepo.findOne({
-    where: { userId },
-    lock: { mode: "pessimistic_write" },
-  });
-  if (!settings) {
-    throw new Error("invoicing settings row missing after insert");
-  }
-
+  // The settings row first, then the entries, in id order.
+  const settings = await lockInvoiceNumbering(em, userId);
   const entries = await lockWorkLogEntries(workLogRepo, userId, uniqueEntryIds);
   if (entries.length !== uniqueEntryIds.length) {
     throw new BadRequestException({
@@ -199,12 +273,7 @@ export async function createInvoiceIn(
     );
   }
 
-  const invoiceNumber = formatInvoiceNumber(
-    settings.invoicePrefix,
-    Number(settings.nextInvoiceSequence),
-  );
-  settings.nextInvoiceSequence = Number(settings.nextInvoiceSequence) + 1;
-  await settingsRepo.save(settings);
+  const invoiceNumber = await numberForNewInvoice(em, userId, settings, input.invoiceNumber);
 
   const dueDate =
     input.dueDate ?? defaultDueDate(input.issueDate, Number(settings.defaultPaymentTermsDays));
@@ -251,23 +320,20 @@ export async function updateInvoiceIn(
   const workLogRepo = em.getRepository(WorkLogEntry);
   const invoiceRepo = em.getRepository(Invoice);
 
-  if (expected) {
-    const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-    if (claim === "missing") {
-      throw invoiceNotFound();
-    }
-    if (claim === "stale") {
-      throw preconditionFailed();
-    }
+  if (input.invoiceNumber !== undefined) {
+    await lockInvoiceNumbering(em, userId);
   }
-
-  const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-  if (!invoice) {
-    throw invoiceNotFound();
-  }
+  const invoice = await lockInvoiceAt(invoiceRepo, id, userId, expected);
 
   if (invoice.status !== "draft") {
     throw invoiceStateConflict("Only draft invoices can be edited.");
+  }
+
+  if (input.invoiceNumber !== undefined) {
+    if (isInvoiceNumberTaken(input.invoiceNumber, await takenInvoiceNumbers(em, userId, id))) {
+      throw invoiceStateConflict(INVOICE_REFUSALS.numberTaken);
+    }
+    invoice.invoiceNumber = input.invoiceNumber.trim();
   }
 
   let entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
@@ -463,46 +529,4 @@ export async function updateSettingsIn(
   }
 
   return repo.save(target);
-}
-
-/**
- * True when settings with this prefix and next sequence would one day hand out `invoiceNumber`
- * again: it is `prefix` followed by a sequence of at least `nextSequence`, written exactly as
- * formatInvoiceNumber writes it. Invoice numbers are unique per user (UQ_invoices_user_number),
- * so such settings would make a later invoice fail to save.
- */
-export function numberWouldRepeat(
-  invoiceNumber: string,
-  prefix: string,
-  nextSequence: number,
-): boolean {
-  if (!invoiceNumber.startsWith(prefix)) {
-    return false;
-  }
-  const digits = invoiceNumber.slice(prefix.length);
-  if (!/^\d{1,15}$/.test(digits)) {
-    return false;
-  }
-  const sequence = Number(digits);
-  return (
-    sequence >= nextSequence &&
-    sequence >= 1 &&
-    formatInvoiceNumber(prefix, sequence) === invoiceNumber
-  );
-}
-
-/**
- * True when any of the user's invoices has a number these settings would hand out again. Reads
- * the user's invoice numbers only.
- */
-export async function settingsWouldRepeatNumber(
-  em: EntityManager,
-  userId: string,
-  prefix: string,
-  nextSequence: number,
-): Promise<boolean> {
-  const rows = await em
-    .getRepository(Invoice)
-    .find({ where: { userId }, select: { id: true, invoiceNumber: true } });
-  return rows.some((row) => numberWouldRepeat(row.invoiceNumber, prefix, nextSequence));
 }

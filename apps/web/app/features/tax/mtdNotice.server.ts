@@ -3,36 +3,55 @@ import {
   TaxRecordListResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
-import type { MtdIncomeTaxPosition } from "@flump/finance-engine";
+import type { MtdIncomeTaxPosition, TaxRecordFields } from "@flump/finance-engine";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { mtdNoticePosition } from "./mtdNotice";
 
+export interface MtdNotice {
+  position: MtdIncomeTaxPosition;
+  /** The tax records read for it, or null when they could not be read. */
+  records: Array<TaxRecordFields> | null;
+}
+
 /**
- * The Making Tax Digital position for a page that does not load tax records itself (Invoicing).
- * Reads tax records and the profile, and accounts only when a rental record needs its share. The
- * line is optional, so any failure gives no line rather than failing the page.
+ * The Making Tax Digital position for a page that does not load tax records itself (Invoicing),
+ * with the records it read. Reads the profile too, and accounts only when a rental record needs its
+ * share. The line is optional, so any failure gives no line rather than failing the page.
  */
-export async function loadMtdNoticePosition(
+export async function loadMtdNotice(
   accessToken: string,
   signal: AbortSignal,
   today: string,
-): Promise<MtdIncomeTaxPosition> {
+): Promise<MtdNotice> {
+  // Settled apart, so a failed profile or account read still leaves the records.
+  const [recordsRead, profileRead] = await Promise.allSettled([
+    backendFetchAll("/tax-records", { accessToken, signal, schema: TaxRecordListResponse }),
+    backendFetch("/user-profile", { accessToken, signal, schema: UserProfileResponse }),
+  ]);
+  if (recordsRead.status === "rejected") {
+    return { position: { kind: "none" }, records: null };
+  }
+  // The contract leaves the optional dates out; the engine reads a missing one as null.
+  const records = recordsRead.value.map((r) => ({
+    ...r,
+    endDate: r.endDate ?? null,
+    notes: r.notes ?? null,
+  }));
+  if (profileRead.status === "rejected") {
+    return { position: { kind: "none" }, records };
+  }
   try {
-    const [records, profile] = await Promise.all([
-      backendFetchAll("/tax-records", { accessToken, signal, schema: TaxRecordListResponse }),
-      backendFetch("/user-profile", { accessToken, signal, schema: UserProfileResponse }),
-    ]);
     const accounts = records.some((r) => r.source === "rental")
       ? await backendFetchAll("/accounts", { accessToken, signal, schema: AccountListResponse })
       : [];
-    return mtdNoticePosition({
-      // The contract leaves the optional dates out; the engine reads a missing one as null.
-      records: records.map((r) => ({ ...r, endDate: r.endDate ?? null, notes: r.notes ?? null })),
-      employmentType: profile?.employmentType ?? null,
+    const position = mtdNoticePosition({
+      records,
+      employmentType: profileRead.value?.employmentType ?? null,
       accounts,
       today,
     });
+    return { position, records };
   } catch {
-    return { kind: "none" };
+    return { position: { kind: "none" }, records };
   }
 }

@@ -15,7 +15,7 @@ import type {
   RawAccount,
   RetirementSavedPlanInput,
 } from "@flump/finance-engine";
-import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
+import { calculateInvoiceTotals, DEFAULT_INVOICE_PREFIX } from "@flump/finance-engine/invoicing";
 import { DEFAULT_CURRENCY } from "@flump/format";
 import {
   MAX_BALANCE_ROWS,
@@ -292,6 +292,7 @@ const INVOICE_COLUMNS = {
   vatRatePct: true,
   vatAmount: true,
   total: true,
+  voidedEntryIds: true,
   updatedAt: true,
 } as const satisfies FindOptionsSelect<Invoice>;
 
@@ -843,8 +844,9 @@ export class AgentDataService implements McpUserDataProvider {
     }
     const settings = await this.invoicingSettingsRepository.findOne({
       where: { userId },
-      select: { id: true, updatedAt: true },
+      select: { id: true, updatedAt: true, invoicePrefix: true },
     });
+    const prefix = settings?.invoicePrefix ?? DEFAULT_INVOICE_PREFIX;
     const invoices = rows.map((row): McpInvoice => {
       const linked = byInvoice.get(row.id) ?? [];
       const vatRatePct = row.vatRatePct === null ? null : Number(row.vatRatePct);
@@ -858,12 +860,16 @@ export class AgentDataService implements McpUserDataProvider {
       return {
         id: row.id,
         invoiceNumber: row.invoiceNumber,
+        ownNumber: !(
+          row.invoiceNumber.startsWith(prefix) &&
+          /^\d+$/.test(row.invoiceNumber.slice(prefix.length))
+        ),
         status: row.status,
         clientName: row.clientName,
         issueDate: String(row.issueDate).slice(0, 10),
         dueDate: String(row.dueDate).slice(0, 10),
         paidDate: row.paidDate === null ? null : String(row.paidDate).slice(0, 10),
-        lineCount: linked.length,
+        lineCount: row.status === "void" ? (row.voidedEntryIds?.length ?? 0) : linked.length,
         subtotal: stored ? Number(row.subtotal) : live.subtotal,
         vatRatePct,
         vatAmount: stored ? Number(row.vatAmount) : live.vatAmount,

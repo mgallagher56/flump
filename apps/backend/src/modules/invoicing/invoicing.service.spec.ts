@@ -1,4 +1,5 @@
-import { calculateUKTax } from "@flump/finance-engine";
+import { calculateUKTax, recordedTotalsForTaxYear } from "@flump/finance-engine";
+import { INVOICE_REFUSALS } from "@flump/finance-engine/invoicing";
 import {
   BadRequestException,
   ConflictException,
@@ -14,6 +15,7 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
+import { must } from "../../testing/must";
 import { InvoicingController } from "./invoicing.controller";
 import { INVOICE_RESTORE_REFUSALS, InvoicingService } from "./invoicing.service";
 
@@ -241,6 +243,9 @@ function createInMemoryHarness(planService: PlanService = allowAllPlanService())
       },
       where: (_sql: string, params: Record<string, unknown>) => ({
         getCount: async () => store.filter((r) => matchesWhere(r, params)).length,
+        andWhere: () => ({
+          getExists: async () => store.some((r) => matchesWhere(r, params) && "receiptKey" in r),
+        }),
       }),
     });
 
@@ -272,6 +277,71 @@ function createInMemoryHarness(planService: PlanService = allowAllPlanService())
 
   return { service, controller, settingsRows, workLogRows, invoiceRows, taxRecordRows };
 }
+
+/** Issued 20 March 2026 for 4 h x £50 = £200, paid 30 March 2026 (tax year 2025/26). */
+const paidInvoice = async (addToSelfAssessment = true) => {
+  vi.useFakeTimers({ now: new Date("2026-05-01T12:00:00.000Z"), toFake: ["Date"] });
+  const harness = createInMemoryHarness();
+  const { controller } = harness;
+  const { entry } = await controller.createWorkLog(REQ_A, {
+    date: "2026-03-02",
+    description: "Design",
+    hoursWorked: 4,
+    hourlyRate: 50,
+  });
+  const { invoice } = await controller.createInvoice(REQ_A, {
+    workLogEntryIds: [entry.id],
+    clientName: "Client X",
+    issueDate: "2026-03-20",
+    vatRatePct: 20,
+  });
+  await controller.issueInvoice(REQ_A, invoice.id);
+  const paid = await controller.markInvoicePaid(REQ_A, invoice.id, {
+    paidDate: "2026-03-30",
+    addToSelfAssessment,
+  });
+  return { ...harness, paid: paid.invoice };
+};
+
+/** Self-employed income of a tax year, as the Self Assessment engine counts it. */
+const selfEmployedIncome = (records: ReadonlyArray<TaxRecord>, taxYear: string) =>
+  recordedTotalsForTaxYear(records, taxYear, "self-employed").income;
+
+const draftFor = async (
+  controller: InvoicingController,
+  invoiceNumber?: string,
+  req: typeof REQ_A = REQ_A,
+) => {
+  const { entry } = await controller.createWorkLog(req, {
+    date: "2026-11-01",
+    description: "Task",
+    hoursWorked: 1,
+    hourlyRate: 40,
+  });
+  const { invoice } = await controller.createInvoice(req, {
+    workLogEntryIds: [entry.id],
+    clientName: "Client X",
+    issueDate: "2026-11-15",
+    ...(invoiceNumber !== undefined && { invoiceNumber }),
+  });
+  return invoice;
+};
+
+const voidedInvoice = async () => {
+  const harness = createInMemoryHarness();
+  const { controller } = harness;
+  const log = async (date: string, description: string, hoursWorked: number, notes?: string) =>
+    controller.createWorkLog(REQ_A, { date, description, hoursWorked, hourlyRate: 60, notes });
+  const later = (await log("2026-11-05", "Review", 1.5)).entry;
+  const earlier = (await log("2026-11-02", "Design", 2, "Two rounds")).entry;
+  const { invoice } = await controller.createInvoice(REQ_A, {
+    workLogEntryIds: [later.id, earlier.id],
+    clientName: "Client X",
+    issueDate: "2026-11-15",
+  });
+  const result = await controller.voidInvoice(REQ_A, invoice.id);
+  return { ...harness, invoice: result.invoice, earlier };
+};
 
 describe("InvoicingService & InvoicingController (E37 S1)", () => {
   it("returns default unsaved settings and updates settings with If-Match optimistic concurrency", async () => {
@@ -967,6 +1037,258 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
       const h = await issuedOn("2026-06-30");
       const paid = await h.service.markInvoicePaid(OWNER_A, h.id, { paidDate: "2026-07-01" });
       expect(paid.invoice.paidDate).toBe("2026-07-01");
+    });
+  });
+
+  describe("undoing and moving a payment", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it("marks a paid invoice as not paid and takes its income out of Self Assessment", async () => {
+      const { controller, invoiceRows, taxRecordRows, paid } = await paidInvoice();
+      // By hand: 4 h x £50 = £200 before VAT, in 2025/26 (which ends 5 April 2026).
+      expect(selfEmployedIncome(taxRecordRows, "2025/26")).toBe(200);
+      const issuedAt = invoiceRows[0]?.issuedAt;
+
+      const { invoice } = await controller.markInvoiceUnpaid(REQ_A, paid.id);
+
+      expect(invoice).toMatchObject({
+        status: "issued",
+        paidDate: null,
+        taxRecordId: null,
+        lineCount: 1,
+        subtotal: 200,
+        total: 240,
+      });
+      expect(taxRecordRows).toEqual([]);
+      expect(selfEmployedIncome(taxRecordRows, "2025/26")).toBe(0);
+      // It was issued once, so it stays in that month's count of issued invoices.
+      expect(invoiceRows[0]?.issuedAt).toEqual(issuedAt);
+      expect(invoiceRows[0]?.issuedAt).toBeInstanceOf(Date);
+      await expect(controller.markInvoiceUnpaid(REQ_A, paid.id)).rejects.toThrow(ConflictException);
+    });
+
+    it("marks an invoice that was never added to Self Assessment as not paid, touching no record", async () => {
+      const { controller, taxRecordRows, paid } = await paidInvoice(false);
+      const own = Object.assign(new TaxRecord(), { id: "own", userId: OWNER_A, amount: 900 });
+      taxRecordRows.push(own);
+      const { invoice } = await controller.markInvoiceUnpaid(REQ_A, paid.id);
+      expect(invoice).toMatchObject({ status: "issued", paidDate: null, taxRecordId: null });
+      expect(taxRecordRows).toEqual([own]);
+    });
+
+    it("moves the paid date and its income across the end of the tax year together", async () => {
+      const { controller, taxRecordRows, paid } = await paidInvoice();
+      const { invoice } = await controller.changeInvoicePaidDate(REQ_A, paid.id, {
+        paidDate: "2026-04-06",
+      });
+      expect(invoice).toMatchObject({
+        status: "paid",
+        paidDate: "2026-04-06",
+        taxYear: "2026/27",
+        taxRecordId: paid.taxRecordId,
+      });
+      expect(taxRecordRows).toHaveLength(1);
+      expect(taxRecordRows[0]).toMatchObject({ date: "2026-04-06", endDate: null, amount: 200 });
+      // The £200 leaves 2025/26 and joins 2026/27; it is in exactly one of them.
+      expect(selfEmployedIncome(taxRecordRows, "2025/26")).toBe(0);
+      expect(selfEmployedIncome(taxRecordRows, "2026/27")).toBe(200);
+
+      // 5 April is the last day of the old year.
+      await controller.changeInvoicePaidDate(REQ_A, paid.id, { paidDate: "2026-04-05" });
+      expect(selfEmployedIncome(taxRecordRows, "2025/26")).toBe(200);
+      expect(selfEmployedIncome(taxRecordRows, "2026/27")).toBe(0);
+    });
+
+    it("keeps an amount the person changed on the record", async () => {
+      const { controller, taxRecordRows, paid } = await paidInvoice();
+      must(taxRecordRows[0], "record").amount = 150;
+      await controller.changeInvoicePaidDate(REQ_A, paid.id, { paidDate: "2026-04-10" });
+      expect(taxRecordRows[0]).toMatchObject({ amount: 150, date: "2026-04-10" });
+    });
+
+    it("moves only the invoice when it was never added to Self Assessment", async () => {
+      const { controller, taxRecordRows, paid } = await paidInvoice(false);
+      const { invoice } = await controller.changeInvoicePaidDate(REQ_A, paid.id, {
+        paidDate: "2026-04-06",
+      });
+      expect(invoice).toMatchObject({ paidDate: "2026-04-06", taxRecordId: null });
+      expect(taxRecordRows).toEqual([]);
+    });
+
+    it.each([
+      ["2026-03-19", "The paid date cannot be before the issue date."],
+      ["2026-05-02", "The paid date cannot be after today."],
+      ["2026-02-30", "The paid date is not a valid date."],
+    ])("refuses a paid date of %s and changes nothing", async (paidDate, message) => {
+      const { controller, invoiceRows, taxRecordRows, paid } = await paidInvoice();
+      await expect(controller.changeInvoicePaidDate(REQ_A, paid.id, { paidDate })).rejects.toThrow(
+        message,
+      );
+      expect(invoiceRows[0]?.paidDate).toBe("2026-03-30");
+      expect(taxRecordRows[0]?.date).toBe("2026-03-30");
+    });
+
+    it.each([
+      ["income every month", { frequency: "monthly" as const }],
+      ["a whole year's income", { frequency: "annual" as const, amount: 20_000 }],
+      ["another source of income", { source: "savings" as const }],
+      ["an expense", { type: "expense" as const }],
+    ])("refuses both once its record has become %s", async (_name, change) => {
+      const { controller, invoiceRows, taxRecordRows, paid } = await paidInvoice();
+      Object.assign(must(taxRecordRows[0], "record"), change);
+      await expect(controller.markInvoiceUnpaid(REQ_A, paid.id)).rejects.toThrow(
+        INVOICE_REFUSALS.recordChanged,
+      );
+      await expect(
+        controller.changeInvoicePaidDate(REQ_A, paid.id, { paidDate: "2026-04-06" }),
+      ).rejects.toThrow(INVOICE_REFUSALS.recordChanged);
+      expect(invoiceRows[0]).toMatchObject({ status: "paid", paidDate: "2026-03-30" });
+      expect(taxRecordRows).toHaveLength(1);
+      expect(taxRecordRows[0]?.date).toBe("2026-03-30");
+    });
+
+    it("never deletes a receipt: marking as not paid is refused, moving the date is not", async () => {
+      const { controller, invoiceRows, taxRecordRows, paid } = await paidInvoice();
+      Object.assign(taxRecordRows[0] ?? {}, { receiptKey: "receipts/one" });
+      await expect(controller.markInvoiceUnpaid(REQ_A, paid.id)).rejects.toThrow(
+        INVOICE_REFUSALS.recordHasReceipt,
+      );
+      expect(invoiceRows[0]).toMatchObject({ status: "paid", taxRecordId: paid.taxRecordId });
+      expect(taxRecordRows).toHaveLength(1);
+      await controller.changeInvoicePaidDate(REQ_A, paid.id, { paidDate: "2026-04-06" });
+      expect(taxRecordRows[0]?.date).toBe("2026-04-06");
+    });
+
+    it("refuses an invoice that is not paid, a stale version and another person's invoice", async () => {
+      const { controller, invoiceRows, paid } = await paidInvoice();
+      const stale = '"2020-01-01T00:00:00.000Z"';
+      await expect(controller.markInvoiceUnpaid(REQ_A, paid.id, stale)).rejects.toThrow(
+        PreconditionFailedException,
+      );
+      await expect(
+        controller.changeInvoicePaidDate(REQ_A, paid.id, { paidDate: "2026-04-06" }, stale),
+      ).rejects.toThrow(PreconditionFailedException);
+      await expect(controller.markInvoiceUnpaid(REQ_B, paid.id)).rejects.toThrow(NotFoundException);
+      await expect(
+        controller.changeInvoicePaidDate(REQ_B, paid.id, { paidDate: "2026-04-06" }),
+      ).rejects.toThrow(NotFoundException);
+      expect(invoiceRows[0]).toMatchObject({ status: "paid", paidDate: "2026-03-30" });
+      must(invoiceRows[0], "invoice").status = "issued";
+      await expect(
+        controller.changeInvoicePaidDate(REQ_A, paid.id, { paidDate: "2026-04-06" }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it("works while Self Assessment is closed to the person, so nothing they added is stranded", async () => {
+      const { service, taxRecordRows, paid } = await paidInvoice();
+      const closed = new InvoicingController(service, { isEnabled: async () => false });
+      await closed.changeInvoicePaidDate(REQ_A, paid.id, { paidDate: "2026-04-06" });
+      expect(taxRecordRows[0]?.date).toBe("2026-04-06");
+      await closed.markInvoiceUnpaid(REQ_A, paid.id);
+      expect(taxRecordRows).toEqual([]);
+    });
+  });
+
+  describe("a draft's own invoice number", () => {
+    it("keeps the number given and leaves the sequence where it was", async () => {
+      const { controller, settingsRows } = createInMemoryHarness();
+      expect((await draftFor(controller)).invoiceNumber).toBe("INV-0001");
+      expect((await draftFor(controller, " 2024/17 ")).invoiceNumber).toBe("2024/17");
+      expect(settingsRows[0]?.nextInvoiceSequence).toBe(2);
+      expect((await draftFor(controller)).invoiceNumber).toBe("INV-0002");
+      expect(settingsRows[0]?.nextInvoiceSequence).toBe(3);
+    });
+
+    it("steps over numbers typed by hand when the sequence reaches them", async () => {
+      const { controller, settingsRows } = createInMemoryHarness();
+      await draftFor(controller, "INV-0001");
+      await draftFor(controller, "inv-0002");
+      await draftFor(controller, "INV-0004");
+      expect((await draftFor(controller)).invoiceNumber).toBe("INV-0003");
+      expect(settingsRows[0]?.nextInvoiceSequence).toBe(4);
+      expect((await draftFor(controller)).invoiceNumber).toBe("INV-0005");
+      expect(settingsRows[0]?.nextInvoiceSequence).toBe(6);
+    });
+
+    it("refuses a number another of the person's invoices has, ignoring case, void ones included", async () => {
+      const { controller, invoiceRows, workLogRows } = createInMemoryHarness();
+      const first = await draftFor(controller, "ACME-7");
+      await controller.voidInvoice(REQ_A, first.id);
+      await expect(draftFor(controller, "acme-7")).rejects.toThrow(INVOICE_REFUSALS.numberTaken);
+      expect(invoiceRows).toHaveLength(1);
+      expect(workLogRows.every((row) => row.invoiceId === null)).toBe(true);
+      // Another person's numbers are their own.
+      expect((await draftFor(controller, "ACME-7", REQ_B)).invoiceNumber).toBe("ACME-7");
+    });
+
+    it("changes a draft's number, but not to another invoice's, and not once issued", async () => {
+      const { controller, settingsRows } = createInMemoryHarness();
+      const draft = await draftFor(controller);
+      await draftFor(controller, "ACME-7");
+      await expect(
+        controller.updateInvoice(REQ_A, draft.id, { invoiceNumber: "acme-7" }),
+      ).rejects.toThrow(INVOICE_REFUSALS.numberTaken);
+      const recased = await controller.updateInvoice(REQ_A, draft.id, {
+        invoiceNumber: "inv-0001",
+      });
+      expect(recased.invoice.invoiceNumber).toBe("inv-0001");
+      const changed = await controller.updateInvoice(REQ_A, draft.id, { invoiceNumber: "OLD-3" });
+      expect(changed.invoice).toMatchObject({ invoiceNumber: "OLD-3", clientName: "Client X" });
+      expect(settingsRows[0]?.nextInvoiceSequence).toBe(2);
+      await controller.issueInvoice(REQ_A, draft.id);
+      await expect(
+        controller.updateInvoice(REQ_A, draft.id, { invoiceNumber: "OLD-4" }),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe("a void invoice's lines", () => {
+    it("keeps what it billed, in date order, after its entries are changed or deleted", async () => {
+      const { controller, invoice, earlier } = await voidedInvoice();
+      // By hand: 2 h x £60 = £120 and 1.5 h x £60 = £90, so 3.5 h and £210.
+      const lines = [
+        {
+          date: "2026-11-02",
+          description: "Design",
+          hoursWorked: 2,
+          hourlyRate: 60,
+          amount: 120,
+          notes: "Two rounds",
+        },
+        {
+          date: "2026-11-05",
+          description: "Review",
+          hoursWorked: 1.5,
+          hourlyRate: 60,
+          amount: 90,
+          notes: null,
+        },
+      ];
+      expect(invoice).toMatchObject({ status: "void", entries: [], lineCount: 2, totalHours: 3.5 });
+      expect(invoice.voidedLines).toEqual(lines);
+      await controller.deleteWorkLog(REQ_A, earlier.id);
+      const read = (await controller.getInvoice(REQ_A, invoice.id)).invoice;
+      expect(read.voidedLines).toEqual(lines);
+      expect(read).toMatchObject({ entries: [], lineCount: 2, totalHours: 3.5, subtotal: 210 });
+    });
+
+    it("drops the copy when it is restored, and says nothing was kept for an older void", async () => {
+      const { controller, invoiceRows, invoice } = await voidedInvoice();
+      must(invoiceRows[0], "invoice").voidedLines = null;
+      const older = (await controller.getInvoice(REQ_A, invoice.id)).invoice;
+      expect(older).toMatchObject({
+        voidedLines: null,
+        lineCount: 0,
+        totalHours: 0,
+        subtotal: 210,
+      });
+      must(invoiceRows[0], "invoice").voidedLines = [];
+      const { invoice: draft } = await controller.restoreInvoiceToDraft(REQ_A, invoice.id);
+      expect(draft).toMatchObject({ status: "draft", voidedLines: null, lineCount: 2 });
+      expect(invoiceRows[0]?.voidedLines).toBeNull();
     });
   });
 

@@ -1,4 +1,4 @@
-import { INVOICING_FIELD_MESSAGES } from "@flump/finance-engine/invoicing";
+import { INVOICE_REFUSALS, INVOICING_FIELD_MESSAGES } from "@flump/finance-engine/invoicing";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -166,6 +166,21 @@ describe("DraftInvoiceForm", () => {
       vatRatePct: 20,
       notes: "BACS only",
     });
+  });
+
+  it("takes a past invoice's own number, and refuses one already used", async () => {
+    const onSave = jest.fn();
+    await renderForm({ ...draftInvoiceFormStates.twoSelected, onSave });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("draft-invoice-form-number"), "INV-0004");
+    await user.press(screen.getByTestId("draft-invoice-form-submit"));
+    expect(screen.getByText(INVOICE_REFUSALS.numberTaken)).toBeOnTheScreen();
+    expect(onSave).not.toHaveBeenCalled();
+    await user.clear(screen.getByTestId("draft-invoice-form-number"));
+    await user.type(screen.getByTestId("draft-invoice-form-number"), "2025-17");
+    expect(screen.getByText("Create invoice 2025-17")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("draft-invoice-form-submit"));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ invoiceNumber: "2025-17" }));
   });
 
   it("shows the engine's field lines and sends nothing for a missing client, bad email, VAT over 100 or unreadable VAT", async () => {

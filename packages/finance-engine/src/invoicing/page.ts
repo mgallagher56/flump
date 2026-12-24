@@ -59,6 +59,12 @@ export interface InvoicingPageWorkLogEntry {
   updatedAt?: string;
 }
 
+/** One line kept from a void invoice, whose entries went back to being unbilled. */
+export type InvoicingPageVoidedLine = Pick<
+  InvoicingPageWorkLogEntry,
+  "date" | "description" | "hoursWorked" | "hourlyRate" | "amount" | "notes"
+>;
+
 export interface InvoicingPageInvoice {
   id: string;
   invoiceNumber: string;
@@ -79,7 +85,26 @@ export interface InvoicingPageInvoice {
   notes?: string | null;
   taxRecordId?: string | null;
   entries: ReadonlyArray<InvoicingPageWorkLogEntry>;
+  /** A void invoice's lines as they were when it was voided; null when they were not kept. */
+  voidedLines?: ReadonlyArray<InvoicingPageVoidedLine> | null;
   updatedAt?: string;
+}
+
+/** An invoice's lines: its entries, or the copy kept when it was voided. */
+export function invoiceLines(
+  invoice: Pick<InvoicingPageInvoice, "status" | "entries" | "voidedLines">,
+): ReadonlyArray<InvoicingPageWorkLogEntry> {
+  if (invoice.status !== "void") {
+    return invoice.entries;
+  }
+  return (invoice.voidedLines ?? []).map((line, index) => ({ ...line, id: `voided-${index}` }));
+}
+
+/** True for a void invoice whose lines were not kept, so the card says so instead of "0 items". */
+export function voidedLinesMissing(
+  invoice: Pick<InvoicingPageInvoice, "status" | "voidedLines">,
+): boolean {
+  return invoice.status === "void" && !invoice.voidedLines?.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -113,6 +138,7 @@ export const MAX_EMAIL_LENGTH = 254;
 export const MAX_VAT_NUMBER_LENGTH = 32;
 export const MAX_NOTES_LENGTH = 2000;
 export const MAX_INVOICE_PREFIX_LENGTH = 20;
+export const MAX_INVOICE_NUMBER_LENGTH = 50;
 export const MAX_PAYMENT_TERMS_DAYS = 365;
 export const MAX_NEXT_INVOICE_SEQUENCE = 999_999_999;
 
@@ -520,11 +546,30 @@ export function previewDraftInvoiceTotals(
   );
 }
 
-/** Formats the next invoice number preview from saved prefix and sequence settings. */
-export function previewNextInvoiceNumber(
+const invoiceNumberKey = (invoiceNumber: string) => invoiceNumber.trim().toLowerCase();
+
+/** True when one of these invoice numbers is the same as this one, ignoring case. */
+export function isInvoiceNumberTaken(
+  invoiceNumber: string,
+  takenNumbers: ReadonlyArray<string>,
+): boolean {
+  const key = invoiceNumberKey(invoiceNumber);
+  return takenNumbers.some((taken) => invoiceNumberKey(taken) === key);
+}
+
+/** The next number in the sequence that no invoice has: numbers typed by hand are stepped over. */
+export function nextInvoiceNumberInSequence(
   settings: Pick<InvoicingPageSettings, "invoicePrefix" | "nextInvoiceSequence">,
-): string {
-  return formatInvoiceNumber(settings.invoicePrefix, settings.nextInvoiceSequence);
+  takenNumbers: ReadonlyArray<string>,
+): { invoiceNumber: string; sequence: number } {
+  const taken = new Set(takenNumbers.map(invoiceNumberKey));
+  let sequence = settings.nextInvoiceSequence;
+  let invoiceNumber = formatInvoiceNumber(settings.invoicePrefix, sequence);
+  while (taken.has(invoiceNumberKey(invoiceNumber))) {
+    sequence += 1;
+    invoiceNumber = formatInvoiceNumber(settings.invoicePrefix, sequence);
+  }
+  return { invoiceNumber, sequence };
 }
 
 /** The VAT number and VAT amount rows appear on the draft summary whenever a VAT rate is set. */
@@ -540,6 +585,8 @@ export type InvoiceActionKind =
   | "edit-draft"
   | "issue"
   | "mark-paid"
+  | "change-paid-date"
+  | "mark-unpaid"
   | "void"
   | "delete-draft"
   | "sync-to-tax"
@@ -552,6 +599,8 @@ export interface InvoiceCardActions {
   canEditDraft: boolean;
   canIssue: boolean;
   canMarkPaid: boolean;
+  /** Paid: its paid date can be changed, or it can go back to issued. */
+  canChangePayment: boolean;
   canVoid: boolean;
   canDeleteDraft: boolean;
   /** Issued or void: an undo button puts it back to draft. */
@@ -580,7 +629,11 @@ export function invoiceCardActions(
   } else if (isVoid) {
     actions.push("restore-draft");
   } else if (isPaid) {
-    actions.push(isSyncedToTax ? "view-self-assessment" : "sync-to-tax");
+    actions.push(
+      isSyncedToTax ? "view-self-assessment" : "sync-to-tax",
+      "change-paid-date",
+      "mark-unpaid",
+    );
   }
   actions.push("print");
 
@@ -589,6 +642,7 @@ export function invoiceCardActions(
     canEditDraft: isDraft,
     canIssue: isDraft,
     canMarkPaid: isIssued,
+    canChangePayment: isPaid,
     // A draft was never sent, so it is deleted, not voided (owner, 22 December 2026).
     canVoid: isIssued,
     canDeleteDraft: isDraft,
@@ -718,6 +772,9 @@ export const INVOICING_FIELD_MESSAGES = {
   },
   clientNameMissing: "Enter a client name.",
   clientNameTooLong: "Keep the client name to 200 characters or fewer.",
+  invoiceNumberMissing: "Enter an invoice number.",
+  invoiceNumberTooLong: "Keep the invoice number to 50 characters or fewer.",
+  invoiceNumberHidden: "Type the invoice number again. It has a hidden character in it.",
   clientEmail: "Enter an email address like name@example.co.uk, or leave it empty.",
   clientAddressTooLong: "Keep the client address to 500 characters or fewer.",
   vatRate: "Enter a VAT rate between 0 and 100 with up to two decimal places, or leave it empty.",
@@ -876,6 +933,7 @@ export function validateWorkLogFields(input: WorkLogFieldsInput): WorkLogFieldEr
 }
 
 export interface InvoiceFieldErrors {
+  invoiceNumber?: string;
   clientName?: string;
   clientEmail?: string;
   clientAddress?: string;
@@ -890,11 +948,44 @@ export interface InvoiceFieldsInput {
   /** Only the create form has an email and address. */
   clientEmail?: string;
   clientAddress?: string;
+  /** The typed invoice number; left out when the form keeps the number it has or takes the next. */
+  invoiceNumber?: string;
+  /** The numbers of the person's other invoices, which this one cannot repeat. */
+  takenInvoiceNumbers?: ReadonlyArray<string>;
+}
+
+/** The contract's set of characters that can hide or reorder text (api-contract, invoicing.ts). */
+const HIDDEN_CHARACTER =
+  /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\p{Zl}\p{Zp}\p{Co}\p{Cs}\u2800]/u;
+
+function invoiceNumberError(
+  raw: string,
+  takenNumbers: ReadonlyArray<string> = [],
+): string | undefined {
+  const invoiceNumber = raw.trim();
+  if (!invoiceNumber) {
+    return INVOICING_FIELD_MESSAGES.invoiceNumberMissing;
+  }
+  if (invoiceNumber.length > MAX_INVOICE_NUMBER_LENGTH) {
+    return INVOICING_FIELD_MESSAGES.invoiceNumberTooLong;
+  }
+  if (HIDDEN_CHARACTER.test(invoiceNumber)) {
+    return INVOICING_FIELD_MESSAGES.invoiceNumberHidden;
+  }
+  return isInvoiceNumberTaken(invoiceNumber, takenNumbers)
+    ? INVOICE_REFUSALS.numberTaken
+    : undefined;
 }
 
 /** One line per invoice field the contract would refuse; empty when the form can be sent. */
 export function validateInvoiceFields(input: InvoiceFieldsInput): InvoiceFieldErrors {
   const errors: InvoiceFieldErrors = {};
+  if (input.invoiceNumber !== undefined) {
+    const numberError = invoiceNumberError(input.invoiceNumber, input.takenInvoiceNumbers);
+    if (numberError) {
+      errors.invoiceNumber = numberError;
+    }
+  }
   const clientName = input.clientName.trim();
   if (!clientName) {
     errors.clientName = INVOICING_FIELD_MESSAGES.clientNameMissing;
@@ -996,6 +1087,9 @@ export interface CreateInvoiceFormInput {
   issueDate: string;
   vatRateText: string;
   notes: string;
+  /** The invoice's own number; blank or left out takes the next in the sequence. */
+  invoiceNumber?: string;
+  takenInvoiceNumbers?: ReadonlyArray<string>;
 }
 
 export interface CreateInvoicePayload {
@@ -1006,16 +1100,18 @@ export interface CreateInvoicePayload {
   issueDate: string;
   vatRatePct: number | null;
   notes: string | null;
+  invoiceNumber?: string;
 }
 
 /** Builds the create draft invoice request body, or null when incomplete or out of bounds. */
 export function buildCreateInvoiceRequest(
   input: CreateInvoiceFormInput,
 ): CreateInvoicePayload | null {
+  const invoiceNumber = input.invoiceNumber?.trim() || undefined;
   if (
     input.selectedEntryIds.length === 0 ||
     input.selectedEntryIds.length > MAX_INVOICE_ENTRIES ||
-    hasFieldErrors(validateInvoiceFields(input))
+    hasFieldErrors(validateInvoiceFields({ ...input, invoiceNumber }))
   ) {
     return null;
   }
@@ -1027,6 +1123,7 @@ export function buildCreateInvoiceRequest(
     issueDate: input.issueDate,
     vatRatePct: parseVatRatePct(input.vatRateText),
     notes: input.notes.trim() || null,
+    ...(invoiceNumber !== undefined && { invoiceNumber }),
   };
 }
 
@@ -1034,12 +1131,16 @@ export interface UpdateInvoiceFormInput {
   clientName: string;
   vatRateText: string;
   notes: string;
+  /** The typed number; left out when it is the one the draft has. */
+  invoiceNumber?: string;
+  takenInvoiceNumbers?: ReadonlyArray<string>;
 }
 
 export interface UpdateInvoicePayload {
   clientName: string;
   vatRatePct: number | null;
   notes: string | null;
+  invoiceNumber?: string;
 }
 
 /** Builds the update draft invoice request body, or null when out of bounds. */
@@ -1053,6 +1154,7 @@ export function buildUpdateInvoiceRequest(
     clientName: input.clientName.trim(),
     vatRatePct: parseVatRatePct(input.vatRateText),
     notes: input.notes.trim() || null,
+    ...(input.invoiceNumber !== undefined && { invoiceNumber: input.invoiceNumber.trim() }),
   };
 }
 
@@ -1303,7 +1405,7 @@ export function invoiceVatRateLabel(vatRatePct: number): string {
 /**
  * How the invoice shows its hourly rate: `single` when every line bills the same rate (shown once,
  * near the table, with no Rate column), `perLine` when the lines' rates differ (a Rate column),
- * `none` when the invoice has no lines (a void invoice keeps no entries).
+ * `none` when the invoice has no lines (a void invoice whose lines were not kept).
  */
 export type InvoiceRateDisplay =
   | { kind: "single"; hourlyRate: number; hourlyRateFormatted: string }
@@ -1399,7 +1501,8 @@ export function buildInvoicePrintModel(
   options: InvoicePrintOptions = {},
 ): InvoicePrintModel {
   const showExtraDetail = options.showExtraDetail === true;
-  const lines = invoice.entries.map((line) => ({
+  const printedLines = invoiceLines(invoice);
+  const lines = printedLines.map((line) => ({
     id: line.id,
     date: line.date,
     description: line.description,
@@ -1427,7 +1530,7 @@ export function buildInvoicePrintModel(
     clientAddress: invoice.clientAddress || null,
     lines,
     rate: invoiceRateDisplay(lines),
-    hasExtraDetail: invoiceHasExtraDetail(invoice.entries),
+    hasExtraDetail: invoiceHasExtraDetail(printedLines),
     // The invoice's own hours total (`calculateInvoiceTotals`, as the invoice card shows it).
     totalHoursFormatted: lines.length > 0 ? formatWorkLogHours(invoice.totalHours) : null,
     subtotal: invoice.subtotal,
@@ -1479,7 +1582,10 @@ export function selectInvoicingPage<
   const currentTaxYear = getUkTaxYearForDate(today);
   const kpis = summarizeInvoicingKpis(entries, invoices, currentTaxYear);
   const kpiItems = buildInvoicingKpiItems(kpis);
-  const nextInvoiceNumber = previewNextInvoiceNumber(settings);
+  const { invoiceNumber: nextInvoiceNumber } = nextInvoiceNumberInSequence(
+    settings,
+    invoices.map((invoice) => invoice.invoiceNumber),
+  );
   const workLogDefaults = defaultWorkLogFormValues(settings);
   const invoiceNumberById = new Map(invoices.map((inv) => [inv.id, inv.invoiceNumber]));
   const invoiceCards = invoices.map((invoice) => ({
@@ -1511,6 +1617,25 @@ export const INVOICE_RESTORE_REFUSALS = {
   entryOnAnotherInvoice:
     "A work entry from this invoice is now on another invoice. Take it off that invoice, then restore this one.",
 } as const;
+
+/** Why an invoice number or payment change is refused; the server and both apps use these words. */
+export const INVOICE_REFUSALS = {
+  numberTaken: "You already have an invoice with this number. Enter a different one.",
+  recordHasReceipt:
+    "Its Self Assessment record has a receipt attached. Remove the receipt in Self Assessment, then mark this invoice as not paid.",
+  recordChanged:
+    "Its Self Assessment record has been changed, so it no longer matches this invoice. Change or delete that record in Self Assessment first.",
+} as const;
+
+const SHOWN_REFUSALS: ReadonlyArray<string> = [
+  ...Object.values(INVOICE_RESTORE_REFUSALS),
+  ...Object.values(INVOICE_REFUSALS),
+];
+
+/** The server's reason when it is one of the lines above, or null: other server text is never shown. */
+export function shownInvoiceRefusal(message: unknown): string | null {
+  return SHOWN_REFUSALS.find((line) => line === message) ?? null;
+}
 
 // ---------------------------------------------------------------------------
 // Work timer (owner, 21 Dec 2026: start and stop a timer, one at a time)

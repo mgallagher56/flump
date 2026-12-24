@@ -88,15 +88,32 @@ const INVOICES: Array<InvoicingPageInvoice> = [
   },
 ];
 
+const VOID_WITH_LINES: InvoicingPageInvoice = {
+  ...BASE,
+  id: "33333333-3333-4333-8333-333333333306",
+  invoiceNumber: "INV-0006",
+  status: "void",
+  voidedLines: [
+    {
+      date: "2026-11-05",
+      description: "Design review",
+      hoursWorked: 3.33,
+      hourlyRate: 100,
+      amount: 333,
+      notes: null,
+    },
+  ],
+};
+
 const cards = selectInvoicingPage(
   {
     invoicePrefix: "INV-",
-    nextInvoiceSequence: 6,
+    nextInvoiceSequence: 7,
     defaultPaymentTermsDays: 30,
     vatNumber: "GB123456789",
   },
   [],
-  INVOICES,
+  [...INVOICES, VOID_WITH_LINES],
   "2026-11-21",
 ).invoices;
 
@@ -112,7 +129,10 @@ const handlers = {
   vatNumber: "GB123456789",
   onEditDraft: noop,
   onIssue: noop,
+  otherIncomeTaxYears: [],
   onMarkPaid: noop,
+  onChangePaidDate: noop,
+  onMarkUnpaid: noop,
   onVoid: noop,
   onRestoreDraft: noop,
   onDeleteDraft: noop,
@@ -127,5 +147,7 @@ export const invoiceCardStates = {
   paidNotAdded: { ...handlers, card: cardAt(2) },
   paidAdded: { ...handlers, card: cardAt(3) },
   void: { ...handlers, card: cardAt(4) },
+  voidWithLines: { ...handlers, card: cardAt(5) },
+  paidWithOtherIncome: { ...handlers, card: cardAt(2), otherIncomeTaxYears: ["2026/27"] },
   offlineDraft: { ...handlers, card: cardAt(0), offline: true },
 } satisfies Record<string, InvoiceCardProps>;

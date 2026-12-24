@@ -2945,7 +2945,7 @@ facts:
     area: tax
     source_of_truth:
       {
-        ref: "invoices.invoice_number, status, client_name, client_email, client_address, issue_date, due_date, paid_date, vat_rate_pct, notes, tax_record_id, voided_entry_ids",
+        ref: "invoices.invoice_number, status, client_name, client_email, client_address, issue_date, due_date, paid_date, vat_rate_pct, notes, tax_record_id, voided_entry_ids, voided_lines",
         path: apps/backend/src/entities/invoice.entity.ts,
       }
     other_stores:
@@ -2954,6 +2954,12 @@ facts:
           status: derived,
           path: apps/backend/src/entities/invoice.entity.ts,
           note: "derived copy (subtotal x vat_rate_pct / 100 rounded half-up to the nearest penny via calculateInvoiceTotals) kept so an issued invoice never changes (E37 section 10)",
+        }
+      - {
+          ref: invoices.voided_lines,
+          status: derived,
+          path: apps/backend/src/entities/invoice.entity.ts,
+          note: "a copy of the lines as they were billed, written when the invoice is voided (which frees its entries) and cleared when it goes back to draft; null for voids made before it was kept",
         }
       - {
           ref: "invoices.subtotal, total",
@@ -2982,7 +2988,7 @@ facts:
           note: "number, status, dates and totals (calculateInvoiceTotals), with ids and versions for stage_changes; client name only with full read access; never client email, address or notes",
         }
     verdict: holds
-    note: "E37 S1 + section 10 (D2 b): vat_rate_pct is typed by the user and never defaulted or suggested; vat_amount is stored with status derived."
+    note: "E37 S1 + section 10 (D2 b): vat_rate_pct is typed by the user and never defaulted or suggested; vat_amount is stored with status derived. paid_date and the linked tax record (tax_record_id) are written together: a changed paid date moves the record, and marking the invoice as not paid deletes it."
 
   # ---------- retirement ----------
   - id: retirement-plan
@@ -4889,7 +4895,7 @@ figures:
     shown_on:
       - { surface: invoicing, path: apps/web/app/routes/app.invoicing.tsx }
     verdict: holds
-    note: "E37 S0/S2: computes the 4 KPI strip figures for the invoicing workspace."
+    note: "E37 S0/S2: computes the 4 KPI strip figures for the invoicing workspace. Paid in tax year goes by paid_date, so changing it can move the amount to another tax year."
 
   - id: mtd-qualifying-income
     name: Making Tax Digital qualifying income against its threshold

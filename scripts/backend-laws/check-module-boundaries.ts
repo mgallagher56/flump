@@ -26,7 +26,7 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   snapshots: [],
   budget: [],
   tax: [],
-  invoicing: [],
+  invoicing: ["tax"],
   // The caller's own WorkOS session (mobile sign-out, E12 S2b): identity is platform code.
   session: [],
   // Flump's own sign-in page (behind `OWN_SIGN_IN`): invites and the shared limits are platform code.

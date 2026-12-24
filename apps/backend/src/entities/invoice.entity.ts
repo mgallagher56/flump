@@ -1,4 +1,4 @@
-import type { InvoiceStatus } from "@flump/api-contract";
+import type { InvoiceLineDto, InvoiceStatus } from "@flump/api-contract";
 import {
   Check,
   Column,
@@ -110,6 +110,14 @@ export class Invoice {
    */
   @Column("uuid", { name: "voided_entry_ids", array: true, default: () => "'{}'" })
   voidedEntryIds: Array<string>;
+
+  /**
+   * The invoice's lines as they were when it was voided, so a void still shows what it billed once
+   * its entries are edited, billed again or deleted. Null for any other status, and where they
+   * could not be known (KeepVoidedInvoiceLines1798551724000).
+   */
+  @Column("jsonb", { name: "voided_lines", nullable: true })
+  voidedLines: Array<InvoiceLineDto> | null;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

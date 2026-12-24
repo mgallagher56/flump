@@ -7,6 +7,10 @@ purpose: |-
   Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing.
   A draft is deleted, never voided, and its amount shows under Unbilled amount; the figures and filters (billed state, words, client, from and to date) appear with the first entry.
   Create invoice opens a sheet with its own client and date filters, started from the list's or on the client of the newest unbilled work, with that client's work ticked, their name filled in and Select all shown.
+  A draft can carry its own number, for a past invoice; the next number in the sequence stays the same.
+  A paid invoice can have its paid date changed or be marked as not paid, and its Self Assessment income moves or goes in the same save.
+  The Add to Self Assessment switch starts off, with the reason, when that tax year already has self-employed income no invoice added.
+  A void invoice shows the hours it billed, or says they were not kept.
   Preview invoice shows an invoice as it will be sent, with Show extra detail and Share as PDF.
   Home's Log work lands here with its add sheet open when Work log is a tab.
   Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
@@ -18,6 +22,7 @@ sections:
     facts_read:
       - work-log-entries
       - invoices
+      - tax-records
     figures_shown:
       - invoicing-kpis
       - invoice-totals

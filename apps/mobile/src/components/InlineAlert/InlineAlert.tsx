@@ -57,7 +57,9 @@ export function InlineAlert({
       style={[styles.base, styles[tone]]}
       testID={testID}
     >
-      <Text color={tone === "danger" ? "danger" : "primary"}>{message}</Text>
+      <Text tabular color={tone === "danger" ? "danger" : "primary"}>
+        {message}
+      </Text>
     </View>
   );
 }

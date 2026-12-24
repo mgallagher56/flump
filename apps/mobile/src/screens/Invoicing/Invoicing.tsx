@@ -10,6 +10,9 @@ import {
   INVOICING_SETTINGS_FORM,
   INVOICING_STRIP,
   invoicesSectionLabel,
+  MARK_UNPAID,
+  markUnpaidRecordRemoved,
+  markUnpaidTitle,
   issuedCountCaption,
   unbilledAmountCaption,
   paidInTaxYearCaption,
@@ -23,6 +26,7 @@ import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
   defaultWorkLogFormValues,
+  invoicingMoneyFractionDigits,
   isWorkLogEntryLocked,
   WORK_TIMER_COPY,
 } from "@flump/finance-engine/invoicing";
@@ -36,6 +40,7 @@ import type {
   UpdateWorkLogPayload,
 } from "@flump/finance-engine/invoicing";
 import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
+import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -114,18 +119,21 @@ export type InvoicingSheetState =
   | null;
 
 /**
- * An invoice action waiting for confirmation (ruling 5): void and delete through `ConfirmDialog`,
- * "Mark as paid" through its sheet, which asks for the paid date (S23 follow-ups ruling 2) and
- * holds today in London, the default and latest date, as it was when the sheet opened.
+ * An invoice action waiting for confirmation (ruling 5): void, delete and "Mark as not paid"
+ * through `ConfirmDialog`, "Mark as paid" and "Change paid date" through the sheet that asks for the
+ * paid date (S23 follow-ups ruling 2) and holds today in London, the default and latest date, as it was when the sheet opened.
  */
 type InvoiceConfirm =
   | { kind: "void"; invoice: AppInvoice }
   | { kind: "delete-draft"; invoice: AppInvoice }
-  | { kind: "mark-paid"; invoice: AppInvoice; today: string };
+  | { kind: "mark-unpaid"; invoice: AppInvoice }
+  | { kind: "mark-paid" | "change-paid-date"; invoice: AppInvoice; today: string };
 
 type InvoiceAction =
   | "issue"
   | "mark-paid"
+  | "change-paid-date"
+  | "mark-unpaid"
   | "void"
   | "restore-draft"
   | "delete-draft"
@@ -134,6 +142,11 @@ type InvoiceAction =
 const INVOICE_ACTION_LINES: Record<InvoiceAction, { toast: string; failed: string }> = {
   issue: { toast: INVOICE_ACTIONS.issuedToast, failed: INVOICE_ACTIONS.issueFailed },
   "mark-paid": { toast: INVOICE_ACTIONS.paidToast, failed: INVOICE_ACTIONS.markPaidFailed },
+  "change-paid-date": {
+    toast: INVOICE_ACTIONS.paidDateChangedToast,
+    failed: INVOICE_ACTIONS.changePaidDateFailed,
+  },
+  "mark-unpaid": { toast: INVOICE_ACTIONS.unpaidToast, failed: INVOICE_ACTIONS.markUnpaidFailed },
   void: { toast: INVOICE_ACTIONS.voidedToast, failed: INVOICE_ACTIONS.voidFailed },
   "restore-draft": { toast: INVOICE_ACTIONS.restoredToast, failed: INVOICE_ACTIONS.restoreFailed },
   "delete-draft": { toast: INVOICE_ACTIONS.deletedToast, failed: INVOICE_ACTIONS.deleteFailed },
@@ -671,7 +684,8 @@ function Ready({
   const sharePdf = useInvoicePdfShare(pdfShare);
   const reduceMotion = useReduceMotion();
 
-  const { settings, workLogs, invoices, savedPage, today, mtdPosition } = data;
+  const { settings, workLogs, invoices, savedPage, today, mtdPosition, invoicesInSelfAssessment } =
+    data;
   const [section, setSection] = useState<InvoicingSection>("work-log");
   const [filters, setFilters] = useState<WorkLogFilterValues>(NO_WORK_LOG_FILTERS);
   const [sheetErrorFor, setSheetErrorFor] = useState<{ sheet: string; message: string } | null>(
@@ -761,6 +775,7 @@ function Ready({
     result: InvoicingWriteResult,
     failedMessage: string,
     successToast: string,
+    refusal: string | null = null,
   ) => {
     setSaving(false);
     if (result === "saved" || result === "kept") {
@@ -771,7 +786,7 @@ function Ready({
       showToast(result === "kept" ? OFFLINE_EDITS.kept : successToast);
       return;
     }
-    setSheetError(writeLine(result, failedMessage));
+    setSheetError(refusal ?? writeLine(result, failedMessage));
     sheetScroll.current?.scrollToTop();
   };
 
@@ -843,11 +858,16 @@ function Ready({
     setSheetError(null);
     // One idempotency key per draft sheet opening, as the work entry add: a create whose outcome
     // is unknown is retried with the same key, so a timed-out create is never stored twice.
-    const result = await invoiceWrites.create(payload, sheet.requestKey);
+    const { result, refusal } = await invoiceWrites.create(payload, sheet.requestKey);
     if (result === "saved") {
       setSection("invoices");
     }
-    finishSheetWrite(result, DRAFT_INVOICE_FORM.createFailed, DRAFT_INVOICE_FORM.createdToast);
+    finishSheetWrite(
+      result,
+      DRAFT_INVOICE_FORM.createFailed,
+      DRAFT_INVOICE_FORM.createdToast,
+      refusal,
+    );
   };
 
   const handleEditInvoice = async (payload: UpdateInvoicePayload) => {
@@ -856,11 +876,8 @@ function Ready({
     }
     setSaving(true);
     setSheetError(null);
-    finishSheetWrite(
-      await invoiceWrites.update(sheet.id, payload),
-      INVOICE_ACTIONS.saveFailed,
-      INVOICE_ACTIONS.savedToast,
-    );
+    const { result, refusal } = await invoiceWrites.update(sheet.id, payload);
+    finishSheetWrite(result, INVOICE_ACTIONS.saveFailed, INVOICE_ACTIONS.savedToast, refusal);
   };
 
   const runInvoiceAction = async (
@@ -876,7 +893,7 @@ function Ready({
     // If-Match is the version the person acted on (the card tapped, or the one the dialog was
     // opened with), so a change read in meanwhile is a conflict rather than a silent overwrite.
     const version = invoice.updatedAt;
-    // A restore refused for a reason the person can act on shows that reason, as web.
+    // A refusal the person can act on shows its own reason, as web.
     let refusal: string | null = null;
     let result: InvoicingWriteResult;
     switch (action) {
@@ -894,12 +911,19 @@ function Ready({
       case "void":
         result = await invoiceWrites.voidInvoice(invoice.id, version);
         break;
-      case "restore-draft": {
-        const restored = await invoiceWrites.restoreToDraft(invoice.id, version);
-        result = restored.result;
-        refusal = restored.refusal;
+      case "change-paid-date":
+        ({ result, refusal } = await invoiceWrites.changePaidDate(
+          invoice.id,
+          paid?.date ?? today,
+          version,
+        ));
         break;
-      }
+      case "mark-unpaid":
+        ({ result, refusal } = await invoiceWrites.markUnpaid(invoice.id, version));
+        break;
+      case "restore-draft":
+        ({ result, refusal } = await invoiceWrites.restoreToDraft(invoice.id, version));
+        break;
       case "delete-draft":
         result = await invoiceWrites.remove(invoice.id, version);
         break;
@@ -994,6 +1018,24 @@ function Ready({
   const closePreview = () => {
     setPreviewId(null);
     setPdf((now) => (now === "busy" ? now : "idle"));
+  };
+
+  const paidDateFor =
+    confirm?.kind === "mark-paid" || confirm?.kind === "change-paid-date" ? confirm : null;
+  const taxRecordOf = (invoice: AppInvoice) =>
+    invoicesInSelfAssessment?.invoiceRecords.find((record) => record.id === invoice.taxRecordId);
+  const markUnpaidMessage = (invoice: AppInvoice) => {
+    if (!invoice.taxRecordId) {
+      return MARK_UNPAID.message;
+    }
+    const record = taxRecordOf(invoice);
+    const removed = record
+      ? markUnpaidRecordRemoved(
+          formatPounds(record.amount, invoicingMoneyFractionDigits(record.amount)),
+          formatDate(record.date, { placeholder: record.date }),
+        )
+      : MARK_UNPAID.recordRemoved;
+    return `${MARK_UNPAID.message} ${removed}`;
   };
 
   const workLogSheetInitial =
@@ -1122,6 +1164,9 @@ function Ready({
                 vatNumber={settings.vatNumber}
                 ukRules={ukRules}
                 selfAssessmentOn={selfAssessmentOn}
+                otherIncomeTaxYears={
+                  invoicesInSelfAssessment && invoicesInSelfAssessment.otherIncomeTaxYears
+                }
                 offline={offline}
                 busy={saving}
                 onEditDraft={(invoice) => {
@@ -1133,6 +1178,18 @@ function Ready({
                   setActionError(null);
                   // Today in London, read at the tap: the sheet's default and latest paid date.
                   setConfirm({ kind: "mark-paid", invoice, today: getUkCalendarDate(now()) });
+                }}
+                onChangePaidDate={(invoice) => {
+                  setActionError(null);
+                  setConfirm({
+                    kind: "change-paid-date",
+                    invoice,
+                    today: getUkCalendarDate(now()),
+                  });
+                }}
+                onMarkUnpaid={(invoice) => {
+                  setActionError(null);
+                  setConfirm({ kind: "mark-unpaid", invoice });
                 }}
                 onRestoreDraft={(invoice) => void runInvoiceAction("restore-draft", invoice)}
                 onVoid={(invoice) => {
@@ -1193,6 +1250,7 @@ function Ready({
             <DraftInvoiceForm
               key={sheetKey}
               nextInvoiceNumber={savedPage.nextInvoiceNumber}
+              takenInvoiceNumbers={invoices.map((invoice) => invoice.invoiceNumber)}
               entries={sentWorkLogs}
               startFrom={filters}
               vatNumber={settings.vatNumber}
@@ -1212,6 +1270,9 @@ function Ready({
             <InvoiceEditForm
               key={sheetKey}
               invoiceNumber={editingInvoice.invoiceNumber}
+              takenInvoiceNumbers={invoices
+                .filter((invoice) => invoice.id !== editingInvoice.id)
+                .map((invoice) => invoice.invoiceNumber)}
               initial={editingInvoice}
               saving={saving}
               error={sheetError}
@@ -1254,7 +1315,19 @@ function Ready({
         />
       ) : null}
 
-      {confirm && confirm.kind !== "mark-paid" ? (
+      {confirm?.kind === "mark-unpaid" ? (
+        <ConfirmDialog
+          visible
+          title={markUnpaidTitle(confirm.invoice.invoiceNumber)}
+          message={markUnpaidMessage(confirm.invoice)}
+          confirmLabel={MARK_UNPAID.confirm}
+          tone="default"
+          onConfirm={() => handleConfirmInvoice()}
+          onCancel={() => setConfirm(null)}
+        />
+      ) : null}
+
+      {confirm?.kind === "void" || confirm?.kind === "delete-draft" ? (
         <ConfirmDialog
           visible
           title={
@@ -1300,18 +1373,31 @@ function Ready({
       </SheetWindow>
 
       <SheetModal
-        visible={confirm?.kind === "mark-paid"}
+        visible={paidDateFor !== null}
         animationType={reduceMotion ? "none" : "slide"}
         presentationStyle="pageSheet"
         onRequestClose={() => setConfirm(null)}
       >
-        {confirm?.kind === "mark-paid" ? (
+        {paidDateFor ? (
           <Screen testID="mark-paid-sheet" keyboardAware sheet>
             <MarkPaidForm
-              key={confirm.invoice.id}
-              invoiceNumber={confirm.invoice.invoiceNumber}
-              issueDate={confirm.invoice.issueDate}
-              todayIso={confirm.today}
+              key={paidDateFor.invoice.id}
+              invoiceNumber={paidDateFor.invoice.invoiceNumber}
+              issueDate={paidDateFor.invoice.issueDate}
+              payment={
+                paidDateFor.invoice.paidDate
+                  ? {
+                      paidDate: paidDateFor.invoice.paidDate,
+                      recordDate: paidDateFor.invoice.taxRecordId
+                        ? (taxRecordOf(paidDateFor.invoice)?.date ?? paidDateFor.invoice.paidDate)
+                        : null,
+                    }
+                  : null
+              }
+              otherIncomeTaxYears={
+                invoicesInSelfAssessment && invoicesInSelfAssessment.otherIncomeTaxYears
+              }
+              todayIso={paidDateFor.today}
               ukRules={ukRules}
               selfAssessmentOn={selfAssessmentOn}
               onConfirm={handleConfirmInvoice}

@@ -59,7 +59,13 @@ import {
   parseWholeNumberText,
   parseVatRatePct,
   previewDraftInvoiceTotals,
-  previewNextInvoiceNumber,
+  INVOICE_REFUSALS,
+  INVOICE_RESTORE_REFUSALS,
+  invoiceLines,
+  isInvoiceNumberTaken,
+  nextInvoiceNumberInSequence,
+  shownInvoiceRefusal,
+  voidedLinesMissing,
   previewWorkLogAmount,
   resolveInvoiceNotes,
   selectInvoicingPage,
@@ -378,7 +384,10 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
 
   describe("draft invoice preview", () => {
     it("computes draft totals, VAT row flag, and next invoice number preview", () => {
-      expect(previewNextInvoiceNumber(baseSettings)).toBe("INV-0003");
+      expect(nextInvoiceNumberInSequence(baseSettings, [])).toEqual({
+        invoiceNumber: "INV-0003",
+        sequence: 3,
+      });
 
       const lines = [
         { hoursWorked: 10, amount: 625 },
@@ -442,6 +451,7 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         canEditDraft: true,
         canIssue: true,
         canMarkPaid: false,
+        canChangePayment: false,
         canVoid: false,
         canDeleteDraft: true,
         canRestoreDraft: false,
@@ -455,6 +465,7 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         canEditDraft: false,
         canIssue: false,
         canMarkPaid: true,
+        canChangePayment: false,
         canVoid: true,
         canDeleteDraft: false,
         canRestoreDraft: true,
@@ -464,10 +475,11 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       });
 
       expect(invoiceCardActions({ status: "paid", taxRecordId: null })).toEqual({
-        actions: ["sync-to-tax", "print"],
+        actions: ["sync-to-tax", "change-paid-date", "mark-unpaid", "print"],
         canEditDraft: false,
         canIssue: false,
         canMarkPaid: false,
+        canChangePayment: true,
         canVoid: false,
         canDeleteDraft: false,
         canRestoreDraft: false,
@@ -477,10 +489,11 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       });
 
       expect(invoiceCardActions({ status: "paid", taxRecordId: "tax-1" })).toEqual({
-        actions: ["view-self-assessment", "print"],
+        actions: ["view-self-assessment", "change-paid-date", "mark-unpaid", "print"],
         canEditDraft: false,
         canIssue: false,
         canMarkPaid: false,
+        canChangePayment: true,
         canVoid: false,
         canDeleteDraft: false,
         canRestoreDraft: false,
@@ -494,6 +507,7 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         canEditDraft: false,
         canIssue: false,
         canMarkPaid: false,
+        canChangePayment: false,
         canVoid: false,
         canDeleteDraft: false,
         canRestoreDraft: true,
@@ -1785,5 +1799,108 @@ describe("paid date", () => {
     expect(paidDateBeforeIssueMessage("15 Nov 2026")).toBe(
       "The paid date cannot be before the issue date, 15 Nov 2026.",
     );
+  });
+});
+
+describe("an invoice's own number", () => {
+  const draft = { clientName: "Albion Retail", vatRateText: "", notes: "" };
+  const create = {
+    ...draft,
+    selectedEntryIds: ["w1"],
+    clientEmail: "",
+    clientAddress: "",
+    issueDate: "2026-11-06",
+  };
+
+  it("steps the sequence over numbers already used, ignoring case", () => {
+    expect(nextInvoiceNumberInSequence(baseSettings, ["inv-0003", "INV-0004", "2025-17"])).toEqual({
+      invoiceNumber: "INV-0005",
+      sequence: 5,
+    });
+    expect(isInvoiceNumberTaken(" inv-0003 ", ["INV-0003"])).toBe(true);
+    expect(isInvoiceNumberTaken("INV-0003A", ["INV-0003"])).toBe(false);
+  });
+
+  it("shows a next number no invoice has", () => {
+    const page = selectInvoicingPage(
+      baseSettings,
+      [],
+      [makeInvoice({ id: "i1", invoiceNumber: "INV-0003" })],
+      "2026-11-21",
+    );
+    expect(page.nextInvoiceNumber).toBe("INV-0004");
+  });
+
+  it("sends a typed number trimmed, and leaves a blank one out so the next is taken", () => {
+    expect(buildCreateInvoiceRequest({ ...create, invoiceNumber: "  2025-17 " })).toMatchObject({
+      invoiceNumber: "2025-17",
+    });
+    expect(buildCreateInvoiceRequest({ ...create, invoiceNumber: "  " })).not.toHaveProperty(
+      "invoiceNumber",
+    );
+    expect(buildUpdateInvoiceRequest({ ...draft, invoiceNumber: " 2025-18 " })).toMatchObject({
+      invoiceNumber: "2025-18",
+    });
+    expect(buildUpdateInvoiceRequest(draft)).not.toHaveProperty("invoiceNumber");
+  });
+
+  it.each([
+    ["", INVOICING_FIELD_MESSAGES.invoiceNumberMissing],
+    ["x".repeat(51), INVOICING_FIELD_MESSAGES.invoiceNumberTooLong],
+    ["2025\u200b17", INVOICING_FIELD_MESSAGES.invoiceNumberHidden],
+    ["inv-0001", INVOICE_REFUSALS.numberTaken],
+  ])("refuses %j on a draft and builds nothing", (invoiceNumber, line) => {
+    const form = { ...draft, invoiceNumber, takenInvoiceNumbers: ["INV-0001"] };
+    expect(validateInvoiceFields(form)).toEqual({ invoiceNumber: line });
+    expect(buildUpdateInvoiceRequest(form)).toBeNull();
+  });
+
+  it("takes a number of 50 characters", () => {
+    expect(validateInvoiceFields({ ...draft, invoiceNumber: "x".repeat(50) })).toEqual({});
+  });
+});
+
+describe("a void invoice's lines", () => {
+  const line = {
+    date: "2026-11-18",
+    description: "Design review",
+    hoursWorked: 2,
+    hourlyRate: 80,
+    amount: 160,
+    notes: null,
+  };
+  const kept = makeInvoice({ id: "i1", status: "void", totalHours: 2, voidedLines: [line] });
+
+  it("are the ones kept when it was voided, on the card and in print", () => {
+    expect(invoiceLines(kept)).toEqual([{ ...line, id: "voided-0" }]);
+    expect(voidedLinesMissing(kept)).toBe(false);
+    expect(buildInvoicePrintModel(kept, baseSettings)).toMatchObject({
+      lines: [{ description: "Design review", hoursWorked: 2, amount: 160 }],
+      totalHoursFormatted: "2.00",
+    });
+  });
+
+  it("are missing when they were not kept, and only on a void invoice", () => {
+    expect(voidedLinesMissing({ status: "void", voidedLines: null })).toBe(true);
+    expect(voidedLinesMissing({ status: "void", voidedLines: [] })).toBe(true);
+    expect(voidedLinesMissing({ status: "issued", voidedLines: null })).toBe(false);
+  });
+
+  it("leave any other invoice showing its entries", () => {
+    const entries = [makeWorkLog({ id: "w1" })];
+    expect(invoiceLines({ status: "paid", entries, voidedLines: [line] })).toBe(entries);
+  });
+});
+
+describe("shownInvoiceRefusal", () => {
+  it("passes on only the engine's own lines", () => {
+    for (const line of [
+      ...Object.values(INVOICE_REFUSALS),
+      ...Object.values(INVOICE_RESTORE_REFUSALS),
+    ]) {
+      expect(shownInvoiceRefusal(line)).toBe(line);
+    }
+    expect(shownInvoiceRefusal("raw server text")).toBeNull();
+    expect(shownInvoiceRefusal(undefined)).toBeNull();
   });
 });

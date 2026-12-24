@@ -86,7 +86,7 @@ describe("the invoicing entry", () => {
       "selectUnbilledWorkLogEntries",
       "splitWorkLogEntries",
       "previewDraftInvoiceTotals",
-      "previewNextInvoiceNumber",
+      "nextInvoiceNumberInSequence",
       "shouldShowDraftVatRow",
       "invoiceCardActions",
       "invoiceMetaParts",

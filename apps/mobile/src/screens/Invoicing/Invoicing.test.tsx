@@ -18,6 +18,7 @@ import {
 import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
+  INVOICE_REFUSALS,
   INVOICE_RESTORE_REFUSALS,
   INVOICING_FIELD_MESSAGES,
   selectInvoicingPage,
@@ -138,6 +139,7 @@ const INVOICES: Array<InvoiceDto> = [
     total: 333.33,
     notes: null,
     taxRecordId: null,
+    voidedLines: null,
     entries: [],
     createdAt: "2026-11-15T09:00:00.000Z",
     updatedAt: "2026-11-15T09:00:00.000Z",
@@ -161,6 +163,7 @@ const INVOICES: Array<InvoiceDto> = [
     total: 480,
     notes: null,
     taxRecordId: null,
+    voidedLines: null,
     entries: [ENTRY_BILLED_3],
     createdAt: "2026-11-06T09:00:00.000Z",
     updatedAt: "2026-11-06T09:00:00.000Z",
@@ -184,6 +187,7 @@ const INVOICES: Array<InvoiceDto> = [
     total: 1200,
     notes: null,
     taxRecordId: null,
+    voidedLines: null,
     entries: [],
     createdAt: "2026-10-10T09:00:00.000Z",
     updatedAt: "2026-11-20T09:00:00.000Z",
@@ -207,6 +211,7 @@ const INVOICES: Array<InvoiceDto> = [
     total: 500,
     notes: null,
     taxRecordId: null,
+    voidedLines: null,
     entries: [],
     createdAt: "2026-10-01T09:00:00.000Z",
     updatedAt: "2026-10-05T09:00:00.000Z",
@@ -1000,10 +1005,11 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
      *   total with VAT £480
      * - INV-0003 paid, VAT 20%: 1 item, 12.50 hrs, subtotal £1,000, VAT £200, total with VAT £1,200;
      *   paid 20 Nov 2026
-     * - INV-0004 void: voiding unlinks the entries, so 0 items and 0.00 hrs, with the stored
+     * - INV-0004 void: voided before its entries were kept, so it says so, with the stored
      *   subtotal £500 and total £500
      * Actions (web's InvoicingWorkspace): draft Edit draft, Issue invoice, Delete
-     * draft; issued Mark as paid, Void invoice; paid Add to Self Assessment; void none; issued and
+     * draft; issued Mark as paid, Void invoice; paid Add to Self Assessment, Change paid date,
+     * Mark as not paid; void none; issued and
      * void also offer restore to draft (an icon beside the status); each card also offers Share as
      * PDF (S23 follow-ups ruling 3).
      */
@@ -1011,7 +1017,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(page.invoices.map((c) => c.actions.actions)).toEqual([
       ["edit-draft", "issue", "delete-draft", "print"],
       ["mark-paid", "void", "restore-draft", "print"],
-      ["sync-to-tax", "print"],
+      ["sync-to-tax", "change-paid-date", "mark-unpaid", "print"],
       ["restore-draft", "print"],
     ]);
 
@@ -1063,7 +1069,9 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     const voided = within(screen.getByTestId(card(VOID)));
     expect(voided.getByText("INV-0004: Cancelled Client")).toBeOnTheScreen();
     expect(voided.getByText("Void")).toBeOnTheScreen();
-    expect(voided.getByLabelText("Hours (0 items), 0.00 hrs")).toBeOnTheScreen();
+    expect(
+      voided.getByLabelText("Hours and entries, Not kept for this void invoice"),
+    ).toBeOnTheScreen();
     expect(voided.getByLabelText("Subtotal, £500")).toBeOnTheScreen();
     expect(voided.getByLabelText("Total, £500")).toBeOnTheScreen();
     // Restore to draft beside the status, and Preview invoice, which writes nothing to the account.
@@ -1268,6 +1276,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     const api = fakeApi(
       routesFor({
         overrides: {
+          "GET /tax-records": () => [],
           "GET /invoices": live.get,
           [`POST /invoices/${ISSUED.id}/mark-paid`]: (body) =>
             live.set(ISSUED.id, {
@@ -1292,7 +1301,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     const sheet = within(screen.getByTestId("mark-paid-sheet"));
     expect(sheet.getByText("Mark INV-0002 as paid?")).toBeOnTheScreen();
     expect(
-      sheet.getByText("This cannot be undone, and the paid date cannot be changed afterwards."),
+      sheet.getByText("You can change the paid date later, or mark the invoice as not paid."),
     ).toBeOnTheScreen();
     expect(sheet.getByTestId("mark-paid-form-tax-year")).toHaveTextContent(
       "It will count as paid in the 2026/27 tax year.",
@@ -1508,6 +1517,87 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(paid.queryByText("Add to Self Assessment")).toBeNull();
     await user().press(paid.getByText("View in Self Assessment"));
     expect(onOpenSelfAssessment).toHaveBeenCalledTimes(1);
+  });
+
+  it("Mark as paid starts switched off when that tax year already has other income", async () => {
+    const api = fakeApi(
+      routesFor({
+        overrides: { [`POST /invoices/${ISSUED.id}/mark-paid`]: () => ({ invoice: ISSUED }) },
+      }),
+    );
+    await renderInvoicing(api);
+    await openInvoices();
+    await settle();
+    expect(screen.getByTestId(`${card(PAID)}-sync-warning`)).toHaveTextContent(
+      /already has other self-employed income in 2026\/27/,
+    );
+    await user().press(screen.getByTestId(`${card(ISSUED)}-mark-paid`));
+    await settle();
+    expect(screen.getByRole("switch")).not.toBeChecked();
+    await user().press(screen.getByTestId("mark-paid-form-submit"));
+    await settle();
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([
+      expect.objectContaining({ body: { paidDate: TODAY_ISO, addToSelfAssessment: false } }),
+    ]);
+  });
+
+  it("changes a paid date in its sheet, and marks as not paid once confirmed, each with If-Match", async () => {
+    const recordId = "44444444-4444-4444-8444-444444444401";
+    const linked = { ...PAID, taxRecordId: recordId };
+    const live = liveInvoices(INVOICES.map((row) => (row.id === PAID.id ? linked : row)));
+    const later = "2026-11-21T12:00:00.000Z";
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /tax-records": () => [
+            taxRecord({ id: recordId, amount: 1000, frequency: "one-off", date: "2026-11-20" }),
+          ],
+          "GET /invoices": live.get,
+          [`POST /invoices/${PAID.id}/change-paid-date`]: () =>
+            live.set(PAID.id, { paidDate: "2026-11-19", updatedAt: later }),
+          [`POST /invoices/${PAID.id}/mark-unpaid`]: () =>
+            fail("client", 409, "conflict", INVOICE_REFUSALS.recordHasReceipt),
+        },
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, "alert");
+    await renderInvoicing(api);
+    await openInvoices();
+    const writes = () => api.calls.filter((c) => c.method !== "GET");
+
+    await user().press(screen.getByTestId(`${card(PAID)}-change-paid-date`));
+    await settle();
+    expect(screen.getByText("Change the paid date of INV-0003")).toBeOnTheScreen();
+    await user().clear(screen.getByTestId("mark-paid-form-date-day"));
+    await user().type(screen.getByTestId("mark-paid-form-date-day"), "19");
+    await user().press(screen.getByTestId("mark-paid-form-submit"));
+    await settle();
+    expect(writes()).toEqual([
+      {
+        method: "POST",
+        path: `/invoices/${PAID.id}/change-paid-date`,
+        body: { paidDate: "2026-11-19" },
+        ifMatch: `"${PAID.updatedAt}"`,
+      },
+    ]);
+    expect(screen.getByText("Paid date changed")).toBeOnTheScreen();
+
+    answerAlert(alertSpy, 1);
+    await user().press(screen.getByTestId(`${card(PAID)}-mark-unpaid`));
+    await settle();
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      "Mark INV-0003 as not paid?",
+      "It goes back to issued, and its paid date is removed. The £1,000 it added to Self Assessment, dated 20 Nov 2026, is removed too.",
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(writes()[1]).toMatchObject({
+      path: `/invoices/${PAID.id}/mark-unpaid`,
+      ifMatch: `"${later}"`,
+    });
+    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(
+      INVOICE_REFUSALS.recordHasReceipt,
+    );
   });
 
   it("deleting the Self Assessment record made from an invoice brings back Add to Self Assessment", async () => {
