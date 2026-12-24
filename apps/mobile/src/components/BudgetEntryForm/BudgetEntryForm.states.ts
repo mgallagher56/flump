@@ -91,6 +91,22 @@ export const budgetEntryFormStates = {
     onCancel: noop,
     onDelete: noop,
   },
+  joint: {
+    mode: "edit",
+    initial: {
+      name: "Shared energy",
+      amount: 1200,
+      frequency: "annual",
+      category: "bills",
+      isEssential: true,
+      ownership: { ownership: "joint", sharePercent: 60 },
+    },
+    categories: CATEGORIES,
+    month: "2026-12",
+    onSave: noop,
+    onCancel: noop,
+    onDelete: noop,
+  },
   dated: {
     mode: "edit",
     initial: {

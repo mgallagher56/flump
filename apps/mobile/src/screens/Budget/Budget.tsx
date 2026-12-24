@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_LINK,
   BREATHING_ROOM,
   BUDGET,
   budgetDatesText,
@@ -7,6 +8,8 @@ import {
   deleteTitle,
   EDITOR,
   EMPTY,
+  HOUSING_FORM,
+  housingFormWords,
   housingTenureLabel,
   linkedSourceText,
   OVERVIEW,
@@ -14,14 +17,17 @@ import {
   RUNWAY,
   runwayAnnouncement,
   runwayResultSpoken,
+  runwaySummaryKept,
   runwaySummaryModified,
   runwaySummarySaved,
-  SAFE_TO_SPEND_LABEL,
-  safeToSpendLine,
 } from "@flump/copy/budget";
+import { inPlaceOf, linkEntryTo, PARTLY_SAVED, usesSavedFigure } from "@flump/copy/budgetEdit";
 import { childcareBudgetNote } from "@flump/copy/childcare";
 import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
+import { jointShareLabel } from "@flump/finance-engine/accounts";
 import {
+  applyBudgetEntryShare,
+  BUDGET_ACCOUNT_LINK_CATEGORY,
   budgetAmountInMonth,
   breathingRoomPhrase,
   childcareBudgetPlan,
@@ -29,13 +35,16 @@ import {
   clampRunwayLump,
   describeBreathingRoom,
   isFigureKnown,
+  linkedBudgetEntry,
+  linkedBudgetSource,
+  isBudgetAccountLink,
   listedEntryDates,
   runwayIllustration,
   savedBreathingRoomTarget,
-  sortedAmountChanges,
 } from "@flump/finance-engine/budget";
 import type {
-  BudgetDatesValues,
+  BudgetAccountLinkOffer,
+  BudgetLinkOffer,
   BudgetMonth,
   RunwayScenarioInputs,
 } from "@flump/finance-engine/budget";
@@ -44,13 +53,19 @@ import type { LearnSlug } from "@repo/ui/learn";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Linking, View } from "react-native";
+import type { ReactNode } from "react";
+import { AccessibilityInfo, Platform, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
+import { AccountLinkNotice } from "../../components/AccountLinkNotice/AccountLinkNotice";
+import { AddCategoryForm } from "../../components/AddCategoryForm/AddCategoryForm";
 import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
+import { BreathingRoomChoices } from "../../components/BreathingRoomChoices/BreathingRoomChoices";
 import { BreathingRoomTarget } from "../../components/BreathingRoomTarget/BreathingRoomTarget";
 import { BudgetCategoryList } from "../../components/BudgetCategoryList/BudgetCategoryList";
 import { BudgetEditor } from "../../components/BudgetEditor/BudgetEditor";
 import type {
   BudgetEditorProps,
+  EditorRowOffer,
   EditorSectionView,
 } from "../../components/BudgetEditor/BudgetEditor";
 import { BudgetEntryForm } from "../../components/BudgetEntryForm/BudgetEntryForm";
@@ -58,34 +73,38 @@ import type {
   EntryValues,
   ValidEntryValues,
 } from "../../components/BudgetEntryForm/BudgetEntryForm";
+import { BudgetLinkNotice } from "../../components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import type { BudgetSetupWizardProps } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { Button } from "../../components/Button/Button";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { DatedBudgetLines } from "../../components/DatedBudgetLines/DatedBudgetLines";
 import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { savedOwnership } from "../../components/EntryOwnershipField/EntryOwnershipField";
+import type { EntryOwnership } from "../../components/EntryOwnershipField/EntryOwnershipField";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { HouseholdBudget } from "../../components/HouseholdBudget/HouseholdBudget";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
+import { LinkedEntryForm } from "../../components/LinkedEntryForm/LinkedEntryForm";
+import type { LinkedEntryValues } from "../../components/LinkedEntryForm/LinkedEntryForm";
 import { LivingCostsHelp } from "../../components/LivingCostsHelp/LivingCostsHelp";
+import { formatWholePounds } from "../../components/Money/Money";
 import { OptionList } from "../../components/OptionList/OptionList";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
-import { Switch } from "../../components/Switch/Switch";
+import { SheetWindow } from "../../components/SheetModal/SheetWindow";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { unreadableError, useUnreadable } from "../../components/ToolInputs/ToolInputs";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
 import {
@@ -110,9 +129,20 @@ import { amountProblem, amountProblemMessage } from "../../features/accounts/acc
 import {
   categoryChoices,
   defaultEssential,
-  editableRow,
   editorSections,
 } from "../../features/budget/budgetModel";
+import { addedDates, changedDates, savedDates } from "../../features/budget/entryDates";
+import {
+  linkedEntryView,
+  linkedLineChanges,
+  ownEntryFrom,
+} from "../../features/budget/linkedEntry";
+import type {
+  LinkedLine,
+  LinkedLineChanges,
+  LinkedLineFacts,
+  LinkedLinePages,
+} from "../../features/budget/linkedEntry";
 import { useAddOwnEntry } from "../../features/budget/useAddOwnEntry";
 import { useBudgetData } from "../../features/budget/useBudgetData";
 import type {
@@ -125,7 +155,6 @@ import { usePageActions, usePlusHeld } from "../../navigation/pageActions";
 import { CHILDCARE_REQUEST_PREFIX } from "../../navigation/quickActions";
 import { useScreenFocused } from "../../navigation/screenFocus";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 
@@ -135,25 +164,23 @@ const ADD_EXPENSE_CATEGORY = "expenses";
 /** The Budget tab sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
 
+/** The same for the housing payment, which the housing line reads. */
+const HOUSING_ROWS = [{ row: PROFILE_ROW, fields: ["monthlyHousingCost"] as const }];
+
 /** The rows whose waiting change marks the Breathing room target "Not sent yet". */
 const TARGET_ROWS = [{ row: PROFILE_ROW, fields: BREATHING_ROOM_TARGET_FIELDS }];
-
-/** The website pages the Budget tab links to until the app has them (S12, S15). */
-export interface BudgetWebLinks {
-  /** Web's Budget page: linked and joint entries, categories and housing. */
-  budget: WebLink;
-}
 
 export interface BudgetProps {
   /** Sign out, offered by the terms screen. */
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
-  links: BudgetWebLinks;
   /** Opens the app's Accounts tab, where the savings accounts are listed (S6). */
   onOpenAccounts: () => void;
   /** Opens the app's Mortgage screen, which a mortgage holder's housing row leads to (S11). */
   onOpenMortgage: () => void;
+  /** Opens an account's page, where a linked savings or debt line's amount is kept. */
+  onOpenAccount: (id: string) => void;
   /** Opens the Pay tab's Edit pay details sheet so a person can add their salary. */
   onAddSalary: () => void;
   /** Opens a money guide in the app, from the "Help with living costs" note. */
@@ -176,32 +203,35 @@ export interface BudgetProps {
   addRequest?: string;
   /** Called once an add request is taken or dropped, so the route can forget it. */
   onAddHandled?: () => void;
+  /** A link to one section (`/budget?show=breathing-room`): a fresh value opens it, scrolled to. */
+  showRequest?: string;
+  /** Called once the section is shown, so the route can forget the request. */
+  onShown?: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
 
-const open = (link: WebLink) => () => void Linking.openURL(link.url);
-
 /**
  * The Budget tab (E12 S10, plan 9.10b): web's Budget page for the same rows. The title, the rates
- * sentence, the overview (hero and two figures, each with its working), where the money goes, Breathing room
- * with what it counts, the what-if zone, and the debt help line, in web's order and words. "Edit
- * budget" opens the editor in place, as web's, where the person's own sole, unlinked entries are
- * added, changed and deleted in a sheet; linked and joint entries are changed on the website for
- * now. Every figure comes from the engine (`selectBudgetPageFromRows`, `runwayIllustration`).
+ * sentence, the overview (hero and its figures, each with its working), any saved figure the budget
+ * lacks, where the money goes, Breathing room, the what-if zone, and the debt help line, in web's
+ * order and words. "Edit budget" opens the editor in place, as web's, where every entry opens its
+ * own form in a sheet. Every figure comes from the engine (`selectBudgetPageFromRows`, `runwayIllustration`).
  */
 export function Budget({
   onSignOut,
   marketingOrigin,
-  links,
   onOpenAccounts,
   onOpenMortgage,
+  onOpenAccount,
   onAddSalary,
   onOpenGuide,
   openWizard = false,
   onWizardOpened,
   addRequest,
   onAddHandled,
+  showRequest,
+  onShown,
   now = () => new Date(),
 }: BudgetProps) {
   const data = useBudgetData(now);
@@ -223,6 +253,11 @@ export function Budget({
   // does with its alert; otherwise they were out of sight (Maestro's budget flow).
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const showAt = (y: number) => {
+    scroll.current?.scrollTo({ y, animated: false });
+    onShown?.();
+  };
   // Not set up: the wizard cannot open here, so the request is dropped, never kept for later.
   const notSetUp = data.status === "notSetUp";
   useEffect(() => {
@@ -234,7 +269,10 @@ export function Budget({
     if (addRequest !== undefined && notSetUp) {
       onAddHandled?.();
     }
-  }, [addRequest, notSetUp, onAddHandled]);
+    if (showRequest !== undefined && notSetUp) {
+      onShown?.();
+    }
+  }, [addRequest, showRequest, notSetUp, onAddHandled, onShown]);
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -249,15 +287,22 @@ export function Budget({
     return <NotSetUp edges={TAB_EDGES} />;
   }
   return (
-    <Screen edges={TAB_EDGES} column="wide" testID="budget" onRefresh={onRefresh} ref={screenRef}>
+    <Screen
+      edges={TAB_EDGES}
+      column="wide"
+      testID="budget"
+      onRefresh={onRefresh}
+      ref={screenRef}
+      scrollRef={scroll}
+    >
       {/* The title is the header's page title (AppHeader); its line opens the page. */}
       <Text color="secondary">{BUDGET.subtitle}</Text>
       <Body
         data={data}
         skeleton={skeleton}
-        links={links}
         onOpenAccounts={onOpenAccounts}
         onOpenMortgage={onOpenMortgage}
+        onOpenAccount={onOpenAccount}
         onAddSalary={onAddSalary}
         onOpenGuide={onOpenGuide}
         onMessage={showMessages}
@@ -265,6 +310,8 @@ export function Budget({
         onWizardOpened={onWizardOpened}
         addRequest={addRequest}
         onAddHandled={onAddHandled}
+        showRequest={showRequest}
+        onShowAt={showAt}
       />
     </Screen>
   );
@@ -273,9 +320,9 @@ export function Budget({
 function Body({
   data,
   skeleton,
-  links,
   onOpenAccounts,
   onOpenMortgage,
+  onOpenAccount,
   onAddSalary,
   onOpenGuide,
   onMessage,
@@ -283,12 +330,14 @@ function Body({
   onWizardOpened,
   addRequest,
   onAddHandled,
+  showRequest,
+  onShowAt,
 }: {
   data: Exclude<BudgetDataState, { status: "notSetUp" }>;
   skeleton: boolean;
-  links: BudgetWebLinks;
   onOpenAccounts: () => void;
   onOpenMortgage: () => void;
+  onOpenAccount: (id: string) => void;
   onAddSalary: () => void;
   onOpenGuide: (slug: LearnSlug) => void;
   onMessage: () => void;
@@ -296,6 +345,9 @@ function Body({
   onWizardOpened?: () => void;
   addRequest?: string;
   onAddHandled?: () => void;
+  showRequest?: string;
+  /** The section asked for is laid out here, from the top of the page. */
+  onShowAt: (y: number) => void;
 }) {
   if (data.status === "error") {
     // Never "No budget yet" or £0 for a failed read; out of step never blames the connection.
@@ -326,9 +378,9 @@ function Body({
   return (
     <Ready
       data={data}
-      links={links}
       onOpenAccounts={onOpenAccounts}
       onOpenMortgage={onOpenMortgage}
+      onOpenAccount={onOpenAccount}
       onAddSalary={onAddSalary}
       onOpenGuide={onOpenGuide}
       onMessage={onMessage}
@@ -336,6 +388,8 @@ function Body({
       onWizardOpened={onWizardOpened}
       addRequest={addRequest}
       onAddHandled={onAddHandled}
+      showRequest={showRequest}
+      onShowAt={onShowAt}
     />
   );
 }
@@ -358,8 +412,25 @@ type Sheet =
    * global `crypto.randomUUID`), so a retry of the same add is one entry and the next add is new.
    */
   | { mode: "add"; category: string; requestKey: string; prefill?: SheetPrefill }
-  | { mode: "edit"; id: string; row: AppBudgetEntry; prefill?: SheetPrefill }
+  | {
+      mode: "edit";
+      id: string;
+      row: AppBudgetEntry;
+      prefill?: SheetPrefill;
+      /** "Type my own figure" on a linked line: Save makes the entry the person's own. */
+      unlinked?: ReturnType<typeof ownEntryFrom>;
+    }
   | null;
+
+/** The page's other forms, in the same sheet. */
+type OtherSheet =
+  /** A line whose figure is a saved fact, as it was when opened: a save can change the line. */
+  | { mode: "linked"; line: LinkedLine; facts: LinkedLineFacts }
+  /** The rent, or what is paid towards a household. */
+  | { mode: "housing" }
+  | { mode: "category" };
+
+type OpenSheet = Exclude<Sheet, null> | OtherSheet;
 
 /** The childcare calculator's cost a month: `childcareSheet` finds the entry it goes in. */
 interface ChildcareRequest {
@@ -379,9 +450,9 @@ type PageView = "budget" | "editing" | "wizardSetup" | "wizardAdd";
 
 function Ready({
   data,
-  links,
   onOpenAccounts,
   onOpenMortgage,
+  onOpenAccount,
   onAddSalary,
   onOpenGuide,
   onMessage,
@@ -389,11 +460,13 @@ function Ready({
   onWizardOpened,
   addRequest,
   onAddHandled,
+  showRequest,
+  onShowAt,
 }: {
   data: ReadyData;
-  links: BudgetWebLinks;
   onOpenAccounts: () => void;
   onOpenMortgage: () => void;
+  onOpenAccount: (id: string) => void;
   onAddSalary: () => void;
   onOpenGuide: (slug: LearnSlug) => void;
   /** A new toast or error sits at the top of the page: bring it into view (as the account form). */
@@ -402,8 +475,13 @@ function Ready({
   onWizardOpened?: () => void;
   addRequest?: string;
   onAddHandled?: () => void;
+  showRequest?: string;
+  /** The section asked for is laid out here, from the top of the page. */
+  onShowAt: (y: number) => void;
 }) {
   const { page, saved, housingStatus, customCategories } = data;
+  const writes = useBudgetWrites();
+  const saveProfile = useSaveProfile();
   const addOwnEntry = useAddOwnEntry(page);
   // Saved figures shown offline (E12 S7): no Edit budget, no editor and no Breathing room
   // switches, since each writes; the notice above already says changes need a connection. Read
@@ -416,6 +494,7 @@ function Ready({
   const savesLater = shellOffline && keepsEdits;
   const offline = shellOffline && !keepsEdits;
   const waiting = useWaitingRows();
+  const housingWaiting = useNotSentNote(HOUSING_ROWS) !== null;
   // Setting dates is behind its own area; dates already saved count and show whether it is on.
   // Never read (null) is off here: the server refuses new dates while the area is closed.
   const flags = useFeaturesRead({ enabled: !shellOffline });
@@ -441,6 +520,10 @@ function Ready({
   const household = showSwitch && chosenMode === "household" ? membership : null;
   const { markStep } = useChecklistMutations();
   const ukRules = useUkRules();
+  const openEditor = () => {
+    setChoosing(false);
+    setView("editing");
+  };
   // What the wizard matches common items on; a row with no name matches none.
   const savedRows = useMemo(
     () =>
@@ -473,7 +556,7 @@ function Ready({
       : [],
   );
   usePlusHeld(view === "wizardSetup" || view === "wizardAdd");
-  const [chosenSheet, setSheet] = useState<Sheet | ChildcareRequest>(null);
+  const [chosenSheet, setSheet] = useState<Sheet | OtherSheet | ChildcareRequest>(null);
   // Read from the rows as they are now, so an amount saved elsewhere is seen and never replaced.
   const sheet =
     chosenSheet?.mode === "childcare"
@@ -494,6 +577,15 @@ function Ready({
           ? { mode: "add", category: ADD_EXPENSE_CATEGORY, requestKey }
           : { mode: "childcare", monthly, requestKey },
       );
+    }
+  }
+  // A link to Breathing room leaves the editor or the shared budget for the page that has it.
+  const [handledShow, setHandledShow] = useState<string | undefined>(undefined);
+  if (showRequest !== handledShow) {
+    setHandledShow(showRequest);
+    if (showRequest !== undefined) {
+      setView("budget");
+      setMode("me");
     }
   }
   // Dropped from the route once taken, so the tab coming back never reopens the sheet.
@@ -536,8 +628,109 @@ function Ready({
   const toasts = useRef(0);
   const say = (message: string) => {
     toasts.current += 1;
+    setActionError(null);
     setToast({ message, count: toasts.current });
   };
+  /** Says how a change made straight from the page ended. */
+  const report = (result: BudgetWriteResult, failed: string) => {
+    if (result === "saved" || result === "kept") {
+      say(result === "kept" ? OFFLINE_EDITS.kept : EDITOR.saved);
+    } else {
+      setToast(null);
+      setActionError(result === "conflict" ? EDITOR.conflict : failed);
+    }
+  };
+
+  // The person chose to put a saved figure in one of their entries' place: each entry that can
+  // take it offers it, only while they are choosing.
+  const [choosing, setChoosing] = useState(false);
+  // One key for each saved figure added, so a try again after a lost answer adds it once.
+  const linkKeys = useRef(new Map<string, string>());
+  const addLinked = async (offer: BudgetLinkOffer) => {
+    const key = linkKeys.current.get(offer.link) ?? Crypto.randomUUID();
+    linkKeys.current.set(offer.link, key);
+    const entry = linkedBudgetEntry(
+      offer.link === "take_home" ? "take_home" : "housing",
+      offer.kind,
+    );
+    const result = await writes.add(entry, key);
+    report(result, EDITOR.addFailed);
+    if (result === "saved" || result === "kept") {
+      linkKeys.current.delete(offer.link);
+    }
+  };
+  // "Keep my own figure" hides an offer for this visit: nothing is stored.
+  const [keptRows, setKeptRows] = useState<ReadonlyArray<string>>([]);
+  const accountOffers = offline
+    ? []
+    : page.accountLinkOffers.filter((offer) => !keptRows.includes(offer.rowId));
+  const linkToAccount = async (offer: BudgetAccountLinkOffer) =>
+    report(
+      await writes.update(offer.rowId, {
+        amount: 0,
+        category: BUDGET_ACCOUNT_LINK_CATEGORY[offer.link],
+        linkKind: offer.link,
+        linkAccountId: offer.accountId,
+      }),
+      EDITOR.saveFailed,
+    );
+  /** What one of the person's own entries could read in place of its typed amount. */
+  const offerFor = (row: BudgetPageRow): EditorRowOffer | undefined => {
+    const accountOffer = accountOffers.find((offer) => offer.rowId === row.id);
+    if (accountOffer) {
+      return {
+        label: ACCOUNT_LINK.link(accountOffer.accountName),
+        name: linkEntryTo(row.name, accountOffer.accountName),
+        onUse: () => linkToAccount(accountOffer),
+      };
+    }
+    const offer = choosing
+      ? page.linkOffers.find(({ rowIds }) => rowIds.includes(row.id))
+      : undefined;
+    if (!offer) {
+      return undefined;
+    }
+    const atShare =
+      offer.kind === "rent" && row.ownership === "joint"
+        ? formatWholePounds(applyBudgetEntryShare(offer.monthly, row))
+        : null;
+    const label = usesSavedFigure(offer, formatWholePounds(offer.monthly), atShare);
+    return {
+      label,
+      name: inPlaceOf(label, row.name),
+      onUse: async () =>
+        report(await writes.update(row.id, { amount: 0, linkKind: offer.link }), EDITOR.saveFailed),
+    };
+  };
+  const linkNotice = offline ? null : (
+    <BudgetLinkNotice
+      offers={page.linkOffers}
+      onAdd={addLinked}
+      onChooseEntry={
+        choosing && view === "editing"
+          ? undefined
+          : () => {
+              setChoosing(true);
+              setView("editing");
+            }
+      }
+    />
+  );
+  const housingWords = housingFormWords(housingStatus, (data.monthlyHousingCost ?? 0) > 0);
+  const overview = (
+    <Overview
+      page={page}
+      onAddSalary={onAddSalary}
+      housingAction={
+        housingStatus === "mortgage"
+          ? { label: OVERVIEW.addMortgagePayment, onPress: onOpenMortgage }
+          : housingWords && !offline
+            ? { label: housingWords.action, onPress: () => setSheet({ mode: "housing" }) }
+            : null
+      }
+    />
+  );
+  const [editingChoices, setEditingChoices] = useState(false);
 
   return (
     <>
@@ -565,22 +758,47 @@ function Ready({
           onComplete={() => {
             // As web's: the checklist step is marked, and a failed mark changes nothing here.
             markStep("budget", true).catch(() => undefined);
-            setView("editing");
+            openEditor();
           }}
           onCancel={() => setView("budget")}
           makeKey={Crypto.randomUUID}
         />
       ) : view === "editing" ? (
         <>
-          {page.isEmpty ? null : <Overview page={page} links={links} onAddSalary={onAddSalary} />}
+          {page.isEmpty ? null : overview}
+          {linkNotice}
           <Editor
             data={data}
             waiting={waiting}
+            housingWaiting={housingWaiting}
+            offerFor={offerFor}
             onEdit={(id, row) => setSheet({ mode: "edit", id, row })}
+            onEditLinked={(line) =>
+              setSheet({
+                mode: "linked",
+                line,
+                facts: {
+                  stored: (line.linkedRowId && saved.get(line.linkedRowId)) || null,
+                  housingStatus,
+                  monthlyHousingCost: data.monthlyHousingCost,
+                  accounts: data.accounts,
+                  partnerMode: data.partnerMode,
+                  ukRules,
+                },
+              })
+            }
             onAdd={(category) =>
               setSheet({ mode: "add", category, requestKey: Crypto.randomUUID() })
             }
-            onOpenWebsite={open(links.budget)}
+            onAddCategory={() => setSheet({ mode: "category" })}
+            onRemoveCategory={async (category) =>
+              report(
+                await saveProfile({
+                  customBudgetCategories: customCategories.filter((c) => c !== category),
+                }),
+                EDITOR.removeCategoryFailed,
+              )
+            }
             onFinish={() => setView("budget")}
             childCosts={{ entries: savedRows, onAdd: addSuggested, makeKey: Crypto.randomUUID }}
           />
@@ -591,27 +809,30 @@ function Ready({
           currenciesDiffer={household.currenciesDiffer}
         />
       ) : page.isEmpty ? (
-        <EmptyState
-          title={EMPTY.title}
-          description={EMPTY.description}
-          // The wizard writes, so offline it is not offered; the notice says changes need a connection.
-          actions={
-            shellOffline
-              ? []
-              : [
-                  {
-                    label: EMPTY.action,
-                    variant: "primary",
-                    onPress: () => setView("wizardSetup"),
-                    testID: "budget-empty-action",
-                  },
-                ]
-          }
-          testID="budget-empty"
-        />
+        <ShownSection request={showRequest} onShowAt={onShowAt}>
+          <EmptyState
+            title={EMPTY.title}
+            description={EMPTY.description}
+            // The wizard writes, so offline it is not offered; the notice says changes need a connection.
+            actions={
+              shellOffline
+                ? []
+                : [
+                    {
+                      label: EMPTY.action,
+                      variant: "primary",
+                      onPress: () => setView("wizardSetup"),
+                      testID: "budget-empty-action",
+                    },
+                  ]
+            }
+            testID="budget-empty"
+          />
+        </ShownSection>
       ) : (
         <>
-          <Overview page={page} links={links} onAddSalary={onAddSalary} />
+          {overview}
+          {linkNotice}
           <BudgetCategoryList
             rows={page.categories.map((row) => ({
               category: row.category,
@@ -623,9 +844,11 @@ function Ready({
                 name: entry.name,
                 figure,
                 source: rowNote(
-                  linkedSourceText(source),
+                  [linkedSourceText(source)],
                   budgetDatesText(listedEntryDates(entry, saved.get(entry.id)), page.month),
-                  waiting.has(entry.id),
+                  waiting.has(entry.id) ||
+                    ("linkedRowId" in entry && waiting.has(entry.linkedRowId ?? "")) ||
+                    (housingWaiting && "linked" in entry && entry.linked === "housing"),
                 ),
               })),
             }))}
@@ -634,7 +857,36 @@ function Ready({
             linkFor={(c) =>
               c === "housing" && housingStatus === "mortgage" ? onOpenMortgage : undefined
             }
-            onEditBudget={offline ? undefined : () => setView("editing")}
+            noticeFor={(category) => {
+              const offer = accountOffers.find(({ rowCategory }) => rowCategory === category);
+              return offer ? (
+                <AccountLinkNotice
+                  key={offer.rowId}
+                  offer={offer}
+                  onLink={() => linkToAccount(offer)}
+                  onKeep={() => setKeptRows((was) => [...was, offer.rowId])}
+                />
+              ) : null;
+            }}
+            introFor={(category) =>
+              category === "housing" && housingWords ? (
+                <>
+                  <Text textStyle="body.sm" color="secondary">
+                    {housingWords.text}
+                  </Text>
+                  {offline ? null : (
+                    <Button
+                      label={housingWords.action}
+                      variant="outline"
+                      size="sm"
+                      testID="budget-housing-edit"
+                      onPress={() => setSheet({ mode: "housing" })}
+                    />
+                  )}
+                </>
+              ) : null
+            }
+            onEditBudget={offline ? undefined : openEditor}
           />
           <DatedBudgetLines
             changes={page.changesAhead}
@@ -642,33 +894,25 @@ function Ready({
             ended={page.ended}
             month={page.month}
           />
-          <BreathingRoom
-            figure={isFigureKnown(page.monthsOfCover) ? page.monthsOfCover.value : null}
-            drawOn={page.basis.drawOn.map(({ account, balance }) => ({
-              id: account.id,
-              name: account.name,
-              balance,
-            }))}
-            spending={page.basis.spending.map((row) => ({
-              id: row.entry.id,
-              name: row.entry.name,
-              category: row.entry.category,
-              monthly: row.monthly,
-              fixedReason: row.fixedReason,
-              counted: row.counted,
-            }))}
-            counted={page.basis.counted}
-            onViewSavings={onOpenAccounts}
-            // The Essential switch lives in Edit budget only (choice D); offline nothing is edited.
-            onEditEssentials={offline ? undefined : () => setView("editing")}
-            targetMonths={targetMonths}
-            target={
-              showsTarget ? (
-                <TargetSection page={page} months={targetMonths} offline={offline} />
-              ) : null
-            }
-            whatIf={<Runway page={page} />}
-          />
+          <ShownSection request={showRequest} onShowAt={onShowAt}>
+            <BreathingRoom
+              figure={isFigureKnown(page.monthsOfCover) ? page.monthsOfCover.value : null}
+              onViewSavings={onOpenAccounts}
+              onEditChoices={
+                offline || !isFigureKnown(page.monthsOfCover)
+                  ? undefined
+                  : () => setEditingChoices(true)
+              }
+              showRequest={showRequest}
+              targetMonths={targetMonths}
+              target={
+                showsTarget ? (
+                  <TargetSection page={page} months={targetMonths} offline={offline} />
+                ) : null
+              }
+              whatIf={<Runway page={page} />}
+            />
+          </ShownSection>
         </>
       )}
       {/* The same note for everyone in the UK, never triggered by their figures (advice policy R3,
@@ -682,20 +926,25 @@ function Ready({
       {/* The same line for everyone, never triggered by their figures (ruling 1, R3, R4).
           MoneyHelper is the UK's service, so it is left out elsewhere. */}
       {ukRules ? <DebtHelpLink /> : null}
-      {/* Kept open when the connection drops, so what was typed is not lost; Save waits for it. */}
-      <EntrySheet
-        page={page}
+      <BudgetSheets
+        data={data}
         canSetDates={canSetDates}
         sheet={sheet}
         offline={offline}
         savesLater={savesLater}
-        categories={categoryChoices(page.rowsEveryMonth, customCategories)}
+        pages={{ income: onAddSalary, mortgage: onOpenMortgage, account: onOpenAccount }}
+        onOpen={setSheet}
         onClose={() => setSheet(null)}
         onDone={(message) => {
           setSheet(null);
-          setActionError(null);
           say(message);
         }}
+      />
+      <ChoicesSheet
+        data={data}
+        visible={editingChoices}
+        savesLater={savesLater}
+        onClose={() => setEditingChoices(false)}
       />
     </>
   );
@@ -767,26 +1016,23 @@ function HouseholdView({
 }
 
 /**
- * Web's `BudgetOverview`: the hero and money in and going out, each with its working (W5). The
+ * Web's `BudgetOverview`: the hero and money in, going out and saved, each with its working (W5). The
  * equation line is gone (owner, 3 Dec 2026): its sum is the left over figure's working.
  */
 function Overview({
   page,
-  links,
   onAddSalary,
+  housingAction,
 }: {
   page: BudgetPageState;
-  links: BudgetWebLinks;
   onAddSalary: () => void;
+  /** Where the housing payment is added, or null where it cannot be from here. */
+  housingAction: { label: string; onPress: () => void } | null;
 }) {
   const o = page.overview;
   const workings = isFigureKnown(page.budget) ? page.budget.value.workings : null;
   const heroWorking =
     o.heroFigure === null ? null : o.isShort ? workings?.shortfall : workings?.surplus;
-  const safeToSpendWorking =
-    o.subline === "safeToSpend" && isFigureKnown(page.safeToSpend)
-      ? page.safeToSpend.value.working
-      : null;
   const prompt =
     o.prompt?.kind === "refused"
       ? o.prompt.notice
@@ -801,33 +1047,15 @@ function Overview({
       : o.prompt?.kind === "typedTakeHomeNotSet"
         ? { label: OVERVIEW.addTakeHome, onPress: onAddSalary }
         : o.prompt?.kind === "housingNotSet"
-          ? {
-              // Web's link to the housing details, which set the profile's housing cost (S11).
-              label: links.budget.exact ? OVERVIEW.addHousing : OPEN_FLUMP_WEBSITE,
-              onPress: open(links.budget),
-            }
+          ? housingAction
           : null;
-  const base =
-    o.subline === "safeToSpend" && o.safeToSpendMonthly !== null
-      ? safeToSpendLine(o.safeToSpendMonthly)
-      : o.subline === "addSalary"
-        ? OVERVIEW.addSalaryLine
-        : o.subline === "addTakeHome"
-          ? OVERVIEW.addTakeHomeLine
-          : o.subline === "addEssentials"
-            ? OVERVIEW.addEssentialsLine
-            : null;
-  // What the left over leaves out, said once beside the figure it changes.
-  const subline = [base, o.leavesOut].filter(Boolean).join(" ") || null;
   return (
     <>
       <HeroFigure
         label={o.isShort ? OVERVIEW.short : OVERVIEW.leftOver}
         value={o.heroFigure}
-        caption={subline}
+        caption={o.leavesOut}
         working={heroWorking}
-        captionWorking={safeToSpendWorking}
-        captionLabel={o.subline === "safeToSpend" ? SAFE_TO_SPEND_LABEL : undefined}
         emptyPrompt={prompt}
         emptyAction={
           action
@@ -836,16 +1064,6 @@ function Overview({
         }
         testID="budget-hero"
       />
-      {o.heroFigure !== null && (o.subline === "addSalary" || o.subline === "addTakeHome") ? (
-        <Button
-          label={o.subline === "addSalary" ? OVERVIEW.addSalaryInApp : OVERVIEW.addTakeHome}
-          variant="link"
-          size="sm"
-          accessibilityRole="link"
-          testID="budget-add-salary"
-          onPress={onAddSalary}
-        />
-      ) : null}
       <KpiStrip
         items={
           o.supportingUnknown
@@ -855,14 +1073,12 @@ function Overview({
                   key: "money-in",
                   label: OVERVIEW.moneyIn,
                   value: o.income,
-                  caption: OVERVIEW.moneyInCaption,
                   working: workings?.income,
                 },
                 {
                   key: "going-out",
                   label: OVERVIEW.goingOut,
                   value: o.goingOut,
-                  caption: OVERVIEW.goingOutCaption,
                   working: o.goingOut === null ? null : workings?.goingOut,
                 },
                 // Web's "Saved" card, shown only when the budget has savings (no £0 card).
@@ -872,7 +1088,6 @@ function Overview({
                         key: "saved",
                         label: OVERVIEW.saved,
                         value: o.saved,
-                        caption: OVERVIEW.savedCaption,
                         working: workings?.saved,
                       },
                     ]
@@ -890,18 +1105,27 @@ function Overview({
 function Editor({
   data,
   waiting,
+  housingWaiting,
+  offerFor,
   onEdit,
+  onEditLinked,
   onAdd,
-  onOpenWebsite,
+  onAddCategory,
+  onRemoveCategory,
   onFinish,
   childCosts,
 }: {
   data: ReadyData;
   /** Rows with a change kept on this phone and not sent yet. */
   waiting: ReadonlySet<string>;
+  /** The same for the housing payment. */
+  housingWaiting: boolean;
+  offerFor: (row: BudgetPageRow) => EditorRowOffer | undefined;
   onEdit: (id: string, row: AppBudgetEntry) => void;
+  onEditLinked: (line: LinkedLine) => void;
   onAdd: (category: string) => void;
-  onOpenWebsite: () => void;
+  onAddCategory: () => void;
+  onRemoveCategory: (category: string) => Promise<void>;
   onFinish: () => void;
   childCosts: BudgetEditorProps["childCosts"];
 }) {
@@ -910,50 +1134,67 @@ function Editor({
   const [order] = useState(() =>
     editorSections(page.rowsEveryMonth, customCategories).map((s) => s.category),
   );
-  const sections = useMemo((): Array<EditorSectionView> => {
-    const now = editorSections(page.rowsEveryMonth, customCategories);
-    const byCategory = new Map(now.map((s) => [s.category, s]));
-    const categories = Array.from(new Set([...order, ...now.map((s) => s.category)]));
-    return categories.map((category) => ({
-      category,
-      rows: (byCategory.get(category)?.rows ?? []).map((row) => {
-        const own = editableRow(row, saved);
-        const linked = "linked" in row && row.linked ? row.linked : null;
-        const notSet = "notSet" in row && row.notSet === true;
-        const typed = linked ? null : saved.get(row.id);
-        return {
-          id: row.id,
-          name: row.name,
-          // A saved row shows the amount in force as typed; a linked line its monthly figure, or
-          // Not set.
-          amount: notSet ? null : typed ? budgetAmountInMonth(typed, page.month) : row.amount,
-          frequency: own ? own.frequency : row.frequency,
-          editable: own !== null,
-          note: rowNote(
-            linked
-              ? linkedSourceText(
-                  page.categories.flatMap((c) => c.entries).find((e) => e.entry.id === row.id)
-                    ?.source ?? null,
-                )
-              : null,
-            savedDatesNote(row, saved.get(row.id), page.month),
-            waiting.has(row.id),
-          ),
-        };
-      }),
-    }));
-  }, [page, saved, customCategories, order, waiting]);
+  const now = editorSections(page.rowsEveryMonth, customCategories);
+  const byCategory = new Map(now.map((s) => [s.category, s]));
+  const inUse = new Set(page.rowsEveryMonth.map((row) => row.category));
+  const sections = Array.from(new Set([...order, ...now.map((s) => s.category)])).flatMap(
+    (category): Array<EditorSectionView> => {
+      const section = byCategory.get(category);
+      if (!section) {
+        return [];
+      }
+      return [
+        {
+          category,
+          // Income in a category of the person's own is listed under Money in but still belongs to it.
+          onRemove:
+            customCategories.includes(category) && !inUse.has(category)
+              ? () => onRemoveCategory(category)
+              : undefined,
+          rows: section.rows.map((row) => {
+            const typed = row.linked ? undefined : saved.get(row.id);
+            return {
+              id: row.id,
+              name: row.name,
+              // A saved row shows the amount in force as typed; a linked line its monthly figure, or
+              // Not set.
+              amount: row.notSet
+                ? null
+                : typed
+                  ? budgetAmountInMonth(typed, page.month)
+                  : row.amount,
+              frequency: typed?.frequency ?? row.frequency,
+              note: rowNote(
+                [
+                  row.linked ? linkedSourceText(linkedBudgetSource(row, data.accounts)) : null,
+                  typed ? jointShareLabel(savedOwnership(typed)) : null,
+                ],
+                savedDatesNote(row, typed, page.month),
+                waiting.has(row.id) ||
+                  waiting.has(row.linkedRowId ?? "") ||
+                  (housingWaiting && row.linked === "housing"),
+              ),
+              offer: typed ? offerFor(row) : undefined,
+            };
+          }),
+        },
+      ];
+    },
+  );
   return (
     <BudgetEditor
       sections={sections}
       onEdit={(id) => {
+        const line = page.rowsEveryMonth.find((row) => row.id === id);
         const row = saved.get(id);
-        if (row) {
+        if (line?.linked) {
+          onEditLinked(line);
+        } else if (row) {
           onEdit(id, row);
         }
       }}
       onAdd={onAdd}
-      onOpenWebsite={onOpenWebsite}
+      onAddCategory={onAddCategory}
       onFinish={onFinish}
       childCosts={childCosts}
     />
@@ -1007,138 +1248,293 @@ function childcareSheet(
       };
 }
 
-/** The add and edit form in a native sheet, with the delete confirmation. */
-function EntrySheet({
-  page,
-  canSetDates,
-  sheet: openSheet,
-  offline,
-  savesLater,
-  categories,
-  onClose,
-  onDone,
-}: {
-  page: BudgetPageState;
+/** How a save from a sheet ended: what to say on the page, or why the sheet stays open. */
+type SheetOutcome = { done: string } | { nothing: true } | { error: string };
+
+/** The toast says what happened to this save, whatever the network: kept here, or done. */
+const outcomeOf = (result: BudgetWriteResult, failed: string, done: string): SheetOutcome =>
+  result === "saved" || result === "kept"
+    ? { done: result === "kept" ? OFFLINE_EDITS.kept : done }
+    : { error: result === "conflict" ? EDITOR.conflict : failed };
+
+/** Names a sheet: its form starts afresh, with no error, when this changes. */
+function sheetKeyOf(sheet: OpenSheet | null): string {
+  if (!sheet) {
+    return "";
+  }
+  switch (sheet.mode) {
+    case "add":
+      return sheet.prefill?.key ?? `add-${sheet.requestKey}`;
+    case "edit":
+      return sheet.prefill?.key ?? `${sheet.unlinked ? "own" : "edit"}-${sheet.id}`;
+    case "linked":
+      return `linked-${sheet.line.id}`;
+    default:
+      return sheet.mode;
+  }
+}
+
+/** What each form in the sheet is given. */
+interface SheetFormProps {
+  data: ReadyData;
   /** The dates area is open to this person. */
   canSetDates: boolean;
-  sheet: Sheet;
+  saving: boolean;
+  error: string | null;
   /** The connection dropped: the form stays with what was typed, and nothing is sent. */
   offline: boolean;
   /** Offline, and a save is kept on the phone to send on reconnect (11 December 2026). */
   savesLater: boolean;
-  categories: ReadonlyArray<string>;
+  /** Runs one save, the sheet held open until it ends. */
+  send: (work: () => Promise<SheetOutcome>) => void;
+  onTry: () => void;
+  onInvalid: () => void;
+  onStep: (back: (() => void) | null) => void;
+  onClose: () => void;
+}
+
+/** The page's forms in one native sheet: an entry, a linked line, the housing payment, a category. */
+function BudgetSheets({
+  data,
+  canSetDates,
+  sheet: openSheet,
+  offline,
+  savesLater,
+  pages,
+  onOpen,
+  onClose,
+  onDone,
+}: {
+  data: ReadyData;
+  canSetDates: boolean;
+  sheet: OpenSheet | null;
+  offline: boolean;
+  savesLater: boolean;
+  /** The pages a linked figure is kept on. The sheet closes first. */
+  pages: LinkedLinePages;
+  onOpen: (sheet: OpenSheet) => void;
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
-  const writes = useBudgetWrites();
-  const addOwnEntry = useAddOwnEntry(page);
   const reduceMotion = useReduceMotion();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  // The sheet being saved: held until the save ends, as the save itself changes the rows.
+  const [held, setHeld] = useState<OpenSheet | null>(null);
+  const sheet = held ?? openSheet;
+  const sheetKey = sheetKeyOf(sheet);
+  const [failure, setFailure] = useState<{ sheet: string; message: string } | null>(null);
   // Out of the dates and back to the entry, while they are open in the sheet.
-  const [stepBack, setStepBack] = useState<(() => void) | null>(null);
-  // The entry being saved: held until the save ends, as the save itself changes the rows.
-  const [held, setHeld] = useState<Sheet>(null);
-  const sheet = saving ? held : openSheet;
-  // A new sheet starts with no error.
-  const sheetKey = sheet
-    ? (sheet.prefill?.key ?? (sheet.mode === "add" ? `add-${sheet.requestKey}` : sheet.id))
-    : "";
-  useEffect(() => {
-    setError(null);
-    setConfirming(false);
+  const [stepBack, setStepBack] = useState<{ sheet: string; back: () => void } | null>(null);
+  // Each opening starts clean, whichever sheet it is.
+  if (!sheet && (stepBack || failure)) {
     setStepBack(null);
-  }, [sheetKey]);
-
-  const finish = (result: BudgetWriteResult, failed: string, message: string) => {
-    setSaving(false);
-    // The toast says what happened to this save, whatever the network: kept here, or done.
-    if (result === "kept") {
-      onDone(OFFLINE_EDITS.kept);
-    } else if (result === "saved") {
-      onDone(message);
+    setFailure(null);
+  }
+  const scroll = useRef<ScreenHandle>(null);
+  const toTop = () => scroll.current?.scrollToTop();
+  // iOS drops a sheet raised while this one slides away, and Income raises one: go once it is gone.
+  const leaving = useRef<(() => void) | null>(null);
+  const leaveFor = (go: () => void) => {
+    onClose();
+    if (Platform.OS === "ios") {
+      leaving.current = go;
     } else {
-      setError(result === "conflict" ? EDITOR.conflict : failed);
+      go();
     }
   };
 
-  const sheetScroll = useRef<ScreenHandle>(null);
-  const lastAdd = useRef<{ sheet: string; body: string; key: string } | null>(null);
-  const save = async (values: ValidEntryValues) => {
-    if (!sheet || offline) {
+  const send = async (work: () => Promise<SheetOutcome>) => {
+    if (!sheet || offline || held) {
       return;
     }
     setHeld(sheet);
-    setSaving(true);
-    setError(null);
-    const isIncome = values.category === "income";
-    if (sheet.mode === "add") {
-      const entry = {
-        category: values.category,
-        name: values.name,
-        amount: values.amount,
-        frequency: values.frequency,
-        isIncome,
-        isEssential: isIncome ? true : values.isEssential,
-        ownership: "sole" as const,
-        ...addedDates(values.dates),
-      };
-      // The same entry tried again keeps its key, so an add that landed but timed out is not made
-      // twice; a changed entry is a new add with a new key (the backend refuses a key reused for a
-      // different body, 422 idempotency_key_reused).
-      const body = JSON.stringify(entry);
-      const last = lastAdd.current;
-      const key =
-        last?.sheet !== sheetKey
-          ? sheet.requestKey
-          : last.body === body
-            ? last.key
-            : Crypto.randomUUID();
-      lastAdd.current = { sheet: sheetKey, body, key };
-      const result = await addOwnEntry(entry, key);
-      finish(result, EDITOR.addFailed, EDITOR.saved);
-      return;
+    setFailure(null);
+    const outcome = await work();
+    setHeld(null);
+    if ("error" in outcome) {
+      setFailure({ sheet: sheetKey, message: outcome.error });
+    } else if ("done" in outcome) {
+      onDone(outcome.done);
+    } else {
+      onClose();
     }
+  };
+  const form: SheetFormProps = {
+    data,
+    canSetDates,
+    saving: held !== null,
+    error: failure?.sheet === sheetKey ? failure.message : null,
+    offline,
+    savesLater,
+    send: (work) => void send(work),
+    onTry: () => setFailure(null),
+    onInvalid: toTop,
+    onStep: (back) => {
+      setStepBack(back && { sheet: sheetKey, back });
+      toTop();
+    },
+    onClose,
+  };
+
+  return (
+    <SheetModal
+      visible={sheet !== null}
+      animationType={reduceMotion ? "none" : "slide"}
+      presentationStyle="pageSheet"
+      onRequestClose={held ? undefined : onClose}
+      onStepBack={stepBack?.sheet === sheetKey ? stepBack.back : undefined}
+      form={sheetKey}
+      testID="budget-sheet"
+      onShow={() => {
+        leaving.current = null;
+      }}
+      onDismiss={() => {
+        const go = leaving.current;
+        leaving.current = null;
+        go?.();
+      }}
+    >
+      {sheet ? (
+        <Screen testID="budget-entry-sheet" keyboardAware sheet ref={scroll}>
+          {sheet.mode === "add" || sheet.mode === "edit" ? (
+            <EntrySheet key={sheetKey} {...form} sheet={sheet} />
+          ) : sheet.mode === "linked" ? (
+            <LinkedLineSheet
+              key={sheetKey}
+              {...form}
+              sheet={sheet}
+              pages={{
+                income: () => leaveFor(pages.income),
+                mortgage: () => leaveFor(pages.mortgage),
+                account: (id) => leaveFor(() => pages.account(id)),
+              }}
+              onTypeOwn={(id, row, unlinked) => onOpen({ mode: "edit", id, row, unlinked })}
+            />
+          ) : sheet.mode === "housing" ? (
+            <HousingSheet key={sheetKey} {...form} />
+          ) : (
+            <CategorySheet key={sheetKey} {...form} />
+          )}
+        </Screen>
+      ) : null}
+    </SheetModal>
+  );
+}
+
+/**
+ * The key of an add. The same entry tried again keeps its key, so an add that landed but timed out
+ * is not made twice; a changed entry is a new add with a new key (the backend refuses a key reused
+ * for a different body, 422 idempotency_key_reused).
+ */
+function useAddKey(first: () => string): (entry: object) => string {
+  const last = useRef<{ body: string; key: string } | null>(null);
+  return (entry) => {
+    const body = JSON.stringify(entry);
+    if (last.current?.body !== body) {
+      last.current = { body, key: last.current ? Crypto.randomUUID() : first() };
+    }
+    return last.current.key;
+  };
+}
+
+/** Asks before an entry is deleted. */
+function DeleteEntryDialog({
+  name,
+  amount,
+  frequency,
+  visible,
+  onConfirm,
+  onCancel,
+}: {
+  name: string;
+  /** The figure the entry shows, or null while it is not set. */
+  amount: number | null;
+  frequency: string;
+  visible: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <ConfirmDialog
+      visible={visible}
+      title={deleteTitle(name)}
+      message={deleteMessage(name, amount, frequency)}
+      confirmLabel={EDITOR.deleteEntry}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
+
+/** The add and edit form of the person's own entry, with the delete confirmation. */
+function EntrySheet({
+  sheet,
+  data,
+  send,
+  onClose,
+  ...form
+}: SheetFormProps & { sheet: Extract<OpenSheet, { mode: "add" | "edit" }> }) {
+  const { page, partnerMode, customCategories } = data;
+  const writes = useBudgetWrites();
+  const addOwnEntry = useAddOwnEntry(page);
+  const [confirming, setConfirming] = useState(false);
+  const addKey = useAddKey(() => (sheet.mode === "add" ? sheet.requestKey : Crypto.randomUUID()));
+
+  const add = async (values: ValidEntryValues) => {
+    const isIncome = values.category === "income";
+    const entry = {
+      category: values.category,
+      name: values.name,
+      amount: values.amount,
+      frequency: values.frequency,
+      isIncome,
+      isEssential: isIncome ? true : values.isEssential,
+      ...(values.ownership ?? { ownership: "sole" as const }),
+      ...addedDates(values.dates),
+    };
+    return outcomeOf(await addOwnEntry(entry, addKey(entry)), EDITOR.addFailed, EDITOR.saved);
+  };
+
+  const update = async (
+    { id, row, unlinked }: Extract<OpenSheet, { mode: "edit" }>,
+    values: ValidEntryValues,
+  ) => {
     // Moving into or out of the income category changes what an entry is, as web's add sets it.
     // An income entry saved in another category stays income when moved between spending ones.
-    const wasIncome = sheet.row.isIncome === true;
-    const stillIncome =
-      values.category === "income" || (sheet.row.category !== "income" && wasIncome);
-    const result = await writes.update(sheet.id, {
+    const wasIncome = row.isIncome === true;
+    const stillIncome = values.category === "income" || (row.category !== "income" && wasIncome);
+    const was = savedOwnership(row);
+    // A line being unlinked is always given its owner: its figure is already the person's share,
+    // so the share stored on the entry must go.
+    const ownership = values.ownership ?? unlinked?.ownership;
+    const result = await writes.update(id, {
       name: values.name,
-      // As with the dates: an amount not changed here is not put back over another device's.
-      ...(values.amount !== sheet.row.amount && { amount: values.amount }),
+      // As with the dates: an amount not changed here is not put back over another device's. A
+      // line being unlinked has a stored amount no one has read, so its figure is always sent.
+      ...((unlinked || values.amount !== row.amount) && { amount: values.amount }),
+      ...(unlinked && { linkKind: null, linkAccountId: null }),
       frequency: values.frequency,
       category: values.category,
       isEssential: stillIncome ? true : values.isEssential,
       ...(stillIncome !== wasIncome && { isIncome: stillIncome }),
-      ...changedDates(values.dates, savedDates(sheet.row)),
+      ...(ownership &&
+        (unlinked ||
+          ownership.ownership !== was.ownership ||
+          ownership.sharePercent !== was.sharePercent) &&
+        ownership),
+      ...changedDates(values.dates, savedDates(row)),
     });
-    finish(result, EDITOR.saveFailed, EDITOR.saved);
+    return outcomeOf(result, EDITOR.saveFailed, EDITOR.saved);
   };
 
-  const remove = async () => {
-    setConfirming(false);
-    if (sheet?.mode !== "edit" || offline) {
-      return;
-    }
-    setHeld(sheet);
-    setSaving(true);
-    setError(null);
-    const result = await writes.remove(sheet.id);
-    finish(result, EDITOR.deleteFailed, EDITOR.deleted);
-  };
-
-  const base: EntryValues | null = !sheet
-    ? null
-    : sheet.mode === "add"
+  const base: EntryValues =
+    sheet.mode === "add"
       ? {
           name: "",
           amount: null,
           frequency: "monthly",
           category: sheet.category,
           isEssential: defaultEssential(sheet.category),
+          ownership: partnerMode ? SOLE : undefined,
         }
       : {
           name: sheet.row.name ?? "",
@@ -1147,69 +1543,349 @@ function EntrySheet({
           category: sheet.row.category,
           isEssential: sheet.row.isEssential === true,
           dates: savedDates(sheet.row),
+          ...sheet.unlinked,
+          ownership: ownershipAsked(
+            sheet.unlinked?.ownership ?? savedOwnership(sheet.row),
+            partnerMode,
+          ),
         };
-  const initial = base && { ...base, ...sheet?.prefill?.values };
   // A budget with nothing under Children yet does not list it, but this entry goes there.
-  const choices =
-    base && !categories.includes(base.category) ? [...categories, base.category] : categories;
+  const categories = categoryChoices(page.rowsEveryMonth, customCategories);
+  const choices = categories.includes(base.category) ? categories : [...categories, base.category];
 
   return (
-    <SheetModal
-      visible={sheet !== null}
+    <>
+      <BudgetEntryForm
+        {...form}
+        mode={sheet.mode}
+        initial={{ ...base, ...sheet.prefill?.values }}
+        month={page.month}
+        categories={choices}
+        note={sheet.prefill?.note}
+        onSave={(values) =>
+          send(() => (sheet.mode === "add" ? add(values) : update(sheet, values)))
+        }
+        checkAmount={budgetAmountProblem}
+        onCancel={onClose}
+        // Offline a delete still needs a connection, except of a row added offline and not
+        // sent yet, which is then simply not sent.
+        onDelete={
+          form.savesLater && sheet.mode === "edit" && !isLocalRow(sheet.id)
+            ? undefined
+            : () => setConfirming(true)
+        }
+      />
+      {sheet.mode === "edit" ? (
+        <DeleteEntryDialog
+          visible={confirming}
+          name={sheet.row.name ?? ""}
+          amount={
+            sheet.unlinked ? sheet.unlinked.amount : budgetAmountInMonth(sheet.row, page.month)
+          }
+          frequency={sheet.unlinked?.frequency ?? sheet.row.frequency}
+          onConfirm={() => {
+            setConfirming(false);
+            send(async () =>
+              outcomeOf(await writes.remove(sheet.id), EDITOR.deleteFailed, EDITOR.deleted),
+            );
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const SOLE: EntryOwnership = { ownership: "sole", sharePercent: null };
+
+/** Whose an entry is, where the form asks: with partner sharing on, or for one already joint. */
+const ownershipAsked = (saved: EntryOwnership, partnerMode: boolean) =>
+  partnerMode || saved.ownership === "joint" ? saved : undefined;
+
+/** A line whose figure is a saved fact: changed where that fact is kept, or made the person's own. */
+function LinkedLineSheet({
+  sheet: { line, facts },
+  pages,
+  data,
+  send,
+  onTypeOwn,
+  onClose,
+  ...form
+}: SheetFormProps & {
+  sheet: Extract<OpenSheet, { mode: "linked" }>;
+  pages: LinkedLinePages;
+  onTypeOwn: (id: string, row: AppBudgetEntry, own: ReturnType<typeof ownEntryFrom>) => void;
+}) {
+  const writes = useBudgetWrites();
+  const saveProfile = useSaveProfile();
+  const [confirming, setConfirming] = useState(false);
+  const addKey = useAddKey(Crypto.randomUUID);
+  const sent = useRef<LinkedLineChanges>({});
+  const { stored } = facts;
+  const storedId = stored?.id;
+
+  const save = async (values: LinkedEntryValues): Promise<SheetOutcome> => {
+    const { add, row, housing } = linkedLineChanges(line, facts, values, sent.current);
+    if (add) {
+      return outcomeOf(await writes.add(add, addKey(add)), EDITOR.addFailed, EDITOR.saved);
+    }
+    // Each part counts as sent only once its own request is made and Flump has not turned it down
+    // for another device's change, which stores nothing.
+    const result = row ? await writes.update(row.id, row.update) : null;
+    if (row && result !== "conflict") {
+      sent.current = { ...sent.current, row };
+    }
+    const entry = result && outcomeOf(result, EDITOR.saveFailed, EDITOR.saved);
+    if (housing === undefined || (entry && "error" in entry)) {
+      return entry ?? { nothing: true };
+    }
+    sent.current = { ...sent.current, housing };
+    const payment = await saveHousingPayment(saveProfile, facts.housingStatus, housing);
+    return entry && "error" in payment ? { error: PARTLY_SAVED } : payment;
+  };
+
+  return (
+    <>
+      <LinkedEntryForm
+        {...form}
+        view={linkedEntryView(line, facts, pages)}
+        month={data.page.month}
+        onSave={(values) => {
+          form.onTry();
+          send(() => save(values));
+        }}
+        checkAmount={(value, text) =>
+          line.linked === "take_home"
+            ? (budgetAmountProblem(value, text) ?? (value === null ? EDITOR.amountMissing : null))
+            : housingAmountProblem(facts.housingStatus, value, text)
+        }
+        onCancel={onClose}
+        onTypeOwn={
+          stored && storedId
+            ? () => onTypeOwn(storedId, stored, ownEntryFrom(line, stored))
+            : undefined
+        }
+        onDelete={
+          storedId && isBudgetAccountLink(line.linked) && (!form.savesLater || isLocalRow(storedId))
+            ? () => setConfirming(true)
+            : undefined
+        }
+      />
+      {stored && storedId ? (
+        <DeleteEntryDialog
+          visible={confirming}
+          name={line.name}
+          amount={line.notSet ? null : line.amount}
+          frequency="monthly"
+          onConfirm={() => {
+            setConfirming(false);
+            send(async () =>
+              outcomeOf(await writes.remove(storedId), EDITOR.deleteFailed, EDITOR.deleted),
+            );
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Someone who has not said how they pay for housing yet is asked for their rent (E32). */
+const saveHousingPayment = async (
+  saveProfile: ReturnType<typeof useSaveProfile>,
+  housingStatus: string | null,
+  monthlyHousingCost: number,
+): Promise<SheetOutcome> =>
+  outcomeOf(
+    await saveProfile({
+      ...(housingStatus === null && { housingStatus: "renting" as const }),
+      monthlyHousingCost,
+    }),
+    HOUSING_FORM.saveFailed,
+    EDITOR.saved,
+  );
+
+function housingAmountProblem(
+  housingStatus: string | null,
+  value: number | null,
+  text: string,
+): string | null {
+  const allowZero = housingFormWords(housingStatus, true)?.allowZero === true;
+  return (
+    budgetAmountProblem(value, text) ??
+    (value === null || (value === 0 && !allowZero) ? HOUSING_FORM.amountProblem(allowZero) : null)
+  );
+}
+
+/** The rent, or what is paid towards a household: web's form under the housing row. */
+function HousingSheet({ data, send, onClose, ...form }: SheetFormProps) {
+  const saveProfile = useSaveProfile();
+  const { housingStatus, monthlyHousingCost } = data;
+  const [opened] = useState(monthlyHousingCost);
+  const sent = useRef(false);
+  const words = housingFormWords(housingStatus, (opened ?? 0) > 0);
+  if (!words) {
+    return null;
+  }
+  return (
+    <LinkedEntryForm
+      {...form}
+      view={{
+        title: words.action,
+        source: words.saves,
+        field: { label: words.field, hint: words.hint, initial: opened },
+      }}
+      month={data.page.month}
+      onSave={({ amount }) => {
+        form.onTry();
+        if (amount !== undefined) {
+          send(async () => {
+            // An amount left as it was is not put back over another device's, unless a Save that
+            // failed here may have stored another.
+            if (amount === opened && housingStatus !== null && !sent.current) {
+              return { nothing: true };
+            }
+            sent.current = true;
+            return saveHousingPayment(saveProfile, housingStatus, amount);
+          });
+        }
+      }}
+      checkAmount={(value, text) => housingAmountProblem(housingStatus, value, text)}
+      onCancel={onClose}
+      testID="housing-form"
+    />
+  );
+}
+
+/** A category of the person's own. */
+function CategorySheet({
+  data: { page, customCategories },
+  saving,
+  error,
+  offline,
+  savesLater,
+  send,
+  onClose,
+}: SheetFormProps) {
+  const saveProfile = useSaveProfile();
+  return (
+    <AddCategoryForm
+      existing={["income", ...categoryChoices(page.rowsEveryMonth, customCategories)]}
+      onAdd={(category) =>
+        send(async () =>
+          outcomeOf(
+            await saveProfile({ customBudgetCategories: [...customCategories, category] }),
+            EDITOR.addCategoryFailed,
+            EDITOR.saved,
+          ),
+        )
+      }
+      onCancel={onClose}
+      saving={saving}
+      error={error}
+      offline={offline}
+      savesLater={savesLater}
+    />
+  );
+}
+
+/** What Breathing room counts. Each change is saved at once, so the sheet has nothing to lose. */
+function ChoicesSheet({
+  data: { page, saved, choices },
+  visible,
+  savesLater,
+  onClose,
+}: {
+  data: ReadyData;
+  visible: boolean;
+  savesLater: boolean;
+  onClose: () => void;
+}) {
+  const reduceMotion = useReduceMotion();
+  const writes = useBudgetWrites();
+  const saveProfile = useSaveProfile();
+  const scroll = useRef<ScreenHandle>(null);
+  /** The saved entry behind a line: its own, or the one a linked line stands in for. */
+  const savedIdOf = (entry: BudgetPageRow) =>
+    [entry.id, "linkedRowId" in entry ? entry.linkedRowId : undefined].find(
+      (id): id is string => id !== undefined && saved.has(id),
+    );
+  return (
+    <SheetWindow
+      visible={visible}
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
-      onRequestClose={saving ? undefined : onClose}
-      onStepBack={stepBack ?? undefined}
+      onRequestClose={onClose}
+      onLinkClose={onClose}
     >
-      {sheet && initial ? (
-        <Screen testID="budget-entry-sheet" keyboardAware sheet ref={sheetScroll}>
-          <BudgetEntryForm
-            key={sheetKey}
-            mode={sheet.mode}
-            initial={initial}
-            month={page.month}
-            canSetDates={canSetDates}
-            categories={choices}
-            saving={saving}
-            note={sheet.prefill?.note}
-            error={error}
-            offline={offline}
-            savesLater={savesLater}
-            onSave={(values) => void save(values)}
-            onTry={() => setError(null)}
-            checkAmount={budgetAmountProblem}
-            onInvalid={() => sheetScroll.current?.scrollToTop()}
-            onStep={(back) => {
-              setStepBack(() => back);
-              sheetScroll.current?.scrollToTop();
-            }}
-            onCancel={onClose}
-            // Offline a delete still needs a connection, except of a row added offline and not
-            // sent yet, which is then simply not sent.
-            onDelete={
-              savesLater && sheet.mode === "edit" && !isLocalRow(sheet.id)
-                ? undefined
-                : () => setConfirming(true)
-            }
-          />
-          {sheet.mode === "edit" ? (
-            <ConfirmDialog
-              // Confirmed after the connection drops, it closes and sends nothing.
-              visible={confirming}
-              title={deleteTitle(sheet.row.name ?? "")}
-              message={deleteMessage(
-                sheet.row.name ?? "",
-                budgetAmountInMonth(sheet.row, page.month),
-                sheet.row.frequency,
-              )}
-              confirmLabel={EDITOR.deleteEntry}
-              onConfirm={() => void remove()}
-              onCancel={() => setConfirming(false)}
-            />
-          ) : null}
-        </Screen>
-      ) : null}
-    </SheetModal>
+      <Screen testID="breathing-room-choices-sheet" sheet ref={scroll}>
+        <BreathingRoomChoices
+          spending={page.basis.spending.map(({ entry, monthly, fixedReason }) => {
+            const id = savedIdOf(entry);
+            return {
+              id: entry.id,
+              name: entry.name,
+              category: entry.category,
+              monthly,
+              fixedReason,
+              isEssential: entry.isEssential === true,
+              onChange: id ? (isEssential) => writes.update(id, { isEssential }) : null,
+            };
+          })}
+          accounts={page.basis.drawOn.map(({ account, balance }) => ({
+            id: account.id,
+            name: account.name,
+            balance,
+          }))}
+          // An income line still waiting to be sent gets its lasting id when it is, so it is offered then.
+          income={page.basis.income.flatMap(({ entry, monthly }) =>
+            isLocalRow(entry.id) ? [] : [{ id: entry.id, name: entry.name, monthly }],
+          )}
+          excludedAccountIds={choices.excludedAccountIds}
+          keptIncomeIds={choices.keptIncomeIds}
+          onSaveExcluded={(breathingRoomExcludedAccountIds) =>
+            saveProfile({ breathingRoomExcludedAccountIds })
+          }
+          onSaveKept={(breathingRoomKeptIncomeIds) => saveProfile({ breathingRoomKeptIncomeIds })}
+          onDone={onClose}
+          onFailed={() => scroll.current?.scrollToTop()}
+          savesLater={savesLater}
+        />
+      </Screen>
+    </SheetWindow>
+  );
+}
+
+/**
+ * Brings a section into view when a link asks for it: once it is laid out, or at once when a fresh
+ * request finds it already there.
+ */
+function ShownSection({
+  request,
+  onShowAt,
+  children,
+}: {
+  request?: string;
+  onShowAt: (y: number) => void;
+  children: ReactNode;
+}) {
+  const top = useRef<number | null>(null);
+  const show = () => {
+    if (request !== undefined && top.current !== null) {
+      onShowAt(top.current);
+    }
+  };
+  return (
+    <View
+      testID="budget-shown-section"
+      onLayout={(e) => {
+        top.current = e.nativeEvent.layout.y;
+        show();
+      }}
+    >
+      {request === undefined ? null : <View key={request} onLayout={show} />}
+      {children}
+    </View>
   );
 }
 
@@ -1225,12 +1901,10 @@ function budgetAmountProblem(value: number | null, text: string): string | null 
 /** Web's `RunwayCalculator`: the what-if zone under the saved figure. Nothing in it is sent. */
 function Runway({ page }: { page: BudgetPageState }) {
   const setup = page.runway;
-  const [inputs, setInputs] = useState<RunwayScenarioInputs>({});
   const [lump, setLump] = useState<number | null>(null);
   const [cut, setCut] = useState<number | null>(null);
   const unreadable = useUnreadable({ lump, cut });
   const scenario: RunwayScenarioInputs = {
-    ...inputs,
     severanceLump: lump ?? undefined,
     extraMonthlyCut: cut ?? undefined,
   };
@@ -1239,12 +1913,16 @@ function Runway({ page }: { page: BudgetPageState }) {
   const wording = outcome.months === null ? null : describeBreathingRoom(outcome.months);
   const emptyLabel = setup.saved ? RUNWAY.noEndDate : RUNWAY.notSet;
   const cover = outcome.months === null ? emptyLabel : breathingRoomPhrase(outcome.months);
-  const included = { ...setup.defaultAccounts, ...(inputs.includedAccounts ?? {}) };
-  const kept = { ...setup.defaultIncome, ...(inputs.keptIncome ?? {}) };
   const figure = wording ? `${wording.leadIn} ${wording.figure}` : emptyLabel;
 
+  // With income kept, what is paid each month is the part savings cover.
+  const keepsIncome = (setup.saved?.keptIncome ?? 0) > 0;
+  const monthly = {
+    label: keepsIncome ? RUNWAY.drawnAMonth : RUNWAY.spendingAMonth,
+    amount: outcome.monthlyBurn,
+  };
+
   const reset = () => {
-    setInputs({});
     setLump(null);
     setCut(null);
     unreadable.clear();
@@ -1261,7 +1939,9 @@ function Runway({ page }: { page: BudgetPageState }) {
         outcome.isModified
           ? runwaySummaryModified(cover)
           : setup.saved
-            ? runwaySummarySaved(setup.saved.liquidCash, setup.saved.monthlyEssentials)
+            ? keepsIncome
+              ? runwaySummaryKept(setup.saved.liquidCash, setup.saved.monthlyFromSavings)
+              : runwaySummarySaved(setup.saved.liquidCash, setup.saved.monthlyEssentials)
             : RUNWAY.summaryUnsaved
       }
       isModified={outcome.isModified}
@@ -1269,7 +1949,7 @@ function Runway({ page }: { page: BudgetPageState }) {
       announcement={outcome.isModified ? runwayAnnouncement(cover) : ""}
       testID="runway"
       result={
-        <View accessible accessibilityLabel={runwayResultSpoken(figure, outcome.pool)}>
+        <View accessible accessibilityLabel={runwayResultSpoken(figure, outcome.pool, monthly)}>
           <Text textStyle="label.md" color="secondary">
             {RUNWAY.result}
           </Text>
@@ -1282,55 +1962,13 @@ function Runway({ page }: { page: BudgetPageState }) {
           <Text textStyle="body.sm" tabular testID="runway-pool">
             {optionHint(outcome.pool, false)}
           </Text>
+          <Text textStyle="body.sm" color="secondary">
+            {monthly.label}
+          </Text>
+          <Text textStyle="body.sm" tabular testID="runway-monthly">
+            {optionHint(monthly.amount, false)}
+          </Text>
         </View>
-      }
-      extra={
-        <CollapsibleDrawer
-          label={RUNWAY.options}
-          openLabel={RUNWAY.options}
-          testID="runway-options"
-        >
-          {setup.poolAccounts.length > 0 ? (
-            <View>
-              <Text textStyle="label.md">{RUNWAY.accounts}</Text>
-              {setup.poolAccounts.map(({ account, balance }) => (
-                <Switch
-                  key={account.id}
-                  label={account.name}
-                  hint={optionHint(balance, false)}
-                  value={included[account.id] === true}
-                  testID={`runway-account-${account.id}`}
-                  onValueChange={(next) =>
-                    setInputs((was) => ({
-                      ...was,
-                      includedAccounts: { ...(was.includedAccounts ?? {}), [account.id]: next },
-                    }))
-                  }
-                />
-              ))}
-            </View>
-          ) : null}
-          {setup.otherIncome.length > 0 ? (
-            <View>
-              <Text textStyle="label.md">{RUNWAY.income}</Text>
-              {setup.otherIncome.map(({ entry, monthly }) => (
-                <Switch
-                  key={entry.id}
-                  label={entry.name}
-                  hint={optionHint(monthly, true)}
-                  value={kept[entry.id] === true}
-                  testID={`runway-income-${entry.id}`}
-                  onValueChange={(next) =>
-                    setInputs((was) => ({
-                      ...was,
-                      keptIncome: { ...(was.keptIncome ?? {}), [entry.id]: next },
-                    }))
-                  }
-                />
-              ))}
-            </View>
-          ) : null}
-        </CollapsibleDrawer>
       }
     >
       <FormField
@@ -1364,11 +2002,12 @@ function Runway({ page }: { page: BudgetPageState }) {
 
 /** Under an entry's name: where a linked figure comes from, its dates, and "Not sent yet". */
 function rowNote(
-  source: string | null | undefined,
+  facts: ReadonlyArray<string | null | undefined>,
   dates: string | undefined,
   waiting: boolean,
 ): string | undefined {
-  const note = source && dates ? `${source}. ${dates}` : source || dates;
+  const said = rowNotes(facts.map((fact) => fact ?? null));
+  const note = said && dates ? `${said}. ${dates}` : (said ?? dates);
   return rowNotes([note, waiting ? OFFLINE_EDITS.notSent : null]) ?? undefined;
 }
 
@@ -1385,36 +2024,4 @@ function savedDatesNote(
     { ...listedEntryDates(row, saved), ...(saved ? savedDates(saved) : null) },
     month,
   );
-}
-
-/** A saved row's dates, every part said. */
-function savedDates(row: AppBudgetEntry): BudgetDatesValues {
-  return {
-    startMonth: row.startMonth ?? null,
-    endMonth: row.endMonth ?? null,
-    amountChanges: sortedAmountChanges(row.amountChanges ?? []),
-  };
-}
-
-/** The dates of a new entry: only the ones it has, so an entry with none sends none. */
-function addedDates({ startMonth, endMonth, amountChanges }: BudgetDatesValues) {
-  return {
-    ...(startMonth ? { startMonth } : null),
-    ...(endMonth ? { endMonth } : null),
-    ...(amountChanges.length > 0 ? { amountChanges } : null),
-  };
-}
-
-/**
- * Only the dates that were changed here: a change kept offline, or sent again after another device
- * saved, then leaves the ones set there alone.
- */
-function changedDates(next: BudgetDatesValues, was: BudgetDatesValues): Partial<BudgetDatesValues> {
-  return {
-    ...(next.startMonth === was.startMonth ? null : { startMonth: next.startMonth }),
-    ...(next.endMonth === was.endMonth ? null : { endMonth: next.endMonth }),
-    ...(JSON.stringify(next.amountChanges) === JSON.stringify(was.amountChanges)
-      ? null
-      : { amountChanges: next.amountChanges }),
-  };
 }

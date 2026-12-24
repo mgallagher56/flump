@@ -453,9 +453,6 @@ export type BudgetOverviewPrompt =
   | { kind: "typedTakeHomeNotSet" }
   | { kind: "housingNotSet" };
 
-/** The line under the headline: safe to spend, or what to add to see it. */
-export type BudgetOverviewSubline = "safeToSpend" | "addSalary" | "addTakeHome" | "addEssentials";
-
 export interface BudgetOverviewFacts {
   hasIncome: boolean;
   /** Money in each month, or null without an income row. */
@@ -475,14 +472,9 @@ export interface BudgetOverviewFacts {
    * and the notes that name it only when it is above £0.
    */
   saved: number | null;
-  safeToSpendMonthly: number | null;
-  /** True when safe to spend is unknown for want of a salary fact, not a budget one. */
-  salaryMissing: boolean;
   /** What the left over leaves out, as one line, or null. */
   leavesOut: string | null;
   prompt: BudgetOverviewPrompt | null;
-  /** Null while a prompt stands in for the figure. */
-  subline: BudgetOverviewSubline | null;
   /** Both supporting figures are unknown and no prompt is shown: one prompt stands in for them. */
   supportingUnknown: boolean;
   /** Whether the "money in minus going out" line shows. */
@@ -492,7 +484,6 @@ export interface BudgetOverviewFacts {
 /** The overview's facts from the budget's figures. */
 export function selectBudgetOverview(picture: {
   budget: Figure<BudgetTotals>;
-  safeToSpend: Figure<SafeToSpend>;
   budgetRows?: ReadonlyArray<Pick<BudgetEntryItem, "linked" | "notSet">>;
   takeHome?: Figure<TakeHome>;
 }): BudgetOverviewFacts {
@@ -502,10 +493,6 @@ export function selectBudgetOverview(picture: {
       ? picture.budget.assumptions.join(" ")
       : null;
   const goingOut = budgetGoingOutTotal(picture.budget);
-  const safeToSpend = isFigureKnown(picture.safeToSpend) ? picture.safeToSpend.value : null;
-  const salaryMissing =
-    !isFigureKnown(picture.safeToSpend) &&
-    picture.safeToSpend.missing.some((key) => !key.startsWith("budget"));
   // Outside the UK the missing pay fact is the typed take-home, never a salary.
   const typesTakeHome =
     picture.takeHome !== undefined &&
@@ -534,15 +521,6 @@ export function selectBudgetOverview(picture: {
         : notSetLinks.has("housing")
           ? { kind: "housingNotSet" }
           : null;
-  const subline: BudgetOverviewSubline | null = prompt
-    ? null
-    : safeToSpend
-      ? "safeToSpend"
-      : salaryMissing
-        ? typesTakeHome
-          ? "addTakeHome"
-          : "addSalary"
-        : "addEssentials";
   return {
     hasIncome,
     income: hasIncome ? (budget?.income ?? 0) : null,
@@ -551,11 +529,8 @@ export function selectBudgetOverview(picture: {
     isShort,
     goingOut,
     saved: budget ? budget.savings : null,
-    safeToSpendMonthly: safeToSpend ? safeToSpend.monthly : null,
-    salaryMissing,
     leavesOut,
     prompt,
-    subline,
     supportingUnknown: !hasIncome && goingOut === null && !prompt,
     showsEquation: hasIncome || goingOut !== null,
   };
@@ -614,8 +589,6 @@ export interface BreathingRoomBasisFacts<A, E> {
     fixedReason: BreathingRoomFixedReason | null;
     counted: boolean;
   }>;
-  /** How many spending rows count. */
-  counted: number;
   /** Income rows above £0 a month, which the person may choose to keep. */
   income: Array<{ entry: E; monthly: number }>;
 }
@@ -654,7 +627,7 @@ export function selectBreathingRoomBasis<A extends RawAccount, E extends BudgetP
     const monthly = entry.isIncome && !entry.notSet ? budgetRowMonthly(entry) : 0;
     return monthly > 0 ? [{ entry, monthly }] : [];
   });
-  return { drawOn, spending, counted: spending.filter((s) => s.counted).length, income };
+  return { drawOn, spending, income };
 }
 
 /** The illustration's inputs. None is saved. */

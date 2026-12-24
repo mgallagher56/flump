@@ -1,5 +1,6 @@
-import { addToLabel, CATEGORIES, categoryLabel, EDITOR, perFrequency } from "@flump/copy/budget";
-import { useMemo, useState } from "react";
+import { addToLabel, categoryLabel, EDITOR, perFrequency } from "@flump/copy/budget";
+import { ADD_CATEGORY, removeCategory } from "@flump/copy/budgetEdit";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
@@ -20,15 +21,24 @@ interface EditorRow {
   /** Pounds, or null for a linked line that is not set: never £0. */
   amount: number | null;
   frequency: string;
-  /** The person's own sole, unlinked row: it opens the edit form. Otherwise read only here. */
-  editable: boolean;
-  /** Where a linked line's figure comes from (web's source line). */
+  /** Where a linked line's figure comes from (web's source line), or that the entry is joint. */
   note?: string;
+  /** A saved figure or an account's amount this entry could read, offered under it. */
+  offer?: EditorRowOffer;
+}
+
+export interface EditorRowOffer {
+  label: string;
+  /** The button's full name, with the entry it acts on. */
+  name: string;
+  onUse: () => Promise<void>;
 }
 
 export interface EditorSectionView {
   category: string;
   rows: ReadonlyArray<EditorRow>;
+  /** Removes the person's own category. Given only while it has no entries. */
+  onRemove?: () => Promise<void>;
 }
 
 export interface BudgetEditorProps {
@@ -36,8 +46,7 @@ export interface BudgetEditorProps {
   sections: ReadonlyArray<EditorSectionView>;
   onEdit: (id: string) => void;
   onAdd: (category: string) => void;
-  /** Opens web's Budget page, where linked and joint entries are changed for now. */
-  onOpenWebsite: () => void;
+  onAddCategory: () => void;
   onFinish: () => void;
   /** Web's "Costs for children" at the foot, so a budget made before the set-up had them has them. */
   childCosts: Pick<ChildCostsProps, "entries" | "onAdd" | "makeKey">;
@@ -53,15 +62,15 @@ const hasPence = (value: number) => Math.round(value * 100) % 100 !== 0;
 
 /**
  * The phone's budget editor, as web's `BudgetEditor` in the order it lists: Money in, then each
- * category with its entries and its "Add to" button, and "Finish editing" at the foot. Each own
- * entry is one control that opens the edit form; a linked or joint entry is one link to the
- * website, where it is changed until S11 and S12. Categories are added and removed there too.
+ * category with its entries and its "Add to" button, then "Add category" and "Finish editing" at the
+ * foot. Each entry is one control that opens its own form. An empty category of the person's own can
+ * be removed.
  */
 export function BudgetEditor({
   sections,
   onEdit,
   onAdd,
-  onOpenWebsite,
+  onAddCategory,
   onFinish,
   childCosts,
   testID = "budget-editor",
@@ -71,6 +80,22 @@ export function BudgetEditor({
   const stacked = useLargeText();
   // Finishing while a child cost is on its way would hide a failed one.
   const [addingChild, setAddingChild] = useState(false);
+  // One quick change at a time: an offer taken or a category removed.
+  const [working, setWorking] = useState<string | null>(null);
+  const inFlight = useRef(false);
+  const run = async (key: string, work: () => Promise<void>) => {
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
+    setWorking(key);
+    try {
+      await work();
+    } finally {
+      inFlight.current = false;
+      setWorking(null);
+    }
+  };
   return (
     <View style={styles.base} testID={testID}>
       <Text accessibilityRole="header" textStyle="heading.sm">
@@ -78,6 +103,7 @@ export function BudgetEditor({
       </Text>
       {sections.map((section) => {
         const label = sectionLabel(section.category);
+        const { onRemove } = section;
         return (
           <View
             key={section.category}
@@ -118,38 +144,42 @@ export function BudgetEditor({
                       )}
                     </View>
                   );
+                  const { offer } = row;
                   return (
-                    <Pressable
-                      key={row.id}
-                      accessibilityRole={row.editable ? "button" : "link"}
-                      accessibilityLabel={
-                        row.editable ? words : `${words}, ${CATEGORIES.changeOnWebsite}`
-                      }
-                      testID={`${testID}-row-${row.id}`}
-                      style={[
-                        styles.row,
-                        stacked ? styles.rowStacked : null,
-                        i > 0 ? styles.divided : null,
-                      ]}
-                      onPress={row.editable ? () => onEdit(row.id) : onOpenWebsite}
-                    >
-                      <View style={styles.name} testID={`${testID}-row-${row.id}-words`}>
-                        <Text wholeWords>{row.name}</Text>
-                        {stacked ? amount : null}
-                        {row.note ? (
-                          <Text textStyle="body.sm" color="secondary" tabular>
-                            {row.note}
-                          </Text>
-                        ) : null}
-                        {row.editable ? null : (
-                          <Text textStyle="body.sm" color="secondary">
-                            {CATEGORIES.changeOnWebsite}
-                          </Text>
-                        )}
-                      </View>
-                      {stacked ? null : amount}
-                      <Icon name="chevron-right" size="sm" />
-                    </Pressable>
+                    <View key={row.id} style={i > 0 ? styles.divided : null}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={words}
+                        testID={`${testID}-row-${row.id}`}
+                        style={[styles.row, stacked ? styles.rowStacked : null]}
+                        onPress={() => onEdit(row.id)}
+                      >
+                        <View style={styles.name} testID={`${testID}-row-${row.id}-words`}>
+                          <Text wholeWords>{row.name}</Text>
+                          {stacked ? amount : null}
+                          {row.note ? (
+                            <Text textStyle="body.sm" color="secondary" tabular>
+                              {row.note}
+                            </Text>
+                          ) : null}
+                        </View>
+                        {stacked ? null : amount}
+                        <Icon name="chevron-right" size="sm" />
+                      </Pressable>
+                      {offer ? (
+                        <Button
+                          label={offer.label}
+                          accessibilityLabel={offer.name}
+                          variant="outline"
+                          size="sm"
+                          pending={working === row.id}
+                          disabled={working !== null && working !== row.id}
+                          style={styles.offer}
+                          testID={`${testID}-row-${row.id}-offer`}
+                          onPress={() => void run(row.id, offer.onUse)}
+                        />
+                      ) : null}
+                    </View>
                   );
                 })}
               </Card>
@@ -163,9 +193,27 @@ export function BudgetEditor({
               testID={`${testID}-add-${section.category}`}
               onPress={() => onAdd(section.category)}
             />
+            {onRemove ? (
+              <Button
+                label={removeCategory(section.category)}
+                variant="ghost"
+                size="sm"
+                pending={working === section.category}
+                disabled={working !== null && working !== section.category}
+                testID={`${testID}-remove-${section.category}`}
+                onPress={() => void run(section.category, onRemove)}
+              />
+            ) : null}
           </View>
         );
       })}
+      <Button
+        label={ADD_CATEGORY.add}
+        variant="outline"
+        size="sm"
+        testID={`${testID}-add-category`}
+        onPress={onAddCategory}
+      />
       <ChildCosts
         {...childCosts}
         onSavingChange={setAddingChild}
@@ -173,7 +221,7 @@ export function BudgetEditor({
       />
       <Button
         label={EDITOR.finish}
-        disabled={addingChild}
+        disabled={addingChild || working !== null}
         testID={`${testID}-finish`}
         onPress={onFinish}
       />

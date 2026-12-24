@@ -3,8 +3,12 @@ import type { ComponentType, ReactElement } from "react";
 import { ScrollView, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { accountGroupStates } from "../../components/AccountGroup/AccountGroup.states";
+import { AccountLinkNotice } from "../../components/AccountLinkNotice/AccountLinkNotice";
+import { accountLinkNoticeStates } from "../../components/AccountLinkNotice/AccountLinkNotice.states";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { accountRowStates } from "../../components/AccountRow/AccountRow.states";
+import { AddCategoryForm } from "../../components/AddCategoryForm/AddCategoryForm";
+import { addCategoryFormStates } from "../../components/AddCategoryForm/AddCategoryForm.states";
 import { AiAnswersSetting } from "../../components/AiAnswersSetting/AiAnswersSetting";
 import { aiAnswersSettingStates } from "../../components/AiAnswersSetting/AiAnswersSetting.states";
 import { AiDataAccessSection } from "../../components/AiDataAccessSection/AiDataAccessSection";
@@ -26,6 +30,8 @@ import type { BottomSheetProps } from "../../components/BottomSheet/BottomSheet"
 import { bottomSheetStates } from "../../components/BottomSheet/BottomSheet.states";
 import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
 import { breathingRoomStates } from "../../components/BreathingRoom/BreathingRoom.states";
+import { BreathingRoomChoices } from "../../components/BreathingRoomChoices/BreathingRoomChoices";
+import { breathingRoomChoicesStates } from "../../components/BreathingRoomChoices/BreathingRoomChoices.states";
 import { BreathingRoomLine } from "../../components/BreathingRoomLine/BreathingRoomLine";
 import { breathingRoomLineStates } from "../../components/BreathingRoomLine/BreathingRoomLine.states";
 import { BreathingRoomTarget } from "../../components/BreathingRoomTarget/BreathingRoomTarget";
@@ -40,6 +46,8 @@ import { BudgetEditor } from "../../components/BudgetEditor/BudgetEditor";
 import { budgetEditorStates } from "../../components/BudgetEditor/BudgetEditor.states";
 import { BudgetEntryForm } from "../../components/BudgetEntryForm/BudgetEntryForm";
 import { budgetEntryFormStates } from "../../components/BudgetEntryForm/BudgetEntryForm.states";
+import { BudgetLinkNotice } from "../../components/BudgetLinkNotice/BudgetLinkNotice";
+import { budgetLinkNoticeStates } from "../../components/BudgetLinkNotice/BudgetLinkNotice.states";
 import { BudgetMonthField } from "../../components/BudgetMonthField/BudgetMonthField";
 import { budgetMonthFieldStates } from "../../components/BudgetMonthField/BudgetMonthField.states";
 import { BudgetRing } from "../../components/BudgetRing/BudgetRing";
@@ -133,6 +141,8 @@ import type { DrawInProps } from "../../components/DrawIn/DrawIn";
 import { drawInStates } from "../../components/DrawIn/DrawIn.states";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { emptyStateStates } from "../../components/EmptyState/EmptyState.states";
+import { EntryOwnershipField } from "../../components/EntryOwnershipField/EntryOwnershipField";
+import { entryOwnershipFieldStates } from "../../components/EntryOwnershipField/EntryOwnershipField.states";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { errorStateStates } from "../../components/ErrorState/ErrorState.states";
 import { ExportDataSection } from "../../components/ExportDataSection/ExportDataSection";
@@ -222,6 +232,8 @@ import { legalLinksStates } from "../../components/LegalLinks/LegalLinks.states"
 import { LegalReaderSheet } from "../../components/LegalReaderSheet/LegalReaderSheet";
 import type { LegalReaderSheetProps } from "../../components/LegalReaderSheet/LegalReaderSheet";
 import { legalReaderSheetStates } from "../../components/LegalReaderSheet/LegalReaderSheet.states";
+import { LinkedEntryForm } from "../../components/LinkedEntryForm/LinkedEntryForm";
+import { linkedEntryFormStates } from "../../components/LinkedEntryForm/LinkedEntryForm.states";
 import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLayout";
 import { listDetailLayoutStates } from "../../components/ListDetailLayout/ListDetailLayout.states";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -1019,6 +1031,12 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BreathingRoomTarget", BreathingRoomTarget, breathingRoomTargetStates),
   entry("BudgetEntryForm", BudgetEntryForm, budgetEntryFormStates),
   entry("BudgetEditor", BudgetEditor, budgetEditorStates),
+  entry("BreathingRoomChoices", BreathingRoomChoices, breathingRoomChoicesStates),
+  entry("AddCategoryForm", AddCategoryForm, addCategoryFormStates),
+  entry("AccountLinkNotice", AccountLinkNotice, accountLinkNoticeStates),
+  entry("BudgetLinkNotice", BudgetLinkNotice, budgetLinkNoticeStates),
+  entry("LinkedEntryForm", LinkedEntryForm, linkedEntryFormStates),
+  entry("EntryOwnershipField", EntryOwnershipField, entryOwnershipFieldStates),
   entry("ChildCosts", ChildCosts, childCostsStates),
   entry("CloseAccount", CloseAccount, closeAccountStates),
   entry("ClosedAccounts", ClosedAccounts, closedAccountsStates),

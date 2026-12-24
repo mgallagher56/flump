@@ -17,5 +17,10 @@ export const createStyles = (theme: Theme) =>
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
     // The name wraps at large text rather than clip.
     name: { flex: 1, gap: theme.spacing["0"] },
+    offer: {
+      alignSelf: "flex-start",
+      marginHorizontal: theme.spacing["4"],
+      marginBottom: theme.spacing["3"],
+    },
     figure: { alignItems: "flex-end" },
   });

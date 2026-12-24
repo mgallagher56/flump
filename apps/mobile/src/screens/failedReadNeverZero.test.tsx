@@ -205,9 +205,9 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Budget
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ budget: LINK }}
         onOpenAccounts={noop}
         onOpenMortgage={noop}
+        onOpenAccount={noop}
         onAddSalary={noop}
         onOpenGuide={noop}
         now={NOW}

@@ -72,7 +72,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
     <KpiCard
       id="budget-money-in"
       key="income"
-      label={OVERVIEW.moneyInWeb}
+      label={OVERVIEW.moneyIn}
       value={facts.income}
       valueFormat={{ fractionDigits: 0 }}
       working={budgetWorkings?.income ?? undefined}
@@ -82,7 +82,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
     <KpiCard
       id="budget-going-out"
       key="out"
-      label={OVERVIEW.goingOutWeb}
+      label={OVERVIEW.goingOut}
       value={goingOut}
       valueFormat={{ fractionDigits: 0 }}
       working={goingOut !== null ? budgetWorkings?.goingOut : undefined}
@@ -97,7 +97,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
           <KpiCard
             id="budget-saved"
             key="saved"
-            label="Saved"
+            label={OVERVIEW.saved}
             value={saved}
             valueFormat={{ fractionDigits: 0 }}
             working={budgetWorkings?.saved ?? undefined}
@@ -109,7 +109,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
     <div className={overviewRoot()}>
       <HeroFigure
         emptyPrompt={notSetPrompt ?? OVERVIEW.emptyPrompt}
-        label={isShort ? OVERVIEW.shortWeb : OVERVIEW.leftOverWeb}
+        label={isShort ? OVERVIEW.short : OVERVIEW.leftOver}
         // What the left over leaves out (a refused student loan plan in the linked take-home pay),
         // said once, beside the figure it changes.
         subline={leavesOut ?? undefined}

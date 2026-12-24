@@ -607,7 +607,6 @@
     "apps/mobile/src/components/Screen/Screen.tsx": 1,
     "apps/mobile/src/features/check-in/checkInFlow.ts": 1,
     "apps/mobile/src/features/offline/useSavedFigures.ts": 1,
-    "apps/mobile/src/screens/Budget/Budget.tsx": 1,
     "apps/mobile/src/screens/CheckIn/CheckIn.tsx": 1,
     "apps/web/app/components/navigation/UserAvatar.tsx": 1,
     "apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx": 1,

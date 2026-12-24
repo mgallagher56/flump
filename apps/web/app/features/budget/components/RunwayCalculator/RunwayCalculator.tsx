@@ -166,7 +166,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
           />
         )}
       </FormField>
-      <FormField label={RUNWAY.cutWeb}>
+      <FormField label={RUNWAY.cut}>
         {(field) => (
           <CurrencyInput
             id={field.id}
