@@ -1975,10 +1975,14 @@ const refusePlus = async () => {
 
 describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
   const waiting = "aA.dw.cw";
-  const webPost = (body: string) =>
+  const webPost = (body: string, token = waiting) =>
     new Request("http://localhost/mcp", {
       method: "POST",
-      headers: { authorization: `Bearer ${waiting}` },
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
       body,
     });
 
@@ -1999,12 +2003,12 @@ describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
     expect(outcome).toMatchObject({ status: 403, body: { id } });
   });
 
-  it("web: still answers with a null id for unreadable JSON, and gives the attempt back", async () => {
+  it("web: answers unreadable JSON as a parse error with a null id, and gives the attempt back", async () => {
     const { handler, limiter } = notApproved();
     const res = await handler.handleWebRequest(webPost("{"));
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(400);
     expect(res.headers.get("content-type")).toBe("application/json");
-    expect(await res.json()).toMatchObject({ id: null, error: { code: -32_001 } });
+    expect(await res.json()).toMatchObject({ id: null, error: { code: -32_700 } });
     expect(limiter.forgive.mock.calls).toEqual([["unknown"]]);
   });
 
@@ -2041,22 +2045,31 @@ describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
     };
     const webCall = (handler: HttpMcpHandler) =>
       handler.handleWebRequest(
-        new Request("http://localhost/mcp", {
-          method: "POST",
-          headers: { authorization: `Bearer ${PAT}` },
-        }),
+        webPost(
+          JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "any" } }),
+          PAT,
+        ),
       );
     const expectRefused = async (web: Response) => {
-      expect(web.status).toBe(403);
-      expect(web.headers.get("content-type")).toBe("application/json");
-      expect(await web.json()).toEqual(refused);
+      expect(web.status).toBe(200);
+      const answer = /^data: (.*)$/m.exec(await web.text())?.[1] ?? "";
+      expect(JSON.parse(answer)).toEqual({
+        jsonrpc: "2.0",
+        id: 1,
+        result: { isError: true, content: [{ type: "text", text: refused.message }] },
+      });
     };
 
     const before = handlerThat(refusePlus, {
       tokenStore: { ...tokenStore, authorizeToken: refusePlus },
     });
     const express = await before.handler.authenticateExpress(oauthReq(`Bearer ${PAT}`));
-    expect(express).toEqual({ ok: false, status: 403, body: refused });
+    expect(express).toEqual({
+      ok: false,
+      status: 403,
+      body: refused,
+      refusal: new AuthorizationError("plus_required", refused.message),
+    });
     await expectRefused(await webCall(before.handler));
     expect(before.limiter.forgive).toHaveBeenCalledTimes(2);
     expect(before.limiter.recordSuccess).not.toHaveBeenCalled();
