@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { EMPLOYED, IDS, SELF_EMPLOYED, SHARES_DIFFER, taxRecord } from "./selfAssessmentTestData";
-import { useMtdNoticePosition } from "./useMtdNoticePosition";
+import { useMtdNotice } from "./useMtdNoticePosition";
 
 async function renderMtdHook(
   routes: Record<string, FakeRoute>,
@@ -11,11 +11,11 @@ async function renderMtdHook(
 ) {
   const api = fakeApi(routes);
   const wrapper = ({ children }: { children: ReactNode }) => withApi(children, api.client).ui;
-  const hook = await renderHook(() => useMtdNoticePosition({ online, today }), { wrapper });
+  const hook = await renderHook(() => useMtdNotice({ online, today }).position, { wrapper });
   return { api, ...hook };
 }
 
-describe("useMtdNoticePosition", () => {
+describe("useMtdNotice", () => {
   it("returns unknown for a self-employed user below the threshold without reading /accounts", async () => {
     const { api, result } = await renderMtdHook({
       "GET /user-profile": () => SELF_EMPLOYED,

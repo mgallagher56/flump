@@ -1,4 +1,4 @@
-import { INVOICING_FIELD_MESSAGES } from "@flump/finance-engine/invoicing";
+import { INVOICE_REFUSALS, INVOICING_FIELD_MESSAGES } from "@flump/finance-engine/invoicing";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -39,6 +39,22 @@ describe("InvoiceEditForm", () => {
       vatRatePct: null,
       notes: null,
     });
+  });
+
+  it("sends a changed number, and refuses one another invoice has", async () => {
+    const onSave = jest.fn();
+    await renderForm({ ...invoiceEditFormStates.noVat, onSave });
+    const user = userEvent.setup();
+    const retype = async (text: string) => {
+      await user.clear(screen.getByTestId("invoice-edit-form-number"));
+      await user.type(screen.getByTestId("invoice-edit-form-number"), text);
+      await user.press(screen.getByTestId("invoice-edit-form-submit"));
+    };
+    await retype("inv-0002");
+    expect(screen.getByText(INVOICE_REFUSALS.numberTaken)).toBeOnTheScreen();
+    expect(onSave).not.toHaveBeenCalled();
+    await retype("2025-17");
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ invoiceNumber: "2025-17" }));
   });
 
   it("shows field lines and sends nothing for an empty client or a VAT rate over 100", async () => {

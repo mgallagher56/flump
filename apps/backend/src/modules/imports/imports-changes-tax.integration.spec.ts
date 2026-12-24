@@ -352,6 +352,88 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(linkOf.get(must(resynced))).toBe(other.id);
     });
 
+    it("keeps a record deleted when its invoice was marked as not paid since, so no unpaid income comes back", async () => {
+      const now = new Date();
+      const fees = await insertRecord(OWNER_ID, { name: "Client fees", amount: 500 });
+      const [invoice]: Array<{ id: string }> = await ds.query(
+        `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date, status, paid_date, tax_record_id)
+         VALUES ($1, 'INV-1', 'Client', '2026-05-01', '2026-05-31', 'paid', '2026-05-10', $2) RETURNING id`,
+        [OWNER_ID, fees.id],
+      );
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-unpaid",
+          changes: [{ ref: "d", kind: "tax_record", action: "delete", targetId: fees.id }],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await ds.query(`UPDATE invoices SET status = 'issued', paid_date = NULL WHERE id = $1`, [
+        must(invoice).id,
+      ]);
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+      expect(await namesOf(OWNER_ID)).toEqual([]);
+    });
+
+    it("keeps a record deleted when its invoice was issued again since, as its amount may differ", async () => {
+      const now = new Date();
+      const fees = await insertRecord(OWNER_ID, { name: "Client fees", amount: 100 });
+      await ds.query(
+        `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date, status, paid_date, tax_record_id, subtotal, total, issued_at)
+         VALUES ($1, 'INV-1', 'Client', '2026-05-01', '2026-05-31', 'paid', '2026-05-10', $2, 100, 100, now() - interval '1 day')`,
+        [OWNER_ID, fees.id],
+      );
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-reissued",
+          changes: [{ ref: "d", kind: "tax_record", action: "delete", targetId: fees.id }],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await ds.query(
+        `UPDATE invoices SET subtotal = 400, total = 400, issued_at = now() + interval '1 minute' WHERE user_id = $1`,
+        [OWNER_ID],
+      );
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+      expect(await namesOf(OWNER_ID)).toEqual([]);
+    });
+
+    it("restores a record on the paid date its invoice has now, in that date's tax year", async () => {
+      const now = new Date();
+      const fees = await insertRecord(OWNER_ID, { name: "Client fees", amount: 500 });
+      await ds.query(
+        `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date, status, paid_date, tax_record_id)
+         VALUES ($1, 'INV-1', 'Client', '2026-03-01', '2026-03-31', 'paid', '2026-05-10', $2)`,
+        [OWNER_ID, fees.id],
+      );
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-redated",
+          changes: [{ ref: "d", kind: "tax_record", action: "delete", targetId: fees.id }],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await ds.query(`UPDATE invoices SET paid_date = '2026-04-05' WHERE user_id = $1`, [OWNER_ID]);
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+      const [row] = await ds.query(
+        `SELECT t.date::text AS "date", i.tax_record_id = t.id AS "linked"
+           FROM tax_records t JOIN invoices i ON i.user_id = t.user_id WHERE t.id = $1`,
+        [fees.id],
+      );
+      expect(row).toEqual({ date: "2026-04-05", linked: true });
+    });
+
     it("restores a delete through the form's rules, keeping its id and creation time", async () => {
       const now = new Date();
       const rec = await insertRecord(OWNER_ID, { name: "  Yearly fees ", amount: 700 });

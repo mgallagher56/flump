@@ -92,6 +92,8 @@ export interface McpWorkLogPage {
 export interface McpInvoice {
   id: string;
   invoiceNumber: string;
+  /** True unless the number is the user's prefix and digits: it is then text the user typed. */
+  ownNumber: boolean;
   status: "draft" | "issued" | "paid" | "void";
   clientName: string;
   /** "YYYY-MM-DD". */

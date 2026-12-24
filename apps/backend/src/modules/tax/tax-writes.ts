@@ -359,6 +359,15 @@ export async function updateTaxRecordIn(
   return writeTaxRecordUpdate(reposOf(em), userId, id, body);
 }
 
+/**
+ * True while a record an invoice added is still that invoice's one payment: self-employed income,
+ * once. Turned into anything else, its figure and date are the person's own to keep.
+ */
+export const isInvoicePayment = (
+  record: Pick<TaxRecord, "type" | "source" | "frequency">,
+): boolean =>
+  record.type === "income" && record.source === "self-employed" && record.frequency === "one-off";
+
 /** SQL true when the record `alias` has a receipt attached (an object, legacy bytes, or their metadata). */
 const hasReceiptSql = (alias: string): string =>
   `("${alias}"."receipt_key" IS NOT NULL OR "${alias}"."receipt_data" IS NOT NULL OR ("${alias}"."receipt_filename" IS NOT NULL AND "${alias}"."receipt_mime_type" IS NOT NULL))`;

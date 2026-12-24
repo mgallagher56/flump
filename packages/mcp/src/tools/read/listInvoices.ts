@@ -18,6 +18,8 @@ const ENVELOPE_RESERVE_TOKENS = 2000;
  */
 const ROW_CHAR_BUDGET = (MAX_TOKENS - ENVELOPE_RESERVE_TOKENS) * 4;
 
+const OWN_NUMBER_LABEL = "Own number";
+
 const result = z.object({
   rows: z.array(
     z.object({
@@ -25,7 +27,7 @@ const result = z.object({
       id: z.string(),
       /** The version stage_changes sends back with an edit or delete of this invoice. */
       version: z.string(),
-      /** The invoice number, sanitised. */
+      /** The invoice number, sanitised; a neutral label for one the user typed, if anonymised. */
       invoiceNumber: z.string(),
       status: z.enum(STATUSES),
       issueDate: z.string(),
@@ -56,7 +58,7 @@ export const listInvoices = defineFlumpTool({
   name: "list_invoices",
   title: "Invoices",
   description:
-    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. Client names appear only when the user has turned on personal details; client email and address never do.",
+    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. A number that is not the current prefix and digits reads Own number, and client names are left out, unless the user has turned on personal details; client email and address never appear.",
   input: {
     status: z.enum(STATUSES).optional().describe("Only invoices with this status, such as draft"),
   },
@@ -77,7 +79,7 @@ export const listInvoices = defineFlumpTool({
       const row = {
         id: shortId(key, "inv", i.id),
         version: etagFor(i.updatedAt),
-        invoiceNumber: sanitiseText(i.invoiceNumber),
+        invoiceNumber: anonymise && i.ownNumber ? OWN_NUMBER_LABEL : sanitiseText(i.invoiceNumber),
         status: i.status,
         issueDate: String(i.issueDate).slice(0, 10),
         dueDate: String(i.dueDate).slice(0, 10),

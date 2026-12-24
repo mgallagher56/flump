@@ -150,6 +150,8 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "DELETE /invoices/:id": invoicing,
   "POST /invoices/:id/issue": invoicing,
   "POST /invoices/:id/mark-paid": invoicing,
+  "POST /invoices/:id/mark-unpaid": invoicing,
+  "POST /invoices/:id/change-paid-date": invoicing,
   "POST /invoices/:id/void": invoicing,
   "POST /invoices/:id/restore-draft": invoicing,
   "POST /invoices/:id/sync-to-tax": invoicing,

@@ -1,4 +1,4 @@
-import { INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
+import { INVOICE_REFUSALS, INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
 import { renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { memoryOutboxDevice } from "../testing/outboxDevice";
@@ -11,11 +11,14 @@ import {
   useWorkLogsQuery,
   useWorkLogWrites,
 } from "./invoicing";
-import type { InvoicingWriteResult } from "./invoicing";
+import type { InvoiceWriteOutcome, InvoicingWriteResult } from "./invoicing";
 import { CACHED_READS } from "./offlineCache";
 import type { QueuedEdit } from "./outbox";
 import { OutboxProvider } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
+
+const resultOf = (written: InvoicingWriteResult | InvoiceWriteOutcome) =>
+  typeof written === "string" ? written : written.result;
 
 const SETTINGS = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -399,6 +402,8 @@ describe("invoice writes (S23 PR C)", () => {
     [`DELETE /invoices/${id}`]: () => ({ id }),
     [`POST /invoices/${id}/issue`]: answer(row),
     [`POST /invoices/${id}/mark-paid`]: answer(row),
+    [`POST /invoices/${id}/change-paid-date`]: answer(row),
+    [`POST /invoices/${id}/mark-unpaid`]: answer(row),
     [`POST /invoices/${id}/void`]: answer(row),
     [`POST /invoices/${id}/restore-draft`]: answer(row),
     [`POST /invoices/${id}/sync-to-tax`]: answer(row),
@@ -410,9 +415,9 @@ describe("invoice writes (S23 PR C)", () => {
     const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
     const { result } = await renderHook(() => useInvoiceWrites(), { wrapper });
     const id = DRAFT_INVOICE.id;
-    const keysFor = async (run: () => Promise<InvoicingWriteResult>) => {
+    const keysFor = async (run: () => Promise<InvoicingWriteResult | InvoiceWriteOutcome>) => {
       invalidateSpy.mockClear();
-      expect(await run()).toBe("saved");
+      expect(resultOf(await run())).toBe("saved");
       return invalidateSpy.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey));
     };
     const billing = [
@@ -449,10 +454,13 @@ describe("invoice writes (S23 PR C)", () => {
     expect(await keysFor(() => result.current.markPaid(id, "2026-11-21", undefined, true))).toEqual(
       [key(queryKeys.invoices()), key(queryKeys.taxRecords())],
     );
-    expect(await keysFor(() => result.current.voidInvoice(id))).toEqual(billing);
-    expect(await keysFor(async () => (await result.current.restoreToDraft(id)).result)).toEqual(
-      billing,
+    const invoicesAndTax = [key(queryKeys.invoices()), key(queryKeys.taxRecords())];
+    expect(await keysFor(() => result.current.changePaidDate(id, "2026-11-20"))).toEqual(
+      invoicesAndTax,
     );
+    expect(await keysFor(() => result.current.markUnpaid(id))).toEqual(invoicesAndTax);
+    expect(await keysFor(() => result.current.voidInvoice(id))).toEqual(billing);
+    expect(await keysFor(() => result.current.restoreToDraft(id))).toEqual(billing);
     expect(await keysFor(() => result.current.syncToTax(id))).toEqual([
       key(queryKeys.invoices()),
       key(queryKeys.taxRecords()),
@@ -478,6 +486,8 @@ describe("invoice writes (S23 PR C)", () => {
       ["POST", `/invoices/${id}/issue`, {}],
       ["POST", `/invoices/${id}/mark-paid`, { paidDate: "2026-11-21" }],
       ["POST", `/invoices/${id}/mark-paid`, { paidDate: "2026-11-21", addToSelfAssessment: true }],
+      ["POST", `/invoices/${id}/change-paid-date`, { paidDate: "2026-11-20" }],
+      ["POST", `/invoices/${id}/mark-unpaid`, {}],
       ["POST", `/invoices/${id}/void`, {}],
       ["POST", `/invoices/${id}/restore-draft`, {}],
       ["POST", `/invoices/${id}/sync-to-tax`, {}],
@@ -507,6 +517,45 @@ describe("invoice writes (S23 PR C)", () => {
     expect(await result.current.restoreToDraft(id)).toEqual({ result: "refused", refusal: null });
   });
 
+  it("says why a number, a date change or an undo was refused, in the engine's words only", async () => {
+    const id = DRAFT_INVOICE.id;
+    let detail: string = INVOICE_REFUSALS.numberTaken;
+    const refuse = () => fail("client", 409, "conflict", detail);
+    const { queryClient, wrapper } = setup({
+      ...writeRoutes(id, DRAFT_INVOICE),
+      "POST /invoices": refuse,
+      [`PATCH /invoices/${id}`]: refuse,
+      [`POST /invoices/${id}/change-paid-date`]: refuse,
+      [`POST /invoices/${id}/mark-unpaid`]: refuse,
+    });
+    queryClient.setQueryData(queryKeys.invoices(), [DRAFT_INVOICE]);
+    const { result } = await renderHook(() => useInvoiceWrites(), { wrapper });
+    const draft = { clientName: "Client", vatRatePct: null, notes: null, invoiceNumber: "A-7" };
+    const create = () =>
+      result.current.create(
+        {
+          ...draft,
+          workLogEntryIds: [ENTRY_1.id],
+          clientEmail: null,
+          clientAddress: null,
+          issueDate: "2026-11-21",
+        },
+        "00000000-0000-4000-8000-000000000b04",
+      );
+    expect(await create()).toEqual({ result: "refused", refusal: detail });
+    expect(await result.current.update(id, draft)).toEqual({ result: "refused", refusal: detail });
+    detail = INVOICE_REFUSALS.recordChanged;
+    expect(await result.current.changePaidDate(id, "2026-11-20")).toEqual({
+      result: "refused",
+      refusal: detail,
+    });
+    detail = INVOICE_REFUSALS.recordHasReceipt;
+    expect(await result.current.markUnpaid(id)).toEqual({ result: "refused", refusal: detail });
+    detail = "raw server text";
+    expect(await create()).toEqual({ result: "failed", refusal: null });
+    expect(await result.current.markUnpaid(id)).toEqual({ result: "refused", refusal: null });
+  });
+
   it("never sends a conditional write without If-Match: it is refused and the lists read again", async () => {
     const { updatedAt: _dropped, ...noVersion } = DRAFT_INVOICE;
     const { api, queryClient, wrapper } = setup(writeRoutes(DRAFT_INVOICE.id, DRAFT_INVOICE));
@@ -519,12 +568,14 @@ describe("invoice writes (S23 PR C)", () => {
       () => result.current.update(id, { clientName: "Client", vatRatePct: null, notes: null }),
       () => result.current.issue(id),
       () => result.current.markPaid(id, "2026-11-21"),
+      () => result.current.changePaidDate(id, "2026-11-20"),
+      () => result.current.markUnpaid(id),
       () => result.current.voidInvoice(id),
       () => result.current.syncToTax(id),
       () => result.current.remove(id),
       () => result.current.issue("33333333-3333-4333-8333-333333333399"),
     ]) {
-      expect(await run()).toBe("refused");
+      expect(resultOf(await run())).toBe("refused");
     }
     expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.invoices() });
@@ -558,14 +609,16 @@ describe("invoice writes (S23 PR C)", () => {
     };
     for (const next of [503, 409, 422]) {
       status = next;
-      expect(await result.current.create(create, "00000000-0000-4000-8000-000000000b02")).toBe(
-        "failed",
-      );
+      expect(await result.current.create(create, "00000000-0000-4000-8000-000000000b02")).toEqual({
+        result: "failed",
+        refusal: null,
+      });
     }
     status = 400;
-    expect(await result.current.create(create, "00000000-0000-4000-8000-000000000b02")).toBe(
-      "refused",
-    );
+    expect(await result.current.create(create, "00000000-0000-4000-8000-000000000b02")).toEqual({
+      result: "refused",
+      refusal: null,
+    });
 
     const before = api.calls.length;
     expect(
@@ -573,10 +626,10 @@ describe("invoice writes (S23 PR C)", () => {
         { ...create, workLogEntryIds: Array.from({ length: 201 }, () => ENTRY_1.id) },
         "00000000-0000-4000-8000-000000000b03",
       ),
-    ).toBe("invalid");
+    ).toEqual({ result: "invalid", refusal: null });
     expect(
       await result.current.update(id, { clientName: "Client", vatRatePct: 101, notes: null }),
-    ).toBe("invalid");
+    ).toEqual({ result: "invalid", refusal: null });
     expect(api.calls.slice(before)).toEqual([]);
   });
 

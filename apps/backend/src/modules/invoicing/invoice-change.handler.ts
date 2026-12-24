@@ -1,12 +1,12 @@
 import {
-  CreateInvoiceRequest,
+  AgentCreateInvoiceRequest,
+  AgentUpdateInvoiceRequest,
   etagFor,
   IsoDate,
   IsoDateTime,
-  UpdateInvoiceRequest,
   Uuid,
 } from "@flump/api-contract";
-import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
+import { calculateInvoiceTotals, isInvoiceNumberTaken } from "@flump/finance-engine/invoicing";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
@@ -24,14 +24,12 @@ import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import {
   createInvoiceIn,
-  DEFAULT_INVOICE_PREFIX,
-  DEFAULT_NEXT_SEQUENCE,
   DEFAULT_PAYMENT_TERMS_DAYS,
   defaultDueDate,
   deleteInvoiceIn,
-  ensureSettingsRow,
+  lockInvoiceNumbering,
   lockWorkLogEntries,
-  numberWouldRepeat,
+  takenInvoiceNumbers,
   updateInvoiceIn,
 } from "./invoice-writes";
 import type { EntryMove } from "./invoice-writes";
@@ -61,8 +59,8 @@ export const InvoiceSnapshot = z.strictObject({
 });
 export type InvoiceSnapshot = z.infer<typeof InvoiceSnapshot>;
 
-type Add = z.infer<typeof CreateInvoiceRequest>;
-type Edit = z.infer<typeof UpdateInvoiceRequest>;
+type Add = z.infer<typeof AgentCreateInvoiceRequest>;
+type Edit = z.infer<typeof AgentUpdateInvoiceRequest>;
 
 /** The fields an agent may set, in the draft form's order, with how each is formatted. */
 const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
@@ -404,8 +402,8 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   // never answers no_change to a guess at them, and a staged edit keeps them only when it edits them.
   unreadFields: ["clientEmail", "clientAddress", "notes"],
   actions: ["add", "edit", "delete"],
-  addSchema: CreateInvoiceRequest,
-  editSchema: UpdateInvoiceRequest,
+  addSchema: AgentCreateInvoiceRequest,
+  editSchema: AgentUpdateInvoiceRequest,
   snapshotSchema: InvoiceSnapshot,
 
   async listIds(em, userId) {
@@ -514,7 +512,7 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   async undoEdit(em, userId, id, raw, expected) {
     // Through the app's own update: the draft-only rule holds, and an entry that has since gone
     // to another invoice or been deleted keeps the draft as it is now (409 or 400: kept).
-    const fields = UpdateInvoiceRequest.parse(raw);
+    const fields = AgentUpdateInvoiceRequest.parse(raw);
     const { invoice, moved } = await updateInvoiceIn(em, userId, id, fields, expected);
     return { updatedAt: invoice.updatedAt, moved: entryMoves(moved) };
   },
@@ -548,21 +546,10 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     if (await invoiceRepo.exists({ where: { id: snapshot.id } })) {
       return "kept";
     }
-    // The settings row first (created if missing, as invoice creation does), locked as invoice
-    // creation locks it, so no new invoice can take the number between this check and the insert.
-    // Then the entries, in id order.
-    await ensureSettingsRow(em, userId);
-    const settings = await em
-      .getRepository(InvoicingSettings)
-      .findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
-    // The number comes back only while no invoice of the user has it and the settings will never
-    // hand it out again: a restored draft never makes a later invoice's number fail to save.
-    const prefix = settings?.invoicePrefix ?? DEFAULT_INVOICE_PREFIX;
-    const next = settings ? Number(settings.nextInvoiceSequence) : DEFAULT_NEXT_SEQUENCE;
-    if (
-      (await invoiceRepo.exists({ where: { userId, invoiceNumber: snapshot.invoiceNumber } })) ||
-      numberWouldRepeat(snapshot.invoiceNumber, prefix, next)
-    ) {
+    // The settings row first, so no new invoice can take the number between this check and the
+    // insert, then the entries, in id order.
+    await lockInvoiceNumbering(em, userId);
+    if (isInvoiceNumberTaken(snapshot.invoiceNumber, await takenInvoiceNumbers(em, userId))) {
       return "kept";
     }
     // The entry links were cleared by the delete. Only the user's own entries that are still on
@@ -622,7 +609,7 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
       return { entriesBefore: await heldBefore() };
     }
     if (change.action === "add") {
-      const parsed = CreateInvoiceRequest.safeParse(change.fields);
+      const parsed = AgentCreateInvoiceRequest.safeParse(change.fields);
       if (!parsed.success) {
         return null;
       }
@@ -641,7 +628,7 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
         total: totals.total,
       };
     }
-    const parsed = UpdateInvoiceRequest.safeParse(change.fields);
+    const parsed = AgentUpdateInvoiceRequest.safeParse(change.fields);
     if (!parsed.success || !priorIds.success || !priorRate.success) {
       return null;
     }

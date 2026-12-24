@@ -1,5 +1,6 @@
 import { NEXT_CURSOR_HEADER } from "@flump/api-contract";
 import type {
+  ChangeInvoicePaidDateRequest,
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   DeleteInvoiceResponse,
@@ -253,6 +254,43 @@ export class InvoicingController {
       await this.assertSelfAssessmentOn(req.user.id);
     }
     const view = await this.invoicingService.markInvoicePaid(
+      req.user.id,
+      id,
+      body,
+      expectedVersion(ifMatch),
+    );
+    setEtag(res, view.updatedAt);
+    return { invoice: view.invoice };
+  }
+
+  @Post("invoices/:id/mark-unpaid")
+  @HttpCode(200)
+  @RateLimit("destructive")
+  async markInvoiceUnpaid(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Headers("if-match") ifMatch?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ): Promise<InvoiceResponse> {
+    const view = await this.invoicingService.markInvoiceUnpaid(
+      req.user.id,
+      id,
+      expectedVersion(ifMatch),
+    );
+    setEtag(res, view.updatedAt);
+    return { invoice: view.invoice };
+  }
+
+  @Post("invoices/:id/change-paid-date")
+  @HttpCode(200)
+  async changeInvoicePaidDate(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body: ChangeInvoicePaidDateRequest,
+    @Headers("if-match") ifMatch?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ): Promise<InvoiceResponse> {
+    const view = await this.invoicingService.changeInvoicePaidDate(
       req.user.id,
       id,
       body,

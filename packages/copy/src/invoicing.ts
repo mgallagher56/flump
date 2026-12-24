@@ -174,6 +174,7 @@ export const DRAFT_INVOICE_FORM = {
   workToBill: "Work to bill",
   entriesLabel: "Unbilled work log entries",
   noneMatch: "No unbilled work log entries match these filters.",
+  invoiceNumberLabel: "Invoice number (optional)",
   clientNameLabel: "Client name",
   clientNameHint: "Client company name",
   clientEmailLabel: "Client email (optional)",
@@ -202,8 +203,9 @@ export const DRAFT_INVOICE_FORM = {
     "We could not confirm that draft invoice was created. Check your invoices before trying again.",
 } as const;
 
-export const createDraftInvoiceTitle = (nextInvoiceNumber: string) =>
-  `Create invoice ${nextInvoiceNumber}`;
+export const createDraftInvoiceTitle = (invoiceNumber: string) => `Create invoice ${invoiceNumber}`;
+export const ownInvoiceNumberHint = (nextInvoiceNumber: string) =>
+  `Leave empty to use ${nextInvoiceNumber}. For a past invoice, enter the number it already has. The next number stays the same.`;
 export const selectAllShownLabel = (count: number) => `Select all shown (${count})`;
 export const selectedEntriesLabel = (count: number, formattedHours: string) =>
   `${count} selected (${formattedHours} hrs)`;
@@ -226,9 +228,13 @@ export const INVOICE_CARD = {
   totalWithVat: "Total with VAT",
   total: "Total",
   noNotes: "No payment notes added.",
+  hoursAndEntries: "Hours and entries",
+  entriesNotKept: "Not kept for this void invoice",
   editDraft: "Edit draft",
   issue: "Issue invoice",
   markPaid: "Mark as paid",
+  changePaidDate: "Change paid date",
+  markUnpaid: "Mark as not paid",
   void: "Void invoice",
   deleteDraft: "Delete draft",
   syncToTax: "Add to Self Assessment",
@@ -307,6 +313,7 @@ export const invoiceVatLabel = (vatRatePct: number | null, vatNumber: string | n
 export const invoiceNotesText = (notes: string) => `Notes: ${notes}`;
 
 export const INVOICE_EDIT_FORM = {
+  invoiceNumberLabel: "Invoice number",
   clientNameLabel: "Client name",
   vatRateLabel: "VAT rate (%)",
   vatRateHint: "Leave empty for no VAT.",
@@ -329,6 +336,8 @@ export const INVOICE_ACTIONS = {
   savedToast: "Saved",
   issuedToast: "Invoice issued",
   paidToast: "Invoice marked as paid",
+  paidDateChangedToast: "Paid date changed",
+  unpaidToast: "Invoice marked as not paid",
   voidedToast: "Invoice voided",
   deletedToast: "Draft invoice deleted",
   syncedToast: "Added to Self Assessment",
@@ -339,6 +348,10 @@ export const INVOICE_ACTIONS = {
     "We could not confirm that invoice was issued. Check your invoices before trying again.",
   markPaidFailed:
     "We could not confirm that invoice was marked as paid. Check your invoices before trying again.",
+  changePaidDateFailed:
+    "We could not confirm that paid date was changed. Check your invoices before trying again.",
+  markUnpaidFailed:
+    "We could not confirm that invoice was marked as not paid. Check your invoices before trying again.",
   voidFailed:
     "We could not confirm that invoice was voided. Check your invoices before trying again.",
   deleteFailed:
@@ -367,13 +380,58 @@ export const markPaidTitle = (invoiceNumber: string) => `Mark ${invoiceNumber} a
 export const MARK_PAID_FORM = {
   paidDateLabel: "Paid date",
   paidDateHint: "The date the money reached you.",
-  message: "This cannot be undone, and the paid date cannot be changed afterwards.",
+  message: "You can change the paid date later, or mark the invoice as not paid.",
   confirm: "Mark as paid",
   cancel: "Cancel",
   addToSelfAssessmentLabel: "Add to Self Assessment",
   addToSelfAssessmentHint:
     "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
 } as const;
+
+export const changePaidDateTitle = (invoiceNumber: string) =>
+  `Change the paid date of ${invoiceNumber}`;
+
+export const CHANGE_PAID_DATE_FORM = {
+  message: "The invoice stays paid. Only the date the money reached you changes.",
+  sameDate: "That is already the paid date. Choose a different one.",
+  confirm: "Change paid date",
+} as const;
+
+/** Where an invoice's Self Assessment income goes when its paid date changes. */
+export const movedInSelfAssessment = (fromTaxYear: string, toTaxYear: string) =>
+  fromTaxYear === toTaxYear
+    ? `Its income stays in ${toTaxYear} in Self Assessment.`
+    : `Its income in Self Assessment moves from ${fromTaxYear} to ${toTaxYear}.`;
+
+/**
+ * Warns that adding or moving an invoice into this tax year could count the same money twice. The
+ * years are null when Self Assessment could not be read; the line is null when nothing is wrong.
+ */
+export function otherSelfEmployedIncomeLine(
+  taxYear: string,
+  otherIncomeTaxYears: ReadonlyArray<string> | null,
+): string | null {
+  if (otherIncomeTaxYears === null) {
+    return `We could not check Self Assessment for other self-employed income in ${taxYear}. If it already includes this invoice, the same money would count twice.`;
+  }
+  return otherIncomeTaxYears.includes(taxYear)
+    ? `Self Assessment already has other self-employed income in ${taxYear}. If that includes this invoice, the same money would count twice.`
+    : null;
+}
+
+export const NOT_ADDED_TO_SELF_ASSESSMENT =
+  "This invoice will not be added to Self Assessment unless you choose to add it below.";
+
+export const markUnpaidTitle = (invoiceNumber: string) => `Mark ${invoiceNumber} as not paid?`;
+
+export const MARK_UNPAID = {
+  message: "It goes back to issued, and its paid date is removed.",
+  confirm: "Mark as not paid",
+  recordRemoved: "The income it added to Self Assessment is removed too.",
+} as const;
+
+export const markUnpaidRecordRemoved = (formattedAmount: string, formattedDate: string) =>
+  `The ${formattedAmount} it added to Self Assessment, dated ${formattedDate}, is removed too.`;
 
 /** The icon button beside an issued or void invoice's status: its accessible name. */
 export const restoreToDraftLabel = (invoiceNumber: string) => `Restore ${invoiceNumber} to draft`;

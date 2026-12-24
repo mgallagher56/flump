@@ -26,6 +26,8 @@ async function typeDate(day: string, month: string, year: string) {
   return user;
 }
 
+const warning = () => screen.getByTestId("mark-paid-form-other-income");
+
 describe("MarkPaidForm", () => {
   beforeEach(() => jest.useRealTimers());
 
@@ -33,7 +35,7 @@ describe("MarkPaidForm", () => {
     await renderForm(markPaidFormStates.today);
     expect(screen.getByText("Mark INV-0001 as paid?")).toBeOnTheScreen();
     expect(
-      screen.getByText("This cannot be undone, and the paid date cannot be changed afterwards."),
+      screen.getByText("You can change the paid date later, or mark the invoice as not paid."),
     ).toBeOnTheScreen();
     expect(screen.getByText("Paid date")).toBeOnTheScreen();
     expect(screen.getByText("The date the money reached you.")).toBeOnTheScreen();
@@ -147,5 +149,78 @@ describe("MarkPaidForm outside the UK", () => {
     expect(screen.queryByRole("switch")).toBeNull();
     await userEvent.setup().press(screen.getByTestId("mark-paid-form-submit"));
     expect(onConfirm).toHaveBeenCalledWith("2026-11-21", false);
+  });
+});
+
+describe("MarkPaidForm when Self Assessment already has other self-employed income", () => {
+  it("starts switched off, says why, and sends what the person switches", async () => {
+    const onConfirm = jest.fn();
+    await renderForm({ ...markPaidFormStates.otherIncomeThatYear, onConfirm });
+    expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(warning()).toHaveTextContent(/already has other self-employed income in 2026\/27/);
+    expect(warning()).toHaveTextContent(/will not be added to Self Assessment/);
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("switch"));
+    expect(warning()).not.toHaveTextContent(/will not be added/);
+    await user.press(screen.getByTestId("mark-paid-form-submit"));
+    expect(onConfirm).toHaveBeenCalledWith("2026-11-21", true);
+  });
+
+  it("follows the paid date's tax year until it is switched by hand", async () => {
+    await renderForm({
+      ...markPaidFormStates.today,
+      issueDate: "2026-04-01",
+      otherIncomeTaxYears: ["2025/26"],
+    });
+    expect(screen.getByRole("switch")).toBeChecked();
+    await typeDate("5", "4", "2026");
+    expect(screen.getByRole("switch")).not.toBeChecked();
+    await typeDate("6", "4", "2026");
+    expect(screen.getByRole("switch")).toBeChecked();
+  });
+
+  it("waits switched off, claiming nothing, while Self Assessment loads", async () => {
+    await renderForm({ ...markPaidFormStates.today, otherIncomeTaxYears: undefined });
+    expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(screen.queryByTestId("mark-paid-form-other-income")).toBeNull();
+  });
+
+  it("starts switched off when Self Assessment could not be read", async () => {
+    await renderForm({ ...markPaidFormStates.today, otherIncomeTaxYears: null });
+    expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(screen.getByText(/We could not check Self Assessment/)).toBeOnTheScreen();
+  });
+});
+
+describe("MarkPaidForm changing a paid date", () => {
+  it("names no UK tax year outside the UK", async () => {
+    await renderForm({
+      ...markPaidFormStates.changeDate,
+      ukRules: false,
+      selfAssessmentOn: false,
+      otherIncomeTaxYears: null,
+    });
+    await typeDate("5", "4", "2026");
+    expect(screen.queryByText(/tax year|Self Assessment/)).toBeNull();
+  });
+
+  it("starts on the date it has, refuses that one, and names the tax years", async () => {
+    const onConfirm = jest.fn();
+    await renderForm({ ...markPaidFormStates.changeDate, onConfirm });
+    expect(screen.getByText("Change the paid date of INV-0001")).toBeOnTheScreen();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.getByTestId("mark-paid-form-date-day").props.value).toBe("10");
+    await userEvent.setup().press(screen.getByTestId("mark-paid-form-submit"));
+    expect(
+      screen.getByText("That is already the paid date. Choose a different one."),
+    ).toBeOnTheScreen();
+    const user = await typeDate("5", "4", "2026");
+    expect(screen.getByTestId("mark-paid-form-tax-year")).toHaveTextContent(
+      /moves from 2026\/27 to 2025\/26/,
+    );
+    expect(screen.getByTestId("mark-paid-form-other-income")).toHaveTextContent(/in 2025\/26/);
+    await user.press(screen.getByTestId("mark-paid-form-submit"));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith("2026-04-05", false);
   });
 });

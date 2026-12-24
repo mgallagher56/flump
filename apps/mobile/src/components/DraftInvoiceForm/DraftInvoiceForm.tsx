@@ -2,6 +2,7 @@ import { FIX_FIELDS } from "@flump/copy/accountForms";
 import {
   createDraftInvoiceTitle,
   DRAFT_INVOICE_FORM,
+  ownInvoiceNumberHint,
   paymentTermsLabel,
   vatRateLabel,
 } from "@flump/copy/invoicing";
@@ -42,6 +43,8 @@ import { createStyles } from "./DraftInvoiceForm.styles";
 export interface DraftInvoiceFormProps {
   /** The engine's next invoice number from saved settings ("INV-0005"). */
   nextInvoiceNumber: string;
+  /** The numbers of the person's invoices, which a typed one cannot repeat. */
+  takenInvoiceNumbers: ReadonlyArray<string>;
   entries: ReadonlyArray<InvoicingPageWorkLogEntry>;
   startFrom: WorkLogNarrowing;
   /** Saved VAT number, shown with the VAT row. */
@@ -68,7 +71,7 @@ const money = (value: number) => formatPounds(value, invoicingMoneyFractionDigit
  *
  * The work to bill is picked here, as in web's Create invoice dialog: a client chosen in the filter
  * has their work ticked and their name filled in, and the invoice bills only what is shown. Then
- * web's six fields (client name, email, issue date, address, VAT rate, payment notes), the live
+ * web's seven fields (invoice number, client name, email, issue date, address, VAT rate, payment notes), the live
  * totals from the engine's `previewDraftInvoiceTotals`, the VAT number row whenever a VAT rate is
  * typed, and "Payment terms: N days". The VAT rate is never prefilled. Every check and the request
  * body come from `@flump/finance-engine/invoicing`: a value the contract would refuse shows a field
@@ -76,6 +79,7 @@ const money = (value: number) => formatPounds(value, invoicingMoneyFractionDigit
  */
 export function DraftInvoiceForm({
   nextInvoiceNumber,
+  takenInvoiceNumbers,
   entries,
   startFrom,
   vatNumber,
@@ -102,6 +106,7 @@ export function DraftInvoiceForm({
     () => pickInvoiceClient(entries, narrow).workIds ?? [],
   );
   const [typedName, setTypedName] = useState<string | null>(null);
+  const [invoiceNumber, setInvoiceNumber] = useState("");
   const [clientEmail, setClientEmail] = useState("");
   const [issueDate, setIssueDate] = useState<string | null>(initialIssueDate || null);
   const [clientAddress, setClientAddress] = useState("");
@@ -163,6 +168,8 @@ export function DraftInvoiceForm({
     }
     const form = {
       selectedEntryIds: selectedEntries.map((entry) => entry.id),
+      invoiceNumber: invoiceNumber.trim() || undefined,
+      takenInvoiceNumbers,
       clientName,
       clientEmail,
       clientAddress,
@@ -194,7 +201,7 @@ export function DraftInvoiceForm({
     <View style={styles.base} testID={testID}>
       <View style={styles.summary}>
         <Text accessibilityRole="header" textStyle="heading.md">
-          {createDraftInvoiceTitle(nextInvoiceNumber)}
+          {createDraftInvoiceTitle(invoiceNumber.trim() || nextInvoiceNumber)}
         </Text>
         <Text color="secondary">{DRAFT_INVOICE_FORM.description}</Text>
       </View>
@@ -217,6 +224,23 @@ export function DraftInvoiceForm({
         missing={tried}
         testID={`${testID}-work`}
       />
+
+      <FormField
+        label={DRAFT_INVOICE_FORM.invoiceNumberLabel}
+        hint={ownInvoiceNumberHint(nextInvoiceNumber)}
+        error={fieldErrors.invoiceNumber}
+      >
+        <TextField
+          value={invoiceNumber}
+          onChangeText={(text) => {
+            setInvoiceNumber(text);
+            clearFieldError("invoiceNumber");
+          }}
+          accessibilityLabel={DRAFT_INVOICE_FORM.invoiceNumberLabel}
+          autoComplete="off"
+          testID={`${testID}-number`}
+        />
+      </FormField>
 
       <FormField
         label={DRAFT_INVOICE_FORM.clientNameLabel}

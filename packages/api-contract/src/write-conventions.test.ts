@@ -178,6 +178,8 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
       "business.uploadReceipt",
       "features.setState",
       "feedback.adminUpdate",
+      "invoicing.changeInvoicePaidDate",
+      "invoicing.markInvoiceUnpaid",
       "invoicing.syncInvoiceToTax",
       "invoicing.updateInvoice",
       "invoicing.updateSettings",

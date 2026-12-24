@@ -1,7 +1,7 @@
 /**
  * The fixture server's work log and invoicing (E12 S23 PR D), as the backend's
  * `invoicing.service.ts` answers them closely enough for `invoicing.yaml`: the settings, the work
- * log and the invoices with their four transitions, each body parsed with the contract's strict
+ * log and the invoices with their transitions, each body parsed with the contract's strict
  * schema first, `If-Match` checked when sent (a missing row is 404 before a stale one is 412), the
  * state rules as 409, and the figures from the engine. Lists come a page at a time with
  * `{ entries | invoices, nextCursor }` and `X-Next-Cursor`. Creates honour `Idempotency-Key` as the
@@ -10,13 +10,16 @@
  */
 import { randomUUID } from "node:crypto";
 import {
+  ChangeInvoicePaidDateRequest,
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   etagFor,
   InvoiceDto,
+  InvoiceLineDto,
   InvoicingSettingsDto,
   IssueInvoiceRequest,
   MarkInvoicePaidRequest,
+  MarkInvoiceUnpaidRequest,
   SyncInvoiceToTaxRequest,
   TaxRecordDto,
   UpdateInvoiceRequest,
@@ -29,8 +32,10 @@ import {
   calculateInvoiceTotals,
   calculateWorkLogAmount,
   checkPaidDate,
-  formatInvoiceNumber,
   getUkTaxYearForDate,
+  INVOICE_REFUSALS,
+  isInvoiceNumberTaken,
+  nextInvoiceNumberInSequence,
 } from "@flump/finance-engine/invoicing";
 import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 
@@ -111,6 +116,8 @@ export type InvoicingResult =
       replayed?: true;
       /** A sync's new Self Assessment record, for the server to keep with the tax records. */
       taxRecord?: TaxRecordDto;
+      /** A changed payment's Self Assessment record: its new date, or null to delete it. */
+      movedTaxRecord?: { id: string; date: string | null };
     }
   | { status: 400; issues: Issues; message?: string }
   | { status: 404 }
@@ -164,8 +171,9 @@ function entriesOf(store: InvoicingStore, invoiceId: string): Array<WorkLogEntry
 /** An invoice as the backend answers it (`toInvoiceDto`). */
 function invoiceDto(store: InvoicingStore, row: StoredInvoice): InvoiceDto {
   const entries = entriesOf(store, row.id);
+  const lines = row.voidedLines ?? entries;
   const totals = calculateInvoiceTotals(
-    entries.map((e) => ({ hoursWorked: e.hoursWorked, amount: e.amount })),
+    lines.map((e) => ({ hoursWorked: e.hoursWorked, amount: e.amount })),
     row.vatRatePct,
   );
   // A void invoice's entries are unlinked, so it keeps its stored figures.
@@ -173,7 +181,7 @@ function invoiceDto(store: InvoicingStore, row: StoredInvoice): InvoiceDto {
   return InvoiceDto.parse({
     ...row,
     taxYear: getUkTaxYearForDate(row.paidDate ?? row.issueDate),
-    lineCount: entries.length,
+    lineCount: lines.length,
     totalHours: totals.totalHours,
     subtotal: stored ? row.subtotal : totals.subtotal,
     vatAmount: stored ? row.vatAmount : totals.vatAmount,
@@ -442,12 +450,20 @@ export function createInvoice(
         message: "One or more selected work log entries are already linked to an invoice.",
       };
     }
+    const taken = store.invoices.map((i) => i.invoiceNumber);
+    if (input.invoiceNumber !== undefined && isInvoiceNumberTaken(input.invoiceNumber, taken)) {
+      return { status: 409, message: INVOICE_REFUSALS.numberTaken };
+    }
+    const upcoming = nextInvoiceNumberInSequence(store.settings, taken);
     const iso = at.toISOString();
     const settingsIso = store.settings.updatedAt ?? iso;
     const settings = InvoicingSettingsDto.parse({
       ...store.settings,
       id: store.settings.id ?? randomUUID(),
-      nextInvoiceSequence: store.settings.nextInvoiceSequence + 1,
+      nextInvoiceSequence:
+        input.invoiceNumber === undefined
+          ? upcoming.sequence + 1
+          : store.settings.nextInvoiceSequence,
       createdAt: store.settings.createdAt ?? iso,
       updatedAt: nextVersion(at, settingsIso),
     });
@@ -457,10 +473,7 @@ export function createInvoice(
     );
     const row: StoredInvoice = {
       id: randomUUID(),
-      invoiceNumber: formatInvoiceNumber(
-        store.settings.invoicePrefix,
-        store.settings.nextInvoiceSequence,
-      ),
+      invoiceNumber: input.invoiceNumber ?? upcoming.invoiceNumber,
       status: "draft",
       clientName: input.clientName.trim(),
       clientEmail: trimmedOrNull(input.clientEmail),
@@ -474,6 +487,7 @@ export function createInvoice(
       total: totals.total,
       notes: trimmedOrNull(input.notes),
       taxRecordId: null,
+      voidedLines: null,
       createdAt: iso,
       updatedAt: iso,
     };
@@ -519,7 +533,7 @@ function saved(
   store: InvoicingStore,
   row: StoredInvoice,
   workLogs: Array<WorkLogEntryDto> = store.workLogs,
-  taxRecord?: TaxRecordDto,
+  tax: Pick<Extract<InvoicingResult, { status: 200 | 201 }>, "taxRecord" | "movedTaxRecord"> = {},
 ): InvoicingResult {
   const next = {
     ...store,
@@ -531,7 +545,7 @@ function saved(
     store: next,
     body: { invoice: invoiceDto(next, row) },
     etag: etagFor(row.updatedAt),
-    ...(taxRecord && { taxRecord }),
+    ...tax,
   };
 }
 
@@ -582,8 +596,18 @@ export function updateInvoice(
         : { ...e, invoiceId, updatedAt: nextVersion(at, e.updatedAt) };
     });
   }
+  if (
+    input.invoiceNumber !== undefined &&
+    isInvoiceNumberTaken(
+      input.invoiceNumber,
+      store.invoices.filter((i) => i.id !== id).map((i) => i.invoiceNumber),
+    )
+  ) {
+    return { status: 409, message: INVOICE_REFUSALS.numberTaken };
+  }
   const row: StoredInvoice = {
     ...current,
+    ...(input.invoiceNumber !== undefined && { invoiceNumber: input.invoiceNumber }),
     ...(input.clientName !== undefined && { clientName: input.clientName.trim() }),
     ...(input.clientEmail !== undefined && { clientEmail: trimmedOrNull(input.clientEmail) }),
     ...(input.clientAddress !== undefined && {
@@ -621,10 +645,12 @@ export function deleteInvoice(store: InvoicingStore, id: string, at: Date): Invo
   };
 }
 
-/** Each transition's strict body: `{ paidDate }` to mark as paid, empty for the others. */
+/** Each transition's strict body: `{ paidDate }` for a paid date, empty for the others. */
 const TRANSITION_BODIES = {
   issue: IssueInvoiceRequest,
   "mark-paid": MarkInvoicePaidRequest,
+  "change-paid-date": ChangeInvoicePaidDateRequest,
+  "mark-unpaid": MarkInvoiceUnpaidRequest,
   void: VoidInvoiceRequest,
   "sync-to-tax": SyncInvoiceToTaxRequest,
 } as const;
@@ -698,13 +724,43 @@ export function transitionInvoice(
       }
       return saved(store, { ...current, status: "paid", paidDate, updatedAt: version });
     }
+    case "change-paid-date":
+    case "mark-unpaid": {
+      if (current.status !== "paid") {
+        return { status: 409, message: "Only paid invoices have a payment to change." };
+      }
+      const paidDate =
+        transition === "mark-unpaid"
+          ? null
+          : ChangeInvoicePaidDateRequest.parse(parsed.data).paidDate;
+      if (
+        paidDate !== null &&
+        checkPaidDate(paidDate, current.issueDate, getUkCalendarDate(at)) !== null
+      ) {
+        return { status: 400, issues: [], message: "The paid date is out of range." };
+      }
+      const row: StoredInvoice = { ...current, paidDate, updatedAt: version };
+      return saved(
+        store,
+        paidDate === null ? { ...row, status: "issued", taxRecordId: null } : row,
+        store.workLogs,
+        current.taxRecordId === null
+          ? {}
+          : { movedTaxRecord: { id: current.taxRecordId, date: paidDate } },
+      );
+    }
     case "void": {
       if (current.status !== "draft" && current.status !== "issued") {
         return { status: 409, message: "Only draft or issued invoices can be voided." };
       }
       return saved(
         store,
-        { ...current, status: "void", updatedAt: version },
+        {
+          ...current,
+          status: "void",
+          voidedLines: entriesOf(store, id).map((e) => InvoiceLineDto.strip().parse(e)),
+          updatedAt: version,
+        },
         unlink(store, id, at),
       );
     }
@@ -740,7 +796,7 @@ export function transitionInvoice(
         store,
         { ...current, taxRecordId: taxRecord.id, updatedAt: version },
         store.workLogs,
-        taxRecord,
+        { taxRecord },
       );
     }
   }

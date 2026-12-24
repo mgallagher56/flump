@@ -1,4 +1,5 @@
 import {
+  ChangeInvoicePaidDateRequest,
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   DeleteInvoiceResponse,
@@ -20,10 +21,11 @@ import {
 } from "@flump/api-contract";
 import type { StopWorkTimerRequest } from "@flump/api-contract";
 import {
-  INVOICE_RESTORE_REFUSALS,
+  shownInvoiceRefusal,
   WORK_TIMER_COPY,
   workTimerSavedLine,
 } from "@flump/finance-engine/invoicing";
+import { selectInvoicesInSelfAssessment } from "@flump/finance-engine/self-assessment";
 import { useEffect } from "react";
 import type { ReactElement } from "react";
 import {
@@ -47,7 +49,7 @@ import { isPlusRefusal, plusPromptOf } from "~/features/plus/plusPrompt";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
-import { loadMtdNoticePosition } from "~/features/tax/mtdNotice.server";
+import { loadMtdNotice } from "~/features/tax/mtdNotice.server";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
@@ -98,7 +100,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const token = requireAccessToken({ accessToken });
 
   const today = londonDate();
-  const [settingsRes, workLogs, invoices, timerRes, mtdPosition] = await Promise.all([
+  const [settingsRes, workLogs, invoices, timerRes, tax] = await Promise.all([
     backendFetch("/invoicing/settings", {
       schema: InvoicingSettingsResponse,
       accessToken: token,
@@ -123,8 +125,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
       signal: args.request.signal,
       method: "GET",
     }).catch(throwRouteError),
-    // The Making Tax Digital line (E28). Never fails the page: no line on any error.
-    loadMtdNoticePosition(token, args.request.signal, today),
+    // The Making Tax Digital line (E28) and its records. Never fails the page: null on any error.
+    loadMtdNotice(token, args.request.signal, today),
   ]);
 
   const settings = settingsRes.settings;
@@ -138,20 +140,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
     timer: timerRes.timer,
     // New work, issue and paid dates default to today on the Europe/London clock.
     today,
-    mtdPosition,
+    mtdPosition: tax.position,
+    invoicesInSelfAssessment: tax.records
+      ? selectInvoicesInSelfAssessment(tax.records, invoices, today)
+      : null,
   };
 };
-
-const RESTORE_REFUSAL_LINES: ReadonlyArray<string> = Object.values(INVOICE_RESTORE_REFUSALS);
-
-/**
- * A restore to draft is refused for a reason the person can act on (an entry deleted or now on
- * another invoice), so its line is shown as the backend wrote it. Only the engine's known lines
- * pass: any other server text still gets the general refusal line.
- */
-function restoreRefusal(detail: string | undefined): string | undefined {
-  return detail !== undefined && RESTORE_REFUSAL_LINES.includes(detail) ? detail : undefined;
-}
 
 /**
  * The line for a timer write the server refused because the timer changed elsewhere: a stop or
@@ -293,6 +287,27 @@ export const action = async (args: ActionFunctionArgs) => {
         });
         return { ok: true as const, invoice: result.invoice };
       }
+      case "change-invoice-paid-date": {
+        const parsed = parsePayload(formData, ChangeInvoicePaidDateRequest);
+        const result = await backendFetch(`/invoices/${encodeURIComponent(id)}/change-paid-date`, {
+          schema: InvoiceResponse,
+          accessToken: token,
+          method: "POST",
+          body: parsed,
+          ifMatch: ifMatchFromForm(formData),
+        });
+        return { ok: true as const, invoice: result.invoice };
+      }
+      case "mark-invoice-unpaid": {
+        const result = await backendFetch(`/invoices/${encodeURIComponent(id)}/mark-unpaid`, {
+          schema: InvoiceResponse,
+          accessToken: token,
+          method: "POST",
+          body: {},
+          ifMatch: ifMatchFromForm(formData),
+        });
+        return { ok: true as const, invoice: result.invoice };
+      }
       case "void-invoice": {
         const result = await backendFetch(`/invoices/${encodeURIComponent(id)}/void`, {
           schema: InvoiceResponse,
@@ -377,7 +392,7 @@ export const action = async (args: ActionFunctionArgs) => {
       return data(
         {
           success: false as const,
-          error: restoreRefusal(error.detail) ?? INVOICING_REFUSAL_MESSAGE,
+          error: shownInvoiceRefusal(error.detail) ?? INVOICING_REFUSAL_MESSAGE,
         },
         { status: error.status },
       );
@@ -464,6 +479,7 @@ export default function InvoicingRoute(): ReactElement {
         notice={ukRules ? <MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} /> : null}
         ukRules={ukRules}
         selfAssessmentOn={selfAssessmentOn}
+        invoicesInSelfAssessment={loaderData.invoicesInSelfAssessment}
         workTimer={{
           timer: loaderData.timer,
           savedLine: timerSavedFromFetcher(fetcher.state, fetcher.data),
@@ -486,6 +502,10 @@ export default function InvoicingRoute(): ReactElement {
         onMarkInvoicePaid={(id, payload, ifMatch) =>
           submitAction("mark-invoice-paid", { id, payload, ifMatch })
         }
+        onChangeInvoicePaidDate={(id, payload, ifMatch) =>
+          submitAction("change-invoice-paid-date", { id, payload, ifMatch })
+        }
+        onMarkInvoiceUnpaid={(id, ifMatch) => submitAction("mark-invoice-unpaid", { id, ifMatch })}
         onVoidInvoice={(id, ifMatch) => submitAction("void-invoice", { id, ifMatch })}
         onRestoreInvoice={(id, ifMatch) => submitAction("restore-invoice", { id, ifMatch })}
         onSyncInvoiceToTax={(id, ifMatch) => submitAction("sync-invoice-to-tax", { id, ifMatch })}

@@ -5,18 +5,21 @@ const noop = () => undefined;
 export const invoiceEditFormStates = {
   noVat: {
     invoiceNumber: "INV-0001",
+    takenInvoiceNumbers: ["INV-0002"],
     initial: { clientName: "Draft Client Co", vatRatePct: null, notes: null },
     onSave: noop,
     onCancel: noop,
   },
   withVatAndNotes: {
     invoiceNumber: "INV-0006",
+    takenInvoiceNumbers: ["INV-0002"],
     initial: { clientName: "Albion Retail", vatRatePct: 20, notes: "BACS within 30 days" },
     onSave: noop,
     onCancel: noop,
   },
   offlineWithError: {
     invoiceNumber: "INV-0006",
+    takenInvoiceNumbers: ["INV-0002"],
     initial: { clientName: "Albion Retail", vatRatePct: 17.5, notes: null },
     offline: true,
     error:

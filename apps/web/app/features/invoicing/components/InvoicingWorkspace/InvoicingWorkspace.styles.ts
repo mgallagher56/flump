@@ -282,6 +282,8 @@ export const filterBar = cva({
   },
 });
 
+export const figuresInText = cva({ base: { fontVariantNumeric: "tabular-nums" } });
+
 export const numericValue = cva({
   base: {
     fontWeight: "semibold",

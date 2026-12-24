@@ -19,6 +19,8 @@ import { createStyles } from "./InvoiceEditForm.styles";
 
 export interface InvoiceEditFormProps {
   invoiceNumber: string;
+  /** The numbers of the person's other invoices, which this one cannot repeat. */
+  takenInvoiceNumbers: ReadonlyArray<string>;
   /** The saved draft's values; the VAT rate is shown as typed text, empty for no VAT. */
   initial: { clientName: string; vatRatePct: number | null; notes: string | null };
   saving?: boolean;
@@ -33,12 +35,13 @@ export interface InvoiceEditFormProps {
 }
 
 /**
- * Edit a draft invoice in a native sheet (E12 S23 PR C): web's three fields, client name, VAT rate
- * and notes. Checks and the request body come from `@flump/finance-engine/invoicing`; a value the
+ * Edit a draft invoice in a native sheet (E12 S23 PR C): web's four fields, invoice number, client
+ * name, VAT rate and notes. Checks and the request body come from `@flump/finance-engine/invoicing`; a value the
  * contract would refuse shows a field line and sends nothing.
  */
 export function InvoiceEditForm({
   invoiceNumber,
+  takenInvoiceNumbers,
   initial,
   saving = false,
   error = null,
@@ -52,6 +55,7 @@ export function InvoiceEditForm({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
+  const [numberText, setNumberText] = useState(invoiceNumber);
   const [clientName, setClientName] = useState(initial.clientName);
   const [vatRateText, setVatRateText] = useState(
     initial.vatRatePct !== null ? String(initial.vatRatePct) : "",
@@ -72,7 +76,13 @@ export function InvoiceEditForm({
     }
     onTry?.();
     setTried(true);
-    const form = { clientName, vatRateText, notes };
+    const form = {
+      invoiceNumber: numberText.trim() === invoiceNumber ? undefined : numberText,
+      takenInvoiceNumbers,
+      clientName,
+      vatRateText,
+      notes,
+    };
     const errors = validateInvoiceFields(form);
     if (hasFieldErrors(errors)) {
       setFieldErrors(errors);
@@ -101,6 +111,19 @@ export function InvoiceEditForm({
       {tried && hasFieldErrors(fieldErrors) ? (
         <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
       ) : null}
+
+      <FormField label={INVOICE_EDIT_FORM.invoiceNumberLabel} error={fieldErrors.invoiceNumber}>
+        <TextField
+          value={numberText}
+          onChangeText={(text) => {
+            setNumberText(text);
+            clearFieldError("invoiceNumber");
+          }}
+          accessibilityLabel={INVOICE_EDIT_FORM.invoiceNumberLabel}
+          autoComplete="off"
+          testID={`${testID}-number`}
+        />
+      </FormField>
 
       <FormField label={INVOICE_EDIT_FORM.clientNameLabel} error={fieldErrors.clientName}>
         <TextField

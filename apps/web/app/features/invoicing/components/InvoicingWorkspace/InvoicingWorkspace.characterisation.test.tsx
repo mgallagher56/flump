@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
 
+const NOTHING_IN_SELF_ASSESSMENT = { otherIncomeTaxYears: [], invoiceRecords: [] };
+
 const downloadCsvMock = vi.fn<(filename: string, csv: string) => void>();
 
 vi.mock("~/utils/downloadCsv", () => ({
@@ -57,6 +59,7 @@ const makeInvoice = (overrides: Partial<InvoiceDto> & { id: string }): InvoiceDt
   total: 960,
   notes: "Pay within 30 days",
   taxRecordId: null,
+  voidedLines: null,
   entries: [],
   createdAt: "2026-11-06T09:00:00.000Z",
   updatedAt: "2026-11-06T09:00:00.000Z",
@@ -86,6 +89,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
   it("pins live entry amount parsing, whole-pounds formatting, and decimal formatting", () => {
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={baseSettings}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={[]}
@@ -129,6 +133,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
   it("pins default hourly rate prefills (null -> '', 0 -> '0', positive -> string)", () => {
     const { unmount } = render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={{ ...baseSettings, defaultHourlyRate: null }}
         settingsEtag={null}
         workLogs={[]}
@@ -144,6 +149,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
 
     const { unmount: unmountZero } = render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={{ ...baseSettings, defaultHourlyRate: 0 }}
         settingsEtag={null}
         workLogs={[]}
@@ -158,6 +164,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
 
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={{ ...baseSettings, defaultHourlyRate: 92.5 }}
         settingsEtag={null}
         workLogs={[]}
@@ -190,6 +197,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
 
     const { unmount } = render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={baseSettings}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={entries}
@@ -237,6 +245,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     // When settings.vatNumber is null and a VAT rate is typed, VAT number row displays "Not set"
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={{ ...baseSettings, vatNumber: null }}
         settingsEtag={null}
         workLogs={entries}
@@ -262,6 +271,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
 
     const { rerender } = render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={baseSettings}
         settingsEtag={null}
         workLogs={eightEntries}
@@ -293,6 +303,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     ];
     rerender(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={baseSettings}
         settingsEtag={null}
         workLogs={nineEntries}
@@ -408,6 +419,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
 
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={baseSettings}
         settingsEtag={null}
         workLogs={workLogs}
@@ -471,7 +483,12 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       within(paidUnsyncedCard)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Add to Self Assessment", "Print / Save as PDF"]);
+    ).toEqual([
+      "Add to Self Assessment",
+      "Change paid date",
+      "Mark as not paid",
+      "Print / Save as PDF",
+    ]);
 
     // Paid synced card actions
     const paidSyncedCard = screen.getByTestId("invoice-card-33333333-3333-4333-8333-333333333304");
@@ -485,7 +502,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       within(paidSyncedCard)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Print / Save as PDF"]);
+    ).toEqual(["Change paid date", "Mark as not paid", "Print / Save as PDF"]);
 
     // Void card actions & empty-string notes fallback
     const voidCard = screen.getByTestId("invoice-card-33333333-3333-4333-8333-333333333305");
@@ -525,6 +542,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
 
     const ui = (isSubmitting: boolean) => (
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={baseSettings}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={[editableWorkLog]}
@@ -753,6 +771,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     try {
       render(
         <InvoicingWorkspace
+          invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
           settings={{
             ...baseSettings,
             businessName: null,

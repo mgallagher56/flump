@@ -3,7 +3,7 @@
  *
  * Self Assessment already reads `/tax-records`, `/accounts` and `/user-profile`, so it calls
  * `useMtdNoticePositionFromRows` directly. Screens that do not load tax records (Work log and
- * invoicing) call `useMtdNoticePosition`, which reads them softly and returns `{ kind: "none" }`
+ * invoicing) call `useMtdNotice`, which reads them softly and returns `{ kind: "none" }`
  * on any failure so the notice never fails the host screen (matching web's `mtdNotice.server.ts`).
  */
 import {
@@ -15,6 +15,7 @@ import { useMemo } from "react";
 import { useAccountsWithClosed } from "../../data/checkIn";
 import { profileEmploymentType, useProfile } from "../../data/profile";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
+import type { AppTaxRecord } from "../../data/taxRecords";
 
 type RentalAccounts = Parameters<typeof rentalSharesFromAccounts>[0];
 type MtdInput = Parameters<typeof mtdIncomeTaxPosition>[0];
@@ -56,18 +57,24 @@ export function useMtdNoticePositionFromRows({
   }, [records, accounts, normalizedEmployment, today]);
 }
 
+export interface MtdNotice {
+  position: MtdIncomeTaxPosition;
+  /** The tax records read for it: undefined while loading, null when they could not be read. */
+  records: ReadonlyArray<AppTaxRecord> | null | undefined;
+}
+
 /**
  * Soft-failing Making Tax Digital notice hook for screens that do not load tax records themselves.
  * Reads `/tax-records`, `/user-profile`, and `/accounts` only when rental records exist; any error
- * returns `{ kind: "none" }` rather than failing the page.
+ * returns `{ kind: "none" }` rather than failing the page. The records it read come back too.
  */
-export function useMtdNoticePosition({
+export function useMtdNotice({
   online = true,
   today,
 }: {
   online?: boolean;
   today: string;
-}): MtdIncomeTaxPosition {
+}): MtdNotice {
   const records = useTaxRecordsQuery({ enabled: online });
   const profile = useProfile({ enabled: online });
   const hasRental = records.data?.some((r) => r.source === "rental") ?? false;
@@ -90,10 +97,11 @@ export function useMtdNoticePosition({
           : accounts.data
         : [];
 
-  return useMtdNoticePositionFromRows({
+  const position = useMtdNoticePositionFromRows({
     records: readyRecords,
     accounts: readyAccounts,
     employmentType: readyRecords !== undefined ? profileEmploymentType(profile.data) : null,
     today,
   });
+  return { position, records: records.error || !online ? null : records.data };
 }

@@ -1,5 +1,8 @@
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
-import { INVOICING_FIELD_MESSAGES as LINES } from "@flump/finance-engine/invoicing";
+import {
+  INVOICE_REFUSALS,
+  INVOICING_FIELD_MESSAGES as LINES,
+} from "@flump/finance-engine/invoicing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -7,6 +10,8 @@ import { clearDate, offersDate, pickDate } from "~/testUtils/pickDate";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
 import type { InvoicingWorkspaceProps } from "./InvoicingWorkspace";
 import { filterBar } from "./InvoicingWorkspace.styles";
+
+const NOTHING_IN_SELF_ASSESSMENT = { otherIncomeTaxYears: [], invoiceRecords: [] };
 
 const HOURS_LINE = LINES.hours;
 const RATE_LINE = LINES.rate;
@@ -90,6 +95,7 @@ const invoicesFixture: Array<InvoiceDto> = [
     total: 1500,
     notes: "Payment within 30 days",
     taxRecordId: null,
+    voidedLines: null,
     entries: [workLogsFixture[2]],
     createdAt: "2026-11-06T09:00:00.000Z",
     updatedAt: "2026-11-06T09:00:00.000Z",
@@ -113,6 +119,7 @@ const invoicesFixture: Array<InvoiceDto> = [
     total: 333.33,
     notes: null,
     taxRecordId: null,
+    voidedLines: null,
     entries: [],
     createdAt: "2026-11-15T09:00:00.000Z",
     updatedAt: "2026-11-15T09:00:00.000Z",
@@ -129,6 +136,7 @@ const renderForValidation = () => {
   };
   render(
     <InvoicingWorkspace
+      invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
       settings={{ ...settingsFixture, defaultHourlyRate: null }}
       settingsEtag='"2026-11-15T10:00:00.000Z"'
       workLogs={workLogsFixture}
@@ -215,6 +223,7 @@ const renderForSettings = () => {
   const onUpdateSettings = vi.fn();
   render(
     <InvoicingWorkspace
+      invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
       settings={settingsFixture}
       settingsEtag='"2026-11-15T10:00:00.000Z"'
       workLogs={workLogsFixture}
@@ -250,6 +259,7 @@ const pickSomeWorkToBill = () => {
 /** The workspace on these work entries and no invoices. */
 const workspaceWith = (workLogs: Array<WorkLogEntryDto>) => (
   <InvoicingWorkspace
+    invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
     settings={settingsFixture}
     settingsEtag='"2026-11-15T10:00:00.000Z"'
     workLogs={workLogs}
@@ -271,6 +281,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("opened from Home's Log work, opens Log work with the description focused", () => {
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -288,6 +299,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("renders the 4 KPI strip figures from @repo/finance-engine and the VAT helper line", () => {
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -328,6 +340,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("shows the notice slot below the work, and no strip or filters until there is some", () => {
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag={null}
         workLogs={[]}
@@ -348,6 +361,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onCreateWorkLog = vi.fn();
     const ui = (extra: Partial<InvoicingWorkspaceProps> = {}) => (
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -394,6 +408,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       "That change could not be saved. The page has been refreshed with the latest details.";
     const ui = (extra: Partial<InvoicingWorkspaceProps> = {}) => (
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -423,6 +438,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onCreateWorkLog = vi.fn();
     const ui = (extra: Partial<InvoicingWorkspaceProps> = {}) => (
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -463,6 +479,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     }
     const ui = (extra: Partial<InvoicingWorkspaceProps> = {}) => (
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={[{ ...first, notes: "Checked every form\nFixed two labels" }, ...rest]}
@@ -512,6 +529,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onCreateWorkLog = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -533,6 +551,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onCreateInvoice = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -592,6 +611,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onCreateInvoice = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={entries}
@@ -637,6 +657,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onCreateInvoice = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={entries}
@@ -684,6 +705,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onCreateInvoice = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={narrowingEntries()}
@@ -723,6 +745,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("starts Create invoice afresh after Cancel or Escape", () => {
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={narrowingEntries()}
@@ -758,6 +781,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     );
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={entries}
@@ -787,6 +811,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("says when the date range runs backwards, under To date, in a group named Date worked", () => {
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={narrowingEntries()}
@@ -815,6 +840,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     }
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={[
@@ -833,6 +859,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onDeleteWorkLog = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={narrowingEntries()}
@@ -863,6 +890,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("keeps Create invoice shut while a save runs", () => {
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={narrowingEntries()}
@@ -878,6 +906,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onMarkInvoicePaid = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -918,6 +947,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onMarkInvoicePaid = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -943,6 +973,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("keeps Mark as paid shut while another write is in flight", () => {
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -962,6 +993,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const onMarkInvoicePaid = vi.fn();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -985,6 +1017,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
 
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -1021,7 +1054,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const dialog = screen.getByRole("dialog", { name: "Mark INV-0001 as paid?" });
     expect(
       within(dialog).getByText(
-        "This cannot be undone, and the paid date cannot be changed afterwards.",
+        "You can change the paid date later, or mark the invoice as not paid.",
       ),
     ).toBeTruthy();
     expect(within(dialog).getByLabelText("Paid date").textContent).toBe("21 Nov 2026");
@@ -1115,6 +1148,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     try {
       render(
         <InvoicingWorkspace
+          invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
           settings={settingsFixture}
           settingsEtag='"2026-11-15T10:00:00.000Z"'
           workLogs={workLogsFixture}
@@ -1207,6 +1241,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     };
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -1228,6 +1263,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const user = userEvent.setup();
     render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -1273,6 +1309,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("renders actionError in a danger InlineAlert above the tabs and hides it when absent", () => {
     const { rerender } = render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -1286,6 +1323,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       "That change could not be saved. The page has been refreshed with the latest details.";
     rerender(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -1302,6 +1340,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   it("shows the Plus note, not an error, when the month's free invoices are used up", () => {
     const { rerender } = render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -1312,6 +1351,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(screen.queryByTestId("plus-prompt")).toBeNull();
     rerender(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={workLogsFixture}
@@ -1524,6 +1564,7 @@ describe("InvoicingWorkspace outside the UK", () => {
   it("keeps the hours and invoices, and names no tax year or Self Assessment", () => {
     const { container } = render(
       <InvoicingWorkspace
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
         invoices={invoicesFixture}
         settings={settingsFixture}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
@@ -1554,6 +1595,7 @@ describe("InvoicingWorkspace while Self Assessment is closed", () => {
       const added = { ...paid, id: "added", taxRecordId: "44444444-4444-4444-8444-444444444401" };
       render(
         <InvoicingWorkspace
+          invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
           initialTab="invoices"
           invoices={[paid, added]}
           selfAssessmentOn={selfAssessmentOn}
@@ -1567,4 +1609,163 @@ describe("InvoicingWorkspace while Self Assessment is closed", () => {
       expect(screen.queryAllByText("View in Self Assessment")).toHaveLength(offered);
     },
   );
+});
+
+const show = (props: Partial<InvoicingWorkspaceProps>) =>
+  render(
+    <InvoicingWorkspace
+      settings={settingsFixture}
+      settingsEtag='"2026-11-15T10:00:00.000Z"'
+      workLogs={workLogsFixture}
+      invoices={invoicesFixture}
+      todayIso="2026-11-21"
+      now={() => new Date("2026-11-21T12:00:00Z")}
+      initialTab="invoices"
+      invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
+      {...props}
+    />,
+  );
+
+const editDraft = () => fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+const saveDraft = () => fireEvent.click(screen.getByRole("button", { name: "Save draft changes" }));
+
+describe("InvoicingWorkspace: payments, own numbers and void lines", () => {
+  const paid: InvoiceDto = {
+    ...invoicesFixture[0],
+    status: "paid",
+    paidDate: "2026-11-20",
+    taxRecordId: "44444444-4444-4444-8444-444444444401",
+  };
+  const paidRecord = { id: paid.taxRecordId ?? "", amount: 1250, date: "2026-11-20" };
+
+  it("moves a paid date, saying which tax year the income leaves and enters", () => {
+    const onChangeInvoicePaidDate = vi.fn();
+    const march = {
+      ...paid,
+      issueDate: "2026-03-20",
+      paidDate: "2026-04-06",
+      dueDate: "2026-04-19",
+    };
+    show({
+      invoices: [march],
+      invoicesInSelfAssessment: {
+        otherIncomeTaxYears: ["2025/26"],
+        invoiceRecords: [{ ...paidRecord, date: "2026-04-06" }],
+      },
+      onChangeInvoicePaidDate,
+    });
+    fireEvent.click(screen.getByTestId(`change-paid-date-${paid.id}`));
+    const dialog = screen.getByRole("dialog", { name: "Change the paid date of INV-0001" });
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    pickDate(within(dialog).getByLabelText("Paid date"), "2026-04-05");
+    expect(screen.getByTestId("mark-paid-tax-year").textContent).toContain(
+      "Its income in Self Assessment moves from 2026/27 to 2025/26.",
+    );
+    expect(screen.getByTestId("mark-paid-other-income").textContent).toContain(
+      "already has other self-employed income in 2025/26",
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Change paid date" }));
+    expect(onChangeInvoicePaidDate).toHaveBeenCalledWith(
+      paid.id,
+      { paidDate: "2026-04-05" },
+      `"${paid.updatedAt}"`,
+    );
+  });
+
+  it("marks an invoice as not paid only once confirmed, naming the income it takes out", () => {
+    const onMarkInvoiceUnpaid = vi.fn();
+    show({
+      invoices: [paid],
+      invoicesInSelfAssessment: { otherIncomeTaxYears: [], invoiceRecords: [paidRecord] },
+      onMarkInvoiceUnpaid,
+    });
+    fireEvent.click(screen.getByTestId(`mark-unpaid-${paid.id}`));
+    const dialog = screen.getByRole("alertdialog", { name: "Mark INV-0001 as not paid?" });
+    expect(dialog.textContent).toContain(
+      "The £1,250 it added to Self Assessment, dated 20 Nov 2026, is removed too.",
+    );
+    expect(onMarkInvoiceUnpaid).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as not paid" }));
+    expect(onMarkInvoiceUnpaid).toHaveBeenCalledWith(paid.id, `"${paid.updatedAt}"`);
+  });
+
+  it("still says the income goes when Self Assessment could not be read, and nothing when none was added", () => {
+    const { unmount } = show({ invoices: [paid], invoicesInSelfAssessment: null });
+    fireEvent.click(screen.getByTestId(`mark-unpaid-${paid.id}`));
+    expect(screen.getByRole("alertdialog").textContent).toContain(
+      "The income it added to Self Assessment is removed too.",
+    );
+    unmount();
+    show({ invoices: [{ ...paid, taxRecordId: null }] });
+    fireEvent.click(screen.getByTestId(`mark-unpaid-${paid.id}`));
+    expect(screen.getByRole("alertdialog").textContent).not.toContain("Self Assessment");
+  });
+
+  it("warns beside Add to Self Assessment only when that tax year has other income", () => {
+    const unsynced = { ...paid, taxRecordId: null };
+    const { unmount } = show({
+      invoices: [unsynced],
+      invoicesInSelfAssessment: { otherIncomeTaxYears: ["2026/27"], invoiceRecords: [] },
+    });
+    expect(screen.getByTestId(`sync-warning-${paid.id}`).textContent).toContain(
+      "the same money would count twice",
+    );
+    unmount();
+    show({
+      invoices: [unsynced],
+      invoicesInSelfAssessment: { otherIncomeTaxYears: ["2025/26"], invoiceRecords: [] },
+    });
+    expect(screen.queryByTestId(`sync-warning-${paid.id}`)).toBeNull();
+  });
+
+  it("shows the hours a void invoice kept, or says they were not kept", () => {
+    const voided: InvoiceDto = { ...invoicesFixture[0], status: "void", entries: [] };
+    const line = {
+      date: "2026-11-05",
+      description: "Locked billed entry",
+      hoursWorked: 20,
+      hourlyRate: 62.5,
+      amount: 1250,
+      notes: null,
+    };
+    const { unmount } = show({ invoices: [{ ...voided, voidedLines: [line] }] });
+    const card = () => screen.getByTestId(`invoice-card-${voided.id}`);
+    expect(card().textContent).toContain("Hours (1 item)20.00 hrs");
+    unmount();
+    show({ invoices: [{ ...voided, lineCount: 0, totalHours: 0 }] });
+    expect(card().textContent).toContain("Not kept for this void invoice");
+    expect(card().textContent).not.toContain("0 items");
+  });
+
+  it("creates a past invoice under its own number, and refuses one already used", () => {
+    const onCreateInvoice = vi.fn();
+    show({ initialTab: "work-log", onCreateInvoice });
+    fireEvent.click(screen.getByRole("button", { name: "Create invoice" }));
+    const number = screen.getByLabelText("Invoice number (optional)");
+    fireEvent.change(number, { target: { value: "inv-0001" } });
+    fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
+    expect(screen.getByText(INVOICE_REFUSALS.numberTaken)).toBeTruthy();
+    expect(onCreateInvoice).not.toHaveBeenCalled();
+    fireEvent.change(number, { target: { value: " 2025-17 " } });
+    expect(screen.getByRole("dialog", { name: "Create invoice 2025-17" })).toBeTruthy();
+    fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
+    expect(onCreateInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ invoiceNumber: "2025-17" }),
+    );
+  });
+
+  it("changes a draft's number, and sends none when it is left as it was", () => {
+    const onUpdateInvoice = vi.fn();
+    show({ onUpdateInvoice });
+    const draftId = invoicesFixture[1].id;
+    editDraft();
+    saveDraft();
+    expect(onUpdateInvoice.mock.calls[0]?.[1]).not.toHaveProperty("invoiceNumber");
+    editDraft();
+    fireEvent.change(screen.getByTestId(`edit-invoice-number-${draftId}`), {
+      target: { value: "2025-18" },
+    });
+    saveDraft();
+    expect(onUpdateInvoice.mock.calls[1]?.[1]).toMatchObject({ invoiceNumber: "2025-18" });
+  });
 });

@@ -7,7 +7,13 @@ import {
   deleteWorkLogTitle,
   dueOn,
   editEntryLabel,
+  changePaidDateTitle,
   editInvoiceTitle,
+  markUnpaidRecordRemoved,
+  markUnpaidTitle,
+  movedInSelfAssessment,
+  otherSelfEmployedIncomeLine,
+  ownInvoiceNumberHint,
   hoursText,
   invoiceHoursLabel,
   invoiceNotesText,
@@ -101,7 +107,29 @@ describe("the Work log and invoicing words", () => {
     expect(voidInvoiceTitle("INV-0001")).toBe("Void INV-0001?");
     expect(deleteDraftTitle("INV-0001")).toBe("Delete INV-0001?");
     expect(markPaidTitle("INV-0001")).toBe("Mark INV-0001 as paid?");
+    expect(changePaidDateTitle("INV-0001")).toBe("Change the paid date of INV-0001");
+    expect(markUnpaidTitle("INV-0001")).toBe("Mark INV-0001 as not paid?");
+    expect(ownInvoiceNumberHint("INV-0005")).toBe(
+      "Leave empty to use INV-0005. For a past invoice, enter the number it already has. The next number stays the same.",
+    );
     expect(restoreToDraftLabel("INV-0001")).toBe("Restore INV-0001 to draft");
     expect(nextInvoiceFormatLine("INV-0005")).toBe("Next invoice will be formatted as INV-0005.");
+  });
+
+  it("what a payment change does to Self Assessment", () => {
+    expect(movedInSelfAssessment("2025/26", "2026/27")).toBe(
+      "Its income in Self Assessment moves from 2025/26 to 2026/27.",
+    );
+    expect(movedInSelfAssessment("2026/27", "2026/27")).toBe(
+      "Its income stays in 2026/27 in Self Assessment.",
+    );
+    expect(markUnpaidRecordRemoved("£1,000", "20 Nov 2026")).toBe(
+      "The £1,000 it added to Self Assessment, dated 20 Nov 2026, is removed too.",
+    );
+    expect(otherSelfEmployedIncomeLine("2026/27", ["2026/27"])).toContain(
+      "already has other self-employed income in 2026/27",
+    );
+    expect(otherSelfEmployedIncomeLine("2026/27", null)).toContain("could not check");
+    expect(otherSelfEmployedIncomeLine("2026/27", ["2025/26"])).toBeNull();
   });
 });

@@ -10,11 +10,17 @@ import {
   issueDateOf,
   issuedOn,
   META_SEPARATOR,
+  otherSelfEmployedIncomeLine,
   paidOn,
   restoreToDraftLabel,
   taxYearOf,
 } from "@flump/copy/invoicing";
-import { formatWorkLogHours, invoicingMoneyFractionDigits } from "@flump/finance-engine/invoicing";
+import {
+  formatWorkLogHours,
+  getUkTaxYearForDate,
+  invoicingMoneyFractionDigits,
+  voidedLinesMissing,
+} from "@flump/finance-engine/invoicing";
 import type {
   InvoiceActionKind,
   InvoiceMetaPart,
@@ -48,6 +54,8 @@ const WRITE_ACTIONS: ReadonlySet<InvoiceActionKind> = new Set([
   "edit-draft",
   "issue",
   "mark-paid",
+  "change-paid-date",
+  "mark-unpaid",
   "void",
   "delete-draft",
   "restore-draft",
@@ -63,6 +71,11 @@ export interface InvoiceCardProps<I extends InvoicingPageInvoice = InvoicingPage
   ukRules?: boolean;
   /** False while Self Assessment is closed to the person: no action adds to it or opens it. */
   selfAssessmentOn?: boolean;
+  /**
+   * Tax years where Self Assessment has self-employed income that no invoice added, for the line
+   * beside "Add to Self Assessment"; undefined while loading, null when it could not be read.
+   */
+  otherIncomeTaxYears: ReadonlyArray<string> | null | undefined;
   /** Offline hides every write. */
   offline?: boolean;
   /** Another write is in flight: write buttons wait. */
@@ -70,6 +83,8 @@ export interface InvoiceCardProps<I extends InvoicingPageInvoice = InvoicingPage
   onEditDraft: (invoice: I) => void;
   onIssue: (invoice: I) => void;
   onMarkPaid: (invoice: I) => void;
+  onChangePaidDate: (invoice: I) => void;
+  onMarkUnpaid: (invoice: I) => void;
   onVoid: (invoice: I) => void;
   /** The undo icon beside an issued or void invoice's status: back to draft. */
   onRestoreDraft: (invoice: I) => void;
@@ -102,8 +117,8 @@ function metaPartText(part: InvoiceMetaPart): string {
 /**
  * One invoice (E12 S23 PR C), as web's invoice card: "INV-0001: Client", the meta line (dates
  * through `formatDate`), the status, hours and items, subtotal, VAT and total as stored, the notes,
- * then the actions the engine's `invoiceCardActions` gives the status. A void invoice shows its
- * stored figures with 0 items (voiding unlinks the entries). No red and no warning on an unpaid
+ * then the actions the engine's `invoiceCardActions` gives the status. A void invoice shows the
+ * hours it kept, or says its entries were not kept. No red and no warning on an unpaid
  * invoice. "Preview invoice" opens it as it will be sent (`InvoicePreview`); it needs no
  * connection, so it shows offline too.
  */
@@ -112,11 +127,14 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
   vatNumber,
   ukRules = true,
   selfAssessmentOn = true,
+  otherIncomeTaxYears,
   offline = false,
   busy = false,
   onEditDraft,
   onIssue,
   onMarkPaid,
+  onChangePaidDate,
+  onMarkUnpaid,
   onVoid,
   onRestoreDraft,
   onDeleteDraft,
@@ -140,6 +158,12 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
       !(offline && WRITE_ACTIONS.has(kind)) &&
       (selfAssessmentOn || !SELF_ASSESSMENT_ACTIONS.has(kind)),
   );
+
+  const entriesNotKept = voidedLinesMissing(invoice);
+  const otherIncomeLine =
+    otherIncomeTaxYears !== undefined && invoice.paidDate && visible.includes("sync-to-tax")
+      ? otherSelfEmployedIncomeLine(getUkTaxYearForDate(invoice.paidDate), otherIncomeTaxYears)
+      : null;
 
   const renderAction = (kind: InvoiceActionKind) => {
     switch (kind) {
@@ -180,6 +204,32 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
             onPress={() => onMarkPaid(invoice)}
           />
         );
+      case "change-paid-date":
+        return (
+          <Button
+            key={kind}
+            label={INVOICE_CARD.changePaidDate}
+            accessibilityLabel={`${INVOICE_CARD.changePaidDate} ${number}`}
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            testID={`${id}-change-paid-date`}
+            onPress={() => onChangePaidDate(invoice)}
+          />
+        );
+      case "mark-unpaid":
+        return (
+          <Button
+            key={kind}
+            label={INVOICE_CARD.markUnpaid}
+            accessibilityLabel={`${INVOICE_CARD.markUnpaid} ${number}`}
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            testID={`${id}-mark-unpaid`}
+            onPress={() => onMarkUnpaid(invoice)}
+          />
+        );
       case "void":
         return (
           <Button
@@ -212,6 +262,11 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
       case "sync-to-tax":
         return (
           <View key={kind} style={styles.sync}>
+            {otherIncomeLine ? (
+              <Text textStyle="body.sm" tabular testID={`${id}-sync-warning`}>
+                {otherIncomeLine}
+              </Text>
+            ) : null}
             <Button
               label={INVOICE_CARD.syncToTax}
               accessibilityLabel={`${INVOICE_CARD.syncToTax} ${number}`}
@@ -290,8 +345,14 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
 
         <View style={wide ? grid.grid : styles.totals} testID={`${id}-totals`}>
           <TotalRow
-            label={invoiceHoursLabel(invoice.lineCount)}
-            value={hoursText(formatWorkLogHours(invoice.totalHours))}
+            label={
+              entriesNotKept ? INVOICE_CARD.hoursAndEntries : invoiceHoursLabel(invoice.lineCount)
+            }
+            value={
+              entriesNotKept
+                ? INVOICE_CARD.entriesNotKept
+                : hoursText(formatWorkLogHours(invoice.totalHours))
+            }
             styles={styles}
             cell={cell}
             testID={`${id}-hours`}

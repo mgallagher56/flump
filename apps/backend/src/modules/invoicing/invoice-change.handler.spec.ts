@@ -13,7 +13,7 @@ import type { JsonObject, StagedChange } from "../../entities/import-batch.entit
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { invoiceHandler } from "./invoice-change.handler";
-import { defaultDueDate, numberWouldRepeat } from "./invoice-writes";
+import { defaultDueDate } from "./invoice-writes";
 import { invoicingSettingsHandler } from "./invoicing-settings-change.handler";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -72,20 +72,20 @@ describe("defaultDueDate (calendar arithmetic, no clock)", () => {
   });
 });
 
-describe("numberWouldRepeat (the invoice number rule an agent's settings must keep)", () => {
-  it.each([
-    // [number, prefix, next, repeats]
-    ["INV-0005", "INV-", 5, true], // next number is exactly this one
-    ["INV-0005", "INV-", 6, false], // already behind the sequence
-    ["INV-0005", "INV-", 4, true],
-    ["INV-12345", "INV-", 9999, true], // past the padding
-    ["INV-0005", "ACME-", 1, false], // another prefix
-    ["INV-0005", "INV", 1, false], // "INV" then "-0005" is not a sequence
-    ["INV-0005", "INV-0", 1, false], // INV-0 + 5 is written INV-00005
-    ["INV-5", "INV-", 1, false], // formatInvoiceNumber writes INV-0005, never INV-5
-    ["INV-0000", "INV-", 1, false], // sequence 0 is never handed out
-  ] as const)("%s with prefix %s from %i: %s", (number, prefix, next, repeats) => {
-    expect(numberWouldRepeat(number, prefix, next)).toBe(repeats);
+describe("the invoice number an agent may not set", () => {
+  const fields = {
+    workLogEntryIds: ["00000000-0000-4000-8000-000000000001"],
+    clientName: "Acme Ltd",
+    issueDate: "2026-02-01",
+  };
+
+  it("refuses a number on a new draft and on an edit, and takes the same change without one", () => {
+    expect(invoiceHandler.addSchema?.safeParse(fields).success).toBe(true);
+    expect(invoiceHandler.addSchema?.safeParse({ ...fields, invoiceNumber: "A-1" }).success).toBe(
+      false,
+    );
+    expect(invoiceHandler.editSchema?.safeParse({ clientName: "Acme" }).success).toBe(true);
+    expect(invoiceHandler.editSchema?.safeParse({ invoiceNumber: "A-1" }).success).toBe(false);
   });
 });
 
