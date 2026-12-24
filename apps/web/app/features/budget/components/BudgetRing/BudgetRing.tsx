@@ -33,7 +33,7 @@ export const BudgetRing: FC<BudgetRingProps> = ({
   const slots = budgetRing();
   const slice = slices.find(({ key }) => key === chosen);
   return (
-    <div className={slots.root} data-testid="budget-ring" id="budget-ring">
+    <div aria-hidden="true" className={slots.root} data-testid="budget-ring" id="budget-ring">
       <svg aria-hidden="true" className={slots.svg} viewBox={`0 0 ${SIZE} ${SIZE}`}>
         {slices.map(({ key, start, end }) => {
           const arc = {

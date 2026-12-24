@@ -1,23 +1,23 @@
 import { CATEGORIES, shareOfGoingOut } from "@flump/copy/budget";
 import type { BudgetGroupKey, BudgetRingSlice } from "@flump/finance-engine/budget";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText, useTextScale } from "../../theme/useTextScale";
 import { TONE_INK } from "../IconTile/IconTile.styles";
-import { formatWholePounds, Money } from "../Money/Money";
+import { Money } from "../Money/Money";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
 import {
   BUDGET_SLICE_TONE,
   CHOSEN_THICKNESS,
   createStyles,
-  MAX_GROWTH,
   RING_GAP,
   RING_RADIUS,
   RING_SIZE,
   RING_THICKNESS,
+  ringScale,
   sliceAt,
 } from "./BudgetRing.styles";
 
@@ -36,8 +36,8 @@ export interface BudgetRingProps {
 
 /**
  * Web's `BudgetRing`: going out split by category. The list under it is its key and holds every
- * figure in words, so a screen reader reads the middle only. It grows a little with the
- * text, and at large text the words go under it.
+ * figure in words, so a screen reader skips the ring. It grows with the
+ * screen and a little with the text, and at large text the words go under it.
  */
 export function BudgetRing({
   slices,
@@ -51,7 +51,8 @@ export function BudgetRing({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const below = useLargeText();
   const textScale = useTextScale();
-  const scale = below ? 1 : Math.min(Math.max(1, textScale), MAX_GROWTH);
+  const [width, setWidth] = useState(0);
+  const scale = ringScale(width, below ? 1 : textScale);
   const side = RING_SIZE * scale;
   const slice = slices.find(({ key }) => key === chosen);
   const amount = slice ? slice.monthly : goingOut;
@@ -59,8 +60,6 @@ export function BudgetRing({
   const under = slice ? shareOfGoingOut(slice.share.label) : CATEGORIES.aMonth;
   const middle = (
     <View
-      accessible
-      accessibilityLabel={`${over}, ${formatWholePounds(amount)}${slice ? ", " : " "}${under}`}
       pointerEvents="none"
       style={[styles.middle, below ? null : styles.inside]}
       testID={`${testID}-middle`}
@@ -80,9 +79,15 @@ export function BudgetRing({
     </View>
   );
   return (
-    <View style={styles.base} testID={testID}>
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+      style={styles.base}
+      testID={testID}
+    >
       <View style={{ width: side, height: side }}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View>
           <Svg width={side} height={side} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}>
             {slices.map(({ key, start, end }) => (
               <Circle
@@ -102,11 +107,7 @@ export function BudgetRing({
           </Svg>
         </View>
         {below ? null : middle}
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.touch}
-        >
+        <View style={styles.touch}>
           <Pressable
             accessible={false}
             hitSlop={12}
