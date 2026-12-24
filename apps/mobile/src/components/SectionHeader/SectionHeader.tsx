@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -31,6 +31,7 @@ export interface SectionHeaderProps {
    * a screen reader skips it here so it is heard once. The account page's joint sentence.
    */
   descriptionSaidElsewhere?: boolean;
+  action?: ReactNode;
   /** The heading, so another control can move focus to it ("Update your details"). */
   headingRef?: Ref<TextRef>;
   testID?: string;
@@ -47,6 +48,7 @@ export function SectionHeader({
   description,
   tile,
   descriptionSaidElsewhere = false,
+  action,
   headingRef,
   testID = "section-header",
 }: SectionHeaderProps) {
@@ -64,19 +66,36 @@ export function SectionHeader({
           testID={`${testID}-tile`}
         />
       ) : null}
-      <View style={[styles.text, description ? null : styles.textAlone]}>
-        <Text ref={headingRef} accessibilityRole="header" textStyle="heading.md">
-          {title}
-        </Text>
-        {description ? (
-          <Text
-            textStyle="body.sm"
-            color="secondary"
-            testID={`${testID}-description`}
-            {...(descriptionSaidElsewhere ? SAID_ELSEWHERE : {})}
-          >
-            {description}
+      <View
+        style={[
+          styles.body,
+          largeText ? styles.bodyLarge : null,
+          description ? null : styles.textAlone,
+        ]}
+      >
+        <View
+          style={[
+            styles.text,
+            description ? null : styles.textAlone,
+            largeText ? styles.textLarge : null,
+          ]}
+        >
+          <Text ref={headingRef} accessibilityRole="header" textStyle="heading.md">
+            {title}
           </Text>
+          {description ? (
+            <Text
+              textStyle="body.sm"
+              color="secondary"
+              testID={`${testID}-description`}
+              {...(descriptionSaidElsewhere ? SAID_ELSEWHERE : {})}
+            >
+              {description}
+            </Text>
+          ) : null}
+        </View>
+        {action ? (
+          <View style={[styles.action, largeText ? styles.actionLarge : null]}>{action}</View>
         ) : null}
       </View>
     </View>

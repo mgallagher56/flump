@@ -6,12 +6,15 @@ import { FieldFrame } from "../../device/keyboardInset";
 import type { FieldFrameValue } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
+import { InfoTip } from "../InfoTip/InfoTip";
+import type { InfoTipProps } from "../InfoTip/InfoTip";
 import { Text } from "../Text/Text";
-import { createStyles } from "./FormField.styles";
+import { createStyles, labelRoom } from "./FormField.styles";
 
 export interface FormFieldProps {
   /** Shown above the control. Give the control the same words as its accessibilityLabel. */
   label: string;
+  info?: Pick<InfoTipProps, "term" | "label" | "body" | "testID">;
   /** Help under the control, in secondary text. */
   hint?: string;
   /** What is wrong and how to fix it. The only red in a form. */
@@ -55,6 +58,7 @@ export function useFieldName(name: string): string {
  */
 export function FormField({
   label,
+  info,
   hint,
   error,
   children,
@@ -79,12 +83,20 @@ export function FormField({
       {hint}
     </Text>
   ) : null;
+  const labelText = <Text textStyle="label.md">{label}</Text>;
+  const name = info ? (
+    <InfoTip {...info} room={labelRoom(theme)}>
+      {labelText}
+    </InfoTip>
+  ) : (
+    labelText
+  );
   if (layout === "row") {
     return (
       <View ref={frame} style={styles.base} testID={testID}>
         <View style={largeText ? styles.base : styles.row}>
           <View style={largeText ? null : styles.words}>
-            <Text textStyle="label.md">{label}</Text>
+            {name}
             {help}
           </View>
           {control}
@@ -95,7 +107,7 @@ export function FormField({
   }
   return (
     <View ref={frame} style={styles.base} testID={testID}>
-      <Text textStyle="label.md">{label}</Text>
+      {name}
       {control}
       {help}
       {error ? <ErrorLine error={error} /> : null}

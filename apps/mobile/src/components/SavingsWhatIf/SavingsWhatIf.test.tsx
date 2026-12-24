@@ -6,6 +6,7 @@ import {
 import type { DepositTimelineValues, SavingsForecastValues } from "@flump/finance-engine/savings";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
+import { asElement } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { NARROW_PAGE_LAYOUT, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
@@ -185,6 +186,16 @@ describe("SavingsWhatIf", () => {
     await draw({ ...savingsWhatIfStates.grow, onToolChange });
     await userEvent.setup().press(screen.getByRole("radio", { name: "Time to a target" }));
     expect(onToolChange).toHaveBeenCalledWith("deposit");
+  });
+
+  it("today's money: the switch keeps its height, clear of its info button", async () => {
+    await draw(savingsWhatIfStates.grow);
+    await fireEvent.press(screen.getByTestId("savings-what-if-grow-options-toggle"));
+    const row = screen.getByTestId("savings-what-if-grow-todays-money-info-row");
+    const inSlot = asElement(asElement(row.children[0])?.children[0]);
+    expect(viewStyle(inSlot?.props.style).flex).toBeUndefined();
+    const info = screen.getByTestId("savings-what-if-grow-todays-money-info-trigger");
+    expect(viewStyle(info.props.style).marginLeft ?? 0).toBeGreaterThanOrEqual(0);
   });
 
   it("Time to a target: the time, the month it is reached and what is still to save", async () => {

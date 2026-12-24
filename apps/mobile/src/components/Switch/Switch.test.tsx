@@ -123,6 +123,7 @@ function layoutSnapshot(tree: HostNode | Array<HostNode> | null) {
 
 const track = () => screen.getByTestId("switch-track", { includeHiddenElements: true });
 const thumb = () => screen.getByTestId("switch-thumb", { includeHiddenElements: true });
+const tick = () => screen.queryByTestId("switch-tick", { includeHiddenElements: true });
 const busySpinner = () => screen.queryByTestId("switch-busy", { includeHiddenElements: true });
 
 /** The drawn control's style, and the row's. */
@@ -149,17 +150,17 @@ async function drawLevelCheck() {
       nativeEvent: { lines: [{ x: 0, y: 0, width: 170, height: 24, text: "Self Assessment" }] },
     });
   });
-  // The line's middle is 0 + 24 / 2 = 12; Android's control is 20 high (the thumb), so its top
-  // is 12 - 10 = 2: its middle level with the line's.
+  // The line's middle is 0 + 24 / 2 = 12; the control is 28 high, so its top would be
+  // 12 - 14 = -2, held at the row's own top.
   expect(row().alignItems).toBe("flex-start");
-  expect(control().marginTop).toBe(2);
-  // A label 4 down the words (a one-line label centred in them): 4 + 12 - 10 = 6.
+  expect(control().marginTop).toBe(0);
+  // A label 4 down the words (a one-line label centred in them): 4 + 12 - 14 = 2.
   await act(async () => {
     callProp(label, "onLayout", {
       nativeEvent: { layout: { x: 0, y: 4, width: 180, height: 24 } },
     });
   });
-  expect(control().marginTop).toBe(6);
+  expect(control().marginTop).toBe(2);
 }
 
 /** The withHint state's label. */
@@ -297,15 +298,15 @@ describe("Switch", () => {
   });
 
   it.each([
-    // iOS: the 51 by 31 track, a 27 thumb inset by 2.
-    ["light", "ios", light, { width: 51, height: 31, padding: 2, marginVertical: 0 }, 27],
-    ["dark", "ios", dark, { width: 51, height: 31, padding: 2, marginVertical: 0 }, 27],
-    // Android: the 36 by 14 track, a 20 thumb standing 3 above and below it.
-    ["light", "android", light, { width: 36, height: 14, padding: 0, marginVertical: 3 }, 20],
-    ["dark", "android", dark, { width: 36, height: 14, padding: 0, marginVertical: 3 }, 20],
+    ["light", "ios", light],
+    ["dark", "ios", dark],
+    ["light", "android", light],
+    ["dark", "android", dark],
   ] as const)(
-    "%s %s: drawn to the platform switch's size and token colours for on and off",
-    async (scheme, os, set, trackSize, thumbSize) => {
+    "%s %s: drawn to web's 48 by 28 with a 20 thumb and token colours for on and off",
+    async (scheme, os, set) => {
+      const trackSize = { width: 48, height: 28 };
+      const thumbSize = 20;
       jest.replaceProperty(Platform, "OS", os);
       const label = "Count";
       const view = await render(
@@ -316,6 +317,7 @@ describe("Switch", () => {
 
       expect(StyleSheet.flatten(track().props.style)).toMatchObject({
         ...trackSize,
+        padding: 4,
         borderRadius: trackSize.height / 2,
         backgroundColor: set.colors["primary.solid"],
         justifyContent: "flex-end",
@@ -326,10 +328,9 @@ describe("Switch", () => {
         width: thumbSize,
         height: thumbSize,
         borderRadius: thumbSize / 2,
-        borderWidth: StyleSheet.hairlineWidth,
         backgroundColor: set.colors["surface.card"],
-        borderColor: set.colors["border.strong"],
       });
+      expect(tick()).toBeOnTheScreen();
       expect(StyleSheet.flatten(screen.getByText(label).props.style).color).toBe(
         set.colors["text.primary"],
       );
@@ -344,7 +345,6 @@ describe("Switch", () => {
       expect(StyleSheet.flatten(track().props.style)).toMatchObject({
         width: trackSize.width,
         height: trackSize.height,
-        marginVertical: trackSize.marginVertical,
         borderRadius: trackSize.height / 2,
         backgroundColor: set.colors["surface.sunken"],
         borderWidth: 1.5,
@@ -356,10 +356,9 @@ describe("Switch", () => {
         width: thumbSize,
         height: thumbSize,
         borderRadius: thumbSize / 2,
-        borderWidth: StyleSheet.hairlineWidth,
         backgroundColor: set.colors["text.secondary"],
-        borderColor: set.colors["text.secondary"],
       });
+      expect(tick()).toBeNull();
       expect(StyleSheet.flatten(screen.getByText(label).props.style).color).toBe(
         set.colors["text.primary"],
       );
@@ -410,8 +409,8 @@ describe("Switch", () => {
       expect(offGeo.outerWidth).toBe(onGeo.outerWidth);
       expect(offGeo.outerHeight).toBe(onGeo.outerHeight);
       expect(offGeo.thumbY).toBe(onGeo.thumbY);
-      // The thumb sits as far from the start when off as from the end when on (2 on iOS, 0 on Android).
-      expect(offGeo.thumbX).toBe(os === "ios" ? 2 : 0);
+      // The thumb sits as far from the start when off as from the end when on (4 on both).
+      expect(offGeo.thumbX).toBe(4);
       expect(onGeo.outerWidth - onGeo.thumbX - onGeo.thumbWidth).toBe(offGeo.thumbX);
     },
   );
@@ -823,7 +822,6 @@ describe("Switch", () => {
 
       expect(enabledOn.track.backgroundColor).toBe(set.colors["primary.solid"]);
       expect(enabledOn.thumb.backgroundColor).toBe(set.colors["surface.card"]);
-      expect(enabledOn.thumb.borderColor).toBe(set.colors["border.strong"]);
 
       expect(enabledOff.track.backgroundColor).toBe(set.colors["surface.sunken"]);
       expect(enabledOff.track.borderColor).toBe(set.colors["border.input"]);

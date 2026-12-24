@@ -397,6 +397,7 @@ function Loaded({
           {offline ? null : (
             <Button
               label={ACCOUNT_FORM.edit}
+              icon="pencil"
               variant="outline"
               size="sm"
               style={styles.action}

@@ -2590,7 +2590,7 @@ describe("Invoicing screen on a tablet (tablet plan, piece 3)", () => {
     const hours = screen.getByTestId("invoicing-strip-unbilled-hours");
     for (const width of [839, 840, 839]) {
       await layOutScreen("invoicing", width);
-      expect(styleOf("invoicing-strip").flexWrap).toBe(width < 840 ? "wrap" : undefined);
+      expect(styleOf("invoicing-strip-unbilled-hours").flexBasis).toBe(width < 840 ? "40%" : 0);
       expect(screen.getByTestId("invoicing-strip-unbilled-hours")).toBe(hours);
     }
   });

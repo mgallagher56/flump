@@ -722,6 +722,18 @@ describe("Mortgage", () => {
       expect(screen.getByTestId("mortgage-what-if-overpay-extra").props.value).toBe("200");
     });
 
+    it("shows a note of its own only while the pension tool is open: the page's is above", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await openZone();
+      const zoneNote = /^mortgage-what-if-zone-notice(-lead)?$/;
+      expect(screen.getByTestId("mortgage-notice")).toBeOnTheScreen();
+      expect(screen.queryByTestId(zoneNote)).toBeNull();
+      await user().press(screen.getByTestId(PENSION_TOOL));
+      expect(screen.getByTestId(zoneNote)).toBeOnTheScreen();
+      await user().press(screen.getByTestId("mortgage-what-if-tool-rate-change"));
+      expect(screen.queryByTestId(zoneNote)).toBeNull();
+    });
+
     it("keeps what was typed when the tool changes and when the zone closes, until Reset", async () => {
       await mortgage(fakeApi(routes(ownerHousehold())));
       await openZone();

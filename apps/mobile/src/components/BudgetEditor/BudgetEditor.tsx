@@ -188,6 +188,7 @@ export function BudgetEditor({
             )}
             <Button
               label={addToLabel(section.category)}
+              icon="plus"
               variant="ghost"
               size="sm"
               testID={`${testID}-add-${section.category}`}

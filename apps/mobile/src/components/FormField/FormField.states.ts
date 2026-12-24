@@ -18,6 +18,11 @@ export const formFieldStates = {
     hint: "The balance on your latest statement.",
     children: input("Mortgage", null),
   },
+  withInfo: {
+    label: "Your own goal",
+    info: { term: "Your own goal", body: "The amount you want to reach." },
+    children: input("Your own goal", 25_000),
+  },
   withError: {
     label: "Savings",
     hint: "The balance on your latest statement.",

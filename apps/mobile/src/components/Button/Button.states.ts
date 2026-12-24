@@ -24,6 +24,7 @@ export const buttonStates = {
   choiceDisabled: { label: "Update", variant: "choiceStrong", disabled: true },
   small: { label: "Edit", size: "sm" },
   large: { label: "Start your check-in", size: "lg" },
+  icon: { label: "Add a goal", variant: "outline", size: "sm", icon: "plus" },
   /** A company's mark before the words. */
   leading: {
     label: "Continue with Google",

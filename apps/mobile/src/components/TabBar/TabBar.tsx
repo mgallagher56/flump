@@ -7,16 +7,16 @@ import { SafeArea } from "../../device/safeArea";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
+import { Icon } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
-import { TokenGradient } from "../TokenGradient/TokenGradient";
 import {
   createStyles,
+  ICON_SIZE,
   LABEL_SHRINK_STEP,
   LABEL_STYLE,
   MIN_LABEL_SCALE,
-  SEAL_SIZE,
   tabLayout,
 } from "./TabBar.styles";
 
@@ -42,9 +42,9 @@ export interface TabBarProps {
 const HOLD_MS = 500;
 
 /**
- * The phone navigation (E12 S4, plan 9.7), drawn as web's W1 bottom bar (spec 2.12): each glyph in
- * a 32 point full stamp inked in the label's colour over the label, and the current tab on the raised
- * pill with its stamp as the mint seal (primary ink). A `tablist` of `tab`s with the current one announced as selected; every tab
+ * The phone navigation (E12 S4, plan 9.7), drawn as web's bottom bar: a plain glyph
+ * over each label, and on the current tab a flat pill behind the glyph alone, with both in primary
+ * ink. A `tablist` of `tab`s with the current one announced as selected; every tab
  * is at least 48 by 48 (Pressable). One row with its icons at every text size: cells stay equal
  * while the longest label fits every cell and share space by label width after that, and the labels
  * grow only as far as the row holds them. Where that is short of the phone's text size, holding a
@@ -119,10 +119,6 @@ export function TabBar({ items, activeKey, activeAtRoot = true, onSelect }: TabB
   });
   const labelScale = Math.max(MIN_LABEL_SCALE, layout.labelScale * shrink);
 
-  // A label that nearly fills its pill would run past fully round ends, so the corners square off.
-  const pillRadius =
-    layout.cells === "proportional" || labelScale > 1 ? theme.radii.xl : theme.radii.full;
-
   // Text drawn as large as the person asked for needs no preview.
   const previews = labelScale < textScale;
   const [heldKey, setHeldKey] = useState<string | null>(null);
@@ -160,7 +156,7 @@ export function TabBar({ items, activeKey, activeAtRoot = true, onSelect }: TabB
           accessibilityState={{ selected }}
           accessibilityHint={tabPosition(index + 1, items.length)}
           testID={`tab-${item.key}`}
-          style={[styles.tab, { borderRadius: pillRadius }, selected ? styles.selected : null]}
+          style={styles.tab}
           onPressIn={previews ? () => startHold(item.key) : undefined}
           onPressOut={previews ? endHold : undefined}
           onPress={() => {
@@ -169,20 +165,18 @@ export function TabBar({ items, activeKey, activeAtRoot = true, onSelect }: TabB
             }
           }}
         >
-          {selected ? (
-            <TokenGradient
-              name="tabCurrent"
-              borderRadius={pillRadius}
-              testID={`tab-${item.key}-face`}
+          <View
+            style={[styles.pill, selected ? styles.pillSelected : null]}
+            testID={`tab-${item.key}-pill`}
+          >
+            <Icon
+              name={item.icon}
+              size={ICON_SIZE}
+              color={selected ? "accent" : "secondary"}
+              growWithText={false}
+              testID={`tab-${item.key}-icon`}
             />
-          ) : null}
-          <IconTile
-            name={item.icon}
-            tone={selected ? "neutral" : "secondary"}
-            size={SEAL_SIZE}
-            growWithText={false}
-            testID={`tab-${item.key}-icon`}
-          />
+          </View>
           <Text
             textStyle={LABEL_STYLE}
             style={[styles.label, selected ? styles.labelSelected : null]}

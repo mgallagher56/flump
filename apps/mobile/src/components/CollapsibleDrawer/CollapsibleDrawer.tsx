@@ -2,9 +2,7 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { Icon } from "../Icon/Icon";
-import { Pressable } from "../Pressable/Pressable";
-import { Text } from "../Text/Text";
+import { DisclosurePill } from "../DisclosurePill/DisclosurePill";
 import { createStyles } from "./CollapsibleDrawer.styles";
 
 export interface CollapsibleDrawerProps {
@@ -44,23 +42,16 @@ export function CollapsibleDrawer({
   const open = openProp ?? ownOpen;
   return (
     <View style={styles.base} testID={testID}>
-      <Pressable
-        accessibilityState={{ expanded: open }}
+      <DisclosurePill
+        label={open ? openLabel : label}
+        open={open}
+        style={inset ? styles.inset : null}
         testID={testID ? `${testID}-toggle` : undefined}
-        style={[styles.toggle, inset ? styles.inset : null]}
         onPress={() => {
           setOwnOpen(!open);
           onOpenChange?.(!open);
         }}
-      >
-        <Text textStyle="label.md" wholeWords style={styles.label}>
-          {open ? openLabel : label}
-        </Text>
-        {/* The one chevron, turned to point down while closed and up while open. */}
-        <View style={open ? styles.up : styles.down}>
-          <Icon name="chevron-right" size="sm" />
-        </View>
-      </Pressable>
+      />
       {/* One body, so the 16px falls only under the toggle and rows inside keep their 8px. */}
       {open ? <View style={styles.body}>{children}</View> : null}
     </View>

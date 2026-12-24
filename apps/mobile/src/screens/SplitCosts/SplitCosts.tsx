@@ -79,6 +79,7 @@ export function SplitCosts({
 
   const newGroup = {
     label: COPY.newGroup,
+    icon: "plus" as const,
     testID: "split-new-group",
     onPress: () => setAdding(true),
   };

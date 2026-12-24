@@ -17,13 +17,16 @@ export const createStyles = (theme: Theme) =>
       minHeight: theme.sizes["control.lg"],
       paddingHorizontal: theme.spacing["density.controlPadX"],
       borderWidth: INPUT_BORDER,
-      borderRadius: theme.radii.control,
+      borderRadius: theme.radii.lg,
       borderColor: theme.colors["border.input"],
-      backgroundColor: theme.colors["surface.card"],
+      backgroundColor: theme.colors["surface.subtle"],
       // Pressed in like web's inputs (app redesign 2.8): a faint shade at the top, a lit lower edge.
       boxShadow: theme.shadows.inputInset,
     },
-    focused: { borderColor: theme.colors["border.focusRing"] },
+    focused: {
+      borderColor: theme.colors["border.focusRing"],
+      backgroundColor: theme.colors["surface.card"],
+    },
     disabled: { backgroundColor: theme.colors["surface.sunken"] },
     // No vertical padding on the affix (as CurrencyInput and PercentInput): at large text sizes
     // body.md's line height plus controlPadY would stretch the box taller than a plain input.

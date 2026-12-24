@@ -121,6 +121,7 @@ export function MortgageDetails({
       {onEdit ? (
         <Button
           label={DETAILS.edit}
+          icon="pencil"
           variant="secondary"
           size="sm"
           style={styles.edit}

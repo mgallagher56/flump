@@ -495,6 +495,7 @@ export function Business({
         ) : null}
         <Button
           label={COPY.addCost}
+          icon="plus"
           testID="business-add-cost"
           onPress={() => start({ kind: "new-cost" })}
         />
@@ -558,6 +559,16 @@ export function Business({
             title={COPY.paymentsTitle}
             tile={{ name: "receipt", tone: "rose" }}
             testID="business-payments"
+            action={
+              <Button
+                label={COPY.addPayment}
+                icon="plus"
+                variant="secondary"
+                size="sm"
+                testID="business-add-payment"
+                onPress={() => start({ kind: "new-payment" })}
+              />
+            }
           />
           {payments.length > 0 ? (
             <Text color="secondary" tabular>
@@ -569,12 +580,6 @@ export function Business({
             of="businessPayments"
             currency={currency}
             testID="business-paid-each-month"
-          />
-          <Button
-            label={COPY.addPayment}
-            variant="secondary"
-            testID="business-add-payment"
-            onPress={() => start({ kind: "new-payment" })}
           />
           {payments.length > 0 ? (
             <Card padding="none">

@@ -758,7 +758,12 @@ function GroupPage({
 
   const waiting = group.costs.some((cost) => keptCost(edits, cost.id));
   const addCost = (
-    <Button label={COPY.addCost} testID="split-add-cost" onPress={() => start(newCost())} />
+    <Button
+      label={COPY.addCost}
+      icon="plus"
+      testID="split-add-cost"
+      onPress={() => start(newCost())}
+    />
   );
 
   // An open form keeps what was typed until the connection is back. With none, the page says so.
@@ -881,16 +886,20 @@ function GroupPage({
           title={COPY.peopleTitle}
           tile={{ name: "users", tone: "rose" }}
           testID="split-people-header"
+          action={
+            offline ? null : (
+              <Button
+                label={COPY.addPerson}
+                icon="plus"
+                variant="secondary"
+                size="sm"
+                testID="split-add-person"
+                onPress={() => start({ kind: "add-person", newId: Crypto.randomUUID() })}
+              />
+            )
+          }
         />
         <Card padding="none">{group.people.map(personRow)}</Card>
-        {offline ? null : (
-          <Button
-            label={COPY.addPerson}
-            variant="secondary"
-            testID="split-add-person"
-            onPress={() => start({ kind: "add-person", newId: Crypto.randomUUID() })}
-          />
-        )}
         {offline || webAppOrigin === null ? null : (
           <Button
             label={SPLIT_SHARE.title}
@@ -938,6 +947,7 @@ function GroupPage({
         <View style={styles.section}>
           <Button
             label={COPY.editGroup}
+            icon="pencil"
             variant="secondary"
             testID="split-edit-group"
             onPress={() => start({ kind: "group", form: group.updatedAt })}

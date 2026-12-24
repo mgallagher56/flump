@@ -231,6 +231,8 @@ function Grow({
             body={FORECAST.todaysMoneyInfo}
             testID={`${testID}-todays-money-info`}
             fill
+            reachBack={false}
+            besideControl
           >
             <Switch
               label={FORECAST.todaysMoney}
@@ -241,9 +243,13 @@ function Grow({
           </InfoTip>
           <FormField
             label={FORECAST.goal}
+            info={{
+              term: FORECAST.goal,
+              body: FORECAST.goalInfo,
+              testID: `${testID}-goal-info`,
+            }}
             error={unreadable.has("goal") ? unreadableError("money") : null}
           >
-            <InfoTip term={FORECAST.goal} body={FORECAST.goalInfo} testID={`${testID}-goal-info`} />
             <CurrencyInput
               value={values.goal}
               onValueChange={unreadable.read("goal", (value) => onForecastChange("goal", value))}

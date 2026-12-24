@@ -15,7 +15,7 @@ import { createStyles } from "./IntroPoints.styles";
 export interface IntroPointsProps {
   /** The chip above the heading: the area's or section's name with its stamp. */
   chip?: { readonly label: string; readonly tile: IntroTile } | null;
-  heading: string;
+  heading: string | null;
   /**
    * The heading is read as a heading (the default). Off where a sheet's own title already says the
    * same words, so they are read once.
@@ -46,39 +46,22 @@ export function IntroPoints({
   testID,
 }: IntroPointsProps) {
   const theme = useTheme();
-  const largeText = useLargeText();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.root} testID={testID}>
       {before}
-      {chip ? (
-        <View
-          style={[
-            styles.chip,
-            largeText ? styles.chipLarge : null,
-            quiet ? styles.chipQuiet : null,
-          ]}
-          testID={testID && `${testID}-chip`}
+      {chip ? <IntroChip chip={chip} quiet={quiet} testID={testID && `${testID}-chip`} /> : null}
+      {heading === null ? null : (
+        <Text
+          ref={headingRef}
+          textStyle="heading.lg"
+          accessibilityRole={headingRole === "header" ? "header" : undefined}
+          accessibilityElementsHidden={headingRole === "none"}
+          importantForAccessibility={headingRole === "none" ? "no-hide-descendants" : undefined}
         >
-          <IconTile name={chip.tile.name} tone={chip.tile.tone} size={24} />
-          <Text
-            textStyle="label.md"
-            color={quiet ? "secondary" : undefined}
-            style={styles.chipLabel}
-          >
-            {chip.label}
-          </Text>
-        </View>
-      ) : null}
-      <Text
-        ref={headingRef}
-        textStyle="heading.lg"
-        accessibilityRole={headingRole === "header" ? "header" : undefined}
-        accessibilityElementsHidden={headingRole === "none"}
-        importantForAccessibility={headingRole === "none" ? "no-hide-descendants" : undefined}
-      >
-        {heading}
-      </Text>
+          {heading}
+        </Text>
+      )}
       <TickedPoints points={points} quiet={quiet} />
     </View>
   );
@@ -119,6 +102,31 @@ function PlainTick() {
         strokeLinejoin="round"
       />
     </Svg>
+  );
+}
+
+export function IntroChip({
+  chip,
+  quiet = false,
+  testID,
+}: {
+  chip: { readonly label: string; readonly tile: IntroTile };
+  quiet?: boolean;
+  testID?: string;
+}) {
+  const theme = useTheme();
+  const largeText = useLargeText();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View
+      style={[styles.chip, largeText ? styles.chipLarge : null, quiet ? styles.chipQuiet : null]}
+      testID={testID}
+    >
+      <IconTile name={chip.tile.name} tone={chip.tile.tone} size={24} />
+      <Text textStyle="label.md" color={quiet ? "secondary" : undefined} style={styles.chipLabel}>
+        {chip.label}
+      </Text>
+    </View>
   );
 }
 

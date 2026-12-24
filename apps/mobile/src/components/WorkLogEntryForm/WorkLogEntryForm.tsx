@@ -212,11 +212,7 @@ export function WorkLogEntryForm({
         </FormField>
       ) : null}
 
-      <FormField
-        label={WORK_LOG_FORM.descriptionLabel}
-        hint={mode === "add" ? WORK_LOG_FORM.descriptionHint : undefined}
-        error={fieldErrors.description}
-      >
+      <FormField label={WORK_LOG_FORM.descriptionLabel} error={fieldErrors.description}>
         <TextField
           value={description}
           onChangeText={(text) => {
@@ -224,17 +220,14 @@ export function WorkLogEntryForm({
             clearFieldError("description");
           }}
           accessibilityLabel={WORK_LOG_FORM.descriptionLabel}
+          placeholder={mode === "add" ? WORK_LOG_FORM.descriptionHint : undefined}
           autoComplete="off"
           testID={`${testID}-description`}
         />
       </FormField>
 
       {mode === "add" ? (
-        <FormField
-          label={WORK_LOG_FORM.clientLabel}
-          hint={WORK_LOG_FORM.clientHint}
-          error={fieldErrors.clientName}
-        >
+        <FormField label={WORK_LOG_FORM.clientLabel} error={fieldErrors.clientName}>
           <TextField
             value={clientName}
             onChangeText={(text) => {
@@ -242,6 +235,7 @@ export function WorkLogEntryForm({
               clearFieldError("clientName");
             }}
             accessibilityLabel={WORK_LOG_FORM.clientLabel}
+            placeholder={WORK_LOG_FORM.clientHint}
             autoComplete="off"
             testID={`${testID}-client`}
           />

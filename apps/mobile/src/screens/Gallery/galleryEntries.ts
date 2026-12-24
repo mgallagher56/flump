@@ -135,6 +135,8 @@ import type { DeleteChangesSheetProps } from "../../components/DeleteChangesShee
 import { deleteChangesSheetStates } from "../../components/DeleteChangesSheet/DeleteChangesSheet.states";
 import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
 import { discardImportStates } from "../../components/DiscardImport/DiscardImport.states";
+import { DisclosurePill } from "../../components/DisclosurePill/DisclosurePill";
+import { disclosurePillStates } from "../../components/DisclosurePill/DisclosurePill.states";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { documentPictureStates } from "../../components/DocumentPicture/DocumentPicture.states";
 import { DownloadDataSheet } from "../../components/DownloadDataSheet/DownloadDataSheet";
@@ -1035,6 +1037,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ForecastChart", ForecastChart, forecastChartStates),
   entry("ForecastComparison", ForecastComparison, forecastComparisonStates),
   entry("MortgageRecordedHistory", MortgageRecordedHistory, mortgageRecordedHistoryStates),
+  entry("DisclosurePill", DisclosurePill, disclosurePillStates),
   entry("CollapsibleDrawer", CollapsibleDrawer, collapsibleDrawerStates),
   entry("CollapsibleSection", CollapsibleSection, collapsibleSectionStates),
   entry("Switch", Switch, switchStates),

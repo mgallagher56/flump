@@ -192,6 +192,7 @@ export function BudgetDatesForm({
           })}
           <Button
             label={DATES.addChange}
+            icon="plus"
             variant="outline"
             size="sm"
             style={styles.start}

@@ -10,6 +10,5 @@ export const createStyles = (theme: Theme) =>
     rowStacked: { gap: theme.spacing["1"] },
     section: { gap: theme.spacing["2"] },
     link: { alignSelf: "flex-start" },
-    // The switch takes the row beside the "i", which wraps under it at large text.
     fill: { flex: 1 },
   });

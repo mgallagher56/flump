@@ -5,12 +5,10 @@ import { AccessibilityInfo, View } from "react-native";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
+import { DisclosurePill } from "../DisclosurePill/DisclosurePill";
 import { FieldResets } from "../FormField/FormField";
-import { Icon } from "../Icon/Icon";
-import { Pressable } from "../Pressable/Pressable";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
-import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import type { TextRef } from "../Text/Text";
 import { createStyles } from "./ScenarioZone.styles";
@@ -65,6 +63,7 @@ export interface ScenarioZoneProps {
   noticeLead?: string;
   /** The screen shows its one notice above the zone, so the zone says only the lead. */
   noticeAbove?: boolean;
+  showNotice?: boolean;
   /** The control's words while closed. */
   showLabel?: string;
   /** Its words while open. Defaults to "Hide estimate". */
@@ -75,9 +74,8 @@ export interface ScenarioZoneProps {
 
 /**
  * The one home for a what-if on a screen, as web's `ScenarioZone`: the dashed illustration card (no
- * fill, a dashed `border.input` edge, 24 point corners), a heading with the "Illustration, not
- * saved" chip and its dashed ring, a basis line where it states figures, the inputs, the outcome and the projection
- * notice. The inputs and the outcome always go through `SimulatorSplitLayout`: beside each other on
+ * fill, a dashed `border.input` edge, 24 point corners), a heading, a basis line where it states
+ * figures, the inputs, the outcome and the projection notice. The inputs and the outcome always go through `SimulatorSplitLayout`: beside each other on
  * a wide page, stacked 16 apart (as the zone's own gap) anywhere else, in one tree either way, so
  * turning a tablet across 840 keeps a field's focus and words. Reset, the footer and the notice
  * stay full width below. Nothing in it saves or sends anything, and there is
@@ -100,6 +98,7 @@ export function ScenarioZone({
   onOpenChange,
   noticeLead,
   noticeAbove = false,
+  showNotice = true,
   showLabel = title,
   hideLabel = SCENARIO.hide,
   testID = "scenario-zone",
@@ -147,18 +146,14 @@ export function ScenarioZone({
   return (
     <View style={styles.base} testID={testID}>
       <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <Text
-            ref={heading}
-            accessibilityRole="header"
-            textStyle="heading.sm"
-            style={styles.title}
-            testID={`${testID}-title`}
-          >
-            {title}
-          </Text>
-          <StatusBadge label={SCENARIO.badge} icon="circle-dashed" testID={`${testID}-badge`} />
-        </View>
+        <Text
+          ref={heading}
+          accessibilityRole="header"
+          textStyle="heading.sm"
+          testID={`${testID}-title`}
+        >
+          {title}
+        </Text>
         {intro ? (
           <Text textStyle="body.sm" testID={`${testID}-intro`}>
             {intro}
@@ -175,21 +170,13 @@ export function ScenarioZone({
           </Text>
         ) : null}
         {collapsible ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={open ? hideLabel : showLabel}
-            accessibilityState={{ expanded: open }}
-            testID={`${testID}-toggle`}
+          <DisclosurePill
+            label={open ? hideLabel : showLabel}
+            open={open}
             style={styles.toggle}
+            testID={`${testID}-toggle`}
             onPress={toggle}
-          >
-            <Text textStyle="label.sm" style={styles.toggleLabel}>
-              {open ? hideLabel : showLabel}
-            </Text>
-            <View style={open ? styles.up : styles.down}>
-              <Icon name="chevron-right" size="sm" />
-            </View>
-          </Pressable>
+          />
         ) : null}
       </View>
       {open ? (
@@ -221,7 +208,13 @@ export function ScenarioZone({
             />
           ) : null}
           {footer}
-          <ProjectionNotice lead={noticeLead} leadOnly={noticeAbove} testID={`${testID}-notice`} />
+          {showNotice ? (
+            <ProjectionNotice
+              lead={noticeLead}
+              leadOnly={noticeAbove}
+              testID={`${testID}-notice`}
+            />
+          ) : null}
         </View>
       ) : null}
     </View>

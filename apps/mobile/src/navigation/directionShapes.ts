@@ -1,6 +1,6 @@
 /**
- * The direction glyphs (spec 3.5: chevrons, arrows and minus) and the close mark, which stay with
- * lucide on every platform (W6, G16), copied as plain path data so the app needs no lucide dependency (E12 S4). From
+ * The direction glyphs (spec 3.5: chevrons, arrows, the tick, the cross and minus), which stay with lucide on every
+ * platform (W6, G16), copied as plain path data so the app needs no lucide dependency (E12 S4). From
  * lucide-react 1.74.0, ISC licence (https://lucide.dev/license), drawn on a 24 by 24 grid with a
  * 2 point round stroke. Every other glyph is a stamp glyph from `@flump/icons/native` (M3). Plain
  * data (one type import, erased): web's `mobileNavParity.test.tsx` checks each against
@@ -18,7 +18,7 @@ export const DIRECTION_SHAPES: Readonly<Record<DirectionIconName, ReadonlyArray<
   "arrow-right": ["M5 12h14", "m12 5 7 7-7 7"],
   "chevron-up": ["m18 15-6-6-6 6"],
   "chevron-down": ["m6 9 6 6 6-6"],
-  minus: ["M5 12h14"],
-  // Closes a sheet, as web's NavDrawer.
+  check: ["M20 6 9 17l-5-5"],
   x: ["M18 6 6 18", "m6 6 12 12"],
+  minus: ["M5 12h14"],
 };

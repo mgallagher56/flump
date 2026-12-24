@@ -115,6 +115,10 @@ describe("RetirementWhatIf", () => {
     const row = screen.getByTestId(`${ID}-qualifying-info-row`);
     const slot = StyleSheet.flatten(asElement(row.children[0])?.props.style);
     expect(slot?.flexGrow).toBe(1);
+    const inSlot = asElement(asElement(row.children[0])?.children[0]);
+    expect(StyleSheet.flatten(inSlot?.props.style)?.flex).toBeUndefined();
+    const info = screen.getByTestId(`${ID}-qualifying-info-trigger`);
+    expect(StyleSheet.flatten(info.props.style).marginLeft ?? 0).toBeGreaterThanOrEqual(0);
     expect(
       screen.getByText("Base contributions on pay that counts for your pension"),
     ).toBeOnTheScreen();

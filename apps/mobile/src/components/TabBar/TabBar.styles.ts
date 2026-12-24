@@ -2,8 +2,10 @@ import { zIndex } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** Each tab's stamp (spec 2.12): web's 32px seal, `IconTile`'s bottom bar size. */
-export const SEAL_SIZE = 32 as const;
+export const ICON_SIZE = 22;
+const PILL = { width: 56, height: 30 } as const;
+const TAB_HEIGHT = 56;
+const BAR_FOOT = 10;
 
 /** Web's bottom bar label: `label.sm`, semibold. */
 export const LABEL_STYLE = "label.sm" as const;
@@ -26,9 +28,9 @@ export const LABEL_SHRINK_STEP = 0.95;
 const CHARACTER_WIDTH = 0.58;
 /** Safety margin (10%) on estimated widths until onLayout measurements arrive. */
 const SAFETY_MARGIN = 1.1;
-/** The pill's padding on each side of a label (`spacing["1"]`). */
+/** The padding on each side of a label (`spacing["1"]`). */
 const LABEL_PADDING = 4;
-/** Above 100% text (`spacing["2"]`): a larger label needs more to clear the pill's round ends. */
+/** Above 100% text (`spacing["2"]`): a larger label needs more room from its neighbours. */
 const LARGE_LABEL_PADDING = 8;
 /** Minimum tab target width (`sizes["control.lg"]`). */
 const MIN_TAB_WIDTH = 48;
@@ -130,8 +132,8 @@ export const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors["surface.card"],
       borderTopWidth: 1,
       borderTopColor: theme.colors.border,
-      paddingTop: theme.spacing["1"],
-      paddingBottom: theme.spacing["1"],
+      paddingTop: theme.spacing["2"],
+      paddingBottom: BAR_FOOT,
       paddingHorizontal: theme.spacing["1"],
     },
     tablist: { position: "relative", alignSelf: "stretch" },
@@ -142,15 +144,21 @@ export const createStyles = (theme: Theme) =>
     cell: { flex: 1, flexBasis: 0, alignItems: "stretch" },
     proportionalCell: { flexGrow: 1, flexShrink: 1, alignItems: "stretch" },
     tab: {
+      minHeight: TAB_HEIGHT,
       alignItems: "center",
       justifyContent: "center",
       gap: theme.spacing["1"],
       paddingHorizontal: theme.spacing["1"],
     },
-    // The current tab: web's `primary.subtle` pill with `primary` text, a shape as well as a colour,
-    // raised with the nav pill's lit rim, primary edge and drop (spec 2.11, shared with the top bar),
-    // and lit from the top by `gradients.tabCurrent` (TokenGradient, in TabBar.tsx).
-    selected: { backgroundColor: theme.colors["primary.subtle"], boxShadow: theme.shadows.navPill },
+    pill: {
+      width: PILL.width,
+      maxWidth: "100%",
+      height: PILL.height,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: theme.radii.full,
+    },
+    pillSelected: { backgroundColor: theme.colors["primary.subtle"] },
     label: { color: theme.colors["text.secondary"], fontWeight: "600", textAlign: "center" },
     labelSelected: { color: theme.colors.primary },
     // The held tab's label at the person's own text size, centred over the bar and the page.

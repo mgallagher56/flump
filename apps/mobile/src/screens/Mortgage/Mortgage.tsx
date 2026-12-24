@@ -883,6 +883,7 @@ function ZoneFor({
         // The pension side works out tax, which the zone's other tools do not.
         noticeLead={tool === "beside-pension" ? TAKE_HOME.unverifiedLead : undefined}
         noticeAbove={noticeAbove}
+        showNotice={tool === "beside-pension"}
         testID="mortgage-what-if-zone"
       >
         <MortgageWhatIf

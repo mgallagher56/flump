@@ -28,6 +28,8 @@ async function show(props: Partial<PhraseConfirmProps> = {}) {
 const button = (name: string) => screen.getByRole("button", { name });
 const fillOf = (name: string) => viewStyle(button(name).props.style).backgroundColor;
 
+const box = () => viewStyle(screen.getByTestId("p-field").props.style);
+
 describe("phraseMatches", () => {
   it.each([
     ["DELETE", true],
@@ -42,6 +44,18 @@ describe("phraseMatches", () => {
 });
 
 describe("PhraseConfirm", () => {
+  it("the box is tinted, and turns to the card colour with the focus edge while typing", async () => {
+    await show({ testID: "p" });
+    expect(box().backgroundColor).toBe(light.colors["surface.subtle"]);
+    await fireEvent(screen.getByTestId("p-field"), "focus");
+    expect(box()).toMatchObject({
+      backgroundColor: light.colors["surface.card"],
+      borderColor: light.colors["border.focusRing"],
+    });
+    await fireEvent(screen.getByTestId("p-field"), "blur");
+    expect(box().backgroundColor).toBe(light.colors["surface.subtle"]);
+  });
+
   it("the danger button is disabled, and not red, until the phrase matches", async () => {
     const onConfirm = await show();
     expect(button("Delete my account")).toBeDisabled();

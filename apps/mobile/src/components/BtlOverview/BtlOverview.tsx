@@ -56,26 +56,27 @@ export function BtlOverview({
         description={BTL_OVERVIEW.description}
         tile={{ name: "building-2", tone: "teal" }}
         testID={`${testID}-header`}
+        action={
+          adds ? (
+            <Button
+              label={BTL_OVERVIEW.add}
+              icon="plus"
+              variant="outline"
+              size="sm"
+              testID={`${testID}-add`}
+              onPress={onAddProperty}
+            />
+          ) : (
+            <Button
+              label={BTL_OVERVIEW.manage}
+              variant="outline"
+              size="sm"
+              testID={`${testID}-manage`}
+              onPress={onManage}
+            />
+          )
+        }
       />
-      {adds ? (
-        <Button
-          label={BTL_OVERVIEW.add}
-          variant="outline"
-          size="sm"
-          style={styles.manage}
-          testID={`${testID}-add`}
-          onPress={onAddProperty}
-        />
-      ) : (
-        <Button
-          label={BTL_OVERVIEW.manage}
-          variant="outline"
-          size="sm"
-          style={styles.manage}
-          testID={`${testID}-manage`}
-          onPress={onManage}
-        />
-      )}
       <Card variant="glass">
         <View style={styles.card}>
           <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-count`}>

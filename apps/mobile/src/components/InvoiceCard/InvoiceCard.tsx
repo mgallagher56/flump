@@ -172,6 +172,7 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
           <Button
             key={kind}
             label={INVOICE_CARD.editDraft}
+            icon="pencil"
             accessibilityLabel={`${INVOICE_CARD.editDraft} ${number}`}
             variant="secondary"
             size="sm"

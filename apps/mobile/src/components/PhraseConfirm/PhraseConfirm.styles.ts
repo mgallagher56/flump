@@ -12,10 +12,14 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["density.controlPadX"],
       paddingVertical: theme.spacing["density.controlPadY"],
       borderWidth: CONTROL_BORDER_WIDTH,
-      borderRadius: theme.radii.control,
+      borderRadius: theme.radii.lg,
       borderColor: theme.colors["border.input"],
-      backgroundColor: theme.colors["surface.card"],
+      backgroundColor: theme.colors["surface.subtle"],
       color: theme.colors["text.primary"],
+    },
+    inputFocused: {
+      borderColor: theme.colors["border.focusRing"],
+      backgroundColor: theme.colors["surface.card"],
     },
     inputLocked: { backgroundColor: theme.colors["surface.sunken"] },
   });

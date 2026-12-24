@@ -12,5 +12,7 @@ export const createStyles = (theme: Theme) =>
     },
     pressed: { backgroundColor: theme.colors["surface.subtle"] },
     body: { gap: theme.spacing["4"] },
-    close: { alignSelf: "flex-start" },
+    top: { flexDirection: "row", alignItems: "center", gap: theme.spacing["2"] },
+    title: { flexShrink: 1 },
+    close: { marginLeft: "auto" },
   });

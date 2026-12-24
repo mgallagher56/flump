@@ -22,7 +22,7 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["0"],
     },
     // Large text: a full round grows with the words' lines until its ends cut across them, so the
-    // corners stop at a fixed size (as the tab bar's pill).
+    // corners stop at a fixed size.
     large: { borderRadius: theme.radii.xl },
     // With a mark: the mark and the words on one line, the mark centred on them.
     withIcon: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },

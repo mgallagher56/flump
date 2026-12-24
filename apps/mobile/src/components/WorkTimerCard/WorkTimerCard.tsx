@@ -119,6 +119,7 @@ export function WorkTimerCard({
           <SectionHeader title={C.title} description={C.startDescription} />
           <Button
             label={C.startButton}
+            icon="play"
             variant="secondary"
             pending={busy}
             disabled={offline}

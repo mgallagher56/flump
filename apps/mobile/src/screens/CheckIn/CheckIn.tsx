@@ -199,6 +199,7 @@ function Walkthrough({
         <Text>{CHECK_IN.empty}</Text>
         <Button
           label={CHECK_IN.addAccount}
+          icon="plus"
           variant="secondary"
           accessibilityRole="link"
           disabled={offline}

@@ -116,7 +116,16 @@ describe("Icon", () => {
     }
   });
 
-  it.each(["arrow-up", "arrow-down", "chevron-right", "chevron-left", "minus"] as const)(
+  it.each([
+    "arrow-up",
+    "arrow-down",
+    "chevron-right",
+    "chevron-left",
+    "chevron-down",
+    "minus",
+    "check",
+    "x",
+  ] as const)(
     "the direction glyph %s keeps lucide's line shape with a 2 point round stroke",
     async (glyph) => {
       await render(
@@ -274,7 +283,16 @@ describe("Icon", () => {
     expect(screen.getByTestId("i", HIDDEN).props.style).toEqual({ width: 24, height: 24 });
   });
 
-  it.each(["arrow-up", "arrow-down", "chevron-right", "chevron-left", "minus"] as const)(
+  it.each([
+    "arrow-up",
+    "arrow-down",
+    "chevron-right",
+    "chevron-left",
+    "chevron-down",
+    "minus",
+    "check",
+    "x",
+  ] as const)(
     "the direction glyph %s draws exactly as unstamped when asked for a stamp",
     async (glyph) => {
       await render(
@@ -329,6 +347,9 @@ describe("Icon", () => {
       "chevron-right",
       "chevron-left",
       "minus",
+      "check",
+      "x",
+      "chevron-down",
     ] as const) {
       expect(stampFor(glyph, "small")).toBe("none");
     }

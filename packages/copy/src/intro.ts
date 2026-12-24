@@ -197,7 +197,6 @@ export interface PageHelpCopy {
 }
 
 export const PAGE_HELP_BUTTON = "How this page works";
-export const PAGE_HELP_NOTE = "Open this again from the info button at the top of this page.";
 
 export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
   // Rewritten with Marc page by page, 20 Dec 2026: three points (what you see, what you can do,

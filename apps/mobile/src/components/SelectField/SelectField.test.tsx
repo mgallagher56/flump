@@ -264,15 +264,18 @@ describe("SelectField", () => {
   it.each([
     ["light", light],
     ["dark", dark],
-  ] as const)("%s: the row uses the input border and the card surface", async (scheme, tokens) => {
-    const { ui } = renderSelect({}, scheme);
-    await render(ui);
-    const style = viewStyle(row().props.style);
-    expect([style.borderColor, style.backgroundColor]).toEqual([
-      tokens.colors["border.input"],
-      tokens.colors["surface.card"],
-    ]);
-  });
+  ] as const)(
+    "%s: the row uses the input border and the tinted surface",
+    async (scheme, tokens) => {
+      const { ui } = renderSelect({}, scheme);
+      await render(ui);
+      const style = viewStyle(row().props.style);
+      expect([style.borderColor, style.backgroundColor]).toEqual([
+        tokens.colors["border.input"],
+        tokens.colors["surface.subtle"],
+      ]);
+    },
+  );
 
   it("persists taps in its option list scroll view while a keyboard is open", async () => {
     const { ui } = renderSelect();

@@ -925,6 +925,7 @@ function AddMenu({
     <View style={styles.menu} testID={testID}>
       <Button
         label={ADD_MENU.label}
+        icon="plus"
         variant="outline"
         accessibilityState={{ expanded: open }}
         style={styles.menuButton}

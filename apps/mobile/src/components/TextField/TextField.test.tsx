@@ -37,6 +37,13 @@ describe("TextField", () => {
     expect(onChangeText.mock.calls).toEqual([["Samira"]]);
   });
 
+  it("shows an example in the empty box, in the quiet ink", async () => {
+    await render(ui({ value: "", placeholder: "For example, Sam" }));
+    const input = screen.getByLabelText("First name");
+    expect(input.props.placeholder).toBe("For example, Sam");
+    expect(input.props.placeholderTextColor).toBe(light.colors["text.muted"]);
+  });
+
   it("a multiline field in a form scrolls again as it grows while focused, not otherwise", async () => {
     const showField = jest.fn();
     await render(
@@ -131,13 +138,21 @@ describe("TextField", () => {
   it.each([
     ["light", light],
     ["dark", dark],
-  ] as const)("%s: a card surface with the input border", async (scheme, set) => {
-    await render(ui({}, scheme));
-    expect(box()).toMatchObject({
-      backgroundColor: set.colors["surface.card"],
-      borderColor: set.colors["border.input"],
-    });
-  });
+  ] as const)(
+    "%s: a tinted box with the input border, the card surface while typing",
+    async (scheme, set) => {
+      await render(ui({}, scheme));
+      expect(box()).toMatchObject({
+        backgroundColor: set.colors["surface.subtle"],
+        borderColor: set.colors["border.input"],
+      });
+      await fireEvent(screen.getByTestId("field"), "focus");
+      expect(box()).toMatchObject({
+        backgroundColor: set.colors["surface.card"],
+        borderColor: set.colors["border.focusRing"],
+      });
+    },
+  );
 
   it.each(Object.entries(textFieldStates))("%s holds at 200%% text", async (_name, props) => {
     // The typed words are the input's own, not a Text node: their size doubles and the box grows.

@@ -219,15 +219,15 @@ function InputFields({
             body={scenario.qualifyingEarningsTip}
             testID={`${testID}-qualifying-info`}
             fill
+            reachBack={false}
+            besideControl
           >
-            <View style={styles.fill}>
-              <Switch
-                label={ZONE.qualifyingEarnings}
-                value={values.useQualifyingEarnings}
-                onValueChange={(next) => onChange("useQualifyingEarnings", next)}
-                testID={`${testID}-qualifying`}
-              />
-            </View>
+            <Switch
+              label={ZONE.qualifyingEarnings}
+              value={values.useQualifyingEarnings}
+              onValueChange={(next) => onChange("useQualifyingEarnings", next)}
+              testID={`${testID}-qualifying`}
+            />
           </InfoTip>
         </>
       ) : (

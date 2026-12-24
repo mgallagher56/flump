@@ -80,7 +80,7 @@ Copied from AGENTS.md, the `docs/ux` documents, the copy guide and the owner dec
 - **O5 seam 2:** screens reach data only through `src/data/` (the `@flump/api-client` instance and one query key factory). A Biome rule forbids `fetch` and `@flump/api-client` imports outside `src/data/`.
 - Tax years use the clock-injectable family in `packages/finance-engine/src/uk-tax-year.ts`.
 - Every figure is formatted by `@flump/format`, with tabular numerals. Unknown shows "Not set", never 0. A failure never renders as empty or zero. Saved data shown offline carries its age.
-- Headline figures read saved data only. What-ifs live in a `ScenarioZone` labelled "Illustration, not saved" and never write.
+- Headline figures read saved data only. What-ifs live in a `ScenarioZone` (no badge since 24 Dec 2026) and never write.
 
 **Look and words**
 

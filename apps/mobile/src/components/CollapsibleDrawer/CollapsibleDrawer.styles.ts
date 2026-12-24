@@ -7,9 +7,5 @@ export const createStyles = (theme: Theme) =>
     // block rather than sitting on the toggle (owner, 10 December 2026).
     base: { alignSelf: "stretch", gap: theme.spacing["4"] },
     body: { alignSelf: "stretch", gap: theme.spacing["2"] },
-    toggle: { flexDirection: "row", alignItems: "center", gap: theme.spacing["2"] },
-    inset: { paddingHorizontal: theme.spacing["4"] },
-    label: { flexShrink: 1 },
-    down: { transform: [{ rotate: "90deg" }] },
-    up: { transform: [{ rotate: "-90deg" }] },
+    inset: { paddingHorizontal: theme.spacing["4"], marginVertical: theme.spacing["0"] },
   });

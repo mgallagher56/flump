@@ -100,6 +100,7 @@ export function ChildCosts({
           <Button
             key={item.label}
             label={CHILD_COSTS.add(item.label)}
+            icon="plus"
             variant="outline"
             size="sm"
             pending={adding === item.label}

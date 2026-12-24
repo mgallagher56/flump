@@ -391,6 +391,7 @@ export function PensionDetails({
               {onSave ? (
                 <Button
                   label={DETAILS.edit}
+                  icon="pencil"
                   accessibilityLabel={DETAILS.editFacts}
                   variant="secondary"
                   size="sm"
