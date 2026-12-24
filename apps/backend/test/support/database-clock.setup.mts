@@ -9,8 +9,10 @@ const kept = globalThis as typeof globalThis & {
   flumpRealDate?: DateConstructor;
   flumpRealNow?: () => number;
 };
-const RealDate = (kept.flumpRealDate ??= Date);
-const realNow = (kept.flumpRealNow ??= Date.now);
+const RealDate = kept.flumpRealDate ?? Date;
+const realNow = kept.flumpRealNow ?? Date.now;
+kept.flumpRealDate = RealDate;
+kept.flumpRealNow = realNow;
 const url = process.env.TEST_DATABASE_URL_BEFORE_WORKER ?? process.env.TEST_DATABASE_URL;
 const db = new DataSource({ type: "postgres", url, entities: [], migrations: [] });
 await db.initialize();
