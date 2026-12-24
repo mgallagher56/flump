@@ -130,6 +130,24 @@ export const AddEarlierMonthRecorded: Story = {
   },
 };
 
+/** After a save the sheet stays open on the month before, says so, and Cancel reads Done. */
+export const AddEarlierMonthSaved: Story = {
+  args: AddEarlierMonth.args,
+  play: async () => {
+    const body = within(document.body);
+    const month = await body.findByRole("combobox", { name: "Month" });
+    await userEvent.selectOptions(month, "10");
+    await userEvent.click(await body.findByRole("button", { name: "Save balances" }));
+    await expect(await body.findByText(/^Balances saved for October 2026/)).toBeDefined();
+    await expect(await body.findByRole("button", { name: "Done" })).toBeDefined();
+  },
+};
+
+export const AddEarlierMonthSavedDark: Story = {
+  ...AddEarlierMonthSaved,
+  globals: { theme: "dark" },
+};
+
 export const AddEarlierMonthRecordedDark: Story = {
   ...AddEarlierMonthRecorded,
   globals: { theme: "dark" },

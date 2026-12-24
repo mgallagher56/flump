@@ -12,8 +12,8 @@ import {
   formatSignedChange,
   formatWarmConfirmation,
   lastFigureText,
-  SAVE_ERROR_TOAST,
-  savedToast,
+  nothingRecordedText,
+  savedMonthText,
   spokenChange,
   statusText,
 } from "./snapshotCopy";
@@ -31,12 +31,13 @@ describe("snapshot copy", () => {
     expect(spokenChange(0)).toBe("no change");
   });
 
-  it("confirms a full save and explains a partial one without judging it", () => {
-    expect(savedToast("2026-11", 4, 0)).toEqual({ title: "Balances saved for November 2026" });
-    const partial = savedToast("2026-11", 1, 2);
-    expect(partial.title).toBe("1 balance saved for November 2026");
-    expect(partial.description).toMatch(/keep their earlier values/);
-    expect(SAVE_ERROR_TOAST.title).not.toMatch(/!/);
+  it("words an empty earlier month and a saved one", () => {
+    expect(nothingRecordedText("2024-06", "£640.00", "2024-03")).toBe(
+      "Nothing recorded for June 2024. It was £640.00 in March 2024",
+    );
+    expect(savedMonthText("2024-06", "2024-05")).toBe(
+      "Balances saved for June 2024. Now showing May 2024.",
+    );
   });
 
   it("describes account states with no overdue wording", () => {

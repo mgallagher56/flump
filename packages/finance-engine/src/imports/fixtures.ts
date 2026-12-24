@@ -309,7 +309,7 @@ export const ACCOUNT_CHANGE_ROWS: Array<ChangeRow> = [
     status: "ready",
     possibleDuplicate: false,
     title: "Current account",
-    // A bank-connected account: an agent may change only the current month's balance.
+    // A bank-connected account: an agent may change the current month's balance.
     fields: [
       { name: "month", before: "December 2026", after: "December 2026", format: "text" },
       { name: "bankBalance", before: 1820.4, after: 1795.4, format: "money" },

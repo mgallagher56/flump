@@ -399,7 +399,7 @@ describe("CheckInSheet", () => {
           ],
         },
         saved: 2,
-        skipped: 0,
+        skipped: 1,
       });
     });
 
@@ -413,6 +413,203 @@ describe("CheckInSheet", () => {
       expect(screen.getByText("Enter at least one balance to save.")).toBeDefined();
       await userEvent.type(field(/Current account: balance/), "100");
       expect(screen.queryByText("Enter at least one balance to save.")).toBeNull();
+    });
+
+    it("never saves an earlier month's figure nobody gave for the month shown", async () => {
+      const { onSave } = setup({ mode: "backfill" });
+      fireEvent.change(screen.getByRole("combobox", { name: "Year" }), {
+        target: { value: "2024" },
+      });
+      fireEvent.change(screen.getByRole("combobox", { name: "Month" }), {
+        target: { value: "06" },
+      });
+      // March 2024 held £640: it is shown beside the field, which stays empty.
+      expect(field(/Current account: balance/).value).toBe("");
+      expect(
+        screen.getByText("Nothing recorded for June 2024. It was £640.00 in March 2024"),
+      ).toBeDefined();
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      expect(onSave).not.toHaveBeenCalled();
+      await userEvent.type(field(/Mortgage: amount owed/), "190000");
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+        month: "2024-06",
+        payload: { values: [{ accountId: MORTGAGE, value: 190_000 }] },
+        saved: 1,
+        skipped: 2,
+      });
+    });
+
+    it("stays open after a save and moves on, back a month or forward as the user is working", async () => {
+      const { onOpenChange } = setup({ mode: "backfill" });
+      const year = screen.getByRole<HTMLSelectElement>("combobox", { name: "Year" });
+      const month = screen.getByRole<HTMLSelectElement>("combobox", { name: "Month" });
+      const save = async () => {
+        await userEvent.type(field(/Mortgage: amount owed/), "100");
+        await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      };
+      const shown = () => `${year.value}-${month.value}`;
+      fireEvent.change(year, { target: { value: "2024" } });
+      fireEvent.change(month, { target: { value: "01" } });
+      await save();
+      await waitFor(() => expect(shown()).toBe("2023-12"));
+      expect(screen.getByTestId("snapshot-month-recorded").textContent).toBe(
+        "Balances saved for January 2024. Now showing December 2023.",
+      );
+      expect(field(/Mortgage: amount owed/).value).toBe("");
+      await waitFor(() => expect(document.activeElement).toBe(field(/Current account: balance/)));
+
+      // A later month picked by hand and saved: from here each save moves forward.
+      fireEvent.change(year, { target: { value: "2024" } });
+      fireEvent.change(month, { target: { value: "04" } });
+      expect(screen.getByTestId("snapshot-month-recorded").textContent).toBe("");
+      await save();
+      await waitFor(() => expect(shown()).toBe("2024-05"));
+      expect(onOpenChange).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Done" }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("stays on last month after saving it when working forward", async () => {
+      setup({ mode: "backfill" });
+      const month = screen.getByRole<HTMLSelectElement>("combobox", { name: "Month" });
+      for (const pick of ["09", "10"]) {
+        fireEvent.change(month, { target: { value: pick } });
+        await userEvent.type(field(/Mortgage: amount owed/), "1");
+        await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+        await screen.findByText(
+          new RegExp(`^Balances saved for ${pick === "09" ? "September" : "October"} 2026`),
+        );
+      }
+      expect(month.value).toBe("10");
+    });
+
+    it("shows the figure just saved, not the one it replaced, until saved data reloads", async () => {
+      const { onSave } = setup({ mode: "backfill" });
+      const month = screen.getByRole("combobox", { name: "Month" });
+      fireEvent.change(month, { target: { value: "10" } });
+      const balance = field(/Current account: balance/);
+      await userEvent.clear(balance);
+      await userEvent.type(balance, "1300");
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      await screen.findByText(/^Balances saved for October 2026/);
+      fireEvent.change(month, { target: { value: "10" } });
+      expect(field(/Current account: balance/).value).toBe("1,300");
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+      expect(onSave.mock.calls[1]?.[0].payload.values).toContainEqual({
+        accountId: CURRENT,
+        value: 1300,
+      });
+    });
+
+    it("keeps every figure saved for a month until saved data reloads, not only the last save's", async () => {
+      const { onSave } = setup({ mode: "backfill" });
+      const month = screen.getByRole("combobox", { name: "Month" });
+      const save = async (name: RegExp, value: string) => {
+        await userEvent.clear(field(name));
+        await userEvent.type(field(name), value);
+        await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+        await screen.findByText(/^Balances saved for October 2026/);
+        fireEvent.change(month, { target: { value: "10" } });
+      };
+      fireEvent.change(month, { target: { value: "10" } });
+      await save(/Current account: balance/, "1300");
+      await userEvent.clear(field(/Current account: balance/));
+      await save(/Mortgage: amount owed/, "5");
+      expect(onSave.mock.calls[1]?.[0].payload.values).toEqual([{ accountId: MORTGAGE, value: 5 }]);
+      expect(field(/Current account: balance/).value).toBe("1,300");
+    });
+
+    it("takes nothing new while a save is on its way", async () => {
+      const { promise, resolve: finish } = Promise.withResolvers<boolean>();
+      const onSave = Object.assign(
+        vi.fn(() => promise),
+        { refresh: vi.fn() },
+      );
+      const { onOpenChange } = setup({ mode: "backfill", onSave });
+      await userEvent.type(field(/Mortgage: amount owed/), "5");
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      expect(field(/Mortgage: amount owed/).disabled).toBe(true);
+      const pickers = screen.getByRole<HTMLFieldSetElement>("group", { name: "Month to record" });
+      expect(pickers.disabled).toBe(true);
+      await userEvent.keyboard("{Escape}");
+      expect(onOpenChange).not.toHaveBeenCalled();
+      finish(true);
+      await waitFor(() => expect(pickers.disabled).toBe(false));
+      expect(field(/Mortgage: amount owed/).value).toBe("");
+    });
+
+    it("never carries text that is not a number into the next month", async () => {
+      setup({ mode: "backfill" });
+      await userEvent.click(field(/Current account: balance/));
+      await userEvent.paste("1,5");
+      await userEvent.type(field(/Mortgage: amount owed/), "5");
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      await screen.findByText(/^Balances saved for September 2026/);
+      expect(field(/Current account: balance/).value).toBe("");
+    });
+
+    it("ties the last figure given to its field for a screen reader", () => {
+      setup({ mode: "backfill" });
+      const input = field(/Current account: balance/);
+      const note = document.getElementById(input.getAttribute("aria-describedby") ?? "");
+      expect(note?.textContent).toBe(
+        "Nothing recorded for September 2026. It was £640.00 in March 2024",
+      );
+    });
+
+    it("counts a connected account's own earlier months as recorded and saves them", async () => {
+      const { onSave } = setup({
+        mode: "backfill",
+        accounts: accounts.filter((a) => a.id === BANK),
+        accountDetails: [
+          { accountId: BANK, year: 2026, month: 10, value: 900, source: "connected" },
+          { accountId: BANK, year: 2026, month: 9, value: 50, source: "manual" },
+        ],
+      });
+      const month = screen.getByRole("combobox", { name: "Month" });
+      fireEvent.change(month, { target: { value: "09" } });
+      expect(screen.getByTestId("snapshot-month-recorded").textContent).toBe(
+        "September 2026 already has balances. Saving replaces the ones shown.",
+      );
+      const balance = field(/Joint account: balance/);
+      await userEvent.clear(balance);
+      await userEvent.type(balance, "60");
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0]?.[0].payload.values).toEqual([{ accountId: BANK, value: 60 }]);
+    });
+
+    it("keeps the month and what was typed when a save fails", async () => {
+      const onSave = Object.assign(
+        vi.fn(async () => false),
+        { refresh: vi.fn() },
+      );
+      setup({ mode: "backfill", onSave });
+      await userEvent.type(field(/Mortgage: amount owed/), "123");
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(field(/Mortgage: amount owed/).value).toBe("123");
+      expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Month" }).value).toBe("09");
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDefined();
+    });
+
+    it("opens a connected account's months before the bank's first one, and no later month", () => {
+      setup({
+        mode: "backfill",
+        accountDetails: [
+          ...details,
+          { accountId: BANK, year: 2026, month: 8, value: 900, source: "connected" },
+        ],
+      });
+      const month = screen.getByRole("combobox", { name: "Month" });
+      expect(screen.queryByRole("textbox", { name: /Joint account/ })).toBeNull();
+      fireEvent.change(month, { target: { value: "08" } });
+      expect(screen.queryByRole("textbox", { name: /Joint account/ })).toBeNull();
+      fireEvent.change(month, { target: { value: "07" } });
+      expect(field(/Joint account: balance/).value).toBe("");
     });
 
     it("offers only months before this one in this year, and every month in an earlier year", () => {
@@ -451,9 +648,10 @@ describe("CheckInSheet", () => {
       const month = screen.getByRole("combobox", { name: "Month" }) as HTMLSelectElement;
       fireEvent.change(year, { target: { value: "2023" } });
       fireEvent.change(month, { target: { value: "05" } });
-      // Both accounts have later balances (2024 and 2026), none in or before May 2023.
+      // All three accounts have later balances (2024 and 2026), none in or before May 2023, and
+      // the bank has recorded no month of the connected one.
       await waitFor(() =>
-        expect(screen.getAllByText("Nothing recorded for May 2023")).toHaveLength(2),
+        expect(screen.getAllByText("Nothing recorded for May 2023")).toHaveLength(3),
       );
       expect(screen.queryByText("No balance recorded yet")).toBeNull();
     });
@@ -470,7 +668,13 @@ describe("CheckInSheet", () => {
     it("counts only accounts it can fill in: a connected account's monthly rows move nothing", () => {
       // The joint account is connected: the bank sync records it every month, so August to
       // October all hold a row for it. The manual accounts only have October.
-      const synced = [8, 9, 10].map((m) => ({ accountId: BANK, year: 2026, month: m, value: 900 }));
+      const synced = [8, 9, 10].map((m) => ({
+        accountId: BANK,
+        year: 2026,
+        month: m,
+        value: 900,
+        source: "connected",
+      }));
       setup({ mode: "backfill", accountDetails: [...details, ...synced] });
       const month = screen.getByRole("combobox", { name: "Month" }) as HTMLSelectElement;
       expect(month.value).toBe("09");

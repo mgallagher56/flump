@@ -26,25 +26,16 @@ export function spokenChange(change: number): string {
   return spoken(Math.round(change));
 }
 
-export interface ToastCopy {
-  title: string;
-  description?: string;
-}
-
-export function savedToast(month: MonthKey, saved: number, skipped: number): ToastCopy {
-  const label = formatMonth(month);
-  if (skipped === 0) {
-    return { title: `Balances saved for ${label}` };
-  }
-  return {
-    title: `${saved} ${saved === 1 ? "balance" : "balances"} saved for ${label}`,
-    description: "Accounts you left empty keep their earlier values. You can add them any time.",
-  };
-}
-
 export const SAVE_ERROR_TOAST = {
   title: "We could not save your balances",
   description: "Nothing has changed. Try again.",
+} as const;
+
+/** A month that closed to typing since the page loaded: an account was closed, or its bank took over. */
+export const MONTH_REFUSED_TOAST = {
+  title: "We did not save these balances",
+  description:
+    "An account has changed since you opened this page. The latest version is now loaded. Check it and save again.",
 } as const;
 
 /**
@@ -73,6 +64,22 @@ export function statusText(
         ? `Nothing recorded for ${formatMonth(month)}`
         : "No balance recorded yet";
   }
+}
+
+/** An earlier month's figure, beside the empty field of a month that has none. */
+export function nothingRecordedText(
+  month: MonthKey,
+  earlierValue: string,
+  earlierMonth: MonthKey,
+): string {
+  return `Nothing recorded for ${formatMonth(month)}. It was ${earlierValue} in ${formatMonth(earlierMonth)}`;
+}
+
+/** After a save, when the form moves on to the next month. */
+export function savedMonthText(saved: MonthKey, shown: MonthKey): string {
+  return saved === shown
+    ? `Balances saved for ${formatMonth(saved)}.`
+    : `Balances saved for ${formatMonth(saved)}. Now showing ${formatMonth(shown)}.`;
 }
 
 /**

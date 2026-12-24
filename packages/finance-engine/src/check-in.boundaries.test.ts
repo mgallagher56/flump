@@ -182,7 +182,7 @@ describe("buildCheckInRows", () => {
     expect(rows[0]).toMatchObject({ status: "noHistory", lastRecordedMonth: null, prefill: null });
   });
 
-  it("prefills from the latest earlier month whatever order the rows come in", () => {
+  it("shows the latest earlier month beside an empty field, whatever order the rows come in", () => {
     const march = { accountId: "A", year: 2026, month: 3, value: 300 };
     const january = { accountId: "A", year: 2026, month: 1, value: 100 };
     for (const details of [
@@ -191,7 +191,12 @@ describe("buildCheckInRows", () => {
     ]) {
       const [r] = buildCheckInRows([{ id: "A", type: "Current" }], details, MONTH, CURRENT, basis);
       // March is the latest month before May.
-      expect(r).toMatchObject({ status: "notUpdated", lastRecordedMonth: "2026-03", prefill: 300 });
+      expect(r).toMatchObject({
+        status: "notUpdated",
+        lastRecordedMonth: "2026-03",
+        prefill: null,
+        earlierValue: 300,
+      });
     }
   });
 
@@ -204,6 +209,65 @@ describe("buildCheckInRows", () => {
       basis,
     );
     expect(r).toMatchObject({ status: "recorded", lastRecordedMonth: "2026-05", prefill: 50 });
+  });
+
+  it("shows a debt's earlier figure as the amount owed", () => {
+    const [r] = buildCheckInRows(
+      [{ id: "L", type: "Loan" }],
+      [{ accountId: "L", year: 2026, month: 3, value: -2000 }],
+      MONTH,
+      CURRENT,
+      basis,
+    );
+    expect(r).toMatchObject({ prefill: null, earlierValue: 2000 });
+  });
+
+  it("gives no earlier figure beside a month with its own, or with nothing before it", () => {
+    const own = { accountId: "A", year: 2026, month: 5, value: 50 };
+    const later = { accountId: "A", year: 2026, month: 8, value: 50 };
+    for (const detail of [own, later]) {
+      const [r] = buildCheckInRows([{ id: "A", type: "Current" }], [detail], MONTH, CURRENT, basis);
+      expect(r?.earlierValue).toBeNull();
+    }
+  });
+
+  describe("a bank-connected account", () => {
+    const bank = { id: "B", type: "Current", balance: 900, connectionId: "c1" };
+    const months = [
+      { accountId: "B", year: 2026, month: 9, value: 900, source: "connected" },
+      { accountId: "B", year: 2026, month: 8, value: 800, source: "connected" },
+      { accountId: "B", year: 2026, month: 3, value: 300, source: "manual" },
+    ];
+    const at = (month: string, details = months, account: object = bank) =>
+      buildCheckInRows([account], details, month, CURRENT, basis)[0];
+
+    it("is the bank's from the first month it recorded, and in the current month", () => {
+      for (const month of ["2026-08", "2026-10", CURRENT]) {
+        expect(at(month)).toMatchObject({ isConnected: true, status: "connected" });
+      }
+    });
+
+    it("is the user's to fill in before that month", () => {
+      expect(at("2026-07")).toMatchObject({
+        isConnected: false,
+        status: "notUpdated",
+        prefill: null,
+        earlierValue: 300,
+      });
+      expect(at("2026-03")).toMatchObject({ isConnected: false, status: "recorded", prefill: 300 });
+    });
+
+    it("has every earlier month open until the bank records one, but not the current month", () => {
+      expect(at("2026-10", [])).toMatchObject({ isConnected: false, status: "noHistory" });
+      expect(at(CURRENT, [])).toMatchObject({ isConnected: true, prefill: 900 });
+    });
+
+    it("has every month open once it is no longer connected", () => {
+      expect(at("2026-08", months, { ...bank, connectionId: null })).toMatchObject({
+        isConnected: false,
+        status: "recorded",
+      });
+    });
   });
 
   it("leaves a debt's field empty in a past month with no history", () => {

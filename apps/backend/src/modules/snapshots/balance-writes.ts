@@ -11,6 +11,7 @@ import { preconditionFailed } from "../../contract/etag";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { syncBalancesToNewestRecord } from "./balance-rule";
+import { bankMonthLockedError, firstBankMonths, isBankMonthLocked } from "./bank-months";
 import { isRealDate, londonDate, londonYearMonth, monthKey } from "./london-date";
 import type { YearMonth } from "./london-date";
 import { checkSnapshotMonth, defaultAsOfDate, isValidSnapshotValue, UUID } from "./snapshot-rules";
@@ -226,10 +227,14 @@ export async function writeMonthIn(
             select: {
               id: true,
               type: true,
+              connectionId: true,
               balance: true,
               interestRate: true,
               monthlyContribution: true,
             },
+            // Held to the end of the save, so a bank's first sync cannot land after the check.
+            order: { id: "ASC" },
+            lock: { mode: "pessimistic_write" },
           })
         : [];
     if (owned.length !== ids.length) {
@@ -237,6 +242,9 @@ export async function writeMonthIn(
     }
     for (const a of owned) {
       types.set(a.id, a.type);
+    }
+    if (!options.locked) {
+      await checkBankMonths(manager, userId, monthKey(target), owned, now);
     }
     await checkCalculatedValues(manager, userId, rows, owned, monthKey(target));
     // Liabilities are stored negative, as connected sync does, whatever sign was typed.
@@ -288,6 +296,30 @@ export async function writeMonthIn(
     })),
     completed: input.complete === true,
   };
+}
+
+/**
+ * A past month the bank recorded cannot be written over (see isBankMonthLocked): the whole request
+ * is a 409 and nothing is written. A caller that locked the accounts has made this check already.
+ */
+async function checkBankMonths(
+  manager: EntityManager,
+  userId: string,
+  month: string,
+  accounts: ReadonlyArray<Pick<MonthWriteAccount, "id"> & { connectionId?: string | null }>,
+  now: Date,
+): Promise<void> {
+  const firstMonths = await firstBankMonths(manager, userId, accounts);
+  const locked = accounts.some((a) =>
+    isBankMonthLocked(
+      month,
+      { connectionId: a.connectionId ?? null, firstBankMonth: firstMonths.get(a.id) ?? null },
+      now,
+    ),
+  );
+  if (locked) {
+    throw bankMonthLockedError();
+  }
 }
 
 /** A money value in whole pence, for comparing stored and sent values to the penny. */

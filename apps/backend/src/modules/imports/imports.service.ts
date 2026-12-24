@@ -562,7 +562,12 @@ export class ImportsService {
       };
     }
 
-    const { mappedIds, ownedById } = await resolveAccountMap(m, userId, batch, accountMap);
+    const { mappedIds, ownedById, bankMonths } = await resolveAccountMap(
+      m,
+      userId,
+      batch,
+      accountMap,
+    );
     const existing = await readExisting(m, mappedIds, false);
 
     // Never a closed one: a new account of the same name is not the one that was closed.
@@ -582,6 +587,7 @@ export class ImportsService {
               id: owned.id,
               type: owned.type,
               connected: !!owned.connectionId,
+              firstBankMonth: bankMonths.get(owned.id) ?? null,
               closedOn: owned.closedOn,
             }
           : // An unmapped ref becomes a new account: nothing to compare with, never connected.
@@ -668,7 +674,13 @@ export class ImportsService {
         throw new BadRequestException("confirmBusinessDetails is for change sets");
       }
 
-      const { mappedIds, ownedById } = await resolveAccountMap(m, userId, batch, accountMap);
+      const { mappedIds, ownedById, bankMonths } = await resolveAccountMap(
+        m,
+        userId,
+        batch,
+        accountMap,
+        true,
+      );
 
       const latestByRef = new Map<string, StagedBalance>();
       for (const b of batch.payload.balances) {
@@ -688,6 +700,7 @@ export class ImportsService {
             id: a.id,
             type: a.type,
             connected: !!a.connectionId,
+            firstBankMonth: bankMonths.get(a.id) ?? null,
             closedOn: a.closedOn,
           });
           continue;

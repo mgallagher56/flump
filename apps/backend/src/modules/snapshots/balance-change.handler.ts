@@ -50,7 +50,9 @@ import {
   updateBalanceIn,
 } from "./balance-writes";
 import type { MonthWriteAccount, StoredBalance } from "./balance-writes";
-import { londonYearMonth, monthKey } from "./london-date";
+import { bankMonthLockedError, firstBankMonths, isBankMonthLocked } from "./bank-months";
+import type { BankMonthAccount } from "./bank-months";
+import { monthKey } from "./london-date";
 import { UUID } from "./snapshot-rules";
 import { debtBecomesAsset, isStoredNegativeAccountType, storedBalance } from "./stored-balance";
 
@@ -138,24 +140,21 @@ export function monthLabel(key: string): string {
   return `${MONTH_NAMES[month - 1] ?? ""} ${year}`;
 }
 
-/**
- * The one place the bank month rule lives (owner decision, 11 Dec 2026: connected accounts, this
- * month only). On a bank-connected account an agent may add or edit only the current
- * month's balance, the month the account page's Update balance writes (`upsertCurrentMonthHistory`
- * in `account-writes.ts`), on the London calendar. Past months come from the bank, as the check-in
- * and History show them read-only. To allow every month in the History window, return false here.
- * `now` is for tests: callers leave it out and read the clock.
- */
-export function isBankMonthLocked(month: string, connected: boolean, now?: Date): boolean {
-  return connected && month !== monthKey(londonYearMonth(now));
-}
-
 /** An account's type and bank connection, as a check reads them. */
-interface AccountFacts {
+interface AccountFacts extends BankMonthAccount {
   id: string;
   type: string;
-  connectionId: string | null;
 }
+
+const toFacts = (
+  row: Pick<Account, "id" | "type" | "connectionId">,
+  firstMonths: ReadonlyMap<string, string>,
+): AccountFacts => ({
+  id: row.id,
+  type: row.type,
+  connectionId: row.connectionId ?? null,
+  firstBankMonth: firstMonths.get(row.id) ?? null,
+});
 
 /** Account facts read once per staging, review or commit call (keyed on ChangeScope.call). */
 const factsByCall = new WeakMap<ChangeCall, Map<string, Promise<AccountFacts | null>>>();
@@ -180,7 +179,7 @@ function accountFacts(
       where: { id, userId },
       select: { id: true, type: true, connectionId: true },
     });
-    return row ? { id: row.id, type: row.type, connectionId: row.connectionId ?? null } : null;
+    return row ? toFacts(row, await firstBankMonths(em, userId, [row])) : null;
   };
   if (!scope) {
     return read();
@@ -323,14 +322,10 @@ async function preloadAccountFacts(
     select: { id: true, type: true, connectionId: true },
   });
   const read = new Map(rows.map((row) => [row.id, row]));
+  const firstMonths = await firstBankMonths(em, userId, rows);
   for (const id of ids) {
     const row = read.get(id);
-    held.set(
-      id,
-      Promise.resolve(
-        row ? { id: row.id, type: row.type, connectionId: row.connectionId ?? null } : null,
-      ),
-    );
+    held.set(id, Promise.resolve(row ? toFacts(row, firstMonths) : null));
   }
 }
 
@@ -342,22 +337,9 @@ async function bankMonthRefused(
   month: string,
   scope?: ChangeScope,
 ): Promise<boolean> {
-  // The current month is open whatever the connection, so it reads no row.
-  if (!isBankMonthLocked(month, true)) {
-    return false;
-  }
-  return Boolean((await accountFacts(em, userId, accountId, scope))?.connectionId);
+  const account = await accountFacts(em, userId, accountId, scope);
+  return account !== null && isBankMonthLocked(month, account);
 }
-
-/** The bank month rule's refusal inside a write (see isBankMonthLocked). */
-const bankMonthLockedError = () =>
-  withChangeRefusal(
-    new ConflictException({
-      code: "conflict",
-      message: "Past months on a bank-connected account come from the bank.",
-    }),
-    "bank_month_locked",
-  );
 
 /** A delete of a bank-connected account's value, refused inside the write. */
 const bankConnectedError = () =>
@@ -395,9 +377,8 @@ const PriorShape = z.object({
 });
 
 /** The user's account as a write locked it: what the write needs, read once under the lock. */
-interface LockedAccount {
+interface LockedAccount extends BankMonthAccount {
   account: MonthWriteAccount;
-  connectionId: string | null;
   /** The balance as stored, to the penny (numeric text). */
   balance: string;
   updatedAt: Date;
@@ -443,6 +424,7 @@ async function lockAccount(
           monthlyContribution: row.monthlyContribution,
         },
         connectionId: row.connectionId ?? null,
+        firstBankMonth: (await firstBankMonths(em, userId, [row])).get(row.id) ?? null,
         balance: moneyText(row.balance),
         updatedAt: row.updatedAt,
       }
@@ -676,8 +658,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
       return null;
     }
     // Owner, 10 Dec 2026: a bank-connected account's balances come from the bank. An agent may
-    // propose an edit of the current month only (the app's own manual override, E30 D7; see
-    // isBankMonthLocked) but never a delete.
+    // propose an edit of a month isBankMonthLocked leaves open, but never a delete.
     const connected = Boolean((await accountFacts(em, userId, row.accountId, scope))?.connectionId);
     return {
       etag: etagFor(row.updatedAt),
@@ -793,9 +774,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
         now,
         // The commit's clock, the one the month window of the same write reads.
         refuse: (account, month, at) =>
-          isBankMonthLocked(month, account.connectionId !== null, at)
-            ? bankMonthLockedError()
-            : null,
+          isBankMonthLocked(month, account, at) ? bankMonthLockedError() : null,
       },
     );
     return added.map(({ id, updatedAt, move }) => ({ id, updatedAt, undo: { ...move } }));
@@ -810,9 +789,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
         now,
         // Only an agent's edit comes here, so the bank month rule holds (see applyEdit).
         refuse: (account, row, at) =>
-          isBankMonthLocked(monthKey(row), account.connectionId !== null, at)
-            ? bankMonthLockedError()
-            : null,
+          isBankMonthLocked(monthKey(row), account, at) ? bankMonthLockedError() : null,
       },
     );
     return edited.map(({ stored, updatedAt, move }) => {
@@ -877,7 +854,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
       locked,
       after,
     } = await withAccountMove(em, userId, fields.accountId, async (account) => {
-      if (account && isBankMonthLocked(fields.month, account.connectionId !== null)) {
+      if (account && isBankMonthLocked(fields.month, account)) {
         throw bankMonthLockedError();
       }
       return addBalanceIn(em, userId, fields, undefined, account?.account);
@@ -920,7 +897,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
       userId,
       found.accountId,
       async (account) => {
-        if (account && isBankMonthLocked(monthKey(found), account.connectionId !== null)) {
+        if (account && isBankMonthLocked(monthKey(found), account)) {
           throw bankMonthLockedError();
         }
         return updateBalanceIn(

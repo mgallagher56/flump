@@ -315,6 +315,7 @@ export interface CheckInRow {
   isLiability: boolean;
   /** Recorded, but the user's net worth basis leaves this kind of account out. */
   outsideNetWorth: boolean;
+  /** The bank sync fills in this month of this account (see `isBankFilledMonth`). */
   isConnected: boolean;
   status: CheckInStatus;
   /** Latest month before (or equal to) the target month that has a recorded value. */
@@ -324,14 +325,42 @@ export interface CheckInRow {
    * Null leaves the field empty.
    */
   prefill: number | null;
+  /**
+   * An earlier month's value for a month with none of its own, as the user sees it. It is shown
+   * beside the field and never put in it: a save writes only what the month holds or was typed.
+   */
+  earlierValue: number | null;
+}
+
+/**
+ * Whether the bank sync fills in `month` of a bank-connected account: the current month, and every
+ * month from the first one it recorded. The months before that are the user's own history.
+ */
+export function isBankFilledMonth(
+  month: CheckInMonth,
+  current: CheckInMonth,
+  firstBankMonth: CheckInMonth | null,
+): boolean {
+  return (
+    month === current ||
+    (firstBankMonth !== null && compareCheckInMonths(month, firstBankMonth) >= 0)
+  );
+}
+
+/** The first month the bank sync recorded for an account, or null when it has recorded none. */
+export function firstBankMonth(
+  accountId: string,
+  details: ReadonlyArray<AccountDetailInput>,
+): CheckInMonth | null {
+  return checkInHistoryFor(accountId, details).find((r) => r.source === "connected")?.month ?? null;
 }
 
 /**
  * One row per account for the check-in of `month`. The prefill is the value already recorded for
- * that month, else the latest earlier recorded value, else (for the current month only) the
- * account's current balance. A month earlier than any record starts empty, so back-filling never
- * copies today's balance into the past. A closed account has a row only in the months before the
- * one it closed in.
+ * that month. For the current month only, it falls back to the latest earlier recorded value, then
+ * the account's current balance. An earlier month with no record starts empty, so back-filling
+ * never saves a figure nobody gave for it. A closed account has a row only in the months before
+ * the one it closed in.
  */
 export function buildCheckInRows(
   accounts: ReadonlyArray<SnapshotAccountInput>,
@@ -370,13 +399,17 @@ export function buildCheckInRows(
           before = { index: idx, value };
         }
       }
-      const isConnected = Boolean(a.connectionId);
+      const isConnected =
+        Boolean(a.connectionId) &&
+        isBankFilledMonth(month, current, firstBankMonth(accountId, details));
       const lastRecordedMonth =
         atMonth !== null ? month : before ? indexToMonth(before.index) : null;
-      let raw: number | null = atMonth ?? before?.value ?? null;
-      if (raw === null && month === current) {
-        raw = toNumber(a.balance);
-      }
+      const earlier = before?.value ?? null;
+      const shown = (value: number | null) =>
+        value !== null && isLiability ? Math.abs(value) : value;
+      const raw =
+        atMonth ??
+        (month === current ? (earlier ?? toNumber(a.balance)) : isConnected ? earlier : null);
       const status: CheckInStatus = isConnected
         ? "connected"
         : atMonth !== null
@@ -393,7 +426,8 @@ export function buildCheckInRows(
         isConnected,
         status,
         lastRecordedMonth,
-        prefill: raw === null ? null : isLiability ? Math.abs(raw) : raw,
+        prefill: shown(raw),
+        earlierValue: raw === null ? shown(earlier) : null,
       };
     });
 }

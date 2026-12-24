@@ -3,9 +3,10 @@ import { useOptionalToast } from "@repo/ui";
 import { useMemo, useRef } from "react";
 import { useRevalidator } from "react-router";
 import { apiFetchVersioned } from "~/services/api-client";
+import { BackendError } from "~/services/backend-error";
 import { CONFLICT_TOAST, isConflict, versionEtag } from "~/services/conflict";
 import { hasSource, withoutSource } from "./checkInModel";
-import { SAVE_ERROR_TOAST, savedToast } from "./snapshotCopy";
+import { MONTH_REFUSED_TOAST, SAVE_ERROR_TOAST } from "./snapshotCopy";
 import type { MonthKey, SnapshotPayload } from "./snapshotModel";
 
 export interface SaveSnapshotArgs {
@@ -14,8 +15,8 @@ export interface SaveSnapshotArgs {
   saved: number;
   skipped: number;
   /**
-   * Save as you go (the account-by-account check-in): no toast and no reload of saved data. The
-   * caller shows its own inline state and calls `refresh` once at the end.
+   * Save as you go (the account-by-account check-in): no error toast and no reload of saved data.
+   * The caller shows its own inline state and calls `refresh` once at the end.
    */
   quiet?: boolean;
 }
@@ -84,6 +85,9 @@ function rejectsKey(err: unknown, key: "source" | "checkIn"): boolean {
   return typeof detail === "string" && new RegExp(`\\b${key}\\b`, "i").test(detail);
 }
 
+/** A 409: an account in the save no longer takes that month (its bank fills it in, or it closed). */
+const isMonthRefused = (err: unknown): boolean => err instanceof BackendError && err.status === 409;
+
 /** The same payload without the check-in's started flag, for a backend that does not know it. */
 const withoutCheckIn = (payload: SnapshotPayload): SnapshotPayload => {
   const { checkIn: _checkIn, ...rest } = payload;
@@ -91,9 +95,10 @@ const withoutCheckIn = (payload: SnapshotPayload): SnapshotPayload => {
 };
 
 /**
- * Saves one month through `PUT /snapshots/:month` on the same-origin `/api` proxy, raises a toast
- * and reloads the route's saved data. Resolves true on success; a failure leaves saved data as it
- * was and raises an error toast. A `quiet` save does neither: the caller reports the outcome.
+ * Saves one month through `PUT /snapshots/:month` on the same-origin `/api` proxy
+ * and reloads the route's saved data. Resolves true on success, which the caller confirms in its own
+ * sheet (a toast would cover the sheet's buttons); a failure leaves saved data as it was and raises
+ * an error toast. A `quiet` save neither reloads nor raises one: the caller reports the outcome.
  *
  * `saved` is the route's saved rows. Each save sends their versions for the accounts it writes
  * (`If-Match`), so a figure changed somewhere else since this page loaded is not overwritten: the
@@ -126,7 +131,7 @@ export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): Sa
         }
       }
     };
-    const save = async ({ month, payload, saved, skipped, quiet = false }: SaveSnapshotArgs) => {
+    const save = async ({ month, payload, quiet = false }: SaveSnapshotArgs) => {
       try {
         // Deploy order: a backend that does not know `source` or `checkIn` (CH-3) yet rejects it.
         // Save the same figures again without the key it names, and say nothing.
@@ -149,6 +154,9 @@ export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): Sa
         if (isConflict(error)) {
           toast?.({ ...CONFLICT_TOAST, tone: "warning" });
           void revalidator.revalidate();
+        } else if (isMonthRefused(error)) {
+          toast?.({ ...MONTH_REFUSED_TOAST, tone: "warning" });
+          void revalidator.revalidate();
         } else if (!quiet) {
           toast?.({ ...SAVE_ERROR_TOAST, tone: "danger" });
         }
@@ -157,7 +165,6 @@ export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): Sa
       if (quiet) {
         return true;
       }
-      toast?.({ ...savedToast(month, saved, skipped), tone: "positive" });
       void revalidator.revalidate();
       return true;
     };

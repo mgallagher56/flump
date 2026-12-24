@@ -150,7 +150,7 @@ export const UNDO_CONFIRM =
   "Balances this import replaced go back to what they were before, and balances it added are removed. Any that have changed since stay as they are, and new accounts it created are removed if nothing else uses them.";
 
 export const invalidRowsLine = (n: number) =>
-  `${formatCount(n)} ${n === 1 ? "row in the import was" : "rows in the import were"} not valid (for example a future month) and will not be saved.`;
+  `${formatCount(n)} ${n === 1 ? "row in the import" : "rows in the import"} cannot be saved and will be left out: a future month, a month after an account closed, or one that comes from your bank.`;
 
 const orZero = (v: number | null | undefined) => v ?? 0;
 
@@ -583,7 +583,7 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     case "home_pair_type":
       return "A property or mortgage keeps its account type, so this change cannot be saved.";
     case "bank_month_locked":
-      return "Past months on a bank-connected account come from your bank, so they cannot be changed here.";
+      return "The balance for that month comes from your bank, so it cannot be changed here.";
     case "too_large_to_undo":
       return "This account has too many balances or linked records for a delete to be undone, so it cannot be deleted here.";
     case "account_not_countable":

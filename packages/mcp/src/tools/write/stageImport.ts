@@ -30,7 +30,7 @@ export const stageImport = defineFlumpTool({
   name: "stage_import",
   title: "Stage an import for review",
   description:
-    "Stages the user's own account list and month-end balances (for example mapped from a spreadsheet) as an import batch for the user to review in Flump. Nothing is saved to their Flump data: the user opens reviewUrl, matches each ref to a new or existing account and commits there. Send large sheets in chunks: the first call returns batchId, pass it on later calls; give each call its own idempotencyKey (resending the same key returns the same batch without adding rows). Leave out months after the current month. Rows the server refuses come back in validationErrors as ref, month and code. Up to 5,000 rows and 200 accounts per batch, 3 open batches and 30 calls an hour.",
+    "Stages the user's own account list and month-end balances (for example mapped from a spreadsheet) as an import batch for the user to review in Flump. Nothing is saved to their Flump data: the user opens reviewUrl, matches each ref to a new or existing account and commits there. Send large sheets in chunks: the first call returns batchId, pass it on later calls; give each call its own idempotencyKey (resending the same key returns the same batch without adding rows). Leave out months after the current month and, on a bank-connected account, past months from the bank's first one on (they are not saved). Rows the server refuses come back in validationErrors as ref, month and code. Up to 5,000 rows and 200 accounts per batch, 3 open batches and 30 calls an hour.",
   input: {
     batchId: batchIdSchema
       .optional()
