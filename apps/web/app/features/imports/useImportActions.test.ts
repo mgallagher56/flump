@@ -30,16 +30,19 @@ describe("useImportActions", () => {
     expect(revalidate).not.toHaveBeenCalled();
   });
 
-  it("commits with the map and ticked keys, then reloads", async () => {
+  it("commits with the person's choices, then reloads", async () => {
     apiFetch.mockResolvedValue({ status: "committed" });
     const { result } = renderHook(() => useImportActions(ID));
-    await expect(result.current.commit({ saver: "x" }, ["saver:2026-09"], 4)).resolves.toEqual({
-      status: "committed",
-    });
+    const choices = {
+      accountMap: { saver: "x", isa: null },
+      overwriteManual: ["saver:2026-09"],
+      leaveOutAccounts: ["isa"],
+    };
+    await expect(result.current.commit(choices, 4)).resolves.toEqual({ status: "committed" });
     expect(apiFetch).toHaveBeenCalledWith(`/imports/${ID}/commit`, {
       method: "POST",
       schema: ImportBatchResponse,
-      body: { version: 4, accountMap: { saver: "x" }, overwriteManual: ["saver:2026-09"] },
+      body: { version: 4, ...choices },
       timeoutMs: 60_000,
     });
     expect(revalidate).toHaveBeenCalledTimes(1);
@@ -107,7 +110,7 @@ describe("useImportActions", () => {
   it("sends no version when the preview had none, as an older backend refuses one", async () => {
     apiFetch.mockResolvedValue({ status: "committed" });
     const { result } = renderHook(() => useImportActions(ID));
-    await result.current.commit({}, [], null);
+    await result.current.commit({ accountMap: {}, overwriteManual: [] }, null);
     await result.current.commitChanges(["c1"], {}, null);
     expect(apiFetch).toHaveBeenNthCalledWith(
       1,
@@ -128,7 +131,7 @@ describe("useImportActions", () => {
     expect(revalidate).not.toHaveBeenCalled();
   });
 
-  it("discards, then reloads; a failure is thrown and nothing reloads", async () => {
+  it("discards, then reloads, also when refused because it was saved meanwhile", async () => {
     apiFetch.mockResolvedValueOnce({ status: "expired" });
     const { result } = renderHook(() => useImportActions(ID));
     await result.current.discard();
@@ -141,7 +144,7 @@ describe("useImportActions", () => {
     expect(revalidate).toHaveBeenCalledTimes(1);
     apiFetch.mockRejectedValueOnce(new Error("nope"));
     await expect(result.current.discard()).rejects.toThrow("nope");
-    expect(revalidate).toHaveBeenCalledTimes(1);
+    expect(revalidate).toHaveBeenCalledTimes(2);
   });
 
   it("reverts, then reloads; a failure is thrown and nothing reloads", async () => {

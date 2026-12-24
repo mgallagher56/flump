@@ -3,6 +3,7 @@ import type { ChangeRow } from "@flump/finance-engine/imports";
 import {
   BUSINESS_DETAILS_ROW,
   CHANGE_ROWS,
+  FIRST_LOAD_ROWS,
   INVOICE_ENTRY_SWAP,
   INVOICE_NOTES_WITH_IBAN,
 } from "@flump/finance-engine/imports-fixtures";
@@ -17,10 +18,17 @@ const renderTable = (
   changed?: ReadonlySet<string>,
 ) => {
   const onToggle = vi.fn();
+  const onToggleAll = vi.fn();
   render(
-    <ChangeReviewTable changed={changed} changes={changes} onToggle={onToggle} ticked={ticked} />,
+    <ChangeReviewTable
+      changed={changed}
+      changes={changes}
+      onToggle={onToggle}
+      onToggleAll={onToggleAll}
+      ticked={ticked}
+    />,
   );
-  return onToggle;
+  return { onToggle, onToggleAll };
 };
 
 const tick = (ref: string) => screen.getByTestId<HTMLInputElement>(`change-tick-${ref}`);
@@ -36,15 +44,22 @@ const workLogEdit = (ref: string): ChangeRow => ({
   fields: [],
 });
 
+const refs = (rows: ReadonlyArray<ChangeRow>) => rows.map((r) => r.ref);
+
 describe("ChangeReviewTable", () => {
-  it("shows the kind, then Add, Edit and Delete in that order", () => {
+  it("shows one table for each kind: adds, then edits, then deletes", () => {
     renderTable();
     expect(screen.getByRole("heading", { level: 2, name: "Work log" })).toBeDefined();
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-      "Add",
-      "Edit",
-      "Delete",
-    ]);
+    const table = screen.getByRole("table", { name: "Work log" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Entry", "Date", "Amount", "What happens"]);
+    const actions = within(table)
+      .getAllByRole("checkbox")
+      .map((box) => box.closest("label")?.textContent?.split(":")[0]);
+    expect(actions).toEqual(["Add", "Add", "Edit", "Edit", "Delete", "Delete", "Delete"]);
   });
 
   it("ticks ready changes and leaves a possible duplicate unticked with a neutral note", () => {
@@ -76,8 +91,7 @@ describe("ChangeReviewTable", () => {
       ).tagName,
     ).toBe("SPAN");
     // Before and after values, as plain text.
-    expect(row.getByText("Studio Ltd")).toBeDefined();
-    expect(row.getByText("North Studio Ltd")).toBeDefined();
+    expect(row.getByText("Business name: North Studio Ltd, was Studio Ltd")).toBeDefined();
   });
 
   it("notes payment details in an invoice note, without the business details warning", () => {
@@ -122,27 +136,23 @@ describe("ChangeReviewTable", () => {
 
   it("reports ticks and unticks", async () => {
     const user = userEvent.setup();
-    const onToggle = renderTable();
+    const { onToggle } = renderTable();
     await user.click(tick("c2"));
     expect(onToggle).toHaveBeenLastCalledWith("c2", true);
     await user.click(tick("c5"));
     expect(onToggle).toHaveBeenLastCalledWith("c5", false);
   });
 
-  it("shows an edit as Field, Now and After, with money in pence", () => {
+  it("shows an edit as what it will be and what it was, with money in pence", () => {
     renderTable();
-    const table = within(screen.getByRole("table", { name: "Edit: Logo revisions" }));
-    expect(table.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
-      "Field",
-      "Now",
-      "After",
-    ]);
-    const amount = table.getByRole("rowheader", { name: "Amount" }).closest("tr");
+    const edit = within(screen.getByTestId("change-row-c3"));
     // 3 hours at £40 before, 4.5 hours at £40 after.
-    expect(within(amount as HTMLElement).getByText("£120.00")).toBeDefined();
-    expect(within(amount as HTMLElement).getByText("£180.00")).toBeDefined();
-    const add = within(screen.getByRole("table", { name: "Add: Website build, sprint 3" }));
-    expect(add.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Field", "Value"]);
+    const amount = edit.getByText("£180.00").closest("td") as HTMLElement;
+    expect(amount.textContent).toBe("£180.00was £120.00");
+    expect(edit.getByText("Hours worked: 4.5, was 3")).toBeDefined();
+    // A field the edit leaves as it is does not read as a change.
+    expect(edit.queryByText(/Hourly rate/)).toBeNull();
+    const add = within(screen.getByTestId("change-row-c1"));
     // 6.5 hours at £45 = £292.50; the date reads in full.
     expect(add.getByText("£292.50")).toBeDefined();
     expect(add.getByText("8 December 2026")).toBeDefined();
@@ -162,9 +172,8 @@ describe("ChangeReviewTable", () => {
       ],
     };
     renderTable([row], new Set(["b1"]));
-    const table = within(screen.getByRole("table", { name: "Edit: Pay" }));
-    const cells = table.getAllByRole("cell").map((c) => c.textContent);
-    expect(cells).toEqual(["Joint", "Sole (yours only)", "Not set", "Your take-home pay"]);
+    expect(screen.getByText("Ownership: Sole (yours only), was Joint")).toBeDefined();
+    expect(screen.getByText("Linked to: Your take-home pay, was Not set")).toBeDefined();
   });
 
   it("shows a draft invoice edit with the invoicing form's labels and totals in pounds", () => {
@@ -184,43 +193,87 @@ describe("ChangeReviewTable", () => {
     };
     renderTable([row], new Set(["i1"]));
     expect(screen.getByRole("heading", { level: 2, name: "Draft invoices" })).toBeDefined();
-    const table = within(screen.getByRole("table", { name: "Edit: INV-0007: Acme Ltd" }));
-    expect(table.getAllByRole("rowheader").map((c) => c.textContent)).toEqual([
-      "VAT rate (%)",
-      "Subtotal",
-      "VAT",
-      "Total",
-    ]);
     // By hand: VAT 20% of £427.75 = £85.55; total £427.75 + £85.55 = £513.30.
-    expect(table.getAllByRole("cell").map((c) => c.textContent)).toEqual([
-      "Not set",
-      "20",
-      "£427.75",
-      "£427.75",
-      "£0.00",
-      "£85.55",
-      "£427.75",
-      "£513.30",
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "VAT rate (%): 20, was Not set",
+      "VAT: £85.55, was £0.00",
     ]);
+    expect(screen.getByText("£513.30").closest("td")?.textContent).toBe("£513.30was £427.75");
   });
 
-  it("shows which work log entries a draft holds now and after, so a swap at the same count shows", () => {
+  it("shows which work log entries a draft holds now and before, so a swap at the same count shows", () => {
     renderTable([INVOICE_ENTRY_SWAP], new Set(["i3"]));
-    const table = within(screen.getByRole("table", { name: "Edit: INV-0007: Acme Ltd" }));
-    expect(table.getAllByRole("rowheader").map((c) => c.textContent)).toEqual([
-      "Work log entries",
-      "Number of entries",
-      "Subtotal",
-      "VAT",
-      "Total",
-    ]);
-    const cells = table.getAllByRole("cell").map((c) => c.textContent);
-    expect(cells.slice(0, 2)).toEqual([
-      "20 January 2026: Design work\n21 January 2026: Logo sketches",
-      "20 January 2026: Design work\n3 February 2026: Build the API",
-    ]);
-    // Same count, so only the entries row tells the swap apart.
-    expect(cells.slice(2, 4)).toEqual(["2", "2"]);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)[0]).toBe(
+      "Work log entries: 20 January 2026: Design work\n3 February 2026: Build the API, was 20 January 2026: Design work\n21 January 2026: Logo sketches",
+    );
+  });
+
+  describe("summarised new records", () => {
+    const start = initialChangeSelection(FIRST_LOAD_ROWS);
+
+    it("shows the count, dates, total and largest, with every row one press away", async () => {
+      const user = userEvent.setup();
+      const { onToggle } = renderTable(FIRST_LOAD_ROWS, start);
+      const tax = within(screen.getByRole("table", { name: "Self Assessment records" }));
+      const group = tax.getByRole("checkbox", { name: "Rental property, expenses, 2025/26" });
+      const cells = within(group.closest("tr") as HTMLElement);
+      expect(cells.getByText("4 entries.")).toBeDefined();
+      expect(cells.getByText("2 May 2025 to 20 January 2026")).toBeDefined();
+      // 90 + 240.50 + 65 + 410 = 805.50.
+      expect(cells.getByText("£805.50")).toBeDefined();
+      expect(cells.getByText("Largest: Roof tiles, £410.00")).toBeDefined();
+      expect(screen.queryByTestId("change-tick-t1")).toBeNull();
+      const show = cells.getByRole("button", { name: /^Show all 4/ });
+      expect(show.getAttribute("aria-expanded")).toBe("false");
+      await user.click(show);
+      expect(show.getAttribute("aria-expanded")).toBe("true");
+      await user.click(tick("t1"));
+      expect(onToggle).toHaveBeenLastCalledWith("t1", false);
+    });
+
+    it("always lists a repeating record, a possible duplicate and a draft invoice", () => {
+      renderTable(FIRST_LOAD_ROWS, start);
+      for (const ref of ["t5", "t6", "i1"]) {
+        expect(screen.getByTestId(`change-row-${ref}`)).toBeDefined();
+      }
+    });
+
+    it("shows month-end balances from first to last, never added up", () => {
+      renderTable(FIRST_LOAD_ROWS, start);
+      expect(screen.getByText("£4,200.00 to £4,650.00")).toBeDefined();
+      expect(screen.queryByText("£17,700.00")).toBeNull();
+    });
+
+    it("says how many of the group are ticked, with a mixed tick", () => {
+      const some = new Set([...start].filter((ref) => ref !== "t2"));
+      renderTable(FIRST_LOAD_ROWS, some);
+      const group = screen.getByRole<HTMLInputElement>("checkbox", {
+        name: "Rental property, expenses, 2025/26",
+      });
+      expect(group.indeterminate).toBe(true);
+      expect(within(group.closest("tr") as HTMLElement).getByText("3 of 4")).toBeDefined();
+    });
+
+    it("opens a group whose rows changed, so the change shows", () => {
+      renderTable(FIRST_LOAD_ROWS, start, new Set(["t2"]));
+      expect(
+        within(screen.getByTestId("change-row-t2")).getByText("Changed since you opened this page"),
+      ).toBeDefined();
+    });
+
+    it("ticks and unticks everything, one kind, or one group", async () => {
+      const user = userEvent.setup();
+      const { onToggleAll } = renderTable(FIRST_LOAD_ROWS, start);
+      await user.click(screen.getByRole("checkbox", { name: "Tick everything" }));
+      expect(onToggleAll).toHaveBeenLastCalledWith(FIRST_LOAD_ROWS, false);
+      await user.click(screen.getByRole("checkbox", { name: "Tick all in Month-end balances" }));
+      expect(refs(onToggleAll.mock.lastCall?.[0])).toEqual(["b1", "b2", "b3", "b4"]);
+      await user.click(
+        screen.getByRole("checkbox", { name: "Rental property, expenses, 2025/26" }),
+      );
+      expect(refs(onToggleAll.mock.lastCall?.[0])).toEqual(["t1", "t2", "t3", "t4"]);
+      expect(onToggleAll.mock.lastCall?.[1]).toBe(false);
+    });
   });
 
   it("says an invoice whose entry another invoice took cannot be saved, apart from a non-draft", () => {

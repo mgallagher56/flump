@@ -1,6 +1,10 @@
-import { BATCH_LIST } from "@flump/finance-engine/imports-fixtures";
+import {
+  BATCH_LIST,
+  CHANGE_STAGED_BATCH,
+  DISCARDED_BATCH,
+} from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { ImportsListPage } from "./ImportsListPage";
 
 const meta: Meta<typeof ImportsListPage> = {
@@ -8,7 +12,20 @@ const meta: Meta<typeof ImportsListPage> = {
   tags: ["visual"],
   component: ImportsListPage,
   parameters: { layout: "fullscreen" },
-  args: { batches: BATCH_LIST },
+  args: {
+    batches: [
+      {
+        ...CHANGE_STAGED_BATCH,
+        changeKinds: [
+          { kind: "invoice", count: 10 },
+          { kind: "work_log", count: 4 },
+        ],
+      },
+      ...BATCH_LIST,
+      { ...DISCARDED_BATCH, batchId: "b0000000-0000-4000-8000-000000000005" },
+    ],
+    onDiscard: fn(async () => DISCARDED_BATCH),
+  },
 };
 
 export default meta;
@@ -18,8 +35,8 @@ export const WithImports: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("Ready to review")[0]).toBeDefined();
-    // The accounts and months each one is about, under its date.
-    await expect(canvas.getAllByText("Stocks ISA, October 2026")[0]).toBeVisible();
+    // What each one is about.
+    await expect(canvas.getAllByText(/Stocks ISA, October 2026/)[0]).toBeVisible();
   },
 };
 

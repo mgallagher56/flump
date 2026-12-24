@@ -1,5 +1,6 @@
 import {
   AccountListResponse,
+  ImportBatchListResponse,
   ImportBatchResponse,
   ImportPreviewResponse,
 } from "@flump/api-contract";
@@ -16,6 +17,8 @@ export interface ImportReviewData {
   batch: ImportBatch;
   initialPreview: ImportPreview | null;
   existingAccounts: Array<ExistingAccount>;
+  /** The newest other import waiting for review. */
+  nextId: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,6 +39,19 @@ export async function loadImportReview(args: LoaderFunctionArgs): Promise<Import
   const signal = args.request.signal;
   const safeId = encodeURIComponent(id);
 
+  /** The list alone says which accounts and months an import was about, and what else is waiting. */
+  const withList = async (batch: ImportBatch) => {
+    const list: Array<ImportBatch> = await backendFetchAll("/imports", {
+      accessToken,
+      signal,
+      schema: ImportBatchListResponse,
+    });
+    return {
+      batch: { ...batch, holds: list.find((b) => b.batchId === id)?.holds ?? null },
+      nextId: list.find((b) => b.status === "staged" && b.batchId !== id)?.batchId ?? null,
+    };
+  };
+
   try {
     const [batch, accounts] = await Promise.all([
       backendFetch(`/imports/${safeId}`, { accessToken, signal, schema: ImportBatchResponse }),
@@ -48,7 +64,7 @@ export async function loadImportReview(args: LoaderFunctionArgs): Promise<Import
       type: a.type,
     }));
     if (batch.status !== "staged") {
-      return { batch, initialPreview: null, existingAccounts };
+      return { ...(await withList(batch)), initialPreview: null, existingAccounts };
     }
 
     // A change set has no account map: the backend refuses one (400).
@@ -64,7 +80,7 @@ export async function loadImportReview(args: LoaderFunctionArgs): Promise<Import
     try {
       if (batch.mode === "changes") {
         initialPreview = await preview();
-        return { batch, initialPreview, existingAccounts };
+        return { batch, initialPreview, existingAccounts, nextId: null };
       }
       initialPreview = await preview({});
       const map = initialAccountMap(initialPreview.accounts);
@@ -79,11 +95,11 @@ export async function loadImportReview(args: LoaderFunctionArgs): Promise<Import
           signal,
           schema: ImportBatchResponse,
         });
-        return { batch: fresh, initialPreview: null, existingAccounts };
+        return { ...(await withList(fresh)), initialPreview: null, existingAccounts };
       }
       throw error;
     }
-    return { batch, initialPreview, existingAccounts };
+    return { batch, initialPreview, existingAccounts, nextId: null };
   } catch (error) {
     throwRouteError(error);
   }

@@ -495,4 +495,25 @@ describe("root loader", () => {
     vi.mocked(getAuthSession).mockRejectedValue(r);
     await expect(loader(args)).rejects.toBe(r);
   });
+
+  it("counts waiting imports only for someone Imports is open to", async () => {
+    const reads: Array<string> = [];
+    const answerWith = (features: Array<string>) =>
+      vi.fn(async (url: RequestInfo | URL) => {
+        reads.push(String(url));
+        return String(url).endsWith("/features")
+          ? jsonResponse({ features })
+          : String(url).endsWith("/imports")
+            ? jsonResponse([])
+            : jsonResponse(profileFixture);
+      });
+    forgetRootFeatures();
+    globalThis.fetch = answerWith(["budget"]);
+    expect((await loader(args)).waitingImports).toBe(0);
+    expect(reads.some((url) => url.endsWith("/imports"))).toBe(false);
+    forgetRootFeatures();
+    globalThis.fetch = answerWith(["budget", "imports"]);
+    await loader(args);
+    expect(reads.some((url) => url.endsWith("/imports"))).toBe(true);
+  });
 });

@@ -1,8 +1,11 @@
 import { FEATURE_NAME, offeredAiDataSets } from "@flump/api-contract";
 import { IMPORTS_SECTION } from "@flump/copy/connectAi";
+import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { Inbox } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
 import type { FC } from "react";
+import { Link } from "react-router";
+import { IMPORTS_ROUTE } from "~/components/navigation/navConfig";
 import { AiDataAccessCard } from "~/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard";
 import { McpConnectedAppsCard } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
 import {
@@ -15,6 +18,7 @@ import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
 import { RouteErrorState } from "~/features/feedback/components/RouteErrorState/RouteErrorState";
 import { sectionCard, tabStack } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isFeatureOn } from "~/utils/rollout";
 import { importsAction } from "./ConnectAiTab.styles";
 
@@ -71,8 +75,39 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
     ((mcp.tokens ?? []).some((t) => t.scopes.includes(STAGE_SCOPE)) ||
       (connected.apps ?? []).some((a) => a.status === "approved" && a.allowProposals));
 
+  // An import can outlive the connection that prepared it.
+  const waitingImports = useWaitingImports();
+  const showsImports = canStage || waitingImports > 0;
+
   return (
     <div className={tabStack()} id="settings-connect-ai-tab" data-testid="settings-connect-ai-tab">
+      {showsImports ? (
+        <PageSection
+          description={
+            waitingImports > 0 ? WAITING_IMPORTS.line(waitingImports) : IMPORTS_SECTION.description
+          }
+          headingId="settings-imports-heading"
+          icon={Inbox}
+          id="settings-imports"
+          title={IMPORTS_SECTION.title}
+          tone="neutral"
+        >
+          <Card grain="standard" className={sectionCard()}>
+            <div className={importsAction()}>
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  data-testid="settings-imports-link"
+                  to={IMPORTS_ROUTE}
+                  id="settings-imports-link"
+                >
+                  {IMPORTS_SECTION.action}
+                </Link>
+              </Button>
+            </div>
+          </Card>
+        </PageSection>
+      ) : null}
+
       <AiDataAccessCard
         access={access}
         offeredSets={offeredSets}
@@ -102,31 +137,6 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
         sharesData={access ? access.dataSets.length > 0 : undefined}
         showPersonalDetails={access?.showPersonalDetails ?? false}
       />
-
-      {canStage ? (
-        <PageSection
-          description={IMPORTS_SECTION.description}
-          headingId="settings-imports-heading"
-          icon={Inbox}
-          id="settings-imports"
-          title={IMPORTS_SECTION.title}
-          tone="neutral"
-        >
-          <Card grain="standard" className={sectionCard()}>
-            <div className={importsAction()}>
-              <Button asChild size="sm" variant="outline">
-                <a
-                  data-testid="settings-imports-link"
-                  href="/app/imports"
-                  id="settings-imports-link"
-                >
-                  {IMPORTS_SECTION.action}
-                </a>
-              </Button>
-            </div>
-          </Card>
-        </PageSection>
-      ) : null}
     </div>
   );
 };

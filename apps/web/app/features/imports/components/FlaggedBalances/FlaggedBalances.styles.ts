@@ -5,7 +5,13 @@ export const heading = cva({
 });
 
 export const note = cva({
-  base: { margin: 0, marginBottom: "12px", textStyle: "body.sm", color: "text.secondary" },
+  base: {
+    margin: 0,
+    marginTop: "4px",
+    marginBottom: "12px",
+    textStyle: "body.sm",
+    color: "text.secondary",
+  },
 });
 
 export const flaggedList = cva({
@@ -15,16 +21,8 @@ export const flaggedList = cva({
     padding: 0,
     display: "flex",
     flexDirection: "column",
-    gap: "12px",
+    gap: "8px",
     minWidth: 0,
     fontVariantNumeric: "tabular-nums",
   },
-});
-
-export const tableCard = cva({
-  base: { minWidth: 0, fontVariantNumeric: "tabular-nums" },
-});
-
-export const section = cva({
-  base: { display: "flex", flexDirection: "column", gap: "12px", minWidth: 0 },
 });

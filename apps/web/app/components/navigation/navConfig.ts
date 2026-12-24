@@ -70,6 +70,9 @@ export const SETTINGS_ROUTE = "/app/settings";
 /** Where "Connect AI" lands: the Connect AI tab of the settings page. */
 export const CONNECT_AI_ROUTE = "/app/settings?tab=connect-ai";
 
+/** The changes an AI app prepared, each waiting for a review. */
+export const IMPORTS_ROUTE = "/app/imports";
+
 /** What you use, a tab of Settings: which features show in the menu and on Home. */
 export const WHAT_YOU_USE_ROUTE = "/app/settings?tab=what-you-use";
 

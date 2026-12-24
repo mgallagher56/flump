@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import type { RolloutFeatures } from "~/utils/rollout";
 import enCommon from "../../../../public/locales/en/common.json";
 import { AppMenu } from "./AppMenu";
@@ -13,7 +14,13 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => LABELS[key] ?? key }),
 }));
 
-const renderAt = (path: string, { features = null }: { features?: RolloutFeatures } = {}) => {
+const renderAt = (
+  path: string,
+  {
+    features = null,
+    waitingImports = 0,
+  }: { features?: RolloutFeatures; waitingImports?: number } = {},
+) => {
   const router = createMemoryRouter(
     [
       {
@@ -23,7 +30,11 @@ const renderAt = (path: string, { features = null }: { features?: RolloutFeature
     ],
     { initialEntries: [path] },
   );
-  render(<RouterProvider router={router} />);
+  render(
+    <WaitingImportsContext.Provider value={waitingImports}>
+      <RouterProvider router={router} />
+    </WaitingImportsContext.Provider>,
+  );
   return { router };
 };
 
@@ -37,6 +48,16 @@ describe("AppMenu", () => {
     expect(openGroups()).toEqual(["Savings and retirement"]);
     const pages = within(screen.getByRole("group", { name: "Savings and retirement" }));
     expect(pages.getByRole("link", { name: "Pension" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("lists Imports with how many wait, only while one does", () => {
+    renderAt("/app/imports", { waitingImports: 1 });
+    const imports = screen.getByRole("link", { name: /^Imports\s*1 waiting$/ });
+    expect(imports.getAttribute("href")).toBe("/app/imports");
+    expect(imports.getAttribute("aria-current")).toBe("page");
+    cleanup();
+    renderAt("/");
+    expect(screen.queryByRole("link", { name: /^Imports/ })).toBeNull();
   });
 
   it("folds the last area as another opens, and folds the open one when pressed", async () => {

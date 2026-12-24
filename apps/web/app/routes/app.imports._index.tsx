@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { data, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { ImportsListPage } from "~/features/imports/components/ImportsListPage/ImportsListPage";
+import { useDiscardImport } from "~/features/imports/useImportActions";
 import { backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
@@ -31,7 +32,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
 const Imports = (): ReactElement => {
   const { batches } = useLoaderData<typeof loader>();
-  return <ImportsListPage batches={batches} />;
+  const onDiscard = useDiscardImport();
+  return <ImportsListPage batches={batches} onDiscard={onDiscard} />;
 };
 export default Imports;
 

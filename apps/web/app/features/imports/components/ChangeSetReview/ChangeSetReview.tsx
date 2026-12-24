@@ -1,6 +1,7 @@
+import { ARRIVED, changePlanSentence, NOTHING_TO_REVIEW } from "@flump/copy/importReview";
 import {
-  canUndoChanges,
   changedSince,
+  changesAfterArrival,
   changePlan,
   daysLeft,
   initialChangeSelection,
@@ -8,72 +9,52 @@ import {
   tickedBusinessDetails,
   tickedDeletes,
   tickedRefs,
-  ticksAfterArrival,
+  toggleAll,
   toggleChange,
-  undoDeadline,
   untickedForRequired,
 } from "@flump/finance-engine/imports";
 import type { ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
-import {
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  InlineAlert,
-  PageBody,
-  PageHeader,
-  StatusBadge,
-} from "@repo/ui";
+import { Button, EmptyState, InlineAlert, PageBody, PageHeader } from "@repo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
+import { useAlertInView } from "~/hooks/useAlertInView";
 import { BackendError } from "~/services/backend-error";
 import {
   CHANGES_ARRIVED,
   CHANGES_COMMIT_ERROR,
   CHANGES_STILL_ARRIVING,
   DRAFTS_UNTICKED,
-  CHANGES_EXPIRED_BODY,
-  CHANGES_EXPIRED_TITLE,
   CHANGES_PREVIEW_ERROR,
-  CHANGES_REVERT_ERROR,
-  CHANGES_SAVED_TITLE,
   CHANGES_TITLE,
-  CHANGES_UNDO_CONFIRM,
-  CHANGES_UNDO_LABEL,
-  CHANGES_UNDO_TITLE,
-  CHANGES_UNDONE_TITLE,
-  changePlanSentence,
   changesCommitLabel,
   changesDescription,
   changesExpiryLine,
-  changesSavedSentence,
-  changesUndoneSentence,
-  formatDate,
   invalidChangesLine,
   refusedCommitNotice,
-  STATUS_LABEL,
-  STATUS_TONE,
-  UNDO_EXPIRED_LINE,
-  undoUntilLine,
 } from "../../importCopy";
 import { arrivalRefusal } from "../../useImportActions";
 import type { CommitConfirmations, ImportActions } from "../../useImportActions";
 import { BusinessDetailsDialog } from "../BusinessDetailsDialog/BusinessDetailsDialog";
 import { ChangeReviewTable } from "../ChangeReviewTable/ChangeReviewTable";
+import { ClosedImport } from "../ClosedImport/ClosedImport";
 import { DeleteChangesDialog } from "../DeleteChangesDialog/DeleteChangesDialog";
+import { DiscardImport } from "../DiscardImport/DiscardImport";
+import { ImportStatusBadge } from "../ImportStatusBadge/ImportStatusBadge";
 import { ReviewSaveArea } from "../ReviewSaveArea/ReviewSaveArea";
-import { actionsRow, statusLine } from "./ChangeSetReview.styles";
+import { SavedImport } from "../SavedImport/SavedImport";
+import { StillArriving } from "../StillArriving/StillArriving";
+import { statusLine } from "./ChangeSetReview.styles";
 
 export interface ChangeSetReviewProps {
   batch: ImportBatch;
   /** The dry run of the staged changes; null when the batch is no longer open. */
   initialPreview: ImportPreview | null;
   actions: ImportActions;
+  /** The next import waiting for review, if there is one. */
+  nextId?: string | null;
   now?: Date;
 }
-
-/** The way back to the list, above the heading in every state (one pattern for every sub-page). */
-const BACK_LINK = <BackLink to="/app/imports">Back to imports</BackLink>;
 
 const isImportConflict = (error: unknown) =>
   error instanceof BackendError && error.status === 409 && error.code === "import_conflict";
@@ -97,6 +78,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   batch: loadedBatch,
   initialPreview,
   actions,
+  nextId,
   now,
 }) => {
   const [batch, setBatch] = useState<ImportBatch>(loadedBatch);
@@ -106,8 +88,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   );
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
-  // Counts every refused commit, so a second conflict with the same text still moves focus.
-  const [noticeKey, setNoticeKey] = useState(0);
+  const noticeInView = useAlertInView("change-conflict");
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -116,11 +97,8 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   const [businessError, setBusinessError] = useState<string | null>(null);
   // The business details warning was confirmed on the way to the delete warning.
   const [businessConfirmed, setBusinessConfirmed] = useState(false);
-  const [undoOpen, setUndoOpen] = useState(false);
-  const [undoing, setUndoing] = useState(false);
-  const [undoError, setUndoError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const resultRef = useRef<HTMLParagraphElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
   const movedByAction = useRef(false);
 
   // A reload of the route's data (after commit or undo) replaces the batch shown.
@@ -138,17 +116,30 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
     }
   }, [batch.status]);
 
-  // After a refused commit, take focus to the notice that says what changed.
-  useEffect(() => {
-    if (noticeKey > 0) {
-      noticeRef.current?.focus();
-    }
-  }, [noticeKey]);
-
   const changes = useMemo(() => preview?.changes ?? [], [preview]);
   const plan = useMemo(() => changePlan(changes, ticked), [changes, ticked]);
   const deletes = useMemo(() => tickedDeletes(changes, ticked), [changes, ticked]);
   const business = useMemo(() => tickedBusinessDetails(changes, ticked), [changes, ticked]);
+
+  /** Says what arrived or changed, above the rows, and takes the focus and the page there. */
+  const say = (words: string) => {
+    setNotice(words);
+    noticeInView.show();
+  };
+
+  /** `more` says that rows came; without it, only what changed in Flump meanwhile is news. */
+  const showArrived = (next: ImportPreview, more: string | null) => {
+    const arrival = changesAfterArrival(changes, next.changes ?? [], ticked);
+    setPreview(next);
+    setTicked(arrival.ticked);
+    setChanged(arrival.changed);
+    const news = [
+      more,
+      more === null && arrival.changed.size > 0 ? ARRIVED.unsaveable : null,
+      arrival.hasUntickedDraft ? DRAFTS_UNTICKED : null,
+    ].filter((words) => words !== null);
+    say(news.join(" ") || (next.stillArriving === true ? ARRIVED.nothing : ARRIVED.everything));
+  };
 
   const commit = async (confirm: CommitConfirmations) => {
     setCommitting(true);
@@ -188,17 +179,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         const next = await actions.previewChanges();
         const nextChanges = next.changes ?? [];
         if (refusal === "import_changed") {
-          setPreview(next);
-          const kept = ticksAfterArrival(changes, nextChanges, ticked);
-          const sent = new Set(tickedRefs(changes, ticked));
-          setTicked(kept);
-          setChanged(changedSince(changes, nextChanges));
-          setNotice(
-            untickedForRequired(nextChanges, sent, kept).length > 0
-              ? `${CHANGES_ARRIVED} ${DRAFTS_UNTICKED}`
-              : CHANGES_ARRIVED,
-          );
-          setNoticeKey((key) => key + 1);
+          showArrived(next, CHANGES_ARRIVED);
           return;
         }
         const moved = changedSince(changes, nextChanges);
@@ -211,13 +192,12 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         setTicked(kept);
         setChanged(moved);
         if (moved.size > 0 || unticked.length > 0) {
-          setNotice(
+          say(
             refusedCommitNotice(
               moved.size,
               unticked.map((c) => c.kind),
             ),
           );
-          setNoticeKey((key) => key + 1);
         } else {
           setError(CHANGES_COMMIT_ERROR);
         }
@@ -259,120 +239,89 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
     await commit({ businessDetails: true });
   };
 
-  const onUndo = async () => {
-    setUndoing(true);
-    setUndoError(null);
+  // While the app is still sending: read what is here now, keeping the person's ticks.
+  const checkAgain = async () => {
+    setChecking(true);
+    setError(null);
+    setNotice(null);
     try {
-      const done = await actions.revert();
-      movedByAction.current = true;
-      setUndoOpen(false);
-      setBatch(done);
+      const next = await actions.previewChanges();
+      showArrived(next, next.version === preview?.version ? null : ARRIVED.changes);
     } catch {
-      setUndoError(CHANGES_REVERT_ERROR);
+      setError(CHANGES_PREVIEW_ERROR);
     } finally {
-      setUndoing(false);
+      setChecking(false);
     }
   };
 
-  const badge = (
-    <StatusBadge variant={STATUS_TONE[batch.status]}>{STATUS_LABEL[batch.status]}</StatusBadge>
-  );
-
-  if (batch.status === "expired" || (batch.status === "staged" && !preview)) {
-    return (
-      <PageBody data-testid="import-review" id="import-review">
-        {BACK_LINK}
-        <PageHeader badge={badge} title={CHANGES_TITLE} />
-        <EmptyState
-          description={CHANGES_EXPIRED_BODY}
-          id="import-expired"
-          title={CHANGES_EXPIRED_TITLE}
-        />
-      </PageBody>
-    );
-  }
-
   if (batch.status === "committed" || batch.status === "reverted") {
-    const reverted = batch.status === "reverted";
-    const counts = batch.counts.changes;
-    const saved = counts?.saved ?? 0;
-    const skipped = counts?.skipped ?? 0;
-    const deadline = undoDeadline(batch.committedAt);
-    const canUndo = !reverted && canUndoChanges(batch.committedAt, now);
     return (
-      <PageBody data-testid="import-review" id="import-review">
-        {BACK_LINK}
-        <PageHeader badge={badge} title={reverted ? CHANGES_UNDONE_TITLE : CHANGES_SAVED_TITLE} />
-        {reverted && batch.revertedAt ? (
-          <p className={statusLine()}>Undone on {formatDate(batch.revertedAt)}.</p>
-        ) : batch.committedAt ? (
-          <p className={statusLine()}>Saved on {formatDate(batch.committedAt)}.</p>
-        ) : null}
-        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
-        <p className={statusLine()} id="import-result" ref={resultRef} role="status" tabIndex={-1}>
-          {reverted && batch.revert
-            ? changesUndoneSentence(batch.revert)
-            : changesSavedSentence(saved, skipped)}
-        </p>
-        {reverted ? null : canUndo && deadline !== null ? (
-          <>
-            <p className={statusLine()}>{undoUntilLine(formatDate(deadline.toISOString()))}</p>
-            <div className={actionsRow()}>
-              <Button
-                data-testid="import-undo"
-                id="import-undo"
-                onClick={() => setUndoOpen(true)}
-                type="button"
-                variant="secondary"
-              >
-                {CHANGES_UNDO_LABEL}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <p className={statusLine()}>{UNDO_EXPIRED_LINE}</p>
-        )}
-        <ConfirmDialog
-          scope="bulk"
-          tone="danger"
-          cancelLabel="Cancel"
-          confirmLabel={CHANGES_UNDO_LABEL}
-          description={CHANGES_UNDO_CONFIRM}
-          error={undoError}
-          id="import-undo-dialog"
-          onConfirm={onUndo}
-          onOpenChange={setUndoOpen}
-          open={undoOpen}
-          pending={undoing}
-          pendingLabel="Undoing…"
-          title={CHANGES_UNDO_TITLE}
-        />
-      </PageBody>
+      <SavedImport
+        batch={batch}
+        nextId={nextId}
+        now={now}
+        onUndo={async () => {
+          const done = await actions.revert();
+          movedByAction.current = true;
+          setBatch(done);
+        }}
+        resultRef={resultRef}
+      />
     );
   }
 
-  // Staged, with a preview.
-  const p = preview;
+  if (batch.status === "expired" || !preview) {
+    return <ClosedImport batch={batch} isJustClosed={batch !== loadedBatch} />;
+  }
+
+  const isBusy = committing || checking;
+  const isArriving = preview.stillArriving === true;
   const writes = plan.add + plan.edit + plan.delete;
   const kinds = [...new Set(changes.map((c) => c.kind))];
-  return (
-    <PageBody data-testid="import-review" id="import-review">
-      {BACK_LINK}
+  const hasRows = changes.length > 0 || isArriving;
+  const discard = (
+    <DiscardImport disabled={isBusy} onDiscard={actions.discard} onDiscarded={setBatch} />
+  );
+  const header = (
+    <>
+      <BackLink to="/app/imports">Back to imports</BackLink>
       <PageHeader
-        badge={badge}
+        actions={hasRows ? discard : null}
+        badge={<ImportStatusBadge batch={batch} />}
         description={changesDescription(changes.length, kinds)}
         title={CHANGES_TITLE}
       />
+    </>
+  );
+
+  if (!hasRows) {
+    return (
+      <PageBody data-testid="import-review" id="import-review">
+        {header}
+        <EmptyState
+          action={discard}
+          description={NOTHING_TO_REVIEW.body}
+          id="import-empty"
+          title={NOTHING_TO_REVIEW.title}
+        />
+      </PageBody>
+    );
+  }
+
+  return (
+    <PageBody data-testid="import-review" id="import-review">
+      {header}
       <p className={statusLine()} data-testid="import-status" id="import-status">
-        {changePlanSentence(plan)} {changesExpiryLine(daysLeft(p.expiresAt, now))}
+        {changePlanSentence(plan)} {changesExpiryLine(daysLeft(preview.expiresAt, now))}
       </p>
 
+      {isArriving ? <StillArriving checking={checking} onCheck={() => void checkAgain()} /> : null}
       {error ? null : notice ? (
-        <div data-testid="change-conflict" id="change-conflict" ref={noticeRef} tabIndex={-1}>
+        <div {...noticeInView.alertProps}>
           <InlineAlert tone="info">{notice}</InlineAlert>
         </div>
-      ) : p.totals.errors > 0 ? (
-        <InlineAlert tone="info">{invalidChangesLine(p.totals.errors)}</InlineAlert>
+      ) : preview.totals.errors > 0 ? (
+        <InlineAlert tone="info">{invalidChangesLine(preview.totals.errors)}</InlineAlert>
       ) : null}
 
       <ReviewSaveArea
@@ -380,30 +329,28 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
           <Button
             data-testid="import-commit"
             id="import-commit"
-            disabled={committing || writes === 0}
+            disabled={isBusy || writes === 0 || isArriving}
             onClick={onSave}
             type="button"
           >
             {committing && !deleteOpen && !businessOpen ? "Saving…" : changesCommitLabel(writes)}
           </Button>
         }
+        error={error}
         summary={changePlanSentence(plan)}
       >
         <ChangeReviewTable
           changed={changed}
           changes={changes}
-          disabled={committing}
+          disabled={isBusy}
           onToggle={(ref, checked) =>
             setTicked((prev) => toggleChange(changes, prev, ref, checked))
           }
+          onToggleAll={(rows, checked) =>
+            setTicked((prev) => toggleAll(changes, prev, rows, checked))
+          }
           ticked={ticked}
         />
-
-        {error ? (
-          <InlineAlert data-testid="import-error" id="import-error" tone="danger">
-            {error}
-          </InlineAlert>
-        ) : null}
       </ReviewSaveArea>
 
       <BusinessDetailsDialog

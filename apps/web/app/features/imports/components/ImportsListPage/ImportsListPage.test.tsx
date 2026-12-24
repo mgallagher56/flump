@@ -2,21 +2,26 @@ import {
   BATCH_LIST,
   CHANGE_COMMITTED_BATCH,
   CHANGE_STAGED_BATCH,
+  DISCARDED_BATCH,
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { ImportsListPage } from "./ImportsListPage";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const renderList = (batches = BATCH_LIST) =>
+const renderList = (batches = BATCH_LIST) => {
+  const onDiscard = vi.fn(async () => DISCARDED_BATCH);
   render(
     <MemoryRouter>
-      <ImportsListPage batches={batches} />
+      <ImportsListPage batches={batches} onDiscard={onDiscard} />
     </MemoryRouter>,
   );
+  return onDiscard;
+};
 
 describe("ImportsListPage", () => {
   it("lists each import with its status, outcome and a link to it", () => {
@@ -27,11 +32,10 @@ describe("ImportsListPage", () => {
     expect(screen.getByText("Cleared without saving")).toBeDefined();
     const review = screen.getByTestId(`import-open-${BATCH_LIST[0]?.batchId}`);
     expect(review.getAttribute("href")).toBe(`/app/imports/${BATCH_LIST[0]?.batchId}`);
-    expect(review.textContent).toBe("Review");
-    // Each names what it is about, in the row and in its link, so two alike can be told apart.
-    expect(
-      screen.getByText("Easy access saver and Stocks ISA, August 2026 to October 2026"),
-    ).toBeDefined();
+    // Each names what it is about in its link, so two alike can be told apart.
+    expect(review.textContent).toBe(
+      "Review: Easy access saver and Stocks ISA, August 2026 to October 2026",
+    );
     expect(screen.getByRole("link", { name: /Stocks ISA, October 2026$/ })).toBeDefined();
   });
 
@@ -43,6 +47,35 @@ describe("ImportsListPage", () => {
     // 2 adds + 2 edits + 3 deletes staged; 4 saved at commit.
     expect(screen.getByText("7 changes to review")).toBeDefined();
     expect(screen.getByText("4 saved")).toBeDefined();
+  });
+
+  it("says which changes a waiting change set holds", () => {
+    renderList([{ ...CHANGE_STAGED_BATCH, changeKinds: [{ kind: "work_log", count: 7 }] }]);
+    expect(screen.getByRole("link", { name: "Review: 7 work log entries" })).toBeDefined();
+  });
+
+  it("discards a waiting import only once confirmed, and offers it on no other", async () => {
+    const user = userEvent.setup();
+    const onDiscard = renderList();
+    await user.click(screen.getByRole("button", { name: /^Discard/ }));
+    expect(onDiscard).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "Discard import" }));
+    expect(onDiscard).toHaveBeenCalledWith(BATCH_LIST[0]?.batchId);
+    // The button goes with the import, so the row's link takes the focus and the outcome is read.
+    await waitFor(() =>
+      expect(screen.getByTestId("imports-said").textContent).toMatch(
+        /^You discarded this import: Easy access saver/,
+      ),
+    );
+    await waitFor(() =>
+      expect(document.activeElement?.id).toBe(`import-open-${BATCH_LIST[0]?.batchId}`),
+    );
+  });
+
+  it("calls a discarded import discarded, not expired", () => {
+    renderList([DISCARDED_BATCH]);
+    expect(within(screen.getByRole("table")).getByText("Discarded")).toBeDefined();
+    expect(within(screen.getByRole("table")).queryByText("Expired")).toBeNull();
   });
 
   it("shows an empty state with no imports", () => {

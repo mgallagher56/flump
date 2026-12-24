@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import customRender from "~/testUtils/customRender";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import AvatarMenu from "./AvatarMenu";
@@ -182,5 +183,17 @@ describe("<AvatarMenu /> outside the UK", () => {
       "whatYouUse",
       "connectAi",
     ]);
+  });
+
+  it("lists Imports with how many wait, only while one does", () => {
+    customRender(
+      <WaitingImportsContext.Provider value={2}>
+        <AvatarMenu user={{ id: "1" }} />
+      </WaitingImportsContext.Provider>,
+    );
+    open();
+    const row = screen.getByRole("menuitem", { name: /Imports/ });
+    expect(row.textContent).toContain("2 waiting");
+    expect(row.getAttribute("href")).toBe("/app/imports");
   });
 });

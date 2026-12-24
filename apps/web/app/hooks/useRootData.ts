@@ -15,6 +15,8 @@ export interface ChromeRootData {
   features: RolloutFeatures;
   isMobileClient: boolean;
   marketingUrl: string;
+  /** How many imports wait for this person to review them. */
+  waitingImports?: number;
 }
 
 /** The root data a refusal carried, provided by the root error boundary; null on every other page. */

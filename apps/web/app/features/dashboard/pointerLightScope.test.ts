@@ -33,7 +33,7 @@ describe("pointerLightScope (G14)", () => {
     content: readFileSync(file, "utf8"),
   }));
 
-  it("attaches usePointerLight and data-pointer-light only to WidgetCard and CheckInRow", () => {
+  it("attaches usePointerLight and data-pointer-light only to WidgetCard and HomeNoticeRow", () => {
     const hookUsers = all.flatMap(({ file, content }) =>
       content.includes("usePointerLight") && !file.startsWith("packages/ui/src/hooks/")
         ? [file]
@@ -41,7 +41,7 @@ describe("pointerLightScope (G14)", () => {
     );
 
     expect(hookUsers.filter((f) => !f.endsWith("packages/ui/src/index.tsx"))).toEqual([
-      "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx",
+      "apps/web/app/features/dashboard/components/HomeNoticeRow/HomeNoticeRow.tsx",
       "apps/web/app/features/dashboard/components/WidgetCard/WidgetCard.tsx",
     ]);
 
@@ -50,7 +50,7 @@ describe("pointerLightScope (G14)", () => {
     );
 
     expect(attrUsers).toEqual([
-      "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx",
+      "apps/web/app/features/dashboard/components/HomeNoticeRow/HomeNoticeRow.tsx",
       "apps/web/app/features/dashboard/components/WidgetCard/WidgetCard.tsx",
     ]);
 
@@ -59,7 +59,7 @@ describe("pointerLightScope (G14)", () => {
     );
 
     expect(styleUsers).toEqual([
-      "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.styles.ts",
+      "apps/web/app/features/dashboard/components/HomeNoticeRow/HomeNoticeRow.styles.ts",
       "apps/web/app/features/dashboard/components/WidgetCard/WidgetCard.styles.ts",
     ]);
   });

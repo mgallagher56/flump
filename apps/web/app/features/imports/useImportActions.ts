@@ -1,6 +1,11 @@
 import { ImportBatchResponse, ImportPreviewResponse } from "@flump/api-contract";
-import type { AccountMap, ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
-import { useMemo } from "react";
+import type {
+  AccountMap,
+  ImportBatch,
+  ImportCommit,
+  ImportPreview,
+} from "@flump/finance-engine/imports";
+import { useCallback, useMemo } from "react";
 import { useRevalidator } from "react-router";
 import { apiFetch } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
@@ -26,11 +31,7 @@ export interface ImportActions {
   /** Dry run of the commit for this account map. Writes nothing. */
   preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
   /** Commits under the web session, then reloads the route's data. */
-  commit: (
-    accountMap: AccountMap,
-    overwriteManual: Array<string>,
-    version: SeenVersion,
-  ) => Promise<ImportBatch>;
+  commit: (choices: ImportCommit, version: SeenVersion) => Promise<ImportBatch>;
   /** Dry run of a change set: each staged change and whether it can be saved now. */
   previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
   /**
@@ -45,7 +46,7 @@ export interface ImportActions {
   ) => Promise<ImportBatch>;
   /** Batch-level undo, then reloads the route's data. */
   revert: () => Promise<ImportBatch>;
-  /** Drops an open import without saving any of it, then reloads the route's data. */
+  /** Drops an open import without saving any of it, then reloads the route's data either way. */
   discard: () => Promise<ImportBatch>;
 }
 
@@ -55,6 +56,7 @@ export interface ImportActions {
  */
 export function useImportActions(batchId: string): ImportActions {
   const revalidator = useRevalidator();
+  const discard = useDiscardImport();
   return useMemo<ImportActions>(() => {
     const id = encodeURIComponent(batchId);
     return {
@@ -65,11 +67,12 @@ export function useImportActions(batchId: string): ImportActions {
           body: { accountMap },
           signal,
         }),
-      commit: async (accountMap, overwriteManual, version) => {
+      commit: async (choices, version) => {
+        const body = { ...(version != null && { version }), ...choices };
         const done = await apiFetch(`/imports/${id}/commit`, {
           method: "POST",
           schema: ImportBatchResponse,
-          body: { ...(version != null && { version }), accountMap, overwriteManual },
+          body,
           timeoutMs: 60_000,
         });
         void revalidator.revalidate();
@@ -107,16 +110,28 @@ export function useImportActions(batchId: string): ImportActions {
         void revalidator.revalidate();
         return done;
       },
-      discard: async () => {
-        const done = await apiFetch(`/imports/${id}/discard`, {
+      discard: () => discard(batchId),
+    };
+  }, [batchId, discard, revalidator]);
+}
+
+/** Drops an open import without saving any of it, then reloads the route's data either way. */
+export function useDiscardImport(): (batchId: string) => Promise<ImportBatch> {
+  const revalidator = useRevalidator();
+  return useCallback(
+    async (batchId) => {
+      try {
+        return await apiFetch(`/imports/${encodeURIComponent(batchId)}/discard`, {
           method: "POST",
           schema: ImportBatchResponse,
           body: {},
           timeoutMs: 60_000,
         });
+      } finally {
+        // A refusal means it was saved or cleared elsewhere, so the page shows what it is now.
         void revalidator.revalidate();
-        return done;
-      },
-    };
-  }, [batchId, revalidator]);
+      }
+    },
+    [revalidator],
+  );
 }

@@ -3,13 +3,21 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CHANGE_KINDS, CHANGE_VALIDATION_CODES } from "@flump/api-contract";
+import { DISCARD_IMPORT } from "@flump/copy/imports";
 import {
   ACCOUNT_SUBTYPE_LABEL,
   MORTGAGE_REPAYMENT_OPTIONS,
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine";
-import type { ChangeAction, ChangeRow, PreviewRow } from "@flump/finance-engine/imports";
+import { formatReviewValue } from "@flump/finance-engine/imports";
+import type {
+  ChangeAction,
+  ChangeField,
+  ChangeRow,
+  ImportBatch,
+  PreviewRow,
+} from "@flump/finance-engine/imports";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { describe, expect, it } from "vite-plus/test";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
@@ -43,10 +51,19 @@ const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
 type Web = typeof import("./importCopy");
 
+type StatusOf = Pick<ImportBatch, "status" | "discardedAt">;
+
 /** What the phone's copy file has that `importCopy.ts` does not, as the tests below read it. */
 interface MobileOnly {
   formatMonth(month: string): string;
   outcomeLine(batch: unknown): string;
+  statusLabel(batch: StatusOf): string;
+  reviewFieldLine(
+    row: Pick<ChangeRow, "kind" | "action">,
+    field: ChangeField,
+    named: boolean,
+  ): string;
+  statusTone(batch: StatusOf): string;
   LIST: Record<"title" | "review" | "view" | "received", string>;
   REVIEW: Record<
     | "title"
@@ -59,19 +76,7 @@ interface MobileOnly {
     | "saving"
     | "undoing",
     string
-  > & { savedOn(date: string): string; undoneOn(date: string): string };
-  MAPPING: { heading: string; matched: string };
-  DIFF: Record<
-    | "heading"
-    | "allChanges"
-    | "note"
-    | "inTheImport"
-    | "savedNow"
-    | "none"
-    | "willBeSaved"
-    | "skippedUnlessTicked",
-    string
-  > & { inTheImportHint(month: string, account: string, value: string): string };
+  > & { inTheImport(month: string, account: string, value: string): string };
   PHONE: { changeTickName(action: ChangeAction, title: string): string };
 }
 
@@ -87,8 +92,13 @@ const WEB = [
   "./components/ImportsListPage/ImportsListPage.tsx",
   "./components/ImportReviewPage/ImportReviewPage.tsx",
   "./components/ChangeSetReview/ChangeSetReview.tsx",
-  "./components/ImportDiffTable/ImportDiffTable.tsx",
-  "./components/AccountMappingPanel/AccountMappingPanel.tsx",
+  "./components/AccountsReviewTable/AccountsReviewTable.tsx",
+  "./components/FlaggedBalances/FlaggedBalances.tsx",
+  "./components/SavedImport/SavedImport.tsx",
+  "./components/ClosedImport/ClosedImport.tsx",
+  "./components/StillArriving/StillArriving.tsx",
+  "./components/DiscardImport/DiscardImport.tsx",
+  "./components/ReviewSaveArea/ReviewSaveArea.tsx",
   "./components/ChangeReviewTable/ChangeReviewTable.tsx",
   "./components/DeleteChangesDialog/DeleteChangesDialog.tsx",
   "./components/BusinessDetailsDialog/BusinessDetailsDialog.tsx",
@@ -129,7 +139,6 @@ const WEB_FIELD_LABELS = [
 describe("constants and labels in importCopy.ts", () => {
   const SAME = [
     "NEW_ACCOUNT_OPTION",
-    "MAPPING_HELP",
     "FLAGGED_HELP",
     "COMMIT_ERROR",
     "IMPORT_ARRIVED",
@@ -146,11 +155,8 @@ describe("constants and labels in importCopy.ts", () => {
     "LIST_EMPTY_TITLE",
     "LIST_EMPTY_BODY",
     "ACTION_HEADING",
-    "STATUS_LABEL",
-    "STATUS_TONE",
     "NOW_COLUMN",
     "AFTER_COLUMN",
-    "VALUE_COLUMN",
     "UNTITLED",
     "CHANGED_BADGE",
     "CHANGES_TITLE",
@@ -179,13 +185,22 @@ describe("constants and labels in importCopy.ts", () => {
   ] as const;
 
   // Not words of their own on the phone: the action prefix is read through the tick box's name
-  // ("the words web's components say inline" below), and the Field column is a table heading that
-  // the phone's stacked rows have no use for.
-  const ELSEWHERE = ["ACTION_PREFIX", "FIELD_COLUMN"] as const;
+  // ("the words web's components say inline" below), and a status through `statusLabel`.
+  const ELSEWHERE = ["ACTION_PREFIX", "STATUS_LABEL", "STATUS_TONE"] as const;
 
   it.each(SAME)("%s is word for word the same", (name) => {
     expect(typeof web[name]).not.toBe("undefined");
     expect(mobile[name]).toEqual(web[name]);
+  });
+
+  it("names and colours each status as web does, a discarded import included", () => {
+    for (const status of ["staged", "committed", "reverted", "expired"] as const) {
+      expect(mobile.statusLabel({ status })).toBe(web.STATUS_LABEL[status]);
+      expect(mobile.statusTone({ status })).toBe(web.STATUS_TONE[status]);
+    }
+    const discarded = { status: "expired", discardedAt: "2026-12-24T10:00:00.000Z" } as const;
+    expect(mobile.statusLabel(discarded)).toBe(DISCARD_IMPORT.status);
+    expect(mobile.statusTone(discarded)).toBe("neutral");
   });
 
   it("every exported constant of web's copy has a pair (or is a function checked below)", () => {
@@ -210,7 +225,6 @@ describe("sentences and labels built from a count or a row", () => {
     for (const n of COUNTS) {
       expect(mobile.invalidRowsLine(n)).toBe(web.invalidRowsLine(n));
       expect(mobile.invalidChangesLine(n)).toBe(web.invalidChangesLine(n));
-      expect(mobile.commitButtonLabel(n)).toBe(web.commitButtonLabel(n));
       expect(mobile.changesCommitLabel(n)).toBe(web.changesCommitLabel(n));
       expect(mobile.expiryLine(n)).toBe(web.expiryLine(n));
       expect(mobile.changesExpiryLine(n)).toBe(web.changesExpiryLine(n));
@@ -248,32 +262,12 @@ describe("sentences and labels built from a count or a row", () => {
     }
   });
 
-  it("the plan sentences, with and without skipped and unavailable changes", () => {
-    for (const kept of [0, 3]) {
-      for (const unavailable of [0, 2]) {
-        const change = { add: 2, edit: 1, delete: 0, skipped: kept, unavailable };
-        expect(mobile.changePlanSentence(change)).toBe(web.changePlanSentence(change));
-      }
-      const plan = { new: 3, overwrite: 1, unchanged: 0, kept };
-      expect(mobile.planSentence(plan)).toBe(web.planSentence(plan));
-    }
-  });
-
-  it("the saved and undone sentences", () => {
-    for (const skipped of [null, undefined, 0, 1, 4]) {
-      const counts = { new: 3, overwrite: 1, unchanged: 2, skipped };
-      expect(mobile.savedSentence(counts)).toBe(web.savedSentence(counts));
-    }
-    expect(mobile.savedSentence({})).toBe(web.savedSentence({}));
+  it("the undone sentences", () => {
     for (const kept of [0, 2]) {
       const revert = { restored: 1, removed: 3, kept };
       expect(mobile.undoneSentence(revert)).toBe(web.undoneSentence(revert));
       expect(mobile.changesUndoneSentence(revert)).toBe(web.changesUndoneSentence(revert));
     }
-    for (const skipped of [0, 1]) {
-      expect(mobile.changesSavedSentence(4, skipped)).toBe(web.changesSavedSentence(4, skipped));
-    }
-    expect(mobile.undoUntilLine("9 Jan 2027")).toBe(web.undoUntilLine("9 Jan 2027"));
   });
 
   it("the refused commit notice, with and without drafts that were unticked", () => {
@@ -352,6 +346,17 @@ describe("dates", () => {
     expect(mobile.formatMonth("soon")).toBe("soon");
   });
 });
+
+/** A new record's value as the phone's review writes it, and as web's table does. */
+const phoneValue = (kind: ChangeRow["kind"], name: string, value: string) =>
+  mobile.reviewFieldLine(
+    { kind, action: "add" },
+    { name, before: null, after: value, format: "text" },
+    false,
+  );
+const webValue = (kind: string, name: string, value: string) =>
+  web.reviewValueLabel(kind, name, value) ??
+  formatReviewValue(value, "text", web.emptyValueLabel(kind, name));
 
 describe("the names of fields and of the choices in them", () => {
   it("shares web's field labels, key for key", () => {
@@ -443,15 +448,14 @@ describe("the names of fields and of the choices in them", () => {
     for (const [field, choices] of Object.entries(fields)) {
       expect(choices.length).toBeGreaterThan(0);
       for (const choice of [...choices, "not_a_choice", ""]) {
-        expect([kind, field, choice, mobile.reviewValueLabel(kind, field, choice)]).toEqual([
+        expect([kind, field, choice, phoneValue(kind, field, choice)]).toEqual([
           kind,
           field,
           choice,
-          web.reviewValueLabel(kind, field, choice),
+          webValue(kind, field, choice),
         ]);
       }
       // Not a string: never a choice.
-      expect(mobile.reviewValueLabel(kind, field, 3)).toBeUndefined();
       expect(web.reviewValueLabel(kind, field, 3)).toBeUndefined();
     }
   });
@@ -460,13 +464,13 @@ describe("the names of fields and of the choices in them", () => {
     expect(web.reviewValueLabel("profile_finance", "studentLoanPlans", "PLAN_1,POSTGRAD")).toBe(
       "Plan 1, Postgraduate loan",
     );
-    expect(mobile.reviewValueLabel("profile_finance", "studentLoanPlans", "PLAN_1,POSTGRAD")).toBe(
+    expect(phoneValue("profile_finance", "studentLoanPlans", "PLAN_1,POSTGRAD")).toBe(
       "Plan 1, Postgraduate loan",
     );
   });
 
   it("leaves a field that is not a choice to be formatted as it is", () => {
-    expect(mobile.reviewValueLabel("work_log", "description", "Website")).toBeUndefined();
+    expect(phoneValue("work_log", "description", "Website")).toBe("Website");
     expect(web.reviewValueLabel("work_log", "description", "Website")).toBeUndefined();
   });
 });
@@ -506,7 +510,7 @@ describe("the words web's components say inline", () => {
     ]) {
       expect(WEB).toContain(text);
     }
-    expect(WEB).toContain('`${b.status === "staged" ? "Review" : "View"} import received ');
+    expect(WEB).toContain('b.status === "staged" ? "Review: " : "View: "');
   });
 
   it("pins the outcome line of each row to web's", () => {
@@ -565,29 +569,12 @@ describe("the words web's components say inline", () => {
     ] as const) {
       expect([key, WEB.includes(REVIEW[key])]).toEqual([key, true]);
     }
-    expect(WEB).toContain(REVIEW.savedOn("{formatDate(batch.committedAt)}"));
-    expect(WEB).toContain(REVIEW.undoneOn("{formatDate(batch.revertedAt)}"));
     expect(REVIEW.cancel).toBe("Cancel");
     expect(WEB).toContain('cancelLabel="Cancel"');
   });
 
-  it("pins the account matching and the table's words to their source", () => {
-    const { MAPPING, DIFF } = mobile;
-    expect(WEB).toContain(MAPPING.heading);
-    expect(WEB).toContain(MAPPING.matched);
-    for (const key of [
-      "heading",
-      "allChanges",
-      "note",
-      "inTheImport",
-      "savedNow",
-      "none",
-      "willBeSaved",
-      "skippedUnlessTicked",
-    ] as const) {
-      expect([key, WEB.includes(DIFF[key])]).toEqual([key, true]);
-    }
-    expect(DIFF.inTheImportHint("M", "A", "V")).toBe("M, A: V in the import");
+  it("names a balance's figure as web's field does", () => {
+    expect(mobile.REVIEW.inTheImport("M", "A", "V")).toBe("M, A: V in the import");
     expect(WEB).toContain("in the import`");
   });
 

@@ -1,7 +1,9 @@
+import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
 import {
   Bot,
   Calculator,
+  Inbox,
   Landmark,
   Lightbulb,
   LogOut,
@@ -10,7 +12,7 @@ import {
   SlidersHorizontal,
   UserRound,
 } from "@flump/icons/web";
-import { FloatingPanel, focusWithoutJump, Icon } from "@repo/ui";
+import { FloatingPanel, focusWithoutJump, Icon, StatusBadge } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import type { FC, KeyboardEvent } from "react";
@@ -20,9 +22,16 @@ import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbac
 import { useHydrated } from "~/hooks/useHydrated";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
+import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isFeatureOn } from "~/utils/rollout";
 import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
-import { CONNECT_AI_ROUTE, PROFILE_ROUTE, SETTINGS_ROUTE, WHAT_YOU_USE_ROUTE } from "../navConfig";
+import {
+  CONNECT_AI_ROUTE,
+  IMPORTS_ROUTE,
+  PROFILE_ROUTE,
+  SETTINGS_ROUTE,
+  WHAT_YOU_USE_ROUTE,
+} from "../navConfig";
 import UserAvatar from "../UserAvatar";
 import { container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
 
@@ -40,6 +49,7 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   const { t } = useTranslation();
   const features = useRolloutFeatures();
   const ukRules = useUkRules();
+  const waitingImports = useWaitingImports();
   const [open, setOpen] = useState(false);
   // "Send feedback" opens a dialog (spec 11 Dec 2026); it outlives the menu, which closes first.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -156,6 +166,15 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
           {t("connectAi", "Connect AI")}
           {isFeatureOn(features, "connectAi") ? null : <ComingSoonTag />}
         </Link>
+        {waitingImports > 0 ? (
+          <Link className={item()} role="menuitem" to={IMPORTS_ROUTE} onClick={() => close(false)}>
+            <Icon icon={Inbox} size="sm" />
+            {WAITING_IMPORTS.menu}
+            <StatusBadge size="sm" variant="info">
+              {WAITING_IMPORTS.badge(waitingImports)}
+            </StatusBadge>
+          </Link>
+        ) : null}
         {/* Calculators and the money guides are written for the UK, so only shown there. */}
         {ukRules ? (
           <>
