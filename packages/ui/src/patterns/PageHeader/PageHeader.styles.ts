@@ -32,11 +32,11 @@ const CLEAR_OF_ORBS = {
  * own, so wrapped actions never sit between the h1 and its description (phone sweep 4). With no
  * description the actions sit beside the h1 when both fit, and drop under it otherwise, so the h1
  * is never squeezed and nothing overlaps it (phone audit RC-1). From md: the text and the
- * actions under it start at the top of a header at least 112px tall, so every page's title sits at
- * one height whether its description takes one line or two (owner, 22 Dec 2026; W1 spec 4 centred
- * them, which moved the title by up to 15px from page to page); with orbs, 128px tall with 240px
- * kept clear on the right for them, so they sit beside text only. `position: relative` places the
- * orb group.
+ * actions under it start at the top of the header, so every page's title sits at one height
+ * (owner, 22 Dec 2026). The header is as tall as its words: a 128px floor left 130px of nothing
+ * under a title with no description (owner, 24 Dec 2026). With orbs it is at least 72px, so the
+ * 96px group ends inside the page's section gap, clear of what follows, and 180px is kept clear on
+ * the right for them, so they sit beside text only. `position: relative` places the orb group.
  */
 export const pageHeaderContainer = cva({
   base: {
@@ -46,7 +46,6 @@ export const pageHeaderContainer = cva({
     justifyContent: "space-between",
     alignItems: { base: "center", md: "start" },
     alignContent: { md: "start" },
-    minHeight: { md: "112px" },
     columnGap: "4",
     rowGap: { base: "2", md: "4" },
     width: "100%",
@@ -62,9 +61,9 @@ export const pageHeaderContainer = cva({
   },
   variants: {
     withOrbs: {
-      // Beside the open side menu the orbs are half size (OrbGroup), so the title keeps its line.
+      // Beside the open side menu the orbs are smaller (OrbGroup), so the title keeps its line.
       true: {
-        md: { paddingRight: "240px", minHeight: "128px" },
+        md: { paddingRight: "180px", minHeight: "72px" },
         _besideMenu: { paddingRight: "120px" },
       },
       false: {},

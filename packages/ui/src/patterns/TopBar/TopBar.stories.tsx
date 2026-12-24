@@ -42,6 +42,23 @@ export const Collapsed: Story = {
   globals: { viewport: { value: "mobile1" }, theme: "light" },
 };
 
+/** The menu button before the logo, for a menu that opens from the left (the web app). */
+export const MenuAtStart: Story = {
+  args: { menuSide: "start", onMenuClick: () => undefined },
+  globals: { viewport: { value: "mobile1" }, theme: "light" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const menu = canvas.getByRole("button", { name: "Open menu" }).getBoundingClientRect();
+    const logo = canvas.getByText("Flump").getBoundingClientRect();
+    await expect(menu.right).toBeLessThanOrEqual(logo.left);
+  },
+};
+
+export const MenuAtStartDark: Story = {
+  ...MenuAtStart,
+  globals: { ...MenuAtStart.globals, theme: "dark" },
+};
+
 /**
  * Tablet (768px to 1023px): `wideOnly` links leave the inline bar and the menu button stays
  * (`menuBelow="wide"`), as on the marketing site.

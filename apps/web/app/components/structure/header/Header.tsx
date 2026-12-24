@@ -156,6 +156,8 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         linksFrom="wide"
         listRef={linksRef}
         menuBelow={user ? "inline" : "wide"}
+        // On the left, as the tablets' side menu is (owner, 24 Dec 2026).
+        menuSide="start"
         menuLabel="Open navigation menu"
         navLabel="Primary"
         renderLink={renderLink}

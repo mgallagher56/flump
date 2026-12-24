@@ -11,6 +11,81 @@ exports[`<Header /> > renders as expected by default 1`] = `
       <div
         class="d_flex ai_center gap_1 navWide:gap_4 navInline:gap_3 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
       >
+        <button
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+          class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none ms_-10px flex-sh_0"
+          data-variant="ghost"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-menu d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px"
+            data-form="auto"
+            fill="none"
+            focusable="false"
+            height="20"
+            viewBox="0 0 24 24"
+            width="20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <g
+              data-glyph-form="solid"
+            >
+              <g
+                transform="translate(12 12) scale(0.92) translate(-12 -12)"
+              >
+                <path
+                  d="M4 6.5h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M4 12h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M4 17.5h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+              </g>
+            </g>
+            <g
+              data-glyph-form="line"
+              display="none"
+            >
+              <g
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                transform="translate(12 12) scale(0.92) translate(-12 -12)"
+              >
+                <path
+                  d="M4 6.5h16"
+                />
+                <path
+                  d="M4 12h16"
+                />
+                <path
+                  d="M4 17.5h16"
+                />
+              </g>
+            </g>
+          </svg>
+        </button>
         <div
           class="d_inline-flex ai_center flex-sh_0"
         >
@@ -52,7 +127,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_0_"
+                      id="glyph_r_1_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -77,7 +152,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_0_)"
+                      mask="url(#glyph_r_1_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -140,7 +215,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_1_"
+                      id="glyph_r_2_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -197,7 +272,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_1_)"
+                      mask="url(#glyph_r_2_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -800,81 +875,6 @@ exports[`<Header /> > renders as expected by default 1`] = `
               UserLogin
             </div>
           </div>
-          <button
-            aria-expanded="false"
-            aria-label="Open navigation menu"
-            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
-            data-variant="ghost"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              class="lucide lucide-menu d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px"
-              data-form="auto"
-              fill="none"
-              focusable="false"
-              height="20"
-              viewBox="0 0 24 24"
-              width="20"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <g
-                data-glyph-form="solid"
-              >
-                <g
-                  transform="translate(12 12) scale(0.92) translate(-12 -12)"
-                >
-                  <path
-                    d="M4 6.5h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                  <path
-                    d="M4 12h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                  <path
-                    d="M4 17.5h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                </g>
-              </g>
-              <g
-                data-glyph-form="line"
-                display="none"
-              >
-                <g
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.75"
-                  transform="translate(12 12) scale(0.92) translate(-12 -12)"
-                >
-                  <path
-                    d="M4 6.5h16"
-                  />
-                  <path
-                    d="M4 12h16"
-                  />
-                  <path
-                    d="M4 17.5h16"
-                  />
-                </g>
-              </g>
-            </svg>
-          </button>
         </div>
       </div>
     </header>
@@ -893,6 +893,81 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
       <div
         class="d_flex ai_center gap_1 navWide:gap_4 navInline:gap_3 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
       >
+        <button
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+          class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navInline:d_none ms_-10px flex-sh_0"
+          data-variant="ghost"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-menu d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px"
+            data-form="auto"
+            fill="none"
+            focusable="false"
+            height="20"
+            viewBox="0 0 24 24"
+            width="20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <g
+              data-glyph-form="solid"
+            >
+              <g
+                transform="translate(12 12) scale(0.92) translate(-12 -12)"
+              >
+                <path
+                  d="M4 6.5h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M4 12h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M4 17.5h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+              </g>
+            </g>
+            <g
+              data-glyph-form="line"
+              display="none"
+            >
+              <g
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                transform="translate(12 12) scale(0.92) translate(-12 -12)"
+              >
+                <path
+                  d="M4 6.5h16"
+                />
+                <path
+                  d="M4 12h16"
+                />
+                <path
+                  d="M4 17.5h16"
+                />
+              </g>
+            </g>
+          </svg>
+        </button>
         <div
           class="d_inline-flex ai_center flex-sh_0"
         >
@@ -934,7 +1009,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_k_"
+                      id="glyph_r_l_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -959,7 +1034,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_k_)"
+                      mask="url(#glyph_r_l_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -1022,7 +1097,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_l_"
+                      id="glyph_r_m_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -1047,7 +1122,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_l_)"
+                      mask="url(#glyph_r_m_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -1121,7 +1196,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_m_"
+                      id="glyph_r_n_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -1162,7 +1237,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_m_)"
+                      mask="url(#glyph_r_n_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -1231,7 +1306,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_n_"
+                      id="glyph_r_o_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -1264,7 +1339,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_n_)"
+                      mask="url(#glyph_r_o_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -2162,81 +2237,6 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
           <div>
             AvatarMenu
           </div>
-          <button
-            aria-expanded="false"
-            aria-label="Open navigation menu"
-            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navInline:d_none"
-            data-variant="ghost"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              class="lucide lucide-menu d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px"
-              data-form="auto"
-              fill="none"
-              focusable="false"
-              height="20"
-              viewBox="0 0 24 24"
-              width="20"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <g
-                data-glyph-form="solid"
-              >
-                <g
-                  transform="translate(12 12) scale(0.92) translate(-12 -12)"
-                >
-                  <path
-                    d="M4 6.5h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                  <path
-                    d="M4 12h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                  <path
-                    d="M4 17.5h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                </g>
-              </g>
-              <g
-                data-glyph-form="line"
-                display="none"
-              >
-                <g
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.75"
-                  transform="translate(12 12) scale(0.92) translate(-12 -12)"
-                >
-                  <path
-                    d="M4 6.5h16"
-                  />
-                  <path
-                    d="M4 12h16"
-                  />
-                  <path
-                    d="M4 17.5h16"
-                  />
-                </g>
-              </g>
-            </svg>
-          </button>
         </div>
       </div>
     </header>
@@ -2255,6 +2255,81 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
       <div
         class="d_flex ai_center gap_1 navWide:gap_4 navInline:gap_3 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
       >
+        <button
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+          class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none ms_-10px flex-sh_0"
+          data-variant="ghost"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-menu d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px"
+            data-form="auto"
+            fill="none"
+            focusable="false"
+            height="20"
+            viewBox="0 0 24 24"
+            width="20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <g
+              data-glyph-form="solid"
+            >
+              <g
+                transform="translate(12 12) scale(0.92) translate(-12 -12)"
+              >
+                <path
+                  d="M4 6.5h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M4 12h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M4 17.5h16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                />
+              </g>
+            </g>
+            <g
+              data-glyph-form="line"
+              display="none"
+            >
+              <g
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                transform="translate(12 12) scale(0.92) translate(-12 -12)"
+              >
+                <path
+                  d="M4 6.5h16"
+                />
+                <path
+                  d="M4 12h16"
+                />
+                <path
+                  d="M4 17.5h16"
+                />
+              </g>
+            </g>
+          </svg>
+        </button>
         <div
           class="d_inline-flex ai_center flex-sh_0"
         >
@@ -2296,7 +2371,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_a_"
+                      id="glyph_r_b_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -2321,7 +2396,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_a_)"
+                      mask="url(#glyph_r_b_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -2384,7 +2459,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_b_"
+                      id="glyph_r_c_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -2441,7 +2516,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_b_)"
+                      mask="url(#glyph_r_c_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -3044,81 +3119,6 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
               UserLogin
             </div>
           </div>
-          <button
-            aria-expanded="false"
-            aria-label="Open navigation menu"
-            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
-            data-variant="ghost"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              class="lucide lucide-menu d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px"
-              data-form="auto"
-              fill="none"
-              focusable="false"
-              height="20"
-              viewBox="0 0 24 24"
-              width="20"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <g
-                data-glyph-form="solid"
-              >
-                <g
-                  transform="translate(12 12) scale(0.92) translate(-12 -12)"
-                >
-                  <path
-                    d="M4 6.5h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                  <path
-                    d="M4 12h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                  <path
-                    d="M4 17.5h16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                  />
-                </g>
-              </g>
-              <g
-                data-glyph-form="line"
-                display="none"
-              >
-                <g
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.75"
-                  transform="translate(12 12) scale(0.92) translate(-12 -12)"
-                >
-                  <path
-                    d="M4 6.5h16"
-                  />
-                  <path
-                    d="M4 12h16"
-                  />
-                  <path
-                    d="M4 17.5h16"
-                  />
-                </g>
-              </g>
-            </svg>
-          </button>
         </div>
       </div>
     </header>

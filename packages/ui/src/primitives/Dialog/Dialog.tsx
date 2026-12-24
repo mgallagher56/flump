@@ -117,7 +117,9 @@ export const Dialog: FC<DialogProps> = ({
             <div className={dialogHeaderRecipe({ size: screen })}>
               <div>
                 <RadixDialog.Title
-                  className={hideTitle ? visuallyHiddenRecipe() : dialogTitleRecipe()}
+                  className={
+                    hideTitle ? visuallyHiddenRecipe() : dialogTitleRecipe({ size: screen })
+                  }
                 >
                   {title}
                 </RadixDialog.Title>

@@ -157,8 +157,8 @@ const PageBodySample = () => (
 );
 
 /**
- * P13: a header then the hero, one 36px section gap apart, plus the web app look's 20px under the
- * header (app redesign spec 4; Storybook renders this story with `data-look="app"`).
+ * P13: a header then the hero, one 36px section gap apart. On a phone the web app look adds 20px
+ * under the header (app redesign spec 4; Storybook renders this story with `data-look="app"`).
  */
 const HeaderGapSample = () => (
   <PageBody data-testid="page-body-gap">
@@ -170,23 +170,33 @@ const HeaderGapSample = () => (
   </PageBody>
 );
 
-const headerGapPlay: Story["play"] = async ({ canvasElement }) => {
-  const canvas = within(canvasElement);
-  const header = canvasElement.querySelector('[data-testid="page-body-gap"] > header');
-  const hero = canvas.getByTestId("page-body-gap-hero");
-  if (!header) {
-    throw new Error("header missing");
-  }
-  const gap = hero.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
-  // PageBody zeroes the header's own margin; app-look.css adds the 20px back on top of the 36px gap.
-  await expect(Math.round(gap)).toBe(56);
-};
+const headerGapPlay =
+  (expected: number): Story["play"] =>
+  async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const header = canvasElement.querySelector('[data-testid="page-body-gap"] > header');
+    const hero = canvas.getByTestId("page-body-gap-hero");
+    if (!header) {
+      throw new Error("header missing");
+    }
+    const gap = hero.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+    // PageBody zeroes the header's own margin; on a phone app-look.css adds 20px to the 36px gap.
+    await expect(Math.round(gap)).toBe(expected);
+  };
 
-export const PageBodyHeaderGap: Story = { render: () => <HeaderGapSample />, play: headerGapPlay };
+export const PageBodyHeaderGap: Story = {
+  render: () => <HeaderGapSample />,
+  play: headerGapPlay(36),
+};
 export const PageBodyHeaderGapDark: Story = {
   render: () => <HeaderGapSample />,
   globals: { theme: "dark" },
-  play: headerGapPlay,
+  play: headerGapPlay(36),
+};
+export const PageBodyHeaderGapPhone: Story = {
+  render: () => <HeaderGapSample />,
+  globals: { viewport: { value: "mobile1" } },
+  play: headerGapPlay(56),
 };
 
 /** P13: the one page wrapper. Resize to 375, md and lg to see the gutters change. */

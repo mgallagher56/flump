@@ -1,5 +1,7 @@
 # A grid of every page, from one button (23 December 2026)
 
+Its look, and the side it opens from on a phone, changed on 24 December: [decision](2026-12-24-header-gap-menu-side-and-grid-look.md).
+
 The owner asked for "an option to show a features grid, like a mini app selector grid, so users can quickly navigate". Shown mock-ups, the owner answered "Build all 4" and "I would make the features grid a full screen modal on most screens, and contained on very large screens".
 
 - **Where it opens.** One icon button in the web app's top bar, signed in, from 1024px, where the bar's links are the only menu. From 768px to 1023px the side menu lists every page (2026-12-23-tablet-side-menu.md). Below 768px the bottom bar's More and the menu button open the same grid. The phone app's More page is the same grid, with the theme switch, Send feedback and Sign out under it. It lists the pages on the tab bar too, so a page has one place whatever the person picked for the bar.

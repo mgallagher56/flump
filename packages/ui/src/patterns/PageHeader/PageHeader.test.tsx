@@ -187,11 +187,11 @@ describe("PageHeader Pattern", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Accounts");
   });
 
-  it("makes room for the orbs: the h1 stops 112px short on a phone, the header 240px from md", () => {
+  it("makes room for the orbs: the h1 stops 112px short on a phone, the header 180px from md", () => {
     const { container } = render(<PageHeader orbs="budget" title="Budget" />);
     const header = domAs(container.querySelector("header"), HTMLElement).className;
-    expect(header).toContain("md:pr_240px");
-    expect(header).toContain("md:min-h_128px");
+    expect(header).toContain("md:pr_180px");
+    expect(header).toContain("md:min-h_72px");
     const h1 = screen.getByRole("heading", { level: 1 }).className;
     expect(h1).toContain("pr_112px");
     expect(h1).toContain("md:pr_0");
@@ -218,11 +218,11 @@ describe("PageHeader Pattern", () => {
     expect(title().className).not.toContain("min-h_60px");
   });
 
-  it("without orbs keeps no clearance, and the general 112px height from md", () => {
+  it("without orbs keeps no clearance, and is as tall as its words from md", () => {
     const { container } = render(<PageHeader title="Settings" />);
     const header = domAs(container.querySelector("header"), HTMLElement).className;
-    expect(header).toContain("md:min-h_112px");
-    expect(header).not.toContain("md:pr_240px");
+    expect(header).not.toContain("md:min-h_");
+    expect(header).not.toContain("md:pr_");
     expect(screen.getByRole("heading", { level: 1 }).className).not.toContain("pr_112px");
   });
 

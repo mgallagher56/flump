@@ -29,12 +29,16 @@ export interface NavDrawerProps {
   closeLabel?: string;
   /** Element id of the dialog, for `aria-controls` on the menu button. */
   id?: string;
+  /** The edge it slides in from: the side its menu button is on. Defaults to `right`. */
+  side?: "left" | "right";
 }
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-type NavDrawerSurfaceProps = Required<Pick<NavDrawerProps, "closeLabel" | "id" | "label">> &
+type NavDrawerSurfaceProps = Required<
+  Pick<NavDrawerProps, "closeLabel" | "id" | "label" | "side">
+> &
   Pick<NavDrawerProps, "children" | "footer" | "isOpen" | "logo" | "onClose"> & {
     /** Given by Presence, which watches the panel's animation to know when the drawer has left. */
     ref?: Ref<HTMLDivElement>;
@@ -53,6 +57,7 @@ const NavDrawerSurface: FC<NavDrawerSurfaceProps> = ({
   label,
   closeLabel,
   id,
+  side,
 }) => {
   const state = isOpen ? "open" : "closed";
   return (
@@ -74,7 +79,7 @@ const NavDrawerSurface: FC<NavDrawerSurfaceProps> = ({
             aria-modal="true"
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a custom modal drawer with its own focus trap and motion; a native <dialog> would change focus and top-layer behaviour.
             role="dialog"
-            className={navDrawerPanel()}
+            className={navDrawerPanel({ side })}
             data-state={state}
             inert={!isOpen}
             data-testid="mobile-nav-drawer"
@@ -121,6 +126,7 @@ export const NavDrawer: FC<NavDrawerProps> = ({
   label = "Mobile Navigation Drawer",
   closeLabel = "Close navigation menu",
   id = "mobile-nav-drawer",
+  side = "right",
 }) => {
   const [mounted, setMounted] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -201,6 +207,7 @@ export const NavDrawer: FC<NavDrawerProps> = ({
         label={label}
         logo={logo}
         ref={setPanel}
+        side={side}
         onClose={onClose}
       >
         {children}

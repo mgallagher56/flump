@@ -27,6 +27,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose }) => {
       isOpen={isOpen}
       logo={<HomeLogo decorative renderLink={renderHomeLogoLink} />}
       onClose={onClose}
+      side="left"
       footer={
         <div className={footerRow()}>
           <UserLogin />

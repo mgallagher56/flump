@@ -1,6 +1,6 @@
 /**
  * The header's orb group (A4, G6; spec 4): top right of the page header, beside the title only.
- * Under 48rem a 112 by 56 box at the header's top; from 48rem 220 by 128, at its top too, so a
+ * Under 48rem a 112 by 56 box at the header's top; from 48rem 165 by 96, at its top too, so a
  * header made taller by actions keeps them where every other page has them.
  * Never takes a pointer, so it can never cover a control.
  *
@@ -15,9 +15,9 @@ const orbGroup = {
   width: "112px",
   height: "56px",
   pointerEvents: "none",
-  md: { width: "220px", height: "128px" },
-  // Beside a tablet's open side menu the page has 480px: half size, as on a phone.
-  _besideMenu: { transform: "scale(0.5)", transformOrigin: "top right" },
+  md: { width: "165px", height: "96px" },
+  // Beside a tablet's open side menu the page has 480px: about the size a phone has.
+  _besideMenu: { transform: "scale(0.6667)", transformOrigin: "top right" },
   _highContrast: { display: "none" },
   _print: { display: "none" },
 };
@@ -63,39 +63,39 @@ const drift = {
  */
 const orbSlots = {
   1: {
-    "--orb-size": { base: "48px", md: "92px" },
-    right: { base: "22px", md: "44px" },
-    top: { base: "0", md: "8px" },
-    "--orb-dx": { base: "-5px", md: "-10px" },
-    "--orb-dy": { base: "3px", md: "6px" },
+    "--orb-size": { base: "48px", md: "69px" },
+    right: { base: "22px", md: "33px" },
+    top: { base: "0", md: "6px" },
+    "--orb-dx": { base: "-5px", md: "-8px" },
+    "--orb-dy": { base: "3px", md: "5px" },
     "--orb-ds": "1.025",
   },
   2: {
-    "--orb-size": { base: "24px", md: "40px" },
+    "--orb-size": { base: "24px", md: "30px" },
     right: "0",
-    top: { base: "30px", md: "78px" },
-    "--orb-dx": { base: "-6px", md: "-14px" },
-    "--orb-dy": { base: "-5px", md: "-10px" },
+    top: { base: "30px", md: "58px" },
+    "--orb-dx": { base: "-6px", md: "-10px" },
+    "--orb-dy": { base: "-5px", md: "-8px" },
     "--orb-ds": "1.04",
     "--orb-phase": "0.075",
   },
   3: {
-    "--orb-size": { base: "16px", md: "26px" },
-    right: { base: "80px", md: "160px" },
-    top: { base: "34px", md: "74px" },
-    "--orb-dx": { base: "7px", md: "16px" },
-    "--orb-dy": { base: "-4px", md: "-9px" },
+    "--orb-size": { base: "16px", md: "20px" },
+    right: { base: "80px", md: "120px" },
+    top: { base: "34px", md: "55px" },
+    "--orb-dx": { base: "7px", md: "12px" },
+    "--orb-dy": { base: "-4px", md: "-7px" },
     "--orb-ds": "1.05",
     "--orb-phase": "0.13125",
   },
   // Hidden on a phone: three orbs fit beside a phone title, so three move there at most.
   4: {
     display: { base: "none", md: "block" },
-    "--orb-size": "16px",
-    right: "150px",
-    top: "14px",
-    "--orb-dx": { base: "6px", md: "12px" },
-    "--orb-dy": { base: "5px", md: "11px" },
+    "--orb-size": "12px",
+    right: "113px",
+    top: "10px",
+    "--orb-dx": { base: "6px", md: "9px" },
+    "--orb-dy": { base: "5px", md: "8px" },
     "--orb-ds": "1.04",
     "--orb-phase": "0.0375",
   },

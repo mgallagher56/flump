@@ -123,6 +123,15 @@ export const dialogContentRecipe = cva({
         maxWidth: "100%",
         height: "100dvh",
         maxHeight: { base: "100dvh", md: "100dvh" },
+        // Pictures behind the content may run past the edges; it only ever scrolls down.
+        overflowX: "hidden",
+        // The page's own ground, so cards stand out on it as they do on a page.
+        backgroundColor: "surface.canvas",
+        // On a phone it comes in from the side its menu button is on, as the tablets' menu sits.
+        _motionSafe: {
+          animationName: { mdDown: "sheetInLeft", md: "scaleIn" },
+          _closed: { animationName: { mdDown: "sheetOutLeft", md: "scaleOut" } },
+        },
         // Doubled, to win over the app's own dialog corners (app-look.css).
         "&&": { borderRadius: "0", borderWidth: "0" },
         [VERY_LARGE_SCREEN]: {
@@ -165,6 +174,10 @@ export const dialogHeaderRecipe = cva({
     size: {
       // The title and the close button line up with the content, which is centred on a wide screen.
       screen: {
+        backgroundColor: "surface.canvas",
+        // On a phone the close button is where the menu button that opened it was.
+        flexDirection: { base: "row-reverse", md: "row" },
+        justifyContent: { base: "flex-end", md: "space-between" },
         paddingInline: { md: `calc({spacing.7} + max(0px, (100% - ${SCREEN_CONTENT}) / 2))` },
       },
     },
@@ -173,6 +186,12 @@ export const dialogHeaderRecipe = cva({
 
 export const dialogTitleRecipe = cva({
   base: { textStyle: "heading.md", color: "text.primary", margin: 0 },
+  variants: {
+    size: {
+      // A page's worth of content, so a page-sized name where there is room for one.
+      screen: { textStyle: { base: "heading.md", md: "heading.xl" } },
+    },
+  },
 });
 
 export const dialogDescriptionRecipe = cva({
