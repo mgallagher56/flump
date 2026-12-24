@@ -317,11 +317,12 @@ const BUDGET_ENTRY_COLUMNS = {
   updatedAt: true,
 } as const satisfies FindOptionsSelect<BudgetEntry>;
 
-/** Work log columns the MCP list tool needs. Never the client name or notes. */
+/** Work log columns the MCP list tool needs. Never the notes; the tool returns the client name only with personal details on. */
 const WORK_LOG_COLUMNS = {
   id: true,
   date: true,
   description: true,
+  clientName: true,
   hoursWorked: true,
   hourlyRate: true,
   amount: true,
@@ -834,7 +835,7 @@ export class AgentDataService implements McpUserDataProvider {
         : await this.workLogRepository.find({
             where: { userId, invoiceId: In(rows.map((r) => r.id)) },
             select: { id: true, invoiceId: true, hoursWorked: true, amount: true },
-            order: { id: "ASC" },
+            order: { date: "ASC", id: "ASC" },
           });
     const byInvoice = new Map<string, Array<WorkLogEntry>>();
     for (const entry of entries) {
@@ -916,6 +917,7 @@ export class AgentDataService implements McpUserDataProvider {
       id: w.id,
       date: String(w.date).slice(0, 10),
       description: w.description,
+      clientName: w.clientName,
       hoursWorked: Number(w.hoursWorked),
       hourlyRate: Number(w.hourlyRate),
       amount: Number(w.amount),

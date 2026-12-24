@@ -89,8 +89,8 @@ export function setUpFromSpreadsheetText(currentMonth: string, ukRules = true): 
     "2. Map the sheet and tell me in a short list what you found for each part below, and what you will leave out. Wait for me to agree before staging.",
     `3. Accounts and month-end balances: stage_import, as the import-spreadsheet prompt does. Give each account a short ref, keep its name as written, and pick its type from: ${accountTypes(ukRules)}. Drop months after ${currentMonth} and skip blank cells. Send at most 1,000 rows a call, passing the batchId from the first call on later ones and more: true on every call but the last.`,
     "4. Once I have saved the accounts in Flump, call list_accounts again for their ids. Then stage the rest with stage_changes, one kind at a time, in chunks of at most 1,000 changes, passing the batchId from the first call on later ones, a new idempotencyKey each call and more: true on every call but the last:",
-    "   - budget entries (budget_entry): name, category, amount, how often, income or spending;",
-    "   - debt details (account edits: interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, termMonths) and a debt's paid-off-by month (debt_payoff_goal) only where the sheet gives one;",
+    "   - budget entries (budget_entry): name, category, amount, how often, income or spending and, for spending, whether it is essential (isEssential; ask me when it is unclear). Use defaults for fields that every line shares;",
+    "   - debt details (account edits: interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, termMonths, and repaymentType on a mortgage) and a debt's paid-off-by month (debt_payoff_goal) only where the sheet gives one;",
     "   - savings goals (savings_goal) on savings and investment accounts;",
     ...(ukRules
       ? [

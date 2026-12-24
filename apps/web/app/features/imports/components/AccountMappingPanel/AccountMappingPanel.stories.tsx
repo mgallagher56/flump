@@ -34,3 +34,17 @@ export const Default: Story = {
     await expect(isa.value).toBe(EXISTING_ACCOUNTS[0]?.id);
   },
 };
+
+export const NewWithDetails: Story = {
+  render: () => (
+    <AccountMappingPanel
+      accounts={PREVIEW_ACCOUNTS.map((account) => ({
+        ...account,
+        details: { interestRate: 4.5, monthlyContribution: 250 },
+      }))}
+      existing={EXISTING_ACCOUNTS}
+      map={Object.fromEntries(PREVIEW_ACCOUNTS.map((account) => [account.ref, null]))}
+      onChange={() => {}}
+    />
+  ),
+};

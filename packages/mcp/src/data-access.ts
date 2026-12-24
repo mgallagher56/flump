@@ -14,7 +14,7 @@ import type { AccountCategory, BudgetRowLink, HousingPayment } from "@flump/fina
  * - `dataSets`: the sets the user has turned on. A tool whose set is off is not registered (it is
  *   missing from tools/list and the schema resource), and stage_changes refuses its kinds.
  * - `showPersonalDetails`: names and the user's own text (account and institution names, budget
- *   entry names, tax record names, work log descriptions, invoice client names, savings goal
+ *   entry names, tax record names, work log descriptions, client names on invoices and work log entries, savings goal
  *   purposes) are sent only when true. Client email and postal address, free-text notes and
  *   receipts are never sent, whatever this says.
  */

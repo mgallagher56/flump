@@ -1,4 +1,8 @@
-import { ChangeValidationCode, MAX_LISTED_IMPORT_ACCOUNTS } from "@flump/api-contract";
+import {
+  ChangeValidationCode,
+  MAX_LISTED_IMPORT_ACCOUNTS,
+  MORTGAGE_REPAYMENT_TYPES,
+} from "@flump/api-contract";
 import type { ImportHolds, ImportMode } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
@@ -451,8 +455,25 @@ function parseDetails(d: unknown): StagedAccount["details"] | undefined {
     }
     out.fixedRateEndDate = v;
   }
+  const repaymentType = "repaymentType" in d ? d.repaymentType : undefined;
+  if (repaymentType !== undefined) {
+    const known = MORTGAGE_REPAYMENT_TYPES.find((t) => t === repaymentType);
+    if (!known) {
+      throw new BadRequestException(
+        `repaymentType must be one of ${MORTGAGE_REPAYMENT_TYPES.join(", ")}`,
+      );
+    }
+    out.repaymentType = known;
+  }
   const extra = Object.keys(d).filter(
-    (k) => !["interestRate", "monthlyContribution", "termMonths", "fixedRateEndDate"].includes(k),
+    (k) =>
+      ![
+        "interestRate",
+        "monthlyContribution",
+        "termMonths",
+        "fixedRateEndDate",
+        "repaymentType",
+      ].includes(k),
   );
   if (extra.length > 0) {
     throw new BadRequestException("account details has unknown fields");
@@ -515,6 +536,9 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
       overdrawnRefs.add(a.ref);
     }
     const details = parseDetails(a.details);
+    if (details?.repaymentType !== undefined && a.type !== "Mortgage") {
+      throw new BadRequestException("repaymentType applies to Mortgage accounts only");
+    }
     return {
       ref: a.ref,
       name,

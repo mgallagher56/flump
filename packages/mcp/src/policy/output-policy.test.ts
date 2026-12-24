@@ -391,6 +391,7 @@ describe("staging results never carry staged fields or titles (change-set spec P
             ref: "c6",
             kind: "invoicing_settings",
             action: "edit",
+            version: null,
             fields: {
               businessName: "STAGED_TEXT_Studio",
               vatNumber: "STAGED_TEXT_GB123",

@@ -58,7 +58,7 @@ export type McpTaxRecord = Pick<
 };
 
 /**
- * One work log entry as the MCP reads it. Client name and notes are never read; `description` is
+ * One work log entry as the MCP reads it. Notes are never read; `description` and `clientName` are
  * the user's own text, which the tool returns sanitised and only when the user has turned on personal details.
  */
 export interface McpWorkLogEntry {
@@ -66,6 +66,8 @@ export interface McpWorkLogEntry {
   /** "YYYY-MM-DD". */
   date: string;
   description: string;
+  /** The user's own text: returned sanitised, and only when they turned on personal details. */
+  clientName: string | null;
   hoursWorked: number;
   hourlyRate: number;
   amount: number;
@@ -105,7 +107,7 @@ export interface McpInvoice {
   vatRatePct: number | null;
   vatAmount: number;
   total: number;
-  /** The ids of the work log entries on the invoice. */
+  /** The ids of the work log entries on the invoice, in the order it prints them. */
   workLogEntryIds: Array<string>;
   /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
   updatedAt: string;
@@ -442,6 +444,7 @@ export interface McpImportAccount {
     monthlyContribution?: number;
     termMonths?: number;
     fixedRateEndDate?: string;
+    repaymentType?: "repayment" | "interest-only";
   };
 }
 
@@ -476,7 +479,8 @@ export interface McpStagedChange {
   kind: (typeof MCP_CHANGE_KINDS)[number];
   action: (typeof MCP_CHANGE_ACTIONS)[number];
   id?: string;
-  version?: string;
+  /** Null when the read tool said nothing is saved yet (invoicing settings, retirement plan). */
+  version?: string | null;
   /** The kind's form fields, unchecked here: the server parses them with the kind's schema. */
   fields?: StageChangesRequest["changes"][number]["fields"];
 }

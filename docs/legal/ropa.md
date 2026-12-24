@@ -86,7 +86,7 @@ Not done: no marketing email today (row 21 is switched off, and needs the person
 | Controller | Each user who adds client details, for their own business records |
 | Data subjects | The user's clients. They have no Flump account |
 | Personal data | Client name, email address and postal address on invoices (`invoices.client_name`, `client_email`, `client_address`); client name on work log entries (`work_log_entries.client_name`) |
-| Processing | Storage, display to the user, export to the user, deletion. Flump does not contact clients or send invoices. An AI connection can list invoices, with client names only on full read access, which no connection has today, and never client email or address. An AI connection the user lets propose changes can propose client details on a draft invoice or work log entry; nothing is saved until the user saves it in Flump |
+| Processing | Storage, display to the user, export to the user, deletion. Flump does not contact clients or send invoices. An AI connection can list invoices and work log entries, with client names only while the user has "Show names and details" on, and never client email or address. An AI connection the user lets propose changes can propose client details on a draft invoice or work log entry; nothing is saved until the user saves it in Flump |
 | Instructions | The terms of use, section "Client details you add for invoicing", and the user's actions in the app |
 | Sub-processors | Railway (hosting and database) |
 | Transfers | As for the rest of the database (below) |

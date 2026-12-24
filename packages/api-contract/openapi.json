@@ -18656,6 +18656,10 @@
                               "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
+                            "repaymentType": {
+                              "enum": ["repayment", "interest-only"],
+                              "type": "string"
+                            },
                             "termMonths": {
                               "maximum": 600,
                               "minimum": 1,
@@ -20133,6 +20137,34 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "details": {
+                            "additionalProperties": false,
+                            "default": {},
+                            "properties": {
+                              "fixedRateEndDate": {
+                                "type": "string"
+                              },
+                              "interestRate": {
+                                "maximum": 100,
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "monthlyContribution": {
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "type": "number"
+                              },
+                              "repaymentType": {
+                                "enum": ["repayment", "interest-only"],
+                                "type": "string"
+                              },
+                              "termMonths": {
+                                "maximum": 600,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
                           "mappedAccountId": {
                             "anyOf": [
                               {
@@ -20186,7 +20218,8 @@
                           "name",
                           "type",
                           "mappedAccountId",
-                          "suggestedAccountId"
+                          "suggestedAccountId",
+                          "details"
                         ],
                         "type": "object"
                       },

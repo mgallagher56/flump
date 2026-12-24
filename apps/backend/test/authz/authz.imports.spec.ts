@@ -358,6 +358,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
           type: "Saving",
           mappedAccountId: null,
           suggestedAccountId: jointId,
+          details: {},
         },
       ]);
     } finally {
@@ -424,6 +425,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
         type: "Saving",
         mappedAccountId: null,
         suggestedAccountId: null,
+        details: {},
       },
       {
         ref: "saver",
@@ -431,6 +433,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
         type: "Saving",
         mappedAccountId: null,
         suggestedAccountId: accountA,
+        details: {},
       },
       {
         ref: "card",
@@ -438,6 +441,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
         type: "Credit Card",
         mappedAccountId: null,
         suggestedAccountId: null,
+        details: {},
       },
     ]);
     expect(unmapped.body.rows.find((r: { key: string }) => r.key === "card:2020-01")).toMatchObject(

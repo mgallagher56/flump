@@ -27,6 +27,22 @@ describe("AccountMappingPanel", () => {
     expect(onChange).toHaveBeenLastCalledWith("saver", null);
   });
 
+  it("shows what a new account is saved with, and not on one matched to an existing account", () => {
+    const accounts = PREVIEW_ACCOUNTS.map((a) => ({ ...a, details: { interestRate: 4.5 } }));
+    render(
+      <AccountMappingPanel
+        accounts={accounts}
+        existing={EXISTING_ACCOUNTS}
+        map={{ saver: SAVER, isa: null }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("import-details-isa").textContent).toBe(
+      "Also saved: interest rate 4.5%",
+    );
+    expect(screen.queryByTestId("import-details-saver")).toBeNull();
+  });
+
   it("hides an account already chosen for another staged account", () => {
     render(
       <AccountMappingPanel

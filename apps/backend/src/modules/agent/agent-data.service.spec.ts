@@ -909,7 +909,7 @@ describe("AgentDataService.getWorkLogEntries (change-set spec PR C, unit)", () =
     limit: MAX_WORK_LOG_ROWS,
   };
 
-  it("filters by the caller's user id and the date range in the query, never selecting notes or client", async () => {
+  it("filters by the caller's user id and the date range in the query, never selecting notes", async () => {
     const { service, findAndCount } = workLogService([
       workLogRow(),
       workLogRow({ id: "w2", invoiceId: "inv-1" }),
@@ -920,7 +920,6 @@ describe("AgentDataService.getWorkLogEntries (change-set spec PR C, unit)", () =
       userId: "u1",
       date: Between("2026-01-01", "2026-01-31"),
     });
-    expect(options?.select).not.toHaveProperty("clientName");
     expect(options?.select).not.toHaveProperty("notes");
     expect(options?.select).not.toHaveProperty("userId");
     expect(out).toEqual({
@@ -929,6 +928,7 @@ describe("AgentDataService.getWorkLogEntries (change-set spec PR C, unit)", () =
           id: "w1",
           date: "2026-01-12",
           description: "Site visit",
+          clientName: "Private client",
           hoursWorked: 7.5,
           hourlyRate: 45,
           amount: 337.5,
@@ -939,7 +939,7 @@ describe("AgentDataService.getWorkLogEntries (change-set spec PR C, unit)", () =
       ],
       total: 2,
     });
-    expect(JSON.stringify(out)).not.toMatch(/Private client|private note/);
+    expect(JSON.stringify(out)).not.toMatch(/private note/);
   });
 
   it("reads at most 500 rows in SQL and reports the full count from the separate count", async () => {
@@ -1083,7 +1083,10 @@ describe("AgentDataService.getInvoices (change-set spec PR F, unit)", () => {
     expect(options?.select).not.toHaveProperty("clientAddress");
     expect(options?.select).not.toHaveProperty("notes");
     expect(find.mock.calls[0]).toEqual([
-      expect.objectContaining({ where: expect.objectContaining({ userId: "u1" }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({ userId: "u1" }),
+        order: { date: "ASC", id: "ASC" },
+      }),
     ]);
     expect(JSON.stringify(out)).not.toMatch(/example\.invalid|High Street|private note/);
   });

@@ -157,6 +157,34 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await workSaved()).toEqual(["a", "b"]);
     });
 
+    it("shows what a new mortgage is saved with, then saves it, and refuses it on other types", async () => {
+      const details = { interestRate: 4.5, repaymentType: "interest-only" as const };
+      const home = { ref: "home", name: "Home loan", type: "Mortgage", details };
+      const { batchId } = await svc.stage(
+        OWNER_ID,
+        { idempotencyKey: "version-first", accounts: [home], balances: [] },
+        NOW,
+      );
+      const shown = await svc.preview(OWNER_ID, batchId, {}, NOW);
+      expect(shown.accounts).toMatchObject([{ ref: "home", details }]);
+      await svc.commit(OWNER_ID, batchId, { version: shown.version }, NOW);
+      const left = await ds.query<Array<object>>(
+        `SELECT interest_rate::float AS rate, repayment_type AS type FROM accounts`,
+      );
+      expect(left).toEqual([{ rate: 4.5, type: "interest-only" }]);
+      await expect(
+        svc.stage(
+          OWNER_ID,
+          {
+            idempotencyKey: "version-other",
+            accounts: [{ ...isa, details: { repaymentType: "repayment" } }],
+            balances: [],
+          },
+          NOW,
+        ),
+      ).rejects.toMatchObject({ status: 400 });
+    });
+
     it("does not move the version when a part is sent again", async () => {
       const part = { idempotencyKey: "version-first", accounts: [isa], balances: [month(1000)] };
       const first = await svc.stage(OWNER_ID, part, NOW);

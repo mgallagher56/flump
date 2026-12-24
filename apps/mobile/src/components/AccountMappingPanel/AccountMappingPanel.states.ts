@@ -35,6 +35,15 @@ export const accountMappingPanelStates = {
     map: { current: null, isa: null },
     onChange: noop,
   },
+  newWithDetails: {
+    accounts: ACCOUNTS.map((account) => ({
+      ...account,
+      details: { interestRate: 4.5, monthlyContribution: 250 },
+    })),
+    existing: EXISTING,
+    map: { current: null, isa: null },
+    onChange: noop,
+  },
   disabled: {
     accounts: ACCOUNTS,
     existing: EXISTING,

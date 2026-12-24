@@ -616,6 +616,7 @@ export class ImportsService {
         type: staged.type,
         mappedAccountId: owned ? owned.id : null,
         suggestedAccountId: suggestAccount(staged, userAccounts),
+        details: staged.details ?? {},
       });
     }
 
@@ -742,6 +743,7 @@ export class ImportsService {
               monthlyContribution: staged.details?.monthlyContribution ?? null,
               termMonths: staged.details?.termMonths ?? null,
               fixedRateEndDate: staged.details?.fixedRateEndDate ?? null,
+              repaymentType: staged.details?.repaymentType ?? null,
             },
             currency,
           );

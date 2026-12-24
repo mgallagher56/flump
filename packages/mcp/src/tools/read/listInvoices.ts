@@ -58,7 +58,7 @@ export const listInvoices = defineFlumpTool({
   name: "list_invoices",
   title: "Invoices",
   description:
-    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. A number that is not the current prefix and digits reads Own number, and client names are left out, unless the user has turned on personal details; client email and address never appear.",
+    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each, in the order the invoice prints them (by date, whatever order they were sent in). rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. A number that is not the current prefix and digits reads Own number, and client names are left out, unless the user has turned on personal details; client email and address never appear.",
   input: {
     status: z.enum(STATUSES).optional().describe("Only invoices with this status, such as draft"),
   },

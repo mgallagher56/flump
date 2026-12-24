@@ -6,7 +6,7 @@ import type { McpDataAccess } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { MCP_CHANGE_ACTIONS, MCP_CHANGE_KINDS } from "../../types.js";
-import type { McpStageChangesInput } from "../../types.js";
+import type { McpStageChangesInput, McpStagedChange } from "../../types.js";
 import {
   batchIdSchema,
   importBatchResult,
@@ -19,10 +19,15 @@ import {
 
 /** A short id from a list tool (such as wl_3f9a0c2b1d4e). Never free text. */
 const recordId = z.string().regex(/^[a-z]{2,8}_[0-9a-f]{6,32}$/, "must be an id from a list tool");
+/** A field value `defaults` may share: never a list or an object, which would grow with each add. */
+const sharedValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 /** The version a list tool returned with the record. */
 const recordVersion = z.string().max(64);
 
-/** Kinds the user has one of: only edited, with no id (the version is optional). */
+/** The most text shared fields may add to one call, once copied into every add they reach. */
+const MAX_SHARED_FIELDS_CHARS = 1_000_000;
+
+/** Kinds the user has one of: only edited, with no id. */
 const SINGLETON_KINDS: ReadonlySet<string> = new Set([
   "invoicing_settings",
   "retirement_plan",
@@ -96,8 +101,55 @@ function refuseKindsNotShared(
 }
 
 /**
+ * Flump counts spending as essential unless told otherwise, which moves Breathing room. An add of
+ * spending says which it is, so the default is never taken without a word.
+ */
+function refuseUnsaidEssential(
+  changes: ReadonlyArray<Pick<McpStagedChange, "kind" | "action" | "fields">>,
+): void {
+  const index = changes.findIndex(
+    ({ kind, action, fields = {} }) =>
+      kind === "budget_entry" &&
+      action === "add" &&
+      fields.isIncome !== true &&
+      typeof fields.linkKind !== "string" &&
+      typeof fields.isEssential !== "boolean",
+  );
+  if (index !== -1) {
+    throw new FlumpToolError("INVALID_ARGUMENT", "Spending needs isEssential.", {
+      hint: "Send isEssential true for needs such as bills and food, false for wants and savings. Ask the user when it is unclear.",
+      field: `changes.${index}.fields.isEssential`,
+    });
+  }
+}
+
+/** Each add with the fields its kind shares, refused before copying when that would be too much. */
+function withSharedFields<T extends Pick<McpStagedChange, "kind" | "action" | "fields">>(
+  changes: ReadonlyArray<T>,
+  defaults: Partial<Record<McpStagedChange["kind"], McpStagedChange["fields"]>> = {},
+): Array<T> {
+  const sizes = new Map(
+    Object.entries(defaults).map(([kind, fields]) => [kind, JSON.stringify(fields ?? {}).length]),
+  );
+  const added = changes.reduce(
+    (sum, c) => sum + (c.action === "add" ? (sizes.get(c.kind) ?? 0) : 0),
+    0,
+  );
+  if (added > MAX_SHARED_FIELDS_CHARS) {
+    throw new FlumpToolError("LIMIT_EXCEEDED", "defaults is too long for this many adds.", {
+      hint: "Send fewer adds in this call, or keep long text on the changes that need it.",
+      field: "defaults",
+    });
+  }
+  return changes.map((c) => {
+    const shared = c.action === "add" ? defaults[c.kind] : undefined;
+    return shared ? { ...c, fields: { ...shared, ...c.fields } } : c;
+  });
+}
+
+/**
  * An edit or delete names its record by id and version; an add names no record; an edit of a
- * singleton (invoicing settings) names no id. Refused at the schema, so the whole call fails
+ * singleton (invoicing settings) names no id, and a null version when none is saved yet. Refused at the schema, so the whole call fails
  * before anything is staged. The server checks the same rules per row (missing_target,
  * unknown_field, kind_not_available) for callers other than this tool.
  */
@@ -106,7 +158,7 @@ function requireTargetForEditAndDelete(
     kind: string;
     action: (typeof MCP_CHANGE_ACTIONS)[number];
     id?: string;
-    version?: string;
+    version?: string | null;
   },
   ctx: z.RefinementCtx,
 ): void {
@@ -117,11 +169,18 @@ function requireTargetForEditAndDelete(
     if (change.id !== undefined) {
       ctx.addIssue({ code: "custom", path: ["id"], message: `${change.kind} has no id` });
     }
+    if (change.version === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["version"],
+        message: "an edit needs version (null when the read tool gave null)",
+      });
+    }
     return;
   }
   for (const key of ["id", "version"] as const) {
-    const present = change[key] !== undefined;
-    if (change.action === "add" && present) {
+    const present = typeof change[key] === "string";
+    if (change.action === "add" && change[key] !== undefined) {
       ctx.addIssue({
         code: "custom",
         path: [key],
@@ -149,7 +208,7 @@ export const stageChanges = defineFlumpTool({
   name: "stage_changes",
   title: "Stage changes for review",
   description:
-    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. A number an invoice already has is skipped, and an agent cannot type a number for a draft. A change to the business name, email, address or VAT number in the invoicing settings starts unticked, and the user must confirm a warning in Flump that every invoice, issued ones included, will print the new details. Send those details in an invoicing_settings edit with no other setting (else separate_change). A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted or change type, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. balance is one month-end balance: a month that already has one takes an edit, and on a bank-connected account only the current month and months before the bank's first one can be added or edited, and none deleted. Names and goal labels are the user's to set. pay_hours_entry is one stretch of the hours log for hourly pay (a week or a month, up to 31 days): it must have ended by today, may share no day with another stretch, and needs how the user is paid saved first; saving it works out the logged hours average and, for hourly pay, the salary again. debt_payoff_goal is the month a credit card, loan or mortgage is to be paid off by (never a student loan), one per debt: a debt that already has one takes an edit. Savings goals cannot be set on cards, loans or mortgages. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals, pay_hours_entry: list_hours_log, debt_payoff_goal: payoffGoals in get_debt_overview); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. retirement_plan and profile_finance are edit only, with no id; take their values and versions from get_profile_and_plan. profile_finance changes only the financial details listed below: names, email, picture, currency, country, page and app preferences and the net worth choices are refused. A retirement plan target is a typed yearly figure, budget lines that continue or stop (ids from list_budget_entries, spending lines only), or none; the accounts it leaves out take ids from list_accounts. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Send more: true on every call but the last. Up to 5,000 changes per batch, of any kind, 3 open batches and 30 staging calls an hour. Of those 5,000 changes, at most 100 can be account edits and deletes. The account type changes and deletes in one batch can cover at most 12,000 months of balance history between them, each account counted once. Other account edits do not count.",
+    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. A number an invoice already has is skipped, and an agent cannot type a number for a draft. A change to the business name, email, address or VAT number in the invoicing settings starts unticked, and the user must confirm a warning in Flump that every invoice, issued ones included, will print the new details. Send those details in an invoicing_settings edit with no other setting (else separate_change). A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted or change type, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. balance is one month-end balance: a month that already has one takes an edit, and on a bank-connected account only the current month and months before the bank's first one can be added or edited, and none deleted. Names and goal labels are the user's to set. pay_hours_entry is one stretch of the hours log for hourly pay (a week or a month, up to 31 days): it must have ended by today, may share no day with another stretch, and needs how the user is paid saved first; saving it works out the logged hours average and, for hourly pay, the salary again. debt_payoff_goal is the month a credit card, loan or mortgage is to be paid off by (never a student loan), one per debt: a debt that already has one takes an edit. Savings goals cannot be set on cards, loans or mortgages. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals, pay_hours_entry: list_hours_log, debt_payoff_goal: payoffGoals in get_debt_overview); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices, null included. retirement_plan and profile_finance are edit only, with no id; take their values and versions, null included, from get_profile_and_plan. profile_finance changes only the financial details listed below: names, email, picture, currency, country, page and app preferences and the net worth choices are refused. A retirement plan target is a typed yearly figure, budget lines that continue or stop (ids from list_budget_entries, spending lines only), or none; the accounts it leaves out take ids from list_accounts. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Send more: true on every call but the last. Up to 5,000 changes per batch, of any kind, 3 open batches and 30 staging calls an hour. Of those 5,000 changes, at most 100 can be account edits and deletes. The account type changes and deletes in one batch can cover at most 12,000 months of balance history between them, each account counted once. Other account edits do not count.",
   input: {
     batchId: batchIdSchema
       .optional()
@@ -159,6 +218,12 @@ export const stageChanges = defineFlumpTool({
       .regex(/^[A-Za-z0-9_.:-]{8,128}$/, "must be 8-128 of A-Z a-z 0-9 _ . : -")
       .describe("A new random key per chunk; resend the same key only to retry that chunk"),
     more: moreSchema,
+    defaults: z
+      .partialRecord(z.enum(MCP_CHANGE_KINDS), z.record(z.string(), sharedValue))
+      .optional()
+      .describe(
+        'Fields every add of a kind in this call shares, by kind, so a large load need not repeat them, such as {"work_log": {"hourlyRate": 45}}. Text, numbers, true, false or null only, never a list. A change\'s own fields win. They reach every add of the kind, so give an income or linked budget line its own isEssential where it differs. Edits and deletes ignore them',
+      ),
     changes: z
       .array(
         z
@@ -172,15 +237,16 @@ export const stageChanges = defineFlumpTool({
                 "Required for edit and delete: the record's id from a list tool; leave out for an add and for invoicing_settings",
               ),
             version: recordVersion
+              .nullable()
               .optional()
               .describe(
-                "Required for edit and delete: the record's version from the same list call; leave out for an add",
+                "Required for edit and delete: the record's version from the same read call, or null for settings or a plan the read says are not saved yet; leave out for an add",
               ),
             fields: z
               .record(z.string(), z.unknown())
               .optional()
               .describe(
-                'Add and edit: the record\'s fields, as the kind\'s form takes them, amounts in the user\'s own currency. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate. tax_record: type (income or expense), source, category id, name, amount, date, frequency, endDate, notes. budget_entry: name, category, amount, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, businessName, businessEmail, businessAddress, vatNumber (null clears one; the user confirms a warning before these are saved; send them with no other setting), invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays. account (edit): type, accountSubtype, childMoney (true on a savings or investment account that is a child\'s money; always true for junior_isa), interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value, as stored (a debt is negative); an edit takes value only. savings_goal: accountId (a savings or investment account), targetAmount, targetDate; an edit leaves out accountId. pay_hours_entry: periodStart and periodEnd as YYYY-MM-DD, hours worked in that stretch (up to 2 decimal places); an edit sends any of them. debt_payoff_goal: accountId (a card, loan or mortgage, from get_debt_overview or list_accounts) and targetDate as the first day of the month, YYYY-MM-01; an edit sends targetDate only. retirement_plan: retirementAge, planToAge, target ({kind: "typed", yearlyAmount}, {kind: "budget", lineSettings: [{budgetEntryId, status: continues or stops}]}, or null; a line left out continues, and one whose endMonth is in or before the year of retirement always stops; a line get_profile_and_plan shows as changes may be sent back only unchanged, as status {kind: "changes", monthlyAmount} with the same amount), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal, excludedAccountIds (the whole list of accounts left out; only savings, investment, pension and other accounts, never current accounts, property or debts). profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, payFrequency (monthly, four-weekly, fortnightly or weekly), paidTwiceAMonth (true for pay twice a month, 24 pay days a year, with payFrequency monthly; false to end it; payFrequency monthly with a payDayAmount and no paidTwiceAMonth counts 12 pay days, so send true again to keep 24), payBasis (salary or hourly; hourly needs hourlyRate and usualHoursAWeek, and the salary is then worked out from them, so send no annualSalary with it), hourlyRate, usualHoursAWeek (0 to 168), payDayAmount (pay for one pay day before tax, pension contributions and salary sacrifice are taken off; not with hourly; the salary is then worked out from it, payFrequency and paidTwiceAMonth, so send no annualSalary with it), monthlyTakeHome, secondIncomeMonthly, hasRentalIncome, rentalIncomeMonthly (only with rental income), pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), housingStatus (renting, mortgage, own_outright or living_with_family; a new answer needs monthlyHousingCost in the same change, own_outright takes 0 or null), monthlyHousingCost, hasMortgage (true when housingStatus is mortgage), propertyOwnershipShare (1 to 100), monthlyOtherOutgoings; amounts are pounds a month and never negative; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete',
+                'Add and edit: the record\'s fields, as the kind\'s form takes them, amounts in the user\'s own currency. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate, clientName, notes. tax_record: type (income or expense), source, category id, name, amount, date, frequency, endDate, notes. budget_entry: name, category, amount, frequency, isIncome, isEssential (true for needs such as bills and food, false for wants and savings; an add of spending must say which), ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, businessName, businessEmail, businessAddress, vatNumber (null clears one; the user confirms a warning before these are saved; send them with no other setting), invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays. account (edit): type, accountSubtype, childMoney (true on a savings or investment account that is a child\'s money; always true for junior_isa), interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value, as stored (a debt is negative); an edit takes value only. savings_goal: accountId (a savings or investment account), targetAmount, targetDate; an edit leaves out accountId. pay_hours_entry: periodStart and periodEnd as YYYY-MM-DD, hours worked in that stretch (up to 2 decimal places); an edit sends any of them. debt_payoff_goal: accountId (a card, loan or mortgage, from get_debt_overview or list_accounts) and targetDate as the first day of the month, YYYY-MM-01; an edit sends targetDate only. retirement_plan: retirementAge, planToAge, target ({kind: "typed", yearlyAmount}, {kind: "budget", lineSettings: [{budgetEntryId, status: continues or stops}]}, or null; a line left out continues, and one whose endMonth is in or before the year of retirement always stops; a line get_profile_and_plan shows as changes may be sent back only unchanged, as status {kind: "changes", monthlyAmount} with the same amount), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal, excludedAccountIds (the whole list of accounts left out; only savings, investment, pension and other accounts, never current accounts, property or debts). profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, payFrequency (monthly, four-weekly, fortnightly or weekly), paidTwiceAMonth (true for pay twice a month, 24 pay days a year, with payFrequency monthly; false to end it; payFrequency monthly with a payDayAmount and no paidTwiceAMonth counts 12 pay days, so send true again to keep 24), payBasis (salary or hourly; hourly needs hourlyRate and usualHoursAWeek, and the salary is then worked out from them, so send no annualSalary with it), hourlyRate, usualHoursAWeek (0 to 168), payDayAmount (pay for one pay day before tax, pension contributions and salary sacrifice are taken off; not with hourly; the salary is then worked out from it, payFrequency and paidTwiceAMonth, so send no annualSalary with it), monthlyTakeHome, secondIncomeMonthly, hasRentalIncome, rentalIncomeMonthly (only with rental income), pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), housingStatus (renting, mortgage, own_outright or living_with_family; a new answer needs monthlyHousingCost in the same change, own_outright takes 0 or null), monthlyHousingCost, hasMortgage (true when housingStatus is mortgage), propertyOwnershipShare (1 to 100), monthlyOtherOutgoings; amounts are pounds a month and never negative; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete',
               ),
           })
           .superRefine(requireTargetForEditAndDelete),
@@ -200,11 +266,13 @@ export const stageChanges = defineFlumpTool({
     refuseKindsNotShared(input.changes, ctx);
     refuseHiddenKinds(input.changes, ctx.isToolAvailable);
     // Copy listed keys only, so nothing unexpected reaches the backend.
+    const changes = withSharedFields(input.changes, input.defaults);
+    refuseUnsaidEssential(changes);
     const payload: McpStageChangesInput = {
       ...(input.batchId && { batchId: input.batchId }),
       idempotencyKey: input.idempotencyKey,
       ...(input.more !== undefined && { more: input.more }),
-      changes: input.changes.map((c) => ({
+      changes: changes.map((c) => ({
         ref: c.ref,
         kind: c.kind,
         action: c.action,

@@ -8,7 +8,13 @@ import {
   Percent,
   Uuid,
 } from "../primitives.js";
-import { ACCOUNT_TYPES, AccountDetailSource, StoredAccountType, TermMonths } from "./accounts.js";
+import {
+  ACCOUNT_TYPES,
+  AccountDetailSource,
+  MortgageRepaymentType,
+  StoredAccountType,
+  TermMonths,
+} from "./accounts.js";
 import { SnapshotMonth } from "./snapshots.js";
 
 /**
@@ -81,18 +87,21 @@ export const ImportRowKey = z
  */
 const ImportAccountType = z.enum([...ACCOUNT_TYPES, "Overdraft"]);
 
+/** What a new account is saved with besides its name, type and balances. */
+const ImportAccountDetails = z.strictObject({
+  interestRate: Percent.optional(),
+  monthlyContribution: MoneyNonNegative.optional(),
+  termMonths: TermMonths.optional(),
+  fixedRateEndDate: IsoDate.optional(),
+  /** Mortgages only. */
+  repaymentType: MortgageRepaymentType.optional(),
+});
+
 export const ImportAccount = z.strictObject({
   ref: ImportRef,
   name: EncryptedStoreName,
   type: ImportAccountType,
-  details: z
-    .strictObject({
-      interestRate: Percent.optional(),
-      monthlyContribution: MoneyNonNegative.optional(),
-      termMonths: TermMonths.optional(),
-      fixedRateEndDate: IsoDate.optional(),
-    })
-    .optional(),
+  details: ImportAccountDetails.optional(),
 });
 
 export const ImportBalance = z.strictObject({
@@ -505,6 +514,8 @@ export const ImportPreviewResponse = z.strictObject({
       mappedAccountId: Uuid.nullable(),
       /** An existing account with the same name and type, when exactly one matches. */
       suggestedAccountId: Uuid.nullable(),
+      /** Saved with the account when it is new; not used when the row is matched. */
+      details: ImportAccountDetails.default({}),
     }),
   ),
   /** One per valid staged value, by month then ref. Values are signed as stored. */

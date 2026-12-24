@@ -221,6 +221,7 @@ export interface ImportPreviewView {
     type: string;
     mappedAccountId: string | null;
     suggestedAccountId: string | null;
+    details: NonNullable<StagedAccount["details"]>;
   }>;
   rows: Array<{
     key: string;

@@ -30,6 +30,7 @@ export interface StagedAccount {
     monthlyContribution?: number;
     termMonths?: number;
     fixedRateEndDate?: string;
+    repaymentType?: "repayment" | "interest-only";
   };
 }
 

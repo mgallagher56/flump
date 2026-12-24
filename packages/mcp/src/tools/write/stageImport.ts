@@ -1,3 +1,4 @@
+import { MortgageRepaymentType } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
@@ -56,6 +57,7 @@ export const stageImport = defineFlumpTool({
                 .string()
                 .regex(/^\d{4}-\d{2}-\d{2}$/, "must be YYYY-MM-DD")
                 .optional(),
+              repaymentType: MortgageRepaymentType.optional().describe("Mortgages only"),
             })
             .optional(),
         }),
