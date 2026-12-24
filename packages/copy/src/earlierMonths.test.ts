@@ -2,25 +2,16 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   balancesForMonth,
   earlierMonthField,
+  keptMonthText,
   monthHasBalancesText,
   nothingRecordedText,
   readyToSaveText,
-  savedBalances,
   savedMonthText,
-  savedNowText,
+  savedFigureText,
   statusText,
 } from "./earlierMonths.js";
 
 describe("the words around an earlier month", () => {
-  it("says what was saved, and what was left empty", () => {
-    expect(savedBalances("2026-11", 4, 0)).toEqual({ title: "Balances saved for November 2026" });
-    expect(savedBalances("2026-11", 1, 2)).toEqual({
-      title: "1 balance saved for November 2026",
-      description: "Accounts you left empty are unchanged. You can add them any time.",
-    });
-    expect(savedBalances("2026-11", 2, 1).title).toBe("2 balances saved for November 2026");
-  });
-
   it("words an empty earlier month and a saved one", () => {
     expect(nothingRecordedText("2024-06", "£640.00", "2024-03")).toBe(
       "Nothing recorded for June 2024. It was £640.00 in March 2024",
@@ -32,6 +23,9 @@ describe("the words around an earlier month", () => {
       "Balances saved for June 2024. Now showing May 2024.",
     );
     expect(savedMonthText("2024-06", "2024-06")).toBe("Balances saved for June 2024.");
+    expect(keptMonthText("Saved on this phone.", "2024-06", "2024-05")).toBe(
+      "June 2024: Saved on this phone. Now showing May 2024.",
+    );
   });
 
   it("describes account states with no overdue wording", () => {
@@ -57,6 +51,6 @@ describe("the words around an earlier month", () => {
     expect(readyToSaveText(1, 3)).toBe(
       "1 of 3 balances ready to save. Empty ones are left as they are.",
     );
-    expect(savedNowText(1250.4)).toBe("Saved now: £1,250.40");
+    expect(savedFigureText(1250.4)).toBe(": £1,250.40");
   });
 });

@@ -1,28 +1,22 @@
+import { etagFor, UpsertSnapshotRequest } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Linking } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { Platform } from "react-native";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { CsvShareDeps } from "../../data/invoicingExport";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import type { Household } from "../../features/check-in/checkInTestData";
+import { ShellContext } from "../../navigation/shell";
+import { doubleTap } from "../../testing/doubleTap";
 import { stringProp } from "../../testing/hostTree";
 import { memoryCsvShare } from "../../testing/memoryCsvShare";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { styleOf } from "../../testing/pageLayout";
 import { layOutScreen } from "../../testing/pageWidth";
 import { refreshControl } from "../../testing/refresh";
 import { NetWorthHistory } from "./NetWorthHistory";
-import type { NetWorthHistoryWebLinks } from "./NetWorthHistory";
-
-const LINKS: NetWorthHistoryWebLinks = {
-  addEarlierMonths: { url: "https://app.test.invalid/app/accounts/history", exact: true },
-};
-
-/** A build with no web app address: every website link opens the marketing home page. */
-const MARKETING = { url: "https://m.test.invalid", exact: false };
-const NO_WEB_APP: NetWorthHistoryWebLinks = {
-  addEarlierMonths: MARKETING,
-};
-
-const ON_WEBSITE = "Adding earlier months is on the Flump website for now.";
 
 /** Every test id on screen, in the order drawn. */
 function idsInOrder(): Array<string> {
@@ -54,7 +48,7 @@ const chartAt = (width: number) =>
     });
   });
 
-async function history(api: ReturnType<typeof fakeApi>, links = LINKS, csvShare?: CsvShareDeps) {
+async function history(api: ReturnType<typeof fakeApi>, csvShare?: CsvShareDeps) {
   const props = {
     onSignOut: jest.fn(),
     onOpenCheckIn: jest.fn(),
@@ -65,7 +59,6 @@ async function history(api: ReturnType<typeof fakeApi>, links = LINKS, csvShare?
     <NetWorthHistory
       {...props}
       marketingOrigin="https://m.test.invalid"
-      links={links}
       now={NOW}
       csvShare={csvShare}
     />,
@@ -98,7 +91,6 @@ beforeAll(async () => {
 describe("NetWorthHistory", () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -414,7 +406,7 @@ describe("NetWorthHistory", () => {
     expect(screen.getByTestId("history-check-in")).toHaveTextContent("See this month's check-in");
   });
 
-  it("no recorded month: No monthly balances yet, the check-in and earlier months on the website", async () => {
+  it("no recorded month: No monthly balances yet, the check-in and earlier months in the app", async () => {
     const props = await history(
       fakeApi(routes(household([{ name: "Current account", type: "Current", balance: 900 }]))),
     );
@@ -424,35 +416,8 @@ describe("NetWorthHistory", () => {
     const user = userEvent.setup();
     await user.press(screen.getByRole("button", { name: "Start monthly check-in" }));
     expect(props.onOpenCheckIn).toHaveBeenCalledTimes(1);
-    await user.press(screen.getByRole("link", { name: "Add earlier months on the website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith(LINKS.addEarlierMonths.url);
-  });
-
-  it("says adding earlier months is on the website for now, and the link names it", async () => {
-    await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
-    expect(await screen.findByText(ON_WEBSITE)).toBeOnTheScreen();
-    expect(
-      screen.getByRole("link", { name: "Add earlier months on the website" }),
-    ).toBeOnTheScreen();
-  });
-
-  it("without a web app address, the same line, and the link says where it really goes", async () => {
-    await history(fakeApi(routes(personaHousehold(HOMEOWNER))), NO_WEB_APP);
-    expect(await screen.findByText(ON_WEBSITE)).toBeOnTheScreen();
-    expect(screen.queryByText("Add earlier months on the website")).toBeNull();
-    await userEvent
-      .setup()
-      .press(screen.getByRole("link", { name: /^Open the Flump website\. ./ }));
-    expect(Linking.openURL).toHaveBeenCalledWith(MARKETING.url);
-  });
-
-  it("no recorded month without a web app address: the line still says what is on the website", async () => {
-    await history(
-      fakeApi(routes(household([{ name: "Current account", type: "Current", balance: 900 }]))),
-      NO_WEB_APP,
-    );
-    expect(await screen.findByText(ON_WEBSITE)).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: /^Open the Flump website\. ./ })).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Add earlier months" }));
+    expect(screen.getByRole("header", { name: "Add an earlier month" })).toBeOnTheScreen();
   });
 
   it("no accounts: web's sentence and Add account, opening the app's form (S8)", async () => {
@@ -546,10 +511,569 @@ describe("NetWorthHistory", () => {
   });
 });
 
+const EARLIER_SEEDS = [
+  { name: "Current account", type: "Current" as const, balance: 900, sep: 700, oct: 800 },
+  { name: "Credit card", type: "Credit Card" as const, balance: -500, sep: -300, oct: -400 },
+];
+const noop = () => undefined;
+const TOTALS = { sep: 700 - 300, oct: 800 - 400 };
+
+function flump(h: Household, put: () => Promise<void> | undefined = noop) {
+  const store = (month: string) => async (body: unknown) => {
+    const sent = UpsertSnapshotRequest.parse(body);
+    await put();
+    const [year = 0, monthNumber = 0] = month.split("-").map(Number);
+    const values = sent.values.map(({ accountId, value }) => {
+      const debt = accountId === h.idOf("Credit card");
+      return { accountId, value: debt ? -Math.abs(value) : value };
+    });
+    for (const { accountId, value } of values) {
+      const row = h.details.find(
+        (d) => d.accountId === accountId && d.year === year && d.month === monthNumber,
+      );
+      const kept = { value, updatedAt: "2026-11-20T12:00:01.000Z" };
+      if (row) {
+        Object.assign(row, kept);
+      } else {
+        h.details.push({
+          ...kept,
+          id: 100 + h.details.length,
+          userId: h.profile.userId,
+          asOfDate: `${month}-28`,
+          source: "manual",
+          importBatchId: null,
+          accountId,
+          year,
+          month: monthNumber,
+        });
+      }
+    }
+    return {
+      month,
+      completed: false,
+      values: values.map((v) => ({ ...v, asOfDate: `${month}-28`, source: "manual" })),
+    };
+  };
+  return fakeApi({
+    ...routes(h),
+    "PUT /snapshots/2026-08": store("2026-08"),
+    "PUT /snapshots/2026-10": store("2026-10"),
+  });
+}
+
+const puts = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method === "PUT");
+const field = (name: string) => screen.getByLabelText(name);
+const press = (id: string) => userEvent.setup().press(screen.getByTestId(id));
+
+async function openForm() {
+  await userEvent.setup().press(await screen.findByTestId("history-add-earlier"));
+  expect(screen.getByRole("header", { name: "Balances for August 2026" })).toBeOnTheScreen();
+}
+
+async function type(name: string, text: string) {
+  await fireEvent.changeText(field(name), text);
+}
+
+const back = () => fireEvent(screen.getByTestId("history-earlier-sheet"), "requestClose");
+const look = async (name: string) => {
+  await fireEvent.press(screen.getByTestId("earlier-month-month"));
+  await fireEvent.press(screen.getByRole("radio", { name }));
+};
+
+describe("NetWorthHistory: adding an earlier month", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("records the month: what is owed goes as typed, the page counts it against, and every read of balances is stale", async () => {
+    const h = household(EARLIER_SEEDS);
+    const api = flump(h);
+    const queryClient = await openHistory(api);
+    queryClient.setQueryData(queryKeys.householdRetirement(), {});
+    queryClient.setQueryData(queryKeys.householdBudget(), {});
+    expect(await screen.findByTestId("history-few-months")).toBeOnTheScreen();
+    await openForm();
+    await type("Current account: balance", "1,000.50");
+    await type("Credit card: amount owed", "250");
+    expect(screen.getByTestId("earlier-month-ready")).toHaveTextContent(
+      "2 of 2 balances ready to save.",
+    );
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toHaveTextContent(
+      "Balances saved for August 2026. Now showing July 2026.",
+    );
+    expect(screen.getByRole("header", { name: "Balances for July 2026" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Done" })).toBeOnTheScreen();
+    await press("earlier-month-cancel");
+    expect(screen.queryByTestId("earlier-month")).toBeNull();
+    expect(puts(api)).toEqual([
+      {
+        method: "PUT",
+        path: "/snapshots/2026-08",
+        ifNoneMatch: "*",
+        body: {
+          values: [
+            { accountId: h.idOf("Current account"), value: 1000.5 },
+            { accountId: h.idOf("Credit card"), value: 250 },
+          ],
+        },
+      },
+    ]);
+    // By hand: August 1,000.50 - 250 = 750.50.
+    await userEvent.setup().press(await screen.findByTestId("history-data-toggle"));
+    expect(screen.getByTestId("history-months-row-2026-08").props.accessibilityLabel).toBe(
+      "August 2026, £751, Recorded",
+    );
+    expect(screen.getByTestId("history-months-row-2026-09").props.accessibilityLabel).toBe(
+      `September 2026, £${TOTALS.sep}, Recorded`,
+    );
+    expect(screen.getByTestId("history-chart")).toBeOnTheScreen();
+    for (const path of ["/accounts", "/account-details", "/snapshots/check-ins"]) {
+      expect(api.calls.filter((c) => c.method === "GET" && c.path === path)).toHaveLength(2);
+    }
+    expect(queryClient.getQueryState(queryKeys.householdRetirement())?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(queryKeys.householdBudget())?.isInvalidated).toBe(true);
+  });
+
+  it("a second press while it saves sends nothing more, and the form cannot be closed", async () => {
+    let answer: () => void = noop;
+    const api = flump(
+      household(EARLIER_SEEDS),
+      () =>
+        new Promise((done) => {
+          answer = done;
+        }),
+    );
+    await openHistory(api);
+    await openForm();
+    await type("Current account: balance", "10");
+    await doubleTap(screen.getByTestId("earlier-month-save"));
+    expect(puts(api)).toHaveLength(1);
+    await press("earlier-month-cancel");
+    await fireEvent(screen.getByTestId("history-earlier-sheet"), "requestClose");
+    expect(screen.getByTestId("earlier-month")).toBeOnTheScreen();
+    await act(async () => answer());
+    expect(await screen.findByTestId("earlier-month-saved")).toBeOnTheScreen();
+    expect(puts(api)).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      "refused",
+      () => fail("client", 400, "validation_failed"),
+      "We could not save your balances. Nothing has changed. Try again.",
+    ],
+    [
+      "a fault that may have saved",
+      () => fail("server", 500),
+      "That did not work because of a problem on our side. Try again in a moment.",
+    ],
+  ])("%s: what was typed stays, and trying again saves it", async (_name, refuse, words) => {
+    let failing = true;
+    const h = household(EARLIER_SEEDS);
+    const api = flump(h, () => (failing ? refuse() : undefined));
+    await openHistory(api);
+    await openForm();
+    await type("Current account: balance", "1000");
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-alert")).toHaveTextContent(words);
+    expect(field("Current account: balance").props.value).toBe("1000");
+    expect(screen.queryByTestId("earlier-month-saved")).toBeNull();
+    failing = false;
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toBeOnTheScreen();
+    expect(puts(api).map((c) => c.body)).toEqual([
+      { values: [{ accountId: h.idOf("Current account"), value: 1000 }] },
+      { values: [{ accountId: h.idOf("Current account"), value: 1000 }] },
+    ]);
+  });
+
+  it("a month the account's bank now fills in: says the account changed and keeps what was typed", async () => {
+    await openHistory(flump(household(EARLIER_SEEDS), () => fail("client", 409, "conflict")));
+    await openForm();
+    await type("Current account: balance", "1000");
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-alert")).toHaveTextContent(
+      "We did not save these balances. An account has changed since you opened this page. The latest version is now loaded. Check it and save again.",
+    );
+    expect(field("Current account: balance").props.value).toBe("1000");
+  });
+
+  it("changed on another device: says so, keeps what was typed beside the figure saved there, and saves over it when asked", async () => {
+    const h = household(EARLIER_SEEDS);
+    const october = h.details.find(
+      (d) => d.accountId === h.idOf("Current account") && d.month === 10,
+    );
+    const read = etagFor(NOW().toISOString());
+    const elsewhere = "2026-11-20T12:30:00.000Z";
+    let refused = false;
+    const api = flump(h, () => {
+      if (!refused) {
+        refused = true;
+        Object.assign(october ?? {}, { value: 850, updatedAt: elsewhere });
+        return fail("client", 412, "stale_version");
+      }
+      return Promise.resolve();
+    });
+    await openHistory(api);
+    await openForm();
+    await press("earlier-month-month");
+    await userEvent.setup().press(screen.getByRole("radio", { name: "October" }));
+    expect(screen.getByTestId("earlier-month-recorded")).toHaveTextContent(
+      "October 2026 already has balances. Saving replaces the ones shown.",
+    );
+    await type("Current account: balance", "1200");
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-alert")).toHaveTextContent(
+      "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+    );
+    expect(field("Current account: balance").props.value).toBe("1200");
+    expect(await screen.findByText("Recorded for October 2026: £850.00")).toBeOnTheScreen();
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toBeOnTheScreen();
+    expect(puts(api).map((c) => c.ifMatch)).toEqual([read, `${etagFor(elsewhere)}, ${read}`]);
+    expect(october?.value).toBe(1200);
+  });
+
+  it("a balance recorded for the month on another device while typing: says so and sends nothing until asked again", async () => {
+    const h = household(EARLIER_SEEDS);
+    const account = h.idOf("Current account");
+    const api = flump(h);
+    const queryClient = await openHistory(api);
+    await openForm();
+    await type("Current account: balance", "1000");
+    const template = h.details.find((d) => d.accountId === account);
+    const elsewhere = "2026-11-20T12:30:00.000Z";
+    if (template) {
+      h.details.push({ ...template, id: 900, month: 8, value: 850, updatedAt: elsewhere });
+    }
+    await act(async () => queryClient.invalidateQueries());
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-alert")).toHaveTextContent(
+      "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+    );
+    expect(puts(api)).toEqual([]);
+    expect(field("Current account: balance").props.value).toBe("1000");
+    expect(screen.getByText("Recorded for August 2026: £850.00")).toBeOnTheScreen();
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toBeOnTheScreen();
+    expect(puts(api).map((c) => c.ifMatch)).toEqual([etagFor(elsewhere)]);
+  });
+
+  it("recorded on another device since the page was read: says it read none, is refused, and saves over it only when asked", async () => {
+    const h = household(EARLIER_SEEDS);
+    const account = h.idOf("Current account");
+    const elsewhere = "2026-11-20T12:30:00.000Z";
+    let refused = false;
+    const api = flump(h, () => {
+      if (!refused) {
+        refused = true;
+        const template = h.details.find((d) => d.accountId === account);
+        if (template) {
+          h.details.push({ ...template, id: 900, month: 8, value: 850, updatedAt: elsewhere });
+        }
+        return fail("client", 412, "precondition_failed");
+      }
+      return Promise.resolve();
+    });
+    await openHistory(api);
+    await openForm();
+    await type("Current account: balance", "1000");
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-alert")).toHaveTextContent(
+      "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+    );
+    expect(field("Current account: balance").props.value).toBe("1000");
+    expect(await screen.findByText("Recorded for August 2026: £850.00")).toBeOnTheScreen();
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toBeOnTheScreen();
+    expect(puts(api).map(({ ifMatch, ifNoneMatch }) => ifMatch ?? ifNoneMatch)).toEqual([
+      "*",
+      etagFor(elsewhere),
+    ]);
+  });
+
+  it("back in the month just saved: shows it, and saves a correction over it", async () => {
+    const h = household(EARLIER_SEEDS);
+    const api = flump(h);
+    await openHistory(api);
+    await openForm();
+    await type("Current account: balance", "1000");
+    await press("earlier-month-save");
+    await screen.findByTestId("earlier-month-saved");
+    await press("earlier-month-month");
+    await userEvent.setup().press(screen.getByRole("radio", { name: "August" }));
+    expect(screen.queryByTestId("earlier-month-saved")).toBeNull();
+    expect(field("Current account: balance").props.value).toBe("1,000");
+    await type("Current account: balance", "1100");
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toBeOnTheScreen();
+    expect(puts(api).map((c) => c.ifMatch)).toEqual([
+      undefined,
+      etagFor("2026-11-20T12:00:01.000Z"),
+    ]);
+  });
+
+  it("saved, but the answer was lost: trying again saves the same figure, with no word of a change elsewhere", async () => {
+    const h = household(EARLIER_SEEDS);
+    const account = h.idOf("Current account");
+    const landed = "2026-11-20T12:30:00.000Z";
+    let lost = true;
+    const api = flump(h, () => {
+      const template = h.details.find((d) => d.accountId === account);
+      if (lost && template) {
+        lost = false;
+        h.details.push({ ...template, id: 900, month: 8, value: 1000, updatedAt: landed });
+        return fail("server", 500);
+      }
+      return Promise.resolve();
+    });
+    const queryClient = await openHistory(api);
+    await openForm();
+    await type("Current account: balance", "1000");
+    await press("earlier-month-save");
+    await screen.findByTestId("earlier-month-alert");
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.accountDetails())).toContainEqual(
+        expect.objectContaining({ month: 8, value: 1000, updatedAt: landed }),
+      ),
+    );
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toBeOnTheScreen();
+    expect(puts(api).map(({ ifMatch, ifNoneMatch }) => ifMatch ?? ifNoneMatch)).toEqual([
+      "*",
+      etagFor(landed),
+    ]);
+  });
+
+  it("a second save of the month before it is read again goes behind a fresh read, so another device's figure is asked about", async () => {
+    const h = household(EARLIER_SEEDS);
+    const [account, card] = [h.idOf("Current account"), h.idOf("Credit card")];
+    const phone = memoryOutboxDevice();
+    const api = flump(h);
+    const queryClient = await openHistory(api, { phone, offline: false });
+    await openForm();
+    const template = h.details.find((d) => d.accountId === card);
+    // As the first save leaves the month: the figure shown, its version not read yet.
+    await act(async () =>
+      queryClient.setQueryData(queryKeys.accountDetails(), [
+        ...h.details,
+        { accountId: account, year: 2026, month: 8, value: 1000 },
+      ]),
+    );
+    expect(await screen.findByDisplayValue("1,000")).toBeOnTheScreen();
+    if (template) {
+      h.details.push({ ...template, id: 901, month: 8, value: -75 });
+    }
+    await type("Credit card: amount owed", "250");
+    await press("earlier-month-save");
+    await waitFor(() =>
+      expect(phone.saved()[0]?.check).toMatchObject({ reason: "clash", theirs: { [card]: -75 } }),
+    );
+    expect(puts(api)).toEqual([]);
+  });
+
+  it("a figure deleted on another device while typing over it: says so, and is not put back unasked", async () => {
+    const h = household(EARLIER_SEEDS);
+    const api = flump(h);
+    const queryClient = await openHistory(api);
+    await openForm();
+    await look("October");
+    await type("Current account: balance", "1200");
+    const gone = (d: (typeof h.details)[number]) =>
+      d.accountId === h.idOf("Current account") && d.month === 10;
+    await act(async () =>
+      queryClient.setQueryData(
+        queryKeys.accountDetails(),
+        h.details.filter((d) => !gone(d)),
+      ),
+    );
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-alert")).toHaveTextContent(
+      "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+    );
+    expect(puts(api)).toEqual([]);
+  });
+
+  it("saved twice before the month is read again: the second is sent behind a fresh read and said as saved", async () => {
+    const h = household(EARLIER_SEEDS);
+    const account = h.idOf("Current account");
+    const api = flump(h);
+    const queryClient = await openHistory(api, { phone: memoryOutboxDevice(), offline: false });
+    await openForm();
+    const template = h.details.find((d) => d.accountId === account);
+    if (template) {
+      h.details.push({ ...template, id: 902, month: 8, value: 1000 });
+    }
+    await act(async () =>
+      queryClient.setQueryData(queryKeys.accountDetails(), [
+        ...h.details.filter((d) => d.id !== 902),
+        { accountId: account, year: 2026, month: 8, value: 1000 },
+      ]),
+    );
+    expect(await screen.findByDisplayValue("1,000")).toBeOnTheScreen();
+    await type("Current account: balance", "1100");
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toHaveTextContent(
+      "Balances saved for August 2026. Now showing July 2026.",
+    );
+    expect(puts(api).map((c) => c.ifMatch)).toEqual([etagFor(NOW().toISOString())]);
+  });
+
+  it("Android's Back asks about what is typed, not about a month looked at or once all is saved", async () => {
+    await openHistory(flump(household(EARLIER_SEEDS)));
+    const keepEditing = async () => {
+      await back();
+      await fireEvent.press(screen.getByText("Keep editing"));
+      expect(screen.getByTestId("earlier-month")).toBeOnTheScreen();
+    };
+    await openForm();
+    jest.replaceProperty(Platform, "OS", "android");
+    await type("Current account: balance", "1000");
+    await keepEditing();
+    await look("October");
+    await type("Current account: balance", "1200");
+    await fireEvent.press(screen.getByTestId("earlier-month-save"));
+    await screen.findByTestId("earlier-month-saved");
+    // August's figure is still not saved.
+    await keepEditing();
+    await look("August");
+    await fireEvent.press(screen.getByTestId("earlier-month-save"));
+    await screen.findByTestId("earlier-month-saved");
+    await look("June");
+    await back();
+    expect(screen.queryByTestId("earlier-month")).toBeNull();
+  });
+
+  it("Android's Back closes the form with nothing sent", async () => {
+    const api = flump(household(EARLIER_SEEDS));
+    await openHistory(api);
+    await openForm();
+    await fireEvent(screen.getByTestId("history-earlier-sheet"), "requestClose");
+    expect(screen.queryByTestId("earlier-month")).toBeNull();
+    expect(puts(api)).toEqual([]);
+  });
+
+  it("offline, with a newer figure already on the phone: says so and keeps nothing to send", async () => {
+    const h = household(EARLIER_SEEDS);
+    const account = h.idOf("Current account");
+    const phone = memoryOutboxDevice();
+    const queryClient = await openHistory(flump(h), { phone, offline: true });
+    await openForm();
+    await type("Current account: balance", "1000");
+    const newer = h.details
+      .filter((d) => d.accountId === account && d.month === 10)
+      .map((d) => ({ ...d, id: 900, month: 8, value: 850 }));
+    await act(async () =>
+      queryClient.setQueryData(queryKeys.accountDetails(), [...h.details, ...newer]),
+    );
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-alert")).toHaveTextContent(
+      "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+    );
+    expect(phone.saved()).toEqual([]);
+  });
+
+  it("offline: kept on the phone as Flump stores it, shown at once, and nothing is sent", async () => {
+    const h = household(EARLIER_SEEDS);
+    const api = flump(h);
+    const phone = memoryOutboxDevice();
+    await openHistory(api, { phone, offline: true });
+    await openForm();
+    expect(screen.getByTestId("earlier-month-later")).toHaveTextContent(
+      "You are offline. Saving keeps this change on your phone and sends it when you reconnect.",
+    );
+    await type("Current account: balance", "1000");
+    await type("Credit card: amount owed", "250");
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toHaveTextContent(
+      "August 2026: Saved on this phone. It is sent when you reconnect. Now showing July 2026.",
+    );
+    expect(puts(api)).toEqual([]);
+    expect(phone.saved()).toMatchObject([
+      {
+        kind: "checkIn.save",
+        target: "check-in-2026-08",
+        body: { [h.idOf("Current account")]: 1000, [h.idOf("Credit card")]: -250 },
+        base: { [h.idOf("Current account")]: null, [h.idOf("Credit card")]: null },
+        version: null,
+      },
+    ]);
+    expect(Object.keys(phone.saved()[0]?.body ?? {})).toHaveLength(2);
+    await press("earlier-month-cancel");
+    await userEvent.setup().press(screen.getByTestId("history-data-toggle"));
+    expect(screen.getByTestId("history-months-row-2026-08").props.accessibilityLabel).toBe(
+      "August 2026, £750, Recorded",
+    );
+  });
+
+  it("Flump cannot be reached with the network up: kept on the phone too", async () => {
+    const h = household(EARLIER_SEEDS);
+    const phone = memoryOutboxDevice();
+    await openHistory(
+      flump(h, () => fail("unavailable")),
+      { phone, offline: false },
+    );
+    await openForm();
+    await type("Current account: balance", "1000");
+    await press("earlier-month-save");
+    expect(await screen.findByTestId("earlier-month-saved")).toHaveTextContent(
+      "August 2026: Saved on this phone. It is sent when you reconnect. Now showing July 2026.",
+    );
+    expect(phone.saved()).toMatchObject([
+      { target: "check-in-2026-08", body: { [h.idOf("Current account")]: 1000 } },
+    ]);
+  });
+});
+
+async function openHistory(
+  api: ReturnType<typeof fakeApi>,
+  keeping?: { phone: ReturnType<typeof memoryOutboxDevice>; offline: boolean },
+) {
+  const queryClient = testQueryClient();
+  const page = (
+    <NetWorthHistory
+      onSignOut={noop}
+      onOpenCheckIn={noop}
+      onAddAccount={noop}
+      onOpenYourYear={noop}
+      marketingOrigin="https://m.test.invalid"
+      now={NOW}
+    />
+  );
+  const { ui } = withApi(
+    keeping ? (
+      <OutboxProvider
+        device={keeping.phone.device}
+        api={keeping.offline ? null : api.client}
+        queryClient={queryClient}
+        offline={keeping.offline}
+      >
+        <ShellContext.Provider
+          value={{
+            offline: keeping.offline,
+            signOut: noop,
+            retry: noop,
+            marketingOrigin: "https://m.test.invalid",
+            webAppOrigin: null,
+          }}
+        >
+          {page}
+        </ShellContext.Provider>
+      </OutboxProvider>
+    ) : (
+      page
+    ),
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await screen.findByTestId("history-hero");
+  return queryClient;
+}
+
 describe("NetWorthHistory: E30 v2 on the phone", () => {
   it("shares the months as web's spreadsheet, made on the phone by the engine", async () => {
     const { deps, shared } = memoryCsvShare();
-    await history(fakeApi(routes(personaHousehold(HOMEOWNER))), LINKS, deps);
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))), deps);
     await screen.findByTestId("history-hero");
     await userEvent.setup().press(screen.getByTestId("history-download-csv"));
     expect(shared).toHaveLength(1);
@@ -569,7 +1093,7 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
 
   it("says when the spreadsheet could not be prepared", async () => {
     const { deps } = memoryCsvShare({ available: false });
-    await history(fakeApi(routes(personaHousehold(HOMEOWNER))), LINKS, deps);
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))), deps);
     await screen.findByTestId("history-hero");
     await userEvent.setup().press(screen.getByTestId("history-download-csv"));
     expect(screen.getByTestId("history-download-failed")).toHaveTextContent(

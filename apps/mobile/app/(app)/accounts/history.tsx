@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { NET_WORTH_HISTORY_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
+import { useShell } from "../../../src/navigation/shell";
 import { OPENER_PARAM, sharedPageOpener } from "../../../src/navigation/sidebarNav";
 import { NetWorthHistory } from "../../../src/screens/NetWorthHistory/NetWorthHistory";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -32,9 +32,6 @@ export default function NetWorthHistoryRoute() {
               : "/accounts/new",
           )
         }
-        links={{
-          addEarlierMonths: webLink(shell, NET_WORTH_HISTORY_WEB_ROUTE),
-        }}
       />
     </OfflineReading>
   );

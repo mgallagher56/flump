@@ -239,6 +239,13 @@ describe("monthly check-ins (11 December 2026)", () => {
       ...over,
     });
 
+  it("names an earlier month's balances as balances, as they are no check-in", () => {
+    const earlier = checkIn({ target: "check-in-2026-08", body: { [CURRENT]: 1500 } });
+    expect(changeName(new QueryClient(), earlier)).toBe("your August 2026 balances");
+    const finish = checkIn({ body: { complete: true } });
+    expect(changeName(new QueryClient(), finish)).toBe("your November 2026 check-in");
+  });
+
   it("names the change by its month, mid-sentence and lower case", () => {
     const queryClient = new QueryClient();
     expect(changeName(queryClient, checkIn())).toBe("your November 2026 check-in");

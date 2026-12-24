@@ -15,7 +15,7 @@ describe("EmptyState", () => {
           {...emptyStateStates.twoActions}
           actions={[
             { label: "Start monthly check-in", onPress: start },
-            { label: "Add earlier months on the website", onPress: website, variant: "link" },
+            { label: "Open the Flump website", onPress: website, variant: "link" },
           ]}
         />
       </ThemeProvider>,
@@ -24,7 +24,7 @@ describe("EmptyState", () => {
     expect(screen.getByText(/Record this month's balances/)).toBeOnTheScreen();
     const user = userEvent.setup();
     await user.press(screen.getByRole("button", { name: "Start monthly check-in" }));
-    await user.press(screen.getByRole("link", { name: "Add earlier months on the website" }));
+    await user.press(screen.getByRole("link", { name: "Open the Flump website" }));
     expect([start.mock.calls.length, website.mock.calls.length]).toEqual([1, 1]);
   });
 

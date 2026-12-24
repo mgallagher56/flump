@@ -295,9 +295,10 @@ export function accountAsksOwed(queryClient: QueryClient, id: string): boolean {
 export function changeName(queryClient: QueryClient, edit: QueuedEdit): string {
   if (edit.kind === "checkIn.save") {
     const month = checkInMonthOf(edit.target);
-    return OFFLINE_EDITS.thisCheckIn(
-      month ? formatMonthYear(`${month}-01`, { month: "long" }) : null,
-    );
+    const name = month ? formatMonthYear(`${month}-01`, { month: "long" }) : null;
+    return name && edit.body.checkIn !== true && edit.body.complete !== true
+      ? OFFLINE_EDITS.thisEarlierMonth(name)
+      : OFFLINE_EDITS.thisCheckIn(name);
   }
   if (edit.kind === "profile.update") {
     return OFFLINE_EDITS.thisProfile;

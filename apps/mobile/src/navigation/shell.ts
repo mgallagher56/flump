@@ -47,8 +47,6 @@ export function useShell(): Shell {
 export const NET_WORTH_SETTINGS_ROUTE = "/settings/preferences?focus=net-worth";
 /** Web's Security settings, where the password is changed: the app never takes one (E12 S9). */
 export const SECURITY_SETTINGS_WEB_ROUTE = "/app/profile?tab=security&app=1";
-/** Web's net worth history, where earlier months are added until the app can (S8). */
-export const NET_WORTH_HISTORY_WEB_ROUTE = "/app/accounts/history";
 /**
  * Web's mortgage page. The app has its own since S11; the website's is linked for what the app
  * does not have yet: the buy to let properties and their yields (S13), and the budget's housing row.

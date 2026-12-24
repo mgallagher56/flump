@@ -6,8 +6,9 @@
  */
 import { useMemo } from "react";
 import { useCheckInQueries } from "../../data/checkIn";
+import type { AccountDetails } from "../../data/checkIn";
 import { useCheckInData } from "../check-in/useCheckInData";
-import type { CheckInDataState } from "../check-in/useCheckInData";
+import type { CheckInDataState, CheckInInputs } from "../check-in/useCheckInData";
 import {
   buildAccountDetail,
   buildAccountsList,
@@ -41,7 +42,13 @@ export type AccountsListState = DataState<{
 }>;
 /** One account; `detail` is null when no account has that id. */
 export type AccountDetailState = DataState<{ detail: AccountDetail | null }>;
-export type NetWorthHistoryState = DataState<{ history: NetWorthHistory }>;
+export type EarlierMonthInputs = Pick<CheckInInputs, "accounts" | "basis" | "month"> & {
+  details: AccountDetails;
+};
+export type NetWorthHistoryState = DataState<{
+  history: NetWorthHistory;
+  earlier: EarlierMonthInputs;
+}>;
 
 /** "Your year"; `view` is null with no month recorded yet. */
 export type YourYearState = DataState<{
@@ -62,6 +69,7 @@ function useReadyRows(now: () => Date) {
     accounts: accounts.data as ReadonlyArray<AppAccount> | undefined,
     closed: closedAccounts as ReadonlyArray<AppAccount>,
     details: details.data as ReadonlyArray<AppAccountMonth> | undefined,
+    saved: details.data,
     yourYearHidden: profile.data?.yourYearHidden ?? null,
     refresh: refreshAll,
   };
@@ -107,7 +115,7 @@ export function useAccountDetail(
 export function useNetWorthHistory(
   now: () => Date = () => new Date(),
 ): WithRefresh<NetWorthHistoryState> {
-  const { checkIn, ready, accounts, closed, details, refresh } = useReadyRows(now);
+  const { checkIn, ready, accounts, closed, details, saved, refresh } = useReadyRows(now);
   const history = useMemo(
     () =>
       ready && accounts && details
@@ -123,12 +131,19 @@ export function useNetWorthHistory(
         : null,
     [ready, accounts, closed, details],
   );
+  const earlier = useMemo<EarlierMonthInputs | null>(
+    () =>
+      ready && saved
+        ? { accounts: ready.accounts, basis: ready.basis, month: ready.month, details: saved }
+        : null,
+    [ready, saved],
+  );
   const waiting = notReady(checkIn);
   if (waiting) {
     return { state: waiting, refresh };
   }
-  return history
-    ? { state: { status: "ready", history }, refresh }
+  return history && earlier
+    ? { state: { status: "ready", history, earlier }, refresh }
     : { state: { status: "loading" }, refresh };
 }
 

@@ -40,7 +40,7 @@ const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 export const addMonths: (month: MonthKey, n: number) => MonthKey = addCheckInMonths;
 
-export const compareMonths: (a: MonthKey, b: MonthKey) => number = compareCheckInMonths;
+const compareMonths: (a: MonthKey, b: MonthKey) => number = compareCheckInMonths;
 
 /** "November 2026". */
 export function formatMonth(month: MonthKey): string {

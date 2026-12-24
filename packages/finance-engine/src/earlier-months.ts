@@ -87,3 +87,21 @@ export function pickEarlierMonth(picked: CheckInMonth, currentMonth: CheckInMont
   const latest = addCheckInMonths(currentMonth, -1);
   return compareCheckInMonths(picked, latest) > 0 ? latest : picked;
 }
+
+/**
+ * Where an earlier month's form goes once `saved` is saved: a month on, the way the person is
+ * working (back, until a month after the last one saved is saved), or the same month at either end.
+ */
+export function monthAfterSave(
+  saved: CheckInMonth,
+  last: { month: CheckInMonth; forward: boolean } | null,
+  currentMonth: CheckInMonth,
+): { month: CheckInMonth; forward: boolean } {
+  const moved = last === null ? 0 : compareCheckInMonths(saved, last.month);
+  const forward = moved === 0 ? (last?.forward ?? false) : moved > 0;
+  const next = addCheckInMonths(saved, forward ? 1 : -1);
+  const outside =
+    compareCheckInMonths(next, addCheckInMonths(currentMonth, -1)) > 0 ||
+    compareCheckInMonths(next, EARLIEST_SNAPSHOT_MONTH) < 0;
+  return { month: outside ? saved : next, forward };
+}

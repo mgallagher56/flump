@@ -111,6 +111,7 @@ export const OFFLINE_EDITS = {
   thisCost: "this cost",
   /** `month` as "November 2026". */
   thisCheckIn: (month: string | null) => (month ? `your ${month} check-in` : "your check-in"),
+  thisEarlierMonth: (month: string) => `your ${month} balances`,
   /** The accounts left out of the retirement plan, as a clash shows them: how many. */
   accountsLeftOut: (count: number) => (count === 1 ? "1 account" : `${count} accounts`),
   /** A list or group of values a clash cannot spell out. */

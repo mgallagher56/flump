@@ -36,8 +36,9 @@ export const readyToSaveText = (ready: number, total: number): string =>
 
 const pounds = (value: number) => formatCurrency(value, undefined, { fractionDigits: 2 });
 
-/** Phone. Under a figure typed over one that changed somewhere else since. */
-export const savedNowText = (value: number): string => `Saved now: ${pounds(value)}`;
+/** After "Recorded for October 2026", while what is typed over the saved figure differs from it. */
+export const savedFigureText = (value: string | number): string =>
+  `: ${typeof value === "number" ? pounds(value) : value}`;
 
 /** The line under an account; `currentMonth` is given for an earlier month's form. */
 export function statusText(
@@ -70,24 +71,16 @@ export const nothingRecordedText = (
 ): string =>
   `Nothing recorded for ${monthLabel(month)}. It was ${typeof earlierValue === "number" ? pounds(earlierValue) : earlierValue} in ${monthLabel(earlierMonth)}`;
 
+const nowShowing = (saved: string, shown: string): string =>
+  saved === shown ? "" : ` Now showing ${monthLabel(shown)}.`;
+
 /** After a save, when the form moves on to the next month. */
 export const savedMonthText = (saved: string, shown: string): string =>
-  `Balances saved for ${monthLabel(saved)}.${saved === shown ? "" : ` Now showing ${monthLabel(shown)}.`}`;
+  `Balances saved for ${monthLabel(saved)}.${nowShowing(saved, shown)}`;
 
-/** Said once the balances are saved. */
-export function savedBalances(
-  month: string,
-  saved: number,
-  skipped: number,
-): { title: string; description?: string } {
-  if (skipped === 0) {
-    return { title: `Balances saved for ${monthLabel(month)}` };
-  }
-  return {
-    title: `${saved} ${saved === 1 ? "balance" : "balances"} saved for ${monthLabel(month)}`,
-    description: "Accounts you left empty are unchanged. You can add them any time.",
-  };
-}
+/** Phone. The same for a save kept until Flump can be reached; `kept` says so. */
+export const keptMonthText = (kept: string, saved: string, shown: string): string =>
+  `${monthLabel(saved)}: ${kept}${nowShowing(saved, shown)}`;
 
 /** Said when the save was refused, so nothing was written. */
 export const BALANCES_NOT_SAVED = {

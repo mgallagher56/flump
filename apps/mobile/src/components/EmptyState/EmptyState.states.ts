@@ -17,7 +17,7 @@ export const emptyStateStates = {
       "Record this month's balances to start your history. You can add earlier months too.",
     actions: [
       { label: "Start monthly check-in", onPress: noop },
-      { label: "Add earlier months on the website", onPress: noop, variant: "link" },
+      { label: "Add earlier months", onPress: noop, variant: "secondary" },
     ],
   },
   withPicture: {

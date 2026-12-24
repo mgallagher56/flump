@@ -4,6 +4,7 @@ import { buildCheckInRows, buildSnapshotPayload } from "./check-in.js";
 import {
   earlierMonthChoices,
   latestUnrecordedMonth,
+  monthAfterSave,
   pickEarlierMonth,
   recordedMonthSet,
   userRecordedMonths,
@@ -82,6 +83,26 @@ describe("the months on offer", () => {
     expect(pickEarlierMonth("2026-10", "2026-11")).toBe("2026-10");
     expect(pickEarlierMonth("2025-12", "2026-01")).toBe("2025-12");
     expect(pickEarlierMonth("2024-03", "2026-11")).toBe("2024-03");
+  });
+
+  it("after a save goes back a month, or on once a later month than the last is saved, and stays at the ends", () => {
+    const back = monthAfterSave("2026-01", null, "2026-11");
+    expect(back).toEqual({ month: "2025-12", forward: false });
+    const last = { month: "2025-06", forward: false };
+    expect(monthAfterSave("2025-12", last, "2026-11")).toEqual({ month: "2026-01", forward: true });
+    const onward = { month: "2025-12", forward: true };
+    expect(monthAfterSave("2025-12", onward, "2026-11")).toEqual({
+      month: "2026-01",
+      forward: true,
+    });
+    expect(monthAfterSave("2026-10", onward, "2026-11")).toEqual({
+      month: "2026-10",
+      forward: true,
+    });
+    expect(monthAfterSave("2000-01", null, "2026-11")).toEqual({
+      month: "2000-01",
+      forward: false,
+    });
   });
 });
 

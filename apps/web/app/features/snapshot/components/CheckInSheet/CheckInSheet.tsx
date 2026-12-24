@@ -5,13 +5,14 @@ import {
   monthHasBalancesText,
   nothingRecordedText,
   readyToSaveText,
+  savedFigureText,
   savedMonthText,
   statusText,
 } from "@flump/copy/earlierMonths";
 import {
-  EARLIEST_SNAPSHOT_MONTH,
   earlierMonthChoices,
   latestUnrecordedMonth,
+  monthAfterSave,
   pickEarlierMonth,
   userRecordedMonths,
 } from "@flump/finance-engine";
@@ -40,7 +41,6 @@ import {
   addMonths,
   buildCheckInRows,
   buildSnapshotPayload,
-  compareMonths,
   formatMonth,
 } from "../../snapshotModel";
 import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
@@ -422,10 +422,12 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
     if (!ok) {
       return;
     }
-    const moved = lastSaved === null ? 0 : compareMonths(month, lastSaved);
-    const goForward = moved === 0 ? forward : moved > 0;
-    const next = addMonths(month, goForward ? 1 : -1);
-    setForward(goForward);
+    const next = monthAfterSave(
+      month,
+      lastSaved === null ? null : { month: lastSaved, forward },
+      currentMonth,
+    );
+    setForward(next.forward);
     setJustSavedValues((prev) => ({
       ...prev,
       [month]: {
@@ -435,11 +437,7 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
     }));
     setLastSaved(month);
     setJustSaved(true);
-    showMonth(
-      compareMonths(next, latestPast) > 0 || compareMonths(next, EARLIEST_SNAPSHOT_MONTH) < 0
-        ? month
-        : next,
-    );
+    showMonth(next.month);
     // The next month's first field, once it is on the page, so entry carries on from the top.
     setTimeout(() => {
       document.querySelector<HTMLElement>('input[id^="snapshot-value-"]')?.focus();
@@ -538,7 +536,7 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
                       {row.status === "recorded" &&
                       row.prefill !== null &&
                       values[row.accountId] !== row.prefill
-                        ? `: ${formatCurrencyDecimal(row.prefill)}`
+                        ? savedFigureText(formatCurrencyDecimal(row.prefill))
                         : ""}
                       {row.outsideNetWorth ? `. ${EARLIER_MONTHS.outsideNetWorth}` : ""}
                     </p>

@@ -174,7 +174,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <NetWorthHistory
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ addEarlierMonths: LINK }}
         onOpenCheckIn={noop}
         onAddAccount={noop}
         onOpenYourYear={noop}

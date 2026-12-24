@@ -145,6 +145,8 @@ import { draftInvoiceFormStates } from "../../components/DraftInvoiceForm/DraftI
 import { DrawIn } from "../../components/DrawIn/DrawIn";
 import type { DrawInProps } from "../../components/DrawIn/DrawIn";
 import { drawInStates } from "../../components/DrawIn/DrawIn.states";
+import { EarlierMonthForm } from "../../components/EarlierMonthForm/EarlierMonthForm";
+import { earlierMonthFormStates } from "../../components/EarlierMonthForm/EarlierMonthForm.states";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { emptyStateStates } from "../../components/EmptyState/EmptyState.states";
 import { EntryOwnershipField } from "../../components/EntryOwnershipField/EntryOwnershipField";
@@ -1188,6 +1190,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("CurrencyFields", CurrencyFieldsPreview, currencyFieldsStates),
   entry("BusinessCostForm", BusinessCostForm, businessCostFormStates),
   entry("BusinessNameForm", BusinessNameForm, businessNameFormStates),
+  entry("EarlierMonthForm", EarlierMonthForm, earlierMonthFormStates),
   entry("BusinessPaymentForm", BusinessPaymentForm, businessPaymentFormStates),
   entry("BusinessRepayForm", BusinessRepayForm, businessRepayFormStates),
   entry("SplitRow", SplitRow, splitRowStates),

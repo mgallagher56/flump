@@ -18,16 +18,16 @@ import {
   sentences,
   spokenChange,
 } from "@flump/copy/accounts";
-import { FORECAST_COPY } from "@flump/copy/historyForecast";
 import { OVER_TIME } from "@flump/copy/historyOverTime";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
 import { monthNetWorthWorking } from "@flump/finance-engine/accounts";
-import { useContext, useMemo, useState } from "react";
-import { Linking, View } from "react-native";
+import { useContext, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { DataList } from "../../components/DataList/DataList";
+import { EarlierMonthForm } from "../../components/EarlierMonthForm/EarlierMonthForm";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { ForecastComparison } from "../../components/ForecastComparison/ForecastComparison";
@@ -35,22 +35,28 @@ import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { OverTimeSection } from "../../components/OverTimeSection/OverTimeSection";
 import { Screen } from "../../components/Screen/Screen";
+import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
+import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { useSaveEarlierMonth } from "../../data/earlierMonths";
 import { isFeatureOn, useFeatures } from "../../data/features";
 import { useCsvShare } from "../../data/invoicingExport";
 import type { CsvShareDeps } from "../../data/invoicingExport";
+import { useOutboxContext } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { MIN_CHART_MONTHS, monthEndsOf } from "../../features/accounts/accountsModel";
 import type { NetWorthHistory as History } from "../../features/accounts/accountsModel";
 import { CHART_TILE } from "../../features/accounts/accountTiles";
 import { debtsSection, holdingsSection } from "../../features/accounts/holdingsChart";
 import { useNetWorthHistory } from "../../features/accounts/useAccountsData";
-import type { NetWorthHistoryState } from "../../features/accounts/useAccountsData";
+import type {
+  EarlierMonthInputs,
+  NetWorthHistoryState,
+} from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
+import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -59,15 +65,9 @@ import { createStyles } from "./NetWorthHistory.styles";
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
-export interface NetWorthHistoryWebLinks {
-  /** Web's history page, where earlier months are added until S8. */
-  addEarlierMonths: WebLink;
-}
-
 export interface NetWorthHistoryProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  links: NetWorthHistoryWebLinks;
   onOpenCheckIn: () => void;
   /** Opens the app's add form, with no accounts yet (E12 S8). */
   onAddAccount: () => void;
@@ -79,18 +79,14 @@ export interface NetWorthHistoryProps {
   csvShare?: CsvShareDeps;
 }
 
-const open = (link: WebLink) => () => void Linking.openURL(link.url);
-const website = (link: WebLink, words: string) => (link.exact ? words : OPEN_FLUMP_WEBSITE);
-
 /**
  * Net worth history (E12 S6, plan 9.9), as web's `SnapshotHistoryPage`: net worth with its
  * change between the last two recorded months beside it, the chart from three recorded months with its summary, every month,
- * and each account's change behind one control. Read only: nothing here edits a month.
+ * and each account's change behind one control. "Add earlier months" records a past month in a sheet.
  */
 export function NetWorthHistory({
   onSignOut,
   marketingOrigin,
-  links,
   onOpenCheckIn,
   onAddAccount,
   onOpenYourYear,
@@ -98,6 +94,7 @@ export function NetWorthHistory({
   csvShare,
 }: NetWorthHistoryProps) {
   const { state, refresh } = useNetWorthHistory(now);
+  const [adding, setAdding] = useState(false);
   if (state.status === "error" && state.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -119,30 +116,87 @@ export function NetWorthHistory({
       </Text>
       <Body
         state={state}
-        links={links}
+        onAddEarlier={() => setAdding(true)}
         onOpenCheckIn={onOpenCheckIn}
         onAddAccount={onAddAccount}
         onOpenYourYear={onOpenYourYear}
         csvShare={csvShare}
       />
+      {state.status === "ready" ? (
+        <EarlierMonthSheet
+          visible={adding}
+          inputs={state.earlier}
+          onClose={() => setAdding(false)}
+        />
+      ) : null}
     </Screen>
+  );
+}
+
+function useOfflineSaves() {
+  const offline = useContext(ShellContext)?.offline ?? false;
+  const keeps = useOutboxContext() !== null;
+  return { savesLater: offline && keeps, blocked: offline && !keeps };
+}
+
+function EarlierMonthSheet({
+  visible,
+  inputs,
+  onClose,
+}: {
+  visible: boolean;
+  inputs: EarlierMonthInputs;
+  onClose: () => void;
+}) {
+  const { system, chosen } = useMotionPreference();
+  const { savesLater, blocked } = useOfflineSaves();
+  const [saving, setSaving] = useState(false);
+  const [savedForms, setSavedForms] = useState(0);
+  const sheet = useRef<ScreenHandle>(null);
+  const save = useSaveEarlierMonth();
+  const onSaved = (clean: boolean) => {
+    sheet.current?.scrollToTop();
+    if (clean) {
+      setSavedForms((count) => count + 1);
+    }
+  };
+  return (
+    <SheetModal
+      visible={visible}
+      form={savedForms}
+      animationType={system || chosen ? "none" : "slide"}
+      presentationStyle="pageSheet"
+      onRequestClose={saving ? undefined : onClose}
+    >
+      {visible ? (
+        <Screen testID="history-earlier-sheet" keyboardAware sheet ref={sheet}>
+          <EarlierMonthForm
+            inputs={inputs}
+            offline={blocked}
+            savesLater={savesLater}
+            onSave={save}
+            onSaving={setSaving}
+            onSaved={onSaved}
+            onCancel={onClose}
+          />
+        </Screen>
+      ) : null}
+    </SheetModal>
   );
 }
 
 function Body({
   state,
-  links,
+  onAddEarlier,
   onOpenCheckIn,
   onAddAccount,
   onOpenYourYear,
   csvShare,
 }: {
   state: Exclude<NetWorthHistoryState, { status: "notSetUp" }>;
-} & Pick<
-  NetWorthHistoryProps,
-  "links" | "onOpenCheckIn" | "onAddAccount" | "onOpenYourYear" | "csvShare"
->) {
-  // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
+  onAddEarlier: () => void;
+} & Pick<NetWorthHistoryProps, "onOpenCheckIn" | "onAddAccount" | "onOpenYourYear" | "csvShare">) {
+  // Saved figures shown offline (E12 S7): adding an account writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
   const offersCheckIn = isFeatureOn(useFeatures({ enabled: !offline }), "checkIn");
   const skeleton = useDelayedLoading(state.status === "loading");
@@ -174,60 +228,53 @@ function Body({
   const { history } = state;
   if (history.recordedMonths === 0) {
     return (
-      <>
-        <EmptyState
-          title={HISTORY.emptyTitle}
-          description={
-            history.hasAccounts
-              ? offersCheckIn
-                ? HISTORY.emptyWithAccounts
-                : HISTORY.emptyNoCheckIn
-              : HISTORY.emptyNoAccounts
-          }
-          actions={
-            history.hasAccounts
-              ? [
-                  ...(offersCheckIn
-                    ? [
-                        {
-                          label: ACCOUNTS.startCheckIn,
-                          onPress: onOpenCheckIn,
-                          testID: "history-check-in",
-                        },
-                      ]
-                    : []),
+      <EmptyState
+        title={HISTORY.emptyTitle}
+        description={
+          history.hasAccounts
+            ? offersCheckIn
+              ? HISTORY.emptyWithAccounts
+              : HISTORY.emptyNoCheckIn
+            : HISTORY.emptyNoAccounts
+        }
+        actions={
+          history.hasAccounts
+            ? [
+                ...(offersCheckIn
+                  ? [
+                      {
+                        label: ACCOUNTS.startCheckIn,
+                        onPress: onOpenCheckIn,
+                        testID: "history-check-in",
+                      },
+                    ]
+                  : []),
+                {
+                  label: HISTORY.addEarlierMonths,
+                  onPress: onAddEarlier,
+                  variant: "secondary",
+                  testID: "history-add-earlier",
+                },
+              ]
+            : offline
+              ? []
+              : [
                   {
-                    label: website(links.addEarlierMonths, HISTORY.addEarlierMonths),
-                    accessibilityLabel: websiteButtonName(
-                      links.addEarlierMonths,
-                      HISTORY.addEarlierMonths,
-                    ),
-                    onPress: open(links.addEarlierMonths),
-                    variant: "link",
-                    testID: "history-add-earlier",
+                    label: ACCOUNTS.addAccount,
+                    onPress: onAddAccount,
+                    variant: "primary",
+                    testID: "history-add-account",
                   },
                 ]
-              : offline
-                ? []
-                : [
-                    {
-                      label: ACCOUNTS.addAccount,
-                      onPress: onAddAccount,
-                      variant: "primary",
-                      testID: "history-add-account",
-                    },
-                  ]
-          }
-          testID="history-empty"
-        />
-        {history.hasAccounts ? <OnWebsite /> : null}
-      </>
+        }
+        testID="history-empty"
+      />
     );
   }
   return (
     <Loaded
       history={history}
-      links={links}
+      onAddEarlier={onAddEarlier}
       onOpenCheckIn={onOpenCheckIn}
       onOpenYourYear={onOpenYourYear}
       csvShare={csvShare}
@@ -235,24 +282,15 @@ function Body({
   );
 }
 
-/** What history leaves to the website for now, said whatever the build's configuration. */
-function OnWebsite() {
-  return (
-    <Text textStyle="body.sm" color="secondary" testID="history-on-website">
-      {HISTORY.onWebsite}
-    </Text>
-  );
-}
-
 function Loaded({
   history,
-  links,
+  onAddEarlier,
   onOpenCheckIn,
   onOpenYourYear,
   csvShare,
-}: { history: History } & Pick<
+}: { history: History; onAddEarlier: () => void } & Pick<
   NetWorthHistoryProps,
-  "links" | "onOpenCheckIn" | "onOpenYourYear" | "csvShare"
+  "onOpenCheckIn" | "onOpenYourYear" | "csvShare"
 >) {
   // Offered only when the flags were read and it is on: unknown never opens an unopened page.
   const offline = useContext(ShellContext)?.offline ?? false;
@@ -367,18 +405,16 @@ function Loaded({
           onPress={() => void downloadSpreadsheet()}
         />
         <Button
-          label={website(links.addEarlierMonths, HISTORY.addEarlierMonths)}
-          accessibilityLabel={websiteButtonName(links.addEarlierMonths, HISTORY.addEarlierMonths)}
+          label={HISTORY.addEarlierMonths}
           variant="link"
-          accessibilityRole="link"
+          disabled={!history.hasAccounts}
           testID="history-add-earlier"
-          onPress={open(links.addEarlierMonths)}
+          onPress={onAddEarlier}
         />
       </View>
       {shareFailed ? (
         <InlineAlert message={OVER_TIME.downloadFailed} testID="history-download-failed" />
       ) : null}
-      <OnWebsite />
       {history.nextCheckIn && offersCheckIn ? (
         <Text textStyle="body.sm" color="secondary" tabular testID="history-next-check-in">
           {nextCheckInLine(history.nextCheckIn)}
