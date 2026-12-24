@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { pandaCss } from "../../../../../test/pandaCssgen";
+import type { HomeCardLineView } from "../../homeCardLines";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WidgetCard } from "./WidgetCard";
 import type { WidgetCardProps } from "./WidgetCard";
@@ -12,14 +13,31 @@ import type { WidgetCardProps } from "./WidgetCard";
 // The global test setup stubs Link to its children; these tests need real anchors.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
+const LINE = "Across your savings and investment accounts.";
+
 const props: WidgetCardProps = {
   id: "savings",
   title: "Savings",
   icon: PiggyBank,
   label: "Savings and investments",
   figure: "£12,000",
-  line: "Across your savings and investment accounts.",
+  line: LINE,
   link: { to: "/app/savings", label: "Open savings" },
+};
+
+const GRAPH: HomeCardLineView = {
+  summary: "Savings and investments of £12,000 now, and an estimate of £16,048 in December 2027.",
+  estimate: "£16,048 in Dec 2027",
+  notes: ["The dotted line is an estimate."],
+  colour: "sage",
+  ticks: [0, 100],
+  labels: [],
+  recorded: [[0, 80]],
+  ahead: [
+    [0, 80],
+    [100, 20],
+  ],
+  checkedIn: true,
 };
 
 const renderCard = (overrides: Partial<WidgetCardProps> = {}) =>
@@ -86,6 +104,42 @@ describe("WidgetCard", () => {
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("/app/savings");
     expect(links[0].textContent).toContain("Open savings");
+  });
+
+  it("draws the graph, puts the estimate in place of the line and its notes in the working", () => {
+    renderCard({
+      graph: GRAPH,
+      working: {
+        kind: "sum",
+        figureLabel: "savings and investments",
+        parts: [{ labelKey: "s1", label: "Cash ISA", sign: "+", amount: 12_000 }],
+        total: 12_000,
+        notes: ["A note of its own."],
+      },
+    });
+    expect(screen.getByRole("img", { name: GRAPH.summary })).toBeTruthy();
+    expect(document.querySelector("[data-widget-estimate]")?.textContent).toBe(
+      "Estimate £16,048 in Dec 2027",
+    );
+    expect(screen.queryByText(LINE)).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "How savings and investments is worked out" }),
+    );
+    const body = document.querySelector("[data-figure-working-body]")?.textContent;
+    expect(body).toContain("A note of its own.");
+    expect(body).toContain("The dotted line is an estimate.");
+  });
+
+  it("keeps its line of text beside a graph with no estimate", () => {
+    renderCard({ graph: { ...GRAPH, estimate: null, ahead: [] } });
+    expect(screen.getByRole("img")).toBeTruthy();
+    expect(screen.getByText(LINE)).toBeTruthy();
+    expect(document.querySelector("[data-widget-estimate]")).toBeNull();
+  });
+
+  it("draws nothing without a graph", () => {
+    renderCard();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it('shows "Not set" when the figure is unknown', () => {

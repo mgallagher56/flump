@@ -380,6 +380,7 @@ Signed-in users see, top to bottom (owner, 20 December 2026):
 - **Net worth card**: `HeroFigure` heading the sections, full width, with net worth from the shared workspace picture (`loadWorkspacePicture`), one check-in delta (`netWorthPrior`) and `NetWorthTrendBars` when there is a trend.
   While Net worth history is open the whole card is a link to `/app/accounts/history` (chart and table); the info button says what the figure leaves out, and a pencil in its corner (`NetWorthEditButton`) opens Settings' `NetWorthChoices` in a dialog, saved in place.
 - **Enabled section cards**: User-ordered sections (`Budget`, `Cards and loans`, `Savings`, `Pension`, `Mortgage`, `Self Assessment`) in two columns at every width, phones included; the Self Assessment card's "Unverified estimate" badge opens the full sentence; one `ProjectionNotice` under the cards when estimates appear.
+  Cards and loans, Mortgage, Savings and Pension draw a small graph (`HomeLineGraph`): up to 12 recorded months, then a dotted estimate for the next 12 from the saved rates and monthly amounts (owner, 24 December 2026).
 - **Show, hide, and order**: "Choose what shows here" at the end of the cards opens `WidgetVisibilityPanel`, which persists visible sections and order to the user profile.
 - No left over and what you owe strip (owner, 21 December 2026): Budget shows the left over, the Cards and loans card what is owed, and the Pension card always shows the pots total.
 - No Log work row (the phone's quick action menu has Log work) and no Your accounts or Net worth history text links.

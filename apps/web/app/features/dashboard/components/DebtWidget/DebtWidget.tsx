@@ -1,11 +1,13 @@
 import type { FC } from "react";
 import { QUICK_ACTION_ROUTES } from "~/components/navigation/quickActions";
 import type { DebtSummary } from "~/utils/debtSummary";
+import type { HomeCardLineView } from "../../homeCardLines";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 
 export interface DebtWidgetProps {
   data?: DebtSummary | null;
+  graph?: HomeCardLineView | null;
 }
 
 /** True when the card shows the debt-free date, an estimate that needs the page's notice. */
@@ -22,7 +24,7 @@ export const debtCardShowsEstimate = (data: DebtSummary | null | undefined): boo
  * payments, labelled as an estimate. The total owed sits in the KPI strip, so it does not repeat.
  * No badges, no rate judgements.
  */
-export const DebtWidget: FC<DebtWidgetProps> = ({ data = null }) => {
+export const DebtWidget: FC<DebtWidgetProps> = ({ data = null, graph = null }) => {
   // An unset APR would be modelled as 0%, so the date is withheld and the user is asked for it.
   const aprUnknown = Boolean(data?.debts?.some((debt) => debt.aprKnown === false));
   const hasDebt = Boolean(data && data.totalDebt > 0);
@@ -42,6 +44,7 @@ export const DebtWidget: FC<DebtWidgetProps> = ({ data = null }) => {
   return (
     <WidgetCard
       figure={date ? <span data-figure-kind="date">{date}</span> : null}
+      graph={hasDebt ? graph : null}
       icon={WIDGET_ICONS.debt}
       id="debt"
       label="Debt-free date (estimate)"

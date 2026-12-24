@@ -3786,6 +3786,34 @@ figures:
     links: [L74]
     verdict: holds
 
+  - id: home-card-lines
+    name: Each Home card's total by month, with an estimate for the next 12
+    area: accounts
+    computed_by:
+      { function: selectHomeCardLines, path: packages/finance-engine/src/home-card-lines.ts }
+    other_paths: []
+    inputs:
+      [
+        balance-history,
+        account-balance,
+        account-rate,
+        account-monthly-amount,
+        ownership-share,
+        account-closed,
+        repayment-type,
+        salary,
+        card-limit-and-zero-percent-end,
+        pension-rates,
+      ]
+    shown_on:
+      - {
+          surface: dashboard,
+          path: apps/web/app/features/dashboard/components/HomeLineGraph/HomeLineGraph.tsx,
+          note: "worked out on each visit and not stored; the debt estimate uses the debt-free date's minimum payments",
+        }
+    links: []
+    verdict: holds
+
   - id: net-worth-against-estimate
     name: Recorded net worth against the estimate from saved rates
     area: accounts

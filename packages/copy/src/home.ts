@@ -21,6 +21,7 @@ import { amountMask } from "./device.js";
 
 export const HOME = {
   heroLabel: "Net worth",
+  chooserFailed: "This could not open. Check your connection and try again.",
   /** Net worth counts the person's own home estimate. */
   heroLabelWithHome: "Net worth, including your home estimate",
   /** The hero `emptyPrompt`, with no accounts yet. Never £0. */

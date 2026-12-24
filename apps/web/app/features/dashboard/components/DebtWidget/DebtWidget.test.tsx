@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { DebtSummary } from "~/utils/debtSummary";
+import type { HomeCardLineView } from "../../homeCardLines";
 import { DebtWidget, debtCardShowsEstimate } from "./DebtWidget";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -16,10 +17,10 @@ const summary: DebtSummary = {
   debts: [],
 };
 
-const renderWidget = (data?: DebtSummary | null) =>
+const renderWidget = (data?: DebtSummary | null, graph?: HomeCardLineView) =>
   render(
     <MemoryRouter>
-      <DebtWidget data={data} />
+      <DebtWidget data={data} graph={graph} />
     </MemoryRouter>,
   );
 
@@ -46,6 +47,32 @@ describe("DebtWidget", () => {
         "An estimate, paying each minimum and moving a cleared debt's payment to the next, with an assumed APR once a 0% deal ends.",
       ),
     ).toBeTruthy();
+  });
+
+  it("draws the balance by month, and nothing without a debt or a date", () => {
+    const graph: HomeCardLineView = {
+      summary: "Cards and loans of £8,200 now.",
+      estimate: "£5,020 left in Dec 2027",
+      notes: [],
+      colour: "sage",
+      ticks: [0, 100],
+      labels: [],
+      recorded: [[0, 0]],
+      ahead: [
+        [0, 0],
+        [100, 39],
+      ],
+      checkedIn: true,
+    };
+    const { unmount } = renderWidget(summary, graph);
+    expect(screen.getByRole("img", { name: graph.summary })).toBeTruthy();
+    expect(screen.getByText("£5,020 left in Dec 2027")).toBeTruthy();
+    unmount();
+    const noDate = renderWidget({ ...summary, debtFreeDate: null }, graph);
+    expect(screen.queryByRole("img")).toBeNull();
+    noDate.unmount();
+    renderWidget({ ...summary, totalDebt: 0, debtCount: 0 }, graph);
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("names the page Cards and loans and links to it by that name", () => {

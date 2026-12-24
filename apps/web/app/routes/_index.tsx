@@ -1,23 +1,32 @@
-import { isSetUpDue } from "@flump/api-contract";
+import { isSetUpDue, usesUkRules } from "@flump/api-contract";
 import {
   accountCategory,
   budgetRefusalNotice,
+  calculateWorkplacePensionContributions,
   getCurrentUKTaxYear,
+  getUkTaxYearContext,
   isFigureKnown,
   isRecordActiveInTaxYear,
   netWorthChoicesAvailable,
   profileFactsFromProfile,
   recordedTotalsForTaxYear,
   selectCheckInPartDone,
+  selectHomeCardLines,
   selectNetWorthTrend,
   selectTakeHome,
   withClosedAccounts,
+  workplacePensionFromProfile,
 } from "@flump/finance-engine";
-import type { TaxRecord as EngineTaxRecord, MissingKey } from "@flump/finance-engine";
+import type {
+  TaxRecord as EngineTaxRecord,
+  MissingKey,
+  UserProfileData,
+} from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import { redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard/HomeDashboard";
+import { homeCardLineViews } from "~/features/dashboard/homeCardLines";
 import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
 import { loadHouseholdPageView } from "~/features/household/household.server";
 import { setupRouteFor } from "~/features/intro/introRoutes";
@@ -202,6 +211,27 @@ export const loader = async (args: LoaderFunctionArgs) => {
     now: netWorth !== null ? { month: currentMonth, netWorth } : null,
   });
 
+  const profile: Partial<UserProfileData> | null | undefined = userProfile;
+  const workplacePension = usesUkRules(profile?.country)
+    ? workplacePensionFromProfile(profile)
+    : null;
+  const cardLines = homeCardLineViews(
+    selectHomeCardLines({
+      accounts: withClosedAccounts({ accounts, closedAccounts }),
+      details,
+      currentMonth,
+      checkedIn: latestCheckInMonth === currentMonth,
+      debts: picture.debtSummary?.debtFreeDate ? picture.debtSummary.debts : [],
+      asOf: new Date(),
+      workplacePensionMonthly: workplacePension
+        ? calculateWorkplacePensionContributions({
+            ...workplacePension,
+            taxYear: getUkTaxYearContext().ratesYear,
+          }).monthlyTotal
+        : 0,
+    }),
+  );
+
   const householdView = accessToken
     ? await loadHouseholdPageView(accessToken, args.request.signal)
     : null;
@@ -296,7 +326,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
         userProfile?.pensionEmployerPercent == null
           ? null
           : Number(userProfile.pensionEmployerPercent),
-      isSalarySacrifice: userProfile?.isSalarySacrifice ?? null,
+      isSalarySacrifice: profile?.isSalarySacrifice ?? null,
       monthlyContributionEst,
       potsWorking: picture.pensionPotsWorking,
     },
@@ -328,6 +358,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       working: knownOrNull(picture.estimatedTaxDue)?.working ?? null,
     },
     debtData: picture.debtSummary,
+    cardLines,
     // Which net worth choices apply, for the hero's edit button (H6): Settings' rule.
     netWorthChoices: Array.isArray(accounts) ? netWorthChoicesAvailable(accounts) : null,
   };
@@ -359,6 +390,7 @@ const Index = (): ReactElement => {
     netWorthTrend,
   } = data as any;
   const householdView = "householdView" in data ? data.householdView : null;
+  const cardLines = "cardLines" in data ? data.cardLines : null;
   const netWorthChoices = "netWorthChoices" in data ? data.netWorthChoices : null;
 
   if (user) {
@@ -403,6 +435,7 @@ const Index = (): ReactElement => {
           hasTax: (taxData?.recordsCount ?? 0) > 0,
           completedSteps,
         }}
+        cardLines={cardLines}
         debtData={debtData ?? null}
         netWorthChoices={netWorthChoices ?? null}
         forecastData={forecastData}

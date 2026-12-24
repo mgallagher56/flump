@@ -15,6 +15,11 @@ describe("selectPanelRange", () => {
     expect(selectPanelRange([-200, -200])).toEqual({ low: -205, high: -195 });
   });
 
+  it("takes a larger least span", () => {
+    // A quarter of 200,000 is 50,000, round the middle of 199,000 and 200,000: 199,500 +/- 25,000.
+    expect(selectPanelRange([199_000, 200_000], 0.25)).toEqual({ low: 174_500, high: 224_500 });
+  });
+
   it("still has a height at £0, or with no months", () => {
     expect(selectPanelRange([0, 0])).toEqual({ low: -0.5, high: 0.5 });
     expect(selectPanelRange([])).toEqual({ low: -0.5, high: 0.5 });

@@ -1,10 +1,13 @@
+import { selectHomeCardLines } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import { PiggyBank } from "@flump/icons/web";
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { homeCardLineViews } from "../../homeCardLines";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WIDGET_ICONS } from "../../widgetIcons";
+import { widgetGrid } from "../HomeDashboard/HomeDashboard.styles";
 import { SECTION_COPY } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
 import { WidgetCard } from "./WidgetCard";
 
@@ -12,6 +15,13 @@ const meta: Meta<typeof WidgetCard> = {
   title: "3. Patterns/Dashboard/WidgetCard",
   component: WidgetCard,
   parameters: { layout: "padded" },
+  decorators: [
+    (Story) => (
+      <div className={widgetGrid({ odd: true })}>
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     id: "savings",
     title: "Savings",
@@ -35,6 +45,82 @@ export const WithFigure: Story = {
   },
 };
 
+const savingsGraph = (months: ReadonlyArray<number>, monthlyContribution: number | null) =>
+  homeCardLineViews(
+    selectHomeCardLines({
+      accounts: [{ id: "isa", type: "Saving", balance: 12_000, monthlyContribution }],
+      details: months.map((value, i) => ({ accountId: "isa", year: 2026, month: 12 - i, value })),
+      currentMonth: "2026-12",
+      checkedIn: true,
+      debts: [],
+      asOf: new Date("2026-12-24T12:00:00Z"),
+      workplacePensionMonthly: 0,
+    }),
+  ).savings;
+
+const phoneWidth = css({ width: "358px" });
+
+export const WithGraph: Story = {
+  args: { graph: savingsGraph([12_000, 11_600, 11_300, 10_700, 10_500, 10_100, 9800], 250) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText("£15,000 in Dec 2027")[0]).toBeVisible();
+    await expect(
+      canvas.getAllByRole("img", {
+        name: "Savings and investments from £9,800 in June 2026 to £12,000 now. Estimate: £15,000 in December 2027.",
+      })[0],
+    ).toBeVisible();
+  },
+};
+
+export const WithGraphSideBySide: Story = {
+  args: WithGraph.args,
+  decorators: [
+    (Story) => (
+      <div className={phoneWidth}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: (args) => (
+    <div className={widgetGrid()}>
+      <WidgetCard {...args} />
+      <WidgetCard
+        {...args}
+        id="debt"
+        figure="December 2028"
+        label="Debt-free date (estimate)"
+        link={{ to: "/app/debt", label: "Open cards and loans" }}
+        title="Cards and loans"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const edges = (id: string) => {
+      const box = canvasElement.querySelector(`#widget-card-${id}-graph`)?.getBoundingClientRect();
+      return [Math.round(box?.top ?? 0), Math.round(box?.bottom ?? -1)];
+    };
+    await expect(edges("savings")).toEqual(edges("debt"));
+  },
+};
+
+export const WithGraphNoHistory: Story = {
+  args: { graph: savingsGraph([12_000], 250) },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-line="recorded"]')).toBeNull();
+    await expect(canvasElement.querySelector('[data-line="estimate"]')).not.toBeNull();
+  },
+};
+
+export const WithGraphOfPennies: Story = {
+  args: { graph: savingsGraph([12_000, 11_999.99, 11_999.98], 0.01) },
+  play: async ({ canvasElement }) => {
+    const points = canvasElement.querySelector('[data-line="estimate"]')?.getAttribute("points");
+    const heights = (points ?? "").split(" ").map((p) => Number(p.split(",")[1]));
+    await expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.1);
+  },
+};
+
 export const NotSet: Story = {
   args: { figure: null, line: "Add a savings account to see your balance here." },
   play: async ({ canvasElement }) => {
@@ -42,17 +128,10 @@ export const NotSet: Story = {
   },
 };
 
-const grid = css({
-  display: "grid",
-  gap: "4",
-  gridTemplateColumns: { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
-  maxWidth: "56rem",
-});
-
 /** Each section in its own colour: a top edge and an icon tile, never a status colour. */
 export const EverySection: Story = {
   render: () => (
-    <div className={grid}>
+    <div className={widgetGrid()}>
       {SECTION_PRIORITY.map((key) => (
         <WidgetCard
           figure="£12,000"

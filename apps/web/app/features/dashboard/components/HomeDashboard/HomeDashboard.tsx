@@ -17,6 +17,7 @@ import {
   ProjectionNotice,
   TaxRatesStatusBanner,
   VisuallyHidden,
+  InlineAlert,
 } from "@repo/ui";
 import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
@@ -41,6 +42,7 @@ import {
 } from "~/utils/pageConfig";
 import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";
 import { isFeatureOn, shownPages } from "~/utils/rollout";
+import type { HomeCardLineViews } from "../../homeCardLines";
 import { netWorthDelta } from "../../netWorthDelta";
 import type { PriorNetWorth } from "../../netWorthDelta";
 import {
@@ -62,7 +64,7 @@ import { SavingsWidget } from "../SavingsWidget/SavingsWidget";
 import { SetupChecklist } from "../SetupChecklist/SetupChecklist";
 import type { SetupChecklistProps } from "../SetupChecklist/SetupChecklist";
 import { TaxWidget, taxCardShowsEstimate } from "../TaxWidget/TaxWidget";
-import { WidgetVisibilityPanel } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
+import type { WidgetVisibilityPanelProps } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
 import {
   dashboardHeader,
   housekeepingGroup,
@@ -93,6 +95,7 @@ export interface HomeDashboardProps {
   forecastData?: unknown;
   taxData: any;
   debtData?: DebtSummary | null;
+  cardLines?: HomeCardLineViews | null;
   /** Which net worth choices apply to these accounts (Settings' rule), for the hero's pencil (H6). */
   netWorthChoices?: NetWorthChoicesAvailable | null;
   /**
@@ -161,6 +164,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   mortgageData,
   taxData,
   debtData,
+  cardLines = null,
   netWorthChoices = null,
   persistVisibility = true,
   householdView = null,
@@ -178,6 +182,18 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   );
 
   const [panelOpen, setPanelOpen] = useState(false);
+  const [Panel, setPanel] = useState<FC<WidgetVisibilityPanelProps> | null>(null);
+  const [panelFailed, setPanelFailed] = useState(false);
+  const openPanel = async () => {
+    setPanelFailed(false);
+    try {
+      const panel = await import("../WidgetVisibilityPanel/WidgetVisibilityPanel");
+      setPanel(() => panel.WidgetVisibilityPanel);
+      setPanelOpen(true);
+    } catch {
+      setPanelFailed(true);
+    }
+  };
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
   // Optimistic copy of dashboardWidgets while a change is saving, or the whole truth when not saved.
   const [visibilityOverride, setVisibilityOverride] = useState<Array<DashboardWidgetKey> | null>(
@@ -403,7 +419,10 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   // projection notice stays at the foot of the cards while a card shows an estimate.
   const showsTaxEstimate = cards.includes("tax") && taxCardShowsEstimate(taxData);
   const showsDebtEstimate = cards.includes("debt") && debtCardShowsEstimate(debtData);
-  const showNotice = showsTaxEstimate || showsDebtEstimate;
+  const showsGraphEstimate = (["savings", "pension", "mortgage"] as const).some(
+    (key) => cards.includes(key) && Boolean(cardLines?.[key]?.estimate),
+  );
+  const showNotice = showsTaxEstimate || showsDebtEstimate || showsGraphEstimate;
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
 
   // What the figure leaves out is said in its info pop-up (H6): the engine's working carries the
@@ -531,7 +550,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
               <DashboardEmptyState
                 accountsOpen={accountsListOn}
                 reason={anyShown ? "setup" : "hidden"}
-                onChooseWidgets={() => setPanelOpen(true)}
+                onChooseWidgets={() => void openPanel()}
               />
             ) : (
               <div className={widgetGrid({ odd: cards.length % 2 === 1 })}>
@@ -540,13 +559,31 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                     case "budget":
                       return <BudgetWidget data={budgetData} key="budget" />;
                     case "debt":
-                      return <DebtWidget data={debtData} key="debt" />;
+                      return <DebtWidget data={debtData} graph={cardLines?.debt} key="debt" />;
                     case "savings":
-                      return <SavingsWidget data={savingsData} key="savings" />;
+                      return (
+                        <SavingsWidget
+                          data={savingsData}
+                          graph={cardLines?.savings}
+                          key="savings"
+                        />
+                      );
                     case "pension":
-                      return <PensionWidget data={pensionData} key="pension" />;
+                      return (
+                        <PensionWidget
+                          data={pensionData}
+                          graph={cardLines?.pension}
+                          key="pension"
+                        />
+                      );
                     case "mortgage":
-                      return <MortgageWidget data={mortgageData} key="mortgage" />;
+                      return (
+                        <MortgageWidget
+                          data={mortgageData}
+                          graph={cardLines?.mortgage}
+                          key="mortgage"
+                        />
+                      );
                     case "tax":
                       return <TaxWidget data={taxData} key="tax" />;
                     default:
@@ -556,6 +593,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
               </div>
             )}
 
+            {panelFailed ? <InlineAlert tone="danger">{HOME.chooserFailed}</InlineAlert> : null}
             <div className={sectionsFoot()}>
               {/* A small control at the end of the cards it changes (owner, 19 Nov 2026). */}
               <Button
@@ -564,7 +602,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 id="dashboard-show-hide"
                 size="sm"
                 variant="ghost"
-                onClick={() => setPanelOpen(true)}
+                onClick={() => void openPanel()}
               >
                 <Icon icon={SlidersHorizontal} size="sm" stamp="small" />
                 {SHOW_HIDE_LABEL}
@@ -575,20 +613,22 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           {/* The page's one projection notice, for the estimates above, at the foot of the page. */}
           {showNotice ? <ProjectionNotice /> : null}
 
-          <WidgetVisibilityPanel
-            error={visibilityError}
-            // Back to the cards' button when the sheet opened with nothing focused (P10).
-            returnFocusTo={() => document.getElementById("dashboard-show-hide")}
-            open={panelOpen}
-            shownKeys={cards}
-            visibleKeys={dashboardWidgets}
-            widgetKeys={applicableKeys}
-            onOpenChange={setPanelOpen}
-            onMove={handleMoveSection}
-            onResetOrder={handleResetOrder}
-            orderIsDefault={isDefaultSectionOrder(sectionOrder)}
-            onToggle={(key) => void handleToggleWidget(key)}
-          />
+          {Panel ? (
+            <Panel
+              error={visibilityError}
+              // Back to the cards' button when the sheet opened with nothing focused (P10).
+              returnFocusTo={() => document.getElementById("dashboard-show-hide")}
+              open={panelOpen}
+              shownKeys={cards}
+              visibleKeys={dashboardWidgets}
+              widgetKeys={applicableKeys}
+              onOpenChange={setPanelOpen}
+              onMove={handleMoveSection}
+              onResetOrder={handleResetOrder}
+              orderIsDefault={isDefaultSectionOrder(sectionOrder)}
+              onToggle={(key) => void handleToggleWidget(key)}
+            />
+          ) : null}
         </>
       )}
     </PageBody>

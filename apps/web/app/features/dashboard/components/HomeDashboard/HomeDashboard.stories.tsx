@@ -1,7 +1,8 @@
-import { selectNetWorthTrend } from "@flump/finance-engine";
+import { selectHomeCardLines, selectNetWorthTrend } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { homeCardLineViews } from "../../homeCardLines";
 import { HomeDashboard } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
 
@@ -96,6 +97,43 @@ export const WithTrendBars: Story = {
       within(bars as HTMLElement).getByText("November 2026, the latest: £50,000"),
     ).toBeInTheDocument();
     await expect(canvas.getAllByText("£320 since October")[0]).toBeDefined();
+  },
+};
+
+const monthsOf = (accountId: string, latestFirst: ReadonlyArray<number>) =>
+  latestFirst.map((value, i) => ({ accountId, year: 2026, month: 11 - i, value }));
+
+export const WithCardGraphs: Story = {
+  args: {
+    cardLines: homeCardLineViews(
+      selectHomeCardLines({
+        accounts: [
+          { id: "isa", type: "Saving", balance: 20_000, interestRate: 4, monthlyContribution: 300 },
+          { id: "pot", type: "Pension", balance: 30_000 },
+          {
+            id: "home",
+            type: "Mortgage",
+            balance: 150_000,
+            interestRate: 4.5,
+            monthlyContribution: 1100,
+          },
+        ],
+        details: [
+          ...monthsOf("isa", [20_000, 19_600, 19_300, 18_400, 18_100, 17_700, 17_400]),
+          ...monthsOf("home", [150_000, 150_500, 151_050, 151_600, 152_100, 152_650, 153_200]),
+        ],
+        currentMonth: "2026-11",
+        checkedIn: true,
+        debts: [],
+        asOf: new Date("2026-11-24T12:00:00Z"),
+        workplacePensionMonthly: 265,
+      }),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText("£33,180 in Nov 2027")[0]).toBeDefined();
+    await expect(canvasElement.querySelector('[data-notice="projection"]')).not.toBeNull();
   },
 };
 

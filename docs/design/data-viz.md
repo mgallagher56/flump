@@ -7,13 +7,13 @@ Helpers live in `packages/ui/src/charts/` (plain TypeScript, no recharts), the p
 The same rules are exported as `CHART_RULES` from `@repo/ui`.
 
 1. **Legend for two or more series.** Or a direct label on every series.
-2. **Never colour alone.** Each series also gets a dash, a marker or a direct label. Forecast lines (`chart.projection`) are always dashed, and nothing else is: on a chart of months a filled dot is a month with a check-in, a carried month has none, and an open dot at the end is a last month with no check-in (this month's saved balances, not yet recorded).
+2. **Never colour alone.** Each series also gets a dash, a marker or a direct label. Forecast lines (`chart.projection`) are always dashed, and nothing else is (dotted on the Home cards, below): on a chart of months a filled dot is a month with a check-in, a carried month has none, and an open dot at the end is a last month with no check-in (this month's saved balances, not yet recorded).
 3. **Gradients stay faint.** Area fills reach at most 0.15 opacity at their strongest point, and fade to transparent. Confidence bands use `chart.band`, a fill behind lines, never a line.
 4. **Donut and pie: at most 5 slices.** Group the tail into "Other" with `capSeriesWithOther(items)`, which defaults to `CHART_RULES.donutMaxSlices` (the result has at most 5 slices including "Other"). The cap was 6 until the owner ruling of 2026-11-14 (UX assessment decision U6), which follows UK Government Analysis Function guidance. No donut where a ranked list already shows the split (P10.8).
 5. **Colour identifies the entity, not the outcome.** An account, asset or scenario keeps its colour wherever it appears. Good or bad is shown by text, icon and the `status.*` tokens, not by switching a bar from one series colour to another. Liabilities use amber (`chart.debt`), never red; red is reserved for errors.
 6. **Unknown is "Not set".** Never plot or print `0`, `NaN` or an empty cell for a missing figure.
 7. **Honour reduced motion.** `ChartFigure` draws the marks in once a visit (`useDrawOnce`), never under reduced motion or while a slider moves. Keep `isAnimationActive={false}` on every Recharts mark.
-8. **Different sizes, separate panels.** Groups that differ widely in size (a home beside a cash account) are drawn as one small line panel each (`MonthPanels`), never stacked on one scale. Each has its own scale, spanning at least 5% of its largest amount (`selectPanelRange`) so a small move is not a cliff, and writes its latest and first amounts.
+8. **Different sizes, separate panels.** Groups that differ widely in size (a home beside a cash account) are drawn as one small line panel each (`MonthPanels`), never stacked on one scale. Each has its own scale, spanning at least 5% of its largest amount (`selectPanelRange`; 25% on the Home cards) so a small move is not a cliff, and writes its latest and first amounts.
 9. **Text alternative.** Give each chart a `role="img"` and `aria-label` summary, or a data table in a `CollapsibleDrawer` (K-05).
 
 ## Colour in code
@@ -50,6 +50,16 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 - **Zero-line fallback.** Whenever any bar shown is zero or below, `scale` switches to `"zero-line"`: the exemption does not apply, a zero line is drawn, and all bars sit on one uncropped scale.
 - **Missed check-ins.** Up to three quiet dots stand for missed months between recorded bars, sitting on the baseline in fitted mode and on the zero line in zero-line mode.
 - **Latest bar treatment.** Matching the approved prototype, every bar is a solid rounded rectangle with no cap, tick or outline. The latest bar is distinguished by rightmost chronological position, full ink against 60% opacity for earlier bars (every mark clears 3:1 over the hero surface in both themes), and the visually hidden list naming it ("the latest" or "Today").
+
+### Home card graphs
+
+`HomeLineGraph` draws the Cards and loans, Mortgage, Savings and Pension figures by month (owner, 24 Dec 2026). The points come from `selectHomeCardLines` and the words from `homeLineWords`, so the phone can draw the same.
+
+- **Line.** Up to 12 recorded months, solid, then an estimate for the next 12, dotted, in the card's area colour. The dot is now, and is open until this month's check-in is done. With no history the estimate stands alone.
+- **Scale.** Cards and loans starts at £0. The others span at least 25% of their largest amount, so a rise of pennies is a level line.
+- **Ends.** The first and last amounts, shortened ("£140k", "£1.2m"), sit above their months. "Now" shows only where it fits, and the first month drops out on the narrowest cards.
+- **Place.** Beside the text and the link on a wide card, two fifths of its width or more. On a narrow card, between the text and the link. Cards side by side share their rows, so their graphs sit level and match in height.
+- **Exempt from rule C1.** It has no `ChartFigure` title or data table: the card's figure and estimate are its caption, `role="img"` carries the same in words, and the info button states what the estimate assumes. The full charts are on each area's page.
 
 ### Assumptions caption pattern
 
