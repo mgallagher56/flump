@@ -6,11 +6,12 @@ import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } 
 import type { ComponentRef, ReactNode } from "react";
 import { BackHandler, ScrollView, View } from "react-native";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { SIGN_OUT } from "../../copy/auth";
 import { SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { SafeArea } from "../../device/safeArea";
 import {
   HOME_TAB_ITEM,
   MORE_FOOTER,
@@ -489,7 +490,7 @@ export function Sidebar({
       >
         {shown ? (
           // `vertical`: in a resized iPad window the list starts under the window's own buttons.
-          <SafeAreaView
+          <SafeArea
             edges={["top", "bottom", "left"]}
             cornerAdaptation="vertical"
             style={styles.sidebar}
@@ -583,7 +584,7 @@ export function Sidebar({
                 </View>
               ) : null}
             </View>
-          </SafeAreaView>
+          </SafeArea>
         ) : null}
         <View style={styles.pages}>{children}</View>
       </View>

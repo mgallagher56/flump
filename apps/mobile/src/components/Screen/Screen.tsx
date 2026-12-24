@@ -33,7 +33,7 @@ import type {
   ViewInstance,
   ViewStyle,
 } from "react-native";
-import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import type { Edge } from "react-native-safe-area-context";
 import {
   ScrollFieldIntoView,
@@ -42,6 +42,7 @@ import {
   scrollToShowFrame,
   useKeyboardInset,
 } from "../../device/keyboardInset";
+import { SafeArea } from "../../device/safeArea";
 import { QuickActionsRoomContext, QuickActionsScrollContext } from "../../navigation/pageActions";
 import { claimWideRoute } from "../../navigation/routeColumn";
 import {
@@ -913,7 +914,7 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView
+    <SafeArea
       style={[styles.screen, statusBarTop ? { paddingTop: StatusBar.currentHeight ?? 0 } : null]}
       edges={pageEdges}
       // A page with no header above it starts under a resized iPad window's own buttons. A sheet
@@ -946,7 +947,7 @@ export function Screen({
         </KeyboardClaim.Provider>
       </PageLayoutContext.Provider>
       {overlay ? (
-        <SafeAreaView
+        <SafeArea
           ref={overlayView}
           pointerEvents="box-none"
           edges={quickActionsRoom > 0 ? overlaySides : overlayEdges}
@@ -958,8 +959,8 @@ export function Screen({
           }}
         >
           {overlay}
-        </SafeAreaView>
+        </SafeArea>
       ) : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
