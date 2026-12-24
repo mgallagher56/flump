@@ -1,8 +1,8 @@
 /**
  * The staged import review on its own (`@flump/finance-engine/imports`), for web's /app/imports
  * pages and the mobile Imports screens (E12 Imports PR 2b). Metro does not drop unused exports, so
- * importing the package root bundles all of it. This entry reaches imports/review.ts, the UK calendar module it
- * reads for `formatImportDate` and that module's types.ts; `imports-entry.test.ts` holds it to
+ * importing the package root bundles all of it. This entry reaches imports/review.ts, imports/review-groups.ts, imports/import-choices.ts, the UK calendar module they
+ * read for `formatImportDate` and that module's types.ts; `imports-entry.test.ts` holds it to
  * that. The package root does not re-export it, so it stays out
  * of web's shared first-load chunk. Example data for stories and tests is a separate entry,
  * `@flump/finance-engine/imports-fixtures`.
@@ -18,6 +18,7 @@ export {
   type ChangeSection,
   canUndoChanges,
   changedSince,
+  changesAfterArrival,
   changePlan,
   changeSections,
   type CommitPlan,
@@ -60,3 +61,33 @@ export {
   usedBy,
   vatNumberLooksLikePaymentDetails,
 } from "./imports/review.js";
+export {
+  type AccountRows,
+  balancesByAccount,
+  isPlainField,
+  MIN_GROUP_ROWS,
+  type ReviewCells,
+  reviewCells,
+  type ReviewGroup,
+  type ReviewGroupOf,
+  type ReviewSection,
+  reviewSections,
+  type TickState,
+  tickState,
+  toggleAll,
+} from "./imports/review-groups.js";
+export {
+  accountTickState,
+  choicesAfterArrival,
+  type ImportChoices,
+  type ImportCommit,
+  type ImportPlan,
+  importCommit,
+  importPlan,
+  INITIAL_CHOICES,
+  isRowSaved,
+  losesReplaceTick,
+  toggleAccount,
+  toggleRows,
+  typedName,
+} from "./imports/import-choices.js";

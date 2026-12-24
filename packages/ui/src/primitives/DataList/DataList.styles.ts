@@ -134,6 +134,8 @@ export const dataListSecondary = cva({
 export const dataListValue = cva({
   base: {
     flex: "none",
+    // Long words wrap here before they squeeze the label to nothing.
+    maxWidth: "70%",
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-end",

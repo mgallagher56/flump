@@ -17,11 +17,13 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
 }
 
 describe("the imports entry", () => {
-  it("reaches imports/review and the UK calendar module formatImportDate reads", () => {
+  it("reaches the review modules and the UK calendar module formatImportDate reads", () => {
     const files = [...reach(resolve(__dirname, "imports-entry.ts"))];
     const relative = files.map((f) => f.slice(resolve(__dirname).length + 1)).sort();
     expect(relative).toEqual([
       "imports-entry.ts",
+      "imports/import-choices.ts",
+      "imports/review-groups.ts",
       "imports/review.ts",
       "types.ts",
       "uk-tax-year-calendar.ts",
@@ -38,7 +40,9 @@ describe("the imports entry", () => {
   it("exports every value the review model exports, as the same function", async () => {
     const entry = await import("./imports-entry.js");
     const review = await import("./imports/review.js");
+    const groups = await import("./imports/review-groups.js");
+    const choices = await import("./imports/import-choices.js");
     // toEqual compares functions by reference, so each name must be the review model's own.
-    expect({ ...entry }).toEqual({ ...review });
+    expect({ ...entry }).toEqual({ ...review, ...groups, ...choices });
   });
 });

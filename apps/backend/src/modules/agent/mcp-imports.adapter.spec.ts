@@ -33,6 +33,7 @@ const view = (overrides: Partial<ImportBatchView> = {}): ImportBatchView => ({
   mode: "import",
   counts: {
     staged: 2,
+    accounts: null,
     new: null,
     overwrite: null,
     unchanged: null,

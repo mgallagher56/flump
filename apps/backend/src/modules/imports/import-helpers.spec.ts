@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { ImportBatch } from "../../entities/import-batch.entity";
 import {
   cellKey,
+  changeKindsOf,
   checkAliasMatches,
   classifyRows,
   holdsOf,
@@ -232,5 +233,27 @@ describe("classifyRows: a bank-connected account keeps the months its bank recor
       ["error", false],
       ["new", true],
     ]);
+  });
+});
+
+const change = (ref: string, kind: "work_log" | "invoice") => ({
+  ref,
+  kind,
+  action: "delete" as const,
+  id: ref,
+  version: "1",
+});
+
+describe("changeKindsOf: what a waiting change set is about", () => {
+  const changes = [change("w1", "work_log"), change("i1", "invoice"), change("w2", "work_log")];
+
+  it("counts each kind in staged order, and only while it waits", () => {
+    const held = { payload: { ...payload([], []), changes } };
+    expect(changeKindsOf({ ...held, status: "staged" })).toEqual([
+      { kind: "work_log", count: 2 },
+      { kind: "invoice", count: 1 },
+    ]);
+    expect(changeKindsOf({ ...held, status: "committed" })).toEqual([]);
+    expect(changeKindsOf({ status: "staged", payload: payload([], []) })).toEqual([]);
   });
 });

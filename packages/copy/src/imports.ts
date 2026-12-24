@@ -89,3 +89,7 @@ export const DISCARD_IMPORT = {
   doneTitle: "You discarded this import",
   doneBody: "Nothing from it was saved.",
 } as const;
+
+/** An import whose accounts or changes are not known, such as one cleared without saving. */
+export const importListTitle = (mode: ImportBatch["mode"]) =>
+  mode === "changes" ? "Changes to your records" : "Accounts and balances";

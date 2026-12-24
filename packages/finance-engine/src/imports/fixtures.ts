@@ -433,6 +433,61 @@ export const INVOICE_NOTES_WITH_IBAN: ChangeRow = {
   ],
 };
 
+const added = (
+  ref: string,
+  kind: string,
+  title: string,
+  fields: Array<Omit<ChangeField, "before">>,
+): ChangeRow => ({
+  ref,
+  kind,
+  action: "add",
+  status: "ready",
+  possibleDuplicate: false,
+  title,
+  fields: fields.map((f) => ({ ...f, before: null })),
+});
+
+const taxRow = (ref: string, name: string, date: string, amount: number, frequency = "one-off") =>
+  added(ref, "tax_record", name, [
+    { name: "name", after: name, format: "text" },
+    { name: "type", after: "expense", format: "text" },
+    { name: "source", after: "rental", format: "text" },
+    { name: "category", after: "repairs_maintenance", format: "text" },
+    { name: "amount", after: amount, format: "money" },
+    { name: "frequency", after: frequency, format: "text" },
+    { name: "date", after: date, format: "date" },
+  ]);
+
+/**
+ * A first load by an AI assistant: enough plain new records to be summarised, beside ones that
+ * never are (a repeating record, a possible duplicate, a draft invoice). Example figures only.
+ */
+export const FIRST_LOAD_ROWS: Array<ChangeRow> = [
+  taxRow("t1", "Boiler service", "2025-05-02", 90),
+  taxRow("t2", "Fence repair", "2025-06-14", 240.5),
+  taxRow("t3", "Kitchen tap", "2025-09-03", 65),
+  taxRow("t4", "Roof tiles", "2026-01-20", 410),
+  taxRow("t5", "Letting agent fee", "2025-04-06", 85, "monthly"),
+  ...["2026-08", "2026-09", "2026-10", "2026-11"].map((month, i) =>
+    added(`b${i + 1}`, "balance", "Easy access saver", [
+      {
+        name: "month",
+        after: `${["August", "September", "October", "November"][i]} ${month.slice(0, 4)}`,
+        format: "text",
+      },
+      { name: "value", after: 4200 + i * 150, format: "money" },
+    ]),
+  ),
+  { ...taxRow("t6", "Boiler service", "2025-05-02", 90), possibleDuplicate: true },
+  added("i1", "invoice", "Acme Ltd", [
+    { name: "clientName", after: "Acme Ltd", format: "text" },
+    { name: "issueDate", after: "2026-11-30", format: "date" },
+    { name: "lineCount", after: 3, format: "number" },
+    { name: "total", after: 1350, format: "money" },
+  ]),
+];
+
 export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
   batchId: CHANGE_BATCH_ID,
   status: "staged",
@@ -446,6 +501,8 @@ export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
 });
 
 export const CHANGE_PREVIEW = changePreview(CHANGE_ROWS);
+
+export const FIRST_LOAD_PREVIEW = changePreview(FIRST_LOAD_ROWS);
 
 /** The work log changes with a change to the business details after them. */
 export const BUSINESS_DETAILS_PREVIEW = changePreview([...CHANGE_ROWS, BUSINESS_DETAILS_ROW]);
