@@ -1,8 +1,8 @@
 /**
  * The app's navigation, mirrored from web's `navConfig.ts` (E12 S4, plan 9.7): the tab bar is web's
- * `BOTTOM_BAR_TABS` plus More, and the More list is what web's phone drawer lists below the bottom
- * bar: `AUTH_NAV_ROUTES`' groups, filtered by the pages the person has switched on
- * (`pageSwitches.ts`, E12 S9), less the pages the tab bar reaches, then `MENU_FOOTER_ROUTES`.
+ * `BOTTOM_BAR_TABS` plus More, and More is web's All features grid: `AUTH_NAV_ROUTES`' groups,
+ * filtered by the pages the person has switched on (`pageSwitches.ts`, E12 S9), and
+ * `MENU_FOOTER_ROUTES`.
  * Plain data with no imports, so web's Vitest suite reads it:
  * `apps/web/app/components/navigation/mobileNavParity.test.tsx` fails when the two drift. Labels
  * are web's English locale strings.
@@ -234,8 +234,8 @@ export interface MoreGroup {
 }
 
 /**
- * Web's drawer groups (`AUTH_NAV_ROUTES`), every page included. Accounts is a footer row, not a group. `pageSwitches.ts` drops the pages
- * the person has switched off and the ones the tab bar currently shows.
+ * Web's areas (`AUTH_NAV_ROUTES`), every page included. Accounts is a row of its own, not an area.
+ * `pageSwitches.ts` drops the pages the person has switched off.
  */
 export const MORE_GROUPS = [
   {
@@ -339,6 +339,20 @@ export const TOOLS_AND_GUIDES: {
   pageKeys: new Set(["tools", "learn", "moneyHelp"]),
 };
 
+/** More's own groups in its grid, beside the areas and the tools: web's locale strings. */
+export const FEATURE_GROUP_LABELS = {
+  everyday: { key: "everyday", label: "Everyday" },
+  yourAccount: { key: "yourAccount", label: "Your account" },
+} as const;
+
+/** The person's own page, in More's grid. The tablet sidebar has a row for it with their name. */
+export const PROFILE_PAGE = {
+  key: "profile",
+  label: "Profile",
+  icon: "user-round",
+  webRoute: "/app/profile",
+} as const satisfies MorePage;
+
 /**
  * Pages opened from Settings, with no row in a menu (owner, 23 Dec 2026: the menu was too busy).
  * Their `flump://page/<key>` links still open them.
@@ -370,8 +384,8 @@ export const MORE_APP_ONLY_FOOTER = [
 
 /**
  * Web's "Mortgage estimates" (E12 S22, ruling 7): the app's own at `flump://page/mortgage-estimates`.
- * Web's drawer has no item for it, so it has no More row. Mortgage's "Mortgage estimates" and
- * Savings' "See mortgage estimates" open it in the app; the tablet sidebar marks Mortgage there.
+ * More's grid lists it, as web's All features does; the tablet sidebar does not yet, and marks
+ * Mortgage there. Mortgage's "Mortgage estimates" and Savings' "See mortgage estimates" open it too.
  */
 export const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
 
@@ -384,7 +398,7 @@ export const MORTGAGE_ESTIMATES_PAGE: MorePage = {
   alwaysOn: true,
 };
 
-/** Every page the More list and Settings open. */
+/** Every page the More grid and Settings open. */
 const MORE_PAGES: ReadonlyArray<MorePage> = [
   ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),
   ...MORE_FOOTER,

@@ -5,6 +5,7 @@ import { CALCULATORS } from "@flump/copy/calculators";
 import { HOME } from "@flump/copy/home";
 import { INVOICING_PAGE } from "@flump/copy/invoicing";
 import { MORTGAGE } from "@flump/copy/mortgage";
+import { ESTIMATES } from "@flump/copy/mortgageEstimates";
 import { PAY } from "@flump/copy/pay";
 import { PENSION } from "@flump/copy/pension";
 import { RETIREMENT_PAGE } from "@flump/copy/retirement";
@@ -12,7 +13,7 @@ import { SAVINGS } from "@flump/copy/savings";
 import { WHAT_YOU_USE } from "@flump/copy/settings";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
-import { findMorePage } from "./navItems";
+import { findMorePage, MORTGAGE_ESTIMATES_KEY } from "./navItems";
 
 /**
  * Web's own page titles where they differ from the page's short name: "Your accounts" over
@@ -29,6 +30,7 @@ const OWN_TITLES = new Map<string, string>([
   ["pension", PENSION.title],
   ["retirement", RETIREMENT_PAGE.heading],
   ["mortgage", MORTGAGE.title],
+  [MORTGAGE_ESTIMATES_KEY, ESTIMATES.title],
   ["tools", CALCULATORS.title],
   ["invoicing", INVOICING_PAGE.title],
   ["whatYouUse", WHAT_YOU_USE.title],
@@ -39,7 +41,7 @@ const OWN_TITLES = new Map<string, string>([
 
 /**
  * The header title for a page, whether it shows as a tab or as `/page/<key>`: web's own title, else
- * the More list's label ("Cards and loans", "Self Assessment"), else undefined for a key that is no
+ * the menu's label ("Cards and loans", "Self Assessment"), else undefined for a key that is no
  * page.
  */
 export function pageTitleFor(key: string): string | undefined {

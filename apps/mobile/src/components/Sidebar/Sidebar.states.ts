@@ -2,7 +2,6 @@ import { moreEntries, moreFooterEntries } from "../../navigation/pageSwitches";
 import type { SidebarProps } from "./Sidebar";
 
 const noop = () => undefined;
-const NO_BAR: ReadonlySet<string> = new Set();
 const EARLY_ACCESS = ["pay", "budget", "calculators", "checkIn"] as const;
 const base = {
   shown: true,
@@ -23,7 +22,7 @@ const menu = {
 export const sidebarStates = {
   /** The default pages, Accounts current, as in the approved mock-up. */
   defaultPages: {
-    entries: moreEntries(null, NO_BAR),
+    entries: moreEntries(null),
     currentKey: "accounts",
     currentAtRoot: true,
     profileName: "Sam Taylor",
@@ -32,11 +31,9 @@ export const sidebarStates = {
   },
   /** Every page on, Pension current: its group starts open. */
   everyPage: {
-    entries: moreEntries(
-      ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"],
-      NO_BAR,
-      { selfEmployed: true },
-    ),
+    entries: moreEntries(["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"], {
+      selfEmployed: true,
+    }),
     currentKey: "pension",
     currentAtRoot: true,
     profileName: "Sam Taylor",
@@ -48,8 +45,8 @@ export const sidebarStates = {
    * come are left out.
    */
   earlyAccess: {
-    entries: moreEntries(null, NO_BAR, { features: EARLY_ACCESS }),
-    footerPages: moreFooterEntries(NO_BAR, { features: EARLY_ACCESS }),
+    entries: moreEntries(null, { features: EARLY_ACCESS }),
+    footerPages: moreFooterEntries({ features: EARLY_ACCESS }),
     currentKey: "budget",
     currentAtRoot: true,
     profileName: "Sam Taylor",
@@ -58,7 +55,7 @@ export const sidebarStates = {
   },
   /** Offline, or a page with no plus: no Add. Settings current, no name saved. */
   noAdd: {
-    entries: moreEntries(null, NO_BAR),
+    entries: moreEntries(null),
     currentKey: "settings",
     currentAtRoot: true,
     profileName: null,
@@ -67,7 +64,7 @@ export const sidebarStates = {
   },
   /** Add's menu open on Accounts, beside the sidebar over a scrim. */
   menuOpen: {
-    entries: moreEntries(null, NO_BAR),
+    entries: moreEntries(null),
     currentKey: "accounts",
     currentAtRoot: true,
     profileName: "Sam Taylor",

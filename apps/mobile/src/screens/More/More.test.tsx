@@ -1,9 +1,11 @@
 import { render, screen, userEvent, within } from "@testing-library/react-native";
+import type { ComponentProps } from "react";
 import { Dimensions, Linking, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { More } from "./More";
+import { tileColumns } from "./More.styles";
 
 jest.mock("expo-router", () => {
   return { Link: ({ children }: { children: unknown }) => children };
@@ -15,38 +17,93 @@ const atTextScale = (fontScale: number) =>
   jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 800, scale: 2, fontScale });
 
 async function more(
-  enabledPages?: ReadonlyArray<string> | null,
-  profileName?: string | null,
-  barPageKeys?: ReadonlySet<string>,
-  employmentType?: string | null,
-  waitingImports?: number,
-  profilePicture?: string | null,
+  props: Omit<ComponentProps<typeof More>, "onOpenPage" | "onSignOut" | "onSendFeedback"> = {},
 ) {
   const onOpenPage = jest.fn();
-  const onOpenProfile = jest.fn();
   const onSignOut = jest.fn();
   const onSendFeedback = jest.fn();
   await render(
     <ThemeProvider scheme="light">
       <More
         onOpenPage={onOpenPage}
-        onOpenProfile={onOpenProfile}
         onSignOut={onSignOut}
         onSendFeedback={onSendFeedback}
-        profileName={profileName}
-        profilePicture={profilePicture}
-        enabledPages={enabledPages}
-        barPageKeys={barPageKeys}
-        employmentType={employmentType}
-        waitingImports={waitingImports}
+        {...props}
       />
     </ThemeProvider>,
   );
-  return { onOpenPage, onOpenProfile, onSignOut, onSendFeedback };
+  return { onOpenPage, onSignOut, onSendFeedback };
 }
 
+const headings = () => screen.getAllByRole("header").map((h) => stringProp(h, "children"));
+
+const tilesOf = (group: string) =>
+  within(screen.getByTestId(`more-group-${group}`))
+    .getAllByRole("link")
+    .map((tile) => stringProp(tile, "testID"));
+
 describe("More", () => {
-  beforeEach(() => jest.useRealTimers());
+  beforeEach(() => {
+    jest.useRealTimers();
+    atTextScale(1);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("lists every page in its area, the ones on the tab bar included", async () => {
+    await more();
+    expect(headings()).toEqual([
+      "Everyday",
+      "Savings and retirement",
+      "Debt and borrowing",
+      "Tools and guides",
+      "Your account",
+    ]);
+    expect(tilesOf("everyday")).toEqual([
+      "more-row-home",
+      "more-row-accounts",
+      "more-row-budget",
+      "more-row-takeHome",
+    ]);
+    expect(tilesOf("savingsAndPension")).toEqual([
+      "more-row-savings",
+      "more-row-pension",
+      "more-row-retirement",
+    ]);
+    expect(tilesOf("borrowing")).toEqual([
+      "more-row-debt",
+      "more-row-mortgage",
+      "more-row-mortgage-estimates",
+    ]);
+    expect(tilesOf("toolsAndGuides")).toEqual([
+      "more-row-tools",
+      "more-row-learn",
+      "more-row-moneyHelp",
+    ]);
+    // The phone's own Imports, where web has none: Connect AI's "Review imports" opens it too.
+    expect(tilesOf("yourAccount")).toEqual([
+      "more-row-profile",
+      "more-row-settings",
+      "more-row-imports",
+    ]);
+    // Opt-in per person: off with nothing stored (pageSwitches.ts).
+    expect(screen.queryByText("Self Assessment")).toBeNull();
+  });
+
+  it("keeps the theme switch, Send feedback and Sign out under the grid, in that order", async () => {
+    await more();
+    // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
+    const theme = screen.getByTestId("more-theme");
+    expect([theme.props.accessibilityRole, theme.props.accessibilityLabel]).toEqual([
+      "radiogroup",
+      "Colour theme",
+    ]);
+    const foot = ["more-row-imports", "more-theme", "more-send-feedback", "more-sign-out"];
+    expect(
+      screen
+        .getAllByTestId(new RegExp(`^(${foot.join("|")})$`))
+        .map((node) => stringProp(node, "testID")),
+    ).toEqual(foot);
+  });
 
   it("Send feedback opens the in-app form, and the build's version shows under Sign out", async () => {
     const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
@@ -57,257 +114,109 @@ describe("More", () => {
     expect(openURL).not.toHaveBeenCalled();
     // Jest runs with app.config.ts's version "0.0.0".
     expect(screen.getByTestId("more-version")).toHaveTextContent("Version 0.0.0");
-    openURL.mockRestore();
   });
 
   it("marks the Imports tile with what waits for review, and only while something does", async () => {
-    await more(undefined, undefined, undefined, undefined, 2);
-    expect(screen.getByText("2 waiting")).toBeOnTheScreen();
+    await more({ waitingImports: 2 });
+    expect(within(screen.getByTestId("more-row-imports")).getByText("2 waiting")).toBeOnTheScreen();
+    expect(screen.getAllByText(/waiting/)).toHaveLength(1);
     await screen.unmount();
     await more();
     expect(screen.queryByText(/waiting/)).toBeNull();
   });
 
-  it("shows the person's own picture on the Profile row, or its icon without one the app can draw", async () => {
-    const picture = "data:image/jpeg;base64,c2F2ZWQ=";
-    await more(undefined, "Sam Taylor", undefined, undefined, undefined, picture);
+  it("shows the person's own picture on the Profile tile, or its icon without one the app can draw", async () => {
+    const profilePicture = "data:image/jpeg;base64,c2F2ZWQ=";
+    await more({ profileName: "Sam Taylor", profilePicture });
     expect(screen.getByTestId("more-profile-picture-image", HIDDEN).props.source).toEqual({
-      uri: picture,
+      uri: profilePicture,
     });
     expect(screen.queryByTestId("more-row-profile-tile", HIDDEN)).toBeNull();
     expect(screen.queryByRole("image", { name: "Sam Taylor" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Profile, Sam Taylor" })).toBeOnTheScreen();
-    await more(
-      undefined,
-      "Sam Taylor",
-      undefined,
-      undefined,
-      undefined,
-      "https://example.invalid/me.png",
-    );
-    expect(screen.getByTestId("more-row-profile-tile", HIDDEN)).toBeTruthy();
-  });
-
-  it("lists web's drawer groups and pages in order, then the footer rows, then Sign out", async () => {
-    await more();
-    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Savings and retirement",
-      "Debt and borrowing",
-      // Every group has a heading, the last one too (device check).
-      "Accounts, settings and tools",
-    ]);
-    expect(screen.getAllByRole("link").map((row) => stringProp(row, "testID"))).toEqual([
-      "more-row-profile",
-      // Savings is a default tab (12 Dec 2026), so its group shows Pension and Retirement.
-      "more-row-pension",
-      "more-row-retirement",
-      "more-row-debt",
-      "more-row-mortgage",
-      // Accounts leads the footer: shared data, not a page group (owner, 12 Dec 2026).
-      "more-row-accounts",
-      "more-row-tools",
-      // Money guides: public reading, so no rollout flag (web's drawer row).
-      "more-row-learn",
-      "more-row-moneyHelp",
-      // Add or remove features and Connect AI are in Settings (owner, 23 Dec 2026).
-      "more-row-settings",
-      // The phone's own Imports, where web has none: Connect AI's "Review imports" opens it too.
-      "more-row-imports",
-      // Web's avatar menu and footer have it too.
-      "more-send-feedback",
-      // The development links at the foot (S5: moved from Home; Jest runs as a development build).
-      "dev-link-engine-check",
-      "dev-link-gallery",
-      "dev-link-sign-in-check",
-    ]);
     expect(screen.getByRole("link", { name: "Profile" })).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Cards and loans" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
-    // Opt-in per person: off with nothing stored (pageSwitches.ts).
-    expect(screen.queryByText("Self Assessment")).toBeNull();
-  });
-
-  it("holds the colour theme switch after the Settings tiles, before Send feedback", async () => {
-    // Moved from the header, whose strip over the page held only it here (12 December 2026).
-    await more();
-    // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
-    const group = screen.getByTestId("more-theme");
-    expect([group.props.accessibilityRole, group.props.accessibilityLabel]).toEqual([
-      "radiogroup",
-      "Colour theme",
-    ]);
-    const order = screen
-      .getAllByTestId(/^(more-row-learn|more-theme|more-send-feedback)$/)
-      .map((node) => stringProp(node, "testID"));
-    expect(order).toEqual(["more-row-learn", "more-theme", "more-send-feedback"]);
-    expect(screen.getAllByRole("radio").map((r) => stringProp(r, "accessibilityLabel"))).toEqual([
-      "System theme",
-      "Light theme",
-      "Dark theme",
-    ]);
-  });
-
-  it("shows the person's name on the top Profile row and opens Profile when pressed", async () => {
-    const { onOpenProfile } = await more(undefined, "Sam Taylor");
-    await userEvent.setup().press(screen.getByRole("link", { name: "Profile, Sam Taylor" }));
-    expect(onOpenProfile).toHaveBeenCalledTimes(1);
-  });
-
-  it("with only Self Assessment switched on, it stands alone; Work log and invoicing follow their own switch", async () => {
-    const { onOpenPage } = await more(
-      ["savings", "pension", "debt", "mortgage", "tax"],
-      undefined,
-      undefined,
-      "self-employed",
-    );
-    // Self Assessment is Pay's only row, so it stands alone with no Pay heading.
-    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Savings and retirement",
-      "Debt and borrowing",
-      "Accounts, settings and tools",
-    ]);
-    // Owner ruling 16 Dec 2026: the invoicing switch alone decides, not the main work or Self
-    // Assessment.
-    expect(screen.queryByRole("link", { name: "Work log and invoicing" })).toBeNull();
-    await userEvent.setup().press(screen.getByRole("link", { name: "Self Assessment" }));
-    expect(onOpenPage.mock.calls).toEqual([["tax"]]);
-  });
-
-  it("shows Work log and invoicing when its switch is on, whatever the main work", async () => {
-    // With Self Assessment on too, Pay holds both rows under its heading.
-    const { onOpenPage } = await more(
-      ["savings", "pension", "debt", "mortgage", "tax", "invoicing"],
-      undefined,
-      undefined,
-      "employed",
-    );
-    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Income",
-      "Savings and retirement",
-      "Debt and borrowing",
-      "Accounts, settings and tools",
-    ]);
-    await userEvent.setup().press(screen.getByRole("link", { name: "Work log and invoicing" }));
-    expect(onOpenPage.mock.calls).toEqual([["invoicing"]]);
-
-    // With Self Assessment off, it is the only row in Pay, so it stands alone with no heading.
     await screen.unmount();
-    await more(
-      ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
-      undefined,
-      undefined,
-      "employed",
-    );
-    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).not.toContain(
-      "Income",
-    );
-    expect(screen.getByRole("link", { name: "Work log and invoicing" })).toBeTruthy();
-  });
-
-  it("drops switched-off pages, and a group left with one page becomes its row", async () => {
-    const { onOpenPage } = await more(["savings", "debt"]);
-    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Accounts, settings and tools",
-    ]);
-    expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();
-    // Debt and borrowing collapses under the group's name and opens Cards and loans.
-    await userEvent.setup().press(screen.getByRole("link", { name: "Debt and borrowing" }));
-    expect(onOpenPage.mock.calls).toEqual([["debt"]]);
-  });
-
-  it("drops pages currently on the bar, lists replaced defaults, and hides the card if none left", async () => {
-    const { onOpenPage } = await more(undefined, null, new Set(["debt", "pension", "mortgage"]));
-    expect(screen.getByRole("link", { name: "Accounts" })).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Budget" })).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Income" })).toBeOnTheScreen();
-    expect(screen.queryByRole("link", { name: "Cards and loans" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Mortgage" })).toBeNull();
-    await userEvent.setup().press(screen.getByRole("link", { name: "Income" }));
-    expect(onOpenPage.mock.calls).toEqual([["takeHome"]]);
-
-    await more(["savings", "mortgage"], null, new Set(["savings", "takeHome", "mortgage"]));
-    expect(screen.queryByTestId("more-groups")).toBeNull();
+    await more({
+      profileName: "Sam Taylor",
+      profilePicture: "https://example.invalid/me.png",
+    });
+    expect(screen.queryByTestId("more-profile-picture", HIDDEN)).toBeNull();
+    expect(screen.getByTestId("more-row-profile-tile", HIDDEN)).toBeTruthy();
   });
 
   it("opens a page by its key, and Sign out asks through onSignOut", async () => {
     const { onOpenPage, onSignOut } = await more();
     const user = userEvent.setup();
-    await user.press(screen.getByRole("link", { name: "Pension" }));
-    await user.press(screen.getByRole("link", { name: "Calculators" }));
+    for (const name of ["Home", "Pension", "Calculators", "Profile"]) {
+      await user.press(screen.getByRole("link", { name }));
+    }
     await user.press(screen.getByRole("button", { name: "Sign out" }));
-    expect(onOpenPage.mock.calls).toEqual([["pension"], ["tools"]]);
+    expect(onOpenPage.mock.calls).toEqual([["home"], ["pension"], ["tools"], ["profile"]]);
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
-  describe("the menu's grouping (A8)", () => {
-    afterEach(() => jest.restoreAllMocks());
+  it("groups Income's pages once there is more than one, each on its own switch", async () => {
+    const { onOpenPage } = await more({ enabledPages: ["debt", "tax", "invoicing"] });
+    expect(headings()).toContain("Income");
+    expect(tilesOf("taxAndPay")).toEqual([
+      "more-row-takeHome",
+      "more-row-tax",
+      "more-row-invoicing",
+    ]);
+    await userEvent.setup().press(screen.getByRole("link", { name: "Work log and invoicing" }));
+    expect(onOpenPage.mock.calls).toEqual([["invoicing"]]);
+  });
 
-    it("puts the groups on one card, and the Settings set and Sign out outside it", async () => {
-      await more();
-      const card = screen.getByTestId("more-groups");
-      expect(within(card).getByRole("link", { name: "Pension" })).toBeOnTheScreen();
-      expect(within(card).queryByRole("link", { name: "Settings" })).toBeNull();
-      expect(within(card).queryByRole("button", { name: "Sign out" })).toBeNull();
-      const grid = screen.getByTestId("more-footer-grid");
-      expect(
-        within(grid)
-          .getAllByRole("link")
-          .map((tile) => stringProp(tile, "testID")),
-      ).toEqual([
-        "more-row-accounts",
-        "more-row-tools",
-        "more-row-learn",
-        "more-row-moneyHelp",
-        "more-row-settings",
-        "more-row-imports",
-      ]);
-      expect(within(grid).queryByRole("button", { name: "Sign out" })).toBeNull();
-    });
+  it("drops switched-off pages, and moves an area left with one page to Everyday", async () => {
+    await more({ enabledPages: ["savings", "debt"] });
+    expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();
+    expect(screen.queryByTestId("more-group-savingsAndPension")).toBeNull();
+    expect(tilesOf("everyday")).toContain("more-row-savings");
+  });
 
-    it("draws every row icon as a 24 point stamp, teal for pages and neutral for Sign out", async () => {
-      atTextScale(1);
-      await more();
-      for (const id of ["more-row-pension", "more-row-settings", "more-sign-out"]) {
-        const tile = screen.getByTestId(`${id}-tile`, HIDDEN);
-        expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 24, height: 24 });
-      }
-    });
+  it("leaves out a page not open yet, and says nothing of coming soon", async () => {
+    await more({ features: ["pay", "budget"] });
+    expect(tilesOf("everyday")).toEqual(["more-row-home", "more-row-budget", "more-row-takeHome"]);
+    expect(screen.queryByTestId("more-row-pension")).toBeNull();
+    expect(screen.queryByTestId("more-row-tools")).toBeNull();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+  });
 
-    it("sizes the tiles for two columns at the normal text size and grows them with the text", async () => {
-      atTextScale(1);
-      await more();
-      // Web's 8.5rem: 136 points at 100%, so two fit in a 390 point phone's 358 points of room.
-      expect(StyleSheet.flatten(screen.getByTestId("more-row-tools").props.style)).toMatchObject({
-        flexBasis: 136,
-        flexGrow: 1,
-      });
-      jest.restoreAllMocks();
-      atTextScale(2);
-      await more();
-      // At 200%, 272 points: one column, as web's rem drops to one sooner.
-      expect(
-        StyleSheet.flatten(screen.getAllByTestId("more-row-tools").at(-1)?.props.style),
-      ).toMatchObject({ flexBasis: 272 });
-    });
+  it("outside the UK leaves out the UK guides", async () => {
+    await more({ country: "IE" });
+    expect(screen.queryByRole("link", { name: "Money guides" })).toBeNull();
+  });
 
-    it("More rows break only between words (wholeWords)", async () => {
-      await more();
-      await expectWholeWords(() => screen.getByText("Cards and loans"), 0.875);
-      await expectWholeWords(() => screen.getByText("Sign out"), 0.875);
-    });
+  it.each([
+    // The room inside the page's gutters, the text scale, the tiles in a row.
+    [288, 1, 2],
+    [343, 1, 3],
+    [358, 1, 3],
+    [358, 1.5, 2],
+    [358, 2, 1],
+    [90, 1, 1],
+  ])("fits %i points at text scale %d with %i to a row", (width, scale, columns) => {
+    expect(tileColumns(width, scale)).toBe(columns);
+  });
 
-    it("footer tiles pass wholeWords to Text", async () => {
-      const textModule = jest.requireActual<typeof import("../../components/Text/Text")>(
-        "../../components/Text/Text",
-      );
-      const textSpy = jest.spyOn(textModule, "Text");
-      await more();
-      for (const label of ["Settings", "Calculators"]) {
-        const call = textSpy.mock.calls.find(([props]) => props.children === label);
-        expect(call?.[0].wholeWords).toBe(true);
-      }
-      textSpy.mockRestore();
+  it("puts one tile to a row at twice the text size", async () => {
+    atTextScale(2);
+    await more();
+    expect(StyleSheet.flatten(screen.getByTestId("more-row-tools").props.style)).toMatchObject({
+      width: "100%",
     });
+  });
+
+  it("draws the pages as 40 point stamps and hides them from screen readers", async () => {
+    await more();
+    expect(screen.queryByTestId("more-row-pension-tile")).toBeNull();
+    const stamp = screen.getByTestId("more-row-pension-tile", HIDDEN);
+    expect(StyleSheet.flatten(stamp.props.style)).toMatchObject({ width: 40, height: 40 });
+  });
+
+  it("breaks names only between words, at the largest iPhone text", async () => {
+    // A tile's name is already the smallest size, so it may step down only past 200%.
+    atTextScale(3);
+    await more();
+    await expectWholeWords(() => screen.getByText("Cards and loans"), 2 / 3);
   });
 });

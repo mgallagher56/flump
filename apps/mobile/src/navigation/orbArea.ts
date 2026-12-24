@@ -8,7 +8,7 @@ const PAGE_AREAS: Readonly<Record<string, OrbArea>> = {
   business: "pay",
   debt: "debt",
   mortgage: "mortgage",
-  // Web's areaFor puts /app/mortgage-estimates under mortgage (S22: no More row, a deep link only).
+  // Web's areaFor puts /app/mortgage-estimates under mortgage (S22).
   "mortgage-estimates": "mortgage",
   savings: "savings",
   splitCosts: "budget",

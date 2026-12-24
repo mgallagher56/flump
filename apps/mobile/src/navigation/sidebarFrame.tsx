@@ -25,8 +25,6 @@ import { isSidebarHiddenOn, OPENER_PARAM, sidebarPlace, useOpenFromSidebar } fro
 
 const styles = StyleSheet.create({ area: { flex: 1 } });
 
-/** The sidebar lists every switched-on page: nothing is on a bar. */
-const NO_BAR: ReadonlySet<string> = new Set();
 const NONE: ReadonlyArray<MoreEntry> = [];
 const ZERO = { top: 0, right: 0, bottom: 0, left: 0 } as const;
 
@@ -53,11 +51,11 @@ function SidebarNav({
   const country = data?.country;
   // As the tab bar, no pages until the profile says which are on, so the defaults never flash.
   const entries = useMemo(
-    () => (waiting ? NONE : moreEntries(enabledPages, NO_BAR, { selfEmployed, features, country })),
+    () => (waiting ? NONE : moreEntries(enabledPages, { selfEmployed, features, country })),
     [waiting, enabledPages, selfEmployed, features, country],
   );
   const footerPages = useMemo(
-    () => moreFooterEntries(NO_BAR, { selfEmployed, features, country }),
+    () => moreFooterEntries({ selfEmployed, features, country }),
     [selfEmployed, features, country],
   );
   // A shared account page is marked as the page that opened it, named by its own `opener` param.

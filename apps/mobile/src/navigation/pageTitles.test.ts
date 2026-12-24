@@ -23,7 +23,7 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("taxAndPay")).toBe(PAY.title);
   });
 
-  it("falls back to the More list's label, and to undefined for a key that is no page", () => {
+  it("falls back to the More grid's label, and to undefined for a key that is no page", () => {
     expect(pageTitleFor("debt")).toBe("Cards and loans");
     expect(pageTitleFor("tax")).toBe("Self Assessment");
     expect(pageTitleFor("connectAi")).toBe("Connect AI");

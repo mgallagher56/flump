@@ -4,7 +4,7 @@ route: /imports
 title: Imports
 auth: required
 purpose: |-
-  The imports an AI connection prepared (E12 Imports PR 2b), also opened by flump://imports, from Connect AI's Review imports button, the Imports row in More and the menu (which say how many wait) and Home while one waits, as web's /app/imports.
+  The imports an AI connection prepared (E12 Imports PR 2b), also opened by flump://imports, from Connect AI's Review imports button, the Imports tile in More and the menu (which say how many wait) and Home while one waits, as web's /app/imports.
   Every import newest first (every page of the list), each with the day it arrived, its status (Ready to review, Saved, Undone, Discarded or Expired), the accounts and months it is about (a balances import, while it waits and once saved), what it holds or did, and for one still waiting how long is left.
   A status filter above the list, as web's, shows every import or those with one status.
   A row opens its review at /imports/:id.

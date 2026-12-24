@@ -28,7 +28,6 @@ const ALL_PAGES = [
   "tax",
   "splitCosts",
 ];
-const NO_BAR: ReadonlySet<string> = new Set();
 const keysOf = (entries: ReturnType<typeof moreEntries>) =>
   entries.flatMap((entry) =>
     entry.kind === "group" ? entry.pages.map((page) => page.key) : [entry.pageKey],
@@ -42,8 +41,8 @@ describe("rollout flags in the phone's navigation", () => {
   it("leaves More, the tabs and quick actions as they are while every area is open or unknown", () => {
     const profile = { enabledPages: ALL_PAGES, quickActions: null, phoneTabs: null };
     // Group expenses alone shows only once it is known to be open (below).
-    expect(moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut("splitCosts") })).toEqual(
-      moreEntries(ALL_PAGES, NO_BAR, { features: null }),
+    expect(moreEntries(ALL_PAGES, { features: openAllBut("splitCosts") })).toEqual(
+      moreEntries(ALL_PAGES, { features: null }),
     );
     expect(resolveMobilePhoneTabs(profile, openAllBut())).toEqual(resolveMobilePhoneTabs(profile));
     expect(resolveMobileQuickActions(profile, openAllBut())).toEqual(
@@ -54,40 +53,34 @@ describe("rollout flags in the phone's navigation", () => {
   it("leaves a chosen page whose area is closed out of More, and only that page", () => {
     const facts = { features: openAllBut("debt", "pay", "pension", "splitCosts") };
     expect(isPageShown(ALL_PAGES, "debt", facts)).toBe(false);
-    const all = keysOf(moreEntries(ALL_PAGES, NO_BAR, { features: null }));
+    const all = keysOf(moreEntries(ALL_PAGES, { features: null }));
     const closed = ["takeHome", "pension", "debt"];
     expect(all).toEqual(expect.arrayContaining(closed));
-    expect(keysOf(moreEntries(ALL_PAGES, NO_BAR, facts))).toEqual(
+    expect(keysOf(moreEntries(ALL_PAGES, facts))).toEqual(
       all.filter((key) => !closed.includes(key)),
     );
     // The tablet header asks the same question, so a page with no row keeps its Back.
     expect(isMoreRowListed("debt", ALL_PAGES, facts)).toBe(false);
     expect(isMoreRowListed("mortgage", ALL_PAGES, facts)).toBe(true);
     // The choice is kept: the page is back once its area opens.
-    expect(keysOf(moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut("splitCosts") }))).toEqual(
-      all,
-    );
+    expect(keysOf(moreEntries(ALL_PAGES, { features: openAllBut("splitCosts") }))).toEqual(all);
   });
 
   it("lists Group expenses under Budget only once it is open, never as coming soon", () => {
     const budgetOf = (features: Array<FeatureKey> | null) =>
-      moreEntries(ALL_PAGES, NO_BAR, { features })[0];
+      moreEntries(ALL_PAGES, { features })[0];
     expect(budgetOf(null)).toMatchObject({ kind: "row", pageKey: "budget" });
     expect(budgetOf(openAllBut("splitCosts"))).toMatchObject({ kind: "row", pageKey: "budget" });
-    const open = moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut() });
+    const open = moreEntries(ALL_PAGES, { features: openAllBut() });
     expect(open[0]).toMatchObject({
       kind: "group",
       key: "budget",
       pages: [{ key: "budget" }, { key: "splitCosts", label: "Group expenses" }],
     });
-    // Budget on the tab bar leaves Group expenses in More.
-    expect(
-      keysOf(moreEntries(ALL_PAGES, new Set(["budget"]), { features: openAllBut() })),
-    ).toContain("splitCosts");
   });
 
   it("never lists a page the person did not choose, open or not", () => {
-    const shown = keysOf(moreEntries(["budget"], NO_BAR, { features: openAllBut("debt") }));
+    const shown = keysOf(moreEntries(["budget"], { features: openAllBut("debt") }));
     expect(shown).not.toContain("debt");
     expect(shown).not.toContain("savings");
   });
@@ -95,7 +88,7 @@ describe("rollout flags in the phone's navigation", () => {
   it("leaves out footer tiles for closed areas, never Settings", () => {
     const features = openAllBut("accountsList", "connectAi", "calculators");
     // The phone's own Imports follows Connect AI's area.
-    expect(moreFooterEntries(NO_BAR, { features }).map((page) => page.key)).toEqual([
+    expect(moreFooterEntries({ features }).map((page) => page.key)).toEqual([
       "learn",
       "moneyHelp",
       "settings",

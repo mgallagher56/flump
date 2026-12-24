@@ -5,7 +5,7 @@ import { ProfileSettingsPage } from "../../src/navigation/settingsPages";
 
 /**
  * Profile: who you are and your money basics (name, pay, tax region, year of birth and partner
- * mode). Reached from More's top Profile row and `flump://settings/profile`.
+ * mode). Reached from More's Profile tile and `flump://settings/profile`.
  * `?focus=birth-year` opens at the year of birth (Retirement's and Edit pay details' links).
  */
 export default function ProfileRoute() {

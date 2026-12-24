@@ -5,15 +5,12 @@ title: More
 auth: required
 purpose: |-
   The More tab (E12 S4, S9), also opened by each tab's header menu button.
-  Starts with a Profile row showing the person's name (falling back to Profile).
-  Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs).
-  Budget, Income and Savings appear here whenever replaced by other tabs.
-  A page whose rollout area is not open to the person is left out, where web lists it marked Coming soon (23 December 2026: both app stores refuse unfinished parts).
-  Income's group adds Work log and invoicing for anyone whose main work is self-employed or who has Self Assessment on.
-  Then come Accounts (the data every area reads, not a page group, owner 12 Dec 2026), Settings, Connect AI, Calculators, Money guides and Where to get help with money (no rollout flag, so always listed; UK only) and Imports (the phone's own, where web's drawer has none; in Connect AI's rollout area, so left out while it is closed, and saying how many wait for review) as tiles, the colour theme switch (System, Light and Dark, as web's segmented switch; the same stored choice as Settings, This phone; moved here from the header on 12 December 2026, so More has no strip over its title), Send feedback, which opens the in-app form at /feedback (it no longer opens an email), and Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted.
+  Every page the person can open, the ones on the bottom tab bar included, as an icon tile over its name, in the groups of web's All features grid (owner, 23 Dec 2026): Everyday (Home, Accounts, and an area left with one page), Income, Savings and retirement, Debt and borrowing with Mortgage estimates, Tools and guides (Calculators, Money guides and Where to get help with money; the last two are UK only), and Your account (Profile, with the person's own picture once they have one; Settings; and Imports, the phone's own, in Connect AI's rollout area, saying how many wait for review).
+  A page the person has switched off is left out, and so is one whose rollout area is not open to them, where web marks it Coming soon (23 December 2026: both app stores refuse unfinished parts).
+  Three tiles to a row on most phones, two on the narrowest, and fewer as the text grows.
+  Under the grid: the colour theme switch (System, Light and Dark, the same stored choice as Settings, This phone), Send feedback, which opens the in-app form at /feedback, Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted, and the app's version.
   Development builds add the device check, gallery and sign-in check links.
-  It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set.
-  Mortgage estimates has no row; it is reached from Mortgage and Savings.
+  It reads the switched-on pages, country and picture from the profile, and phoneTabs to open a page on the bar as its tab; offline or with none read, the cached profile or default set.
 route_file: apps/mobile/app/(app)/(tabs)/more.tsx
 
 sections:
@@ -23,4 +20,3 @@ sections:
       - name-and-avatar
       - enabled-pages-and-widgets
       - phone-tabs
-      - employment-type

@@ -1,4 +1,4 @@
-# E12 S4: the tab bar and the More list. Signs in, visits each tab (Home, Budget, Pay, Savings, Accounts from More,
+# E12 S4: the tab bar and More's grid. Signs in, visits each tab (Home, Budget, Pay, Savings, Accounts from More,
 # More), opens More from the header's menu button and one More page, then a link the app does not
 # know, with a screenshot of each.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
@@ -37,16 +37,15 @@ appId: io.flump.app
 - takeScreenshot: tab-home-${THEME}
 # Navigation is checked by test id: a button's words depend on whether the build has the web app's
 # address, so the flow checks ids, not labels.
-# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts row opens it, with or
-# without accounts (Home's Your accounts link shows only beside a net worth figure).
+# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts tile, always on its first
+# screen, opens it, with or without accounts (Home's Your accounts link shows only beside a net
+# worth figure).
 - tapOn:
     id: "tab-more"
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: "more-row-accounts"
-    direction: DOWN
-    centerElement: true
-    speed: 10
+    timeout: 10000
 - tapOn:
     id: "more-row-accounts"
 # Accounts is the app's own list since S6.
@@ -84,14 +83,14 @@ appId: io.flump.app
     timeout: 10000
 - takeScreenshot: tab-more-${THEME}
 # Pension is the app's own since S12, and no More page is still "coming soon" for long (Connect AI
-# is being built), so the More page opened is Pension's own screen. More keeps its place from the
-# Accounts step above, scrolled down past Pension's row, which iOS still counts as on screen under
-# the header and Android does not: scrolled back to it, centred, so the tap reaches the row (16 December 2026).
+# is being built), so the More page opened is Pension's own screen. More is at its top
+# (the Accounts tile above needed no scroll), so Pension's tile is on screen or below.
 - scrollUntilVisible:
     element:
       id: "more-row-pension"
-    direction: UP
+    direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     id: "more-row-pension"
