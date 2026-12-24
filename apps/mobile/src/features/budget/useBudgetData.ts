@@ -10,7 +10,11 @@ import {
   getUkMonth,
   selectBudgetPageFromRows,
 } from "@flump/finance-engine/budget";
-import type { BreathingRoomChoices, BudgetLinkableAccount } from "@flump/finance-engine/budget";
+import type {
+  BreathingRoomChoices,
+  BudgetLinkableAccount,
+  BudgetPageRows,
+} from "@flump/finance-engine/budget";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { parseBudgetProfile, useBudgetEntriesQuery } from "../../data/budget";
@@ -34,6 +38,8 @@ export type BudgetDataState =
   | {
       status: "ready";
       page: BudgetPageState;
+      /** What the page is worked out from, for the year plan. */
+      rows: BudgetPageRows;
       /** The month the page counts. */
       month: string;
       /** The saved rows as the API sent them, by id: the version an edit sends, and who owns it. */
@@ -70,18 +76,12 @@ export function useBudgetData(now: () => Date = () => new Date()): BudgetDataSta
     }
     return parseBudgetProfile(p);
   }, [ready, p]);
-  const page = useMemo(() => {
-    if (!facts || !b) {
-      return null;
-    }
-    return selectBudgetPageFromRows({
-      accounts: a,
-      details: d,
-      budgetEntries: b,
-      profile: facts,
-      today,
-    });
-  }, [facts, a, d, b, today]);
+  const rows = useMemo(
+    (): BudgetPageRows | null =>
+      facts && b ? { accounts: a, details: d, budgetEntries: b, profile: facts, today } : null,
+    [facts, a, d, b, today],
+  );
+  const page = useMemo(() => (rows ? selectBudgetPageFromRows(rows) : null), [rows]);
   const saved = useMemo(
     () => new Map((b ?? []).flatMap((row) => (row.id ? [[row.id, row] as const] : []))),
     [b],
@@ -113,12 +113,13 @@ export function useBudgetData(now: () => Date = () => new Date()): BudgetDataSta
       void queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
     return { status: "error", problem: "outOfStep", retry: retryProfile };
   }
-  if (!page || !facts) {
+  if (!page || !rows || !facts) {
     return { status: "loading" };
   }
   return {
     status: "ready",
     page,
+    rows,
     month: getUkMonth(today),
     saved,
     housingStatus: typeof facts.housingStatus === "string" ? facts.housingStatus : null,

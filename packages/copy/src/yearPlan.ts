@@ -47,6 +47,8 @@ export const YEAR_PLAN = {
   leftOverApart: "A separate figure, not part of what is set aside.",
   lastMonth: "This is the last month shown. Open the year after to see where it could end.",
   emptyTitle: "No budget yet",
+  /** The row on the phone's Budget tab. */
+  row: "Twelve months side by side",
   empty: "Your twelve months show here once your budget has an entry.",
 } as const;
 
@@ -201,6 +203,9 @@ export function lineDatesText({ startMonth, endMonth, oneOff }: YearPlanLine): s
 
 export const largestText = (largest: YearPlanLine, digits: 0 | 2): string =>
   `${largest.name} is the largest single entry over the year, ${yearPlanMoney(largest.amount, digits)}.`;
+
+/** "42% of going out", under a group's name on a phone. */
+export const shareText = (share: string): string => `${share} of going out`;
 
 /** The bar in words, for a screen reader. */
 export function barText(

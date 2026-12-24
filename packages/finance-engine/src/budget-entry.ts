@@ -207,6 +207,7 @@ export {
   yearPlanFactsFromRows,
   type YearPlanInput,
   type YearPlanLine,
+  type YearPlanLineKind,
   type YearPlanMonth,
   type YearPlanShortMonth,
 } from "./year-plan.js";

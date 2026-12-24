@@ -24,6 +24,7 @@ import {
 import { inPlaceOf, linkEntryTo, PARTLY_SAVED, usesSavedFigure } from "@flump/copy/budgetEdit";
 import { childcareBudgetNote } from "@flump/copy/childcare";
 import { HOUSEHOLD_SWITCH } from "@flump/copy/householdSwitch";
+import { YEAR_PLAN } from "@flump/copy/yearPlan";
 import { jointShareLabel } from "@flump/finance-engine/accounts";
 import {
   applyBudgetEntryShare,
@@ -78,6 +79,7 @@ import { BudgetLinkNotice } from "../../components/BudgetLinkNotice/BudgetLinkNo
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import type { BudgetSetupWizardProps } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { DatedBudgetLines } from "../../components/DatedBudgetLines/DatedBudgetLines";
@@ -93,6 +95,7 @@ import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { LinkedEntryForm } from "../../components/LinkedEntryForm/LinkedEntryForm";
 import type { LinkedEntryValues } from "../../components/LinkedEntryForm/LinkedEntryForm";
+import { ListRow } from "../../components/ListRow/ListRow";
 import { LivingCostsHelp } from "../../components/LivingCostsHelp/LivingCostsHelp";
 import { formatWholePounds } from "../../components/Money/Money";
 import { OptionList } from "../../components/OptionList/OptionList";
@@ -193,6 +196,8 @@ export interface BudgetProps {
   onAddSalary: () => void;
   /** Opens a money guide in the app, from the "Help with living costs" note. */
   onOpenGuide: (slug: LearnSlug) => void;
+  /** Opens the Year plan page; its card shows once that area is open. */
+  onOpenYearPlan?: () => void;
   /**
    * Opened from Home's budget strip (`?setup=common`): the wizard opens once, for setup on an empty budget, otherwise to add the
    * common items it lacks (S15).
@@ -233,6 +238,7 @@ export function Budget({
   onOpenAccount,
   onAddSalary,
   onOpenGuide,
+  onOpenYearPlan,
   openWizard = false,
   onWizardOpened,
   addRequest,
@@ -312,6 +318,7 @@ export function Budget({
         onOpenAccount={onOpenAccount}
         onAddSalary={onAddSalary}
         onOpenGuide={onOpenGuide}
+        onOpenYearPlan={onOpenYearPlan}
         onMessage={showMessages}
         openWizard={openWizard}
         onWizardOpened={onWizardOpened}
@@ -332,6 +339,7 @@ function Body({
   onOpenAccount,
   onAddSalary,
   onOpenGuide,
+  onOpenYearPlan,
   onMessage,
   openWizard,
   onWizardOpened,
@@ -347,6 +355,7 @@ function Body({
   onOpenAccount: (id: string) => void;
   onAddSalary: () => void;
   onOpenGuide: (slug: LearnSlug) => void;
+  onOpenYearPlan?: () => void;
   onMessage: () => void;
   openWizard: boolean;
   onWizardOpened?: () => void;
@@ -390,6 +399,7 @@ function Body({
       onOpenAccount={onOpenAccount}
       onAddSalary={onAddSalary}
       onOpenGuide={onOpenGuide}
+      onOpenYearPlan={onOpenYearPlan}
       onMessage={onMessage}
       openWizard={openWizard}
       onWizardOpened={onWizardOpened}
@@ -462,6 +472,7 @@ function Ready({
   onOpenAccount,
   onAddSalary,
   onOpenGuide,
+  onOpenYearPlan,
   onMessage,
   openWizard,
   onWizardOpened,
@@ -476,6 +487,7 @@ function Ready({
   onOpenAccount: (id: string) => void;
   onAddSalary: () => void;
   onOpenGuide: (slug: LearnSlug) => void;
+  onOpenYearPlan?: () => void;
   /** A new toast or error sits at the top of the page: bring it into view (as the account form). */
   onMessage: () => void;
   openWizard: boolean;
@@ -917,6 +929,17 @@ function Ready({
                   : undefined
               }
             />
+          ) : null}
+          {onOpenYearPlan && flags.features?.includes("yearPlan") ? (
+            <Card padding="none">
+              <ListRow
+                label={YEAR_PLAN.title}
+                details={[YEAR_PLAN.row]}
+                tile={{ name: "calendar-days", tone: "rose" }}
+                testID="budget-year-plan"
+                onPress={onOpenYearPlan}
+              />
+            </Card>
           ) : null}
           <DatedBudgetLines
             changes={page.changesAhead}
