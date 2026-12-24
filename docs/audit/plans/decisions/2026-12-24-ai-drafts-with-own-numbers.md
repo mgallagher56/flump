@@ -10,3 +10,5 @@ The owner loaded past invoices through a connected AI app. The app could not kee
 - **A draft can bill work added in the same review.** The person can save the draft only with that work. If they untick the work, the draft is unticked too and the review says why.
 - **Undo removes both**, the draft first, unless either has changed or been issued since. Undoing a changed number puts the old one back unless another invoice has taken it since. Then the draft keeps the new one.
 - An AI app still cannot change an invoice that is no longer a draft.
+
+Two clauses first asked for in the review's note were withdrawn, as each is untrue in one case: that the number does not change the next one, and that an old number is not given out again.
