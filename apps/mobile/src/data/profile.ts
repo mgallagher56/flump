@@ -59,7 +59,6 @@ export const AppProfile = UserProfileResponse.pick({
     introsSeen: UserProfileResponse.shape.introsSeen.unwrap().optional(),
     // The parts of "Your year" the person hid (web and phone share them): absent stays absent.
     yourYearHidden: UserProfileResponse.shape.yourYearHidden.unwrap().optional(),
-    // The month the year plan starts (web and phone share it): absent stays absent.
     yearStartMonth: UserProfileResponse.shape.yearStartMonth.unwrap().optional(),
     // The pension choice: absent stays absent, so a profile with none saved reads as the app's
     // default (pensions left out) through netWorthBasisFromProfile, as on web.

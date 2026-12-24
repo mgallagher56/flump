@@ -12,6 +12,7 @@ import { RETIREMENT_PAGE } from "@flump/copy/retirement";
 import { SAVINGS } from "@flump/copy/savings";
 import { WHAT_YOU_USE } from "@flump/copy/settings";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
+import { YEAR_PLAN } from "@flump/copy/yearPlan";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
 import { findMorePage, MORTGAGE_ESTIMATES_KEY } from "./navItems";
 
@@ -37,6 +38,7 @@ const OWN_TITLES = new Map<string, string>([
   ["splitCosts", SPLIT_COSTS_PAGE.title],
   ["business", BUSINESS_PAGE.title],
   ["yourYear", YOUR_YEAR.title],
+  ["yearPlan", YEAR_PLAN.title],
 ]);
 
 /**

@@ -17,11 +17,7 @@ const line = (over: Partial<BudgetEntryItem> & { id: string }): BudgetEntryItem 
   ...over,
 });
 
-/**
- * The household in the planning design (22 Dec 2026). A usual month:
- *   2,400 in - 950 rent - 790 bills - 310 everyday - 150 saved = 200 left over.
- * Yearly bills: 600 in March, 180 in September, 480 in December = 1,260.
- */
+// 2,400 in - 950 - 790 - 310 - 150 saved = 200 left over. Yearly bills 600 + 180 + 480 = 1,260.
 const HOUSEHOLD = [
   line({ id: "pay", category: "income", amount: 2400, isIncome: true }),
   line({ id: "rent", category: "housing", amount: 950 }),
@@ -181,6 +177,22 @@ describe("selectYearPlan", () => {
     });
     // The year's totals still count all twelve.
     expect(known(p.totals).saved).toBe(1800);
+  });
+
+  it("marks the bills that land in a month, never on the year's lines or when spread", () => {
+    const landing = plan(HOUSEHOLD);
+    const marked = (p: YearPlan) =>
+      p.months.map((m) => m.lines.filter((l) => l.lands).map((l) => [l.id, l.amount]));
+    expect(marked(landing)[2]).toEqual([["car", 600]]);
+    expect(marked(landing).flat()).toHaveLength(3);
+    expect(landing.lines.some((l) => l.lands)).toBe(false);
+    expect(marked(plan(HOUSEHOLD, { bills: "spread" })).flat()).toEqual([]);
+  });
+
+  it("names each line that is not set once", () => {
+    const unknown = line({ id: "loan", linked: "debt", category: "debt", notSet: true });
+    expect(plan([...HOUSEHOLD, unknown]).notSet).toEqual(["loan"]);
+    expect(plan(HOUSEHOLD).notSet).toEqual([]);
   });
 
   it("has no ending once this is the last month", () => {

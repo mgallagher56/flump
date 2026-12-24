@@ -115,7 +115,6 @@ export interface UserProfile {
   introsSeen?: Array<string>;
   /** "Your year": the parts the person hid; null for none. */
   yourYearHidden?: Array<string> | null;
-  /** Year plan: the month the year starts, 1 to 12; null for the next 12 months. */
   yearStartMonth?: number | null;
   createdAt: string;
   updatedAt: string;

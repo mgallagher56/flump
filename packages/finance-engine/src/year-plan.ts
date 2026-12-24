@@ -33,6 +33,8 @@ export interface YearPlanLine {
   startMonth?: BudgetMonth;
   endMonth?: BudgetMonth;
   oneOff?: true;
+  /** A yearly bill or one-off counted in full in this month. Never on a year's line. */
+  lands?: true;
 }
 
 export interface YearPlanFigures {
@@ -85,6 +87,8 @@ export interface YearPlan {
   totals: Figure<YearPlanFigures>;
   /** Each line's total over the plan, in budget order. Empty when the totals are not known. */
   lines: Array<YearPlanLine>;
+  /** The names of the lines that leave a month not known. */
+  notSet: Array<string>;
   shortMonths: number;
   /** Null when the plan has no month after this one. */
   ending: Figure<YearPlanEnding> | null;
@@ -117,10 +121,7 @@ export function yearPlanFactsFromRows(rows: BudgetPageRows): YearPlanFacts {
   };
 }
 
-/**
- * The first month of the plan: this month for the next 12 months, or the latest start of the
- * person's own year. `yearsAhead` moves on by whole years.
- */
+/** The first month of the plan: this month when no start is chosen, else the latest start. */
 export function yearPlanFromMonth(
   startMonth: number | null,
   thisMonth: BudgetMonth,
@@ -135,7 +136,6 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 const sumOf = (values: ReadonlyArray<number>): number =>
   round2(values.reduce((sum, value) => sum + value, 0));
 
-/** The sum, or null when any part is not known. */
 function sumKnown(values: ReadonlyArray<number | null>): number | null {
   const known = values.filter((value) => value !== null);
   return known.length === values.length ? sumOf(known) : null;
@@ -167,7 +167,6 @@ function planLine(
   };
 }
 
-/** The line as a plain monthly one of the person's own, at what it pays in the month. */
 function landedRow(row: BudgetEntryItem, month: BudgetMonth): BudgetEntryItem {
   const { dueMonths: _due, oneOff: _once, ...line } = row;
   return {
@@ -180,7 +179,6 @@ function landedRow(row: BudgetEntryItem, month: BudgetMonth): BudgetEntryItem {
 }
 
 function monthFigures(rows: ReadonlyArray<BudgetEntryItem>, hasIncome: boolean) {
-  // No line runs in this month: a known £0, not a budget that was never started.
   if (rows.length === 0) {
     return figureKnown<YearPlanFigures>({
       income: 0,
@@ -220,30 +218,19 @@ function addFigures(figures: ReadonlyArray<Figure<YearPlanFigures>>): Figure<Yea
   });
 }
 
-/** Each line's total over the months, in the order the budget lists them. */
 function addLines(
   rows: ReadonlyArray<BudgetEntryItem>,
   months: ReadonlyArray<YearPlanMonth>,
 ): Array<YearPlanLine> {
   const totals = new Map<string, YearPlanLine>();
-  for (const line of months.flatMap((m) => m.lines)) {
+  for (const { lands: _lands, ...line } of months.flatMap((m) => m.lines)) {
     const soFar = totals.get(line.id)?.amount ?? 0;
     totals.set(line.id, { ...line, amount: round2(soFar + line.amount) });
   }
   return rows.flatMap((row) => totals.get(row.id) ?? []);
 }
 
-/**
- * Twelve months of the budget side by side (year plan, owner, 22 December 2026). The one place the
- * months are worked out: the year plan, money in and out and what-if plans all read it.
- *
- * Each month's totals come from `selectBudgetTotals`, so with bills spread they are Budget's own.
- * A linked line counts at today's figure in every month. A month with a line that is not set is
- * not known, and neither is any total that would count it.
- *
- * A short month draws first on what earlier months in the plan leave, then on today's savings.
- * Months already gone take no part in that, or in where the year could end.
- */
+/** Twelve months of the budget side by side: the one place the months are worked out. */
 export function selectYearPlan(input: YearPlanInput): YearPlan {
   const { lines: rows, fromMonth, thisMonth, bills = "landing" } = input;
   const months = Array.from({ length: input.months ?? YEAR_PLAN_MONTHS }, (_, i) =>
@@ -266,6 +253,7 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
       })),
       totals: none,
       lines: [],
+      notSet: [],
       shortMonths: 0,
       ending: toMonth > thisMonth ? none : null,
     };
@@ -295,7 +283,12 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
       lines: isFigureKnown(figures)
         ? m.running.flatMap((row, i) => {
             const amount = round2(budgetRowMonthly(m.rows[i] ?? row));
-            return amount === 0 ? [] : [planLine(row, amount, fromMonth, toMonth)];
+            if (amount === 0) {
+              return [];
+            }
+            const line = planLine(row, amount, fromMonth, toMonth);
+            const lands = bills === "landing" && (row.oneOff || row.dueMonths?.length);
+            return [lands ? { ...line, lands: true } : line];
           })
         : [],
       short: null,
@@ -345,6 +338,11 @@ export function selectYearPlan(input: YearPlanInput): YearPlan {
     months: planned,
     totals,
     lines: isFigureKnown(totals) ? addLines(rows, planned) : [],
+    notSet: [
+      ...new Set(
+        counted.flatMap((m) => m.running.filter((row) => row.notSet).map((row) => row.name)),
+      ),
+    ],
     shortMonths: planned.filter((m) => m.short !== null).length,
     ending: endingOf(planned),
   };

@@ -390,10 +390,6 @@ export class UserProfile {
   @Column({ name: "your_year_hidden", type: "text", array: true, nullable: true })
   yourYearHidden: Array<string> | null;
 
-  /**
-   * Year plan (owner, 22 Dec 2026): the month (1 to 12) the person's year starts. Null = the next
-   * 12 months. Shared by web and phone.
-   */
   @Column({ name: "year_start_month", type: "smallint", nullable: true })
   yearStartMonth: number | null;
 

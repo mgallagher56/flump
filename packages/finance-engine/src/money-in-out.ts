@@ -45,12 +45,12 @@ function groupsOf(lines: ReadonlyArray<YearPlanLine>, goingOut: number): Array<M
     lines: own,
     total: round2(own.reduce((sum, line) => sum + line.amount, 0)),
   }));
-  // Lines are rounded to the penny one by one and going out once a month, so the groups can miss
-  // it by pennies. The largest takes the gap: what is on screen adds up.
-  const gap = round2(goingOut - groups.reduce((sum, group) => sum + group.total, 0));
+  const pennyGap = round2(goingOut - groups.reduce((sum, group) => sum + group.total, 0));
   const largest = [...groups].sort((a, b) => b.total - a.total)[0];
   return groups
-    .map((group) => (group === largest ? { ...group, total: round2(group.total + gap) } : group))
+    .map((group) =>
+      group === largest ? { ...group, total: round2(group.total + pennyGap) } : group,
+    )
     .sort(
       (a, b) =>
         budgetListPosition(a.category) - budgetListPosition(b.category) || b.total - a.total,
@@ -59,7 +59,6 @@ function groupsOf(lines: ReadonlyArray<YearPlanLine>, goingOut: number): Array<M
 }
 
 function barOf({ income, goingOut, saved, leftOver }: YearPlanFigures): MoneyInOutBar | null {
-  // An amount typed below £0 has no length to draw.
   if (!(income > 0) || leftOver === null || goingOut < 0 || saved < 0) {
     return null;
   }

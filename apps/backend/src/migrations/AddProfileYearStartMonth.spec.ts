@@ -27,7 +27,6 @@ describe("AddProfileYearStartMonth1798600000000", () => {
     const add = sql.indexOf(
       `ALTER TABLE "user_profiles" ADD CONSTRAINT "${YEAR_START_MONTH_CONSTRAINT}" CHECK ("year_start_month" BETWEEN 1 AND 12)`,
     );
-    // Dropped first so a re-run does not fail on an existing constraint, then added validated.
     expect(drop).toBeGreaterThan(0);
     expect(add).toBeGreaterThan(drop);
     expect(sql.some((s) => s.includes("NOT VALID") || s.includes("VALIDATE CONSTRAINT"))).toBe(
