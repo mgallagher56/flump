@@ -765,6 +765,18 @@ describe("a typed record whose answer was lost", () => {
     ]);
   });
 
+  it("is added again when it was deleted on the website before the retry", async () => {
+    const { api, server } = flump([LAST_YEAR]);
+    await open(api);
+    await typeRecord("Design work", "40");
+    server.losing = 1;
+    await press("tax-record-form-save");
+    server.rows = [LAST_YEAR];
+    await press("tax-record-form-save");
+    expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+    expect(server.rows.map((r) => r.name)).toEqual(["Client", "Design work"]);
+  });
+
   it("is added as it is now when the first try never landed", async () => {
     const { api, server } = flump([LAST_YEAR]);
     await open(api);

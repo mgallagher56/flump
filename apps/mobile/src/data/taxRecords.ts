@@ -378,12 +378,14 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       options?: { clearReceipt?: boolean },
     ): Promise<TaxRecordSaved> => {
       const stillSignedIn = samePersonSignedIn(queryClient);
-      const { copied } = unansweredOf(queryClient);
+      const unanswered = unansweredOf(queryClient);
+      const { copied } = unanswered;
       const current = queryClient
         .getQueryData<Array<AppTaxRecord>>(key)
         ?.find((row) => row.id === id);
       try {
         const wasCopied = current && copied.has(valuesOf(current));
+        const wasTyped = current && isTypedAdd(unanswered, current);
         const saved = await updateTaxRecord(
           api,
           id,
@@ -393,6 +395,9 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         );
         if (wasCopied) {
           copied.add(valuesOf(saved));
+        }
+        if (wasTyped) {
+          explainNewRecords(unanswered, [id]);
         }
         await setRows(stillSignedIn, (rows) => rows.map((row) => (row.id === id ? saved : row)));
         return { result: "saved", id };
@@ -406,6 +411,29 @@ export function useTaxRecordWrites(): TaxRecordWrites {
     },
     [api, queryClient, setRows],
   );
+  const createOnce = useCallback(
+    async (
+      values: TaxRecordValues,
+      { addKey, sentBefore }: { addKey: string; sentBefore: boolean },
+      stillSignedIn: () => boolean,
+      onNewKey: (newKey: string) => void,
+    ): Promise<AppTaxRecord> => {
+      if (!stillSignedIn()) {
+        throw new SignedOutError();
+      }
+      const created = await createTaxRecord(api, values, addKey);
+      if (!sentBefore || (await readAgainOrFail()).some((row) => row.id === created.id)) {
+        return created;
+      }
+      const newKey = Crypto.randomUUID();
+      onNewKey(newKey);
+      if (!stillSignedIn()) {
+        throw new SignedOutError();
+      }
+      return createTaxRecord(api, values, newKey);
+    },
+    [api, readAgainOrFail],
+  );
   const addTyped = useCallback(
     async (values: TaxRecordValues, form: string): Promise<TaxRecordSaved> => {
       const stillSignedIn = samePersonSignedIn(queryClient);
@@ -417,16 +445,17 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       };
       const body = JSON.stringify(values);
       const addKey = held.keys.get(body) ?? (held.keys.size === 0 ? form : Crypto.randomUUID());
+      const sentBefore = held.keys.has(body);
       const changed = [...held.keys.keys()].some((tried) => tried !== body);
       unanswered.typed.set(form, held);
       try {
         const landed = changed ? landedTypedAdd(held, await readAgainOrFail()) : undefined;
         held.keys.set(body, addKey);
         held.tried.add(triedAs(values));
-        if (!stillSignedIn()) {
-          throw new SignedOutError();
-        }
         if (landed) {
+          if (!stillSignedIn()) {
+            throw new SignedOutError();
+          }
           const updated = await update(landed.id, values);
           if (updated.result === "saved") {
             unanswered.typed.delete(form);
@@ -434,7 +463,9 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           }
           return updated;
         }
-        const created = await createTaxRecord(api, values, addKey);
+        const created = await createOnce(values, { addKey, sentBefore }, stillSignedIn, (newKey) =>
+          held.keys.set(body, newKey),
+        );
         unanswered.typed.delete(form);
         explainNewRecords(unanswered, [created.id]);
         // A retry of an add that landed answers with the same record: it replaces, never doubles.
@@ -450,7 +481,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         return { result: "failed" };
       }
     },
-    [api, queryClient, readAgainOrFail, setRows, update],
+    [createOnce, queryClient, readAgainOrFail, setRows, update],
   );
   const add = useCallback(
     async (values: TaxRecordValues, form?: string): Promise<TaxRecordSaved> => {
@@ -488,18 +519,9 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         const idsBefore = held?.idsBefore ?? idsOf(queryClient.getQueryData<Rows>(key) ?? []);
         const tried = new Set([...(held?.tried ?? []), triedAs(values)]);
         adds.set(figure, { idsBefore, tried, body, key: addKey });
-        if (!stillSignedIn()) {
-          throw new SignedOutError();
-        }
-        let created = await createTaxRecord(api, values, addKey);
-        if (sentBefore && !(await readAgainOrFail()).some((row) => row.id === created.id)) {
-          const newKey = Crypto.randomUUID();
-          adds.set(figure, { idsBefore, tried, body, key: newKey });
-          if (!stillSignedIn()) {
-            throw new SignedOutError();
-          }
-          created = await createTaxRecord(api, values, newKey);
-        }
+        const created = await createOnce(values, { addKey, sentBefore }, stillSignedIn, (newKey) =>
+          adds.set(figure, { idsBefore, tried, body, key: newKey }),
+        );
         adds.delete(figure);
         explainNewRecords(unanswered, [created.id]);
         // A retry of an add that landed answers with the same record: it replaces, never doubles.
@@ -515,7 +537,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         return { result: "failed" };
       }
     },
-    [addTyped, api, queryClient, readAgainOrFail, setRows],
+    [addTyped, createOnce, queryClient, readAgainOrFail, setRows],
   );
   const remove = useCallback(
     async (id: string): Promise<TaxRecordWriteResult> => {

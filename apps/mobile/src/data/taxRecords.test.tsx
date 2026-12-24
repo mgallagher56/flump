@@ -1,4 +1,8 @@
-import { BulkCreateTaxRecordsRequest, MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
+import {
+  BulkCreateTaxRecordsRequest,
+  CreateTaxRecordRequest,
+  MAX_BULK_TAX_RECORDS,
+} from "@flump/api-contract";
 import { QueryObserver } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react-native";
 import { useEffect } from "react";
@@ -333,6 +337,48 @@ describe("an add whose answer was lost", () => {
     stop();
     expect(result).toEqual({ result: "saved", id: ID_OF_NEW });
     expect(keysOf(api)).toHaveLength(2);
+  });
+
+  it("is not taken for a typed record on the same account that was corrected here since", async () => {
+    const figure = { ...VALUES, name: "Interest", accountId: OTHER };
+    let list = [RECORD];
+    let answer: "refuse" | "lose" | "save" = "refuse";
+    const { writes, queryClient } = await setUp({
+      "POST /tax-records": (body) => {
+        const { name } = CreateTaxRecordRequest.parse(body);
+        if (answer === "refuse") {
+          return fail("unavailable", 503);
+        }
+        const id = name === "Interest" ? ID.replace(/.$/u, "d") : OTHER;
+        const made = { ...RECORD, name, amount: 40, accountId: OTHER, id };
+        list = [...list, made];
+        return answer === "lose" ? fail("unavailable", 504) : made;
+      },
+      [`PATCH /tax-records/${OTHER}`]: () => {
+        list = list.map((r) => (r.id === OTHER ? { ...r, amount: 45 } : r));
+        return list[1];
+      },
+    });
+    const observer = new QueryObserver(queryClient, {
+      queryKey: queryKeys.taxRecords(),
+      queryFn: () => list,
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => undefined);
+    const typed = { ...VALUES, name: "Agent fee", accountId: OTHER };
+    let result: unknown;
+    await act(async () => {
+      await writes.add(figure);
+      answer = "lose";
+      await writes.add(typed, "00000000-0000-4000-8000-0000000000aa");
+      await observer.refetch();
+      await writes.update(OTHER, { ...typed, amount: 45 });
+      answer = "save";
+      result = await writes.add(figure);
+    });
+    stop();
+    expect(result).toEqual({ result: "saved", id: expect.any(String) });
+    expect(list.map((r) => r.name)).toEqual([RECORD.name, "Agent fee", "Interest"]);
   });
 
   it("writes nothing for the next person when it answers after sign-out", async () => {
