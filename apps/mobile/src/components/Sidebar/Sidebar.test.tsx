@@ -17,8 +17,9 @@ import {
   listFadeSolidFrom,
   listPaddingTop,
   listTopClearance,
-  shouldPinFooter,
+  shouldPinAccount,
 } from "./Sidebar.styles";
+import type { SidebarHeights } from "./Sidebar.styles";
 
 async function sidebar(props: SidebarProps) {
   const handlers = {
@@ -56,6 +57,37 @@ const frame = () => screen.getByTestId("sidebar-frame", { includeHiddenElements:
 const layoutEvent = (height: number) => ({
   nativeEvent: { layout: { x: 0, y: 0, width: 264, height } },
 });
+
+/** Lays out one part of the sidebar at `height`. */
+const measure = (testID: string, height: number) =>
+  fireEvent(screen.getByTestId(testID), "layout", layoutEvent(height));
+
+/** Heights at the default text size, with a group of four pages open. */
+const HEIGHTS: SidebarHeights = {
+  column: 1000,
+  account: 186,
+  brand: 36,
+  add: 60,
+  pages: 448,
+  footer: 152,
+  openGroup: 192,
+};
+
+/** The shortest column that holds every row of `HEIGHTS` with the groups folded. */
+const ENOUGH = 799;
+
+/** Lays out the whole sidebar in a column of this height. */
+async function measureParts(column: number) {
+  await measure("sidebar-column", column);
+  await measure("sidebar-brand", HEIGHTS.brand);
+  await measure("sidebar-add-place", HEIGHTS.add);
+  await measure("sidebar-pages", HEIGHTS.pages);
+  await measure("sidebar-open-group", HEIGHTS.openGroup);
+  await measure("sidebar-footer-rows", HEIGHTS.footer);
+  await measure("sidebar-account-rows", HEIGHTS.account);
+}
+
+const pinned = () => screen.queryByTestId("sidebar-pinned");
 
 /** The scroll list's foot fade, or null. */
 const fade = () => screen.queryByTestId("sidebar-list-fade", { includeHiddenElements: true });
@@ -468,23 +500,16 @@ describe("Sidebar", () => {
     ).toBeNull();
   });
 
-  it("moves the account rows to the end of the scroll list when they would take more than 40% of the column height, and pins them back when room returns", async () => {
+  it("moves the account rows to the end of the scroll list when the other rows do not fit above them, and pins them back when room returns", async () => {
     await sidebar(sidebarStates.everyPage);
 
-    // Exactly 40% (400 of 1000): stays pinned below the scroll list.
-    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(1000));
-    await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(400));
+    await measureParts(ENOUGH);
     expect(inList("sidebar-sign-out")).toBeNull();
     expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
 
-    // Over 40% (321 of 800): they drop to the end of the scroll list, after the page rows.
-    await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(321));
-    expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
-    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(800));
+    // A 7 inch tablet on its side: they drop to the end of the scroll list, after the page rows.
+    await measure("sidebar-column", 672);
     expect(screen.queryByTestId("sidebar-pinned")).toBeNull();
-    for (const id of ["sidebar-row-profile", "sidebar-send-feedback", "sidebar-sign-out"]) {
-      expect(inList(id)).toBeOnTheScreen();
-    }
     expect(
       within(screen.getByTestId("sidebar-list"))
         .getAllByTestId(/^sidebar-(row-settings|theme|row-profile|send-feedback|sign-out)$/)
@@ -497,40 +522,73 @@ describe("Sidebar", () => {
       "sidebar-sign-out",
     ]);
 
-    // More vertical room (321 of 1000): pins back below the scroll list.
-    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(1000));
-    expect(inList("sidebar-sign-out")).toBeNull();
-    expect(screen.getByTestId("sidebar-sign-out")).toBeOnTheScreen();
+    // Smaller text, measured from inside the list, makes the room: pinned again.
+    await measure("sidebar-column", ENOUGH - 20);
+    expect(pinned()).toBeNull();
+    await measure("sidebar-account-rows", HEIGHTS.account - 20);
+    expect(pinned()).not.toBeNull();
 
-    // Unpinned again (321 of 800), the rows in the list re-measure smaller (text got smaller):
-    // 300 of 800 is under 40%, so they pin back.
-    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(800));
-    expect(screen.queryByTestId("sidebar-pinned")).toBeNull();
-    expect(inList("sidebar-account-rows")).toBeOnTheScreen();
-    await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(300));
-    expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
+    // Turned upright: pinned.
+    await measure("sidebar-column", 1000);
     expect(inList("sidebar-sign-out")).toBeNull();
+    expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
   });
 
-  it.each([
-    [0, 0, true],
-    [1000, 0, true],
-    [0, 500, true],
-    [1000, 399, true],
-    [1000, 400, true],
-    [1000, 401, false],
-    // A 7 inch tablet on its side: 186 of 504 is 37%, but leaves the list 318.
-    [504, 186, false],
-    // An iPad mini on its side: 186 of 704 leaves 518.
-    [704, 186, true],
-    [586, 186, true],
-    [585, 186, false],
-  ])(
-    "shouldPinFooter(%i, %i) is %s",
-    (columnHeight: number, footerHeight: number, expected: boolean) => {
-      expect(shouldPinFooter(columnHeight, footerHeight)).toBe(expected);
-    },
-  );
+  it("keeps the account rows where they are as a group opens and folds", async () => {
+    const user = userEvent.setup();
+    await sidebar(sidebarStates.everyPage);
+    await measureParts(ENOUGH);
+    expect(pinned()).not.toBeNull();
+
+    // Another group opened: the list changes first, then the group's own rows are measured.
+    const borrowing = screen.getByTestId("sidebar-group-borrowing");
+    expect(borrowing).not.toBeExpanded();
+    await user.press(borrowing);
+    await measure("sidebar-pages", 544);
+    expect(pinned()).not.toBeNull();
+    await measure("sidebar-open-group", 288);
+    expect(pinned()).not.toBeNull();
+
+    // One in the footer: the pages shrink and the footer grows.
+    await user.press(screen.getByTestId("sidebar-group-toolsAndGuides"));
+    await measure("sidebar-pages", 256);
+    await measure("sidebar-footer-rows", 296);
+    await measure("sidebar-open-group", 144);
+    expect(pinned()).not.toBeNull();
+
+    // Folded: the last group's height is forgotten, so a column too short is seen as such.
+    await user.press(screen.getByTestId("sidebar-group-toolsAndGuides"));
+    await measure("sidebar-footer-rows", 152);
+    expect(pinned()).not.toBeNull();
+    await measure("sidebar-column", ENOUGH - 1);
+    expect(pinned()).toBeNull();
+  });
+
+  it("keeps the account rows where they are as Add comes and goes", async () => {
+    const { view } = await sidebar(sidebarStates.everyPage);
+    await measureParts(ENOUGH - 1);
+    expect(pinned()).toBeNull();
+    // Typing, offline or on Settings there is no Add, and 64 points more room.
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <Sidebar {...sidebarStates.everyPage} menu={null} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
+    await measure("sidebar-column", ENOUGH - 1);
+    expect(pinned()).toBeNull();
+  });
+
+  it.each<[string, Partial<SidebarHeights>, boolean]>([
+    ["before the column is measured", { column: 0 }, true],
+    ["before the list is measured", { column: 672, pages: 0 }, true],
+    ["with exactly enough room for the folded groups", { column: ENOUGH }, true],
+    ["a point short", { column: ENOUGH - 1 }, false],
+    ["on a 7 inch tablet on its side", { column: 672 }, false],
+    ["with few pages on the same tablet", { column: 672, pages: 128, openGroup: 0 }, true],
+  ])("shouldPinAccount %s", (_name, heights, expected) => {
+    expect(shouldPinAccount({ ...HEIGHTS, ...heights }, spacing)).toBe(expected);
+  });
 
   it("fades the foot of the scroll list over the pinned rows only while more of it is below", async () => {
     await sidebar(sidebarStates.everyPage);
@@ -571,8 +629,7 @@ describe("Sidebar", () => {
 
     // The account rows dropped into the list (large text): the list's end is the sidebar's own,
     // with nothing pinned to fade over.
-    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(800));
-    await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(400));
+    await measureParts(672);
     expect(screen.queryByTestId("sidebar-pinned")).toBeNull();
     expect(fade()).toBeNull();
   });

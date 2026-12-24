@@ -32,29 +32,43 @@ const SIDEBAR_MENU_WIDTH = 360;
 /** Each row's stamp: More's 24 point stamp, as web's drawer rows. */
 export const ROW_STAMP_SIZE = 24 as const;
 
-/**
- * Maximum share of the sidebar column's height the pinned block (the theme switch, Profile, Send
- * feedback and Sign out) may take before they drop into the scroll list: 40% leaves the scroll list at least
- * 60% of the column, keeping them pinned at default text on every iPad (including landscape) while
- * falling back to one scroll list at large text.
- */
-const PINNED_FOOTER_MAX_RATIO = 0.4;
+/** What the sidebar's parts measure, in points; 0 before a part is laid out. */
+export interface SidebarHeights {
+  /** The whole column, between the safe areas. */
+  readonly column: number;
+  /** The theme switch, Profile, Send feedback and Sign out. */
+  readonly account: number;
+  /** The logo and name. */
+  readonly brand: number;
+  /** Add, kept while it is away (offline, typing, Settings), so its coming and going moves nothing. */
+  readonly add: number;
+  /** Home and the page groups. */
+  readonly pages: number;
+  /** Accounts, Tools and guides, and Settings. */
+  readonly footer: number;
+  /** The rows of the open group, part of `pages` or `footer`; 0 with every group folded. */
+  readonly openGroup: number;
+}
 
-const LIST_MIN_HEIGHT = 400;
-
 /**
- * Whether the account rows stay pinned below the scroll list. Starts pinned until both column and
- * pinned block have measured positive heights; falls back into the scroll list when the pinned
- * block takes more than 40% of the column height or leaves too little for the list.
+ * Whether the account rows stay pinned below the scroll list: only while every other row fits
+ * above them with the groups folded. Then the list scrolls only for an open group. In a shorter
+ * column, or at larger text, pinned rows would cut the list off part way down, so they drop to its
+ * end and the whole sidebar scrolls. An open group's rows are left out, so opening one never moves
+ * Sign out. Starts pinned until every part is measured.
  */
-export function shouldPinFooter(columnHeight: number, footerHeight: number): boolean {
-  if (columnHeight <= 0 || footerHeight <= 0) {
+export function shouldPinAccount(heights: SidebarHeights, spacing: Theme["spacing"]): boolean {
+  const { column, account, brand, add, pages, footer, openGroup } = heights;
+  if (column <= 0 || account <= 0 || pages <= 0 || footer <= 0) {
     return true;
   }
-  return (
-    footerHeight <= columnHeight * PINNED_FOOTER_MAX_RATIO &&
-    columnHeight - footerHeight >= LIST_MIN_HEIGHT
-  );
+  const listPadding = listTopClearance(spacing) + listPaddingTop(spacing) + spacing["5"];
+  const betweenParts = 4 * spacing["1"] + spacing["4"] + spacing["2"];
+  const pinnedPadding = spacing["2"] + spacing["5"];
+  const hairlines = 2 * StyleSheet.hairlineWidth;
+  const rows = brand + add + pages + footer - openGroup + account;
+  const needed = listPadding + betweenParts + pinnedPadding + hairlines + rows;
+  return needed <= column;
 }
 
 /**
@@ -154,6 +168,8 @@ export const createStyles = (theme: Theme) =>
     labelCurrent: { color: theme.colors.primary, fontWeight: "600" },
     chevron: { transform: [{ rotate: "0deg" }] },
     chevronOpen: { transform: [{ rotate: "90deg" }] },
+    // The rows of one part of the list, measured together for `shouldPinAccount`.
+    rows: { gap: theme.spacing["1"] },
     spacer: { flexGrow: 1, minHeight: theme.spacing["4"] },
     footer: {
       gap: theme.spacing["1"],
@@ -161,7 +177,7 @@ export const createStyles = (theme: Theme) =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.border,
     },
-    // The theme switch, Profile, Send feedback and Sign out as one block, measured for the pin threshold.
+    // The theme switch, Profile, Send feedback and Sign out as one block, measured for `shouldPinAccount`.
     accountRows: {
       gap: theme.spacing["1"],
     },

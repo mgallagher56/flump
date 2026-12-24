@@ -1076,7 +1076,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Connect AI and Add or remove features open from Settings, and mark it (23 December 2026).
   Accounts, Tools and guides and Settings scroll at the end of the list; the theme switch, Profile, Send feedback and Sign out stay pinned below it so they stay in view when groups open (17 December 2026; the theme switch since 22 December 2026, as the list's fading foot cut it in half).
   While more of the list is below, its foot fades into the sidebar over the last 48 points above the pinned rows (the last 16 solid, so a row cut at the edge never shows as a strip), so a row cut at the edge reads as the list going on; scrolled to the end, the fade goes.
-  If that pinned block would take more than 40% of the sidebar's height (for example at large text), it drops to the end of the scroll list, so the whole sidebar scrolls together.
+  Where the other rows do not all fit above that pinned block with the groups folded (most tablets on their side, or large text), it drops to the end of the scroll list, so the whole sidebar scrolls together (24 December 2026).
   The current page is marked and announced as selected, and a closed group holding it is marked in its place.
   A tap on the current row does nothing on that page itself and goes back to it from a page under it (an account, net worth history, a Settings page, a calculator, Mortgage estimates).
   More is not shown beside the sidebar: a link to it, or More open as the window widens, goes to Home.

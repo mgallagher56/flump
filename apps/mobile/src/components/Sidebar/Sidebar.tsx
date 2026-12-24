@@ -40,9 +40,10 @@ import {
   hasMoreAbove,
   hasMoreBelow,
   listFadeSolidFrom,
-  shouldPinFooter,
+  shouldPinAccount,
   sidebarColumnWidth,
 } from "./Sidebar.styles";
+import type { SidebarHeights } from "./Sidebar.styles";
 
 /** What the plus menu holds for the focused page, as the sidebar's Add shows it. */
 interface SidebarMenuContents {
@@ -238,9 +239,9 @@ function Row({
  * place. A tap on the current row does nothing on its own page and goes back to it from a page
  * under it. The theme switch, Profile, Send feedback and Sign out stay pinned below the scrolling
  * list, so they stay in view when groups open and the list's fading foot never cuts the switch in
- * half (the page rows scroll at the end of the list); if that pinned block would take more than 40%
- * of the sidebar column height (for example at large text), it drops to the end of the scroll list,
- * after the page rows, so the whole sidebar scrolls together. While pinned, the list's foot fades over its last 48 points (the
+ * half (the page rows scroll at the end of the list); where the other rows do not all fit above that
+ * block with the groups folded (a tablet on its side, or large text), it drops to the end of the
+ * scroll list, after the page rows, so the whole sidebar scrolls together (`shouldPinAccount`). While pinned, the list's foot fades over its last 48 points (the
  * last 16 solid) while more of it is below, and its top fades over 24 points (solid at the top edge)
  * while it is scrolled down (`ListEndFade`); the scroll viewport has its own clearance below the status
  * bar, so scrolled rows stop short of it. The menu opens beside the sidebar over a scrim, at
@@ -337,17 +338,36 @@ export function Sidebar({
     return { current, here: current && currentAtRoot };
   };
 
-  const [columnHeight, setColumnHeight] = useState(0);
-  const [accountHeight, setAccountHeight] = useState(0);
-  const onColumnLayout = useCallback((event: LayoutChangeEvent) => {
-    const next = Math.round(event.nativeEvent.layout.height);
-    setColumnHeight((prev) => (prev === next ? prev : next));
+  const heights = useRef<SidebarHeights>({
+    column: 0,
+    account: 0,
+    brand: 0,
+    add: 0,
+    pages: 0,
+    footer: 0,
+    openGroup: 0,
+  });
+  // The open group's rows are drawn but not measured, so its part's height and theirs do not match
+  // yet. One layout's events also arrive part by part; React draws only the last answer of a batch.
+  const awaitingGroup = useRef(false);
+  const [pinAccount, setPinAccount] = useState(true);
+  const measured = useCallback(
+    (part: keyof SidebarHeights, event: LayoutChangeEvent) => {
+      const height = Math.round(event.nativeEvent.layout.height);
+      heights.current = { ...heights.current, [part]: height };
+      if (part === "openGroup") {
+        awaitingGroup.current = false;
+      }
+      if (!awaitingGroup.current) {
+        setPinAccount(shouldPinAccount(heights.current, theme.spacing));
+      }
+    },
+    [theme.spacing],
+  );
+  const openGroupRef = useCallback((rows: ComponentRef<typeof View> | null) => {
+    heights.current = { ...heights.current, openGroup: 0 };
+    awaitingGroup.current = rows !== null;
   }, []);
-  const onAccountLayout = useCallback((event: LayoutChangeEvent) => {
-    const next = Math.round(event.nativeEvent.layout.height);
-    setAccountHeight((prev) => (prev === next ? prev : next));
-  }, []);
-  const pinAccount = shouldPinFooter(columnHeight, accountHeight);
 
   // Whether the scroll list runs on below its visible part: then its foot fades (`ListEndFade`).
   const listSize = useRef({ viewport: 0, content: 0, offset: 0 });
@@ -441,7 +461,15 @@ export function Sidebar({
             <Icon name="chevron-right" color="secondary" />
           </View>
         </Pressable>
-        {groupOpen ? pages.map((page) => pageRow(page, true)) : null}
+        {groupOpen ? (
+          <View
+            ref={openGroupRef}
+            onLayout={(event) => measured("openGroup", event)}
+            testID="sidebar-open-group"
+          >
+            {pages.map((page) => pageRow(page, true))}
+          </View>
+        ) : null}
       </View>
     );
   };
@@ -449,7 +477,11 @@ export function Sidebar({
   // The theme switch, Profile, Send feedback and Sign out: pinned below the scroll list, or at the
   // end of it. One block measured wherever it is, so the pin decision follows its height in both places.
   const accountRows = (
-    <View style={styles.accountRows} onLayout={onAccountLayout} testID="sidebar-account-rows">
+    <View
+      style={styles.accountRows}
+      onLayout={(event) => measured("account", event)}
+      testID="sidebar-account-rows"
+    >
       {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
       <View style={styles.theme}>
         <ThemeSwitch testID="sidebar-theme" />
@@ -498,7 +530,7 @@ export function Sidebar({
           >
             <View
               style={[styles.column, columnWidth]}
-              onLayout={onColumnLayout}
+              onLayout={(event) => measured("column", event)}
               testID="sidebar-column"
             >
               <View style={styles.scrollViewport}>
@@ -511,54 +543,72 @@ export function Sidebar({
                   onScroll={onListScroll}
                   testID="sidebar-list"
                 >
-                  <View style={styles.brand}>
+                  <View
+                    style={styles.brand}
+                    onLayout={(event) => measured("brand", event)}
+                    testID="sidebar-brand"
+                  >
                     <FlumpLogo size="sm" />
                     <Text textStyle="heading.sm">{APP_NAME}</Text>
                   </View>
                   {offered ? (
-                    <Button
-                      ref={addRef}
-                      label={SIDEBAR.add}
-                      accessibilityState={{ expanded: open }}
-                      quietState
-                      style={styles.add}
-                      testID="sidebar-add"
-                      onPress={() => (open ? dismiss() : setMenuOpen(true))}
-                    />
+                    <View onLayout={(event) => measured("add", event)} testID="sidebar-add-place">
+                      <Button
+                        ref={addRef}
+                        label={SIDEBAR.add}
+                        accessibilityState={{ expanded: open }}
+                        quietState
+                        style={styles.add}
+                        testID="sidebar-add"
+                        onPress={() => (open ? dismiss() : setMenuOpen(true))}
+                      />
+                    </View>
                   ) : null}
-                  <Row
-                    label={HOME_TAB_ITEM.label}
-                    icon={HOME_TAB_ITEM.icon}
-                    {...place("home")}
-                    testID="sidebar-row-home"
-                    onPress={() => onOpen("home")}
-                  />
-                  {entries.map((entry) => {
-                    if (entry.kind === "row") {
-                      return (
-                        <Row
-                          key={entry.key}
-                          label={entry.label}
-                          icon={entry.icon}
-                          {...place(entry.pageKey)}
-                          testID={`sidebar-row-${entry.pageKey}`}
-                          onPress={() => onOpen(entry.pageKey)}
-                        />
-                      );
-                    }
-                    const icon: IconName =
-                      MORE_GROUPS.find((group) => group.key === entry.key)?.icon ?? "folder";
-                    return groupRows({ key: entry.key, label: entry.label, icon }, entry.pages);
-                  })}
+                  <View
+                    style={styles.rows}
+                    onLayout={(event) => measured("pages", event)}
+                    testID="sidebar-pages"
+                  >
+                    <Row
+                      label={HOME_TAB_ITEM.label}
+                      icon={HOME_TAB_ITEM.icon}
+                      {...place("home")}
+                      testID="sidebar-row-home"
+                      onPress={() => onOpen("home")}
+                    />
+                    {entries.map((entry) => {
+                      if (entry.kind === "row") {
+                        return (
+                          <Row
+                            key={entry.key}
+                            label={entry.label}
+                            icon={entry.icon}
+                            {...place(entry.pageKey)}
+                            testID={`sidebar-row-${entry.pageKey}`}
+                            onPress={() => onOpen(entry.pageKey)}
+                          />
+                        );
+                      }
+                      const icon: IconName =
+                        MORE_GROUPS.find((group) => group.key === entry.key)?.icon ?? "folder";
+                      return groupRows({ key: entry.key, label: entry.label, icon }, entry.pages);
+                    })}
+                  </View>
                   <View style={styles.spacer} />
                   <View style={styles.footer} testID="sidebar-footer">
-                    {footerPages.map((page) =>
-                      page === tools[0]
-                        ? groupRows(TOOLS_AND_GUIDES, tools)
-                        : tools.includes(page)
-                          ? null
-                          : pageRow(page, false),
-                    )}
+                    <View
+                      style={styles.rows}
+                      onLayout={(event) => measured("footer", event)}
+                      testID="sidebar-footer-rows"
+                    >
+                      {footerPages.map((page) =>
+                        page === tools[0]
+                          ? groupRows(TOOLS_AND_GUIDES, tools)
+                          : tools.includes(page)
+                            ? null
+                            : pageRow(page, false),
+                      )}
+                    </View>
                     {pinAccount ? null : accountRows}
                   </View>
                 </ScrollView>
