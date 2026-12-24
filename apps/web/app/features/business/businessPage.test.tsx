@@ -214,7 +214,7 @@ describe("a save on the Business page", () => {
   it("asks before it deletes, and says on the page when an edit's cost has gone", async () => {
     const user = await open();
     await user.click(press("Hosting"));
-    await user.click(press("Delete cost"));
+    await user.click(await screen.findByRole("button", { name: "Delete cost" }));
     expect(screen.getByRole("alertdialog", { name: "Delete Hosting?" })).toBeDefined();
     expect(server.act).not.toHaveBeenCalled();
     await user.click(press("Cancel"));
@@ -232,12 +232,12 @@ describe("a save on the Business page", () => {
   it("deletes a cost", async () => {
     const user = await open();
     await user.click(press("Hosting"));
-    await user.click(press("Delete cost"));
+    await user.click(await screen.findByRole("button", { name: "Delete cost" }));
     server.act.mockImplementation(() => {
       page = { ...ACME, costs: ACME.costs.filter((c) => c.id !== HOSTING) };
       return saved();
     });
-    await user.click(press("Delete cost"));
+    await user.click(await screen.findByRole("button", { name: "Delete cost" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Hosting" })).toBeNull());
     expect(server.act.mock.lastCall?.[0]).toMatchObject({ intent: "delete-cost", id: HOSTING });
     expect((await screen.findAllByText("Cost deleted")).length).toBeGreaterThan(0);

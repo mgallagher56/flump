@@ -223,5 +223,5 @@ export const planDetailsSummaryText = cva({
 
 /** Holds the chart's place while its code loads: the title, its sentence, the key and the plot. */
 export const chartPlaceholder = cva({
-  base: { height: { base: "300px", md: "380px" }, width: "100%" },
+  base: { minHeight: { base: "300px", md: "380px" }, width: "100%" },
 });
