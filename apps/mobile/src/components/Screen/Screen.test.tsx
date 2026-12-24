@@ -1341,6 +1341,29 @@ describe("Screen", () => {
     expect(screen.getByTestId("floating")).toBeOnTheScreen();
   });
 
+  it("a saved message sits above the quick actions plus, and the page scrolls clear of both; a sheet's stays at its foot", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <QuickActionsRoomContext.Provider value={72}>
+          <Screen testID="s" overlay={<Text>Saved</Text>}>
+            <Text>Page</Text>
+          </Screen>
+          <Screen testID="sheet" sheet overlay={<Text>Saved</Text>}>
+            <Text>Sheet</Text>
+          </Screen>
+        </QuickActionsRoomContext.Provider>
+      </ThemeProvider>,
+    );
+    expect(flat(screen.getByTestId("s-overlay").props.style).bottom).toBe(72);
+    expect(screen.getByTestId("s-overlay").props.edges.bottom).toBe("off");
+    expect(flat(screen.getByTestId("sheet-overlay").props.style).bottom).toBe(0);
+    await fireEvent(screen.getByTestId("s-overlay"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 528, width: 390, height: 64 } },
+    });
+    // page.top.sm (20) + the plus's 72 + the message's 64 = 156.
+    expect(flat(scrollViews()[0]?.props.contentContainerStyle).paddingBottom).toBe(156);
+  });
+
   it("pads scroll content bottom by the measured overlay height while shown and restores it when gone", async () => {
     const view = await render(
       <ThemeProvider scheme="light">

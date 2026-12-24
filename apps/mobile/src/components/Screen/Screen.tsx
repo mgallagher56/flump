@@ -387,6 +387,10 @@ export function Screen({
     [pane, tabBar, edges, underTitle],
   );
   const overlayEdges = useMemo(() => withBar.filter((edge) => edge !== "top"), [withBar]);
+  const overlaySides = useMemo(
+    () => overlayEdges.filter((edge) => edge !== "bottom"),
+    [overlayEdges],
+  );
   const statusBarTop = sheet && Platform.OS === "android" && edges.includes("top");
   const pageEdges = useMemo(
     () => (statusBarTop ? overlayEdges : withBar),
@@ -945,8 +949,8 @@ export function Screen({
         <SafeAreaView
           ref={overlayView}
           pointerEvents="box-none"
-          edges={overlayEdges}
-          style={styles.overlay}
+          edges={quickActionsRoom > 0 ? overlaySides : overlayEdges}
+          style={[styles.overlay, { bottom: quickActionsRoom }]}
           testID={testID ? `${testID}-overlay` : undefined}
           onLayout={(event) => {
             const next = event.nativeEvent.layout.height;
