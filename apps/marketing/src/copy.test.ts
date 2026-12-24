@@ -16,6 +16,7 @@ describe("marketing copy (R-10)", () => {
     "components/TryItSection/TryItSection.tsx",
     "pages/AreaPage/AreaPage.tsx",
     "utils/featureAreas.ts",
+    "utils/aiConnection.ts",
     "utils/featureLinks.ts",
     "utils/featuresPage.ts",
   ])("%s does not over-claim", (file) => {
