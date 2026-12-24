@@ -1342,7 +1342,10 @@ facts:
         }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/input.ts }
-      - { surface: pension, path: apps/web/app/features/pension/contribution.ts }
+      - {
+          surface: pension,
+          path: apps/web/app/features/pension/components/PensionDetails/PensionDetails.tsx,
+        }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - {
           surface: retirement,

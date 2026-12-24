@@ -79,7 +79,6 @@ describe("the calculators entry", () => {
       "taxTrapTool",
       "payRiseTool",
       "childBenefitTool",
-      "payRiseSavedValues",
       "payRiseExampleValues",
       "holdAtLimit",
       "floorAtZero",

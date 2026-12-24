@@ -5,10 +5,10 @@ title: A calculator
 auth: required
 purpose: |-
   One of web's eleven calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name.
-  Opened from the Calculators list, the link under Income's "Change your pay" and Mortgage's "Overpay or save".
+  Opened from the Calculators list and Mortgage's "Overpay or save".
   The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions.
   Starts from web's examples; nothing it needs is read, and nothing typed is saved or sent, so it works offline.
-  The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's), and when Income opens it, it starts once from the saved pay details Income hands over in memory (never from the link).
+  The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's).
   Online, the pay rise tool also says whose saved income the Child Benefit charge falls on, when the household has shared it and both members are in the UK (E34 C6), as web's does signed in, and holds the person's own "Compare my income" switch, which web has in Settings.
   Split a bill has web's bill, tip and number of people, and no projection notice, as it is a sum.
   The childcare cost tool has web's nation choice, support switches, working and official links, and names the limit a support reached; online, from the UK and with Budget on, its "Add to budget" hands the cost a month to Budget in memory (never in the link), where a filled-in entry opens for the person to save.

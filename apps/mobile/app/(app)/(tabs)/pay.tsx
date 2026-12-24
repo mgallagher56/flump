@@ -3,7 +3,6 @@ import { useCallback, useEffect } from "react";
 import { useOutboxContext } from "../../../src/data/OutboxProvider";
 import { AreaGate, useAreaClosed } from "../../../src/navigation/areaGate";
 import { useOpenPage } from "../../../src/navigation/openPage";
-import { openPayRiseFromPay } from "../../../src/navigation/payRiseHandOver";
 import { SALARY_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 import { Pay } from "../../../src/screens/Pay/Pay";
@@ -47,7 +46,6 @@ export default function PayTab() {
           }}
           onOpenPension={() => router.push({ pathname: "/page/[key]", params: { key: "pension" } })}
           onOpenSavings={() => openPage("savings")}
-          onOpenPayCalculator={(page) => openPayRiseFromPay(router, page)}
         />
       </OfflineReading>
     </AreaGate>

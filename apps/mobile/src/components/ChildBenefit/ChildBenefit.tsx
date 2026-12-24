@@ -51,6 +51,8 @@ export interface ChildBenefitProps {
   /** Called when the section is open, so the household is asked only once someone looks. */
   onOpened?: () => void;
   taxYear: UkTaxYear;
+  /** Web's `showNotice`: only where the page has no notice of its own (one a page). */
+  showNotice: boolean;
   /** "Not sent yet" while a change to the number waits on this phone. */
   notSent?: string | null;
   /** Offline on a phone that keeps no changes: the estimate works, Save waits for the connection. */
@@ -67,6 +69,7 @@ export function ChildBenefit({
   householdHigherIncome,
   onOpened,
   taxYear,
+  showNotice,
   notSent = null,
   offline = false,
   onSave,
@@ -150,6 +153,7 @@ export function ChildBenefit({
     <CollapsibleSection
       title={CHILD_BENEFIT.title}
       description={CHILD_BENEFIT.description}
+      tile={{ name: "users", tone: "neutral" }}
       summary={savedChildren > 0 ? childBenefitSummary(savedChildren) : CHILD_BENEFIT.description}
       open={open}
       onOpenChange={setOpen}
@@ -258,8 +262,9 @@ export function ChildBenefit({
                 testID={`${testID}-guidance`}
               />
             </CollapsibleDrawer>
-            {/* The what-if's notice shows only while that zone is open, so this estimate has its own. */}
-            <ProjectionNotice lead={ZONE.unverifiedBanner} testID={`${testID}-notice`} />
+            {showNotice ? (
+              <ProjectionNotice lead={ZONE.unverifiedBanner} testID={`${testID}-notice`} />
+            ) : null}
           </>
         ) : null}
       </View>

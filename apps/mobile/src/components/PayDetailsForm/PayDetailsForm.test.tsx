@@ -289,6 +289,69 @@ describe("PayDetailsForm", () => {
     expect(onSave).toHaveBeenCalledWith({ pensionPercent: 3.2207 });
   });
 
+  it("pounds a month are saved as the percentage of the salary they come to", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave });
+    // 5% of £32,000 is £1,600 a year, £133.33 a month.
+    expect(screen.getByText("About £133 a month")).toBeOnTheScreen();
+    await user().press(screen.getByRole("radio", { name: /^£ a month/ }));
+    const field = screen.getByLabelText(/^Your pension contribution \(£ a month\)/);
+    expect(field).toHaveDisplayValue("133.33");
+    await user().clear(field);
+    await user().type(field, "200");
+    // £200 x 12 = £2,400, which is 7.5% of £32,000.
+    expect(screen.getByText("7.5% of salary")).toBeOnTheScreen();
+    await user().press(screen.getByTestId("pay-details-save"));
+    expect(onSave).toHaveBeenCalledWith({ pensionPercent: 7.5 });
+  });
+
+  it("looking at the pounds changes nothing, and typed pounds carry back to the percentage", async () => {
+    const onSave = jest.fn();
+    const onCancel = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave, onCancel });
+    await user().press(screen.getByRole("radio", { name: /^£ a month/ }));
+    await user().press(screen.getByTestId("pay-details-save"));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    await user().clear(screen.getByTestId("pay-details-pension-monthly"));
+    await user().type(screen.getByTestId("pay-details-pension-monthly"), "200");
+    await user().press(screen.getByRole("radio", { name: /^% of salary/ }));
+    expect(screen.getByTestId("pay-details-pension")).toHaveDisplayValue("7.5");
+  });
+
+  it("a salary changed after the pounds keeps the pounds and moves the percentage", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave });
+    await user().press(screen.getByRole("radio", { name: /^£ a month/ }));
+    await user().clear(screen.getByTestId("pay-details-pension-monthly"));
+    await user().type(screen.getByTestId("pay-details-pension-monthly"), "200");
+    await user().clear(screen.getByTestId("pay-details-salary"));
+    await user().type(screen.getByTestId("pay-details-salary"), "48000");
+    await user().press(screen.getByTestId("pay-details-save"));
+    // £2,400 a year is 5% of £48,000.
+    expect(onSave).toHaveBeenCalledWith({ annualSalary: 48_000, pensionPercent: 5 });
+  });
+
+  it("pounds past a month's pay say what to fix and send nothing", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave });
+    await user().press(screen.getByRole("radio", { name: /^£ a month/ }));
+    await user().clear(screen.getByTestId("pay-details-pension-monthly"));
+    // £32,000 / 12 = £2,666.67.
+    await user().type(screen.getByTestId("pay-details-pension-monthly"), "2700");
+    await user().press(screen.getByTestId("pay-details-save"));
+    expect(
+      screen.getByText("Enter an amount up to your pay for a month, before tax."),
+    ).toBeOnTheScreen();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("with no salary only the percentage can be typed, and one line says why", async () => {
+    await draw(payDetailsFormStates.notSet);
+    expect(screen.getByText("Add your salary to enter pounds a month.")).toBeOnTheScreen();
+    expect(screen.getByTestId("pay-details-pension-unit-monthly")).toBeDisabled();
+  });
+
   it("a rate over 100 or a salary below zero says what to fix and sends nothing", async () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.saved, onSave });

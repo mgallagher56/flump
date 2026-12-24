@@ -60,7 +60,6 @@ async function pay(
 ) {
   const onSignOut = jest.fn();
   const onOpenPension = jest.fn();
-  const onOpenPayCalculator = jest.fn();
   const onOpenSavings = jest.fn();
   const client = testQueryClient();
   const page = (
@@ -79,7 +78,6 @@ async function pay(
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           onOpenPension={onOpenPension}
-          onOpenPayCalculator={onOpenPayCalculator}
           onOpenSavings={onOpenSavings}
           now={now}
         />
@@ -103,7 +101,7 @@ async function pay(
     client,
   );
   await render(ui);
-  return { onSignOut, onOpenPension, onOpenPayCalculator, onOpenSavings, queryClient };
+  return { onSignOut, onOpenPension, onOpenSavings, queryClient };
 }
 
 /** "row" where the node with this test id is side by side (a wide page), else stacked. */
@@ -120,7 +118,7 @@ const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
  * £25,279.60 / 12 = £2,107 a month, which is £2,667 - £427 - £133. Web's page shows the same
  * (`TakeHomeCalculator.characterisation.test.tsx` pins it through `selectPayPage`).
  */
-const HERO = "Monthly take-home pay, Unverified estimate, £2,107, After tax and deductions";
+const HERO = "Monthly take-home pay, Estimated, £2,107, After tax and deductions";
 
 /** The household's routes with a profile save that answers as the backend does, or as `answer`. */
 function saving(h: ReturnType<typeof payHousehold>, answer?: FakeRoute) {
@@ -173,10 +171,8 @@ describe("Pay", () => {
     it("£32,000 with a 5% pension: £2,107 a month, the strip £2,667, £427 and £133", async () => {
       await pay(fakeApi(routes(payHousehold())));
       expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
-      expect(screen.getByText("Unverified estimate")).toBeOnTheScreen();
-      expect(
-        screen.getByLabelText("Monthly pay before tax, £2,667, Your saved salary, a month"),
-      ).toBeOnTheScreen();
+      expect(screen.getByText("Estimated")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Monthly pay before tax, £2,667")).toBeOnTheScreen();
       // Tax and NI £297 + £130 = £427; the third card holds the pension alone.
       expect(screen.getByLabelText("Tax and National Insurance, £427")).toBeOnTheScreen();
       expect(screen.getByLabelText("Pension, £133")).toBeOnTheScreen();
@@ -308,7 +304,7 @@ describe("Pay", () => {
       // £235.35 a year, £20 a month. £133 + £20 = £153; £2,107 - £20 = £2,087.
       expect(
         await screen.findByLabelText(
-          "Monthly take-home pay, Unverified estimate, £2,087, After tax and deductions",
+          "Monthly take-home pay, Estimated, £2,087, After tax and deductions",
         ),
       ).toBeOnTheScreen();
       expect(screen.getByLabelText("Pension and student loan, £153")).toBeOnTheScreen();
@@ -321,7 +317,7 @@ describe("Pay", () => {
       // £12,000 is under the £12,570 allowance and NI threshold: £12,000 / 12 = £1,000 a month.
       expect(
         await screen.findByLabelText(
-          "Monthly take-home pay, Unverified estimate, £1,000, After tax and deductions",
+          "Monthly take-home pay, Estimated, £1,000, After tax and deductions",
         ),
       ).toBeOnTheScreen();
       expect(screen.getByLabelText("Income Tax, None")).toBeOnTheScreen();
@@ -329,7 +325,7 @@ describe("Pay", () => {
       expect(screen.queryByText("£0")).toBeNull();
     });
 
-    it("Show details: the parts a month, the two detail figures, the estimate note", async () => {
+    it("Show details: the parts a month, and nothing more", async () => {
       await pay(fakeApi(routes(payHousehold({ ...EMPLOYEE, taxRegion: null }))));
       await screen.findByLabelText(HERO);
       expect(screen.queryByTestId("pay-parts")).toBeNull();
@@ -345,24 +341,10 @@ describe("Pay", () => {
         expect(screen.getByTestId(`pay-parts-row-${part}`).props.accessibilityLabel).toBe(row);
       }
       expect(screen.queryByTestId("pay-parts-row-studentLoan")).toBeNull();
-      // (£32,000 - £25,279.60) / £32,000 = 21%; £32,000 - £1,600 = £30,400.
+      // Web's details end at the table: no share, estimate note or assumption line.
       expect(
-        screen.getByLabelText(
-          "Share of pay not taken home, 21%, Tax, National Insurance, pension and student loan as a share of pay before tax",
-        ),
-      ).toBeOnTheScreen();
-      expect(
-        screen.getByLabelText(
-          "Pay after pension, before tax, £30,400, Your salary before tax, less your pension contribution",
-        ),
-      ).toBeOnTheScreen();
-      expect(
-        screen.getByText("Estimate for 2026/27, based on the figures you entered"),
-      ).toBeOnTheScreen();
-      // No region saved: the engine's assumption, as web shows it.
-      expect(
-        screen.getByText("Assuming England, Wales and Northern Ireland rates."),
-      ).toBeOnTheScreen();
+        screen.queryByText(/not taken home|after pension|based on the figures|Assuming/),
+      ).toBeNull();
     });
 
     it("2027/28 with Plan 1: the hero says the loan is left out, and the rates are provisional", async () => {
@@ -371,7 +353,7 @@ describe("Pay", () => {
       });
       expect(
         await screen.findByLabelText(
-          "Monthly take-home pay, Unverified estimate, £2,107, The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
+          "Monthly take-home pay, Estimated, £2,107, The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
         ),
       ).toBeOnTheScreen();
       expect(screen.getByTestId("tax-rates-status-banner")).toHaveTextContent(
@@ -413,7 +395,7 @@ describe("Pay", () => {
       ).toBeOnTheScreen();
       expect(screen.getByText("Not set")).toBeOnTheScreen();
       expect(screen.queryByText("£0")).toBeNull();
-      expect(screen.queryByText("Unverified estimate")).toBeNull();
+      expect(screen.queryByText("Estimated")).toBeNull();
       expect(screen.queryByTestId("pay-what-if")).toBeNull();
       await user().press(screen.getByRole("link", { name: "Add salary" }));
       expect(screen.getByTestId("pay-details-sheet")).toBeOnTheScreen();
@@ -453,7 +435,7 @@ describe("Pay", () => {
           "Monthly take-home pay, £2,085, The take-home pay you entered",
         ),
       ).toBeOnTheScreen();
-      expect(screen.queryByText("Unverified estimate")).toBeNull();
+      expect(screen.queryByText("Estimated")).toBeNull();
       expect(
         screen.getByText("Add your salary before tax to see what comes off your pay"),
       ).toBeOnTheScreen();
@@ -541,21 +523,28 @@ describe("Pay", () => {
         "Starting from your saved salary of £32,000 a year and your take-home pay above.",
       );
       expect(screen.queryByTestId("pay-change")).toBeNull();
+      // The page's one notice stands while the what-if is closed, as web's.
+      expect(screen.getByTestId("pay-notice")).toHaveTextContent(/^Unverified estimate\./);
       const before = api.calls.length;
       await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
       // Web's £5,000 starting rise. By hand: £37,000 less a £1,850 pension and £12,570 is
       // £22,580 taxed at 20% = £4,516; NI (£37,000 - £12,570) x 8% = £1,954.40. Take-home
       // (£37,000 - £1,850 - £4,516 - £1,954.40) / 12 = £2,389.97, so £2,390: £2,390 - £2,107 =
       // +£283 a month.
-      expect(screen.getByLabelText("Change in pay a year, before tax")).toHaveDisplayValue("5,000");
+      expect(
+        screen.getByLabelText("Increase or decrease in pay a year, before tax"),
+      ).toHaveDisplayValue("5,000");
       expect(screen.getByLabelText("Change in take-home pay, plus £283 a month")).toBeOnTheScreen();
       expect(screen.queryByTestId("pay-what-if-reset")).toBeNull();
-      // The unverified notice leads the zone's one notice, as web's.
-      expect(screen.getByTestId("pay-what-if-notice")).toHaveTextContent(
+      expect(screen.queryByTestId("pay-what-if-notice")).toBeNull();
+      expect(screen.getByTestId("pay-notice")).toHaveTextContent(
         /^Unverified estimate\. These tax figures have not yet been checked and signed off\. Check them with HMRC before you rely on them\. Guidance, not advice\./,
       );
-      await user().clear(screen.getByLabelText("Change in pay a year, before tax"));
-      await user().type(screen.getByLabelText("Change in pay a year, before tax"), "10000");
+      await user().clear(screen.getByLabelText("Increase or decrease in pay a year, before tax"));
+      await user().type(
+        screen.getByLabelText("Increase or decrease in pay a year, before tax"),
+        "10000",
+      );
       // £42,000: pension £2,100; tax (£42,000 - £2,100 - £12,570) x 20% = £5,466; NI
       // (£42,000 - £12,570) x 8% = £2,354.40. (£42,000 - £2,100 - £5,466 - £2,354.40) / 12 =
       // £2,673.30, so £2,673: +£566 a month.
@@ -570,7 +559,9 @@ describe("Pay", () => {
       );
       await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
       await user().press(screen.getByTestId("pay-what-if-reset"));
-      expect(screen.getByLabelText("Change in pay a year, before tax")).toHaveDisplayValue("5,000");
+      expect(
+        screen.getByLabelText("Increase or decrease in pay a year, before tax"),
+      ).toHaveDisplayValue("5,000");
       expect(api.calls.length).toBe(before);
     });
 
@@ -578,8 +569,11 @@ describe("Pay", () => {
       await pay(fakeApi(routes(payHousehold())));
       await screen.findByLabelText(HERO);
       await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
-      await user().clear(screen.getByLabelText("Change in pay a year, before tax"));
-      await user().type(screen.getByLabelText("Change in pay a year, before tax"), "-5000");
+      await user().clear(screen.getByLabelText("Increase or decrease in pay a year, before tax"));
+      await user().type(
+        screen.getByLabelText("Increase or decrease in pay a year, before tax"),
+        "-5000",
+      );
       // £27,000: pension £1,350; tax (£27,000 - £1,350 - £12,570) x 20% = £2,616; NI (£27,000 -
       // £12,570) x 8% = £1,154.40. (£27,000 - £1,350 - £2,616 - £1,154.40) / 12 = £1,823.30, so
       // £1,823: £1,823 - £2,107 = -£284 a month.
@@ -592,24 +586,10 @@ describe("Pay", () => {
         "Your illustration: £5,000 less pay a year takes an estimated £284 a month off your take-home pay.",
       );
     });
-
-    it("the calculator link opens the app's pay rise calculator with this page's details", async () => {
-      const { onOpenPayCalculator } = await pay(fakeApi(routes(payHousehold())));
-      await screen.findByLabelText(HERO);
-      await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
-      await user().press(
-        screen.getByRole("link", {
-          name: "Try other salaries, bonuses and pensions in the pay rise calculator",
-        }),
-      );
-      expect(onOpenPayCalculator).toHaveBeenCalledTimes(1);
-      expect(onOpenPayCalculator.mock.calls[0][0]).toMatchObject({ savedSalary: 32_000 });
-      expect(Linking.openURL).not.toHaveBeenCalled();
-    });
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {
-    const FIELD = "Change in pay a year, before tax";
+    const FIELD = "Increase or decrease in pay a year, before tax";
 
     it("from 840 the what-if's input sits beside its outcome; the hero, strip and details span", async () => {
       await pay(fakeApi(routes(payHousehold())));
@@ -673,7 +653,7 @@ describe("Pay", () => {
       // sent yet while the change waits on this phone.
       expect(
         screen.getByLabelText(
-          `Monthly take-home pay, Unverified estimate, £2,333, After tax and deductions, ${OFFLINE_EDITS.notSent}`,
+          `Monthly take-home pay, Estimated, £2,333, After tax and deductions, ${OFFLINE_EDITS.notSent}`,
         ),
       ).toBeOnTheScreen();
       expect(screen.getByTestId("pay-hero-status")).toHaveTextContent(OFFLINE_EDITS.notSent);
@@ -733,9 +713,7 @@ describe("Pay", () => {
       // (£36,000 - £12,570) x 8% = £1,874.40. (£36,000 - £1,800 - £4,326 - £1,874.40) / 12 =
       // £2,333.30, so £2,333 a month.
       expect(
-        screen.getByLabelText(
-          "Monthly take-home pay, Unverified estimate, £2,333, After tax and deductions",
-        ),
+        screen.getByLabelText("Monthly take-home pay, Estimated, £2,333, After tax and deductions"),
       ).toBeOnTheScreen();
     });
 
@@ -828,7 +806,6 @@ describe("Pay", () => {
                 links={LINKS}
                 onOpenPension={jest.fn()}
                 onOpenSavings={jest.fn()}
-                onOpenPayCalculator={jest.fn()}
                 openDetails={openDetails}
                 onDetailsOpened={onDetailsOpened}
                 now={NOW}
@@ -875,7 +852,6 @@ describe("Pay", () => {
                 links={LINKS}
                 onOpenPension={jest.fn()}
                 onOpenSavings={jest.fn()}
-                onOpenPayCalculator={jest.fn()}
                 openDetails
                 onDetailsOpened={onDetailsOpened}
                 now={NOW}
@@ -1069,7 +1045,9 @@ describe("outside the UK", () => {
     await pay(fakeApi(routes(payHousehold({ ...EMPLOYEE, country: "IE", monthlyTakeHome: 2700 }))));
     expect(await screen.findByText("£2,700")).toBeOnTheScreen();
     expect(screen.getByText("What you take home each month.")).toBeOnTheScreen();
-    expect(treeText()).not.toMatch(/National Insurance|£2,107|Unverified estimate|pension/i);
+    expect(treeText()).not.toMatch(
+      /National Insurance|£2,107|Estimated|Unverified estimate|pension/i,
+    );
   });
 
   it("with no take-home typed, asks for it, and the sheet asks for that and the job alone", async () => {

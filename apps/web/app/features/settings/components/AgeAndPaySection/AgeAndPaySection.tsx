@@ -1,13 +1,17 @@
 import { usesUkRules } from "@flump/api-contract";
 import {
+  CONTRIBUTION_UNIT_LABEL,
+  contributionUnitItems,
+  contributionUnitWords,
   hourlyPayHint,
+  noSalaryForMonthly,
   PAY_DETAILS,
   payDayAmountHint,
   payDayAmountLabel,
   pensionContributionLabel,
   salaryPerPayDay,
 } from "@flump/copy/pay";
-import type { PayEntry } from "@flump/copy/pay";
+import type { ContributionUnit, PayEntry } from "@flump/copy/pay";
 import { NOT_SET } from "@flump/copy/pension";
 import {
   amountPerPayDay,
@@ -27,7 +31,6 @@ import {
   savedPensionRate,
 } from "@flump/finance-engine";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine";
-import { currencySymbol } from "@flump/format";
 import { CalendarDays } from "@flump/icons/web";
 import {
   ButtonLink,
@@ -47,12 +50,6 @@ import type { FormFieldControlState } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC, FocusEvent, KeyboardEvent } from "react";
 import { Link, useInRouterContext } from "react-router";
-import {
-  contributionUnitItems,
-  CONTRIBUTION_UNIT_LABEL,
-  noSalaryForMonthly,
-} from "~/features/pension/contribution";
-import type { ContributionUnit } from "~/features/pension/contribution";
 import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -589,7 +586,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
         }}
       />
     );
-  const unitLabel = unit === "monthly" ? `${currencySymbol()} a month` : "% of salary";
+  const unitLabel = contributionUnitWords(unit);
 
   return (
     <PageSection

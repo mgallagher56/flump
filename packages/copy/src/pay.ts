@@ -11,7 +11,7 @@
  */
 import type { HousingStatus } from "@flump/finance-engine/onboarding";
 import type { PayDayFigures, PayFrequency, PayThirdCard } from "@flump/finance-engine/pay";
-import { formatCurrency, formatPercent } from "@flump/format";
+import { currencySymbol, currencyWords, formatCurrency } from "@flump/format";
 import { DETAILS as PENSION_DETAILS, DETAILS_FORM, NOT_SET } from "./pension.js";
 
 /** Whole pounds: "£2,107". */
@@ -34,8 +34,10 @@ export const PAY = {
 /** The hero and its prompts. */
 export const HERO = {
   label: "Monthly take-home pay",
-  /** Phone: the hero tag. Web shows the shared UI package's `takeHomeEstimateBadge`. */
+  /** The phone's Self Assessment hero tag. Web shows the shared UI package's `unverifiedBadge`. */
   estimateLabel: "Unverified estimate",
+  /** Phone: the Income hero tag. Web shows the shared UI package's `takeHomeEstimateBadge`. */
+  takeHomeEstimateLabel: "Estimated",
   workedOut: "After tax and deductions",
   typed: "The take-home pay you entered",
   noSalary: "Add your salary before tax to see an estimate of your take-home pay.",
@@ -57,8 +59,6 @@ export const STRIP = {
   salary: "Salary before tax",
   salaryCaption: "A year",
   payBeforeTax: "Monthly pay before tax",
-  /** Phone. */
-  payBeforeTaxCaption: "Your saved salary, a month",
   taxAndNi: "Tax and National Insurance",
   incomeTax: "Income Tax",
   nationalInsurance: "National Insurance",
@@ -77,16 +77,10 @@ export const THIRD_CARD_LABELS: Record<PayThirdCard, string> = {
   studentLoan: "Student loan",
 };
 
-/** The breakdown table and, on the phone, the details under it. */
+/** The breakdown table. */
 export const DETAILS = {
   show: "Show details",
   tableCaption: "Where your pay goes each month",
-  /** Phone, this line and the three after it. */
-  shareNotTakenHome: "Share of pay not taken home",
-  shareNotTakenHomeHint:
-    "Tax, National Insurance, pension and student loan as a share of pay before tax",
-  payAfterPension: "Pay after pension, before tax",
-  payAfterPensionHint: "Your salary before tax, less your pension contribution",
 } as const;
 
 /** Each pay part, named once on the page, in the table. */
@@ -98,26 +92,19 @@ export const PAY_PART_LABELS = {
   takeHome: "Take-home pay",
 } as const;
 
-/** Phone: the share of pay not taken home, a whole percentage ("21%"). */
-export const sharePercent = (share: number) => formatPercent(share, { fraction: true });
-
-/** Phone: the note under the details. */
+/** Web's note under a tax estimate. */
 export const taxEstimateNote = (taxYear: string) =>
   `Estimate for ${taxYear}, based on the figures you entered`;
 
 /** The what-if zone around "Change your pay". */
 export const ZONE = {
   title: "Estimate a change",
-  /** Phone: the invitation under the heading, open or closed. */
-  intro: "See how your take-home pay would change.",
-  /** Web. */
-  introBothWays: "See how your take-home pay would change with an increase or decrease.",
+  /** The invitation under the heading, open or closed. */
+  intro: "See how your take-home pay would change with an increase or decrease.",
   show: "Show estimate: change your pay",
-  /** Phone: first in the zone's notice. Web shows the shared UI package's `unverifiedBanner`. */
+  /** Phone: first in the page's notice. Web shows the shared UI package's `unverifiedBanner`. */
   unverifiedBanner:
     "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
-  /** Phone: the link to the pay rise calculator, which holds every other option. */
-  calculator: "Try other salaries, bonuses and pensions in the pay rise calculator",
 } as const;
 
 /** The summary while the zone is closed and nothing has changed. */
@@ -143,26 +130,37 @@ export const zoneAnnouncement = (monthly: number) =>
 
 /** "Change your pay": a slider on web, a typed amount on the phone. */
 export const PAY_CHANGE = {
-  /** Phone. */
-  label: "Change in pay a year, before tax",
-  /** Web, whose label names both directions. */
-  labelBothWays: "Increase or decrease in pay a year, before tax",
-  /** Phone. */
-  get hint() {
-    return `For less pay, use a minus, such as ${pounds(-5000)}.`;
-  },
+  /** Names both directions, so a decrease is found without a hint. */
+  label: "Increase or decrease in pay a year, before tax",
   result: "Change in take-home pay",
   /** After the signed figure: "+£283 a month". */
   unit: "a month",
-  /** Phone: the heading of the list of what changes. */
-  partsHeading: "What changes each month",
-  /** Web. */
+  /** The heading of the list of what changes. */
   changesHeading: "Changes",
   payBeforeTax: "Pay before tax",
 } as const;
 
+/** How a contribution is typed. Only the percentage is stored; the engine turns pounds into it. */
+export type ContributionUnit = "percent" | "monthly";
+
+/** The switch between the two forms. */
+export const CONTRIBUTION_UNIT_LABEL = "Enter pension contributions as";
+export const contributionUnitItems = (): Array<{ value: ContributionUnit; label: string }> => [
+  { value: "percent", label: "% of salary" },
+  { value: "monthly", label: `${currencySymbol()} a month` },
+];
+export const contributionUnitWords = (unit: ContributionUnit) =>
+  unit === "monthly" ? `${currencySymbol()} a month` : "% of salary";
+
+/** Why pounds a month is off: pounds turn into the stored percentage only with a salary. */
+export const noSalaryForMonthly = () => `Add your salary to enter ${currencyWords()} a month.`;
+
 /** Web: "Your contribution (% of salary)", on one line beside "Employer contribution". */
 export const pensionContributionLabel = (unit: string) => `Your contribution (${unit})`;
+
+/** Phone, where it stands alone: "Your pension contribution (£ a month)". */
+export const yourPensionContributionLabel = (unit: ContributionUnit) =>
+  `Your pension contribution (${contributionUnitWords(unit)})`;
 
 /** The pay details fields: the phone's sheet, and where web edits each. */
 export const PAY_DETAILS = {
@@ -183,8 +181,6 @@ export const PAY_DETAILS = {
   employmentType: "Employment type",
   taxRegion: "Where do you pay tax?",
   studentLoan: "Student loan plan",
-  /** Phone, where it stands alone: web's sits beside the employer's (`pensionContributionLabel`). */
-  pension: "Your pension contribution (% of salary)",
   method: PENSION_DETAILS.method,
   methodSacrifice: PENSION_DETAILS.methodSacrifice,
   methodNoSacrifice: PENSION_DETAILS.methodNone,
@@ -198,6 +194,8 @@ export const PAY_DETAILS = {
   cancel: DETAILS_FORM.cancel,
   /** Phone: the percentage check (as the account forms' rate). */
   pensionProblem: "Enter a percentage from 0 to 100.",
+  /** Phone: pounds a month that come to more than the salary. */
+  pensionMonthlyProblem: "Enter an amount up to your pay for a month, before tax.",
   /** Phone: the rest of the profile, split between Your pension and the website (S12). */
   elsewhere:
     "Your employer's pension contribution is on Your pension. Your year of birth is on the Flump website for now.",

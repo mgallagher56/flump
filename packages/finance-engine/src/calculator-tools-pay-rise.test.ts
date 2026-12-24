@@ -8,7 +8,6 @@ import {
   PAY_RISE_LIMITS,
   parseStudentLoanPlans,
   payRiseExampleValues,
-  payRiseSavedValues,
   payRiseScenario,
   payRiseTool,
   penceDigits,
@@ -219,116 +218,6 @@ describe("the deductions list", () => {
     expect(
       deductionRowsShown(rows, { incomeTax: 200, studentLoan: 0, pension: -1 }).map((r) => r.key),
     ).toEqual(["incomeTax"]);
-  });
-});
-
-describe("payRiseSavedValues", () => {
-  // Ported from web's nextPoundSavedValues characterisation (removed with the take-home page's
-  // explorer, 10 December 2026); the phone's Pay hand-over still seeds the calculator from here.
-  it("rounds half a pound up", () => {
-    // £30,010 at 5% = 1,500.50, rounded to £1,501.
-    expect(
-      payRiseSavedValues({
-        salary: 30_010,
-        isSalarySacrifice: true,
-        pensionPercent: 5,
-        taxYear: "2026/27",
-      }),
-    ).toMatchObject({ pensionMethod: "salary-sacrifice", pensionAmount: 1501, studentLoans: "" });
-  });
-
-  it("drops unknown plan strings and puts the rest in plan order", () => {
-    // Saved as Postgraduate, junk, Plan 5: read as Plan 5 then Postgraduate.
-    expect(
-      payRiseSavedValues({
-        salary: 41_250,
-        taxRegion: "ENGLAND",
-        studentLoanPlans: ["POSTGRAD", "not a plan", "PLAN_5"],
-        isSalarySacrifice: false,
-        pensionPercent: 7.5,
-        taxYear: "2025/26",
-      }).studentLoans,
-    ).toBe("plan5+postgrad");
-  });
-
-  it("keeps the example pay and no pension when the saved salary is below zero", () => {
-    // Only a salary above 0 counts as saved, so -£5 keeps the £39,000 example and no pension,
-    // while the saved region and plan are kept.
-    expect(
-      payRiseSavedValues({
-        salary: -5,
-        taxRegion: "SCOTLAND",
-        studentLoanPlan: "PLAN_4",
-        isSalarySacrifice: true,
-        pensionPercent: 10,
-        taxYear: "2024/25",
-      }),
-    ).toEqual({
-      grossPay: 39_000,
-      bonus: 0,
-      region: "SCOTLAND",
-      pensionMethod: "none",
-      pensionAmount: 0,
-      studentLoans: "plan4",
-      childBenefit: false,
-      children: 1,
-      taxYear: "2024/25",
-      extraPension: 0,
-    });
-  });
-
-  it("starts from saved pay, with the pension pounds from the percentage", () => {
-    // £45,000 at 5% = £2,250, by salary sacrifice. Scotland stays Scotland.
-    expect(
-      payRiseSavedValues({
-        salary: 45_000,
-        taxRegion: "SCOTLAND",
-        studentLoanPlans: ["POSTGRAD", "PLAN_2"],
-        isSalarySacrifice: true,
-        pensionPercent: 5,
-        taxYear: "2026/27",
-      }),
-    ).toEqual({
-      ...BASE,
-      grossPay: 45_000,
-      region: "SCOTLAND",
-      studentLoans: "plan2+postgrad",
-      pensionMethod: "salary-sacrifice",
-      pensionAmount: 2250,
-    });
-  });
-
-  it("rounds the pension pounds and uses the older single plan field", () => {
-    // £41,250 at 7.5% = 3,093.75, rounded to £3,094; net pay; Wales reads as England, Wales or NI.
-    expect(
-      payRiseSavedValues({
-        salary: 41_250,
-        taxRegion: "WALES",
-        studentLoanPlans: null,
-        studentLoanPlan: "PLAN_1",
-        isSalarySacrifice: false,
-        pensionPercent: 7.5,
-        taxYear: "2025/26",
-      }),
-    ).toMatchObject({
-      grossPay: 41_250,
-      region: "ENGLAND_NI_WALES",
-      studentLoans: "plan1",
-      pensionMethod: "net-pay",
-      pensionAmount: 3094,
-      taxYear: "2025/26",
-    });
-  });
-
-  it("keeps the example pay and no pension without a saved salary", () => {
-    expect(
-      payRiseSavedValues({
-        salary: 0,
-        isSalarySacrifice: true,
-        pensionPercent: 8,
-        taxYear: "2026/27",
-      }),
-    ).toEqual(BASE);
   });
 });
 

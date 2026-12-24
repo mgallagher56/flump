@@ -14,7 +14,6 @@ import {
   overdraftAnnouncement,
   overdraftMonthLine,
   PAY_RISE,
-  PAY_RISE_FROM_PAY,
   PAY_RISE_HOUSEHOLD,
   PAY_RISE_PENSION_METHODS,
   PAY_RISE_PLAN_LABELS,
@@ -118,7 +117,6 @@ import {
   joinStudentLoanPlans,
   parseStudentLoanPlans,
   payRiseExampleValues,
-  payRiseSavedValues,
   payRiseTool,
   penceDigits,
   percentFractionDigits,
@@ -151,7 +149,6 @@ import type {
   DebtMethodsRow,
   HouseholdHigherIncome,
   PayRisePensionMethod,
-  PayRiseSaved,
   PayRiseValues,
   SplitBillToolInput,
   StudentLoanPensionInput,
@@ -199,11 +196,6 @@ export interface CalculatorProps {
    */
   guide: WebLink | null;
   /**
-   * The saved pay details Pay hands over (ruling 6): the pay rise tool starts from them in place
-   * of web's examples. Read once, when the tool opens; nothing typed goes back.
-   */
-  fromPay?: PayRiseSaved;
-  /**
    * The pay rise tool, signed in only (E34 C6): whose saved income is higher in the person's
    * household. While Child Benefit is on and this is not null, it decides whether the charge is the
    * person's, and one line says so. Null or left out, nothing changes. Never pass it signed out.
@@ -248,14 +240,12 @@ interface HeldMeasure {
  * then the website link to the tool's guide. No figure is read, saved or sent here, so there is no
  * loading, empty, error or offline state: the tools work with no connection (ruling 7). Every
  * figure, limit, starting value and state choice is the engine's
- * (`@flump/finance-engine/calculators`). The pay rise tool alone may start from saved pay, when
- * Pay opens it (`fromPay`), and takes the household's Child Benefit answer, and the
+ * (`@flump/finance-engine/calculators`). The pay rise tool alone takes the household's Child Benefit answer, and the
  * person's own comparison switch, from its route.
  */
 export function Calculator({
   slug,
   guide,
-  fromPay,
   householdHigherIncome = null,
   incomeComparison = null,
   onAddToBudget,
@@ -289,7 +279,6 @@ export function Calculator({
       return (
         <PayRise
           page={page}
-          fromPay={fromPay}
           householdHigherIncome={householdHigherIncome}
           incomeComparison={incomeComparison}
         />
@@ -2067,81 +2056,24 @@ const TAX_YEAR_OPTIONS = [...SUPPORTED_UK_TAX_YEARS]
 const pensionAmountLabel = (method: PayRisePensionMethod) =>
   method === "relief-at-source" ? PAY_RISE.pensionAmountReliefAtSource : PAY_RISE.pensionAmount;
 
-/** A handed-over figure that is not a finite number reads 0. */
-const finiteOrZero = (n: number) => (Number.isFinite(n) ? n : 0);
-
-/** The saved salary as the tool reads it: 0 when it is missing or not a number. */
-const savedSalary = (saved: PayRiseSaved) => finiteOrZero(saved.salary);
-
-/** Where the pay rise tool starts, and whether that is the saved pay Pay handed over. */
-interface PayRiseStart {
-  values: PayRiseValues;
-  fromPay: boolean;
-}
-
-/** The seeded figures that have input limits. */
-const PAY_RISE_SEED_KEYS = ["grossPay", "bonus", "pensionAmount", "extraPension"] as const;
-
-/**
- * The values the tool starts from, and whether they are the saved pay Pay hands over: web's
- * examples, or the engine's from the saved pay. If any seed would go past what a person could
- * type (`PAY_RISE_LIMITS`), the hand-over is not used at all, since holding one figure at its
- * limit would leave the others worked from the unheld salary (£400,000 at 10% would seed
- * £150,000 pay with £40,000 pension). A saved salary of 0 or not a number seeds web's example pay,
- * so the from-Pay line does not show. A tax year the tool does not list falls back to the
- * example's.
- */
-function payRiseStart(fromPay: PayRiseSaved | undefined): PayRiseStart {
-  const example = payRiseExampleValues();
-  if (!fromPay) {
-    return { values: example, fromPay: false };
-  }
-  const seeded = payRiseSavedValues({
-    ...fromPay,
-    salary: savedSalary(fromPay),
-    pensionPercent: finiteOrZero(fromPay.pensionPercent),
-  });
-  const withinLimits = PAY_RISE_SEED_KEYS.every((key) => {
-    const value = seeded[key];
-    return Number.isFinite(value) && holdAtLimit(value, PAY_RISE_LIMITS[key]) === value;
-  });
-  if (!withinLimits) {
-    return { values: example, fromPay: false };
-  }
-  return {
-    values: {
-      ...seeded,
-      taxYear: (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(seeded.taxYear)
-        ? seeded.taxYear
-        : example.taxYear,
-    },
-    fromPay: savedSalary(fromPay) > 0,
-  };
-}
-
 /**
  * Web's `MarginalRateExplorerStandalone` with `TakeHomeDeltaPanel`: take-home from the next £1,000,
- * the deductions list, the extra pension sentence and the left-out loan line, from web's examples,
- * or from the saved pay Pay hands over (ruling 6). No chart: web has none either (owner, 18 December
+ * the deductions list, the extra pension sentence and the left-out loan line, from web's examples. No chart: web has none either (owner, 18 December
  * 2026), and the page's one website link is the guide, as on every tool.
  * Scotland in a year with no Scottish rates shows the engine's line in place of every figure.
  */
 function PayRise({
   page,
-  fromPay,
   householdHigherIncome,
   incomeComparison,
 }: {
   page: Page;
-  fromPay?: PayRiseSaved;
   householdHigherIncome: HouseholdHigherIncome | null;
   incomeComparison: IncomeComparisonSharingProps | null;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  // Read once: the hand-over only seeds the tool, as web's `useScenarioState` seeds its values.
-  // The line says the tool starts from saved pay only when the saved pay was used.
-  const [{ values: start, fromPay: startsFromPay }] = useState(() => payRiseStart(fromPay));
+  const [start] = useState(() => payRiseExampleValues());
   const [typed, setTyped] = useState<Record<PayRiseKey, number | null>>({
     grossPay: start.grossPay,
     bonus: start.bonus,
@@ -2212,11 +2144,6 @@ function PayRise({
 
   const inputs = (
     <>
-      {startsFromPay ? (
-        <Text textStyle="body.sm" color="secondary" testID="pay-rise-from-pay">
-          {PAY_RISE_FROM_PAY}
-        </Text>
-      ) : null}
       <ToolInputs
         fields={[field("grossPay", PAY_RISE.grossPay), field("bonus", PAY_RISE.bonus)]}
         onChange={change}

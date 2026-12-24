@@ -108,11 +108,10 @@ describe("selectPayPage: the state", () => {
 });
 
 describe("selectPayPage: the worked-out page", () => {
-  it("£32,000, 5% net-pay pension: tax and NI, then pension; the two detail figures", () => {
+  it("£32,000, 5% net-pay pension: tax and NI, then pension", () => {
     // Pension 1,600; tax (30,400 - 12,570) x 20% = 3,566; NI (32,000 - 12,570) x 8% = 1,554.40.
     // Take-home 25,279.60 a year (25,280 rounded), 2,106.63 a month: £2,107. Tax 297.17 (297) + NI
-    // 129.53 (130) = 427; pension 133.33: 133. Share not taken home (32,000 - 25,280) / 32,000 =
-    // 6,720 / 32,000 = 0.21. Pay after pension 32,000 - 1,600 = 30,400.
+    // 129.53 (130) = 427; pension 133.33: 133.
     const s = workedOut(page(32_000));
     expect(s.takeHome.monthlyParts.takeHome).toBe(2107);
     expect(s.strip).toEqual({
@@ -121,10 +120,7 @@ describe("selectPayPage: the worked-out page", () => {
       deductions: 133,
       thirdCard: "pension",
     });
-    expect(s.shareNotTakenHome).toBeCloseTo(0.21, 10);
-    expect(s.payAfterPension).toBe(30_400);
     expect(s.loanLeftOutNotice).toBeNull();
-    expect(s.otherAssumptions).toEqual([]);
   });
 
   it("passes the take-home figure and its workings through unchanged", () => {
@@ -141,8 +137,6 @@ describe("selectPayPage: the worked-out page", () => {
       incomeTax: 324,
       nationalInsurance: 130,
     });
-    // Nothing goes to a pension: 32,000 - 0.
-    expect(s.payAfterPension).toBe(32_000);
   });
 
   it("below the Personal Allowance with no pension: both parts are null, never 0", () => {
@@ -153,7 +147,6 @@ describe("selectPayPage: the worked-out page", () => {
       incomeTax: null,
       nationalInsurance: null,
     });
-    expect(s.shareNotTakenHome).toBe(0);
   });
 
   it("a loan and no pension: the third card is the student loan", () => {
@@ -182,23 +175,16 @@ describe("selectPayPage: the worked-out page", () => {
     });
   });
 
-  it("a region not saved: the assumption is kept for the details", () => {
+  it("a region not saved leaves the hero's line alone", () => {
     const s = workedOut(page(32_000, { taxRegion: null }));
-    expect(s.otherAssumptions).toEqual(["Assuming England, Wales and Northern Ireland rates."]);
     expect(s.loanLeftOutNotice).toBeNull();
   });
 
-  it("a left-out loan is the hero's line, taken out of the other assumptions", () => {
+  it("a left-out loan is the hero's line", () => {
     const line =
       "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";
     const s = workedOut(page(40_000, { studentLoanPlans: ["PLAN_1"] }, "2027/28"));
     expect(s.loanLeftOutNotice).toBe(line);
-    expect(s.otherAssumptions).toEqual([]);
-  });
-
-  it("pay after pension never goes below £0", () => {
-    // A 100% contribution takes the whole salary: 12,000 - 12,000 = 0.
-    expect(workedOut(page(12_000, { pensionPercent: 100 })).payAfterPension).toBe(0);
   });
 });
 

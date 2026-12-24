@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  contributionUnitItems,
   formatPlans,
   hourlyPayHint,
   hoursLogSummary,
   hoursOverProblem,
   hoursText,
   missingFactsPrompt,
-  PAY_DETAILS,
+  noSalaryForMonthly,
   PAY_DAY_AVERAGE_NOTE,
   payDayLine,
   payDayNote,
@@ -14,10 +15,10 @@ import {
   removeHoursLabel,
   removeHoursTitle,
   salaryPerPayDay,
-  sharePercent,
   taxEstimateNote,
   zoneAnnouncement,
   zoneSummaryModified,
+  yourPensionContributionLabel,
   zoneSummarySaved,
 } from "./pay.js";
 
@@ -27,11 +28,16 @@ describe("the Income page's words", () => {
       "Add your employment type and pension method to see an estimate of your take-home pay.",
     );
     expect(pensionContributionLabel("£ a month")).toBe("Your contribution (£ a month)");
-    expect(PAY_DETAILS.pension).toBe("Your pension contribution (% of salary)");
+    expect(yourPensionContributionLabel("percent")).toBe("Your pension contribution (% of salary)");
+    expect(yourPensionContributionLabel("monthly")).toBe("Your pension contribution (£ a month)");
+    expect(noSalaryForMonthly()).toBe("Add your salary to enter pounds a month.");
+    expect(contributionUnitItems()).toEqual([
+      { value: "percent", label: "% of salary" },
+      { value: "monthly", label: "£ a month" },
+    ]);
   });
 
-  it("states the share not taken home and the estimate's year", () => {
-    expect(sharePercent(0.21)).toBe("21%");
+  it("states the estimate's year", () => {
     expect(taxEstimateNote("2026/27")).toBe(
       "Estimate for 2026/27, based on the figures you entered",
     );
