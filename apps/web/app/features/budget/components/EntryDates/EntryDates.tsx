@@ -23,7 +23,7 @@ export interface EntryDatesProps {
   idPrefix: string;
   /** The entry as saved, never a page row: those hold this month's amount and no changes. */
   entry: Pick<BudgetEntry, "name" | "frequency"> &
-    Partial<Pick<BudgetEntry, "isIncome">> &
+    Partial<Pick<BudgetEntry, "isIncome" | "ownership" | "sharePercent">> &
     Omit<EntryWhen, "amount"> & { amount?: number | null };
   /** This month. */
   month: BudgetMonth;
@@ -167,6 +167,7 @@ export const EntryDates: FC<EntryDatesProps> = ({
           entryName={entry.name}
           initial={oneOffDraftFor(entry, entry.amount ?? null, month)}
           isIncome={entry.isIncome ?? false}
+          share={entry}
           today={month}
           onClose={close}
           onSave={onSave}

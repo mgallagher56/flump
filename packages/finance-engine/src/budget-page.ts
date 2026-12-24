@@ -576,7 +576,7 @@ export interface BreathingRoomBasisFacts<A, E> {
     fixedReason: BreathingRoomFixedReason | null;
     counted: boolean;
   }>;
-  /** Income rows above £0 a month, which the person may choose to keep. */
+  /** Income rows above £0 a month, which the person may choose to keep. Never one that arrives once. */
   income: Array<{ entry: E; monthly: number }>;
 }
 
@@ -611,7 +611,7 @@ export function selectBreathingRoomBasis<A extends RawAccount, E extends BudgetP
     ];
   });
   const income = entries.flatMap((entry) => {
-    const monthly = entry.isIncome && !entry.notSet ? budgetRowMonthly(entry) : 0;
+    const monthly = entry.isIncome && !entry.oneOff && !entry.notSet ? budgetRowMonthly(entry) : 0;
     return monthly > 0 ? [{ entry, monthly }] : [];
   });
   return { drawOn, spending, income };
@@ -680,7 +680,7 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
   // Take-home pay is the income that stops, so a linked line is left out unless the person chose
   // to keep it in Breathing room's choices.
   const otherIncome = entries.flatMap((entry) =>
-    entry.isIncome && (!entry.linked || keptIds.has(entry.id))
+    entry.isIncome && !entry.oneOff && (!entry.linked || keptIds.has(entry.id))
       ? [{ entry, monthly: budgetRowMonthly(entry) }]
       : [],
   );

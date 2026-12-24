@@ -19,7 +19,7 @@ import {
   budgetAmountInMonth,
   budgetAmountUpdate,
   budgetFrequencyChoice,
-  budgetOneOffMonths,
+  budgetRowMonthly,
   NO_BUDGET_DATES,
   oneOffDraftFor,
   oneOffDraftProblems,
@@ -221,22 +221,24 @@ export function BudgetEntryForm({
   const nameProblem =
     values.name.trim() === "" ? EDITOR.nameMissing : nameTooLong ? EDITOR.nameTooLong : null;
   const nameError = tried ? nameProblem : null;
-  const amountProblem =
+  const typedProblem =
     values.amount === null && amountText.trim() === ""
       ? EDITOR.amountMissing
       : checkAmount
         ? checkAmount(values.amount, amountText)
         : values.amount === null
           ? EDITOR.amountMissing
-          : values.oneOff && !(values.amount > 0)
-            ? oneOffProblemText("amount")
-            : null;
+          : null;
+  const amountProblem =
+    typedProblem ??
+    (values.oneOff && !(values.amount !== null && values.amount > 0)
+      ? oneOffProblemText("amount")
+      : null);
   const isIncome =
     values.category === INCOME || (initial.isIncome === true && initial.category !== INCOME);
   const oneOffDraft = { amount: values.amount, ...once };
   const oneOffProblems = values.oneOff ? oneOffDraftProblems(oneOffDraft, isIncome) : [];
   const oneOff = values.oneOff ? oneOffFromDraft(oneOffDraft, isIncome) : null;
-  const oneOffLength = oneOff && budgetOneOffMonths(oneOff);
   const monthProblem = (...kinds: Array<OneOffDraftProblem>) => {
     const problem = tried ? kinds.find((kind) => oneOffProblems.includes(kind)) : undefined;
     return problem ? oneOffProblemText(problem) : null;
@@ -419,9 +421,14 @@ export function BudgetEntryForm({
         onChange={chooseFrequency}
         testID={`${testID}-frequency`}
       />
-      {values.oneOff ? (
+      {values.oneOff && !canSetBills ? (
+        <Text color="secondary" tabular testID={`${testID}-once-text`}>
+          {oneOff && budgetDatesText(oneOff, month)}
+        </Text>
+      ) : values.oneOff ? (
         <View style={styles.once} testID={`${testID}-once`}>
           <BudgetMonthField
+            ahead
             label={isIncome ? ONE_OFF.arrives : ONE_OFF.due}
             emptyLabel={DATES.chooseMonth}
             error={monthProblem("dueMonth")}
@@ -432,6 +439,7 @@ export function BudgetEntryForm({
           />
           {isIncome ? null : (
             <BudgetMonthField
+              ahead
               label={ONE_OFF.from}
               hint={ONE_OFF.fromInfo}
               emptyLabel={DATES.chooseMonth}
@@ -442,9 +450,19 @@ export function BudgetEntryForm({
               testID={`${testID}-from`}
             />
           )}
-          {oneOff?.startMonth && oneOff.endMonth && oneOffLength ? (
-            <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-once-preview`}>
-              {oneOffPreview(oneOff.amount / oneOffLength, oneOff.startMonth, oneOff.endMonth)}
+          {oneOff?.startMonth && oneOff.endMonth ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              textStyle="body.sm"
+              color="secondary"
+              tabular
+              testID={`${testID}-once-preview`}
+            >
+              {oneOffPreview(
+                budgetRowMonthly({ ...values.ownership, ...oneOff }),
+                oneOff.startMonth,
+                oneOff.endMonth,
+              )}
             </Text>
           ) : null}
         </View>

@@ -73,6 +73,7 @@ sections:
     facts_read:
       - budget-entries
       - budget-entry-dates
+      - budget-entry-bills
     figures_shown:
       - left-over
 
@@ -96,6 +97,7 @@ sections:
     facts_read:
       - budget-entries
       - custom-budget-categories
+      - budget-entry-bills
 
   - id: child-costs
     component: apps/mobile/src/components/ChildCosts/ChildCosts.tsx

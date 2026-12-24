@@ -7,14 +7,15 @@ export interface BudgetMonthFieldProps extends Omit<MonthYearFieldProps, "years"
   value: BudgetMonth | null;
   /** This month: a month picked first takes its next year from here. */
   today: BudgetMonth;
+  ahead?: boolean;
 }
 
 /** A month in the plan, as web's `BudgetMonthField`: picking one fills in the year it next falls in. */
-export const BudgetMonthField = ({ value, today, ...field }: BudgetMonthFieldProps) => (
+export const BudgetMonthField = ({ value, today, ahead, ...field }: BudgetMonthFieldProps) => (
   <MonthYearField
     {...field}
     value={value}
     years={budgetYearChoices(value, today)}
-    pick={(month) => pickBudgetMonth(month, value, today)}
+    pick={(month) => pickBudgetMonth(month, value, today, ahead)}
   />
 );

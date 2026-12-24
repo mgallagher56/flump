@@ -4,7 +4,8 @@ import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { selectBudgetBills } from "./budget-bills.js";
 import { selectBudgetChangesAhead } from "./budget-changes.js";
 import { budgetBillProblem, budgetLinesInMonth, budgetOneOffMonths } from "./budget-dates.js";
-import { linkedLineToKeep } from "./budget-kept-line.js";
+import { lineNowRepeating, linkedLineToKeep } from "./budget-kept-line.js";
+import { selectBreathingRoomBasis } from "./budget-page.js";
 import {
   UNREAD_MONTHLY_PAY_PARTS,
   UNREAD_TAKE_HOME_WORKINGS,
@@ -173,7 +174,36 @@ describe("the bills card", () => {
     ]);
   });
 
-  it("leaves a cost due after the 12 months out of the starting amount", () => {
+  it("needs nothing put by for a bill spread evenly over the year", () => {
+    // 200 / 3 = 66.67 and 4 x 200 / 12 = 66.67.
+    const thirds = line({ id: "Water", amount: 200, dueMonths: [4, 8, 12] });
+    expect(selectBudgetBills([thirds], "2027-01").startingAmount).toBe(0);
+    const every = { ...thirds, dueMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
+    expect(selectBudgetBills([every], "2027-01").startingAmount).toBe(0);
+  });
+
+  it("rounds what needs to be put by up to a whole pound", () => {
+    // 100.40 - 1 x 100.40 / 12 = 92.03.
+    const bill = line({ id: "a", amount: 100.4, dueMonths: [1] });
+    expect(selectBudgetBills([bill], "2027-01").startingAmount).toBe(93);
+  });
+
+  it("leaves out what a line sets aside for a bill that never falls due", () => {
+    const ending = { ...insurance, dueMonths: [9], endMonth: "2027-05" };
+    const licence = line({ id: "Licence", amount: 120, dueMonths: [3] });
+    expect(selectBudgetBills([ending, licence], "2027-01").monthly).toBe(10);
+  });
+
+  it("takes a share of the whole bill, not of each month", () => {
+    // 199 / 2 = 99.50.
+    const half = { ownership: "joint", sharePercent: 50 } as const;
+    const water = line({ id: "Water", amount: 199, dueMonths: [3], ...half });
+    expect(budgetRowLanding(water, "2027-03")).toBe(99.5);
+    const roof = { ...boiler, amount: 1000, startMonth: "2027-01", endMonth: "2029-06", ...half };
+    expect(budgetRowLanding(roof, "2029-06")).toBe(500);
+  });
+
+  it("leaves a cost due after the 12 months out of the card's amounts", () => {
     // £2,400 over 24 months is £100 a month, all of it for January 2029. It is not there for the
     // insurance, which is £600 less 3 x £50 = £450 short.
     const wedding = line({
@@ -185,7 +215,7 @@ describe("the bills card", () => {
     });
     const bills = selectBudgetBills([insurance, wedding], "2027-01");
     expect(bills.startingAmount).toBe(450);
-    expect(bills.monthly).toBe(150);
+    expect(bills.monthly).toBe(50);
     expect(bills.months.map((m) => m.month)).toEqual(["2027-03"]);
     expect(
       selectBudgetBills([{ ...wedding, endMonth: "2027-12" }], "2027-01").months.map(
@@ -278,6 +308,27 @@ describe("a one-off beside the saved figures", () => {
     ).toBe("take_home");
   });
 
+  it("is not income that carries on", () => {
+    const bonus = line({
+      id: "Bonus",
+      amount: 1500,
+      category: "income",
+      isIncome: true,
+      oneOff: true,
+      startMonth: "2027-01",
+      endMonth: "2027-01",
+    });
+    expect(selectBreathingRoomBasis([bonus], [], []).income).toEqual([]);
+  });
+
+  it("is a line to keep a saved figure beside once it repeats", () => {
+    const carpet = { category: "housing", isIncome: false, oneOff: true };
+    expect(lineNowRepeating(carpet, { oneOff: false })).toEqual({ ...carpet, oneOff: false });
+    expect(lineNowRepeating(carpet, {})).toBeNull();
+    expect(lineNowRepeating({ ...carpet, oneOff: false }, { oneOff: false })).toBeNull();
+    expect(lineNowRepeating(undefined, { oneOff: false })).toBeNull();
+  });
+
   it("is never counted in retirement", () => {
     const timing = { month: "2027-01", retirementYear: 2050 };
     expect(retirementBudgetLines([insurance, boiler], [], timing).map((l) => l.id)).toEqual([
@@ -327,6 +378,8 @@ describe("what a line may hold", () => {
       { ...yearly, dueMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
       null,
     ],
+    ["money in that arrives once", { ...once, isIncome: true, startMonth: "2027-05" }, null],
+    ["money in over several months", { ...once, isIncome: true }, "oneOffIncome"],
     ["month 0", { ...yearly, dueMonths: [0] }, "dueMonths"],
     ["month 13", { ...yearly, dueMonths: [13] }, "dueMonths"],
     ["half a month", { ...yearly, dueMonths: [1.5] }, "dueMonths"],

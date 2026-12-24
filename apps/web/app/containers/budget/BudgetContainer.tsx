@@ -14,6 +14,7 @@ import {
 } from "@flump/copy/budget";
 import {
   linkedBudgetEntry,
+  lineNowRepeating,
   linkedLineToKeep,
   listedEntryDates,
   BUDGET_ACCOUNT_LINK_CATEGORY,
@@ -538,24 +539,28 @@ const BudgetContainer: FC = () => {
   // An entry the person adds themselves (editor add row, wizard). Where it would take the place of
   // the take-home or housing line Flump adds, that line is saved first so it stays
   // (`linkedLineToKeep`). A figure typed over that line replaces it, so it is saved alone.
+  const keepLinkedLine = async (entry: Parameters<typeof linkedLineToKeep>[0]) => {
+    const kept = linkedLineToKeep(
+      entry,
+      savedEntriesRef.current,
+      {
+        takeHome: picture.takeHome,
+        housingPayment: picture.housingPayment,
+        everyMonth: picture.budgetRowsEveryMonth,
+      },
+      month,
+    );
+    if (kept) {
+      await addSavedFigureEntry(kept);
+    }
+  };
+
   const addOwnEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
     options?: { replacesLinkedLine?: boolean; idempotencyKey?: string },
   ) => {
-    const kept = options?.replacesLinkedLine
-      ? null
-      : linkedLineToKeep(
-          entry,
-          savedEntriesRef.current,
-          {
-            takeHome: picture.takeHome,
-            housingPayment: picture.housingPayment,
-            everyMonth: picture.budgetRowsEveryMonth,
-          },
-          month,
-        );
-    if (kept) {
-      await addSavedFigureEntry(kept);
+    if (!options?.replacesLinkedLine) {
+      await keepLinkedLine(entry);
     }
     await addEntry(entry, options?.idempotencyKey);
   };
@@ -563,6 +568,10 @@ const BudgetContainer: FC = () => {
   const updateEntry = async (id: string, update: Partial<BudgetEntry>) => {
     try {
       const current = entries.find((e) => e.id === id);
+      const repeating = lineNowRepeating(current, update);
+      if (repeating) {
+        await keepLinkedLine(repeating);
+      }
       const updated = await apiFetch(`/budget-entries/${id}`, {
         method: "PATCH",
         body: writableEntryFields(update),

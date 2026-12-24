@@ -35,6 +35,7 @@ const LINE_GYM = "00000000-0000-4000-8000-000000000999";
 const LINE_PAY = "00000000-0000-4000-8000-000000000001";
 const LINE_RENT = "00000000-0000-4000-8000-000000000002";
 const LINE_POT = "00000000-0000-4000-8000-000000000003";
+const LINE_ONCE = "00000000-0000-4000-8000-000000000005";
 const LINE_TAKE_HOME = "00000000-0000-4000-8000-000000000004";
 
 /** The user's own records, as the handler reads them through a stub EntityManager. */
@@ -51,6 +52,14 @@ const LINES = [
   { id: LINE_PAY, name: "Side work", isIncome: true, category: "income", linkKind: null },
   { id: LINE_RENT, name: "Rent", isIncome: false, category: "Housing", linkKind: null },
   { id: LINE_POT, name: "Rainy day", isIncome: false, category: "savings", linkKind: null },
+  {
+    id: LINE_ONCE,
+    name: "Boiler",
+    isIncome: false,
+    category: "bills",
+    linkKind: null,
+    oneOff: true,
+  },
   { id: LINE_TAKE_HOME, name: "Pay", isIncome: false, category: "other", linkKind: "take_home" },
 ];
 
@@ -195,7 +204,7 @@ describe("retirement_plan records the plan names", () => {
     // A line linked to a debt is listed too.
     expect(await checkOwn(target(LINE_GYM))).toBeNull();
     // Income, housing, savings, a take-home line and a line that is not the user's: refused.
-    for (const id of [LINE_PAY, LINE_RENT, LINE_POT, LINE_TAKE_HOME, ACC_A]) {
+    for (const id of [LINE_PAY, LINE_RENT, LINE_POT, LINE_ONCE, LINE_TAKE_HOME, ACC_A]) {
       expect(await checkOwn(target(id)), id).toEqual({ field: "target" });
     }
   });

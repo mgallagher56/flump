@@ -75,7 +75,7 @@ export {
   pickBudgetMonth,
 } from "./budget-dates-form.js";
 export { applyBudgetEntryShare } from "./budget-entry-share.js";
-export { linkedBudgetEntry, linkedLineToKeep } from "./budget-kept-line.js";
+export { linkedBudgetEntry, lineNowRepeating, linkedLineToKeep } from "./budget-kept-line.js";
 export { DEFAULT_JOINT_SHARE_PERCENT } from "./joint-share.js";
 export {
   type BreathingRoomBasisFacts,

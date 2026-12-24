@@ -363,6 +363,35 @@ describe("BudgetEntryForm", () => {
       expect(screen.getByRole("radio", { name: "Once" }).props.accessibilityState).toMatchObject({
         checked: true,
       });
+      expect(screen.queryByTestId("budget-entry-form-due")).toBeNull();
+      expect(screen.getByTestId("budget-entry-form-once-text")).toHaveTextContent(/Due/);
+    });
+
+    it("counts a joint cost at the person's share, and refuses a total of £0", async () => {
+      const onSave = jest.fn();
+      const ownership = { ownership: "joint", sharePercent: 50 } as const;
+      const { initial } = budgetEntryFormStates.oneOff;
+      await draw({
+        ...budgetEntryFormStates.oneOff,
+        initial: {
+          ...initial,
+          amount: 1200,
+          dates: { startMonth: "2027-01", endMonth: "2027-08", amountChanges: [] },
+          ownership,
+        },
+        checkAmount: () => null,
+        onSave,
+      });
+      // 1,200 / 8 / 2 = 75.
+      expect(screen.getByTestId("budget-entry-form-once-preview")).toHaveTextContent(
+        /^£75 a month/,
+      );
+      const user = userEvent.setup();
+      await user.clear(screen.getByLabelText("Total"));
+      await user.type(screen.getByLabelText("Total"), "0");
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByText("Enter an amount more than £0.")).toBeOnTheScreen();
     });
 
     it("adds a cost set aside from this month, not essential until the person says so", async () => {

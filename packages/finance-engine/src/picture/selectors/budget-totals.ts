@@ -108,6 +108,13 @@ export function budgetRowMonthly(entry: BudgetAmountRow): number {
   return entry.ownership === "joint" ? applyBudgetEntryShare(monthly, entry) : monthly;
 }
 
+/** The whole of a row's amount, in pounds at the user's share. */
+export function budgetRowWhole(entry: BudgetAmountRow): number {
+  const amount = Number(entry.amount);
+  const safe = Number.isFinite(amount) ? amount : 0;
+  return entry.ownership === "joint" ? applyBudgetEntryShare(safe, entry) : safe;
+}
+
 /** What a row comes to in one calendar month, in pounds at the user's share. Check `notSet` first. */
 export function budgetRowLanding(
   row: BudgetAmountRow & Pick<BudgetEntryItem, "amountChanges">,
@@ -117,15 +124,14 @@ export function budgetRowLanding(
     return 0;
   }
   const line = { ...row, amount: budgetAmountInMonth(row, month) };
-  const oneOffMonths = budgetOneOffMonths(line);
-  if (oneOffMonths !== null) {
-    return month === line.endMonth ? budgetRowMonthly(line) * oneOffMonths : 0;
+  if (budgetOneOffMonths(line) !== null) {
+    return month === line.endMonth ? budgetRowWhole(line) : 0;
   }
   const due = line.dueMonths ?? [];
   if (line.frequency !== "annual" || due.length === 0) {
     return budgetRowMonthly(line);
   }
-  return due.includes(Number(month.slice(5))) ? (budgetRowMonthly(line) * 12) / due.length : 0;
+  return due.includes(Number(month.slice(5))) ? budgetRowWhole(line) / due.length : 0;
 }
 
 /**

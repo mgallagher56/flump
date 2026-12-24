@@ -15,7 +15,8 @@ export const BILLS_CARD = {
     "needs to be put by already for every bill here to be covered when it is due.",
   bill: { one: "bill", other: "bills" },
   noMonthTitle: "No month yet",
-  noMonthDescription: "A twelfth counts every month. Say when each is paid to list it above.",
+  noMonthDescription:
+    "A twelfth counts every month. Say when each is paid and it is listed by month.",
 } as const;
 
 /** The months a yearly entry is paid in. */
@@ -29,8 +30,6 @@ export const DUE_MONTHS = {
   label: "Paid in",
   hint: "Pick more than one if it is paid in equal parts.",
   save: "Save months",
-  /** Phone: back to the entry, which is saved with them. */
-  use: "Use these months",
   saveFailed: "We could not save these months. Nothing has changed. Try again.",
 } as const;
 
@@ -48,7 +47,6 @@ export const ONE_OFF = {
   fromInfo:
     "The first month you put money aside for it. Choose the month it is due to pay it in one go.",
   save: "Save",
-  use: "Use this",
   saveFailed: "We could not save this. Nothing has changed. Try again.",
 } as const;
 

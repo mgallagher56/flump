@@ -450,11 +450,27 @@ describe("BudgetService yearly and one-off bills", () => {
     expect(
       await service.updateEntry(USER, id, { oneOff: false, dueMonths: [8] }, undefined),
     ).toMatchObject({ oneOff: false, dueMonths: [8] });
-    const again = { oneOff: true, dueMonths: [] };
+    const { startMonth, endMonth } = boiler;
+    const again = { oneOff: true, dueMonths: [], startMonth, endMonth };
     expect(await service.updateEntry(USER, id, again, undefined)).toMatchObject(again);
     expect(await service.updateEntry(USER, id, { linkKind: "housing" }, undefined)).toMatchObject({
       linkKind: "housing",
       oneOff: false,
+    });
+  });
+
+  it("leaves a one-off's months behind when it stops being one, whoever sends the change", async () => {
+    const { service } = build();
+    const none = { oneOff: false, startMonth: null, endMonth: null };
+    for (const body of [{ frequency: "monthly" as const }, { oneOff: false }]) {
+      const { id } = await service.createEntry(USER, boiler);
+      expect(await service.updateEntry(USER, id, body, undefined)).toMatchObject(none);
+    }
+    const { id } = await service.createEntry(USER, boiler);
+    const dated = { frequency: "monthly" as const, startMonth: "2027-03" };
+    expect(await service.updateEntry(USER, id, dated, undefined)).toMatchObject({
+      ...none,
+      ...dated,
     });
   });
 
@@ -473,6 +489,7 @@ describe("BudgetService yearly and one-off bills", () => {
         BUDGET_BILL_PROBLEM.oneOffPlain,
       ],
       [oneOff.id, { dueMonths: [8] }, BUDGET_BILL_PROBLEM.dueMonthsYearly],
+      [oneOff.id, { isIncome: true }, BUDGET_BILL_PROBLEM.oneOffIncome],
       [monthly.id, { dueMonths: [8] }, BUDGET_BILL_PROBLEM.dueMonthsYearly],
       [monthly.id, { frequency: "annual", dueMonths: [8, 8] }, BUDGET_BILL_PROBLEM.dueMonths],
     ];
@@ -519,6 +536,13 @@ describe("BudgetService yearly and one-off bills", () => {
     expect(
       status(await caught(only.createEntry(USER, { ...insurance, startMonth: "2027-01" }))),
     ).toBe(404);
+    const { id } = await only.createEntry(USER, boiler);
+    for (const body of [
+      { frequency: "monthly" as const, startMonth: "2028-01" },
+      { oneOff: false, startMonth: boiler.startMonth },
+    ]) {
+      expect(status(await caught(only.updateEntry(USER, id, body, undefined)))).toBe(404);
+    }
   });
 
   it("never ends a line where a one-off starts, with the dates area off", async () => {

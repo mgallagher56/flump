@@ -22,4 +22,6 @@ export const Bills: Story = {
   },
 };
 
+export const Covered: Story = { args: { rows: yearlyBillRows().slice(2, 3) } };
+
 export const OnlyWithoutMonths: Story = { args: { rows: yearlyBillRows().slice(3) } };

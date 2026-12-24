@@ -83,6 +83,7 @@ export const BUDGET_BILL_PROBLEM = {
     "A cost that happens once needs the month it is due and the month to set aside from",
   oneOffPlain:
     "A cost that happens once is sent as yearly, with one amount, and cannot read a saved figure",
+  oneOffIncome: "Money in that happens once counts in the month it arrives only",
 } as const;
 
 /** The dates a request sends, checked on their own; the server checks them with the saved line's. */
@@ -109,7 +110,11 @@ const BudgetDatesRequest = {
 
 function refineBudgetBill(
   line: BudgetBillFields &
-    BudgetLineDates & { frequency?: string | undefined; linkKind?: string | null | undefined },
+    BudgetLineDates & {
+      frequency?: string | undefined;
+      linkKind?: string | null | undefined;
+      isIncome?: boolean | undefined;
+    },
   ctx: z.RefinementCtx,
 ): void {
   const problem = budgetBillProblem({ ...line, frequency: line.frequency ?? "monthly" });

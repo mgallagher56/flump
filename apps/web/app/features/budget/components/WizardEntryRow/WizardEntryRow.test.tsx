@@ -36,6 +36,13 @@ describe("<WizardEntryRow />", () => {
     expect(onUpdate).toHaveBeenCalledWith("e1", { isEssential: false });
   });
 
+  it("says once, with no frequency to change, on an entry that happens once", () => {
+    const once = { ...entry, frequency: "annual" as const, oneOff: true };
+    render(<WizardEntryRow entry={once} month="2026-12" onDelete={vi.fn()} onUpdate={vi.fn()} />);
+    expect(screen.getByText("once")).toBeDefined();
+    expect(screen.queryByLabelText("Frequency for Energy")).toBeNull();
+  });
+
   it("sends 0 when the field is cleared and asks to remove", () => {
     const onUpdate = vi.fn();
     const onDelete = vi.fn();

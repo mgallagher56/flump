@@ -66,6 +66,12 @@ describe("heldSeedKeys", () => {
     expect(heldSeedKeys(jobs, [], [entry("savings")])).toEqual([]);
   });
 
+  it("never takes a line that happens once for a regular one", () => {
+    const holiday = { ...entry("expenses", "Holiday"), oneOff: true };
+    const bonus = { ...entry("income", "Bonus", true), oneOff: true };
+    expect(heldSeedKeys(jobs, [], [holiday, bonus])).toEqual([]);
+  });
+
   it("after a Finish that saved part of the way, holds back only what it saved", () => {
     const saved = [entry("housing", "Mortgage Payment")];
     expect(heldSeedKeys(jobs, [account("Saving", "Cash and emergency savings")], saved)).toEqual([

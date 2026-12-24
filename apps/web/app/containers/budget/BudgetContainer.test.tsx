@@ -1497,6 +1497,43 @@ describe("BudgetContainer", () => {
       }
     };
 
+    it("keeps the take-home it added when a one-off becomes regular income", async () => {
+      const bonus = row({
+        id: "bonus",
+        name: "Bonus",
+        category: "income",
+        isIncome: true,
+        amount: 600,
+        frequency: "annual",
+        oneOff: true,
+        startMonth: "2027-01",
+        endMonth: "2027-01",
+      });
+      echoCreates(1);
+      vi.mocked(apiFetch).mockResolvedValueOnce({
+        ...bonus,
+        frequency: "monthly",
+        oneOff: false,
+        startMonth: null,
+        endMonth: null,
+      });
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [...spendingOnly, bonus],
+        userProfile: salaryProfile,
+      };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      fireEvent.change(screen.getByTestId("budget-editor-frequency-bonus"), {
+        target: { value: "monthly" },
+      });
+      await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+      expect(posted()).toEqual([
+        expect.objectContaining({ isIncome: true, amount: 0, linkKind: "take_home" }),
+      ]);
+      expect(vi.mocked(apiFetch).mock.calls[1]?.[0]).toBe("/budget-entries/bonus");
+    });
+
     it("keeps the take-home it added when the person adds their own income entry", async () => {
       // Salary saved, Groceries £300 only: the engine adds the take-home line. Adding "Child
       // benefit £100" first saves that line linked to the take-home (£0 stored), then the entry,

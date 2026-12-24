@@ -157,7 +157,10 @@ const FREQUENCY_OPTIONS = [
   { value: "annual", label: perFrequency("annual") },
   { value: "weekly", label: perFrequency("weekly") },
 ] as const;
-const FREQUENCY_AND_ONCE_OPTIONS = [...FREQUENCY_OPTIONS, ONCE_OPTION] as const;
+const FREQUENCY_AND_ONCE_OPTIONS = [
+  ...FREQUENCY_OPTIONS,
+  { value: ONCE_OPTION.value, label: ONCE_OPTION.label.toLowerCase() },
+] as const;
 
 /** A safe id fragment from a category name (custom names may hold spaces or symbols). */
 const categorySlug = (category: string) =>
@@ -403,6 +406,7 @@ const EntryRow: FC<EntryRowProps> = ({
           entryName={entry.name}
           initial={oneOffDraftFor(entry, saved, month)}
           isIncome={isIncomeEntry(entry)}
+          share={entry}
           today={month}
           onClose={() => setChoosingOnce(false)}
           onSave={(values) => onSave(entry.id, values)}
@@ -770,6 +774,10 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
     if (!trimmed || adding) {
       return;
     }
+    if (when?.oneOff && !(amount !== null && amount > 0)) {
+      setChoosingOnce(true);
+      return;
+    }
     setAdding(true);
     const added = await onAdd({
       ...draft,
@@ -914,6 +922,8 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
             amount,
             frequency: draft.frequency,
             isIncome: category === INCOME,
+            ownership,
+            sharePercent,
           }}
           idPrefix={`budget-editor-new-${slug}`}
           month={month}
@@ -925,6 +935,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
           entryName={name.trim()}
           initial={oneOffDraftFor({ ...when }, amount, month)}
           isIncome={category === INCOME}
+          share={draft}
           today={month}
           onClose={() => setChoosingOnce(false)}
           onSave={async (values) => {

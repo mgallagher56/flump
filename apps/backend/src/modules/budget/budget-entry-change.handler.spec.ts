@@ -178,6 +178,9 @@ describe("budgetEntryHandler.checkFields in memory", () => {
       expect(await checkEdit({ linkKind: "housing" }, prior)).toEqual({ field: "linkKind" });
       expect(await checkEdit({ name: "Boiler", amount: 2100, linkKind: null }, prior)).toBeNull();
     }
+    const once = { ...unlinked, isIncome: false, dueMonths: [], oneOff: true };
+    expect(await checkEdit({ isIncome: true }, once)).toEqual({ field: "isIncome" });
+    expect(await checkEdit({ isIncome: false }, once)).toBeNull();
     const plain = { ...unlinked, dueMonths: [], oneOff: false };
     expect(await checkEdit({ frequency: "monthly" }, plain)).toBeNull();
   });
@@ -207,6 +210,21 @@ describe("budgetEntryHandler.checkFields in memory", () => {
 });
 
 describe("budgetEntryHandler.project", () => {
+  it("says a line that happens once is once, not yearly", () => {
+    const change = {
+      ref: "r1",
+      kind: "budget_entry",
+      action: "delete",
+      targetId: "e1",
+      baseEtag: "x",
+      prior: { name: "Boiler", amount: 2400, frequency: "annual", oneOff: true },
+    } satisfies StagedChange;
+    const often = budgetEntryHandler
+      .project(change, null)
+      .fields.find((f) => f.name === "frequency");
+    expect(often?.before).toBe("once");
+  });
+
   const live = {
     category: "bills",
     name: "Energy",

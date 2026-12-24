@@ -1,6 +1,6 @@
 import { DATES } from "@flump/copy/budget";
 import { ONE_OFF, oneOffPreview, oneOffProblemText } from "@flump/copy/budgetBills";
-import { budgetOneOffMonths, oneOffDraftProblems, oneOffFromDraft } from "@flump/finance-engine";
+import { budgetRowMonthly, oneOffDraftProblems, oneOffFromDraft } from "@flump/finance-engine";
 import type {
   BudgetMonth,
   OneOffDraft,
@@ -18,6 +18,7 @@ import {
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
+import type { BudgetEntry } from "~/types/budget";
 import { BudgetMonthField } from "../BudgetMonthField/BudgetMonthField";
 import { oneOffForm, oneOffPreviewText } from "./BudgetOneOffDialog.styles";
 
@@ -25,6 +26,7 @@ export interface BudgetOneOffDialogProps {
   entryName: string;
   isIncome: boolean;
   initial: OneOffDraft;
+  share?: Partial<Pick<BudgetEntry, "ownership" | "sharePercent">>;
   /** This month. */
   today: BudgetMonth;
   onSave: (values: OneOffValues) => Promise<boolean>;
@@ -42,6 +44,7 @@ export const BudgetOneOffDialog: FC<BudgetOneOffDialogProps> = ({
   entryName,
   isIncome,
   initial,
+  share,
   today,
   onSave,
   onClose,
@@ -56,7 +59,6 @@ export const BudgetOneOffDialog: FC<BudgetOneOffDialogProps> = ({
     return problem && oneOffProblemText(problem);
   };
   const values = oneOffFromDraft(draft, isIncome);
-  const months = values && budgetOneOffMonths(values);
 
   const edit = (update: Partial<OneOffDraft>) => setDraft((prev) => ({ ...prev, ...update }));
 
@@ -110,6 +112,7 @@ export const BudgetOneOffDialog: FC<BudgetOneOffDialogProps> = ({
           )}
         </FormField>
         <BudgetMonthField
+          ahead
           emptyLabel={DATES.chooseMonth}
           error={errorFor("dueMonth")}
           id="budget-one-off-due"
@@ -120,6 +123,7 @@ export const BudgetOneOffDialog: FC<BudgetOneOffDialogProps> = ({
         />
         {isIncome ? null : (
           <BudgetMonthField
+            ahead
             emptyLabel={DATES.chooseMonth}
             error={errorFor("fromMonth", "fromAfterDue")}
             id="budget-one-off-from"
@@ -136,8 +140,12 @@ export const BudgetOneOffDialog: FC<BudgetOneOffDialogProps> = ({
           data-testid="budget-one-off-preview"
           id="budget-one-off-preview"
         >
-          {values?.startMonth && values.endMonth && months
-            ? oneOffPreview(values.amount / months, values.startMonth, values.endMonth)
+          {values?.startMonth && values.endMonth
+            ? oneOffPreview(
+                budgetRowMonthly({ ...share, ...values }),
+                values.startMonth,
+                values.endMonth,
+              )
             : null}
         </p>
         {failed ? <InlineAlert tone="danger">{ONE_OFF.saveFailed}</InlineAlert> : null}

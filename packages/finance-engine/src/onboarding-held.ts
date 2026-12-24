@@ -18,6 +18,7 @@ interface HeldEntry {
   name?: string | null;
   category: string;
   isIncome: boolean;
+  oneOff?: boolean | null;
 }
 
 /** What an account stands in for, or null when set-up's question is about something else. */
@@ -31,6 +32,9 @@ function accountKind(account: HeldAccount): string | null {
 }
 
 function entryKind(entry: HeldEntry): string | null {
+  if (entry.oneOff) {
+    return null;
+  }
   if (entry.isIncome) {
     return "income";
   }

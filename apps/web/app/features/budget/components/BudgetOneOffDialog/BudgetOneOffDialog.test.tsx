@@ -46,6 +46,15 @@ describe("BudgetOneOffDialog", () => {
     expect(outerSubmit).not.toHaveBeenCalled();
   });
 
+  it("says what counts at the person's share of a joint cost", () => {
+    setup({
+      initial: { amount: 1200, dueMonth: "2027-08", fromMonth: "2027-01" },
+      share: { ownership: "joint", sharePercent: 50 },
+    });
+    // 1,200 / 8 / 2 = 75.
+    expect(screen.getByTestId("budget-one-off-preview").textContent).toContain("£75 a month");
+  });
+
   it("asks money in only for its amount after tax and the month it arrives", async () => {
     const { onSave } = setup({ isIncome: true, entryName: "Bonus" });
     expect(screen.getByRole("dialog", { name: "Bonus, once" })).toBeDefined();

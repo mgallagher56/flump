@@ -37,6 +37,7 @@ import {
   isFigureKnown,
   linkedBudgetEntry,
   linkedBudgetSource,
+  lineNowRepeating,
   isBudgetAccountLink,
   listedEntryDates,
   runwayIllustration,
@@ -150,7 +151,7 @@ import type {
   LinkedLineFacts,
   LinkedLinePages,
 } from "../../features/budget/linkedEntry";
-import { useAddOwnEntry } from "../../features/budget/useAddOwnEntry";
+import { useAddOwnEntry, useKeepLinkedLine } from "../../features/budget/useAddOwnEntry";
 import { useBudgetData } from "../../features/budget/useBudgetData";
 import type {
   BudgetDataState,
@@ -1505,6 +1506,7 @@ function EntrySheet({
   const { page, partnerMode, customCategories } = data;
   const writes = useBudgetWrites();
   const addOwnEntry = useAddOwnEntry(page);
+  const keepLinkedLine = useKeepLinkedLine(page);
   const [confirming, setConfirming] = useState(false);
   const addKey = useAddKey(() => (sheet.mode === "add" ? sheet.requestKey : Crypto.randomUUID()));
 
@@ -1536,7 +1538,7 @@ function EntrySheet({
     // A line being unlinked is always given its owner: its figure is already the person's share,
     // so the share stored on the entry must go.
     const ownership = values.ownership ?? unlinked?.ownership;
-    const result = await writes.update(id, {
+    const changes = {
       name: values.name,
       // As with the dates: an amount not changed here is not put back over another device's. A
       // line being unlinked has a stored amount no one has read, so its figure is always sent.
@@ -1553,7 +1555,10 @@ function EntrySheet({
         ownership),
       ...changedDates(values.dates, savedDates(row)),
       ...changedBill(values, row),
-    });
+    };
+    const repeating = lineNowRepeating({ ...row, isIncome: wasIncome }, changes);
+    const unkept = repeating && (await keepLinkedLine(repeating));
+    const result = unkept ?? (await writes.update(id, changes));
     return outcomeOf(result, EDITOR.saveFailed, EDITOR.saved);
   };
 

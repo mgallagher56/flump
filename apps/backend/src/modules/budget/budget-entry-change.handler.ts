@@ -83,6 +83,7 @@ const PriorShare = z.object({
   amountChanges: AmountChanges.default([]),
   dueMonths: DueMonths.default([]),
   oneOff: z.boolean().default(false),
+  isIncome: z.boolean().default(false),
 });
 
 /** Fields whose change makes the write check a linked line's link against other rows. */
@@ -141,7 +142,8 @@ const reviewValue = (value: JsonValue | undefined): ReviewValue =>
 
 function projectFields(change: StagedChange, current: JsonObject | null): Array<ReviewField> {
   const fields = change.fields ?? {};
-  const before = current ?? change.prior ?? {};
+  const line = current ?? change.prior ?? {};
+  const before = line.oneOff === true ? { ...line, frequency: "once" } : line;
   if (change.action === "delete") {
     return FIELD_FORMATS.map(([name, format]) => ({
       name,
@@ -251,6 +253,10 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       if (field !== undefined) {
         return { field };
       }
+    }
+    const { isIncome } = change.fields;
+    if (prior.data.oneOff && isIncome !== undefined && isIncome !== prior.data.isIncome) {
+      return { field: "isIncome" };
     }
     if (linkKind !== null && LINK_RULE_FIELDS.some((key) => change.fields[key] !== undefined)) {
       return dryRun();

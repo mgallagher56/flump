@@ -65,6 +65,7 @@ sections:
     facts_read:
       - budget-entries
       - budget-entry-dates
+      - budget-entry-bills
     figures_shown:
       - left-over
       - budget-page
@@ -93,6 +94,7 @@ sections:
       - housing-status
       - housing-cost
       - account-monthly-amount
+      - budget-entry-bills
 
   - id: entry-dates
     component: apps/web/app/features/budget/components/EntryDates/EntryDates.tsx

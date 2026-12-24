@@ -56,6 +56,14 @@ interface OwnEntry extends BudgetLineDates {
   oneOff?: boolean | null;
 }
 
+/** A saved line with a change put in, when it stops being a one-off; null for any other change. */
+export function lineNowRepeating<E extends OwnEntry>(
+  saved: E | undefined,
+  update: Partial<OwnEntry>,
+): OwnEntry | null {
+  return saved?.oneOff && update.oneOff === false ? { ...saved, ...update } : null;
+}
+
 /**
  * The linked row to save before `entry`, or null when none is needed: the entry is itself linked,
  * is not income or housing, starts later (the line then counts up to the month before it by

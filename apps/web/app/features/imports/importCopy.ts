@@ -1,3 +1,4 @@
+import { ONCE_OPTION } from "@flump/copy/budgetBills";
 import { deletedNoun } from "@flump/copy/importReview";
 import { INVOICE_STATUS_LABELS } from "@flump/copy/invoicing";
 import {
@@ -344,7 +345,7 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
     "budget_entry",
     new Map([
       ["category", getCategoryLabel],
-      ["frequency", fromOptions(BUDGET_FREQUENCY_OPTIONS)],
+      ["frequency", fromOptions([...BUDGET_FREQUENCY_OPTIONS, ONCE_OPTION])],
       ["ownership", fromOptions(ENTRY_OWNERSHIP_OPTIONS)],
       ["linkKind", fromRecord(LINK_KIND_LABEL)],
     ]),

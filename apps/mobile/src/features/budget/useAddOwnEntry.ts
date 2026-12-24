@@ -13,16 +13,16 @@ import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { queryKeys } from "../../data/queryKeys";
 import type { BudgetPageState } from "./useBudgetData";
 
-export function useAddOwnEntry(
+export function useKeepLinkedLine(
   page: BudgetPageState,
-): (entry: CreateBudgetEntryRequest, key: string) => Promise<BudgetWriteResult> {
+): (entry: Parameters<typeof linkedLineToKeep>[0]) => Promise<BudgetWriteResult | null> {
   const writes = useBudgetWrites();
   const queryClient = useQueryClient();
   // One key per line kept, so a try again after a lost answer never saves it twice.
   const keptKeys = useRef(new Map<string, string>());
-  return async (entry, key) => {
+  return async (entry) => {
     const kept = linkedLineToKeep(
-      { ...entry, isIncome: entry.isIncome === true },
+      entry,
       // As of the last write: adds made one after another see each other before the page redraws.
       queryClient.getQueryData<ReadonlyArray<AppBudgetEntry>>(queryKeys.budgetEntries()) ?? [],
       {
@@ -42,6 +42,16 @@ export function useAddOwnEntry(
       }
       keptKeys.current.delete(line);
     }
-    return writes.add(entry, key);
+    return null;
   };
+}
+
+export function useAddOwnEntry(
+  page: BudgetPageState,
+): (entry: CreateBudgetEntryRequest, key: string) => Promise<BudgetWriteResult> {
+  const writes = useBudgetWrites();
+  const keepLinkedLine = useKeepLinkedLine(page);
+  return async (entry, key) =>
+    (await keepLinkedLine({ ...entry, isIncome: entry.isIncome === true })) ??
+    writes.add(entry, key);
 }

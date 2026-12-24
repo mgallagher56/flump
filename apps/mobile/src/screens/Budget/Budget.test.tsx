@@ -1417,6 +1417,39 @@ describe("Budget", () => {
         expect(patch.mock.calls[0]?.[0]).toMatchObject({ endMonth: null });
       });
 
+      it("keeps the saved take-home beside a one-off that becomes regular income", async () => {
+        const spending = RENTER_BUDGET.filter((row) => !row.isIncome);
+        const bonus = { name: "Bonus", category: "income", amount: 600, isIncome: true };
+        const h = renterHousehold([...spending, bonus]);
+        const once = {
+          frequency: "annual" as const,
+          oneOff: true,
+          startMonth: "2030-01",
+          endMonth: "2030-01",
+        };
+        const budgetEntries = h.budgetEntries.map((row) =>
+          row.name === "Bonus" ? { ...row, ...once } : row,
+        );
+        const saved = budgetEntries.find((row) => row.name === "Bonus");
+        const post = jest.fn((body: unknown) => answered(h.budgetEntries[0], body));
+        const patch = jest.fn((body: unknown) => answered(saved, body));
+        await budget(
+          fakeApi(
+            routes(
+              { ...h, budgetEntries },
+              { "POST /budget-entries": post, [`PATCH /budget-entries/${saved?.id}`]: patch },
+            ),
+          ),
+        );
+        await screen.findByTestId("budget-hero");
+        await openEntry(/^Bonus, /);
+        await user().press(screen.getByRole("radio", { name: "Monthly" }));
+        await press("Save");
+        await settle();
+        expect(post.mock.calls.map(([body]) => bodyField(body, "linkKind"))).toEqual(["take_home"]);
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({ frequency: "monthly", oneOff: false });
+      });
+
       it("adding income keeps the saved take-home beside it; income that starts later does not", async () => {
         const h = renterHousehold(RENTER_BUDGET.filter((row) => !row.isIncome));
         let added = 0;

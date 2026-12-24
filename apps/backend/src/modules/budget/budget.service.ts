@@ -22,6 +22,7 @@ import {
   createBudgetEntryWith,
   setsNewBudgetBill,
   setsNewBudgetDates,
+  staysOneOff,
   writeBudgetEntryUpdate,
 } from "./budget-writes";
 import type { BudgetWriteRepos } from "./budget-writes";
@@ -148,7 +149,7 @@ export class BudgetService {
     const saved =
       id === null ? null : await this.budgetEntryRepository.findOne({ where: { id, userId } });
     const newDates = setsNewBudgetDates(saved, body);
-    const datesOfOneOff = newDates && (body.oneOff ?? saved?.oneOff ?? false);
+    const datesOfOneOff = newDates && staysOneOff(saved, body);
     const needed: Array<FeatureKey> = [
       ...(setsNewBudgetBill(saved, body) || datesOfOneOff ? (["yearlyBills"] as const) : []),
       ...(newDates && !datesOfOneOff ? (["budgetDates"] as const) : []),

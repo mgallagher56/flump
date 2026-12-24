@@ -111,11 +111,17 @@ export function budgetDatesProblem(line: BudgetLineDates): BudgetDatesProblem | 
     : null;
 }
 
-export type BudgetBillProblem = "dueMonths" | "dueMonthsYearly" | "oneOffMonths" | "oneOffPlain";
+export type BudgetBillProblem =
+  | "dueMonths"
+  | "dueMonthsYearly"
+  | "oneOffMonths"
+  | "oneOffPlain"
+  | "oneOffIncome";
 
 /** Why a line's due months or one-off mark cannot be saved, or null when they can. */
 export function budgetBillProblem(
-  line: BudgetBillFields & BudgetLineDates & { frequency: string; linkKind?: string | null },
+  line: BudgetBillFields &
+    BudgetLineDates & { frequency: string; linkKind?: string | null; isIncome?: boolean },
 ): BudgetBillProblem | null {
   const dueMonths = line.dueMonths ?? [];
   const yearly = line.frequency === "annual" && !line.linkKind;
@@ -134,7 +140,10 @@ export function budgetBillProblem(
   if (!yearly || (line.amountChanges ?? []).length > 0) {
     return "oneOffPlain";
   }
-  return line.startMonth && line.endMonth ? null : "oneOffMonths";
+  if (!line.startMonth || !line.endMonth) {
+    return "oneOffMonths";
+  }
+  return line.isIncome && line.startMonth !== line.endMonth ? "oneOffIncome" : null;
 }
 
 const monthNumber = (month: BudgetMonth) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5));
