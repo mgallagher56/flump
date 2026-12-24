@@ -48,6 +48,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   retirementSpendingByAge: "off",
   splitCosts: "off",
   taxPot: "off",
+  yearlyBills: "off",
   yourYear: "off",
 };
 

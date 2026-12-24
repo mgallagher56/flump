@@ -178,6 +178,8 @@ const ROWS = {
     startMonth: "2026-01",
     endMonth: null,
     amountChanges: [{ month: "2026-07", amount: 950 }],
+    dueMonths: [],
+    oneOff: false,
     ...stamps,
   },
   taxRecords: {
@@ -522,6 +524,23 @@ const MORE_ROWS = {
   ],
   accountDetails: [{ ...ROWS.accountDetails, id: 72, source: "agent", importBatchId: id(11) }],
   budgetEntries: [
+    {
+      ...ROWS.budgetEntries,
+      id: id(36),
+      name: "Car insurance",
+      frequency: "annual",
+      amountChanges: [],
+      dueMonths: [3, 9],
+    },
+    {
+      ...ROWS.budgetEntries,
+      id: id(37),
+      name: "New boiler",
+      frequency: "annual",
+      endMonth: "2027-03",
+      amountChanges: [],
+      oneOff: true,
+    },
     {
       ...ROWS.budgetEntries,
       id: id(33),

@@ -28,6 +28,13 @@ export interface BudgetLineDates {
   amountChanges?: ReadonlyArray<BudgetAmountChange> | null;
 }
 
+/** When a yearly line is paid, and whether a line happens once (yearly and one-off bills). */
+export interface BudgetBillFields {
+  /** The calendar months a yearly line is paid in, 1 to 12, in order. Empty: not said. */
+  dueMonths?: ReadonlyArray<number> | null;
+  oneOff?: boolean | null;
+}
+
 /** The most changes of amount one line can hold. */
 export const MAX_BUDGET_AMOUNT_CHANGES = 24;
 
@@ -102,6 +109,42 @@ export function budgetDatesProblem(line: BudgetLineDates): BudgetDatesProblem | 
   return new Set(changes.map((change) => change.month)).size < changes.length
     ? "changeTwice"
     : null;
+}
+
+export type BudgetBillProblem = "dueMonths" | "dueMonthsYearly" | "oneOffMonths" | "oneOffPlain";
+
+/** Why a line's due months or one-off mark cannot be saved, or null when they can. */
+export function budgetBillProblem(
+  line: BudgetBillFields & BudgetLineDates & { frequency: string; linkKind?: string | null },
+): BudgetBillProblem | null {
+  const dueMonths = line.dueMonths ?? [];
+  const yearly = line.frequency === "annual" && !line.linkKind;
+  if (
+    !dueMonths.every((month) => Number.isInteger(month) && month >= 1 && month <= 12) ||
+    new Set(dueMonths).size < dueMonths.length
+  ) {
+    return "dueMonths";
+  }
+  if (dueMonths.length > 0 && (!yearly || line.oneOff)) {
+    return "dueMonthsYearly";
+  }
+  if (!line.oneOff) {
+    return null;
+  }
+  if (!yearly || (line.amountChanges ?? []).length > 0) {
+    return "oneOffPlain";
+  }
+  return line.startMonth && line.endMonth ? null : "oneOffMonths";
+}
+
+const monthNumber = (month: BudgetMonth) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5));
+
+/** How many months a one-off is set aside over, its due month included; null for any other line. */
+export function budgetOneOffMonths(line: BudgetBillFields & BudgetLineDates): number | null {
+  if (!line.oneOff || !isBudgetMonth(line.startMonth) || !isBudgetMonth(line.endMonth)) {
+    return null;
+  }
+  return Math.max(1, monthNumber(line.endMonth) - monthNumber(line.startMonth) + 1);
 }
 
 /** Changes of amount, earliest first. No line has two in one month (`budgetDatesProblem`). */

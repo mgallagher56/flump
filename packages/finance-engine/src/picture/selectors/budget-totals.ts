@@ -1,4 +1,6 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
+import { budgetAmountInMonth, budgetLineTiming, budgetOneOffMonths } from "../../budget-dates.js";
+import type { BudgetMonth } from "../../budget-dates.js";
 import { applyBudgetEntryShare } from "../../budget-entry-share.js";
 import { withPenceRounding } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
@@ -77,22 +79,53 @@ export function budgetGoingOut(totals: Pick<BudgetTotals, "outgoings">): number 
   return totals.outgoings;
 }
 
+/** What a line's share of a month or of a landing is worked out from. */
+export type BudgetAmountRow = Pick<
+  BudgetEntryItem,
+  | "amount"
+  | "frequency"
+  | "ownership"
+  | "sharePercent"
+  | "startMonth"
+  | "endMonth"
+  | "dueMonths"
+  | "oneOff"
+>;
+
 /**
  * A budget row as the user's pounds a month. Weekly is 52/12 weeks a month; an unreadable amount
  * is 0. A joint row counts at the user's share (E34 C1, 50% when none is saved), income included.
  */
-export function budgetRowMonthly(
-  entry: Pick<BudgetEntryItem, "amount" | "frequency" | "ownership" | "sharePercent">,
-): number {
+export function budgetRowMonthly(entry: BudgetAmountRow): number {
   const amount = Number(entry.amount);
   const safe = Number.isFinite(amount) ? amount : 0;
   let monthly = safe;
   if (entry.frequency === "weekly") {
     monthly = (safe * 52) / 12;
   } else if (entry.frequency === "annual") {
-    monthly = safe / 12;
+    monthly = safe / (budgetOneOffMonths(entry) ?? 12);
   }
   return entry.ownership === "joint" ? applyBudgetEntryShare(monthly, entry) : monthly;
+}
+
+/** What a row comes to in one calendar month, in pounds at the user's share. Check `notSet` first. */
+export function budgetRowLanding(
+  row: BudgetAmountRow & Pick<BudgetEntryItem, "amountChanges">,
+  month: BudgetMonth,
+): number {
+  if (budgetLineTiming(row, month) !== "running") {
+    return 0;
+  }
+  const line = { ...row, amount: budgetAmountInMonth(row, month) };
+  const oneOffMonths = budgetOneOffMonths(line);
+  if (oneOffMonths !== null) {
+    return month === line.endMonth ? budgetRowMonthly(line) * oneOffMonths : 0;
+  }
+  const due = line.dueMonths ?? [];
+  if (line.frequency !== "annual" || due.length === 0) {
+    return budgetRowMonthly(line);
+  }
+  return due.includes(Number(month.slice(5))) ? (budgetRowMonthly(line) * 12) / due.length : 0;
 }
 
 /**
@@ -260,7 +293,7 @@ function budgetWorkings({
     if (row.ownership === "joint") {
       incomeHasJoint = true;
     }
-    if (row.frequency === "weekly" || row.frequency === "annual") {
+    if (row.frequency === "weekly" || (row.frequency === "annual" && !row.oneOff)) {
       incomeConverted = true;
     }
   }

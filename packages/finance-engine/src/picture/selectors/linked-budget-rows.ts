@@ -130,11 +130,11 @@ function untilFirstOf(rows: ReadonlyArray<BudgetEntryItem>): Pick<BudgetEntryIte
   return first === undefined ? {} : { endMonth: addBudgetMonths(first, -1) };
 }
 
-const isIncomeRow = (row: BudgetEntryItem): boolean => row.isIncome === true;
+const isIncomeRow = (row: BudgetEntryItem): boolean => row.isIncome === true && !row.oneOff;
 
 /** A spending row in the housing category. Names are never read. */
 const isHousingRow = (row: BudgetEntryItem): boolean =>
-  row.isIncome !== true && row.category === BUDGET_HOUSING_CATEGORY;
+  row.isIncome !== true && row.category === BUDGET_HOUSING_CATEGORY && !row.oneOff;
 
 /**
  * The budget with its linked rows (owner items 7 and 33b). One stored value each, read here. No

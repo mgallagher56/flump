@@ -147,6 +147,10 @@ export interface McpBudgetEntry {
   endMonth: string | null;
   /** New amounts from later months on, earliest first. */
   amountChanges: Array<{ month: string; amount: number }>;
+  /** The months a yearly line is paid in, 1 to 12; empty when not said. */
+  dueMonths: Array<number>;
+  /** The line happens once: set aside from `startMonth`, due in `endMonth`. */
+  oneOff: boolean;
   /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
   updatedAt: string;
 }

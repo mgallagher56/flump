@@ -271,7 +271,7 @@ export function findBudgetAccountLinkOffers(
   const taken = new Set<string>();
   const offers: Array<BudgetAccountLinkOffer> = [];
   for (const row of budget) {
-    if (row.isIncome || row.linked || row.linkKind) {
+    if (row.isIncome || row.linked || row.linkKind || row.oneOff) {
       continue;
     }
     const monthly = budgetRowMonthly(row);

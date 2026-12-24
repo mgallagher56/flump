@@ -1,9 +1,10 @@
 import {
+  budgetBillProblem,
   budgetDatesProblem,
   MAX_BUDGET_AMOUNT_CHANGES,
   MAX_BUDGET_NAME_LENGTH,
 } from "@flump/finance-engine/budget-dates";
-import type { BudgetLineDates } from "@flump/finance-engine/budget-dates";
+import type { BudgetBillFields, BudgetLineDates } from "@flump/finance-engine/budget-dates";
 import { z } from "zod";
 import { IsoDateTime, Money, Notes, ResponseMoney, Uuid } from "../primitives.js";
 import { AccountOwnership, SharePercent } from "./accounts.js";
@@ -68,6 +69,22 @@ export const BUDGET_DATES_PROBLEM = {
   changeTwice: "Two changes of amount may not be in the same month",
 } as const;
 
+const DUE_MONTHS =
+  "The calendar months a yearly line is paid in, 1 (January) to 12, in order: it is paid in equal parts, one in each. Empty: not said. Only on a yearly line that is not linked.";
+const ONE_OFF =
+  "True when the line happens once: `amount` is the whole cost, set aside evenly from `startMonth` and due in `endMonth`, and `frequency` is annual.";
+
+/** Why a line's due months or one-off mark were refused, as the 400 says it. */
+export const BUDGET_BILL_PROBLEM = {
+  dueMonths: "Each month it is paid in must be 1 to 12, and named once",
+  dueMonthsYearly:
+    "Only a yearly line that does not read a saved figure can say the months it is paid in",
+  oneOffMonths:
+    "A cost that happens once needs the month it is due and the month to set aside from",
+  oneOffPlain:
+    "A cost that happens once is sent as yearly, with one amount, and cannot read a saved figure",
+} as const;
+
 /** The dates a request sends, checked on their own; the server checks them with the saved line's. */
 function refineBudgetDates(dates: BudgetLineDates, ctx: z.RefinementCtx): void {
   const problem = budgetDatesProblem(dates);
@@ -88,6 +105,26 @@ const BudgetDatesRequest = {
     .max(MAX_BUDGET_AMOUNT_CHANGES)
     .optional()
     .meta({ description: AMOUNT_CHANGES }),
+};
+
+function refineBudgetBill(
+  line: BudgetBillFields &
+    BudgetLineDates & { frequency?: string | undefined; linkKind?: string | null | undefined },
+  ctx: z.RefinementCtx,
+): void {
+  const problem = budgetBillProblem({ ...line, frequency: line.frequency ?? "monthly" });
+  if (problem !== null) {
+    ctx.addIssue({ code: "custom", message: BUDGET_BILL_PROBLEM[problem] });
+  }
+}
+
+const BudgetBillRequest = {
+  dueMonths: z
+    .array(z.number().int().min(1).max(12))
+    .max(12)
+    .optional()
+    .meta({ description: DUE_MONTHS }),
+  oneOff: z.boolean().optional().meta({ description: ONE_OFF }),
 };
 
 /**
@@ -121,8 +158,10 @@ const CreateBudgetEntryFields = z.strictObject({
    */
   linkAccountId: Uuid.nullable().optional(),
 });
-export const CreateBudgetEntryRequest =
-  CreateBudgetEntryFields.extend(BudgetDatesRequest).superRefine(refineBudgetDates);
+export const CreateBudgetEntryRequest = CreateBudgetEntryFields.extend(BudgetDatesRequest)
+  .extend(BudgetBillRequest)
+  .superRefine(refineBudgetDates)
+  .superRefine(refineBudgetBill);
 export type CreateBudgetEntryRequest = z.infer<typeof CreateBudgetEntryRequest>;
 
 const UpdateBudgetEntryFields = z.strictObject({
@@ -152,8 +191,9 @@ const UpdateBudgetEntryFields = z.strictObject({
  * `amount` is the line's own amount, the one that counts before any of its `amountChanges`. Omitted
  * dates stay as saved; an empty list of changes clears them.
  */
-export const UpdateBudgetEntryRequest =
-  UpdateBudgetEntryFields.extend(BudgetDatesRequest).superRefine(refineBudgetDates);
+export const UpdateBudgetEntryRequest = UpdateBudgetEntryFields.extend(BudgetDatesRequest)
+  .extend(BudgetBillRequest)
+  .superRefine(refineBudgetDates);
 export type UpdateBudgetEntryRequest = z.infer<typeof UpdateBudgetEntryRequest>;
 
 /**
@@ -239,6 +279,8 @@ export const BudgetEntryDto = z.strictObject({
     .array(z.strictObject({ month: BudgetMonth, amount: ResponseMoney }))
     .default([])
     .meta({ description: AMOUNT_CHANGES }),
+  dueMonths: z.array(z.number().int().min(1).max(12)).default([]).meta({ description: DUE_MONTHS }),
+  oneOff: z.boolean().default(false).meta({ description: ONE_OFF }),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

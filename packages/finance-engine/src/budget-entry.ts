@@ -27,6 +27,7 @@ export {
   savedBreathingRoomTarget,
   selectBreathingRoomTarget,
 } from "./breathing-room-target.js";
+export { type BudgetBill, type BudgetBills, selectBudgetBills } from "./budget-bills.js";
 export {
   type BudgetLineChange,
   type BudgetMonthChange,
@@ -37,6 +38,9 @@ export {
   budgetAmountInMonth,
   type BudgetAmountChange,
   budgetAmountUpdate,
+  type BudgetBillFields,
+  type BudgetBillProblem,
+  budgetBillProblem,
   type BudgetDatesProblem,
   budgetDatesProblem,
   type BudgetLineDates,
@@ -44,6 +48,7 @@ export {
   type BudgetLineTiming,
   budgetLineTiming,
   type BudgetMonth,
+  budgetOneOffMonths,
   isBudgetMonth,
   MAX_BUDGET_AMOUNT_CHANGES,
   sortedAmountChanges,
@@ -130,7 +135,11 @@ export {
 export { type BudgetRowLike, budgetEntryFromRow } from "./picture/budget-rows.js";
 export { type Figure, isFigureKnown } from "./picture/figure.js";
 export { type BudgetAccountLinkOffer } from "./picture/selectors/account-link-offers.js";
-export { type BudgetTotals, budgetRowMonthly } from "./picture/selectors/budget-totals.js";
+export {
+  budgetRowLanding,
+  budgetRowMonthly,
+  type BudgetTotals,
+} from "./picture/selectors/budget-totals.js";
 export {
   type MonthsOfCover,
   monthsOfCoverFor,

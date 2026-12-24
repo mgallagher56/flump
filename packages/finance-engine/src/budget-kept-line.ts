@@ -53,6 +53,7 @@ interface OwnEntry extends BudgetLineDates {
   category: string;
   isIncome: boolean;
   linkKind?: string | null;
+  oneOff?: boolean | null;
 }
 
 /**
@@ -75,13 +76,21 @@ export function linkedLineToKeep(
   },
   month: BudgetMonth,
 ): LinkedBudgetEntry | null {
-  if (entry.linkKind || saved.length === 0 || budgetLineTiming(entry, month) === "upcoming") {
+  if (
+    entry.linkKind ||
+    entry.oneOff ||
+    saved.length === 0 ||
+    budgetLineTiming(entry, month) === "upcoming"
+  ) {
     return null;
   }
   // The engine's own rule for adding the line: every saved row of the kind has yet to start.
   const lineShows = (ofKind: (row: OwnEntry) => boolean) =>
     saved.every(
-      (row) => !ofKind(row) || (!row.linkKind && budgetLineTiming(row, month) === "upcoming"),
+      (row) =>
+        row.oneOff ||
+        !ofKind(row) ||
+        (!row.linkKind && budgetLineTiming(row, month) === "upcoming"),
     );
   const keep = (link: LinkedBudgetEntry["linkKind"], kind: HousingPayment["kind"] | null) =>
     linkedBudgetEntry(

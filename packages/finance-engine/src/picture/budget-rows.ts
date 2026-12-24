@@ -25,6 +25,8 @@ export interface BudgetRowLike {
   startMonth?: unknown;
   endMonth?: unknown;
   amountChanges?: unknown;
+  dueMonths?: unknown;
+  oneOff?: unknown;
 }
 
 /** A stored number, or null when missing or unreadable. */
@@ -45,6 +47,16 @@ function amountChangesFromRow(value: unknown): Array<BudgetAmountChange> {
       return isBudgetMonth(month) && amount !== null ? [{ month, amount }] : [];
     }),
   );
+}
+
+function billFieldsFromRow(row: BudgetRowLike): Pick<BudgetEntryItem, "dueMonths" | "oneOff"> {
+  if (row.oneOff === true) {
+    return { oneOff: true };
+  }
+  const months = Array.isArray(row.dueMonths)
+    ? row.dueMonths.filter((m): m is number => Number.isInteger(m) && m >= 1 && m <= 12)
+    : [];
+  return months.length > 0 ? { dueMonths: [...new Set(months)].sort((a, b) => a - b) } : {};
 }
 
 /** Maps one budget row. Unreadable amounts become 0; a missing frequency means monthly. */
@@ -69,6 +81,7 @@ export function budgetEntryFromRow(row: BudgetRowLike, index = 0): BudgetEntryIt
       ? { linkAccountId: row.linkAccountId }
       : {}),
     ...budgetLineMonths(row),
+    ...billFieldsFromRow(row),
   };
   // Only where the line has some: a line without is mapped exactly as it always was.
   return amountChanges.length > 0 ? { ...entry, amountChanges } : entry;

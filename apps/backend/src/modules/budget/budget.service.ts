@@ -2,6 +2,7 @@ import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@
 import type {
   AddBudgetCategoryRequest,
   CreateBudgetEntryRequest,
+  FeatureKey,
   UpdateBudgetEntryRequest,
 } from "@flump/api-contract";
 import { addBudgetMonths } from "@flump/finance-engine";
@@ -17,7 +18,12 @@ import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
-import { createBudgetEntryWith, setsNewBudgetDates, writeBudgetEntryUpdate } from "./budget-writes";
+import {
+  createBudgetEntryWith,
+  setsNewBudgetBill,
+  setsNewBudgetDates,
+  writeBudgetEntryUpdate,
+} from "./budget-writes";
 import type { BudgetWriteRepos } from "./budget-writes";
 
 export { FULL_SHARE_MESSAGE, LINKED_LINE_SHARE_MESSAGE, ZERO_SHARE_MESSAGE } from "./budget-writes";
@@ -104,7 +110,7 @@ export class BudgetService {
 
   async createEntry(userId: string, body: CreateBudgetEntryRequest): Promise<BudgetEntry> {
     if (!(await this.endsWhereNextLineStarts(userId, body))) {
-      await this.assertMaySetDates(userId, null, body);
+      await this.assertMaySetMonths(userId, null, body);
     }
     return createBudgetEntryWith(this.repos(this.budgetEntryRepository), userId, body);
   }
@@ -116,7 +122,7 @@ export class BudgetService {
     body: UpdateBudgetEntryRequest,
     expected: Date | undefined,
   ): Promise<BudgetEntry> {
-    await this.assertMaySetDates(userId, id, body);
+    await this.assertMaySetMonths(userId, id, body);
     return withVersionClaim(
       this.budgetEntryRepository,
       { id, user_id: userId },
@@ -131,18 +137,26 @@ export class BudgetService {
    * always count, and sending them back or clearing them always works, so closing the area never
    * changes a figure or blocks an edit of something else.
    */
-  private async assertMaySetDates(
+  private async assertMaySetMonths(
     userId: string,
     id: string | null,
     body: UpdateBudgetEntryRequest,
   ): Promise<void> {
-    if (!setsNewBudgetDates(null, body) || (await this.features.isEnabled("budgetDates", userId))) {
+    if (!setsNewBudgetBill(null, body) && !setsNewBudgetDates(null, body)) {
       return;
     }
     const saved =
       id === null ? null : await this.budgetEntryRepository.findOne({ where: { id, userId } });
-    if (setsNewBudgetDates(saved, body)) {
-      throw featureDisabledException();
+    const newDates = setsNewBudgetDates(saved, body);
+    const datesOfOneOff = newDates && (body.oneOff ?? saved?.oneOff ?? false);
+    const needed: Array<FeatureKey> = [
+      ...(setsNewBudgetBill(saved, body) || datesOfOneOff ? (["yearlyBills"] as const) : []),
+      ...(newDates && !datesOfOneOff ? (["budgetDates"] as const) : []),
+    ];
+    for (const area of needed) {
+      if (!(await this.features.isEnabled(area, userId))) {
+        throw featureDisabledException();
+      }
     }
   }
 
@@ -155,13 +169,14 @@ export class BudgetService {
     userId: string,
     body: CreateBudgetEntryRequest,
   ): Promise<boolean> {
-    if (!body.endMonth || body.startMonth || body.amountChanges?.length) {
+    if (!body.endMonth || body.startMonth || body.amountChanges?.length || body.oneOff) {
       return false;
     }
     const next = await this.budgetEntryRepository.findOne({
       where: {
         userId,
         startMonth: addBudgetMonths(body.endMonth, 1),
+        oneOff: false,
         ...(body.isIncome ? { isIncome: true } : { isIncome: false, category: body.category }),
       },
     });

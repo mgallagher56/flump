@@ -230,6 +230,8 @@ const ContextPackBudgetEntry = z.strictObject({
   endMonth: BudgetMonth.optional(),
   /** New amounts from later months on. Only in the MCP input: the pack is one month's figures. */
   amountChanges: z.array(z.strictObject({ month: BudgetMonth, amount: ResponseMoney })).optional(),
+  dueMonths: z.array(z.number().int().min(1).max(12)).optional(),
+  oneOff: z.literal(true).optional(),
 });
 
 /**

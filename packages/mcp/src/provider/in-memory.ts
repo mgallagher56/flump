@@ -260,6 +260,8 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
         startMonth: e.startMonth ?? null,
         endMonth: e.endMonth ?? null,
         amountChanges: [...(e.amountChanges ?? [])],
+        dueMonths: [...(e.dueMonths ?? [])],
+        oneOff: e.oneOff === true,
         // The context pack's entries carry no change time: a fixture's own, else a fixed one.
         updatedAt:
           "updatedAt" in e && typeof e.updatedAt === "string" ? e.updatedAt : FIXTURE_UPDATED_AT,

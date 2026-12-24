@@ -376,6 +376,40 @@ describe("read tools v2: oversized fixtures", () => {
     }
   });
 
+  it("get_budget_summary spreads a yearly cost over the year and a one-off over its own months", async () => {
+    const h = await connectTestClient({
+      ...emptyUser,
+      budgetEntries: [
+        budgetLine({ id: "pay", category: "income", name: "Pay", isIncome: true, amount: 2000 }),
+        budgetLine({ id: "car", name: "Car", amount: 600, frequency: "annual", dueMonths: [3, 9] }),
+        // 2020-01 to 2999-12 is 980 years, 11,760 months: 11,760 / 11,760 = 1 a month.
+        budgetLine({
+          id: "roof",
+          name: "Roof",
+          amount: 11_760,
+          frequency: "annual",
+          startMonth: "2020-01",
+          endMonth: "2999-12",
+          oneOff: true,
+        }),
+      ],
+    });
+    try {
+      const out = await callResult(getBudgetSummaryResult, h, "get_budget_summary", {
+        responseFormat: "detailed",
+      });
+      expect(out.result.entries?.map((e) => [e.monthlyGbp, e.dueMonths, e.oneOff])).toEqual([
+        [2000, [], false],
+        [50, [3, 9], false],
+        [1, [], true],
+      ]);
+      // 2,000 - 50 - 1 = 1,949.
+      expect(out.result.monthlySurplusBeforeDebtGbp).toBe(1949);
+    } finally {
+      await h.close();
+    }
+  });
+
   it("get_budget_summary says no entry counts this month when they have all ended", async () => {
     const h = await connectTestClient({
       ...emptyUser,

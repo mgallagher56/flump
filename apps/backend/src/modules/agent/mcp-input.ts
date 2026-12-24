@@ -241,6 +241,8 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       ...(e.amountChanges?.length && {
         amountChanges: e.amountChanges.map(({ month, amount }) => ({ month, amount })),
       }),
+      ...(e.dueMonths?.length && { dueMonths: [...e.dueMonths] }),
+      ...(e.oneOff && { oneOff: true as const }),
     })),
     taxRecords: (input.taxRecords ?? []).map((t) => ({
       id: t.id,

@@ -164,6 +164,8 @@ describe("BudgetController", () => {
       name: "Rent",
       amount: 1500,
       amountChanges: [],
+      dueMonths: [],
+      oneOff: false,
     });
     const updated = await controller.updateBudgetEntry(req, "e1", {
       category: "bills",

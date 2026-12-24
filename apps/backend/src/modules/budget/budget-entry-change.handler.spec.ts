@@ -107,6 +107,8 @@ describe("BudgetEntrySnapshot", () => {
       startMonth: null,
       endMonth: null,
       amountChanges: [],
+      dueMonths: [],
+      oneOff: false,
     });
   });
 });
@@ -164,6 +166,20 @@ describe("budgetEntryHandler.checkFields in memory", () => {
     expect(await checkEdit({ linkKind: "housing" }, changing)).toEqual({ field: "linkKind" });
     expect(await checkEdit({ name: "Flat", linkKind: null }, changing)).toBeNull();
     expect(await checkEdit({ amount: 2100 }, { ...unlinked, amountChanges: [] })).toBeNull();
+  });
+
+  it("refuses what would alter when a yearly or one-off bill is paid", async () => {
+    for (const bill of [
+      { dueMonths: [3], oneOff: false },
+      { dueMonths: [], oneOff: true },
+    ]) {
+      const prior = { ...unlinked, ...bill };
+      expect(await checkEdit({ frequency: "monthly" }, prior)).toEqual({ field: "frequency" });
+      expect(await checkEdit({ linkKind: "housing" }, prior)).toEqual({ field: "linkKind" });
+      expect(await checkEdit({ name: "Boiler", amount: 2100, linkKind: null }, prior)).toBeNull();
+    }
+    const plain = { ...unlinked, dueMonths: [], oneOff: false };
+    expect(await checkEdit({ frequency: "monthly" }, plain)).toBeNull();
   });
 
   it("refuses a share on a line that takes its share from its link", async () => {

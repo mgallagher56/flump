@@ -9447,6 +9447,16 @@
                       "createdAt": {
                         "type": "string"
                       },
+                      "dueMonths": {
+                        "default": [],
+                        "description": "The calendar months a yearly line is paid in, 1 (January) to 12, in order: it is paid in equal parts, one in each. Empty: not said. Only on a yearly line that is not linked.",
+                        "items": {
+                          "maximum": 12,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "type": "array"
+                      },
                       "endMonth": {
                         "anyOf": [
                           {
@@ -9513,6 +9523,11 @@
                       "notes": {
                         "type": ["string", "null"]
                       },
+                      "oneOff": {
+                        "default": false,
+                        "description": "True when the line happens once: `amount` is the whole cost, set aside evenly from `startMonth` and due in `endMonth`, and `frequency` is annual.",
+                        "type": "boolean"
+                      },
                       "ownership": {
                         "default": "sole",
                         "enum": ["sole", "joint"],
@@ -9572,6 +9587,8 @@
                       "startMonth",
                       "endMonth",
                       "amountChanges",
+                      "dueMonths",
+                      "oneOff",
                       "createdAt",
                       "updatedAt"
                     ],
@@ -9711,6 +9728,16 @@
                     "minLength": 1,
                     "type": "string"
                   },
+                  "dueMonths": {
+                    "description": "The calendar months a yearly line is paid in, 1 (January) to 12, in order: it is paid in equal parts, one in each. Empty: not said. Only on a yearly line that is not linked.",
+                    "items": {
+                      "maximum": 12,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "maxItems": 12,
+                    "type": "array"
+                  },
                   "endMonth": {
                     "anyOf": [
                       {
@@ -9772,6 +9799,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "oneOff": {
+                    "description": "True when the line happens once: `amount` is the whole cost, set aside evenly from `startMonth` and due in `endMonth`, and `frequency` is annual.",
+                    "type": "boolean"
                   },
                   "ownership": {
                     "enum": ["sole", "joint"],
@@ -9854,6 +9885,16 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "dueMonths": {
+                      "default": [],
+                      "description": "The calendar months a yearly line is paid in, 1 (January) to 12, in order: it is paid in equal parts, one in each. Empty: not said. Only on a yearly line that is not linked.",
+                      "items": {
+                        "maximum": 12,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
                     "endMonth": {
                       "anyOf": [
                         {
@@ -9920,6 +9961,11 @@
                     "notes": {
                       "type": ["string", "null"]
                     },
+                    "oneOff": {
+                      "default": false,
+                      "description": "True when the line happens once: `amount` is the whole cost, set aside evenly from `startMonth` and due in `endMonth`, and `frequency` is annual.",
+                      "type": "boolean"
+                    },
                     "ownership": {
                       "default": "sole",
                       "enum": ["sole", "joint"],
@@ -9979,6 +10025,8 @@
                     "startMonth",
                     "endMonth",
                     "amountChanges",
+                    "dueMonths",
+                    "oneOff",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -10434,6 +10482,16 @@
                     "minLength": 1,
                     "type": "string"
                   },
+                  "dueMonths": {
+                    "description": "The calendar months a yearly line is paid in, 1 (January) to 12, in order: it is paid in equal parts, one in each. Empty: not said. Only on a yearly line that is not linked.",
+                    "items": {
+                      "maximum": 12,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "maxItems": 12,
+                    "type": "array"
+                  },
                   "endMonth": {
                     "anyOf": [
                       {
@@ -10495,6 +10553,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "oneOff": {
+                    "description": "True when the line happens once: `amount` is the whole cost, set aside evenly from `startMonth` and due in `endMonth`, and `frequency` is annual.",
+                    "type": "boolean"
                   },
                   "ownership": {
                     "enum": ["sole", "joint"],
@@ -10576,6 +10638,16 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "dueMonths": {
+                      "default": [],
+                      "description": "The calendar months a yearly line is paid in, 1 (January) to 12, in order: it is paid in equal parts, one in each. Empty: not said. Only on a yearly line that is not linked.",
+                      "items": {
+                        "maximum": 12,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
                     "endMonth": {
                       "anyOf": [
                         {
@@ -10642,6 +10714,11 @@
                     "notes": {
                       "type": ["string", "null"]
                     },
+                    "oneOff": {
+                      "default": false,
+                      "description": "True when the line happens once: `amount` is the whole cost, set aside evenly from `startMonth` and due in `endMonth`, and `frequency` is annual.",
+                      "type": "boolean"
+                    },
                     "ownership": {
                       "default": "sole",
                       "enum": ["sole", "joint"],
@@ -10701,6 +10778,8 @@
                     "startMonth",
                     "endMonth",
                     "amountChanges",
+                    "dueMonths",
+                    "oneOff",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -14495,6 +14574,7 @@
                           "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
+                          "yearlyBills",
                           "yourYear"
                         ],
                         "type": "string"
@@ -14629,6 +14709,7 @@
                               "retirementSpendingByAge",
                               "splitCosts",
                               "taxPot",
+                              "yearlyBills",
                               "yourYear"
                             ],
                             "type": "string"
@@ -15240,6 +15321,7 @@
                         "retirementSpendingByAge",
                         "splitCosts",
                         "taxPot",
+                        "yearlyBills",
                         "yourYear"
                       ],
                       "type": "string"
@@ -15483,6 +15565,7 @@
                           "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
+                          "yearlyBills",
                           "yourYear"
                         ],
                         "type": "string"
@@ -28060,6 +28143,14 @@
                                   "category": {
                                     "type": "string"
                                   },
+                                  "dueMonths": {
+                                    "items": {
+                                      "maximum": 12,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
                                   "endMonth": {
                                     "description": "A calendar month, \"YYYY-MM\"",
                                     "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
@@ -28100,6 +28191,10 @@
                                   },
                                   "notes": {
                                     "type": ["string", "null"]
+                                  },
+                                  "oneOff": {
+                                    "const": true,
+                                    "type": "boolean"
                                   },
                                   "ownership": {
                                     "enum": ["sole", "joint"],
@@ -28162,6 +28257,14 @@
                                   "category": {
                                     "type": "string"
                                   },
+                                  "dueMonths": {
+                                    "items": {
+                                      "maximum": 12,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
                                   "endMonth": {
                                     "description": "A calendar month, \"YYYY-MM\"",
                                     "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
@@ -28206,6 +28309,10 @@
                                   },
                                   "notes": {
                                     "type": ["string", "null"]
+                                  },
+                                  "oneOff": {
+                                    "const": true,
+                                    "type": "boolean"
                                   },
                                   "ownership": {
                                     "enum": ["sole", "joint"],
@@ -29457,6 +29564,14 @@
                               "category": {
                                 "type": "string"
                               },
+                              "dueMonths": {
+                                "items": {
+                                  "maximum": 12,
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
                               "endMonth": {
                                 "description": "A calendar month, \"YYYY-MM\"",
                                 "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
@@ -29497,6 +29612,10 @@
                               },
                               "notes": {
                                 "type": ["string", "null"]
+                              },
+                              "oneOff": {
+                                "const": true,
+                                "type": "boolean"
                               },
                               "ownership": {
                                 "enum": ["sole", "joint"],
@@ -48599,6 +48718,16 @@
                               "createdAt": {
                                 "type": "string"
                               },
+                              "dueMonths": {
+                                "default": [],
+                                "description": "The calendar months a yearly line is paid in, 1 (January) to 12, in order: it is paid in equal parts, one in each. Empty: not said. Only on a yearly line that is not linked.",
+                                "items": {
+                                  "maximum": 12,
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
                               "endMonth": {
                                 "anyOf": [
                                   {
@@ -48665,6 +48794,11 @@
                               "notes": {
                                 "type": ["string", "null"]
                               },
+                              "oneOff": {
+                                "default": false,
+                                "description": "True when the line happens once: `amount` is the whole cost, set aside evenly from `startMonth` and due in `endMonth`, and `frequency` is annual.",
+                                "type": "boolean"
+                              },
                               "ownership": {
                                 "default": "sole",
                                 "enum": ["sole", "joint"],
@@ -48724,6 +48858,8 @@
                               "startMonth",
                               "endMonth",
                               "amountChanges",
+                              "dueMonths",
+                              "oneOff",
                               "createdAt",
                               "updatedAt"
                             ],

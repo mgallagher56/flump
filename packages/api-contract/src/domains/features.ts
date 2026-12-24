@@ -58,6 +58,7 @@ export const FEATURE_KEYS = [
   "retirementSpendingByAge",
   "splitCosts",
   "taxPot",
+  "yearlyBills",
   "yourYear",
 ] as const;
 
@@ -110,6 +111,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   retirementSpendingByAge: "Spending that changes with age",
   splitCosts: "Group expenses",
   taxPot: "Tax pot",
+  yearlyBills: "Yearly and one-off bills",
   yourYear: "Your year",
 };
 
