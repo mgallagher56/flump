@@ -14,7 +14,7 @@ import { useProfile } from "../data/profile";
 import { profileEmploymentType } from "../data/profile";
 import { HOME_TAB_ITEM, MORE_TAB_ITEM, PHONE_TAB_ITEMS, TABS } from "./navItems";
 import type { TabItem } from "./navItems";
-import { areaHomeKey, isAreaOpen, isPageShown, pageArea } from "./pageSwitches";
+import { areaHomeKey, areaPagesFor, isAreaOpen, isPageShown, pageArea } from "./pageSwitches";
 import type { MoreNavFacts } from "./pageSwitches";
 import { useShell } from "./shell";
 import { useSidebarNav } from "./sidebarMode";
@@ -88,6 +88,23 @@ export function areaTabPathFor(
   return own === undefined && isPhoneTabKey(key) && isPhoneTabKey(home) && activeKeys.has(home)
     ? TAB_PATH_FOR_KEY[key]
     : own;
+}
+
+/**
+ * Whether a page's tab route shows the page: it is on the bar, or the row of its area's pages opens
+ * it there. Off both it opens as `/page/<key>`. Links and the route itself (`useOnBarTab`) both ask.
+ */
+export function isShownOnTab(
+  key: PhoneTabKey,
+  activeKeys: ReadonlySet<PhoneTabKey>,
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  facts: MoreNavFacts,
+): boolean {
+  return (
+    activeKeys.has(key) ||
+    (areaTabPathFor(key, activeKeys) !== undefined &&
+      areaPagesFor(key, enabledPages, facts)?.pages.some((page) => page.key === key) === true)
+  );
 }
 
 /**

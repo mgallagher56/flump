@@ -1,6 +1,7 @@
+import { PHONE_TAB_KEYS } from "@flump/api-contract";
 import type { PhoneTabKey } from "@flump/api-contract";
 import { useEffect } from "react";
-import { isAlwaysTabRoute, tabKeyForPath, usePhoneTabs } from "./phoneTabs";
+import { isAlwaysTabRoute, isShownOnTab, tabKeyForPath, usePhoneTabs } from "./phoneTabs";
 
 const ONE_PART = /^(?:flump:\/\/\/?|\/)?([^/?#]+)\/?(\?.*)?$/;
 
@@ -13,12 +14,18 @@ let tabKeys: ReadonlySet<PhoneTabKey> | null = null;
 
 /** Tells links which pages open as their tab. Called once, by the signed-in stack. */
 export function useTabsForLinks(): void {
-  const { activeKeys, waiting } = usePhoneTabs();
+  const { activeKeys, waiting, profile, features } = usePhoneTabs();
+  const enabledPages = profile.data?.enabledPages;
+  const country = profile.data?.country;
   useEffect(() => {
     if (!waiting) {
-      tabKeys = activeKeys;
+      tabKeys = new Set(
+        PHONE_TAB_KEYS.filter((key) =>
+          isShownOnTab(key, activeKeys, enabledPages, { features, country }),
+        ),
+      );
     }
-  }, [activeKeys, waiting]);
+  }, [activeKeys, waiting, enabledPages, features, country]);
 }
 
 /**

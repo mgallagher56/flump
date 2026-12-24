@@ -1,8 +1,7 @@
 import type { PhoneTabKey } from "@flump/api-contract";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { areaPagesFor } from "./pageSwitches";
-import { areaTabPathFor, usePhoneTabs } from "./phoneTabs";
+import { isShownOnTab, usePhoneTabs } from "./phoneTabs";
 
 /**
  * Whether one of the seven pickable tab routes (`/debt`, `/tax` and the rest) may show its page.
@@ -27,13 +26,7 @@ export function useOnBarTab(key: PhoneTabKey): boolean {
   const focused = useIsFocused();
   const enabledPages = profile.data?.enabledPages;
   const country = profile.data?.country;
-  const onBar =
-    !waiting &&
-    (activeKeys.has(key) ||
-      (areaTabPathFor(key, activeKeys) !== undefined &&
-        areaPagesFor(key, enabledPages, { features, country })?.pages.some(
-          (page) => page.key === key,
-        ) === true));
+  const onBar = !waiting && isShownOnTab(key, activeKeys, enabledPages, { features, country });
   // Whether the page has been shown since it was last focused (set while rendering, from the
   // previous render's facts, so the bar's change and the keep land in the same render).
   const [kept, setKept] = useState(false);

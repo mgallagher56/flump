@@ -35,6 +35,8 @@ it.each([
   ["flump://savings", undefined],
   ["flump://budget?setup=common", undefined],
   ["flump://accounts", undefined],
+  // The row of the area's pages opens it in the tabs, as its first page is on the bar.
+  ["flump://pension", undefined],
   ["flump://settings", undefined],
   ["flump://page/debt", undefined],
   ["flump://accounts/history", undefined],

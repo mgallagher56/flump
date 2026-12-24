@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import type { LayoutChangeEvent, ScrollViewInstance } from "react-native";
 import { tabPosition } from "../../copy/navigation";
+import { PageSideContext } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -25,12 +26,6 @@ export interface AreaTabsProps {
 }
 
 /**
- * The room either side of the page's column. The header or the page that draws the row says it, and
- * lets the row run edge to edge, so names scrolling past are cut by the screen, not by a margin.
- */
-export const AreaTabsSideContext = createContext(0);
-
-/**
  * The pages of one area as a row above the page's title, web's `AreaTabs` (owner, 23 December 2026).
  * It scrolls away with the title. Where the names do not fit (large text, four pages) the row
  * scrolls sideways, with the current page brought into view. They are links, as on web, not a
@@ -39,7 +34,7 @@ export const AreaTabsSideContext = createContext(0);
  */
 export function AreaTabs({ items, activeKey, label, onSelect }: AreaTabsProps) {
   const theme = useTheme();
-  const side = useContext(AreaTabsSideContext);
+  const side = useContext(PageSideContext);
   const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   const scroller = useRef<ScrollViewInstance | null>(null);
   const viewport = useRef(0);

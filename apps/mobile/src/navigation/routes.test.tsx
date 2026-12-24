@@ -1925,6 +1925,22 @@ describe("the signed-in routes", () => {
       expect(appStack(router)).toEqual(["(tabs)"]);
     });
 
+    it("flump://pension opens in the tabs from a closed app too, with Savings on the bar", async () => {
+      const { router } = await openApp("/pension");
+      expect(await screen.findAllByRole("header", { name: "Your pension" })).toHaveLength(1);
+      expect(router.getPathname()).toBe("/pension");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+    });
+
+    it("flump://pension opens in the tabs while Savings, its area's first page, is on the bar", async () => {
+      const { router } = await openApp("/");
+      await screen.findByTestId("home");
+      await act(async () => appRouter.push("/settings"));
+      await openLink("flump://pension");
+      expect(router.getPathname()).toBe("/pension");
+      expect(await screen.findAllByRole("header", { name: "Your pension" })).toHaveLength(1);
+    });
+
     it("flump://tax with Self Assessment switched off opens /page/tax, as /page/tax does", async () => {
       const h = household();
       h.profile.enabledPages = [];
