@@ -69,6 +69,7 @@ export const importBatchResult = z.object({
   reviewUrl: z.string(),
   rows: z.number(),
   stillArriving: z.boolean(),
+  discarded: z.boolean(),
   counts: z.object({
     staged: z.number(),
     new: z.number().nullable(),
@@ -136,6 +137,20 @@ const CHANGES_NEXT_STEP: Record<McpImportBatch["status"], string> = {
 const STILL_ARRIVING_NEXT_STEP =
   "Nothing has been saved to the user's Flump data. More is still to come: send the rest with this batchId, and leave out more on the last call. Only then ask the user to open reviewUrl in Flump.";
 
+const DISCARDED_NEXT_STEP =
+  "The user discarded this in Flump, so nothing from it was saved. Do not stage it again unless the user asks.";
+
+/** Where a batch stands, and what the client should do about it. */
+function nextStepOf(batch: McpImportBatch): string {
+  if (batch.discarded) {
+    return DISCARDED_NEXT_STEP;
+  }
+  if (batch.stillArriving) {
+    return STILL_ARRIVING_NEXT_STEP;
+  }
+  return (batch.mode === "changes" ? CHANGES_NEXT_STEP : IMPORT_NEXT_STEP)[batch.status];
+}
+
 /** Maps a provider batch to the tool result. Only listed fields are copied (never spread). */
 export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
   return {
@@ -146,6 +161,7 @@ export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
     reviewUrl: batch.reviewUrl,
     rows: batch.rows,
     stillArriving: batch.stillArriving,
+    discarded: batch.discarded,
     counts: {
       staged: batch.counts.staged,
       new: batch.counts.new,
@@ -175,9 +191,7 @@ export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
     expiresAt: batch.expiresAt,
     committedAt: batch.committedAt,
     revertedAt: batch.revertedAt,
-    nextStep: batch.stillArriving
-      ? STILL_ARRIVING_NEXT_STEP
-      : (batch.mode === "changes" ? CHANGES_NEXT_STEP : IMPORT_NEXT_STEP)[batch.status],
+    nextStep: nextStepOf(batch),
     note: STAGING_NOTE,
   };
 }
@@ -193,4 +207,4 @@ export function requireImports(ctx: McpServerContext): McpImportProvider {
 }
 
 export const STAGING_NOTE =
-  "Staged rows are held for review only. The user commits them in Flump; no tool can commit, undo or delete data.";
+  "Staged rows are held for review only. The user commits them in Flump; no tool can commit, undo, discard or delete data.";

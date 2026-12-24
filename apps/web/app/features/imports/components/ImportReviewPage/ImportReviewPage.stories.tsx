@@ -7,6 +7,7 @@ import {
   previewFor,
   REVERTED_BATCH,
   STAGED_BATCH,
+  DISCARDED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
@@ -29,6 +30,7 @@ const meta: Meta<typeof ImportReviewPage> = {
       previewChanges: fn(async () => PREVIEW),
       commitChanges: fn(async () => COMMITTED_BATCH),
       revert: fn(async () => REVERTED_BATCH),
+      discard: fn(async () => DISCARDED_BATCH),
     },
   },
 };

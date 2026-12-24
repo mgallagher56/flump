@@ -50,6 +50,8 @@ export interface ImportBatch {
   expiresAt: string;
   committedAt?: string | null;
   revertedAt?: string | null;
+  /** Set when the person discarded it; its status is then `expired`. */
+  discardedAt?: string | null;
 }
 
 type RowStatus = "new" | "overwrite" | "unchanged";

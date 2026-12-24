@@ -76,3 +76,16 @@ export function newAccountDetailsLine(
   ].filter((part) => part !== null);
   return parts.length === 0 ? null : `Also saved: ${parts.join(", ")}`;
 }
+
+/** Discarding a waiting import: the button, its confirmation and the discarded state. */
+export const DISCARD_IMPORT = {
+  action: "Discard",
+  heading: "Discard this import?",
+  body: "Nothing from it will be saved, and what it holds is cleared. You cannot get it back, but your assistant can prepare it again.",
+  confirm: "Discard import",
+  cancel: "Keep it",
+  failed: "The import was not discarded. Check your connection, then open it again.",
+  status: "Discarded",
+  doneTitle: "You discarded this import",
+  doneBody: "Nothing from it was saved.",
+} as const;

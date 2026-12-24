@@ -193,6 +193,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /imports/:id/preview": imports,
   "POST /imports/:id/commit": imports,
   "POST /imports/:id/revert": imports,
+  "POST /imports/:id/discard": imports,
 
   // MCP token management (E20-N23). The /mcp transport itself is public, see above.
   "GET /mcp-tokens": mcpTokens,

@@ -86,7 +86,7 @@ describe("allow-list", () => {
         "PATCH,DELETE /mcp-connections/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
         "POST /mcp-connections/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/approve",
         "GET,PUT /ai-data-access",
-        "POST /imports/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(preview|commit|revert)",
+        "POST /imports/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(preview|commit|revert|discard)",
         "POST /ask",
         "GET /ask/status",
         "PUT /me/ask-consent",

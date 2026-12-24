@@ -58,6 +58,8 @@ export { MAX_ACCOUNT_CHANGE_MONTHS };
 export const ACCOUNT_CHANGE_MONTHS_CAP =
   `These account type changes and deletes cover more than ${MAX_ACCOUNT_CHANGE_MONTHS.toLocaleString("en-GB")} ` +
   "months of balance history. Split them into smaller change sets";
+/** The refusal of a part sent after the person discarded the set. */
+export const IMPORT_DISCARDED = "The user discarded this import";
 export const MAX_IMPORT_ACCOUNTS = 200;
 export const MAX_OPEN_BATCHES = 3;
 export const IMPORT_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
@@ -174,6 +176,8 @@ export interface ImportBatchView {
   expiresAt: string;
   committedAt: string | null;
   revertedAt: string | null;
+  /** Set when the person discarded the import. */
+  discardedAt: string | null;
 }
 
 /** GET /imports, the session-only list: the batch and what it is about (never sent to MCP). */

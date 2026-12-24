@@ -6335,6 +6335,9 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               ],
               "type": "object",
             },
+            "discarded": {
+              "type": "boolean",
+            },
             "expiresAt": {
               "type": "string",
             },
@@ -6415,6 +6418,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "reviewUrl",
             "rows",
             "stillArriving",
+            "discarded",
             "counts",
             "validationErrors",
             "changeErrors",
@@ -6863,6 +6867,9 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               ],
               "type": "object",
             },
+            "discarded": {
+              "type": "boolean",
+            },
             "expiresAt": {
               "type": "string",
             },
@@ -6943,6 +6950,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "reviewUrl",
             "rows",
             "stillArriving",
+            "discarded",
             "counts",
             "validationErrors",
             "changeErrors",
@@ -7008,7 +7016,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The status of a batch staged with stage_import or stage_changes: staged (waiting for the user to review it in Flump, or for the rest of it while stillArriving is true), committed (the user saved it, with counts of rows saved, unchanged, skipped or in conflict), reverted (the user undid it) or expired (nothing from it was saved). Use it after sending the user to reviewUrl. It cannot save anything.",
+    "description": "The status of a batch staged with stage_import or stage_changes: staged (waiting for the user to review it in Flump, or for the rest of it while stillArriving is true), committed (the user saved it, with counts of rows saved, unchanged, skipped or in conflict), reverted (the user undid it) or expired (nothing from it was saved; discarded is true when the user chose to discard it, so do not stage it again unless they ask). Use it after sending the user to reviewUrl. It cannot save anything.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -7275,6 +7283,9 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               ],
               "type": "object",
             },
+            "discarded": {
+              "type": "boolean",
+            },
             "expiresAt": {
               "type": "string",
             },
@@ -7355,6 +7366,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "reviewUrl",
             "rows",
             "stillArriving",
+            "discarded",
             "counts",
             "validationErrors",
             "changeErrors",

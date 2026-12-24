@@ -309,6 +309,9 @@ export const PreviewImportRequest = z.strictObject({
 /** POST /imports/:id/revert takes no options. */
 export const RevertImportRequest = z.strictObject({});
 
+/** POST /imports/:id/discard takes no options. */
+export const DiscardImportRequest = z.strictObject({});
+
 export const IMPORT_BATCH_STATUSES = ["staged", "committed", "reverted", "expired"] as const;
 export const ImportBatchStatus = z.enum(IMPORT_BATCH_STATUSES);
 
@@ -414,6 +417,11 @@ export const ImportBatchResponse = z.strictObject({
   expiresAt: IsoDateTime,
   committedAt: IsoDateTime.nullable(),
   revertedAt: IsoDateTime.nullable(),
+  /**
+   * When the person discarded an open import. Its status is then `expired`, which an older app
+   * already reads as cleared without saving. An older backend has no discard.
+   */
+  discardedAt: IsoDateTime.nullable().default(null),
 });
 export type ImportBatchResponse = z.infer<typeof ImportBatchResponse>;
 

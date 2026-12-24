@@ -90,7 +90,7 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   { methods: ["GET", "PUT"], pattern: "/ai-data-access" },
   // Imports (E17): the review page's preview, commit and revert (the list and the batch load in
   // loaders, server-side). The backend answers 404 to a user the imports rollout does not include.
-  { methods: ["POST"], pattern: `/imports/${UUID}/(preview|commit|revert)` },
+  { methods: ["POST"], pattern: `/imports/${UUID}/(preview|commit|revert|discard)` },
   // In-app AI questions (page help): ask one preset question, read the allowance, turn answers on
   // or off. An answer can take the backend's model budget (30 seconds) and its wait for a second
   // click, so the proxy waits longer for it.

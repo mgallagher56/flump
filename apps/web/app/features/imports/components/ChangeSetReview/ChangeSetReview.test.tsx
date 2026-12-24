@@ -12,6 +12,7 @@ import {
   INVOICE_ENTRY_SWAP,
   PREVIEW,
   REVERTED_BATCH,
+  DISCARDED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -32,6 +33,7 @@ const makeActions = (over: Partial<ImportActions> = {}): ImportActions => ({
   previewChanges: vi.fn(async () => CHANGE_PREVIEW),
   commitChanges: vi.fn(async () => CHANGE_COMMITTED_BATCH),
   revert: vi.fn(async () => REVERTED_BATCH),
+  discard: vi.fn(async () => DISCARDED_BATCH),
   ...over,
 });
 

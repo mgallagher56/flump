@@ -33,13 +33,15 @@ const view = {
   expiresAt: "2026-11-21T10:00:00.000Z",
   committedAt: null,
   revertedAt: null,
+  discardedAt: null,
 };
 
 describe("import contract (E17 PR C)", () => {
-  it("registers six session-auth routes with request and response schemas", () => {
+  it("registers seven session-auth routes with request and response schemas", () => {
     const ids = allRoutes.filter((r) => r.group === "imports").map((r) => r.id);
     expect(ids.sort()).toEqual([
       "imports.commit",
+      "imports.discard",
       "imports.get",
       "imports.list",
       "imports.preview",

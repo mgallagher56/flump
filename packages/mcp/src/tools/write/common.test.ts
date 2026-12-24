@@ -17,6 +17,7 @@ const batch = (
   reviewUrl: "https://flump.test/app/imports/6f1c2b8e-4a3d-4e5f-9a7b-000000000001",
   rows: 2,
   stillArriving: false,
+  discarded: false,
   counts: {
     staged: 1,
     new: null,
@@ -39,6 +40,13 @@ describe("import batch results", () => {
     const steps = MCP_IMPORT_STATUSES.map((s) => toBatchResult(batch(s)).nextStep);
     expect(steps.every((s) => s.length > 0)).toBe(true);
     expect(new Set(steps).size).toBe(MCP_IMPORT_STATUSES.length);
+  });
+
+  it("tells the client not to send a discarded batch again", () => {
+    const dropped = toBatchResult({ ...batch("expired"), discarded: true });
+    expect(dropped.discarded).toBe(true);
+    expect(dropped.nextStep).toMatch(/discarded this in Flump.*Do not stage it again unless/);
+    expect(toBatchResult(batch("expired")).nextStep).toMatch(/Stage the rows again/);
   });
 
   it("gives a change set its own next step for every status, naming the delete confirmation", () => {

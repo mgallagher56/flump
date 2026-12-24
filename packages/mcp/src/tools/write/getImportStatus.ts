@@ -7,7 +7,7 @@ export const getImportStatus = defineFlumpTool({
   name: "get_import_status",
   title: "Import status",
   description:
-    "The status of a batch staged with stage_import or stage_changes: staged (waiting for the user to review it in Flump, or for the rest of it while stillArriving is true), committed (the user saved it, with counts of rows saved, unchanged, skipped or in conflict), reverted (the user undid it) or expired (nothing from it was saved). Use it after sending the user to reviewUrl. It cannot save anything.",
+    "The status of a batch staged with stage_import or stage_changes: staged (waiting for the user to review it in Flump, or for the rest of it while stillArriving is true), committed (the user saved it, with counts of rows saved, unchanged, skipped or in conflict), reverted (the user undid it) or expired (nothing from it was saved; discarded is true when the user chose to discard it, so do not stage it again unless they ask). Use it after sending the user to reviewUrl. It cannot save anything.",
   input: {
     batchId: batchIdSchema.describe("The batchId returned by stage_import or stage_changes"),
   },

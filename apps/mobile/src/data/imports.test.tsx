@@ -6,6 +6,7 @@ import {
   CHANGE_REVERTED_BATCH,
   CHANGE_STAGED_BATCH,
   COMMITTED_BATCH,
+  DISCARDED_BATCH,
   EXISTING_ACCOUNTS,
   PREVIEW,
   REVERTED_BATCH,
@@ -247,6 +248,7 @@ const routes = (over: Parameters<typeof fakeApi>[0] = {}) => ({
   [`POST /imports/${BALANCES}/preview`]: () => PREVIEW,
   [`POST /imports/${BALANCES}/commit`]: () => onTheWire(COMMITTED_BATCH),
   [`POST /imports/${BALANCES}/revert`]: () => onTheWire(REVERTED_BATCH),
+  [`POST /imports/${BALANCES}/discard`]: () => onTheWire(DISCARDED_BATCH),
   [`POST /imports/${CHANGES}/preview`]: () => CHANGE_PREVIEW,
   [`POST /imports/${CHANGES}/commit`]: () => onTheWire(CHANGE_COMMITTED_BATCH),
   [`POST /imports/${CHANGES}/revert`]: () => onTheWire(CHANGE_REVERTED_BATCH),
@@ -313,6 +315,14 @@ describe("useImportActions", () => {
     const done = await result.current.revert();
     expect(done.status).toBe("reverted");
     expect(bodiesTo(api, "/revert")).toEqual([{}]);
+  });
+
+  it("discards with an empty body", async () => {
+    const { api, wrapper } = setUp(routes());
+    const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
+    const done = await result.current.discard();
+    expect(done).toMatchObject({ status: "expired", discardedAt: DISCARDED_BATCH.discardedAt });
+    expect(bodiesTo(api, "/discard")).toEqual([{}]);
   });
 
   it("leaves the idempotency key to the client, which adds a new one to each write", async () => {

@@ -176,6 +176,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
         reviewUrl: `https://flump.test/app/imports/${id}`,
         rows: 0,
         stillArriving: false,
+        discarded: false,
         counts: {
           staged: 0,
           new: null,
@@ -208,6 +209,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       reviewUrl: `https://flump.test/app/imports/${SEEDED_BATCH_ID}`,
       rows: 2,
       stillArriving: false,
+      discarded: false,
       counts: {
         staged: 1,
         new: 1,
