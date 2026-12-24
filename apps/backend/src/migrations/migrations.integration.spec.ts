@@ -2491,7 +2491,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const bills = `SELECT due_months, one_off FROM budget_entries ORDER BY name`;
 
     it("gives every line, existing and new, no months and no one-off mark, and up runs again", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddBudgetEntryBills1798615000000());
       await insertBudgetLine("", "");
       await runUpInTransaction(new AddBudgetEntryBills1798615000000());
@@ -2502,7 +2502,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("keeps real months on yearly lines only, and a one-off whole", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const year = ", frequency, due_months";
       const once = ", frequency, one_off, start_month, end_month";
       await insertBudgetLine(year, ", 'annual', '[3, 9]'");
@@ -2531,7 +2531,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops the columns", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await runMigrationDown(new AddBudgetEntryBills1798615000000());
       await expect(ds.query(bills)).rejects.toThrow(/due_months/);
     });
@@ -6782,7 +6782,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   describe("AddHouseholdRetirementKept1798612000000 (E34 C6, DPIA 12F)", () => {
     const NAME = "AddHouseholdRetirementKept1798612000000";
     it("up keeps an estimate only with its time, and a time alone after a reset", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const household = await newHousehold();
       await ds.query(
         `INSERT INTO "household_members" ("household_id", "user_id", "slot") VALUES ($1, 'user_rk_1', 1)`,
@@ -6800,7 +6800,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down drops both, and up runs again and twice", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       expect(await keptRetirementColumns()).toEqual([]);
       await ds.runMigrations();
