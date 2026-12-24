@@ -64,13 +64,25 @@ export const PartWay: Story = {
 };
 
 export const WithPaymentsOnAccount: Story = {
-  args: { pot: potOf("saver", { "2026/27": 3492 }, 892, accounts, true) },
+  render: function IncludesPayments(args) {
+    const [included, setIncluded] = useState(false);
+    return (
+      <TaxPotCard
+        {...args}
+        pot={potOf("saver", { "2026/27": 3492 }, 892, accounts, included)}
+        onSaveCovers={async (next) => {
+          await args.onSaveCovers(next);
+          setIncluded(next);
+        }}
+      />
+    );
+  },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("radio", { name: "Bills and payments on account" }));
+    await expect(args.onSaveCovers).toHaveBeenCalledWith(true);
     // 5,238 - 892 = 4,346 over 13 = 335, and 1,746 over 19 = 92.
-    await expect(canvas.getAllByText("£427")[0]).toBeVisible();
-    await userEvent.click(canvas.getByRole("radio", { name: "Bills only" }));
-    await expect(args.onSaveCovers).toHaveBeenCalledWith(false);
+    await expect((await canvas.findAllByText("£427"))[0]).toBeVisible();
   },
 };
 
