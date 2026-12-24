@@ -129,16 +129,37 @@ function Probe({
   return null;
 }
 
+/** The page saying it is now scrolled this far down. */
+const scrolledTo = (y: number) =>
+  callProp(view(), "onScroll", { nativeEvent: { contentOffset: { y } } });
+
 /** Hands over the page's way to show a line that answers a press. */
-function LineProbe({ lineY, onReady }: { lineY: number; onReady: (show: () => void) => void }) {
+function LineProbe({
+  lineY,
+  onReady,
+}: {
+  /** Null once the line is off the page, so it cannot be measured. */
+  lineY: () => number | null;
+  onReady: (show: () => void) => void;
+}) {
   const show = useShowInPage();
   const line = useRef<ViewInstance>(null);
   useEffect(() => {
     const view = line.current;
     if (view) {
       Object.assign(view, {
-        measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
-          done(0, lineY, 300, 40),
+        measureLayout: (
+          _to: unknown,
+          done: (x: number, y: number, w: number, h: number) => void,
+          fail: () => void,
+        ) => {
+          const y = lineY();
+          if (y === null) {
+            fail();
+          } else {
+            done(0, y, 300, 40);
+          }
+        },
       });
       onReady(() => show(view));
     }
@@ -837,7 +858,6 @@ describe("Screen", () => {
     const [plain] = rootChildren();
     expect(plain?.type).toBe("RCTScrollView");
     expect(flat(plain?.props.contentContainerStyle).paddingBottom).toBeUndefined();
-    expect(plain?.props.onContentSizeChange).toBeUndefined();
     expect(plain?.props.keyboardShouldPersistTaps).toBe("handled");
   });
 
@@ -880,7 +900,10 @@ describe("Screen", () => {
     expect(scrollTo).toHaveBeenCalledWith({ y: 602, animated: false });
     await act(async () => hide?.({}));
     expect(flat(rootChildren()[0]?.props.contentContainerStyle).paddingBottom).toBeUndefined();
-    expect(rootChildren()[0]?.props.onContentSizeChange).toBeUndefined();
+    // Closed, the page growing leaves the field where it is.
+    scrollTo.mockClear();
+    await act(async () => callProp(rootChildren()[0], "onContentSizeChange", 400, 1130));
+    expect(scrollTo).not.toHaveBeenCalled();
     jest.restoreAllMocks();
   });
 
@@ -2060,6 +2083,10 @@ it.each([
 describe("a line that answers a press", () => {
   const TOP = 100;
   const VIEWPORT = 600;
+  const measured = {
+    getInnerViewRef: () => ({}),
+    measureInWindow: (done: (x: number, y: number) => void) => done(0, TOP),
+  };
   /** A page 100 down the window and 600 high, pressed at `press`, then scrolled to `scrolled`. */
   const showLine = async ({
     lineY,
@@ -2084,7 +2111,7 @@ describe("a line that answers a press", () => {
       <ThemeProvider scheme="light">
         <Screen testID="s" scrollRef={scrollRef} overlay={toast ? <Text>Saved</Text> : null}>
           <LineProbe
-            lineY={lineY}
+            lineY={() => lineY}
             onReady={(showInPage) => {
               show = showInPage;
             }}
@@ -2093,8 +2120,7 @@ describe("a line that answers a press", () => {
       </ThemeProvider>,
     );
     Object.assign(scrollRef.current ?? {}, {
-      getInnerViewRef: () => ({}),
-      measureInWindow: (done: (x: number, y: number) => void) => done(0, TOP),
+      ...measured,
       scrollTo,
     });
     const page = view();
@@ -2180,6 +2206,155 @@ describe("a line that answers a press", () => {
 
   it("is shown when no touch came first, as from a screen reader", async () => {
     expect(await showLine({ lineY: 800 })).toBeDefined();
+  });
+
+  /** A line in view at 500 that has answered a press, on a page that says where it is scrolled. */
+  const answered = async (press: number | null = 450, scrolled = 0) => {
+    let show = notYet;
+    let focusField = notYet;
+    let lineY = scrolled + 500;
+    let onPage = true;
+    const scrollRef = createRef<ScrollViewInstance>();
+    const handle = createRef<ScreenHandle>();
+    const tree = (
+      <ThemeProvider scheme="light">
+        <Screen testID="s" ref={handle} scrollRef={scrollRef}>
+          <LineProbe
+            lineY={() => (onPage ? lineY : null)}
+            onReady={(showInPage) => {
+              show = showInPage;
+            }}
+          />
+          <Probe
+            onReady={(showField) => {
+              focusField = showField;
+            }}
+          />
+        </Screen>
+      </ThemeProvider>
+    );
+    await render(tree);
+    const scrollTo = jest.fn(({ y }: { y: number }) => scrolledTo(y));
+    Object.assign(scrollRef.current ?? {}, {
+      ...measured,
+      scrollTo,
+    });
+    await act(async () =>
+      callProp(view(), "onLayout", { nativeEvent: { layout: { height: VIEWPORT } } }),
+    );
+    await act(async () => scrolledTo(scrolled));
+    const touch = () =>
+      act(async () =>
+        callProp(view(), "onTouchStart", { nativeEvent: { pageY: press, touches: [{}] } }),
+      );
+    if (press !== null) {
+      await touch();
+    }
+    await act(async () => show());
+    expect(scrollTo).not.toHaveBeenCalled();
+    return {
+      scrollTo,
+      touch,
+      handle,
+      scrolledTo: (y: number) => act(async () => scrolledTo(y)),
+      focus: () => act(async () => focusField()),
+      takeOff: () => {
+        onPage = false;
+      },
+      grow: (by: number) => {
+        lineY += by;
+        return act(async () => callProp(view(), "onContentSizeChange", 400, 2000));
+      },
+    };
+  };
+  /** The scroll that shows a line whole, with 16 of room under it. */
+  const shows = (lineY: number) => ({ y: lineY + 40 + 16 - VIEWPORT, animated: false });
+
+  describe("pushed down once the figures above it are drawn (device look, 24 December 2026)", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("is brought back into view each time the page grows, on a page with no form", async () => {
+      const { grow, scrollTo } = await answered();
+      await grow(304);
+      expect(scrollTo).toHaveBeenLastCalledWith(shows(804));
+      await grow(900);
+      expect(scrollTo).toHaveBeenLastCalledWith(shows(1704));
+    });
+
+    it("is brought back when a screen reader pressed", async () => {
+      const { grow, scrollTo } = await answered(null);
+      await grow(304);
+      expect(scrollTo).toHaveBeenLastCalledWith(shows(804));
+    });
+
+    it("moves nothing for a line since taken off the page", async () => {
+      const { grow, takeOff, scrollTo } = await answered();
+      takeOff();
+      await grow(304);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("a field that gains focus with no touch wins over it, as the keyboard opens", async () => {
+      const { grow, focus, scrollTo } = await answered(null);
+      focusFieldAt(20, 56);
+      await focus();
+      await grow(304);
+      expect(scrollTo).not.toHaveBeenCalled();
+      jest.restoreAllMocks();
+    });
+
+    it("moves nothing once the page has scrolled itself to another place", async () => {
+      const { grow, handle, scrollTo } = await answered();
+      await act(async () => handle.current?.scrollTo(0));
+      scrollTo.mockClear();
+      await grow(304);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("moves nothing after another touch", async () => {
+      const { grow, touch, scrollTo } = await answered();
+      await touch();
+      await grow(304);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("moves nothing after a scroll away with no touch, as a screen reader's", async () => {
+      for (const to of [200, 600]) {
+        const { grow, scrolledTo, scrollTo } = await answered(450, 400);
+        await scrolledTo(to);
+        await grow(904);
+        expect(scrollTo).not.toHaveBeenCalled();
+        await screen.unmount();
+      }
+    });
+
+    it("moves nothing once the page has scrolled itself to the top", async () => {
+      const { grow, handle, scrollTo } = await answered();
+      await act(async () => handle.current?.scrollToTop());
+      scrollTo.mockClear();
+      await grow(304);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("follows figures drawn up to a second later, above where the page was scrolled too", async () => {
+      const { grow, scrollTo } = await answered(450, 400);
+      await act(async () => jest.advanceTimersByTime(1000));
+      await grow(304);
+      expect(scrollTo).toHaveBeenLastCalledWith(shows(1204));
+      // Lines taken away above it: the page goes back up, and still follows from there.
+      await grow(-1000);
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 204 - 16, animated: false });
+      await grow(1000);
+      expect(scrollTo).toHaveBeenLastCalledWith(shows(1204));
+    });
+
+    it("moves nothing a second on, as when other data arrives", async () => {
+      const { grow, scrollTo } = await answered();
+      await act(async () => jest.advanceTimersByTime(1001));
+      await grow(304);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 
   it("a footer is held below the page and lifted by the keyboard, and the field above it still shows", async () => {

@@ -1,5 +1,6 @@
 import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { ShowInPage } from "../../navigation/showInPage";
 import { PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { HouseholdRetirement } from "./HouseholdRetirement";
@@ -226,6 +227,33 @@ describe("HouseholdRetirement (E34 C7)", () => {
     await fireEvent.press(screen.getByTestId("household-retirement-target-save"));
     expect(screen.queryByTestId("household-retirement-target-error")).toBeNull();
     expect(onSaveTarget.mock.calls).toEqual([[0]]);
+  });
+
+  it("brings a save's answer or failure into view once, not again when the target changes later", async () => {
+    const show = jest.fn();
+    const at = (props: Partial<HouseholdRetirementProps>) => (
+      <ShowInPage.Provider value={show}>
+        {inPage({ ...householdRetirementStates.bothSharing, ...props })}
+      </ShowInPage.Provider>
+    );
+    const view = await render(at({}));
+    expect(show).not.toHaveBeenCalled();
+    await view.rerender(at({ targetSuccess: HOUSEHOLD_RETIREMENT.targetSaved }));
+    expect(show).toHaveBeenCalledTimes(1);
+    const answer = screen.getByTestId("household-retirement-target-answer");
+    expect(within(answer).getByText(HOUSEHOLD_RETIREMENT.targetSaved)).toBeOnTheScreen();
+    await view.rerender(
+      at({
+        targetSuccess: HOUSEHOLD_RETIREMENT.targetSaved,
+        retirement: {
+          ...BOTH_SHARING,
+          target: { yearlyGbp: 41_500, differenceGbp: { lower: -6800, middle: 0, higher: 8000 } },
+        },
+      }),
+    );
+    expect(show).toHaveBeenCalledTimes(1);
+    await view.rerender(at({ targetError: HOUSEHOLD_RETIREMENT.targetSaveFailed }));
+    expect(show).toHaveBeenCalledTimes(2);
   });
 
   it("shows the save answer: success, or the error in its place", async () => {
