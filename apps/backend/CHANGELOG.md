@@ -1,5 +1,30 @@
 # Changelog
 
+## [3.2.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.1.0...flump/backend-v3.2.0) (2026-12-24)
+
+
+### Features ✨
+
+* **budget:** yearly bills by month and costs that happen once ([#1695](https://github.com/mgallagher56/flump/issues/1695)) ([e71e737](https://github.com/mgallagher56/flump/commit/e71e737199dacc28f1fbd434aea816af0afaa1ad))
+* **household:** a shared check-in for two ([#1699](https://github.com/mgallagher56/flump/issues/1699)) ([cd4a8ca](https://github.com/mgallagher56/flump/commit/cd4a8ca90fc88233ea01be87e765b041b9959e7a))
+* **household:** lock the phone app always, and share only from now on after a fresh sign-in ([#1692](https://github.com/mgallagher56/flump/issues/1692)) ([3f6caa7](https://github.com/mgallagher56/flump/commit/3f6caa7c8fbb3dfc43f840fc8065acaab3750b11))
+* **household:** refresh shared retirement estimates at most once every 30 days ([#1696](https://github.com/mgallagher56/flump/issues/1696)) ([f4df209](https://github.com/mgallagher56/flump/commit/f4df20947b4af8c65ffa43188b2e35a234301257))
+* **household:** the shared budget in each person's own currency ([#1689](https://github.com/mgallagher56/flump/issues/1689)) ([e50c200](https://github.com/mgallagher56/flump/commit/e50c2003ef7f2521aa6390d6eda0fdf8d2d79e0b))
+* **imports:** check everything an AI app sends in one review ([#1697](https://github.com/mgallagher56/flump/issues/1697)) ([77c9bce](https://github.com/mgallagher56/flump/commit/77c9bce8b26af907b6d637d2fad9b39fd58e89cf))
+* keep a history of pay and show it on the Income page ([#1683](https://github.com/mgallagher56/flump/issues/1683)) ([3d91fc3](https://github.com/mgallagher56/flump/commit/3d91fc3e0cf3e3c77a1436da6f188ac63ca2decd))
+* **legal:** the privacy notice, terms and cookies page cover sharing a household ([#1702](https://github.com/mgallagher56/flump/issues/1702)) ([dc48548](https://github.com/mgallagher56/flump/commit/dc48548444566bd187d14591dc6a0fa4c9465ccb))
+* **planning:** show the budget as a year plan, with money in and out ([#1698](https://github.com/mgallagher56/flump/issues/1698)) ([47241ba](https://github.com/mgallagher56/flump/commit/47241baa3177bdd6c9c01029c5ffeeb786c334b5))
+
+
+### Bug Fixes 🪲
+
+* **copy:** remove clipped comma sentences and check for them ([#1700](https://github.com/mgallagher56/flump/issues/1700)) ([ece2b07](https://github.com/mgallagher56/flump/commit/ece2b07ec4369c0fbaff001464c282e77ba273f9))
+
+
+### Tests 🧪
+
+* **backend:** copy one migrated database instead of replaying migrations per test ([#1701](https://github.com/mgallagher56/flump/issues/1701)) ([3a25d9d](https://github.com/mgallagher56/flump/commit/3a25d9dcd83f7a9f429b2c63beca4ea6d80e1349))
+
 ## [3.1.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.0.0...flump/backend-v3.1.0) (2026-12-24)
 
 

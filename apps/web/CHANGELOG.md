@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.2.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.1.0...flump/web-v2.2.0) (2026-12-24)
+
+
+### Features ✨
+
+* **budget:** yearly bills by month and costs that happen once ([#1695](https://github.com/mgallagher56/flump/issues/1695)) ([e71e737](https://github.com/mgallagher56/flump/commit/e71e737199dacc28f1fbd434aea816af0afaa1ad))
+* **household:** a shared check-in for two ([#1699](https://github.com/mgallagher56/flump/issues/1699)) ([cd4a8ca](https://github.com/mgallagher56/flump/commit/cd4a8ca90fc88233ea01be87e765b041b9959e7a))
+* **household:** lock the phone app always, and share only from now on after a fresh sign-in ([#1692](https://github.com/mgallagher56/flump/issues/1692)) ([3f6caa7](https://github.com/mgallagher56/flump/commit/3f6caa7c8fbb3dfc43f840fc8065acaab3750b11))
+* **household:** refresh shared retirement estimates at most once every 30 days ([#1696](https://github.com/mgallagher56/flump/issues/1696)) ([f4df209](https://github.com/mgallagher56/flump/commit/f4df20947b4af8c65ffa43188b2e35a234301257))
+* **household:** the shared budget in each person's own currency ([#1689](https://github.com/mgallagher56/flump/issues/1689)) ([e50c200](https://github.com/mgallagher56/flump/commit/e50c2003ef7f2521aa6390d6eda0fdf8d2d79e0b))
+* **imports:** check everything an AI app sends in one review ([#1697](https://github.com/mgallagher56/flump/issues/1697)) ([77c9bce](https://github.com/mgallagher56/flump/commit/77c9bce8b26af907b6d637d2fad9b39fd58e89cf))
+* keep a history of pay and show it on the Income page ([#1683](https://github.com/mgallagher56/flump/issues/1683)) ([3d91fc3](https://github.com/mgallagher56/flump/commit/3d91fc3e0cf3e3c77a1436da6f188ac63ca2decd))
+* **mobile:** match the phone's controls and bottom bar to the website ([#1690](https://github.com/mgallagher56/flump/issues/1690)) ([2e79624](https://github.com/mgallagher56/flump/commit/2e79624057b356f91f411948f31ed3ef300d1085))
+* **mobile:** show every page as a grid in More ([#1685](https://github.com/mgallagher56/flump/issues/1685)) ([3cc01a2](https://github.com/mgallagher56/flump/commit/3cc01a2ecfc105d08870ec9da055d72cc334e0c2))
+* **planning:** show the budget as a year plan, with money in and out ([#1698](https://github.com/mgallagher56/flump/issues/1698)) ([47241ba](https://github.com/mgallagher56/flump/commit/47241baa3177bdd6c9c01029c5ffeeb786c334b5))
+* **split-costs:** split a cost by percentages instead of shares ([#1693](https://github.com/mgallagher56/flump/issues/1693)) ([c6a5280](https://github.com/mgallagher56/flump/commit/c6a5280403cf15f889765f8ac0a5da98da246cb8))
+
+
+### Bug Fixes 🪲
+
+* **brand:** draw each logo bubble in its own colour only ([3a53d9a](https://github.com/mgallagher56/flump/commit/3a53d9a00f0f94672492d06ae3d62c8497fe558e))
+* **copy:** remove clipped comma sentences and check for them ([#1700](https://github.com/mgallagher56/flump/issues/1700)) ([ece2b07](https://github.com/mgallagher56/flump/commit/ece2b07ec4369c0fbaff001464c282e77ba273f9))
+* correct check-in month wording and faults from the device look ([#1686](https://github.com/mgallagher56/flump/issues/1686)) ([d45d2ec](https://github.com/mgallagher56/flump/commit/d45d2ecd0b6f7fd5642e602e506b4d9430b82682))
+* **web:** a tax year copied again after a lost answer is never copied twice ([#1688](https://github.com/mgallagher56/flump/issues/1688)) ([27811d2](https://github.com/mgallagher56/flump/commit/27811d264e4181061162bf27d49430a2a01ac2c3))
+
 ## [2.1.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.0.0...flump/web-v2.1.0) (2026-12-24)
 
 
