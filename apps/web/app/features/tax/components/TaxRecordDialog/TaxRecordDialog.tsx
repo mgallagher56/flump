@@ -88,6 +88,7 @@ export interface TaxRecordDialogProps {
   onSave: (draft: TaxRecordDraft) => void;
   /** Why the last save failed, shown inside the dialog (the page behind a modal is hidden). */
   saveError?: string | null;
+  saveBlocked?: boolean;
   /** The user's accounts, for the "Linked account" choice on rental and savings records. */
   accounts?: ReadonlyArray<TaxAccount>;
   /**
@@ -153,6 +154,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   initial,
   onSave,
   saveError,
+  saveBlocked = false,
   accounts = [],
   onSaveAndAddAnother,
   savedName,
@@ -403,7 +405,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (busy) {
+    if (busy || saveBlocked) {
       return;
     }
     focusFirstNext.current = false;
@@ -414,7 +416,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   };
 
   const saveAndAddAnother = () => {
-    if (busy) {
+    if (busy || saveBlocked) {
       return;
     }
     const ready = checked();
@@ -715,6 +717,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
               type="button"
               variant="ghost"
               onClick={saveAndAddAnother}
+              disabled={saveBlocked}
               pending={busy}
             >
               {RECORD_FORM.addAnother}
@@ -725,7 +728,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             {RECORD_FORM.cancel}
           </Button>
-          <Button type="submit" variant="primary" pending={busy}>
+          <Button type="submit" variant="primary" disabled={saveBlocked} pending={busy}>
             {mode === "edit" ? RECORD_FORM.save : RECORD_FORM.addType[draft.type]}
           </Button>
         </FormActions>

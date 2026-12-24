@@ -32,14 +32,17 @@ export interface SaveNotDone {
 }
 
 /** The action's answer for a save that did not go through, or null for one that did. */
-export function notSavedOf(saved: SettledSave): SaveNotDone | null {
+export function notSavedOf(
+  saved: SettledSave,
+  savedEarlier: string = ACCOUNT_FORM.savedEarlier,
+): SaveNotDone | null {
   if (saved.status === "saved") {
     return null;
   }
   if (saved.status === "savedEarlier") {
-    // Answered as a success is, so the page reads the accounts again and shows what was saved.
+    // Answered as a success is, so the page reads its data again and shows what was saved.
     return {
-      notSaved: { success: false, error: ACCOUNT_FORM.savedEarlier, savedEarlier: true },
+      notSaved: { success: false, error: savedEarlier, savedEarlier: true },
       status: 200,
     };
   }

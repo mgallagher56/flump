@@ -667,8 +667,11 @@ export const RECORD_FORM = {
   delete: "Delete record",
   /** Phone. What a failed write says, as the budget sheet's. */
   addFailed: "We could not add that record. Nothing has changed. Try again.",
-  /** Phone. */
+  /** A worked-out figure whose earlier add landed, its answer lost, and cannot be carried on from. */
   alreadyAdded: "An earlier try did add this figure. Check its amount in your records.",
+  /** Web. As the account form's: an add whose answer was lost had landed, and this form cannot carry on from it. */
+  savedEarlier:
+    "An earlier save did go through after all, so we have not saved this one. Close this form and check your records before you add or change anything. What you typed here will not be kept.",
   /** Phone. */
   saveFailed: "We could not save your changes. Nothing has changed. Try again.",
   /** Phone. */

@@ -89,8 +89,9 @@ import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { loader } from "~/routes/app.accounts._index";
 import { CONFLICT_MESSAGE, versionField } from "~/services/conflict";
-import type { NotSaved } from "~/services/settled-save.server";
+import { isNotSaved, isSavedEarlier } from "~/services/not-saved";
 import { kindOptionsFor } from "~/utils/buyToLetOffers";
+import { newRequestId } from "~/utils/newRequestId";
 import { isFeatureOn } from "~/utils/rollout";
 import {
   deleteConsequence,
@@ -110,19 +111,6 @@ const studentLoanPlans = [
 
 /** Hidden copy of the property value's info text, named in that field's aria-describedby. */
 const HOME_VALUE_NOTE_ID = "account-home-value-note";
-
-/**
- * A fresh id for one opening of the dialog (the idempotency key's prefix). Always from the Web
- * Crypto random source: `randomUUID` where the page is a secure context, else 16 bytes from
- * `getRandomValues`, which works in any context.
- */
-const newRequestId = (): string => {
-  if (typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-};
 
 type AccountOption = SavedAccountForForm;
 
@@ -145,13 +133,6 @@ interface HomeStart {
 
 const homeKindOf = (subtype: string | undefined): HomeKind | undefined =>
   subtype === "home" || subtype === "rental" ? subtype : undefined;
-
-/** Whether an action's answer says that the save did not go through. */
-const isNotSaved = (answer: unknown): answer is NotSaved =>
-  typeof answer === "object" && answer !== null && "success" in answer && answer.success === false;
-
-const isSavedEarlier = (answer: unknown): boolean =>
-  isNotSaved(answer) && answer.savedEarlier === true;
 
 /** The saved rows as the page holds them now, the one being edited first and from its own read. */
 const savedRows = (

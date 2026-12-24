@@ -1,6 +1,8 @@
 import { recordFromCalculatedFigure } from "@flump/copy/calculatedFigures";
 import { deleteTitle, RECORD_FORM } from "@flump/copy/selfAssessment";
+import { rememberedAddKey } from "@flump/finance-engine";
 import type {
+  AddKey,
   CalculatedInterestOffer,
   TaxAccount,
   TaxRecord,
@@ -14,6 +16,8 @@ import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { plusPromptOf } from "~/features/plus/plusPrompt";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { versionField } from "~/services/conflict";
+import { isNotSaved, isSavedEarlier } from "~/services/not-saved";
+import { newRequestId } from "~/utils/newRequestId";
 import { TaxReceiptDialog } from "../components/TaxReceiptDialog/TaxReceiptDialog";
 import { TaxRecordDialog } from "../components/TaxRecordDialog/TaxRecordDialog";
 import type { TaxRecordDraft } from "../components/TaxRecordDialog/TaxRecordDialog";
@@ -85,6 +89,24 @@ const draftFromCalculatedOffer = (
   const record = recordFromCalculatedFigure(offer, taxYear);
   return { ...emptyTaxRecordDraft(record.source, record.type, record.date), ...record };
 };
+
+const recordAddKey = rememberedAddKey();
+
+const figureAddKeys = new Map<string, AddKey>();
+
+const figureAddKey = (offer: CalculatedInterestOffer, taxYear: string): AddKey => {
+  const figure = [offer.accountId, offer.kind, taxYear].join(" ");
+  const kept = figureAddKeys.get(figure) ?? rememberedAddKey();
+  figureAddKeys.set(figure, kept);
+  return kept;
+};
+
+interface AddTries {
+  from: AddKey;
+  key: string;
+  sent: ReadonlyArray<Record<string, string>>;
+  recordsWhenSent: ReadonlyArray<TaxRecord>;
+}
 
 export interface UseTaxRecordEditorOptions {
   /** The saved records, so an edit sends the latest saved version. */
@@ -164,7 +186,27 @@ export function useTaxRecordEditor({
     },
   });
 
+  const addTries = useRef<AddTries | null>(null);
+  const settleAdd = (answer: unknown) => {
+    const sent = addTries.current;
+    const names = typeof answer === "object" && answer !== null && "requestId" in answer;
+    if (!sent || !names || answer.requestId !== sent.key) {
+      return;
+    }
+    if (!isNotSaved(answer) || isSavedEarlier(answer)) {
+      sent.from.used(sent.key);
+      addTries.current = null;
+    }
+  };
+  const addOutcome = useFetcherOutcome(fetcher, {
+    onSuccess: () => settleAdd(fetcher.data),
+    onFailure: settleAdd,
+  });
+
   const openAdd = (source: TaxSource, type: "income" | "expense") => {
+    if (addTries.current) {
+      addTries.current = { ...addTries.current, sent: [] };
+    }
     setEditingRecord(null);
     setDraft(emptyTaxRecordDraft(source, type, firstDayOf(taxYear)));
     // A new dialog never opens with the alert from an earlier failed save.
@@ -183,7 +225,26 @@ export function useTaxRecordEditor({
 
   const requestDelete = (id: string) => setRecordToDelete(records.find((r) => r.id === id) ?? null);
 
-  const submit = (values: TaxRecordDraft, editing: TaxRecord | null) => {
+  const addFields = (fields: Record<string, string>, from: AddKey, figure: boolean) => {
+    const key = from.current(newRequestId);
+    const last = addTries.current;
+    const known =
+      last?.key === key && (!figure || last.recordsWhenSent === records) ? last.sent : [];
+    addTries.current = { from, key, sent: [...known, fields], recordsWhenSent: records };
+    addOutcome.begin();
+    return {
+      ...fields,
+      requestId: key,
+      tries: JSON.stringify(known),
+      ...(figure && { calculated: "1" }),
+    };
+  };
+
+  const submit = (
+    values: TaxRecordDraft,
+    editing: TaxRecord | null,
+    figureKey: AddKey | null = null,
+  ) => {
     setReceiptNotice(null);
     setReceiptPlusPrompt(false);
     const payload = {
@@ -207,9 +268,12 @@ export function useTaxRecordEditor({
     };
     // fetcher.submit turns an undefined value into the text "undefined", which the backend
     // rejects (an end date of "undefined"), so absent fields are left out of the form data.
-    const fields = Object.fromEntries(
+    const typed = Object.fromEntries(
       Object.entries(payload).filter((entry): entry is [string, string] => entry[1] !== undefined),
     );
+    const fields = editing
+      ? typed
+      : addFields(typed, figureKey ?? recordAddKey, figureKey !== null);
     saveOutcome.begin();
     if (!values.receiptFile) {
       void fetcher.submit(fields, { method: "POST" });
@@ -249,7 +313,7 @@ export function useTaxRecordEditor({
   const addCalculated = (offer: CalculatedInterestOffer) => {
     another.current = null;
     setIsRecordDialogOpen(false);
-    submit(draftFromCalculatedOffer(offer, taxYear), null);
+    submit(draftFromCalculatedOffer(offer, taxYear), null, figureAddKey(offer, taxYear));
   };
 
   const confirmDelete = () => {
@@ -283,6 +347,7 @@ export function useTaxRecordEditor({
         savedCount={savedCount}
         pending={saveOutcome.pending}
         saveError={saveOutcome.error}
+        saveBlocked={saveOutcome.status === "failed" && isSavedEarlier(fetcher.data)}
         driveReceipts={drive}
         receiptReading={isReceiptReadingOn(features) ? receiptReadingClient : null}
       />
