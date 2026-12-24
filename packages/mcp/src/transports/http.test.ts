@@ -2052,6 +2052,7 @@ describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
       );
     const expectRefused = async (web: Response) => {
       expect(web.status).toBe(200);
+      expect(web.headers.get("content-type")).toBe("text/event-stream");
       const answer = /^data: (.*)$/m.exec(await web.text())?.[1] ?? "";
       expect(JSON.parse(answer)).toEqual({
         jsonrpc: "2.0",
