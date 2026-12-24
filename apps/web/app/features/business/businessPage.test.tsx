@@ -87,7 +87,7 @@ const field = (name: string) => screen.getByRole("textbox", { name });
 const dialog = () => screen.queryByRole("dialog");
 const add = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByTestId("business-add-cost"));
-  await user.type(field("What is it?"), "Domain");
+  await user.type(await screen.findByRole("textbox", { name: "What is it?" }), "Domain");
   await user.type(field("Amount"), "5");
 };
 
@@ -137,7 +137,7 @@ describe("a save on the Business page", () => {
   it("keeps what was typed when the cost was changed somewhere else, and saves over the latest", async () => {
     const user = await open();
     await user.click(press("Hosting"));
-    await user.type(field("Note"), "For the site");
+    await user.type(await screen.findByRole("textbox", { name: "Note" }), "For the site");
     server.act.mockImplementationOnce(() => {
       const costs = ACME.costs.map((c) =>
         c.id === HOSTING ? { ...c, name: "Servers", updatedAt: LATER } : c,
