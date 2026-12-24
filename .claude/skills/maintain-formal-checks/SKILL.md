@@ -1,13 +1,13 @@
 ---
 name: maintain-formal-checks
-description: Bring verify-account-erasure or verify-bank-sync back in line with the code after the code changes, rerun it, and say whether each failure is drift in the model or a bug in the code. Use when the command in a skill's Coverage record lists commits, after merges that touched the code a model covers, and before a launch.
+description: Bring verify-account-erasure, verify-bank-sync or verify-plus-payments back in line with the code after the code changes, rerun it, and say whether each failure is drift in the model or a bug in the code. Use when the command in a skill's Coverage record lists commits, after merges that touched the code a model covers, and before a launch.
 ---
 
 # Maintain the formal checks
 
 This is this repo's copy of pstack's `maintain-formal-verification-skill` skill, version 0.15.51, by Lauren Tan, under the [MIT licence](../../../docs/agents/pstack-licence.txt). The owner approved Claude starting it on 24 December 2026. Where it and `AGENTS.md` or `.agents/rules/` differ, the repo wins.
 
-A formal check proves a property of what it describes. When the code changes and the verification does not, the check can keep passing while it describes code that no longer exists. That pass is the dangerous case, because it looks like a proof. This skill is the upkeep loop for `verify-account-erasure`, `verify-bank-sync` and any later skill here that runs a model checker, prover, or code-level verifier against named code. The project-local skill handles a change that an agent makes while it uses that skill. This skill handles the changes that skipped it: merges, edits made without the skill, and drift that builds up across many commits.
+A formal check proves a property of what it describes. When the code changes and the verification does not, the check can keep passing while it describes code that no longer exists. That pass is the dangerous case, because it looks like a proof. This skill is the upkeep loop for `verify-account-erasure`, `verify-bank-sync`, `verify-plus-payments` and any later skill here that runs a model checker, prover, or code-level verifier against named code. The project-local skill handles a change that an agent makes while it uses that skill. This skill handles the changes that skipped it: merges, edits made without the skill, and drift that builds up across many commits.
 
 ## Outcomes
 

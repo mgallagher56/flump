@@ -1,6 +1,6 @@
 /**
  * imports: from /app/imports open the import left for review, save it, see it saved in
- * the list, then undo it.
+ * the list, then undo it. `imports-discard` covers the other way out.
  * Expects the everything persona, which has imports waiting.
  * Run: verify-flump up --persona everything, then verify-flump drive imports <run-id>
  * Imports are not on the /api allow-list, so each state is proved by a reload and on the list page.
@@ -14,7 +14,7 @@ await journey("imports", async ({ page, step, save }) => {
   let id = "";
   let count = 0;
 
-  const waiting = page.getByRole("link", { name: /^Review import received/ });
+  const waiting = page.getByRole("link", { name: /^Review: / });
   let before = 0;
   let month = "";
   /** Whether net worth history has a recorded balance for the import's month. The persona has none. */
@@ -34,7 +34,7 @@ await journey("imports", async ({ page, step, save }) => {
     await expect(page.getByRole("heading", { level: 1, name: "Imports" })).toBeVisible();
     await expect(waiting.first()).toBeVisible();
     before = await waiting.count();
-    const name = (await waiting.first().getAttribute("aria-label")) ?? "";
+    const name = (await waiting.first().textContent()) ?? "";
     month = /[A-Z][a-z]+ \d{4}$/.exec(name)?.[0] ?? "";
     expect(month).not.toBe("");
     await isRecorded(false);
