@@ -20,6 +20,15 @@ const json = (status: number, body: unknown) =>
 const refusal = (status: number, code: string, message: string) =>
   json(status, { error: { code, message } });
 
+const VERSION = "/v1";
+
+/** The part of an address the answers are kept by: after the version, without query or fragment. */
+function pathOf(url: string): string {
+  const [address = ""] = url.split(/[?#]/, 1);
+  const start = address.indexOf(`${VERSION}/`);
+  return start === -1 ? "" : address.slice(start + VERSION.length);
+}
+
 /**
  * A `fetch` that answers from an example's own figures and has no way to reach a network, so the
  * API client given it can neither read nor change a real account. Every write is refused.
@@ -33,7 +42,7 @@ export function createExampleFetch({ id, open, now, onSave }: ExampleFetchOption
       onSave();
       return refusal(403, "example_read_only", "Example figures cannot be changed");
     }
-    const path = /\/v1(\/[^?#]*)/.exec(url)?.[1] ?? "";
+    const path = pathOf(url);
     const body = answers.get(path);
     return body === undefined
       ? refusal(404, "not_found", "The example has nothing here")
