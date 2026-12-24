@@ -1,9 +1,4 @@
-import {
-  AI_QUESTIONS_PER_MONTH,
-  BUSINESS_DETAILS,
-  FREE_PLAN_LIMITS,
-  formatPrice,
-} from "@flump/business-details";
+import { BUSINESS_DETAILS, FREE_PLAN_LIMITS, formatPrice } from "@flump/business-details";
 import { PROJECTION_NOTICE } from "@flump/finance-engine/disclaimers";
 import { contactEmail, history, list, p } from "./legalDocument.js";
 import type { LegalDocument } from "./legalDocument.js";
@@ -115,20 +110,6 @@ export const TERMS_DOCUMENT: LegalDocument = {
       ],
     },
     {
-      id: "ai-answers",
-      title: "AI answers (preview)",
-      blocks: [
-        list(
-          "If you turn on AI answers, an AI model writes answers to Flump's questions from your figures.",
-          "Answers are general ideas, not advice. They can be wrong or leave things out. What you change is up to you.",
-          "Flump checks each answer and shows none that fails a check. Amounts in an answer come from your own figures, not from the AI model.",
-          `The free plan includes ${AI_QUESTIONS_PER_MONTH.free} questions a calendar month and Flump Plus includes ${AI_QUESTIONS_PER_MONTH.plus}. A question we could not answer does not count.`,
-          "We may pause questions for a while, for example when demand is high.",
-          "You can turn AI answers off in Settings at any time. The [privacy notice](/privacy) says what we send and keep.",
-        ),
-      ],
-    },
-    {
       id: "group-expenses",
       title: "Group expenses (preview)",
       blocks: [
@@ -151,7 +132,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           `Flump is free to use. The free plan lets you issue ${FREE_PLAN_LIMITS.invoicesPerMonth} invoices a calendar month and attach ${FREE_PLAN_LIMITS.receiptsPerTaxYear} receipts a UK tax year.`,
         ),
         list(
-          `Flump Plus removes those limits, includes the AI connection and gives you ${AI_QUESTIONS_PER_MONTH.plus} AI answers a calendar month.`,
+          "Flump Plus removes those limits and includes the AI connection.",
           `Prices include VAT if any applies. Monthly is ${formatPrice(PRICE.monthly)} a month and annual is ${formatPrice(PRICE.annual)} a year. Both renew until you cancel.`,
           "You buy Flump Plus on the web through Stripe Checkout. Stripe processes your card details. We never see or store your full card number.",
           "Before you pay, you tick that you want Flump Plus to start at once.",
@@ -263,6 +244,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           "We will put the new version on this page, with its date, at least 14 days before it applies. We will also email you about any change that is more than a wording fix. A change needed urgently for legal or security reasons may apply sooner. If you do not agree with a change, you can delete your account before it applies.",
         ),
         history(
+          "Version 0.9, 24 December 2026, applying from 12 January 2027: removes AI answers, which Flump does not offer. Version 0.4 had added them.",
           "Version 0.8, 23 December 2026, applying from 12 January 2027: removes the line that said you need an invite to create an account.",
           "Version 0.7, 23 December 2026, applying from 12 January 2027: adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else.",
           "Version 0.6, 23 December 2026, applying from 12 January 2027: adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money.",

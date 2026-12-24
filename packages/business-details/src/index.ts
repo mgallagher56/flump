@@ -65,7 +65,7 @@ export const BUSINESS_DETAILS: BusinessDetails = {
 
 /**
  * The free plan's limits on invoices and receipts (owner, 11 December 2026); Flump Plus has none.
- * Both plans have a monthly allowance of AI answers (`AI_QUESTIONS_PER_MONTH`). The backend
+ * The backend
  * enforces them (apps/backend/src/billing/plan.service.ts) and the web app and marketing site quote
  * them, all from here.
  */
@@ -79,7 +79,9 @@ export const FREE_PLAN_LIMITS = {
 /**
  * AI answers ("Ask about this page") each calendar month (UK time), by plan. The backend enforces
  * them (apps/backend/src/billing/plan.service.ts, where everyone gets the Flump Plus allowance while
- * `plus` is not enforced) and the terms of use quote them, both from here.
+ * `plus` is not enforced). AI answers are switched off for users (owner, 24 December 2026), so no
+ * page quotes these. Before they are switched on again, the terms of use and the privacy notice must
+ * describe them again, in new versions with their notice period.
  */
 export const AI_QUESTIONS_PER_MONTH = {
   /** The free plan. */
@@ -219,6 +221,14 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.17 (AI answers taken out, round 35 of docs/legal/legal-pages-review.md) applies with 0.10,
+    // which had added them, so AI answers never come into force. Released before 5 January 2027, or
+    // it takes a later date of its own.
+    {
+      version: "0.17",
+      updated: "24 December 2026",
+      effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+    },
     // 0.16 (changing the sign-in email, Flump's own sign-in page, and invites gone: rounds 32 to 34
     // of docs/legal/legal-pages-review.md) was written after 0.15 went into a release and applies with
     // it, so people are still asked to agree once. It must be released before 5 January 2027, or it
@@ -294,6 +304,12 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   terms: [
+    // 0.9 (AI answers taken out, round 35) applies with 0.5 to 0.8, on the same condition.
+    {
+      version: "0.9",
+      updated: "24 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     // 0.8 (no invite is needed any more, round 34) applies with 0.5 to 0.7, on the same condition.
     {
       version: "0.8",

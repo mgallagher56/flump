@@ -1,4 +1,4 @@
-import { BUSINESS_DETAILS, formatPrice } from "@flump/business-details";
+import { BUSINESS_DETAILS } from "@flump/business-details";
 import { contactEmail, heading, history, list, p } from "./legalDocument.js";
 import type { LegalDocument } from "./legalDocument.js";
 
@@ -99,29 +99,6 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         heading("The AI connection (preview)"),
         p(
           "If you create an AI connection, we hold its name, what it is allowed to read and whether it may propose changes. We also hold when it expires and when it was last used. We hold a scrambled form of its access token, never the token itself. If it proposes changes, we hold them until you save them or they are cleared. When you save changes, we keep what they replaced so that you can undo them. We also keep a log of each request your AI app makes: which tool, when, whether it worked, and the name the app gives for itself. The log holds no amounts and no free text. Lawful basis: our contract with you for the connection and its changes, and our legitimate interest in keeping accounts secure for the log.",
-        ),
-        heading("AI answers (preview)"),
-        p(
-          `If you turn on AI answers, you can ask Flump's questions on the Budget page, such as "How can I improve my budget?". An AI model writes the answer from your figures.`,
-        ),
-        p(
-          `To write it, we send Anthropic, which runs the AI model Claude, the figures that question needs. That is your budget's totals and some of its categories and lines. Each amount is rounded to the nearest ${formatPrice(10)}. Flump's own labels, such as "Bills 2", replace the names you gave them.`,
-        ),
-        p(
-          "We never send your name, your email address, account names or numbers, notes or any words you typed. Lines and categories that Flump recognises as debt or mortgage payments are not sent on their own.",
-        ),
-        p(
-          "A second Claude model checks each answer before you see it, and so do Flump's own checks. Flump shows no answer that fails a check. The AI model does not write amounts: Flump adds them from your own figures.",
-        ),
-        p("Answers are general ideas about your budget, not advice. What you change is up to you."),
-        p(
-          "We keep the latest answer to each question so that you can read it again. It is kept as text with no amounts. We also keep a log of each question you ask: which question, when, how it ended, and its size and cost to us. The log holds no figures and no answer text. It counts how many questions you have left this month.",
-        ),
-        p(
-          "Lawful basis: your consent for sending your figures to Anthropic and keeping your answers. Our contract with you for counting your questions. Our legitimate interest in limiting cost and misuse for the rest of the log.",
-        ),
-        p(
-          "You can turn AI answers off in Settings at any time. Your saved answers are deleted at once. We cannot take back what was already sent, but Anthropic deletes it within 30 days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law requires.",
         ),
         heading("Receipt reading (preview)"),
         p(
@@ -275,7 +252,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "**Sentry** (Functional Software, Inc., a US company) receives error reports.",
           "**Resend** (Resend, Inc., a US company) sends our emails, so it receives your email address and the email we send you. If you ask for news and offers by email, it also holds our list, with your email address and whether you have stopped the emails.",
           "**RevenueCat** (RevenueCat, Inc., a US company) checks Flump Plus purchases made in our phone app. It receives a reference to your Flump account when you choose to see the plans or restore purchases in our phone app, whether or not you buy. If you buy, it also receives the store's record of what you bought. It never receives your figures.",
-          "**Anthropic** (Anthropic, PBC, a US company) writes AI answers and reads receipts, if you turn them on. For AI answers it receives the rounded figures and labels described above, never your name or email address. For receipt reading it receives the whole receipt you chose. It does not use either to train its AI models.",
+          "**Anthropic** (Anthropic, PBC, a US company) reads receipts, if you turn that on. It receives the whole receipt you chose. It does not use it to train its AI models.",
         ),
         p(
           "**Stripe.** If you buy Flump Plus on the web, Stripe handles the payment. We give Stripe a reference to your Flump account, never your figures. Stripe collects your card details and any contact details it asks for itself. Stripe processes payments for us. For some purposes, such as stopping fraud and meeting its own legal duties, it decides how to use your details. For those it is a controller in its own right, under its own privacy notice.",
@@ -299,7 +276,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       title: "Where your data is kept",
       blocks: [
         p(
-          "Our servers and database are in the EU, in the Netherlands. All seven providers above are United States companies. They can handle your data in the United States. Anthropic writes AI answers and reads receipts in the United States. Stripe also handles data in the United States. So your data leaves the UK.",
+          "Our servers and database are in the EU, in the Netherlands. All seven providers above are United States companies. They can handle your data in the United States. Anthropic reads receipts in the United States. Stripe also handles data in the United States. So your data leaves the UK.",
         ),
         p(
           "UK law recognises the EU as protecting personal data adequately, so data kept in the Netherlands needs no extra safeguard. Data that reaches a United States company does need one. For each provider it is one of two things. One is the UK-US data bridge, for providers certified under the UK extension to the Data Privacy Framework. The other is the UK addendum to the standard contractual clauses, in our contract with that provider. Email us to ask which applies to each provider.",
@@ -321,9 +298,6 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "**News and offers by email:** while you get them, Resend holds your email address and we keep the record of your choice. If you stop, Resend keeps your address, marked as stopped, for 12 months, so that you are not emailed again. Then we remove it. Without an account, we delete the record of your choice at the same time. With an account, we keep it until you delete your account. Deleting your account removes the record and your address from the list. We keep trying until that is done. The one-way code goes when the record goes. If you ask on our website and do not confirm, you are never added. We then keep only a one-way code of your address, for up to a day, to limit the emails sent to it.",
           "**The log of payment messages from Stripe and RevenueCat:** it holds no details about you. We have not yet set a period for removing it.",
           "**AI connection log, removed AI connections and the record of sensitive actions:** 13 months, or until you delete your account if that is sooner.",
-          "**AI answers:** the latest answer to each question, until you turn AI answers off, delete your financial data or delete your account.",
-          "**The log of AI questions:** 13 months, or until you delete your account if that is sooner. Deleting your financial data does not delete it.",
-          "**What we send Anthropic for an AI answer:** Anthropic deletes it within 30 days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law requires.",
           "**The log of receipts read:** 13 months, or until you delete your account if that is sooner. Deleting your financial data does not delete it.",
           "**What we send Anthropic to read a receipt:** Anthropic deletes it within 30 days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law requires.",
           "**Your record of permissions:** until you delete your account.",
@@ -349,15 +323,15 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         p("You have these rights over your personal data. Using them costs nothing."),
         list(
-          `**Get a copy.** In Flump, open Settings, then "Data and export", then "Download your data". You get one file with the data in your account. Your sign-in details are held by WorkOS and are not in the file, so email us for those. The file includes your Flump Plus records. Your card details are held by Stripe, Apple or Google and are not in the file. The file includes your saved AI answers, the log of AI questions and the log of receipts read. You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out. For an expense group, both have your own name, the costs you paid or have a part in and your payments, and no one else's name. The list of who changed what is not in it. Ask us.`,
+          `**Get a copy.** In Flump, open Settings, then "Data and export", then "Download your data". You get one file with the data in your account. Your sign-in details are held by WorkOS and are not in the file, so email us for those. The file includes your Flump Plus records. Your card details are held by Stripe, Apple or Google and are not in the file. The file includes the log of receipts read. You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out. For an expense group, both have your own name, the costs you paid or have a part in and your payments, and no one else's name. The list of who changed what is not in it. Ask us.`,
           "**Correct it.** Change any figure or detail in Flump, or ask us.",
           `**Delete it.** In Settings, under "Data and export", you can delete your financial data or your whole account.`,
           "**Take it elsewhere.** The download is a JSON file and the spreadsheet is a CSV file. Other software can read both.",
           "**Limit how we use it.** You can ask us to pause using your data while a question about it is sorted out.",
-          "**Withdraw a permission.** Remove an AI connection in Settings and it stops working at once. Turn off AI answers in Settings and we stop sending your figures and delete your saved answers. Turn off receipt reading in Settings and we stop sending receipts. Turn off news and offers by email in Settings, or use the link in any of those emails, and they stop at once.",
+          "**Withdraw a permission.** Remove an AI connection in Settings and it stops working at once. Turn off receipt reading in Settings and we stop sending receipts. Turn off news and offers by email in Settings, or use the link in any of those emails, and they stop at once.",
         ),
         p(
-          "**You can object to any use that rests on our legitimate interest. That covers security records, the sign-in checks, logs, error reports, notes you send from the app, counting visits, the details of people without an account in an expense group, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.** Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as keeping other people's accounts secure.",
+          "**You can object to any use that rests on our legitimate interest. That covers security records, the sign-in checks, logs, error reports, notes you send from the app, counting visits, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.** Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as keeping other people's accounts secure.",
         ),
         p(
           `To use a right that Flump has no button for, email ${contactEmail(SUBJECT)}. We answer within one month. We may ask for something to confirm it is you.`,
@@ -396,6 +370,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "When this notice changes, we put the new version and its date at the top of this page. If a change affects how we use data you have already given us, we will tell you before it takes effect.",
         ),
         history(
+          "Version 0.17, 24 December 2026: removes AI answers, which Flump does not offer. Version 0.10 had added them. Anthropic now only reads receipts, if you turn that on.",
           "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published. Removes the part about invites, which Flump no longer uses. We have deleted the invite records we held.",
           "Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",
           "Version 0.14, 23 December 2026: adds Group expenses: what we hold about a group, who can see it, how long we keep it, and what someone can do if they were added to a group. Receipt reading now takes photos and other images only, so a PDF is never sent to Anthropic. Removes the line that said we did not know where Anthropic counts a PDF's length.",

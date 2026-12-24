@@ -5,6 +5,9 @@ type Env = Record<string, string | undefined>;
  * (features/env-ceilings.ts). On only when ASK_ENABLED is exactly `true` (trimmed, any case) and an
  * ANTHROPIC_API_KEY is set: without a key there is no model to ask, so the area reports itself off
  * rather than failing on every question. Unset or anything else is off, in every environment.
+ *
+ * Off for users since 24 December 2026 (owner). Leave it off until new versions of the terms and the
+ * privacy notice describe AI answers again: 0.9 and 0.17 took them out.
  */
 export function isAskEnvEnabled(env: Env): boolean {
   return env.ASK_ENABLED?.trim().toLowerCase() === "true" && anthropicApiKey(env) !== null;
