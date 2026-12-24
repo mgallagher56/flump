@@ -18,9 +18,11 @@ import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
+import { takeChangeOutOfPlanIn } from "../plans/plan-writes";
 import {
-  createBudgetEntryWith,
+  budgetReposOf,
   setsNewBudgetBill,
+  createBudgetEntryWith,
   setsNewBudgetDates,
   staysOneOff,
   writeBudgetEntryUpdate,
@@ -113,7 +115,9 @@ export class BudgetService {
     if (!(await this.endsWhereNextLineStarts(userId, body))) {
       await this.assertMaySetMonths(userId, null, body);
     }
-    return createBudgetEntryWith(this.repos(this.budgetEntryRepository), userId, body);
+    return this.saveTakingChangeOutOfPlan(userId, body.fromPlan, (entries, repos) =>
+      createBudgetEntryWith(repos(entries), userId, body),
+    );
   }
 
   /** Conditional on `expected` when given (412 when stale, BE-09). */
@@ -124,13 +128,35 @@ export class BudgetService {
     expected: Date | undefined,
   ): Promise<BudgetEntry> {
     await this.assertMaySetMonths(userId, id, body);
-    return withVersionClaim(
-      this.budgetEntryRepository,
-      { id, user_id: userId },
-      expected,
-      () => new NotFoundException("Budget entry not found"),
-      (repository) => writeBudgetEntryUpdate(this.repos(repository), userId, id, body),
+    return this.saveTakingChangeOutOfPlan(userId, body.fromPlan, (entries, repos) =>
+      withVersionClaim(
+        entries,
+        { id, user_id: userId },
+        expected,
+        () => new NotFoundException("Budget entry not found"),
+        (repository) => writeBudgetEntryUpdate(repos(repository), userId, id, body),
+      ),
     );
+  }
+
+  private async saveTakingChangeOutOfPlan(
+    userId: string,
+    fromPlan: CreateBudgetEntryRequest["fromPlan"],
+    save: (
+      entries: Repository<BudgetEntry>,
+      repos: (entries: Repository<BudgetEntry>) => BudgetWriteRepos,
+    ) => Promise<BudgetEntry>,
+  ): Promise<BudgetEntry> {
+    if (!fromPlan) {
+      return save(this.budgetEntryRepository, (entries) => this.repos(entries));
+    }
+    if (!(await this.features.isEnabled("plans", userId))) {
+      throw featureDisabledException();
+    }
+    return this.budgetEntryRepository.manager.transaction(async (em) => {
+      await takeChangeOutOfPlanIn(em, userId, fromPlan);
+      return save(em.getRepository(BudgetEntry), (entries) => budgetReposOf(entries.manager));
+    });
   }
 
   /**

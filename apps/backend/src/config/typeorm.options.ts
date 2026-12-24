@@ -48,6 +48,7 @@ import { ReceiptRead } from "../entities/receipt-read.entity";
 import { ResendContactDeletion } from "../entities/resend-contact-deletion.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
 import { RevenueCatCustomerDeletion } from "../entities/revenuecat-customer-deletion.entity";
+import { SavedPlan } from "../entities/saved-plan.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
 import { SplitActivity } from "../entities/split-activity.entity";
 import { SplitCostPart } from "../entities/split-cost-part.entity";
@@ -110,6 +111,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   Business,
   BusinessCost,
   BusinessPayment,
+  SavedPlan,
   SplitLink,
   PayHoursEntry,
   PayHistoryEntry,

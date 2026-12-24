@@ -91,6 +91,11 @@ function refineBudgetBill(
   }
 }
 
+const FromPlan = z.strictObject({ planId: Uuid, changeId: Uuid }).optional().meta({
+  description:
+    "The change of a saved plan this line came from. It leaves the plan when the line is saved. Refused with 409 if it has already left.",
+});
+
 const BudgetBillRequest = {
   dueMonths: z
     .array(z.number().int().min(1).max(12))
@@ -132,7 +137,7 @@ const CreateBudgetEntryFields = z.strictObject({
   linkAccountId: Uuid.nullable().optional(),
 });
 export const CreateBudgetEntryRequest = CreateBudgetEntryFields.extend(BudgetDatesRequest)
-  .extend(BudgetBillRequest)
+  .extend({ ...BudgetBillRequest, fromPlan: FromPlan })
   .superRefine(refineBudgetDates)
   .superRefine(refineBudgetBill);
 export type CreateBudgetEntryRequest = z.infer<typeof CreateBudgetEntryRequest>;
@@ -165,7 +170,7 @@ const UpdateBudgetEntryFields = z.strictObject({
  * dates stay as saved; an empty list of changes clears them.
  */
 export const UpdateBudgetEntryRequest = UpdateBudgetEntryFields.extend(BudgetDatesRequest)
-  .extend(BudgetBillRequest)
+  .extend({ ...BudgetBillRequest, fromPlan: FromPlan })
   .superRefine(refineBudgetDates);
 export type UpdateBudgetEntryRequest = z.infer<typeof UpdateBudgetEntryRequest>;
 

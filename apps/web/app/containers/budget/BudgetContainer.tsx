@@ -92,6 +92,8 @@ import {
 } from "~/features/housing/components/HousingDetails/HousingDetails";
 import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
+import type { FromPlan } from "~/features/plans/components/PlanUseDialog/PlanUseDialog";
+import { usePlanUse } from "~/features/plans/hooks/usePlanUse";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useLateComponent } from "~/hooks/useLateComponent";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
@@ -173,6 +175,7 @@ const BudgetContainer: FC = () => {
     budgetEntries = NO_ENTRIES,
     userProfile,
     householdBudget = null,
+    planUse: planUseRequest = null,
   } = useLoaderData<typeof loader>();
   const household = useHouseholdView(loadHouseholdView);
 
@@ -494,6 +497,7 @@ const BudgetContainer: FC = () => {
       isCurrent = false;
     };
   }, [childcareMonthly]);
+  const planUse = usePlanUse(planUseRequest, () => setActionError(WIZARD.openFailed));
   useAddParam(() => {
     const handedOver = peekChildcareHandOver();
     if (handedOver !== undefined) {
@@ -516,7 +520,7 @@ const BudgetContainer: FC = () => {
   savedEntriesRef.current = entries;
 
   const addEntry = async (
-    entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
+    entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt"> & FromPlan,
     idempotencyKey?: string,
   ) => {
     try {
@@ -556,7 +560,7 @@ const BudgetContainer: FC = () => {
   };
 
   const addOwnEntry = async (
-    entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
+    entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt"> & FromPlan,
     options?: { replacesLinkedLine?: boolean; idempotencyKey?: string },
   ) => {
     if (!options?.replacesLinkedLine) {
@@ -565,7 +569,7 @@ const BudgetContainer: FC = () => {
     await addEntry(entry, options?.idempotencyKey);
   };
 
-  const updateEntry = async (id: string, update: Partial<BudgetEntry>) => {
+  const updateEntry = async (id: string, update: Partial<BudgetEntry> & FromPlan) => {
     try {
       const current = entries.find((e) => e.id === id);
       const repeating = lineNowRepeating(current, update);
@@ -644,7 +648,8 @@ const BudgetContainer: FC = () => {
     requestAnimationFrame(() =>
       (
         document.getElementById(`budget-category-${slug}`) ??
-        document.getElementById("budget-group-other")
+        document.getElementById("budget-group-other") ??
+        document.querySelector<HTMLElement>("#budget-upcoming button")
       )?.focus(),
     );
   };
@@ -1093,6 +1098,27 @@ const BudgetContainer: FC = () => {
           onUpdate={updateEntry}
         />
       )}
+
+      {planUse ? (
+        <planUse.Form
+          canSetDates={canSetDates}
+          canSetBills={canSetBills}
+          entries={entries}
+          request={planUse.request}
+          onAdd={addOwnEntry}
+          onClose={() => {
+            setActionError(null);
+            planUse.close();
+          }}
+          onSaved={(category, words) => {
+            planUse.close();
+            setOpenCategory(category);
+            toastApi?.toast({ title: words });
+            focusCategoryRow(category);
+          }}
+          onUpdate={updateEntry}
+        />
+      ) : null}
 
       {CategoryForm ? (
         <CategoryForm

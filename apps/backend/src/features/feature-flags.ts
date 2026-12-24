@@ -40,6 +40,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   moneyInOut: "off",
   overpayBesidePension: "off",
   parentalLeave: "off",
+  plans: "off",
   plus: "off",
   plusForTwo: "off",
   receiptReading: "off",
@@ -64,7 +65,10 @@ export function stateOf(
 }
 
 /** An area that is part of another one: never open to more people than the area it belongs to. */
-const PART_OF: Partial<Record<FeatureKey, FeatureKey>> = { plusForTwo: "plus" };
+const PART_OF: Partial<Record<FeatureKey, FeatureKey>> = {
+  plans: "budgetDates",
+  plusForTwo: "plus",
+};
 
 const OPENNESS: Readonly<Record<FeatureState, number>> = { off: 0, testers: 1, on: 2 };
 

@@ -11,6 +11,7 @@ purpose: |-
   A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
   A household member (GET /household answers; with the backend's household switch off it is a 404 and nothing shows) gets a Me / Household switch, where Household shows GET /household/budget: the costs each person chose to share, their total, what each category comes to and shared breathing room, with no income and nothing to edit.
   Costs and balances kept in another currency are converted to the viewer's at the day's rate, with the original amount, the rate and its date, and with no recent rate a notice shows in place of the figures.
+  Opened with "Use in my budget" from a saved plan, it shows that change in the normal entry form, filled in and unsaved, and saving takes the change out of the plan (only while the plans rollout flag, Off by default, is on).
 route_file: apps/web/app/routes/app.budget.tsx
 
 sections:
@@ -164,6 +165,12 @@ sections:
 
   - id: debt-help-line
     component: packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx
+
+  - id: use-plan-change
+    component: apps/web/app/features/plans/components/PlanUseDialog/PlanUseDialog.tsx
+    facts_read:
+      - saved-plans
+      - budget-entries
 
   - id: add-category-modal
     component: apps/web/app/features/budget/components/AddCategoryModal/AddCategoryModal.tsx

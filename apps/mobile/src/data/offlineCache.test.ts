@@ -18,6 +18,7 @@ import {
 } from "./offlineCache";
 import { queryKeys } from "./queryKeys";
 import { fetchRetirementPlan } from "./retirementPlan";
+import { savedPlan } from "./savedPlansTestData";
 import { GROUP, LISBON, LISBON_ACTIVITY, LISBON_SUMMARY } from "./splitCostsTestData";
 
 // 27 November 2026, 12:00 UTC.
@@ -685,7 +686,13 @@ describe("the retirement plan, an optional read (S21 ruling 1)", () => {
     const optional = Object.entries(CACHED_READS)
       .filter(([, read]) => "optional" in read)
       .map(([name]) => name);
-    expect(optional).toEqual(["retirementPlan", "workLogs", "features", "splitGroups"]);
+    expect(optional).toEqual([
+      "retirementPlan",
+      "workLogs",
+      "features",
+      "splitGroups",
+      "savedPlans",
+    ]);
   });
 
   it("an envelope without the plan still restores the five", async () => {
@@ -938,6 +945,32 @@ async function restored(store: ReturnType<typeof memoryStore>) {
   );
   return { figures, queryClient };
 }
+
+describe("the saved plans, an optional read", () => {
+  it("come back as read, and take nothing with them when they cannot be read", async () => {
+    const plan = savedPlan();
+    const store = memoryStore();
+    const queryClient = testQueryClient();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const stop = cache.watch(queryClient, () => true);
+    await fetchAll(queryClient, NOW);
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.savedPlans(),
+      queryFn: async () => [plan],
+    });
+    await settle();
+    stop();
+    const kept = await restored(store);
+    expect(kept.queryClient.getQueryData(queryKeys.savedPlans())).toEqual([plan]);
+
+    store.text = (store.text ?? "").replace(plan.updatedAt, "yesterday");
+    const damaged = await restored(store);
+    expect(damaged.queryClient.getQueryData(queryKeys.savedPlans())).toBeUndefined();
+    expect(damaged.queryClient.getQueryData(queryKeys.budgetEntries())).toEqual(
+      ANSWERS.budgetEntries,
+    );
+  });
+});
 
 describe("the Split costs groups, optional reads (owner, 22 December 2026)", () => {
   const READ = { group: LISBON, activity: LISBON_ACTIVITY };

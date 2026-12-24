@@ -2,7 +2,8 @@
  * The invoicing page and calculations on their own (`@flump/finance-engine/invoicing`),
  * for web, backend, and the mobile app (E12 S23). Metro does not drop unused exports, so
  * importing the package root pulls the tax vector catalogue and tax tables. This entry
- * reaches only invoicing/index.ts, invoicing/page.ts, uk-tax-year-calendar.ts and types.ts;
+ * reaches only invoicing/index.ts, invoicing/page.ts, invoicing/print.ts,
+ * uk-tax-year-calendar.ts and types.ts;
  * `invoicing-entry.test.ts` holds it to exactly that set.
  */
 
@@ -35,9 +36,6 @@ export {
 export {
   buildCreateInvoiceRequest,
   buildCreateWorkLogRequest,
-  buildInvoicePrintModel,
-  formatInvoicePrintMoney,
-  invoiceVatRateLabel,
   buildInvoicesCsvExport,
   buildInvoicingKpiItems,
   buildUpdateInvoiceRequest,
@@ -50,7 +48,6 @@ export {
   type CreateWorkLogPayload,
   type CsvExportArtifact,
   DEFAULT_INVOICE_PREFIX,
-  DEFAULT_PRINT_BUSINESS_NAME,
   DEFAULT_WORK_LOG_HOURS_TEXT,
   defaultWorkLogFormValues,
   FALLBACK_WORK_LOG_HOURLY_RATE_TEXT,
@@ -72,11 +69,6 @@ export {
   type InvoiceCardActions,
   type InvoiceMetaPart,
   type InvoiceNotesDisplay,
-  type InvoicePrintLineItem,
-  type InvoicePrintModel,
-  type InvoicePrintOptions,
-  type InvoiceRateDisplay,
-  invoiceRateDisplay,
   type InvoiceStatus,
   type InvoicingKpiItem,
   type InvoicingKpiItems,
@@ -87,7 +79,6 @@ export {
   type InvoicingPageWorkLogEntry,
   invoiceCardActions,
   invoiceMetaParts,
-  invoicePdfFileName,
   invoicesCsvFileName,
   invoicingMoneyFractionDigits,
   isValidOptionalVatRateText,
@@ -177,4 +168,17 @@ export {
   workTimerSavedLine,
   workTimerStartedAgoLabel,
   workTimerTaskLine,
+  invoiceVatRateLabel,
 } from "./invoicing/page.js";
+
+export {
+  buildInvoicePrintModel,
+  formatInvoicePrintMoney,
+  DEFAULT_PRINT_BUSINESS_NAME,
+  type InvoicePrintLineItem,
+  type InvoicePrintModel,
+  type InvoicePrintOptions,
+  type InvoiceRateDisplay,
+  invoiceRateDisplay,
+  invoicePdfFileName,
+} from "./invoicing/print.js";

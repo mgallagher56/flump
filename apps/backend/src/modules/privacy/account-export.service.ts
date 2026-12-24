@@ -158,6 +158,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   businessCosts: "data",
   businessPayments: "data",
   businesses: "data",
+  plans: "data",
   askAnswers: "data",
   askUsage: "bookkeeping",
   receiptReads: "bookkeeping",
@@ -604,6 +605,14 @@ function storedExportColumns(table: UserDataTable): Array<string> {
   return [...new Set([...stored, ...sources])];
 }
 
+function jsonOrStoredText(text: string): z.core.util.JSONType {
+  try {
+    return z.json().parse(JSON.parse(text));
+  } catch {
+    return text;
+  }
+}
+
 /**
  * One export row: the table's allow-listed columns in order, derived fields computed, missing
  * values as null, and a tax
@@ -634,6 +643,9 @@ function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
       if (table.key === "importBatches" && c === "revertData") {
         const stored = z.json().safeParse(val ?? null);
         return [c, stored.success ? revertDataForExport(stored.data) : (val ?? null)];
+      }
+      if (table.key === "plans" && c === "changes" && typeof val === "string") {
+        return [c, jsonOrStoredText(val)];
       }
       // A budget line linked to a saved fact stores no amount of its own: its stored 0 is never
       // a figure, so the export says so with null. The fact itself is in the profile section.

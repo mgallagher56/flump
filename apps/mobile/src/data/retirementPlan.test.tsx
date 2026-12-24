@@ -24,6 +24,7 @@ import {
   useSaveRetirementPlan,
 } from "./retirementPlan";
 import type { SaveRetirementPlan } from "./retirementPlan";
+import { savedPlan } from "./savedPlansTestData";
 import { LISBON_SUMMARY } from "./splitCostsTestData";
 
 const h = household();
@@ -457,6 +458,28 @@ describe("startQuietReads", () => {
     await answer(queryClient);
     await jest.advanceTimersByTimeAsync(0);
     expect(planCalls(api)).toBe(0);
+  });
+
+  it("reads the saved plans once the area is known to be open", async () => {
+    jest.useRealTimers();
+    const plan = savedPlan();
+    const api = fakeApi({
+      "GET /retirement-plan": () => ({ plan: PLAN_DTO }),
+      "GET /plans": () => ({ plans: [plan] }),
+    });
+    const queryClient = testQueryClient();
+    const stop = startQuietReads(
+      queryClient,
+      () => api.client,
+      () => true,
+    );
+    await answer(queryClient);
+    await waitFor(() => expect(planCalls(api)).toBe(1));
+    expect(api.calls.filter((c) => c.path === "/plans")).toEqual([]);
+    queryClient.setQueryData(queryKeys.features(), { features: ["plans"] });
+    await queryClient.refetchQueries({ queryKey: queryKeys.accounts() });
+    await waitFor(() => expect(queryClient.getQueryData(queryKeys.savedPlans())).toEqual([plan]));
+    stop();
   });
 
   it("reads the three Split costs groups last used, once the area is known to be open", async () => {

@@ -24,6 +24,7 @@ import {
 import { inPlaceOf, linkEntryTo, PARTLY_SAVED, usesSavedFigure } from "@flump/copy/budgetEdit";
 import { childcareBudgetNote } from "@flump/copy/childcare";
 import { HOUSEHOLD_SWITCH } from "@flump/copy/householdSwitch";
+import { PLAN_A_CHANGE } from "@flump/copy/planAChange";
 import { YEAR_PLAN } from "@flump/copy/yearPlan";
 import { jointShareLabel } from "@flump/finance-engine/accounts";
 import {
@@ -130,19 +131,19 @@ import { useNotSentNote, useOutboxContext, useWaitingRows } from "../../data/Out
 import { useChecklistMutations, useProfile, useSaveProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
-import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import {
   categoryChoices,
   defaultEssential,
   editorSections,
 } from "../../features/budget/budgetModel";
+import { savedDates } from "../../features/budget/entryDates";
 import {
-  addedBill,
-  addedDates,
-  changedBill,
-  changedDates,
-  savedDates,
-} from "../../features/budget/entryDates";
+  budgetAmountProblem,
+  changedEntryRequest,
+  newEntryRequest,
+  ownershipAsked,
+  SOLE,
+} from "../../features/budget/entryRequests";
 import {
   linkedEntryView,
   linkedLineChanges,
@@ -154,6 +155,7 @@ import type {
   LinkedLineFacts,
   LinkedLinePages,
 } from "../../features/budget/linkedEntry";
+import { useAddKey } from "../../features/budget/useAddKey";
 import { useAddOwnEntry, useKeepLinkedLine } from "../../features/budget/useAddOwnEntry";
 import { useBudgetData } from "../../features/budget/useBudgetData";
 import type {
@@ -197,6 +199,7 @@ export interface BudgetProps {
   /** Opens a money guide in the app, from the "Help with living costs" note. */
   onOpenGuide: (slug: LearnSlug) => void;
   onOpenYearPlan?: () => void;
+  onOpenPlans: () => void;
   /**
    * Opened from Home's budget strip (`?setup=common`): the wizard opens once, for setup on an empty budget, otherwise to add the
    * common items it lacks (S15).
@@ -238,6 +241,7 @@ export function Budget({
   onAddSalary,
   onOpenGuide,
   onOpenYearPlan,
+  onOpenPlans,
   openWizard = false,
   onWizardOpened,
   addRequest,
@@ -318,6 +322,7 @@ export function Budget({
         onAddSalary={onAddSalary}
         onOpenGuide={onOpenGuide}
         onOpenYearPlan={onOpenYearPlan}
+        onOpenPlans={onOpenPlans}
         onMessage={showMessages}
         openWizard={openWizard}
         onWizardOpened={onWizardOpened}
@@ -339,6 +344,7 @@ function Body({
   onAddSalary,
   onOpenGuide,
   onOpenYearPlan,
+  onOpenPlans,
   onMessage,
   openWizard,
   onWizardOpened,
@@ -355,6 +361,7 @@ function Body({
   onAddSalary: () => void;
   onOpenGuide: (slug: LearnSlug) => void;
   onOpenYearPlan?: () => void;
+  onOpenPlans: () => void;
   onMessage: () => void;
   openWizard: boolean;
   onWizardOpened?: () => void;
@@ -399,6 +406,7 @@ function Body({
       onAddSalary={onAddSalary}
       onOpenGuide={onOpenGuide}
       onOpenYearPlan={onOpenYearPlan}
+      onOpenPlans={onOpenPlans}
       onMessage={onMessage}
       openWizard={openWizard}
       onWizardOpened={onWizardOpened}
@@ -472,6 +480,7 @@ function Ready({
   onAddSalary,
   onOpenGuide,
   onOpenYearPlan,
+  onOpenPlans,
   onMessage,
   openWizard,
   onWizardOpened,
@@ -487,6 +496,7 @@ function Ready({
   onAddSalary: () => void;
   onOpenGuide: (slug: LearnSlug) => void;
   onOpenYearPlan?: () => void;
+  onOpenPlans: () => void;
   /** A new toast or error sits at the top of the page: bring it into view (as the account form). */
   onMessage: () => void;
   openWizard: boolean;
@@ -516,6 +526,8 @@ function Ready({
   // Setting dates is behind its own area; dates already saved count and show whether it is on.
   // Never read (null) is off here: the server refuses new dates while the area is closed.
   const flags = useFeaturesRead({ enabled: !shellOffline });
+  const showsYearPlan = onOpenYearPlan && flags.features?.includes("yearPlan");
+  const showsPlans = flags.features?.includes("plans");
   const canSetDates = flags.features?.includes("budgetDates") === true;
   const canSetBills = flags.features?.includes("yearlyBills") === true;
   const showsBills =
@@ -929,15 +941,26 @@ function Ready({
               }
             />
           ) : null}
-          {onOpenYearPlan && flags.features?.includes("yearPlan") ? (
+          {showsYearPlan || showsPlans ? (
             <Card padding="none">
-              <ListRow
-                label={YEAR_PLAN.title}
-                details={[YEAR_PLAN.row]}
-                tile={{ name: "calendar-days", tone: "rose" }}
-                testID="budget-year-plan"
-                onPress={onOpenYearPlan}
-              />
+              {showsYearPlan ? (
+                <ListRow
+                  label={YEAR_PLAN.title}
+                  details={[YEAR_PLAN.row]}
+                  tile={{ name: "calendar-days", tone: "rose" }}
+                  testID="budget-year-plan"
+                  onPress={onOpenYearPlan}
+                />
+              ) : null}
+              {showsPlans ? (
+                <ListRow
+                  label={PLAN_A_CHANGE.title}
+                  details={[PLAN_A_CHANGE.intro]}
+                  tile={{ name: "sliders-horizontal", tone: "rose" }}
+                  testID="budget-plan-a-change"
+                  onPress={onOpenPlans}
+                />
+              ) : null}
             </Card>
           ) : null}
           <DatedBudgetLines
@@ -1470,22 +1493,6 @@ function BudgetSheets({
   );
 }
 
-/**
- * The key of an add. The same entry tried again keeps its key, so an add that landed but timed out
- * is not made twice; a changed entry is a new add with a new key (the backend refuses a key reused
- * for a different body, 422 idempotency_key_reused).
- */
-function useAddKey(first: () => string): (entry: object) => string {
-  const last = useRef<{ body: string; key: string } | null>(null);
-  return (entry) => {
-    const body = JSON.stringify(entry);
-    if (last.current?.body !== body) {
-      last.current = { body, key: last.current ? Crypto.randomUUID() : first() };
-    }
-    return last.current.key;
-  };
-}
-
 /** Asks before an entry is deleted. */
 function DeleteEntryDialog({
   name,
@@ -1528,23 +1535,15 @@ function EntrySheet({
   const { page, partnerMode, customCategories } = data;
   const writes = useBudgetWrites();
   const addOwnEntry = useAddOwnEntry(page);
-  const keepLinkedLine = useKeepLinkedLine(page);
+  const keepLinkedLine = useKeepLinkedLine(page, writes.add);
   const [confirming, setConfirming] = useState(false);
-  const addKey = useAddKey(() => (sheet.mode === "add" ? sheet.requestKey : Crypto.randomUUID()));
+  const addKey = useAddKey(
+    () => (sheet.mode === "add" ? sheet.requestKey : Crypto.randomUUID()),
+    Crypto.randomUUID,
+  );
 
   const add = async (values: ValidEntryValues) => {
-    const isIncome = values.category === "income";
-    const entry = {
-      category: values.category,
-      name: values.name,
-      amount: values.amount,
-      frequency: values.frequency,
-      isIncome,
-      isEssential: isIncome ? true : values.isEssential,
-      ...(values.ownership ?? { ownership: "sole" as const }),
-      ...addedDates(values.dates),
-      ...addedBill(values),
-    };
+    const entry = newEntryRequest(values);
     return outcomeOf(await addOwnEntry(entry, addKey(entry)), EDITOR.addFailed, EDITOR.saved);
   };
 
@@ -1552,35 +1551,8 @@ function EntrySheet({
     { id, row, unlinked }: Extract<OpenSheet, { mode: "edit" }>,
     values: ValidEntryValues,
   ) => {
-    // Moving into or out of the income category changes what an entry is, as web's add sets it.
-    // An income entry saved in another category stays income when moved between spending ones.
-    const wasIncome = row.isIncome === true;
-    const stillIncome = values.category === "income" || (row.category !== "income" && wasIncome);
-    const was = savedOwnership(row);
-    // A line being unlinked is always given its owner: its figure is already the person's share,
-    // so the share stored on the entry must go.
-    const ownership = values.ownership ?? unlinked?.ownership;
-    const changes = {
-      name: values.name,
-      // As with the dates: an amount not changed here is not put back over another device's. A
-      // line being unlinked has a stored amount no one has read, so its figure is always sent.
-      ...((unlinked || values.amount !== row.amount) && { amount: values.amount }),
-      ...(unlinked && { linkKind: null, linkAccountId: null }),
-      frequency: values.frequency,
-      category: values.category,
-      isEssential: stillIncome ? true : values.isEssential,
-      ...(stillIncome !== wasIncome && { isIncome: stillIncome }),
-      ...(ownership &&
-        (unlinked ||
-          ownership.ownership !== was.ownership ||
-          ownership.sharePercent !== was.sharePercent) &&
-        ownership),
-      ...(row.oneOff && !values.oneOff
-        ? values.dates
-        : changedDates(values.dates, savedDates(row))),
-      ...changedBill(values, row),
-    };
-    const repeating = lineNowRepeating({ ...row, isIncome: wasIncome }, changes);
+    const changes = changedEntryRequest(row, values, unlinked);
+    const repeating = lineNowRepeating({ ...row, isIncome: row.isIncome === true }, changes);
     const unkept = repeating && (await keepLinkedLine(repeating));
     const result = unkept ?? (await writes.update(id, changes));
     return outcomeOf(result, EDITOR.saveFailed, EDITOR.saved);
@@ -1660,13 +1632,6 @@ function EntrySheet({
   );
 }
 
-const SOLE: EntryOwnership = { ownership: "sole", sharePercent: null };
-
-/** Whose an entry is, where the form asks: with partner sharing on, or for one already joint. */
-const ownershipAsked = (saved: EntryOwnership, partnerMode: boolean) =>
-  partnerMode || saved.ownership === "joint" ? saved : undefined;
-
-/** A line whose figure is a saved fact: changed where that fact is kept, or made the person's own. */
 function LinkedLineSheet({
   sheet: { line, facts },
   pages,
@@ -1951,15 +1916,6 @@ function ShownSection({
       {children}
     </View>
   );
-}
-
-/**
- * The account forms' one check of a typed amount (a minus, text it cannot read, over the contract's
- * limit) in their words, for the budget entry form: the same rule and wording, not a copy.
- */
-function budgetAmountProblem(value: number | null, text: string): string | null {
-  const problem = amountProblem(value, text);
-  return problem ? amountProblemMessage(problem, false) : null;
 }
 
 /** Web's `RunwayCalculator`: the what-if zone under the saved figure. Nothing in it is sent. */

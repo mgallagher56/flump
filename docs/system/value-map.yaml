@@ -88,6 +88,19 @@ surfaces:
       path: apps/mobile/src/screens/YearPlan/YearPlan.tsx,
     }
   - {
+      id: plan-a-change,
+      name: Plan a change,
+      kind: page,
+      route: /app/plan-a-change,
+      path: apps/web/app/routes/app.plan-a-change._index.tsx,
+    }
+  - {
+      id: mobile-plan-a-change,
+      name: Mobile app Plan a change,
+      kind: page,
+      path: apps/mobile/src/screens/PlanAChange/PlanAChange.tsx,
+    }
+  - {
       id: mobile-history,
       name: Mobile app Net worth history,
       kind: page,
@@ -2963,6 +2976,29 @@ facts:
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
     note: "E37 S1: each entry links to an invoice through invoice_id; voiding an invoice sets invoice_id back to null in one transaction."
+
+  - id: saved-plans
+    name: Saved what-if plans (a name and up to 20 changes to the budget, as typed)
+    area: budget
+    source_of_truth:
+      {
+        ref: "plans.name, changes",
+        path: apps/backend/src/entities/saved-plan.entity.ts,
+        note: "no copy of the budget and no result: the engine works the result out when shown (packages/finance-engine/src/plan-comparison.ts)",
+      }
+    writers:
+      - { surface: plan-a-change, path: apps/backend/src/modules/plans/saved-plans.service.ts }
+      - {
+          surface: budget,
+          path: apps/backend/src/modules/plans/plan-writes.ts,
+          note: "a budget save that uses a change takes it out of the plan, in one transaction",
+        }
+    readers:
+      - { surface: plan-a-change, path: apps/web/app/features/plans/plans.server.ts }
+      - { surface: mobile-plan-a-change, path: apps/mobile/src/data/savedPlans.ts }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: "Owner, 22 Dec 2026: a plan never alters a saved figure. Never read by AI tools, AI questions or usage counts. Rollout area `plans`, off."
 
   - id: business
     name: The company a person keeps costs for (its name)

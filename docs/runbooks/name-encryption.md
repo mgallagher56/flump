@@ -1,13 +1,13 @@
 # Name encryption (E36 H4)
 
-Field-level encryption of `accounts.name`, `account_goals.label`, `mcp_tokens.name` and the Group expenses text (`split_groups.name`, `split_people.name`, `split_costs.what`, `split_activity.what`, and the share link `split_links.token`) (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
+Field-level encryption of `accounts.name`, `account_goals.label`, `mcp_tokens.name` and the Group expenses text (`split_groups.name`, `split_people.name`, `split_costs.what`, `split_activity.what`, and the share link `split_links.token`) and saved plans (`plans.name`, `plans.changes`) (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
 
 Both data steps are staged in `apps/backend/src/staged-migrations/`, outside the folder boot runs, so merging the code changes no stored data and records no migration:
 
 1. `EncryptNames1795770100000`, the backfill. Deploy 1 is its own PR that moves it into `src/migrations`, after the drill and the key below.
 2. `NameCiphertextChecks1795780000000`, the CHECK constraints. Deploy 2 is a later PR that moves it in.
 
-The API refuses a typed account name, goal label or AI connection name in the ciphertext format, so no stored plaintext looks like ciphertext.
+The API refuses a typed account name, goal label, AI connection name or plan name in the ciphertext format, so no stored plaintext looks like ciphertext.
 
 **Losing the key loses every name, and every backup taken after deploy 1 is useless without it.**
 
@@ -21,7 +21,7 @@ The API refuses a typed account name, goal label or AI connection name in the ci
 
 ## Deploy 1: write mode and the backfill
 
-1. Merge the PR that moves `apps/backend/src/staged-migrations/EncryptNames1795770100000.ts` into `src/migrations`. In that move, give the file and its class a timestamp later than every migration that creates a protected column (the newest is `AddSplitLinks1798475300000`): an empty database runs migrations in timestamp order, so with the old one the backfill would look for tables that do not exist yet. Do the same for the file in deploy 2.
+1. Merge the PR that moves `apps/backend/src/staged-migrations/EncryptNames1795770100000.ts` into `src/migrations`. In that move, give the file and its class a timestamp later than every migration that creates a protected column (the newest is `AddPlans1798640000000`): an empty database runs migrations in timestamp order, so with the old one the backfill would look for tables that do not exist yet. Do the same for the file in deploy 2.
 2. Set `NAME_ENCRYPTION_MODE=write` (and the key) on every service that runs the backend or its migrations, then deploy. The migration always resolves the key first and refuses before changing anything when the key is missing, when the mode is unset, or when a stored value in the ciphertext format does not decrypt. Then it encrypts in batches of 500. A refused run records nothing, so it runs again on the next deploy once fixed.
 3. Run the dry run with `--verify` (and `NAME_ENCRYPTION_KEYS` set): `plaintext=0` and `undecryptable=0` on every column.
 
@@ -37,4 +37,4 @@ After a quiet period, a separate PR moves `apps/backend/src/staged-migrations/Na
 
 ## Not covered
 
-Plaintext copies stay in `idempotency_keys.response_body` (24 hours) and `import_batches` (accepted limits, `docs/security/crypto-inventory.md`). The key sits in the backend's environment, so a compromised backend still reads names; the protection covers a leaked dump, a leaked backup and a read-only database role.
+Plaintext copies, of saved plans too, stay in `idempotency_keys.response_body` (24 hours) and `import_batches` (accepted limits, `docs/security/crypto-inventory.md`). The key sits in the backend's environment, so a compromised backend still reads names; the protection covers a leaked dump, a leaked backup and a read-only database role.

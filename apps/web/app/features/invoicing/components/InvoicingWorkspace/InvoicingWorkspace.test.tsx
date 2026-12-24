@@ -1217,7 +1217,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       // Print / Save as PDF opens the preview first: nothing prints until its own button is used.
       fireEvent.click(screen.getByTestId(`print-invoice-${paidUnsynced.id}`));
       expect(printSpy).not.toHaveBeenCalled();
-      const printDialog = screen.getByRole("dialog", { name: "Print invoice INV-0003" });
+      const printDialog = await screen.findByRole("dialog", { name: "Print invoice INV-0003" });
       const printSheetEl = within(printDialog).getByTestId("invoice-print-sheet");
       expect(printSheetEl.getAttribute("data-print-root")).toBe("");
       expect(within(printSheetEl).getByText("Studio North Ltd")).toBeTruthy();

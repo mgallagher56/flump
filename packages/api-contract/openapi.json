@@ -9755,6 +9755,24 @@
                     "enum": ["monthly", "annual", "weekly"],
                     "type": "string"
                   },
+                  "fromPlan": {
+                    "additionalProperties": false,
+                    "description": "The change of a saved plan this line came from. It leaves the plan when the line is saved. Refused with 409 if it has already left.",
+                    "properties": {
+                      "changeId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "planId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      }
+                    },
+                    "required": ["planId", "changeId"],
+                    "type": "object"
+                  },
                   "isEssential": {
                     "type": "boolean"
                   },
@@ -10508,6 +10526,24 @@
                   "frequency": {
                     "enum": ["monthly", "annual", "weekly"],
                     "type": "string"
+                  },
+                  "fromPlan": {
+                    "additionalProperties": false,
+                    "description": "The change of a saved plan this line came from. It leaves the plan when the line is saved. Refused with 409 if it has already left.",
+                    "properties": {
+                      "changeId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "planId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      }
+                    },
+                    "required": ["planId", "changeId"],
+                    "type": "object"
                   },
                   "isEssential": {
                     "type": "boolean"
@@ -14566,6 +14602,7 @@
                           "moneyInOut",
                           "overpayBesidePension",
                           "parentalLeave",
+                          "plans",
                           "plus",
                           "plusForTwo",
                           "receiptReading",
@@ -14704,6 +14741,7 @@
                               "moneyInOut",
                               "overpayBesidePension",
                               "parentalLeave",
+                              "plans",
                               "plus",
                               "plusForTwo",
                               "receiptReading",
@@ -15319,6 +15357,7 @@
                         "moneyInOut",
                         "overpayBesidePension",
                         "parentalLeave",
+                        "plans",
                         "plus",
                         "plusForTwo",
                         "receiptReading",
@@ -15566,6 +15605,7 @@
                           "moneyInOut",
                           "overpayBesidePension",
                           "parentalLeave",
+                          "plans",
                           "plus",
                           "plusForTwo",
                           "receiptReading",
@@ -31761,6 +31801,1837 @@
         },
         "security": [],
         "tags": ["profile"]
+      }
+    },
+    "/v1/plans": {
+      "get": {
+        "operationId": "plans.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "plans": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "changes": {
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "amount": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "category": {
+                                      "maxLength": 64,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "endMonth": {
+                                      "anyOf": [
+                                        {
+                                          "description": "A calendar month, \"YYYY-MM\"",
+                                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "frequency": {
+                                      "enum": ["monthly", "annual", "weekly"],
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string"
+                                    },
+                                    "isEssential": {
+                                      "type": "boolean"
+                                    },
+                                    "isIncome": {
+                                      "type": "boolean"
+                                    },
+                                    "kind": {
+                                      "const": "add",
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "maxLength": 64,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "startMonth": {
+                                      "description": "A calendar month, \"YYYY-MM\"",
+                                      "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "kind",
+                                    "name",
+                                    "category",
+                                    "isIncome",
+                                    "isEssential",
+                                    "amount",
+                                    "frequency",
+                                    "startMonth",
+                                    "endMonth"
+                                  ],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "fromMonth": {
+                                      "description": "A calendar month, \"YYYY-MM\"",
+                                      "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "const": "amount",
+                                      "type": "string"
+                                    },
+                                    "line": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "entryId": {
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": ["entryId"],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "link": {
+                                              "enum": ["take_home", "housing"],
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": ["link"],
+                                          "type": "object"
+                                        }
+                                      ]
+                                    },
+                                    "lineName": {
+                                      "maxLength": 120,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "to": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "amount": {
+                                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                              "type": "number"
+                                            },
+                                            "frequency": {
+                                              "enum": ["monthly", "annual", "weekly"],
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": ["amount", "frequency"],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "percent": {
+                                              "maximum": 1000,
+                                              "minimum": -100,
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": ["percent"],
+                                          "type": "object"
+                                        }
+                                      ]
+                                    },
+                                    "toMonth": {
+                                      "anyOf": [
+                                        {
+                                          "description": "A calendar month, \"YYYY-MM\"",
+                                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "kind",
+                                    "line",
+                                    "lineName",
+                                    "to",
+                                    "fromMonth",
+                                    "toMonth"
+                                  ],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "fromMonth": {
+                                      "description": "A calendar month, \"YYYY-MM\"",
+                                      "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "const": "stop",
+                                      "type": "string"
+                                    },
+                                    "line": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "entryId": {
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": ["entryId"],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "link": {
+                                              "enum": ["take_home", "housing"],
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": ["link"],
+                                          "type": "object"
+                                        }
+                                      ]
+                                    },
+                                    "lineName": {
+                                      "maxLength": 120,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "toMonth": {
+                                      "anyOf": [
+                                        {
+                                          "description": "A calendar month, \"YYYY-MM\"",
+                                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "kind",
+                                    "line",
+                                    "lineName",
+                                    "fromMonth",
+                                    "toMonth"
+                                  ],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "type": "array"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "name", "changes", "createdAt", "updatedAt"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": ["plans"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["plans"]
+      },
+      "post": {
+        "operationId": "plans.create",
+        "parameters": [
+          {
+            "description": "Makes the create safe to retry. A repeat with the same key and body within 24 hours replays the first response (with Idempotent-Replayed: true) and creates nothing.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x20-\\x7E]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "changes": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount": {
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            "category": {
+                              "maxLength": 64,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "endMonth": {
+                              "anyOf": [
+                                {
+                                  "description": "A calendar month, \"YYYY-MM\"",
+                                  "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "frequency": {
+                              "enum": ["monthly", "annual", "weekly"],
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "isEssential": {
+                              "type": "boolean"
+                            },
+                            "isIncome": {
+                              "type": "boolean"
+                            },
+                            "kind": {
+                              "const": "add",
+                              "type": "string"
+                            },
+                            "name": {
+                              "maxLength": 64,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "startMonth": {
+                              "description": "A calendar month, \"YYYY-MM\"",
+                              "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "name",
+                            "category",
+                            "isIncome",
+                            "isEssential",
+                            "amount",
+                            "frequency",
+                            "startMonth",
+                            "endMonth"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fromMonth": {
+                              "description": "A calendar month, \"YYYY-MM\"",
+                              "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "amount",
+                              "type": "string"
+                            },
+                            "line": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "entryId": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["entryId"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "link": {
+                                      "enum": ["take_home", "housing"],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["link"],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "lineName": {
+                              "maxLength": 120,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "to": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "amount": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "frequency": {
+                                      "enum": ["monthly", "annual", "weekly"],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["amount", "frequency"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "percent": {
+                                      "maximum": 1000,
+                                      "minimum": -100,
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": ["percent"],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "toMonth": {
+                              "anyOf": [
+                                {
+                                  "description": "A calendar month, \"YYYY-MM\"",
+                                  "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "line",
+                            "lineName",
+                            "to",
+                            "fromMonth",
+                            "toMonth"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fromMonth": {
+                              "description": "A calendar month, \"YYYY-MM\"",
+                              "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "stop",
+                              "type": "string"
+                            },
+                            "line": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "entryId": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["entryId"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "link": {
+                                      "enum": ["take_home", "housing"],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["link"],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "lineName": {
+                              "maxLength": 120,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "toMonth": {
+                              "anyOf": [
+                                {
+                                  "description": "A calendar month, \"YYYY-MM\"",
+                                  "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["id", "kind", "line", "lineName", "fromMonth", "toMonth"],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "maxItems": 20,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "name": {
+                    "maxLength": 60,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "changes"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "plan": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "changes": {
+                          "items": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "amount": {
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "type": "number"
+                                  },
+                                  "category": {
+                                    "maxLength": 64,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "endMonth": {
+                                    "anyOf": [
+                                      {
+                                        "description": "A calendar month, \"YYYY-MM\"",
+                                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "frequency": {
+                                    "enum": ["monthly", "annual", "weekly"],
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "isEssential": {
+                                    "type": "boolean"
+                                  },
+                                  "isIncome": {
+                                    "type": "boolean"
+                                  },
+                                  "kind": {
+                                    "const": "add",
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "maxLength": 64,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "startMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name",
+                                  "category",
+                                  "isIncome",
+                                  "isEssential",
+                                  "amount",
+                                  "frequency",
+                                  "startMonth",
+                                  "endMonth"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fromMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "const": "amount",
+                                    "type": "string"
+                                  },
+                                  "line": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "entryId": {
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["entryId"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "link": {
+                                            "enum": ["take_home", "housing"],
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["link"],
+                                        "type": "object"
+                                      }
+                                    ]
+                                  },
+                                  "lineName": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "to": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "amount": {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          "frequency": {
+                                            "enum": ["monthly", "annual", "weekly"],
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["amount", "frequency"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "percent": {
+                                            "maximum": 1000,
+                                            "minimum": -100,
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": ["percent"],
+                                        "type": "object"
+                                      }
+                                    ]
+                                  },
+                                  "toMonth": {
+                                    "anyOf": [
+                                      {
+                                        "description": "A calendar month, \"YYYY-MM\"",
+                                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "line",
+                                  "lineName",
+                                  "to",
+                                  "fromMonth",
+                                  "toMonth"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fromMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "const": "stop",
+                                    "type": "string"
+                                  },
+                                  "line": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "entryId": {
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["entryId"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "link": {
+                                            "enum": ["take_home", "housing"],
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["link"],
+                                        "type": "object"
+                                      }
+                                    ]
+                                  },
+                                  "lineName": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "toMonth": {
+                                    "anyOf": [
+                                      {
+                                        "description": "A calendar month, \"YYYY-MM\"",
+                                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "line",
+                                  "lineName",
+                                  "fromMonth",
+                                  "toMonth"
+                                ],
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          "type": "array"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "name", "changes", "createdAt", "updatedAt"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["plan"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "`true` when this is the stored response of an earlier request with the same Idempotency-Key.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`conflict`: a request with the same Idempotency-Key is still in progress. Retry shortly."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved. `idempotency_key_reused`: the Idempotency-Key was used with a different body."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["plans"]
+      }
+    },
+    "/v1/plans/{id}": {
+      "delete": {
+        "operationId": "plans.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`not_found`: no such resource for this user."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["plans"]
+      },
+      "put": {
+        "operationId": "plans.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The ETag last read for this resource. When it no longer matches, nothing is written and the answer is 412 precondition_failed.",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "changes": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount": {
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            "category": {
+                              "maxLength": 64,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "endMonth": {
+                              "anyOf": [
+                                {
+                                  "description": "A calendar month, \"YYYY-MM\"",
+                                  "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "frequency": {
+                              "enum": ["monthly", "annual", "weekly"],
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "isEssential": {
+                              "type": "boolean"
+                            },
+                            "isIncome": {
+                              "type": "boolean"
+                            },
+                            "kind": {
+                              "const": "add",
+                              "type": "string"
+                            },
+                            "name": {
+                              "maxLength": 64,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "startMonth": {
+                              "description": "A calendar month, \"YYYY-MM\"",
+                              "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "name",
+                            "category",
+                            "isIncome",
+                            "isEssential",
+                            "amount",
+                            "frequency",
+                            "startMonth",
+                            "endMonth"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fromMonth": {
+                              "description": "A calendar month, \"YYYY-MM\"",
+                              "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "amount",
+                              "type": "string"
+                            },
+                            "line": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "entryId": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["entryId"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "link": {
+                                      "enum": ["take_home", "housing"],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["link"],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "lineName": {
+                              "maxLength": 120,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "to": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "amount": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "frequency": {
+                                      "enum": ["monthly", "annual", "weekly"],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["amount", "frequency"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "percent": {
+                                      "maximum": 1000,
+                                      "minimum": -100,
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": ["percent"],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "toMonth": {
+                              "anyOf": [
+                                {
+                                  "description": "A calendar month, \"YYYY-MM\"",
+                                  "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "line",
+                            "lineName",
+                            "to",
+                            "fromMonth",
+                            "toMonth"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fromMonth": {
+                              "description": "A calendar month, \"YYYY-MM\"",
+                              "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "stop",
+                              "type": "string"
+                            },
+                            "line": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "entryId": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["entryId"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "link": {
+                                      "enum": ["take_home", "housing"],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["link"],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "lineName": {
+                              "maxLength": 120,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "toMonth": {
+                              "anyOf": [
+                                {
+                                  "description": "A calendar month, \"YYYY-MM\"",
+                                  "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["id", "kind", "line", "lineName", "fromMonth", "toMonth"],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "maxItems": 20,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "name": {
+                    "maxLength": 60,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "changes"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "plan": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "changes": {
+                          "items": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "amount": {
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "type": "number"
+                                  },
+                                  "category": {
+                                    "maxLength": 64,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "endMonth": {
+                                    "anyOf": [
+                                      {
+                                        "description": "A calendar month, \"YYYY-MM\"",
+                                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "frequency": {
+                                    "enum": ["monthly", "annual", "weekly"],
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "isEssential": {
+                                    "type": "boolean"
+                                  },
+                                  "isIncome": {
+                                    "type": "boolean"
+                                  },
+                                  "kind": {
+                                    "const": "add",
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "maxLength": 64,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "startMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name",
+                                  "category",
+                                  "isIncome",
+                                  "isEssential",
+                                  "amount",
+                                  "frequency",
+                                  "startMonth",
+                                  "endMonth"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fromMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "const": "amount",
+                                    "type": "string"
+                                  },
+                                  "line": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "entryId": {
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["entryId"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "link": {
+                                            "enum": ["take_home", "housing"],
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["link"],
+                                        "type": "object"
+                                      }
+                                    ]
+                                  },
+                                  "lineName": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "to": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "amount": {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          "frequency": {
+                                            "enum": ["monthly", "annual", "weekly"],
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["amount", "frequency"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "percent": {
+                                            "maximum": 1000,
+                                            "minimum": -100,
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": ["percent"],
+                                        "type": "object"
+                                      }
+                                    ]
+                                  },
+                                  "toMonth": {
+                                    "anyOf": [
+                                      {
+                                        "description": "A calendar month, \"YYYY-MM\"",
+                                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "line",
+                                  "lineName",
+                                  "to",
+                                  "fromMonth",
+                                  "toMonth"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fromMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "const": "stop",
+                                    "type": "string"
+                                  },
+                                  "line": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "entryId": {
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["entryId"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "link": {
+                                            "enum": ["take_home", "housing"],
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["link"],
+                                        "type": "object"
+                                      }
+                                    ]
+                                  },
+                                  "lineName": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "toMonth": {
+                                    "anyOf": [
+                                      {
+                                        "description": "A calendar month, \"YYYY-MM\"",
+                                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "line",
+                                  "lineName",
+                                  "fromMonth",
+                                  "toMonth"
+                                ],
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          "type": "array"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "name", "changes", "createdAt", "updatedAt"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["plan"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success.",
+            "headers": {
+              "ETag": {
+                "description": "The resource version, `\"<updatedAt>\"`. Send it as If-Match to make an update conditional.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`not_found`: no such resource for this user."
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`precondition_failed`: the resource changed since the If-Match ETag was read."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["plans"]
       }
     },
     "/v1/plus-sharing": {

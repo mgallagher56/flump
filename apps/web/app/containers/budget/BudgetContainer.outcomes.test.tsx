@@ -1,4 +1,6 @@
 import { DATED_LINES, EDITOR, WIZARD } from "@flump/copy/budget";
+import { PLAN_USE } from "@flump/copy/planAChange";
+import type { PlanChange } from "@flump/finance-engine/plans";
 import {
   PageActionsProvider,
   SECTION_OPEN_STORAGE_KEY,
@@ -30,7 +32,7 @@ import BudgetContainer from "./BudgetContainer";
 
 const mockUpdateProfile = vi.fn();
 const mockMarkChecklistStep = vi.fn();
-const mockSetSearchParams = vi.fn();
+const mockSetSearchParams = vi.fn<(next: (from: URLSearchParams) => object) => void>();
 let mockSearchParams = new URLSearchParams();
 let mockLoaderData: object = {};
 
@@ -553,6 +555,74 @@ describe("BudgetContainer: what the person gets", () => {
       expect(screen.queryByRole("alert")).toBeNull();
       await act(async () => fetches[1]?.resolve(form));
       expect(dialogAmount()).toBe("525");
+    });
+  });
+
+  describe("a change sent here by a plan", () => {
+    const plan = "00000000-0000-4000-8000-000000000100";
+    const change = "00000000-0000-4000-8000-000000000031";
+    const course: PlanChange = {
+      id: change,
+      kind: "add",
+      name: "Course",
+      category: "expenses",
+      isIncome: false,
+      isEssential: false,
+      amount: 90,
+      frequency: "monthly",
+      startMonth: "2099-04",
+      endMonth: null,
+    };
+    const send = (over: object = {}) => {
+      load([housing, salary]);
+      mockLoaderData = {
+        ...mockLoaderData,
+        planUse: { planId: plan, changeId: change, change: course, failed: false, ...over },
+      };
+      return render(withToasts(<BudgetContainer />));
+    };
+
+    it("opens the form filled in, leaves the address, and says where a saved line went", async () => {
+      const { kind: _kind, ...line } = course;
+      vi.mocked(apiFetch).mockResolvedValueOnce(row({ ...line, id: "new" }));
+      send();
+      await screen.findByRole("dialog");
+      expect(dialogAmount()).toBe("90");
+      const clear = mockSetSearchParams.mock.lastCall?.[0];
+      expect(clear?.(new URLSearchParams(`plan=${plan}&change=${change}&view=x`))?.toString()).toBe(
+        "view=x",
+      );
+      expect(apiFetch).not.toHaveBeenCalled();
+      press("Save");
+      expect(await screen.findByText(PLAN_USE.used)).toBeDefined();
+      expect(vi.mocked(apiFetch).mock.lastCall).toEqual([
+        "/budget-entries",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.objectContaining({
+            name: "Course",
+            amount: 90,
+            startMonth: "2099-04",
+            fromPlan: { planId: plan, changeId: change },
+          }),
+        }),
+      ]);
+      const upcoming = screen.getByTestId("budget-upcoming");
+      await waitFor(() => expect(upcoming.contains(document.activeElement)).toBe(true));
+    });
+
+    it("Cancel closes it and saves nothing", async () => {
+      send();
+      await screen.findByRole("dialog");
+      press("Cancel");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(apiFetch).not.toHaveBeenCalled();
+    });
+
+    it("says it could not be opened when the plans could not be read", async () => {
+      send({ change: null, failed: true });
+      expect(await screen.findByText(WIZARD.openFailed)).toBeDefined();
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
   });
 

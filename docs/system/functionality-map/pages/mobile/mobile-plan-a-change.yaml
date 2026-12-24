@@ -1,0 +1,25 @@
+id: mobile-plan-a-change
+app: mobile
+route: /plan-a-change
+title: Plan a change
+auth: required
+purpose: |-
+  The person's saved plans: changes tried on the budget, which itself stays as it is.
+  Each plan shows its changes in words and when it was last edited, and opens in the plan editor.
+  "New plan" starts one; "Rename, copy or delete" opens a sheet, where a copy has changes of its own and a delete is asked about first.
+  With no budget it sends the person to Budget.
+  Over the free number of plans a copy is refused by its Save button, with the name kept.
+  Offline the saved plans can be read and opened; renaming, copying and deleting need a connection and are never kept to send later.
+  Hide amounts hides the figures inside each change's words.
+  Closed until the plans rollout flag is on.
+route_file: apps/mobile/app/(app)/plan-a-change/index.tsx
+
+sections:
+  - id: plans
+    component: apps/mobile/src/screens/PlanAChange/PlanAChange.tsx
+    facts_read:
+      - saved-plans
+      - budget-entries
+
+  - id: plan-name
+    component: apps/mobile/src/components/PlanNameForm/PlanNameForm.tsx

@@ -34,6 +34,7 @@ const DATA_SECTIONS: ReadonlyArray<AccountExportKey> = [
   "businessCosts",
   "businessPayments",
   "businesses",
+  "plans",
   "askAnswers",
   "mcpOAuthConnections",
 ];

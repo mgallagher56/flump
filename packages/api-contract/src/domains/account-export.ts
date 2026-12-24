@@ -3,6 +3,7 @@ import { IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
 import { RatePeriod } from "./accounts.js";
 import { AskQuestionId, AskSavedAnswer } from "./ask.js";
 import { EntitlementPlan, EntitlementSource, EntitlementStatus, PlanPeople } from "./billing.js";
+import { PlanChange } from "./plans.js";
 import {
   RetirementFinalSalaryPensionSchema,
   RetirementGrowthRatesSchema,
@@ -535,6 +536,16 @@ export const AccountExportBusiness = z.strictObject({
 });
 export type AccountExportBusiness = z.infer<typeof AccountExportBusiness>;
 
+/** `plans`: the what-if plans a person saved, as typed. They never count in the budget. */
+export const AccountExportPlan = z.strictObject({
+  id: Uuid,
+  name: z.string(),
+  changes: z.array(PlanChange),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type AccountExportPlan = z.infer<typeof AccountExportPlan>;
+
 /** `businessCosts`: what that company pays for, as typed. */
 export const AccountExportBusinessCost = z.strictObject({
   id: Uuid,
@@ -768,6 +779,8 @@ export const AccountExportDocument = z.strictObject({
   /** Added 22 Dec 2026 with news and offers by email; null against an older backend. */
   newsEmails: AccountExportNewsEmails.nullable().default(null),
   businessPayments: z.array(AccountExportBusinessPayment).default([]),
+  /** Added 24 Dec 2026 with saved plans; empty against an older backend. */
+  plans: z.array(AccountExportPlan).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -821,4 +834,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   businessCosts: AccountExportBusinessCost,
   newsEmails: AccountExportNewsEmails,
   businessPayments: AccountExportBusinessPayment,
+  plans: AccountExportPlan,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

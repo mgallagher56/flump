@@ -334,6 +334,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { name: "CHK_account_goals_label_encrypted", valid: true },
           { name: "CHK_accounts_name_encrypted", valid: true },
           { name: "CHK_mcp_tokens_name_encrypted", valid: true },
+          { name: "CHK_plans_changes_encrypted", valid: true },
+          { name: "CHK_plans_name_encrypted", valid: true },
           { name: "CHK_split_activity_what_encrypted", valid: true },
           { name: "CHK_split_costs_what_encrypted", valid: true },
           { name: "CHK_split_groups_name_encrypted", valid: true },

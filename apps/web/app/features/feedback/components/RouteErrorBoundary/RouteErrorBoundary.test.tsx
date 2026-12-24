@@ -286,6 +286,11 @@ describe("routeKeyFor covers every dynamic route", () => {
       ["/app/business/receipts/plain", "/app/business/receipts/:id"],
     ],
     "app.imports.$id": [["/app/imports/b0000000-0000-4000-8000-000000000001", "/app/imports/:id"]],
+    "app.plan-a-change.$plan": [
+      ["/app/plan-a-change/b0000000-0000-4000-8000-000000000001", "/app/plan-a-change/:id"],
+      ["/app/plan-a-change/plain", "/app/plan-a-change/:id"],
+      ["/app/plan-a-change/new", "/app/plan-a-change/new"],
+    ],
     "app.self-assessment_.$source": [
       ["/app/self-assessment/self-employed", "/app/self-assessment/self-employed"],
       ["/app/self-assessment/rental", "/app/self-assessment/rental"],

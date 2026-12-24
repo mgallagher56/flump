@@ -119,12 +119,16 @@ describe("ResetFinancialData", () => {
 
   it("confirmed: the endpoint once, the cached rows gone, the reset profile kept, and back to setup", async () => {
     const { app, onReset, queryClient } = await open();
+    queryClient.setQueryData(queryKeys.savedPlans(), []);
+    queryClient.setQueryData(queryKeys.workLogs(), []);
     await fireEvent.changeText(field(), "RESET");
     await fireEvent.press(confirmButton());
     await pressAlert(alert, WEB_RESET.confirm);
     expect(app.accountData.resetFinancialData).toHaveBeenCalledTimes(1);
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(queryClient.getQueryData(queryKeys.accounts())).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.savedPlans())).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.workLogs())).toBeUndefined();
     expect(queryClient.getQueryData(queryKeys.userProfile())).toEqual({
       onboardingCompleted: false,
     });

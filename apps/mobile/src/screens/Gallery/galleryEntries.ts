@@ -371,8 +371,16 @@ import { PictureScene } from "../../components/PictureScene/PictureScene";
 import { pictureSceneStates } from "../../components/PictureScene/PictureScene.states";
 import { PlanAction } from "../../components/PlanAction/PlanAction";
 import { planActionStates } from "../../components/PlanAction/PlanAction.states";
+import { PlanChangeForm } from "../../components/PlanChangeForm/PlanChangeForm";
+import { planChangeFormStates } from "../../components/PlanChangeForm/PlanChangeForm.states";
+import { PlanChangeRow } from "../../components/PlanChangeRow/PlanChangeRow";
+import { planChangeRowStates } from "../../components/PlanChangeRow/PlanChangeRow.states";
+import { PlanComparison } from "../../components/PlanComparison/PlanComparison";
+import { planComparisonStates } from "../../components/PlanComparison/PlanComparison.states";
 import { PlanLine } from "../../components/PlanLine/PlanLine";
 import { planLineStates } from "../../components/PlanLine/PlanLine.states";
+import { PlanNameForm } from "../../components/PlanNameForm/PlanNameForm";
+import { planNameFormStates } from "../../components/PlanNameForm/PlanNameForm.states";
 import { PlanSection } from "../../components/PlanSection/PlanSection";
 import { planSectionStates } from "../../components/PlanSection/PlanSection.states";
 import { PlusForTwoSection } from "../../components/PlusForTwoSection/PlusForTwoSection";
@@ -1117,6 +1125,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PlanLine", PlanLine, planLineStates),
   entry("PlanSection", PlanSection, planSectionStates),
   entry("PlanAction", PlanAction, planActionStates),
+  entry("PlanChangeForm", PlanChangeForm, planChangeFormStates),
+  entry("PlanChangeRow", PlanChangeRow, planChangeRowStates),
+  entry("PlanComparison", PlanComparison, planComparisonStates),
+  entry("PlanNameForm", PlanNameForm, planNameFormStates),
   entry("PlusForTwoSection", PlusForTwoSection, plusForTwoSectionStates),
   entry("QuickActionsSetting", QuickActionsSetting, quickActionsSettingStates),
   entry("QuickActionsMenu", QuickActionsMenu, quickActionsMenuStates),

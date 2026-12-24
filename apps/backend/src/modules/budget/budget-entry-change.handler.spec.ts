@@ -22,7 +22,8 @@ describe("budget entry change schemas (the app's own request schemas, without ac
     ["startMonth", "2027-01"],
     ["endMonth", "2027-01"],
     ["amountChanges", []],
-  ])("refuses %s on an add and an edit: the person sets a line's dates", (key, value) => {
+    ["fromPlan", { planId: uuid(1), changeId: uuid(2) }],
+  ])("refuses %s on an add and an edit: only the person's own form sets it", (key, value) => {
     const add = budgetEntryHandler.addSchema?.safeParse({ ...validAdd, [key]: value });
     const edit = budgetEntryHandler.editSchema?.safeParse({ amount: 1, [key]: value });
     expect(add?.error?.issues[0]?.code).toBe("unrecognized_keys");

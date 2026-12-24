@@ -40,9 +40,9 @@ const keysOf = (entries: ReturnType<typeof moreEntries>) =>
 describe("rollout flags in the phone's navigation", () => {
   it("leaves More, the tabs and quick actions as they are while every area is open or unknown", () => {
     const profile = { enabledPages: ALL_PAGES, quickActions: null, phoneTabs: null };
-    expect(moreEntries(ALL_PAGES, { features: openAllBut("splitCosts", "yearPlan") })).toEqual(
-      moreEntries(ALL_PAGES, { features: null }),
-    );
+    expect(
+      moreEntries(ALL_PAGES, { features: openAllBut("splitCosts", "yearPlan", "plans") }),
+    ).toEqual(moreEntries(ALL_PAGES, { features: null }));
     expect(resolveMobilePhoneTabs(profile, openAllBut())).toEqual(resolveMobilePhoneTabs(profile));
     expect(resolveMobileQuickActions(profile, openAllBut())).toEqual(
       resolveMobileQuickActions(profile),
@@ -50,7 +50,9 @@ describe("rollout flags in the phone's navigation", () => {
   });
 
   it("leaves a chosen page whose area is closed out of More, and only that page", () => {
-    const facts = { features: openAllBut("debt", "pay", "pension", "splitCosts", "yearPlan") };
+    const facts = {
+      features: openAllBut("debt", "pay", "pension", "splitCosts", "yearPlan", "plans"),
+    };
     expect(isPageShown(ALL_PAGES, "debt", facts)).toBe(false);
     const all = keysOf(moreEntries(ALL_PAGES, { features: null }));
     const closed = ["takeHome", "pension", "debt"];
@@ -63,21 +65,25 @@ describe("rollout flags in the phone's navigation", () => {
     expect(isMoreRowListed("mortgage", ALL_PAGES, facts)).toBe(true);
     // The choice is kept: the page is back once its area opens.
     expect(
-      keysOf(moreEntries(ALL_PAGES, { features: openAllBut("splitCosts", "yearPlan") })),
+      keysOf(moreEntries(ALL_PAGES, { features: openAllBut("splitCosts", "yearPlan", "plans") })),
     ).toEqual(all);
   });
 
-  it("lists Year plan and Group expenses under Budget only once open, never as coming soon", () => {
+  it("lists Year plan, Plan a change and Group expenses under Budget only once open, never as coming soon", () => {
     const budgetOf = (features: Array<FeatureKey> | null) =>
       moreEntries(ALL_PAGES, { features })[0];
     expect(budgetOf(null)).toMatchObject({ kind: "row", pageKey: "budget" });
-    expect(budgetOf(openAllBut("splitCosts", "yearPlan"))).toMatchObject({
+    expect(budgetOf(openAllBut("splitCosts", "yearPlan", "plans"))).toMatchObject({
       kind: "row",
       pageKey: "budget",
     });
     expect(budgetOf(openAllBut("splitCosts"))).toMatchObject({
       kind: "group",
-      pages: [{ key: "budget" }, { key: "yearPlan", label: "Year plan" }],
+      pages: [
+        { key: "budget" },
+        { key: "yearPlan", label: "Year plan" },
+        { key: "plans", label: "Plan a change" },
+      ],
     });
     const open = moreEntries(ALL_PAGES, { features: openAllBut() });
     expect(open[0]).toMatchObject({
@@ -86,6 +92,7 @@ describe("rollout flags in the phone's navigation", () => {
       pages: [
         { key: "budget" },
         { key: "yearPlan" },
+        { key: "plans" },
         { key: "splitCosts", label: "Group expenses" },
       ],
     });

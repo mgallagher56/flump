@@ -34,20 +34,20 @@ export function nameCiphertextVersion(value: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** The protected column of each table. Nothing else is encrypted by this module. */
 export const NAME_COLUMNS = {
-  accounts: "name",
-  account_goals: "label",
-  mcp_tokens: "name",
-  split_groups: "name",
-  split_people: "name",
-  split_costs: "what",
-  split_activity: "what",
-  split_links: "token",
+  accounts: ["name"],
+  account_goals: ["label"],
+  mcp_tokens: ["name"],
+  split_groups: ["name"],
+  split_people: ["name"],
+  split_costs: ["what"],
+  split_activity: ["what"],
+  split_links: ["token"],
+  plans: ["name", "changes"],
 } as const;
 
 export type NameTable = keyof typeof NAME_COLUMNS;
-export type NameColumn<T extends NameTable> = (typeof NAME_COLUMNS)[T];
+export type NameColumn<T extends NameTable> = (typeof NAME_COLUMNS)[T][number];
 
 /**
  * `NAME_ENCRYPTION_MODE`. Unset is "off": nothing is encrypted or decrypted, so a deploy without a
@@ -95,15 +95,16 @@ export function nameEncryptionMode(env: Record<string, string | undefined>): Nam
   throw new NameCipherError("invalid_mode", "NAME_ENCRYPTION_MODE must be write or strict.");
 }
 
-const COLUMN_BY_TABLE: ReadonlyMap<string, string> = new Map(Object.entries(NAME_COLUMNS));
+const COLUMNS_BY_TABLE: ReadonlyMap<string, ReadonlyArray<string>> = new Map(
+  Object.entries(NAME_COLUMNS),
+);
 
-/** True for the tables with an encrypted name column. */
 export function isNameTable(table: string): table is NameTable {
-  return COLUMN_BY_TABLE.has(table);
+  return COLUMNS_BY_TABLE.has(table);
 }
 
 function checkColumn(table: string, column: string): void {
-  if (COLUMN_BY_TABLE.get(table) !== column) {
+  if (!COLUMNS_BY_TABLE.get(table)?.includes(column)) {
     throw new NameCipherError("unknown_column", `${table}.${column} is not an encrypted name.`);
   }
 }

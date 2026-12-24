@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useWorkLogReading } from "../data/invoicing";
 import { useOutboxContext } from "../data/OutboxProvider";
 import { usePlanReading } from "../data/retirementPlan";
+import { useSavedPlansReading } from "../data/savedPlans";
 import { useSplitCostsReading } from "../data/splitCosts";
 import { openSelfAssessmentSource } from "../features/tax/openSelfAssessmentSource";
 import { Debt } from "../screens/Debt/Debt";
@@ -251,4 +252,8 @@ export function SplitCostsReading({ id, children }: { id: string | null; childre
   const keepsEdits = useOutboxContext() !== null;
   const reading = useSplitCostsReading(id);
   return keepsEdits ? <OfflineReading {...reading}>{children}</OfflineReading> : children;
+}
+
+export function SavedPlansReading({ children }: { children: ReactNode }) {
+  return <OfflineReading {...useSavedPlansReading()}>{children}</OfflineReading>;
 }

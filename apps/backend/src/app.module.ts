@@ -41,6 +41,7 @@ import { InvoicingModule } from "./modules/invoicing/invoicing.module";
 import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
 import { LegalNoticesModule } from "./modules/legal-notices/legal-notices.module";
 import { NewsEmailsModule } from "./modules/news-emails/news-emails.module";
+import { PlansModule } from "./modules/plans/plans.module";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
 import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write-fence";
 import { payHoursEntryHandler } from "./modules/profile/pay-hours-entry-change.handler";
@@ -129,6 +130,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     HouseholdModule,
     SplitCostsModule,
     BusinessModule,
+    PlansModule,
     ExchangeRatesModule,
     SessionModule,
     SignInModule,

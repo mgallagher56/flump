@@ -77,6 +77,7 @@ const CLOSED_HERE: ReadonlyArray<string> = [
   "moneyInOut",
   "overpayBesidePension",
   "parentalLeave",
+  "plans",
   "plus",
   "plusForTwo",
   "receiptReading",

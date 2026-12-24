@@ -4482,11 +4482,11 @@ The three lint refactor commits (flatMap, `.at()`, type guards in place of casts
 
 ## Name encryption (E36 H4, 4 December 2026)
 
-`--mutate "src/security/name-cipher.ts,src/security/name-encryption.subscriber.ts"` in `apps/backend`, re-run after the review fixes: 241 mutants, 239 killed, 2 survived (99.17 percent; `name-cipher.ts` 100 percent).
+`--mutate "src/security/name-cipher.ts,src/security/name-encryption.subscriber.ts"` in `apps/backend`, re-run on 24 December 2026 once a table could have two protected columns: 244 mutants, 242 killed, 2 survived (99.18 percent; `name-cipher.ts` 100 percent).
 
 | Line                                       | Fault                                                 | Class      | Reason                                                                                                                                                       |
 | ------------------------------------------ | ----------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| name-encryption.subscriber.ts L135 to L137 | ConditionalExpression `!entity` → `false`; block `{}` | Equivalent | Without the guard, an undefined entity reaches `pendingPlain.get(undefined)`, which a WeakMap answers with undefined, so the function still changes nothing. |
+| name-encryption.subscriber.ts L138 to L140 | ConditionalExpression `!entity` → `false`; block `{}` | Equivalent | Without the guard, an undefined entity reaches `pendingPlain.get(undefined)`, which a WeakMap answers with undefined, so the function still changes nothing. |
 
 ## Savings and Pension pages in the engine (E12 S12 PR A, 4 December 2026)
 

@@ -131,6 +131,12 @@ import {
   UpdateNewsEmailsRequest,
 } from "./domains/news-emails.js";
 import {
+  PlanListResponse,
+  PlanRemovedResponse,
+  PlanResponse,
+  SavePlanRequest,
+} from "./domains/plans.js";
+import {
   AcceptPlusInvitationResponse,
   CreatePlusInvitationRequest,
   CreatePlusInvitationResponse,
@@ -431,6 +437,7 @@ export const CONTRACT_GROUPS = [
   "ask",
   "split-costs",
   "business",
+  "plans",
   "exchange-rates",
   "app",
 ] as const;
@@ -2801,6 +2808,55 @@ export const routes = {
       feature: "splitCosts",
       group: "split-costs",
       response: JoinSplitGroupResponse,
+    }),
+  },
+  /** What-if plans. No route here writes to the budget. */
+  plans: {
+    list: defineRoute({
+      id: "plans.list",
+      method: "GET",
+      path: "plans",
+      auth: "user",
+      ownership: "user",
+      feature: "plans",
+      group: "plans",
+      response: PlanListResponse,
+    }),
+    create: defineRoute({
+      id: "plans.create",
+      method: "POST",
+      status: 201,
+      path: "plans",
+      auth: "user",
+      ownership: "user",
+      body: SavePlanRequest,
+      feature: "plans",
+      group: "plans",
+      response: PlanResponse,
+    }),
+    update: defineRoute({
+      id: "plans.update",
+      method: "PUT",
+      path: "plans/:id",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      body: SavePlanRequest,
+      etag: "conditional",
+      feature: "plans",
+      group: "plans",
+      response: PlanResponse,
+    }),
+    delete: defineRoute({
+      id: "plans.delete",
+      method: "DELETE",
+      path: "plans/:id",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      feature: "plans",
+      group: "plans",
+      response: PlanRemovedResponse,
     }),
   },
   /**

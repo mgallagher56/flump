@@ -40,6 +40,7 @@ import { PlusInvitation } from "../../entities/plus-invitation.entity";
 import { PlusMember } from "../../entities/plus-member.entity";
 import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
+import { SavedPlan } from "../../entities/saved-plan.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
 import { SplitPerson } from "../../entities/split-person.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -591,6 +592,26 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         dueMonths: "budget-entry-bills",
         oneOff: "budget-entry-bills",
       },
+      notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+    },
+  }),
+  table({
+    entity: SavedPlan,
+    key: "plans",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: ["id", "name", "changes", "createdAt", "updatedAt"],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "financial-clear",
+      reason: "a saved plan holds amounts the person typed and names lines of their budget",
+    },
+    valueMap: {
+      facts: { name: "saved-plans", changes: "saved-plans" },
       notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
     },
   }),

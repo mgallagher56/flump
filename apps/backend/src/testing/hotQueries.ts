@@ -80,18 +80,16 @@ async function encryptSeededNames(ds: DataSource, table: NameTable): Promise<voi
   if (nameEncryptionMode(process.env) === "off") {
     return;
   }
-  const column = NAME_COLUMNS[table];
-  const rows: Array<{ id: string; value: string }> = await ds.query(
-    `SELECT "id"::text AS "id", "${column}" AS "value" FROM "${table}" WHERE "${column}" <> ''`,
-  );
-  if (rows.length === 0) {
-    return;
+  for (const column of NAME_COLUMNS[table]) {
+    const rows: Array<{ id: string; value: string }> = await ds.query(
+      `SELECT "id"::text AS "id", "${column}" AS "value" FROM "${table}" WHERE "${column}" <> ''`,
+    );
+    await ds.query(
+      `UPDATE "${table}" t SET "${column}" = v."value"
+       FROM unnest($1::uuid[], $2::text[]) AS v("id", "value") WHERE t."id" = v."id"`,
+      [rows.map((r) => r.id), rows.map((r) => writeName(table, column, r.id, r.value))],
+    );
   }
-  await ds.query(
-    `UPDATE "${table}" t SET "${column}" = v."value"
-     FROM unnest($1::uuid[], $2::text[]) AS v("id", "value") WHERE t."id" = v."id"`,
-    [rows.map((r) => r.id), rows.map((r) => writeName(table, column, r.id, r.value))],
-  );
 }
 
 export interface HotQuery {

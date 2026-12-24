@@ -13,6 +13,7 @@ const PAGE_AREAS: Readonly<Record<string, OrbArea>> = {
   savings: "savings",
   splitCosts: "budget",
   yearPlan: "budget",
+  plans: "budget",
   pension: "pension",
   retirement: "pension",
   connectAi: "settings",
@@ -49,7 +50,7 @@ export function orbAreaFor(name: string, key?: string): OrbArea {
     return "settings";
   }
   // Group expenses is in the Budget menu, as web's areaFor has it.
-  if (name === "split" || name.startsWith("split-costs/")) {
+  if (name === "split" || name.startsWith("split-costs/") || name.startsWith("plan-a-change/")) {
     return "budget";
   }
   // Business is in the Income menu, as web's areaFor has it.

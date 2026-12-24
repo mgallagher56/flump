@@ -1,0 +1,547 @@
+import { DATES } from "@flump/copy/budget";
+import { categoryLabel } from "@flump/copy/budgetShared";
+import {
+  PLAN_A_CHANGE,
+  PLAN_FORM as COPY,
+  PLAN_FORM_PROBLEM,
+  PLAN_STARTER_DETAIL,
+  PLAN_STARTER_NAME,
+} from "@flump/copy/planAChange";
+import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
+import { bigCostTotal, MAX_PLAN_PERCENT, planFormProblems } from "@flump/finance-engine/plans";
+import type {
+  PickedLine,
+  PlanChange,
+  PlanDraftField,
+  PlanFrequency,
+  PlanStarterDraft,
+  YearPlanFacts,
+} from "@flump/finance-engine/plans";
+import {
+  Button,
+  Checkbox,
+  controlProps,
+  CurrencyInput,
+  FormActions,
+  FormField,
+  Heading,
+  InlineAlert,
+  PercentInput,
+  RadioCardGroup,
+  SegmentedControl,
+  Select,
+  TextInput,
+  WholeNumberInput,
+} from "@repo/ui";
+import { useEffect, useState } from "react";
+import type { FC, FormEvent, ReactNode } from "react";
+import { BUDGET_FREQUENCY_OPTIONS } from "~/features/budget/budgetLabels";
+import { defaultEssential } from "~/features/budget/defaultEssential";
+import { oneOf, optionValue } from "~/utils/optionValue";
+import {
+  isOneOffLine,
+  lineFrequency,
+  lineKey,
+  linesForStarter,
+  planMonthOptions,
+} from "../../planDrafts";
+import {
+  changeForm,
+  choicesLegend,
+  lineChoices,
+  totalHint,
+  totalLine,
+} from "./PlanChangeForm.styles";
+
+const MAX_PAYMENTS = 999;
+const FREQUENCIES = [...BUDGET_FREQUENCY_OPTIONS.map(({ value }) => value), "once" as const];
+
+const FIELD_ID: Readonly<Record<PlanDraftField, string>> = {
+  name: "plan-change-name",
+  line: "plan-change-line",
+  way: "plan-change-way-once",
+  amount: "plan-change-amount",
+  monthly: "plan-change-monthly",
+  payments: "plan-change-payments",
+  value: "plan-change-value",
+  from: "plan-change-from",
+  to: "plan-change-to",
+};
+
+const FrequencyField: FC<{ value: PlanFrequency; onChange: (value: PlanFrequency) => void }> = ({
+  value,
+  onChange,
+}) => (
+  <FormField id="plan-change-frequency" label={COPY.frequency}>
+    {(field) => (
+      <Select
+        {...controlProps(field)}
+        options={BUDGET_FREQUENCY_OPTIONS}
+        value={value}
+        onChange={(event) =>
+          onChange(optionValue(BUDGET_FREQUENCY_OPTIONS, event.target.value) ?? value)
+        }
+      />
+    )}
+  </FormField>
+);
+
+export interface PlanChangeFormProps {
+  draft: PlanStarterDraft;
+  editing: PlanChange | null;
+  facts: YearPlanFacts;
+  categories: ReadonlyArray<string>;
+  hasRoom: boolean;
+  onDraft: (draft: PlanStarterDraft) => void;
+  onSubmit: () => void;
+  onCancel: () => void;
+}
+
+export const PlanChangeForm: FC<PlanChangeFormProps> = ({
+  draft,
+  editing,
+  facts,
+  categories,
+  hasRoom,
+  onDraft,
+  onSubmit,
+  onCancel,
+}) => {
+  useEffect(() => document.getElementById("plan-change-heading")?.focus(), []);
+  const [sent, setSent] = useState(false);
+  const problems = planFormProblems(draft, { thisMonth: facts.thisMonth, editing });
+  const errorOf = (field: PlanDraftField) =>
+    sent && problems.includes(field) ? PLAN_FORM_PROBLEM[field] : undefined;
+
+  const needsIncome =
+    (draft.starter === "lowerPay" || draft.starter === "incomeStopped") &&
+    linesForStarter(facts, draft.starter).length === 0;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setSent(true);
+    const [first] = problems;
+    if (first) {
+      (
+        document.getElementById(FIELD_ID[first]) ?? document.getElementById("plan-change-heading")
+      )?.focus();
+    } else if (hasRoom) {
+      onSubmit();
+    }
+  };
+
+  const text = (value: string, label: string, onChange: (value: string) => void) => (
+    <FormField required error={errorOf("name")} id={FIELD_ID.name} label={label}>
+      {(field) => (
+        <TextInput
+          {...controlProps(field)}
+          maxLength={MAX_BUDGET_NAME_LENGTH}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </FormField>
+  );
+
+  const money = (
+    problem: "amount" | "monthly" | "value",
+    value: number | null,
+    label: string,
+    onChange: (value: number | null) => void,
+    more: { hint?: string; optional?: boolean } = {},
+  ) => (
+    <FormField
+      error={errorOf(problem)}
+      id={FIELD_ID[problem]}
+      label={label}
+      required={!more.optional}
+      {...more}
+    >
+      {(field) => <CurrencyInput {...controlProps(field)} value={value} onValueChange={onChange} />}
+    </FormField>
+  );
+
+  const month = (
+    problem: "from" | "to",
+    value: string | null,
+    label: string,
+    empty: string,
+    onChange: (value: string | null) => void,
+  ) => (
+    <FormField
+      error={errorOf(problem)}
+      id={FIELD_ID[problem]}
+      label={label}
+      required={problem === "from"}
+    >
+      {(field) => (
+        <Select
+          {...controlProps(field)}
+          options={planMonthOptions(facts.thisMonth, value)}
+          placeholder={empty}
+          value={value ?? ""}
+          onChange={(event) => onChange(event.target.value || null)}
+        />
+      )}
+    </FormField>
+  );
+
+  const months = (
+    shown: Exclude<PlanStarterDraft, { starter: "bigCost" }>,
+    hasEnd = true,
+  ): ReactNode => (
+    <>
+      {month("from", shown.from, COPY.from, DATES.chooseMonth, (from) =>
+        onDraft({ ...shown, from }),
+      )}
+      {hasEnd
+        ? month("to", shown.to, COPY.until, COPY.forGood, (to) => onDraft({ ...shown, to }))
+        : null}
+    </>
+  );
+
+  const linePicker = (
+    starter: "lowerPay" | "costUp" | "changeLine" | "stopLine",
+    picked: PickedLine | null,
+    label: string,
+    onChange: (line: PickedLine | null) => void,
+  ) => {
+    const lines = linesForStarter(facts, starter);
+    if (picked && !lines.some(({ ref }) => lineKey(ref) === lineKey(picked.ref))) {
+      lines.push(picked);
+    }
+    return (
+      <FormField required error={errorOf("line")} id={FIELD_ID.line} label={label}>
+        {(field) => (
+          <Select
+            {...controlProps(field)}
+            options={lines.map(({ ref, name }) => ({ value: lineKey(ref), label: name }))}
+            placeholder={COPY.chooseLine}
+            value={picked ? lineKey(picked.ref) : ""}
+            onChange={(event) =>
+              onChange(lines.find(({ ref }) => lineKey(ref) === event.target.value) ?? null)
+            }
+          />
+        )}
+      </FormField>
+    );
+  };
+
+  const fields = (): ReactNode => {
+    switch (draft.starter) {
+      case "bigCost": {
+        const total = bigCostTotal(draft);
+        return (
+          <>
+            {text(draft.name, COPY.costName, (name) => onDraft({ ...draft, name }))}
+            {month("from", draft.month, COPY.costMonth, DATES.chooseMonth, (next) =>
+              onDraft({ ...draft, month: next }),
+            )}
+            <RadioCardGroup
+              id="plan-change-way"
+              legend={COPY.way}
+              options={[
+                { value: "once", label: COPY.wayOnce },
+                { value: "monthly", label: COPY.wayMonthly },
+              ]}
+              value={draft.way ?? ""}
+              onValueChange={(way) =>
+                onDraft({
+                  ...draft,
+                  way: way === "once" ? "once" : "monthly",
+                  amount: null,
+                  monthly: null,
+                  payments: null,
+                })
+              }
+              {...(errorOf("way") ? { error: errorOf("way") } : {})}
+            />
+            {draft.way === null
+              ? null
+              : money(
+                  "amount",
+                  draft.amount,
+                  draft.way === "once" ? COPY.cost : COPY.paidNow,
+                  (amount) => onDraft({ ...draft, amount }),
+                )}
+            {draft.way === "monthly" ? (
+              <>
+                {money("monthly", draft.monthly, COPY.monthly, (monthly) =>
+                  onDraft({ ...draft, monthly }),
+                )}
+                <FormField
+                  required
+                  error={errorOf("payments")}
+                  id={FIELD_ID.payments}
+                  label={COPY.payments}
+                >
+                  {(field) => (
+                    <WholeNumberInput
+                      {...controlProps(field)}
+                      max={MAX_PAYMENTS}
+                      min={1}
+                      value={draft.payments}
+                      onValueChange={(payments) => onDraft({ ...draft, payments })}
+                    />
+                  )}
+                </FormField>
+              </>
+            ) : null}
+            {total === null ? null : (
+              <p className={totalLine()} data-testid="plan-total-paid" id="plan-total-paid">
+                {COPY.totalPaid(total)}
+                <span className={totalHint()}>{COPY.totalHint}</span>
+              </p>
+            )}
+          </>
+        );
+      }
+      case "lowerPay":
+        return (
+          <>
+            {linePicker("lowerPay", draft.line, COPY.payLine, (line) =>
+              onDraft({ ...draft, line }),
+            )}
+            {money(
+              "amount",
+              draft.amount,
+              COPY.lowerPayAmount,
+              (amount) => onDraft({ ...draft, amount }),
+              { hint: COPY.lowerPayHint },
+            )}
+            {months(draft)}
+          </>
+        );
+      case "incomeStopped": {
+        const offered = linesForStarter(facts, "incomeStopped");
+        const isPicked = (line: PickedLine) =>
+          draft.lines.some(({ ref }) => lineKey(ref) === lineKey(line.ref));
+        const error = errorOf("line");
+        return (
+          <>
+            <fieldset
+              aria-describedby={error ? "plan-change-lines-error" : undefined}
+              className={lineChoices()}
+            >
+              <legend className={choicesLegend()}>{COPY.incomeLines}</legend>
+              {offered.map((line, index) => (
+                <Checkbox
+                  checked={isPicked(line)}
+                  id={index === 0 ? FIELD_ID.line : `${FIELD_ID.line}-${index}`}
+                  key={lineKey(line.ref)}
+                  label={line.name}
+                  onChange={(event) =>
+                    onDraft({
+                      ...draft,
+                      lines: offered.filter((other) =>
+                        other === line ? event.target.checked : isPicked(other),
+                      ),
+                    })
+                  }
+                />
+              ))}
+              {error ? (
+                <InlineAlert id="plan-change-lines-error" tone="danger">
+                  {error}
+                </InlineAlert>
+              ) : null}
+            </fieldset>
+            {money(
+              "amount",
+              draft.stillIn,
+              COPY.stillIn,
+              (stillIn) => onDraft({ ...draft, stillIn }),
+              { hint: COPY.stillInHint, optional: true },
+            )}
+            {months(draft)}
+          </>
+        );
+      }
+      case "costUp":
+        return (
+          <>
+            {linePicker("costUp", draft.line, COPY.line, (line) =>
+              onDraft({
+                ...draft,
+                line,
+                frequency: line ? lineFrequency(facts, line.ref) : draft.frequency,
+              }),
+            )}
+            <SegmentedControl
+              id="plan-change-by"
+              legend={COPY.by}
+              options={[
+                { value: "amount", label: COPY.byAmount },
+                { value: "percent", label: COPY.byPercent },
+              ]}
+              value={draft.by}
+              onValueChange={(by) => onDraft({ ...draft, by, value: null })}
+            />
+            {draft.by === "amount" ? (
+              <>
+                {money(
+                  "value",
+                  draft.value,
+                  COPY.newAmount,
+                  (value) => onDraft({ ...draft, value }),
+                  { hint: COPY.wholeAmount },
+                )}
+                {isOneOffLine(facts, draft.line?.ref) ? null : (
+                  <FrequencyField
+                    value={draft.frequency}
+                    onChange={(next) => onDraft({ ...draft, frequency: next })}
+                  />
+                )}
+              </>
+            ) : (
+              <FormField
+                required
+                error={errorOf("value")}
+                hint={COPY.percentHint(draft.from)}
+                id={FIELD_ID.value}
+                label={COPY.percent}
+              >
+                {(field) => (
+                  <PercentInput
+                    {...controlProps(field)}
+                    max={MAX_PLAN_PERCENT}
+                    value={draft.value}
+                    onValueChange={(value) => onDraft({ ...draft, value })}
+                  />
+                )}
+              </FormField>
+            )}
+            {months(draft)}
+          </>
+        );
+      case "changeLine":
+        return (
+          <>
+            {linePicker("changeLine", draft.line, COPY.line, (line) =>
+              onDraft({
+                ...draft,
+                line,
+                frequency: line ? lineFrequency(facts, line.ref) : draft.frequency,
+              }),
+            )}
+            {money(
+              "amount",
+              draft.amount,
+              COPY.newAmount,
+              (amount) => onDraft({ ...draft, amount }),
+              { hint: COPY.wholeAmount },
+            )}
+            {isOneOffLine(facts, draft.line?.ref) ? null : (
+              <FrequencyField
+                value={draft.frequency}
+                onChange={(next) => onDraft({ ...draft, frequency: next })}
+              />
+            )}
+            {months(draft)}
+          </>
+        );
+      case "stopLine":
+        return (
+          <>
+            {linePicker("stopLine", draft.line, COPY.line, (line) => onDraft({ ...draft, line }))}
+            {months(draft)}
+          </>
+        );
+      case "addLine": {
+        const once = draft.frequency === "once";
+        return (
+          <>
+            {text(draft.name, COPY.lineName, (name) => onDraft({ ...draft, name }))}
+            <SegmentedControl
+              hideLegend
+              id="plan-change-direction"
+              legend={`${COPY.moneyIn} or ${COPY.moneyOut.toLowerCase()}`}
+              options={[
+                { value: "out", label: COPY.moneyOut },
+                { value: "in", label: COPY.moneyIn },
+              ]}
+              value={draft.isIncome ? "in" : "out"}
+              onValueChange={(way) =>
+                onDraft({
+                  ...draft,
+                  isIncome: way === "in",
+                  category: way === "in" ? "income" : "expenses",
+                  isEssential: defaultEssential(way === "in" ? "income" : "expenses"),
+                })
+              }
+            />
+            {draft.isIncome ? null : (
+              <FormField id="plan-change-category" label={COPY.category}>
+                {(field) => (
+                  <Select
+                    {...controlProps(field)}
+                    options={[...new Set([...categories, draft.category])].map((value) => ({
+                      value,
+                      label: categoryLabel(value),
+                    }))}
+                    value={draft.category}
+                    onChange={({ target: { value: category } }) =>
+                      onDraft({ ...draft, category, isEssential: defaultEssential(category) })
+                    }
+                  />
+                )}
+              </FormField>
+            )}
+            {money("amount", draft.amount, COPY.amount, (amount) => onDraft({ ...draft, amount }))}
+            <FormField id="plan-change-frequency" label={COPY.frequency}>
+              {(field) => (
+                <Select
+                  {...controlProps(field)}
+                  options={[...BUDGET_FREQUENCY_OPTIONS, { value: "once", label: COPY.once }]}
+                  value={draft.frequency}
+                  onChange={(event) => {
+                    const next = oneOf(FREQUENCIES, event.target.value) ?? draft.frequency;
+                    onDraft({ ...draft, frequency: next, to: next === "once" ? null : draft.to });
+                  }}
+                />
+              )}
+            </FormField>
+            {months(draft, !once)}
+            {draft.isIncome ? null : (
+              <Checkbox
+                checked={draft.isEssential}
+                id="plan-change-essential"
+                label={COPY.essential}
+                onChange={(event) => onDraft({ ...draft, isEssential: event.target.checked })}
+              />
+            )}
+          </>
+        );
+      }
+    }
+  };
+
+  return (
+    <form
+      noValidate
+      aria-labelledby="plan-change-heading"
+      className={changeForm()}
+      data-testid="plan-change-form"
+      id="plan-change-form"
+      onSubmit={submit}
+    >
+      <Heading as="h3" id="plan-change-heading" size="sm" tabIndex={-1}>
+        {PLAN_STARTER_NAME[draft.starter]}
+      </Heading>
+      <p className={totalHint()}>{PLAN_STARTER_DETAIL[draft.starter]}</p>
+      {needsIncome ? <InlineAlert tone="info">{COPY.noIncomeLines}</InlineAlert> : null}
+      {fields()}
+      {sent && problems.length === 0 && !hasRoom ? (
+        <InlineAlert tone="info">{PLAN_A_CHANGE.full}</InlineAlert>
+      ) : null}
+      <FormActions>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {COPY.cancel}
+        </Button>
+        <Button type="submit" variant="secondary">
+          {editing === null ? COPY.add : COPY.update}
+        </Button>
+      </FormActions>
+    </form>
+  );
+};

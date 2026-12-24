@@ -21,6 +21,7 @@ import {
   UserProfileResponse,
 } from "@flump/api-contract";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
 import { cannotReach, fieldValues, isLocalRow, localRowId, valuesReplaced } from "./outbox";
@@ -146,9 +147,9 @@ export function parseBudgetProfile(profile: unknown): BudgetProfile | null {
 }
 
 /** A new row: the contract's create body. */
-type NewBudgetEntry = CreateBudgetEntryRequest;
+export type NewBudgetEntry = CreateBudgetEntryRequest;
 /** What an edit may change: the contract's update body. */
-type BudgetEntryUpdate = UpdateBudgetEntryRequest;
+export type BudgetEntryUpdate = UpdateBudgetEntryRequest;
 
 /** Web's `versionEtag`: the `If-Match` for a version, or none when it is missing or not a date. */
 function ifMatchFor(updatedAt: string | null | undefined): string | undefined {
@@ -214,11 +215,19 @@ export type BudgetWriteResult = "saved" | "kept" | "conflict" | "failed";
 /** The one cached list every write updates. */
 const key = queryKeys.budgetEntries();
 
-const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
+export async function setBudgetRows(
+  queryClient: QueryClient,
+  change: (rows: BudgetEntries) => BudgetEntries,
+): Promise<void> {
+  await writeAnswer<BudgetEntries>(queryClient, key, (rows) => change(rows ?? []));
+  queryClient.invalidateQueries({ queryKey: queryKeys.householdBudget() }).catch(() => undefined);
+}
+
+export const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
 
 export interface BudgetWrites {
   /** `idempotencyKey`: one per add the person makes, the same on its retries. */
-  add(entry: NewBudgetEntry, idempotencyKey: string): Promise<BudgetWriteResult>;
+  add: (entry: NewBudgetEntry, idempotencyKey: string) => Promise<BudgetWriteResult>;
   update(id: string, update: BudgetEntryUpdate): Promise<BudgetWriteResult>;
   remove(id: string): Promise<BudgetWriteResult>;
 }
@@ -239,13 +248,7 @@ export function useBudgetWrites(): BudgetWrites {
   const outbox = useOutboxContext();
   const later = outbox?.offline ? outbox.outbox : null;
   const setRows = useCallback(
-    async (change: (rows: BudgetEntries) => BudgetEntries) => {
-      await writeAnswer<BudgetEntries>(queryClient, key, (rows) => change(rows ?? []));
-      // The household budget is built from these rows on the server: read again if it is showing.
-      queryClient
-        .invalidateQueries({ queryKey: queryKeys.householdBudget() })
-        .catch(() => undefined);
-    },
+    (change: (rows: BudgetEntries) => BudgetEntries) => setBudgetRows(queryClient, change),
     [queryClient],
   );
   // A save that failed may still have been stored, so the rows are read again behind the message.

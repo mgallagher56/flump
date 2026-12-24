@@ -1,15 +1,3 @@
-/**
- * The Budget page's words, read by web's Budget page (`BudgetContainer`, `BudgetOverview`,
- * `BudgetCategoryList`, `linkedEntries`, `BreathingRoom`, `RunwayCalculator`, `HousingDetails`,
- * `BudgetEntryDialog` and `BudgetEditor`) and the phone's Budget screens, so one edit here changes
- * both. Words only one app shows say so on their line. Where a web link opens a page the app does
- * not have yet, the phone's words say "on the website". The words other web pages read too are in
- * `budgetShared.ts`.
- *
- * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. A shortfall says
- * so plainly and nothing grades the figures or the person (advice policy R1). The figures come from
- * the engine; these functions only put them into words.
- */
 import type {
   BreathingRoomFixedReason,
   BudgetAccountLink,
@@ -29,6 +17,19 @@ import { PROJECTION_NOTICE, PROJECTION_NOTICE_SHORT } from "@flump/finance-engin
 import { formatCurrency, formatMonthYear, zeroAmount } from "@flump/format";
 import { BREATHING_ROOM_WORDS, categoryLabel } from "./budgetShared.js";
 import { CONFLICT_MESSAGE } from "./conflict.js";
+/**
+ * The Budget page's words, read by web's Budget page (`BudgetContainer`, `BudgetOverview`,
+ * `BudgetCategoryList`, `linkedEntries`, `BreathingRoom`, `RunwayCalculator`, `HousingDetails`,
+ * `BudgetEntryDialog` and `BudgetEditor`) and the phone's Budget screens, so one edit here changes
+ * both. Words only one app shows say so on their line. Where a web link opens a page the app does
+ * not have yet, the phone's words say "on the website". The words other web pages read too are in
+ * `budgetShared.ts`.
+ *
+ * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. A shortfall says
+ * so plainly and nothing grades the figures or the person (advice policy R1). The figures come from
+ * the engine; these functions only put them into words.
+ */
+import { LATE_PART } from "./latePart.js";
 
 export { categoryLabel, FREQUENCY_OPTIONS } from "./budgetShared.js";
 
@@ -510,8 +511,7 @@ export const CHILD_COSTS = {
 export const WIZARD = {
   setupLabel: "Budget setup",
   /** Web: shown only while a slow connection fetches the wizard, and when that fails. */
-  opening: "Opening. This can take a moment on a slow connection.",
-  openFailed: "We could not open this. Check your connection and try again.",
+  ...LATE_PART,
   addTitle: "Add common budget items",
   addDescription:
     "Add the common items your budget does not have yet. Your saved entries stay as they are.",

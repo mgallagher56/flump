@@ -98,6 +98,7 @@ describe("HTTP success status", () => {
         "invoicing.createWorkLog",
         "invoicing.startWorkTimer",
         "mcpTokens.create",
+        "plans.create",
         "plusSharing.createInvitation",
         "profile.createPayHistory",
         "profile.createPayHours",

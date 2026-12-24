@@ -11,6 +11,7 @@ import { useSidebarNav } from "./sidebarMode";
 const PAGE_KEY_BY_ROUTE = new Map([
   ["pay", "takeHome"],
   ["split-costs/index", "splitCosts"],
+  ["plan-a-change/index", "plans"],
   ["business", "business"],
 ]);
 

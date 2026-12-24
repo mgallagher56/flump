@@ -146,6 +146,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   exampleView: always,
   receiptReading: within("tax"),
   parentalLeave: always,
+  plans: always,
   splitCosts: own("splitCosts"),
   dateReminders: ownSetting,
   helpSignposts: always,
