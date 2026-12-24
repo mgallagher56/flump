@@ -285,14 +285,14 @@ describe("the dates of a budget line", () => {
     const starts = { ...line, oneOff, kind: "starts" as const, monthlyBefore: 0 };
     const ends = { ...line, oneOff, kind: "ends" as const, monthlyAfter: 0 };
     expect(budgetChangeText({ ...starts, monthlyAfter: 300 })).toBe(
-      "Set aside from this month, £300 a month",
+      "£300 a month is set aside from this month",
     );
     expect(budgetChangeText({ ...ends, monthlyBefore: 300 })).toBe(
       "Due August 2027, so £300 a month is no longer set aside",
     );
-    expect(budgetChangeText({ ...starts, monthlyAfter: 2400 })).toBe("Due this month, £2,400");
+    expect(budgetChangeText({ ...starts, monthlyAfter: 2400 })).toBe("£2,400 is due this month");
     expect(budgetChangeText({ ...starts, monthlyAfter: 2400, isIncome: true })).toBe(
-      "Arrives this month, £2,400",
+      "£2,400 arrives this month",
     );
     expect(budgetChangeText({ ...ends, monthlyBefore: 2400 })).toBe("Only counted in August 2027");
   });

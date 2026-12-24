@@ -25,7 +25,6 @@ export interface EntryDatesProps {
   entry: Pick<BudgetEntry, "name" | "frequency"> &
     Partial<Pick<BudgetEntry, "isIncome" | "ownership" | "sharePercent">> &
     Omit<EntryWhen, "amount"> & { amount?: number | null };
-  /** This month. */
   month: BudgetMonth;
   /**
    * Whether the person can set dates (the `budgetDates` area). Off, dates already saved still

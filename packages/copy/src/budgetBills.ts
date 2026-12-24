@@ -37,10 +37,10 @@ export const DUE_MONTHS = {
 export const ONE_OFF = {
   change: "Change",
   title: (name: string, isIncome: boolean) =>
-    name ? `${name}, once` : isIncome ? "Money in once" : "A cost that happens once",
+    name || (isIncome ? "Money in once" : "A cost that happens once"),
   total: "Total",
   /** Money in is typed after tax, as every other income entry is. */
-  incomeHint: "The amount you get, after any tax.",
+  incomeHint: "The amount you get after any tax.",
   due: "Due",
   arrives: "Arrives",
   from: "Set aside from",

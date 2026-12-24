@@ -2210,8 +2210,6 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                   "sharePercent",
                   "startMonth",
                   "endMonth",
-                  "dueMonths",
-                  "oneOff",
                 ],
                 "type": "object",
               },

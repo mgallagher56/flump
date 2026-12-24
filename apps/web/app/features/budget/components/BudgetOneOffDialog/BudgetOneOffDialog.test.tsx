@@ -57,8 +57,8 @@ describe("BudgetOneOffDialog", () => {
 
   it("asks money in only for its amount after tax and the month it arrives", async () => {
     const { onSave } = setup({ isIncome: true, entryName: "Bonus" });
-    expect(screen.getByRole("dialog", { name: "Bonus, once" })).toBeDefined();
-    expect(screen.getByText("The amount you get, after any tax.")).toBeDefined();
+    expect(screen.getByRole("dialog", { name: "Bonus" })).toBeDefined();
+    expect(screen.getByText("The amount you get after any tax.")).toBeDefined();
     expect(screen.queryByLabelText("Set aside from, month")).toBeNull();
     fireEvent.change(screen.getByLabelText("Arrives, month"), { target: { value: "03" } });
     save();

@@ -5,7 +5,7 @@ describe("the words for yearly and one-off bills", () => {
   it("names the entry in a form's title, or says what the form is for", () => {
     expect(DUE_MONTHS.title("Car insurance")).toBe("When Car insurance is paid");
     expect(DUE_MONTHS.title("")).toBe("When this entry is paid");
-    expect(ONE_OFF.title("Boiler", false)).toBe("Boiler, once");
+    expect(ONE_OFF.title("Boiler", false)).toBe("Boiler");
     expect(ONE_OFF.title("", false)).toBe("A cost that happens once");
     expect(ONE_OFF.title("", true)).toBe("Money in once");
   });

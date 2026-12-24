@@ -426,7 +426,7 @@ describe("BudgetEntryForm", () => {
       await draw({ ...budgetEntryFormStates.income, canSetBills: true, onSave });
       const user = userEvent.setup();
       await user.press(screen.getByRole("radio", { name: "Once" }));
-      expect(screen.getByText("The amount you get, after any tax.")).toBeOnTheScreen();
+      expect(screen.getByText("The amount you get after any tax.")).toBeOnTheScreen();
       expect(screen.queryByTestId("budget-entry-form-from")).toBeNull();
       await user.type(screen.getByLabelText(/^Name/), "Bonus");
       await user.type(screen.getByLabelText("Total"), "1500");

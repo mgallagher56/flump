@@ -707,10 +707,10 @@ function oneOffChangeText(
   const monthly = starts ? change.monthlyAfter : change.monthlyBefore;
   if (monthly === amount) {
     return starts
-      ? `${change.isIncome ? "Arrives" : "Due"} this month, ${exactMoney(amount)}`
+      ? `${exactMoney(amount)} ${change.isIncome ? "arrives" : "is due"} this month`
       : `Only counted in ${budgetMonthLabel(month)}`;
   }
   return starts
-    ? `Set aside from this month, ${exactMoney(monthly)} a month`
+    ? `${exactMoney(monthly)} a month is set aside from this month`
     : `Due ${budgetMonthLabel(month)}, so ${exactMoney(monthly)} a month is no longer set aside`;
 }
