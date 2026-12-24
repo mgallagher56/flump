@@ -35,6 +35,9 @@ describe("household words", () => {
       label: "Whose figures to show",
       me: "Me",
       household: "Household",
+      opening: "Opening the household view",
+      failed: "We could not open the household view. Check your connection and try again.",
+      tryAgain: "Try again",
     });
     expect(HOUSEHOLD_CASES.map((c) => c.label)).toEqual(["Lower", "Middle", "Higher"]);
   });

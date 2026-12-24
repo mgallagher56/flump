@@ -1,7 +1,7 @@
 import { orderSections } from "@flump/api-contract";
 import { selectNetWorthTrend } from "@flump/finance-engine";
 import { countFigures, expectPageRules } from "@repo/ui/testing";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
@@ -983,6 +983,29 @@ describe("HomeDashboard", () => {
       expect(
         within(tablist).getByRole("tab", { name: "Household" }).getAttribute("aria-selected"),
       ).toBe("false");
+    });
+
+    it("opens the Household view in place of the person's own, and Me goes back", async () => {
+      renderDashboard({ ...noDebt, householdView: { withName: "Sam", view: null } });
+      fireEvent.mouseDown(screen.getByRole("tab", { name: "Household" }));
+      expect(await screen.findByText(/could not load the household view/)).toBeDefined();
+      expect(screen.queryByTestId("hero-figure")).toBeNull();
+      fireEvent.mouseDown(screen.getByRole("tab", { name: "Me" }));
+      expect(screen.queryByText(/could not load the household view/)).toBeNull();
+      expect(screen.getByTestId("hero-figure")).toBeDefined();
+    });
+
+    it("stays on Me when the person goes back before the Household view is here", async () => {
+      renderDashboard({ ...noDebt, householdView: { withName: "Sam", view: null } });
+      fireEvent.mouseDown(screen.getByRole("tab", { name: "Household" }));
+      expect(screen.getByText("Opening the household view")).toBeDefined();
+      expect(screen.queryByTestId("hero-figure")).toBeNull();
+      fireEvent.mouseDown(screen.getByRole("tab", { name: "Me" }));
+      await act(async () => {
+        await import("~/features/household/components/HouseholdDashboardView/HouseholdDashboardView");
+      });
+      expect(screen.queryByText(/could not load the household view/)).toBeNull();
+      expect(screen.getByTestId("hero-figure")).toBeDefined();
     });
   });
 });
