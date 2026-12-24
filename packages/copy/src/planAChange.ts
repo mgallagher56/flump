@@ -1,4 +1,5 @@
 import type {
+  HaveChildField,
   PlanBalance,
   PlanChange,
   PlanCover,
@@ -10,6 +11,7 @@ import { formatCurrency, formatMonthYear } from "@flump/format";
 
 /** Whole pounds: "£2,107". */
 const pounds = (value: number) => formatCurrency(value);
+const pence = (value: number) => formatCurrency(value, undefined, { fractionDigits: 2 });
 const month = (value: string) => formatMonthYear(`${value}-01`, { month: "long" });
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -127,6 +129,7 @@ export const PLAN_STARTER_NAME: Readonly<Record<PlanStarter, string>> = {
   incomeStopped: "If my income stopped",
   costUp: "If a cost went up",
   moveHome: "Moving home",
+  haveChild: "Having a child",
   addLine: "Add a line",
   changeLine: "Change a line",
   stopLine: "Stop or pause a line",
@@ -138,6 +141,7 @@ export const PLAN_STARTER_DETAIL: Readonly<Record<PlanStarter, string>> = {
   newPay: "Your take-home pay on new hours or new pay before tax.",
   incomeStopped: "Some or all of your money in stops.",
   costUp: "It costs a new amount or a percentage more.",
+  haveChild: "Changes to pay, money for children and any cost you type in.",
   moveHome: "The costs of the move and what you would pay each month after it.",
   addLine: "Money in or out that is not in your budget.",
   changeLine: "A new amount from a month you pick.",
@@ -257,7 +261,125 @@ export const PLAN_MOVE_HOME = {
   upFrontHint: "This adds up the deposit, the tax on buying and the other one-off costs.",
 } as const;
 
+/** "Having a child". The advice policy fixes every notice here, and which figure it sits beside. */
+export const PLAN_HAVE_CHILD = {
+  /** Beside the whole form, before anything is typed. */
+  keeps: "A saved plan keeps only the lines this form makes and nothing else you type here.",
+  whose: "Whose pay would change?",
+  whoseMine: "Mine",
+  whoseSecond: "The second parent's",
+  whoseBoth: "Both",
+  whoseNeither: "Neither",
+  mine: "Your pay",
+  second: "The second parent's pay",
+  line: { mine: "Which pay is yours?", second: "Which pay is the second parent's?" },
+  noSecondLine:
+    "A plan changes pay that is in your budget. Add the second parent's pay to Budget first if you share one.",
+  salary: "Pay before tax a year",
+  type: "Type of leave",
+  chooseType: "Choose a type of leave",
+  weeksOff: "Weeks off",
+  weeksHint: (most: number) => `This can be up to ${count(most, "week")}.`,
+  employer: {
+    mine: "My employer pays more than the statutory amount",
+    second: "The second parent's employer pays more than the statutory amount",
+  },
+  typedPay: "Take-home pay each month",
+  /** Take-home cannot be worked out for every month, so it is typed. */
+  beforeTax:
+    "Flump cannot work out take-home pay for every month of this leave. Type the take-home pay you expect.",
+  onePerBirth:
+    "For one birth or adoption only one parent gets maternity or adoption leave and pay.",
+  perParent: "Statutory pay is per parent and is the same for one child or more.",
+  joined: "Months close in amount are joined at their average so the plan fits 20 changes.",
+  full: "A plan holds up to 20 changes and this one needs more.",
+  secondAssumes:
+    "The second parent's take-home pay assumes your tax region and a normal tax code and no pension or student loan.",
+  benefit: "Would you count Child Benefit?",
+  yes: "Yes",
+  no: "No",
+  children: "Children this plan adds",
+  counted: "Children you already get Child Benefit for",
+  countedHint: "Type 0 if there are none.",
+  benefitFrom: "First month with Child Benefit",
+  benefitLine: (amount: number, from: string) =>
+    `Estimated Child Benefit: ${pence(amount)} a month from ${month(from)}`,
+  beforeCharge:
+    "Child Benefit is shown before the High Income Child Benefit Charge and a plan does not take that charge off.",
+  monthlyShare: "This is a twelfth of a year. Child Benefit is usually paid every 4 weeks.",
+  announced: (taxYear: string) =>
+    `The rates from April ${taxYear.slice(0, 4)} are announced and are not yet law.`,
+  latestRates: (taxYear: string) =>
+    `Later rates are not published yet, so the ${taxYear} rates are used.`,
+  support: "Money for children each month",
+  supportHint: "Type any amount you expect. Flump does not work it out or check it.",
+  supportFrom: "First month you would get it",
+  childcare: "Childcare each month",
+  childcareHint: "Type what you would pay after any help with the cost.",
+  childcareFrom: "First month of childcare",
+  childcareTo: "Last month of childcare",
+  childcareLink: "Childcare cost calculator",
+  costs: "Other one-off costs",
+  costsHint: "A pram and a cot are examples.",
+  costsMonth: "Month you would pay these",
+  newTab: "(opens in a new tab)",
+} as const;
+
+const PAY_PROBLEM = {
+  Salary: "Enter the pay before tax.",
+  Type: "Pick a type of leave.",
+  From: "Pick a month in the next two years.",
+  Weeks: "Enter a whole number of weeks that is not more than the most shown.",
+  Allowance: "Enter the weekly allowance.",
+  Weeks1: "Enter a whole number of weeks.",
+  Percent1: "Enter a percentage from 0 to 100.",
+  Weeks2: "Enter a whole number of weeks.",
+  Percent2: "Enter a percentage from 0 to 100.",
+  Amount: "Enter an amount.",
+  To: "Pick a month in the next two years that is not before the first month.",
+} as const;
+
+const HAVE_CHILD_PROBLEM: Readonly<Record<HaveChildField, string>> = {
+  childNothing: "Add at least one change to pay, money for children or a cost.",
+  whose: "Pick whose pay would change.",
+  mineLine: "Pick a line from your budget.",
+  mineSalary: PAY_PROBLEM.Salary,
+  mineType: PAY_PROBLEM.Type,
+  mineFrom: PAY_PROBLEM.From,
+  mineWeeks: PAY_PROBLEM.Weeks,
+  mineAllowance: PAY_PROBLEM.Allowance,
+  mineWeeks1: PAY_PROBLEM.Weeks1,
+  minePercent1: PAY_PROBLEM.Percent1,
+  mineWeeks2: PAY_PROBLEM.Weeks2,
+  minePercent2: PAY_PROBLEM.Percent2,
+  mineAmount: PAY_PROBLEM.Amount,
+  mineTo: PAY_PROBLEM.To,
+  secondLine: "Pick a line that is not already picked for your pay.",
+  secondSalary: PAY_PROBLEM.Salary,
+  secondType: PAY_PROBLEM.Type,
+  secondFrom: PAY_PROBLEM.From,
+  secondWeeks: PAY_PROBLEM.Weeks,
+  secondAllowance: PAY_PROBLEM.Allowance,
+  secondWeeks1: PAY_PROBLEM.Weeks1,
+  secondPercent1: PAY_PROBLEM.Percent1,
+  secondWeeks2: PAY_PROBLEM.Weeks2,
+  secondPercent2: PAY_PROBLEM.Percent2,
+  secondAmount: PAY_PROBLEM.Amount,
+  secondTo: PAY_PROBLEM.To,
+  benefit: "Answer the Child Benefit question.",
+  children: "Enter a whole number that is 1 or more.",
+  counted: "Enter a whole number. Both numbers together can be up to 12.",
+  support: "Enter an amount, or leave it empty.",
+  benefitFrom: "Pick a month in the next two years.",
+  childcare: "Enter an amount, or leave it empty.",
+  childcareFrom: "Pick a month in the next two years.",
+  childcareTo: "Pick a month in the next two years that is not before the first month.",
+  childCosts: "Enter an amount, or leave it empty.",
+  costsMonth: "Pick a month in the next two years.",
+};
+
 export const PLAN_FORM_PROBLEM: Readonly<Record<PlanDraftField, string>> = {
+  ...HAVE_CHILD_PROBLEM,
   name: "Enter a name.",
   line: "Pick a line from your budget.",
   way: "Pick how you would pay.",
@@ -307,6 +429,10 @@ export const PLAN_LINE_WORDS: PlanDraftWords = {
   sale: "Money from selling a home",
   councilTax: "Council tax",
   energy: "Energy",
+  childBenefit: "Child Benefit",
+  childSupport: "Money for children",
+  childcare: "Childcare",
+  childCosts: "One-off costs",
 };
 
 export const PLAN_USE = {

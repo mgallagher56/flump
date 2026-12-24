@@ -10,6 +10,7 @@ import {
 } from "./plan-new-pay.js";
 import type { NewPayDraft } from "./plan-new-pay.js";
 import { planDraftChanges, planDraftProblems } from "./plan-starters.js";
+import { CHILD_WORDS } from "./testing/childWords.js";
 import { MOVE_WORDS } from "./testing/moveWords.js";
 
 const PROFILE = {
@@ -70,6 +71,7 @@ describe("new hours or a new job", () => {
           monthlyPayments: (name) => name,
           stillIn: "",
           ...MOVE_WORDS,
+          ...CHILD_WORDS,
         },
       }),
     ).toEqual([

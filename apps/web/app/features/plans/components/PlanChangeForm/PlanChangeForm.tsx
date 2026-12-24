@@ -4,6 +4,7 @@ import {
   PLAN_A_CHANGE,
   PLAN_FORM as COPY,
   PLAN_FORM_PROBLEM,
+  PLAN_HAVE_CHILD,
   PLAN_MOVE_HOME,
   PLAN_STARTER_DETAIL,
   PLAN_STARTER_NAME,
@@ -55,6 +56,7 @@ import {
   planFocusId,
   planMonthOptions,
 } from "../../planDrafts";
+import { PlanHaveChild } from "../PlanHaveChild/PlanHaveChild";
 import { PlanLineChoices } from "../PlanLineChoices/PlanLineChoices";
 import { PlanMoveHome } from "../PlanMoveHome/PlanMoveHome";
 import { PlanNewPay } from "../PlanNewPay/PlanNewPay";
@@ -190,7 +192,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   );
 
   const months = (
-    shown: Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" }>,
+    shown: Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" | "haveChild" }>,
     hasEnd = true,
   ): ReactNode => (
     <>
@@ -349,6 +351,18 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
               onDraft={onDraft}
             />
           </>
+        );
+      case "haveChild":
+        return (
+          <PlanHaveChild
+            draft={draft}
+            hasNotice={hasNotice}
+            offered={linesForStarter(facts, "lowerPay")}
+            pay={pay}
+            thisMonth={facts.thisMonth}
+            wrong={wrong}
+            onDraft={onDraft}
+          />
         );
       case "incomeStopped":
         return (
@@ -545,7 +559,9 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
       {needsIncome ? <InlineAlert tone="info">{COPY.noIncomeLines}</InlineAlert> : null}
       {fields()}
       {sent && problems.length === 0 && !hasRoom ? (
-        <InlineAlert tone="info">{PLAN_A_CHANGE.full}</InlineAlert>
+        <InlineAlert tone="info">
+          {draft.starter === "haveChild" ? PLAN_HAVE_CHILD.full : PLAN_A_CHANGE.full}
+        </InlineAlert>
       ) : null}
       <FormActions>
         <Button type="button" variant="ghost" onClick={onCancel}>

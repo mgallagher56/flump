@@ -80,6 +80,7 @@ function page(id: string | null, offline = false) {
     onOpenMortgage: jest.fn(),
     onOpenAccount: jest.fn(),
     onOpenRetirement: jest.fn(),
+    onOpenChildcare: jest.fn(),
   };
   const element = (
     <PlanEditor

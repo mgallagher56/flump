@@ -36,6 +36,12 @@ export default function PlanRoute() {
             onUnsaved={setUnsaved}
             onOpenBudget={() => openTab("/budget")}
             onOpenRetirement={() => openPage("retirement")}
+            onOpenChildcare={() =>
+              router.push({
+                pathname: "/calculators/[slug]",
+                params: { slug: "childcare-cost-calculator" },
+              })
+            }
             onOpenIncome={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
             onOpenMortgage={() =>
               router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })

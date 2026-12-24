@@ -7,6 +7,7 @@ import {
   planHasRoomFor,
 } from "./plan-starters.js";
 import type { PlanStarterDraft } from "./plan-starters.js";
+import { CHILD_WORDS } from "./testing/childWords.js";
 import { MOVE_WORDS } from "./testing/moveWords.js";
 
 const thisMonth = "2027-01";
@@ -23,6 +24,7 @@ function changesOf(draft: PlanStarterDraft) {
       monthlyPayments: (name) => `${name} monthly payments`,
       stillIn: "Money still coming in",
       ...MOVE_WORDS,
+      ...CHILD_WORDS,
     },
   });
 }

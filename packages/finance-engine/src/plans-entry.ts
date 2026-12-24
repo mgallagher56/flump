@@ -4,6 +4,7 @@ export * from "./plan-changes.js";
 export * from "./plan-comparison.js";
 export { type DraftMonths, type PickedLine } from "./plan-draft-parts.js";
 export * from "./plan-drafts.js";
+export * from "./plan-have-child.js";
 export * from "./plan-move-home.js";
 export * from "./plan-new-pay.js";
 export * from "./plan-starters.js";

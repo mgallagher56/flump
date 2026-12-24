@@ -66,6 +66,7 @@ interface PlanEditorLinks {
   onOpenAccount: (id: string) => void;
   onOpenBudget: () => void;
   onOpenRetirement: () => void;
+  onOpenChildcare: () => void;
 }
 
 export interface PlanEditorProps extends PlanPageProps, PlanEditorLinks {
@@ -82,6 +83,7 @@ export function PlanEditor({
   onOpenMortgage,
   onOpenAccount,
   onOpenRetirement,
+  onOpenChildcare,
   ...page
 }: PlanEditorProps) {
   const screen = useRef<ScreenHandle>(null);
@@ -116,6 +118,7 @@ export function PlanEditor({
               onOpenMortgage,
               onOpenAccount,
               onOpenRetirement,
+              onOpenChildcare,
               onOpenBudget: page.onOpenBudget,
             }}
           />
@@ -369,6 +372,7 @@ function Editor({
         pay={pay}
         hasNotice={shown.length > 0}
         onOpenRetirement={offersLowerPay ? links.onOpenRetirement : undefined}
+        onOpenChildcare={links.onOpenChildcare}
         editing={step.editing}
         noRoom={noRoom}
         onSubmit={submit}

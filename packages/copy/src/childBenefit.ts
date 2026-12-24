@@ -188,3 +188,12 @@ export function childBenefitWorking(
     "The estimate takes the number of children, the couple and the income to be the same all tax year.",
   ];
 }
+
+/** How each tax year's Child Benefit in a plan is worked out, with the rules they share once. */
+export function planBenefitWorking(
+  runs: ReadonlyArray<Pick<ChildBenefitEstimate, "taxYear" | "weeks">>,
+  rulesOf: (taxYear: ChildBenefitEstimate["taxYear"]) => ChildBenefitRules,
+): Array<string> {
+  const years = runs.map((run) => childBenefitWorking(run, rulesOf(run.taxYear)));
+  return [...years.flatMap((lines) => lines.slice(0, 2)), ...(years[0]?.slice(2) ?? [])];
+}

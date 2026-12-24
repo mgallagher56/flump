@@ -56,6 +56,7 @@ const props = {
   pay: PAY_PAGE,
   hasNotice: false,
   onOpenRetirement: noop,
+  onOpenChildcare: noop,
   onSubmit: noop,
   onCancel: noop,
 };
@@ -69,6 +70,7 @@ export const planChangeFormStates = {
   incomeStopped: starting("incomeStopped"),
   costUp: starting("costUp"),
   moveHome: starting("moveHome"),
+  haveChild: starting("haveChild"),
   addLine: starting("addLine"),
   changeLine: starting("changeLine"),
   stopLine: starting("stopLine"),

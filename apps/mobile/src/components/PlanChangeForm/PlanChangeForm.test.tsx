@@ -84,7 +84,9 @@ describe("PlanChangeForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(onInvalid).toHaveBeenCalledTimes(1);
     expect(f("fix")).toBeOnTheScreen();
-    expect(screen.getByText(PLAN_FORM_PROBLEM.from)).toBeOnTheScreen();
+    expect(
+      screen.getByText(PLAN_FORM_PROBLEM[starter === "haveChild" ? "whose" : "from"]),
+    ).toBeOnTheScreen();
   });
 
   it("a big cost paid in one go", async () => {

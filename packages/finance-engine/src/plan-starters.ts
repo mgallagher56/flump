@@ -5,6 +5,8 @@ import { MAX_PLAN_CHANGES, MAX_PLAN_PERCENT, PLAN_MONTHS_AHEAD } from "./plan-ch
 import type { PlanChange, PlanFrequency } from "./plan-change.js";
 import { isPositive, isZeroOrMore, spendingLine } from "./plan-draft-parts.js";
 import type { DraftMonths, PickedLine } from "./plan-draft-parts.js";
+import { haveChildChanges, haveChildProblems } from "./plan-have-child.js";
+import type { HaveChildDraft, HaveChildField, HaveChildWords } from "./plan-have-child.js";
 import { moveHomeChanges, moveHomeProblems } from "./plan-move-home.js";
 import type { MoveHomeDraft, MoveHomeField, MoveHomeWords } from "./plan-move-home.js";
 import { newPayProblems } from "./plan-new-pay.js";
@@ -17,6 +19,7 @@ export const PLAN_STARTERS = [
   "incomeStopped",
   "costUp",
   "moveHome",
+  "haveChild",
   "addLine",
   "changeLine",
   "stopLine",
@@ -26,6 +29,7 @@ export type PlanStarter = (typeof PLAN_STARTERS)[number];
 export type PlanStarterDraft =
   | NewPayDraft
   | MoveHomeDraft
+  | HaveChildDraft
   | {
       starter: "bigCost";
       name: string;
@@ -72,6 +76,7 @@ export type PlanStarterDraft =
 export type PlanDraftField =
   | NewPayField
   | MoveHomeField
+  | HaveChildField
   | "name"
   | "way"
   | "monthly"
@@ -79,7 +84,7 @@ export type PlanDraftField =
   | "value"
   | "to";
 
-export interface PlanDraftWords extends MoveHomeWords {
+export interface PlanDraftWords extends MoveHomeWords, HaveChildWords {
   /** The names of lines a starter adds: the plan and the budget show them. */
   firstPayment: (name: string) => string;
   monthlyPayments: (name: string) => string;
@@ -109,6 +114,9 @@ export function planDraftProblems(
 
   if (draft.starter === "moveHome") {
     return moveHomeProblems(draft, inPlan(draft.month));
+  }
+  if (draft.starter === "haveChild") {
+    return haveChildProblems(draft, inPlan);
   }
   if (draft.starter === "bigCost") {
     check("name", draft.name.trim() !== "");
@@ -171,6 +179,9 @@ export function planDraftChanges(
   if (draft.starter === "moveHome") {
     const { month } = draft;
     return month === null ? null : moveHomeChanges({ ...draft, month }, newId, words);
+  }
+  if (draft.starter === "haveChild") {
+    return haveChildChanges(draft, lastPlanMonth(thisMonth), newId, words);
   }
   if (draft.starter === "bigCost") {
     const { month, amount, monthly, payments } = draft;

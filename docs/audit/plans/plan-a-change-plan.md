@@ -15,7 +15,7 @@ A person tries one or more changes on their own budget and sees the next two yea
 
 - The table `plans` keeps an id, the user, a name (up to 60 characters), up to 20 changes and dates. The name and the changes are encrypted at rest, because a plan can hint at a baby, a move or a lost job. No copy of the budget and no result is kept.
 - Three kinds of change: add a line, change a line's amount, stop or pause a line. Each has a first month and, if it ends, a last month. The forms offer the next 24 months; monthly payments can run past them.
-- The starters ("A big cost", "A spell of lower pay", "New hours or a new job", "If my income stopped", "If a cost went up", "Moving home") are forms that write those three kinds. A starter is not stored.
+- The starters ("A big cost", "A spell of lower pay", "New hours or a new job", "If my income stopped", "If a cost went up", "Moving home", "Having a child") are forms that write those three kinds. A starter is not stored.
 - The sums are in `@flump/finance-engine/plans`: `planDraftProblems` and `planDraftChanges` (forms), `comparePlan` and `planBreathingRoom` (results), `planChangeUse` (what "Use in my budget" opens). The words are in `@flump/copy/planAChange`. Web and phone add no sums and no words of their own.
 - Switch: `plans`, off by default, never open to more people than `budgetDates`.
 
@@ -32,7 +32,7 @@ A person tries one or more changes on their own budget and sees the next two yea
 
 **A plan.** Its changes, each with edit, remove and "Use in my budget", then "Add a change", then the result. The result updates as the person types. "Save plan" asks for a name. A saved plan opens the same way. Leaving with unsaved changes asks first, as other forms do.
 
-**Add a change.** The starters come first, in this order: a big cost, a spell of lower pay, new hours or a new job, if my income stopped, if a cost went up, moving home. Then add a line, change a line, stop or pause a line. Every amount starts empty and nothing is picked for the person.
+**Add a change.** The starters come first, in this order: a big cost, a spell of lower pay, new hours or a new job, if my income stopped, if a cost went up, moving home, having a child. Then add a line, change a line, stop or pause a line. Every amount starts empty and nothing is picked for the person.
 
 **The result.** In this order:
 
@@ -83,8 +83,32 @@ Conditions, ruled by `fable-decider` on 24 December 2026. They wait for the owne
 9. Mortgage words are allowed in "Moving home" only.
 10. The unverified sentence sits beside every take-home and property tax figure. The mortgage notice sits beside a payment worked out from a rate.
 
+## Having a child
+
+The owner asked for it on 24 December 2026 and chose "Yes, and let people save it". One form covers a birth or an adoption, one parent or two, and one child or more. It writes the same three kinds of change, so the server does not change.
+
+- **Pay.** The person says whose pay would change: theirs, the second parent's, both or neither. For each parent they pick a pay line, the type of leave, its first month and the weeks off. `selectParentalLeavePlan` on the Income page works out each month's take-home pay. The second parent's pay before tax is typed. Their pay must be a budget line, or the form says to add it to Budget first. Pay is typed instead on a joint line, outside the UK, and when take-home pay cannot be worked out for every month.
+- **Shared limits.** Two parents share 52 weeks off and 39 paid weeks of Shared Parental Leave (`sharedWeeksLeft`).
+- **Child Benefit.** The person types how many children the plan adds and how many already count. The amount is the year for all the children less the year for those already counted, divided by 12, for each tax year. After the last known tax year the last amount carries on.
+- **Costs.** Childcare and one-off costs are typed. The childcare calculator is a plain link that carries nothing.
+- **Fitting in 20 changes.** The pay of both parents takes up to 14 changes, which leaves room for the form's other lines. Only when it needs more are months close in amount joined at their average. The total stays the same to the pound.
+
+Conditions, ruled by `fable-decider` on 24 December 2026. They wait for the owner's approval as v1.9 of the advice policy, which must come before the switch opens:
+
+1. The form starts empty with nothing picked. Every sum is worked out on the device.
+2. It reads no saved number of children and no household figure.
+3. Only the monthly amounts are kept. The type of leave, the weeks, the salary, the number of children and any date other than a line's months are not. The form says so at the top.
+4. No line name says "maternity", "paternity", "adoption", "baby" or "leave".
+5. The number of children never changes leave pay. No type of leave is blocked, and nothing says who can get it.
+6. The High Income Child Benefit Charge is not taken off, and the form says so beside the figure.
+7. "Who can get it is not checked" and the unverified sentence sit beside every leave pay and Child Benefit figure. The assumptions and the working open from there.
+8. Announced rates that are not yet law, and rates carried on past the last known year, are named as such.
+9. "A spell of lower pay" and "New hours or a new job" do not link to it.
+10. Outside the UK no UK rule, benefit or type of leave shows. Pay and money for children are typed.
+
 ## Before the switch opens
 
+- The owner approves v1.8 and v1.9 of the advice policy.
 - The pricing page, the Plus page and the terms list saved plans, with the usual sign-off on the terms.
 - The website's feature list names both plan pages. They leave `PAGES_NOT_LISTED` in `apps/marketing/src/utils/featureIndex.ts`, which was signed only while the switch is off.
 - The minimum phone version is raised, with `budgetDates`.

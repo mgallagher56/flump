@@ -1,8 +1,9 @@
+import { DATES } from "@flump/copy/budget";
 import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
 import type { PlanDraftField } from "@flump/finance-engine/plans";
-import { controlProps, CurrencyInput, FormField } from "@repo/ui";
+import { controlProps, CurrencyInput, FormField, Select } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { planFieldId } from "../../planDrafts";
+import { planFieldId, planMonthOptions } from "../../planDrafts";
 
 export interface PlanFieldProps {
   field: PlanDraftField;
@@ -41,5 +42,32 @@ export interface PlanMoneyFieldProps extends Omit<PlanFieldProps, "children"> {
 export const PlanMoneyField: FC<PlanMoneyFieldProps> = ({ value, onValue, ...field }) => (
   <PlanField {...field}>
     {(control) => <CurrencyInput {...control} value={value} onValueChange={onValue} />}
+  </PlanField>
+);
+
+export interface PlanMonthFieldProps extends Omit<PlanFieldProps, "children"> {
+  value: string | null;
+  thisMonth: string;
+  empty?: string;
+  onValue: (value: string | null) => void;
+}
+
+export const PlanMonthField: FC<PlanMonthFieldProps> = ({
+  value,
+  thisMonth,
+  empty = DATES.chooseMonth,
+  onValue,
+  ...field
+}) => (
+  <PlanField {...field}>
+    {(control) => (
+      <Select
+        {...control}
+        options={planMonthOptions(thisMonth, value)}
+        placeholder={empty}
+        value={value ?? ""}
+        onChange={(event) => onValue(event.target.value || null)}
+      />
+    )}
   </PlanField>
 );
