@@ -1,6 +1,8 @@
 import {
   INVOICE_PDF,
   INVOICE_STATUS_LABELS,
+  invoiceAmountLabel,
+  invoiceTotalLabel,
   ratePerHour,
   subtotalWithHours,
 } from "@flump/copy/invoicing";
@@ -126,7 +128,6 @@ export function buildInvoicePdfHtml(model: InvoicePrintModel): string {
     })
     .join("");
 
-  const paid = model.status === "paid";
   const showStatus = model.status === "draft" || model.status === "void";
   const vatRow = model.vatLabel
     ? `<div class="total-row"><dt>${escapeHtml(model.vatLabel)}</dt>` +
@@ -177,7 +178,7 @@ export function buildInvoicePdfHtml(model: InvoicePrintModel): string {
     model.rate.kind === "single"
       ? fact(INVOICE_PDF.rate, escapeHtml(ratePerHour(model.rate.hourlyRateFormatted)))
       : "",
-    fact(paid ? INVOICE_PDF.amountPaid : INVOICE_PDF.amountDue, escapeHtml(model.totalFormatted)),
+    fact(invoiceAmountLabel(model.status), escapeHtml(model.totalFormatted)),
     "</dl>",
     "</div>",
     "<table>",
@@ -194,7 +195,7 @@ export function buildInvoicePdfHtml(model: InvoicePrintModel): string {
     `<div class="total-row"><dt>${escapeHtml(subtotal)}</dt>` +
       `<dd class="num">${escapeHtml(model.subtotalFormatted)}</dd></div>`,
     vatRow,
-    `<div class="total-row grand"><dt>${escapeHtml(paid ? INVOICE_PDF.totalPaid : INVOICE_PDF.totalDue)}</dt>` +
+    `<div class="total-row grand"><dt>${escapeHtml(invoiceTotalLabel(model.status))}</dt>` +
       `<dd class="num">${escapeHtml(model.totalFormatted)}</dd></div>`,
     "</dl>",
     model.notes

@@ -21,7 +21,7 @@ export const MONEYHELPER_DEBT_ADVICE_URL =
 export const DebtHelpLink: FC = () => (
   <aside aria-label="Debt advice" className={root()}>
     <p className={text()}>
-      Free, impartial debt help is available from{" "}
+      Free debt help is available from{" "}
       <a
         className={link()}
         href={MONEYHELPER_DEBT_ADVICE_URL}

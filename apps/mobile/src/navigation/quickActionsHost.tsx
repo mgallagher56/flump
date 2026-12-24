@@ -31,9 +31,10 @@ const styles = StyleSheet.create({ page: { flex: 1 } });
 export interface QuickActionsHostProps {
   /**
    * What the plus sits above at the bottom of the host: the tab bar's height (its safe area
-   * included) under the tabs, the bottom safe area on a stacked page.
+   * included) under the tabs, the bottom safe area on a stacked page. Null until the bar has been
+   * measured: the plus is not drawn before its place is known.
    */
-  under: number;
+  under: number | null;
   /**
    * The page runs down over `under` (a stacked page, which has no tab bar), so its content needs
    * that much more room below to scroll clear of the plus. Under the tabs the page ends at the bar.
@@ -89,7 +90,7 @@ export function QuickActionsHost({
     [sidebar, offered, actions, quickActions],
   );
   useReportSidebarMenu(sidebarMenu);
-  const room = shown ? quickActionsRoom(theme) + (pageReachesBottom ? under : 0) : 0;
+  const room = shown ? quickActionsRoom(theme) + (pageReachesBottom ? (under ?? 0) : 0) : 0;
   return (
     <PageActionsContext.Provider value={registry}>
       <View style={styles.page}>
@@ -105,7 +106,7 @@ export function QuickActionsHost({
             </View>
           </QuickActionsScrollContext.Provider>
         </QuickActionsRoomContext.Provider>
-        {shown ? (
+        {shown && under !== null ? (
           <QuickActionsButton
             pageActions={actions}
             quickActions={quickActions}

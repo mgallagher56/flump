@@ -1,7 +1,7 @@
 import { useDelayedPending } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 
-const CONTROLS = "a, button, input, select, textarea, summary";
+const CONTROLS = "a, button, input, select, textarea, summary, [role^=menuitem]";
 
 /**
  * A part of the page that opens on a press (Budget's set-up wizard, the Add account form),

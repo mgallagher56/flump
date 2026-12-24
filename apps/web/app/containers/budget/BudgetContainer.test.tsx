@@ -461,9 +461,7 @@ describe("BudgetContainer", () => {
       expect(notes[2]?.surplus).toBeUndefined();
       expect(new Set(notes.map(({ outerHTML }) => outerHTML)).size).toBe(1);
       for (const { next } of notes) {
-        expect(next).toBe(
-          "Free, impartial debt help is available from MoneyHelper (opens in a new tab).",
-        );
+        expect(next).toBe("Free debt help is available from MoneyHelper (opens in a new tab).");
       }
     });
 

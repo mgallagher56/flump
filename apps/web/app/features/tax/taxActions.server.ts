@@ -22,6 +22,7 @@ import { loadRootFeatures } from "~/services/root-features.server";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { roundTo2dp } from "~/utils/roundTo2dp";
+import { addTaxRecord, taxRecordBody } from "./addTaxRecord.server";
 import { RATE_PERIODS_INTENT } from "./ratePeriodsIntent";
 
 /*
@@ -30,18 +31,6 @@ import { RATE_PERIODS_INTENT } from "./ratePeriodsIntent";
  * route. Intents: update-profile, create-transaction, update-transaction, delete-transaction,
  * delete-tax-year, bulk-create-transactions and update-rate-periods (a mortgage's rate dates).
  */
-
-/**
- * The account a record describes (slice 7): an id, or null when the posted field is empty. A form
- * that posts no field gives undefined, which the JSON body leaves out, so the saved link stays.
- */
-const accountIdFrom = (formData: FormData): string | null | undefined => {
-  const accountId = formData.get("accountId");
-  if (accountId === null) {
-    return undefined;
-  }
-  return typeof accountId === "string" && accountId !== "" ? accountId : null;
-};
 
 /** A posted Drive file id that is not of a Drive file id's shape, or sent while Drive is off. */
 class RefusedDriveFileIdError extends Error {
@@ -132,70 +121,24 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         },
       });
     } else if (intent === "create-transaction") {
-      const name = formData.get("name");
-      const source = formData.get("source");
-      const type = formData.get("type");
-      const category = formData.get("category");
-      const amount = formData.get("amount");
-      const date = formData.get("date");
-      const frequency = formData.get("frequency");
-      const endDate = formData.get("endDate") || null;
-      const notes = formData.get("notes") || null;
       const receiptFile = receiptFileFrom(formData);
       const receiptDriveFileId = await receiptDriveFileIdFrom(formData, token, args.request.signal);
-      const accountId = accountIdFrom(formData);
-
-      const created = await backendFetch(`/tax-records`, {
-        schema: TaxRecordResponse,
-        accessToken: token,
-        method: "POST",
-        body: {
-          name,
-          source,
-          type,
-          category,
-          amount: amount ? roundTo2dp(Number.parseFloat(String(amount))) : 0,
-          date,
-          frequency,
-          endDate,
-          notes,
-          accountId,
-        },
-      });
+      const result = await addTaxRecord({ formData, token });
+      const requestId = formData.get("requestId") ?? undefined;
+      if ("notSaved" in result) {
+        return data({ ...result.notSaved, requestId }, { status: result.status });
+      }
+      const { added } = result;
       // The file goes as bytes to its own route once the record exists.
       const receiptFailed =
-        receiptFile && (await uploadReceipt(token, created, receiptFile, receiptDriveFileId));
-      if (receiptFailed) {
-        return receiptFailed;
-      }
+        receiptFile && (await uploadReceipt(token, added, receiptFile, receiptDriveFileId));
+      return data({ success: true as const, ...(receiptFailed && receiptFailed.data), requestId });
     } else if (intent === "update-transaction") {
       const id = formData.get("id");
-      const name = formData.get("name");
-      const source = formData.get("source");
-      const type = formData.get("type");
-      const category = formData.get("category");
-      const amount = formData.get("amount");
-      const date = formData.get("date");
-      const frequency = formData.get("frequency");
-      const endDate = formData.get("endDate") || null;
-      const notes = formData.get("notes") || null;
       const receiptFile = receiptFileFrom(formData);
       const receiptDriveFileId = await receiptDriveFileIdFrom(formData, token, args.request.signal);
       const receiptClear = formData.get("receiptClear") === "1";
-      const accountId = accountIdFrom(formData);
-
-      const changes = {
-        name,
-        source,
-        type,
-        category,
-        amount: amount ? roundTo2dp(Number.parseFloat(String(amount))) : 0,
-        date,
-        frequency,
-        endDate,
-        notes,
-        accountId,
-      };
+      const changes = taxRecordBody((name) => formData.get(name));
       // Omitting receiptData keeps the stored receipt (E20-N15); null clears it. A new receipt
       // replaces the stored one through the receipt route below, so it never clears first.
       const body = receiptClear && !receiptFile ? { ...changes, receiptData: null } : changes;

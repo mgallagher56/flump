@@ -6,7 +6,7 @@ describe("MoneyHelperGuidance", () => {
   it("pins the fixed line and link word for word (copy guide 7.3, owner R3 exception RD11)", () => {
     const { container } = render(<MoneyHelperGuidance />);
     expect(container.textContent).toBe(
-      "MoneyHelper offers free, impartial guidance on pensions, backed by the government. Pension guidance from MoneyHelper (opens in a new tab)",
+      "MoneyHelper offers free guidance on pensions, backed by the government. Pension guidance from MoneyHelper (opens in a new tab)",
     );
     expect(screen.getByRole("link").textContent).toBe(
       "Pension guidance from MoneyHelper (opens in a new tab)",
@@ -29,7 +29,7 @@ describe("MoneyHelperGuidance", () => {
   it("shows the fixed wording, with no judgement or call to action", () => {
     const { container } = render(<MoneyHelperGuidance />);
     expect(container.textContent).toContain(
-      "MoneyHelper offers free, impartial guidance on pensions, backed by the government.",
+      "MoneyHelper offers free guidance on pensions, backed by the government.",
     );
     expect(container.textContent).not.toMatch(/should|need|urgent|worried|short|behind/i);
     expect(screen.queryByRole("button")).toBeNull();

@@ -33,7 +33,7 @@ export default function TabsLayout() {
   const theme = useTheme();
   const { items, waiting } = usePhoneTabs();
   const sidebar = useSidebarNav();
-  const [barHeight, setBarHeight] = useState(0);
+  const [barHeight, setBarHeight] = useState<number | null>(null);
 
   return (
     <QuickActionsHost under={barHeight}>

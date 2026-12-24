@@ -263,7 +263,7 @@ export function runwayAnnouncement(cover: string): string {
  */
 export const DEBT_HELP = {
   label: "Debt advice",
-  lead: "Free, impartial debt help is available from",
+  lead: "Free debt help is available from",
   link: "MoneyHelper",
   url: "https://www.moneyhelper.org.uk/en/money-troubles/dealing-with-debt/debt-advice-locator",
 } as const;

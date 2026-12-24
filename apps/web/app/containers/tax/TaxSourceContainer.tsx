@@ -4,6 +4,7 @@ import {
   SOURCE_DESCRIPTION,
   SOURCE_PAGE,
   sourceRecordsFor,
+  TAX_FORM_OPENING,
 } from "@flump/copy/selfAssessment";
 import type { TaxAccount } from "@flump/finance-engine";
 import {
@@ -21,6 +22,7 @@ import {
   EmptyState,
   Icon,
   KpiCard,
+  InlineAlert,
   KpiStrip,
   PageBody,
   PageHeader,
@@ -175,6 +177,10 @@ const TaxSourceContainer: FC = () => {
         <p className={errorText()} role="alert">
           {editor.saveOutcome.error}
         </p>
+      ) : null}
+
+      {editor.openingSlowly || rateDates.openingSlowly ? (
+        <InlineAlert tone="info">{TAX_FORM_OPENING}</InlineAlert>
       ) : null}
 
       {editor.receiptPlusPrompt && !editor.isRecordDialogOpen ? (

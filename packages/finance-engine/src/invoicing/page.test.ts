@@ -1888,6 +1888,13 @@ describe("a void invoice's lines", () => {
     });
   });
 
+  it("print without the payment details, which every other status keeps", () => {
+    const printed = (["draft", "issued", "paid", "void"] as const).map(
+      (status) => buildInvoicePrintModel({ ...kept, status, notes: "BACS" }, baseSettings).notes,
+    );
+    expect(printed).toEqual(["BACS", "BACS", "BACS", null]);
+  });
+
   it("are missing when they were not kept, and only on a void invoice", () => {
     expect(voidedLinesMissing({ status: "void", voidedLines: null })).toBe(true);
     expect(voidedLinesMissing({ status: "void", voidedLines: [] })).toBe(true);

@@ -1,6 +1,8 @@
 import {
   INVOICE_PDF,
   INVOICE_STATUS_LABELS,
+  invoiceAmountLabel,
+  invoiceTotalLabel,
   ratePerHour,
   subtotalWithHours,
 } from "@flump/copy/invoicing";
@@ -43,13 +45,6 @@ const STATUS_LABELS: Record<InvoiceStatus, string> = INVOICE_STATUS_LABELS;
 
 const displayDate = (iso: string) => formatDate(iso, { placeholder: iso });
 
-/** "Amount paid" once paid; otherwise what the client owes. */
-const amountLabel = (status: InvoiceStatus) =>
-  status === "paid" ? INVOICE_PDF.amountPaid : INVOICE_PDF.amountDue;
-
-const totalLabel = (status: InvoiceStatus) =>
-  status === "paid" ? INVOICE_PDF.totalPaid : INVOICE_PDF.totalDue;
-
 const subtotalLabel = (totalHoursFormatted: string | null) =>
   totalHoursFormatted === null ? INVOICE_PDF.subtotal : subtotalWithHours(totalHoursFormatted);
 
@@ -70,7 +65,7 @@ const Fact: FC<FactProps> = ({ term, value, id }) => (
 
 /**
  * One invoice as it prints (owner's layout A, "Classic"): business details and the invoice number,
- * the client with the dates and amount due, the line table, the totals and the payment details.
+ * the client with the dates and amount, the line table, the totals and the payment details.
  * Every figure shows pounds and pence, as the engine formats it for web and phone alike
  * (`formatInvoicePrintMoney`). The hourly rate shows once when every line shares it and as a column when they differ
  * (`invoiceRateDisplay`); a line's extra detail shows under its description only when the model
@@ -128,7 +123,7 @@ export const InvoicePrintSheet: FC<InvoicePrintSheetProps> = ({ model }) => {
               id="invoice-print-rate"
             />
           ) : null}
-          <Fact term={amountLabel(model.status)} value={model.totalFormatted} />
+          <Fact term={invoiceAmountLabel(model.status)} value={model.totalFormatted} />
         </dl>
       </div>
 
@@ -192,7 +187,7 @@ export const InvoicePrintSheet: FC<InvoicePrintSheetProps> = ({ model }) => {
           </div>
         ) : null}
         <div className={totalRow({ grand: true })}>
-          <dt className={totalTerm()}>{totalLabel(model.status)}</dt>
+          <dt className={totalTerm()}>{invoiceTotalLabel(model.status)}</dt>
           <dd className={totalAmount()}>{model.totalFormatted}</dd>
         </div>
       </dl>

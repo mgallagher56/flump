@@ -194,7 +194,7 @@ describe("DebtContainer", () => {
       render(<DebtContainer />);
       expect(helpText()).toBe(withDebts);
     });
-    expect(withDebts).toContain("Free, impartial debt help is available from MoneyHelper");
+    expect(withDebts).toContain("Free debt help is available from MoneyHelper");
   });
 
   it("meets the page rules with debts: one hero, one primary button, one notice, at most 10 first-view figures", () => {

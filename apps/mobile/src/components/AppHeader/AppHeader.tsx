@@ -4,8 +4,8 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { Animated, useWindowDimensions, View } from "react-native";
 import type { LayoutChangeEvent, ViewStyle } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
+import { SafeArea } from "../../device/safeArea";
 import { useRouteWideSide } from "../../navigation/routeColumn";
 import { setScrollingTitle, useTitleFolded, useTitleKept } from "../../navigation/scrollingTitle";
 import { useFill } from "../../theme/entrance";
@@ -185,7 +185,7 @@ export function AppHeader({
   // the platform's bars do; with no row, the title starts under them.
   const windowControls = useWindowControlsRoom();
   return (
-    <SafeAreaView
+    <SafeArea
       edges={["top", "right", "left"]}
       style={[
         styles.bar,
@@ -258,6 +258,6 @@ export function AppHeader({
         />
       ) : null}
       {folds ? <ShownWhenFolded folded={folded} style={styles.line} testID="header-line" /> : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }

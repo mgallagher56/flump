@@ -123,7 +123,7 @@ describe("AreaPage samples (D6)", () => {
       ),
     ).toBeDefined();
     expect(section.textContent).toContain(
-      "MoneyHelper offers free, impartial guidance on pensions, backed by the government.",
+      "MoneyHelper offers free guidance on pensions, backed by the government.",
     );
     expect(
       within(section).getByRole("link", { name: /Pension guidance from MoneyHelper/ }),
@@ -134,7 +134,7 @@ describe("AreaPage samples (D6)", () => {
   it("carries the MoneyHelper debt line on Debt and borrowing only (D10)", () => {
     const { unmount } = renderArea(byKey("debt-and-borrowing"));
     expect(screen.getByRole("complementary", { name: "Debt advice" }).textContent).toContain(
-      "Free, impartial debt help is available from",
+      "Free debt help is available from",
     );
     unmount();
     renderArea(byKey("budget"));

@@ -15,10 +15,12 @@ import {
   otherSelfEmployedIncomeLine,
   ownInvoiceNumberHint,
   hoursText,
+  invoiceAmountLabel,
   invoiceHoursLabel,
   invoiceNotesText,
   invoicesSectionLabel,
   invoiceTitle,
+  invoiceTotalLabel,
   invoiceVatLabel,
   issuedCountCaption,
   issuedOn,
@@ -131,5 +133,15 @@ describe("the Work log and invoicing words", () => {
     );
     expect(otherSelfEmployedIncomeLine("2026/27", null)).toContain("could not check");
     expect(otherSelfEmployedIncomeLine("2026/27", ["2025/26"])).toBeNull();
+  });
+
+  it.each([
+    ["draft", "Amount due", "Total due"],
+    ["issued", "Amount due", "Total due"],
+    ["paid", "Amount paid", "Total paid"],
+    ["void", "Amount", "Total"],
+  ] as const)("a %s invoice's amount and total read %s and %s", (status, amount, total) => {
+    expect(invoiceAmountLabel(status)).toBe(amount);
+    expect(invoiceTotalLabel(status)).toBe(total);
   });
 });

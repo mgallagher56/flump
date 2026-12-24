@@ -1474,6 +1474,7 @@ export interface InvoicePrintModel {
   subtotalFormatted: string;
   vatAmountFormatted: string;
   totalFormatted: string;
+  /** The payment details; null on a void invoice, which nobody should pay. */
   notes: string | null;
 }
 
@@ -1549,7 +1550,7 @@ export function buildInvoicePrintModel(
     subtotalFormatted: formatInvoicePrintMoney(invoice.subtotal),
     vatAmountFormatted: formatInvoicePrintMoney(invoice.vatAmount),
     totalFormatted: formatInvoicePrintMoney(invoice.total),
-    notes: invoice.notes || null,
+    notes: (invoice.status !== "void" && invoice.notes) || null,
   };
 }
 

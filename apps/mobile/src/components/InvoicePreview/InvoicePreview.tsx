@@ -2,6 +2,8 @@ import {
   INVOICE_CARD,
   INVOICE_PDF,
   INVOICE_STATUS_LABELS,
+  invoiceAmountLabel,
+  invoiceTotalLabel,
   META_SEPARATOR,
   previewInvoiceTitle,
   ratePerHour,
@@ -115,7 +117,6 @@ function Paper({
   testID: string;
 }) {
   const rateColumn = model.rate.kind === "perLine";
-  const paid = model.status === "paid";
   const facts: Array<[string, string]> = [
     [INVOICE_PDF.issueDate, displayDate(model.issueDate)],
     [INVOICE_PDF.dueDate, displayDate(model.dueDate)],
@@ -129,7 +130,7 @@ function Paper({
   if (model.rate.kind === "single") {
     facts.push([INVOICE_PDF.rate, ratePerHour(model.rate.hourlyRateFormatted)]);
   }
-  facts.push([paid ? INVOICE_PDF.amountPaid : INVOICE_PDF.amountDue, model.totalFormatted]);
+  facts.push([invoiceAmountLabel(model.status), model.totalFormatted]);
 
   return (
     <View style={styles.paper} testID={testID}>
@@ -260,7 +261,7 @@ function Paper({
           <Total term={model.vatLabel} amount={model.vatAmountFormatted} styles={styles} />
         ) : null}
         <Total
-          term={paid ? INVOICE_PDF.totalPaid : INVOICE_PDF.totalDue}
+          term={invoiceTotalLabel(model.status)}
           amount={model.totalFormatted}
           grand
           styles={styles}

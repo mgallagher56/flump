@@ -98,6 +98,16 @@ describe("InvoicePreview", () => {
     expect(screen.getByLabelText("Total paid, £480.00")).toBeOnTheScreen();
   });
 
+  it("a void invoice asks for no payment: neither due nor paid, and no payment details", async () => {
+    await show(invoicePreviewStates.void);
+    expect(screen.getByLabelText("Status, Void")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Amount, £480.00")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Total, £480.00")).toBeOnTheScreen();
+    expect(screen.queryByText(/ due$/)).toBeNull();
+    expect(screen.queryByText("Payment details")).toBeNull();
+    expect(screen.queryByText("BACS within 30 days")).toBeNull();
+  });
+
   it("shows and shares the extra detail only once it is ticked", async () => {
     const onShare = jest.fn();
     await show({ ...invoicePreviewStates.issued, onShare });
