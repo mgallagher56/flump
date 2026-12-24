@@ -316,11 +316,13 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
             {invoiceTitle(number, invoice.clientName)}
           </Text>
           <View style={styles.statusGroup}>
-            <StatusBadge
-              label={INVOICE_STATUS_LABELS[invoice.status]}
-              tone={invoice.status === "paid" || invoice.status === "issued" ? "info" : "neutral"}
-              testID={`${id}-status`}
-            />
+            <View style={styles.status}>
+              <StatusBadge
+                label={INVOICE_STATUS_LABELS[invoice.status]}
+                tone={invoice.status === "paid" || invoice.status === "issued" ? "info" : "neutral"}
+                testID={`${id}-status`}
+              />
+            </View>
             {visible.includes("restore-draft") ? (
               <Pressable
                 accessibilityRole="button"

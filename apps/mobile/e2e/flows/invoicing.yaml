@@ -147,11 +147,11 @@ appId: app.flump.mobile
     id: "invoice-card-.*-sync"
 - scrollUntilVisible:
     element:
-      id: "invoice-card-.*-synced"
+      id: "invoice-card-.*-view-self-assessment"
     direction: DOWN
     timeout: 30000
 - assertVisible:
-    id: "invoice-card-.*-view-self-assessment"
+    id: "invoice-card-.*-synced"
 - runScript:
     file: ../scripts/assert-account-data.js
     env:
