@@ -86,6 +86,9 @@ const ROWS = {
       { fromAge: 75, yearlyAmount: 24_000 },
       { fromAge: 85, yearlyAmount: 18_000 },
     ],
+    finalSalaryPensions: [
+      { fromAge: 65, yearlyAmount: 9400, risesWithPrices: true, paidFromSalary: false },
+    ],
     ...stamps,
   },
   accounts: {
