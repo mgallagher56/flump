@@ -997,6 +997,31 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     jest.restoreAllMocks();
   });
 
+  it("charts what was paid each month once two months hold a paid invoice", async () => {
+    const paid = rowAt(
+      INVOICES.filter((i) => i.status === "paid"),
+      0,
+    );
+    const october = {
+      ...paid,
+      id: "33333333-3333-4333-8333-333333333309",
+      paidDate: "2026-10-31",
+      total: 300.5,
+    };
+    await renderInvoicing(fakeApi(routesFor()));
+    await openInvoices();
+    expect(screen.queryByTestId("invoicing-paid-each-month")).toBeNull();
+    await screen.unmount();
+    await renderInvoicing(fakeApi(routesFor({ invoices: [...INVOICES, october] })));
+    await openInvoices(5);
+    // 1,200 in November and 300.50 in October; the issued, draft and void ones are left out.
+    expect(
+      screen.getByLabelText(
+        "Paid each month. £1,500.50 paid from September 2026 to November 2026. The largest month was November 2026, at £1,200.00.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it("phone equals web: draft, issued, paid and void cards, with and without VAT, by hand", async () => {
     /**
      * By hand, from the stored figures (no sum is made on the phone):

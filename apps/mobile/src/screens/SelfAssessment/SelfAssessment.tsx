@@ -57,6 +57,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { HistoryBars } from "../../components/HistoryBars/HistoryBars";
 import { Icon } from "../../components/Icon/Icon";
 import { IconTile } from "../../components/IconTile/IconTile";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
@@ -595,6 +596,7 @@ function Ready({
         progress={figures}
         testID="self-assessment-figures"
       />
+      <HistoryBars bars={page.incomeBars} of="taxYears" testID="self-assessment-income-by-year" />
       {page.hasRecordsInYear || page.otherDateRecords.length > 0 ? (
         <CollapsibleDrawer
           label={RECORDS.drawer}

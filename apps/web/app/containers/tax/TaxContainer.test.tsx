@@ -1608,6 +1608,32 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     ];
   };
 
+  it("charts income by tax year once three years have a figure", async () => {
+    selfEmployed();
+    const two = render(<TaxContainer />);
+    expect(two.container.textContent).not.toContain("Income by tax year");
+    two.unmount();
+    const earlier = String(Number(start) - 2);
+    mockLoaderRecords = [
+      ...mockLoaderRecords,
+      record({
+        id: "se-first",
+        source: "self-employed",
+        category: "self_employed_income",
+        amount: 9000,
+        date: `${earlier}-05-01`,
+      }),
+    ];
+    render(<TaxContainer />);
+    const chart = await screen.findByRole("figure", { name: "Income by tax year" });
+    expect(chart.textContent).toContain("Your income outside PAYE before expenses");
+    fireEvent.click(screen.getByRole("button", { name: /Show data: income by tax year/ }));
+    const amounts = within(screen.getByRole("table", { name: "Income by tax year" }))
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+    expect(amounts).toEqual(["£9,000", "£20,000", "£20,000"]);
+  });
+
   it("shows £0 PAYE salary year by year when a salary is saved, and asks for it when none is", () => {
     selfEmployed();
     const saved = render(<TaxContainer />);

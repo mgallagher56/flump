@@ -8,6 +8,8 @@
  * only formats. Words stay with each app.
  */
 
+import { selectTaxYearBars } from "./bar-history.js";
+import type { HistoryBar } from "./bar-history.js";
 import { class4AnnualMaximumNote } from "./class4-annual-maximum-note.js";
 import {
   calculateUKTax,
@@ -202,6 +204,32 @@ export function selfAssessmentHeadline(
     paymentsOnAccountDue: result?.payments.paymentsOnAccountDue ?? false,
     allowances: allowancesUsed(result),
   };
+}
+
+/**
+ * Income outside PAYE before expenses for each tax year up to this one that has records counting
+ * in it, as the strip shows the year on the page. The years between the ones on offer are here too:
+ * a monthly record runs through years it is not dated in. A year with no estimate has no figure.
+ */
+export function selfAssessmentIncomeBars(
+  facts: TaxEstimateFacts,
+  records: ReadonlyArray<TaxRecordFields>,
+  currentTaxYear: string,
+): Array<HistoryBar> {
+  const outsidePaye = records.filter((r) => r.source !== "paye");
+  const years = SUPPORTED_UK_TAX_YEARS.filter(
+    (year) => year <= currentTaxYear && outsidePaye.some((r) => isRecordActiveInTaxYear(r, year)),
+  );
+  const { results } = selfAssessmentEstimates(facts, records, years);
+  return selectTaxYearBars(
+    Object.fromEntries(
+      Object.entries(results).map(([year, result]) => [
+        year,
+        selfAssessmentHeadline(result, year).income,
+      ]),
+    ),
+    currentTaxYear,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -665,6 +693,8 @@ export interface SelfAssessmentPage<R extends TaxRecordFields> {
   /** null when there is no estimate or no bill. */
   payments: SelfAssessmentPaymentPlans | null;
   sources: Array<SelfAssessmentSourceRow>;
+  /** Income by tax year; empty until three years have a figure. */
+  incomeBars: Array<HistoryBar>;
   shareNotice: RentalShareNotice | null;
   /** The same notice for every year on offer that has one, by tax year (the tax pot reads it). */
   shareNotices: Partial<Record<string, RentalShareNotice>>;
@@ -710,6 +740,7 @@ export function selectSelfAssessmentPage<R extends TaxRecordFields>(
       ? selfAssessmentPaymentPlans(result.netAdditionalTaxToPay, taxYear, result.payeTaxDue)
       : null,
     sources: selfAssessmentSourceRows(records, taxYear),
+    incomeBars: selfAssessmentIncomeBars({ ...facts, accounts }, records, currentTaxYear),
     shareNotice: rentalShareNotice(accounts, records, taxYear),
     shareNotices: Object.fromEntries(
       years.flatMap((year) => {

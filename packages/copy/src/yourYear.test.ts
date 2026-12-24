@@ -4,8 +4,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   YOUR_YEAR,
   YOUR_YEAR_PART_COPY,
-  wholeAmountsFit,
-  yearBarAmounts,
   yearBarNote,
   yearChangeLabel,
   yearChartSummary,
@@ -77,19 +75,7 @@ describe("your year copy", () => {
     expect(yearsSummary([])).toBe("");
   });
 
-  it("writes a bar's amount whole or short, and the month this year's bar stops at", () => {
-    // "£312,400" is 8 characters, so 8 * 8 + 4 = 68; "£312.4k" is 7, so 60.
-    expect(yearBarAmounts([900, 312_400], 68)).toEqual(["£900", "£312,400"]);
-    expect(yearBarAmounts([900, 312_400], 67)).toEqual(["£900", "£312.4k"]);
-    expect(yearBarAmounts([900, 312_400], 59)).toBeNull();
-    // A million pounds needs more: "£1,312,400" is 10 characters, 84.
-    expect(yearBarAmounts([1_312_400], 83)).toEqual(["£1.3m"]);
-    // The year is under the amount: "2026" needs 36 even where the amount is "£5".
-    expect(yearBarAmounts([5], 36)).toEqual(["£5"]);
-    expect(yearBarAmounts([5], 35)).toBeNull();
-    // "£312,400" is 8 characters: 68, as above.
-    expect(wholeAmountsFit([900, 312_400], 68)).toBe(true);
-    expect(wholeAmountsFit([900, 312_400], 67)).toBe(false);
+  it("writes the month this year's bar stops at", () => {
     expect(yearBarNote({ month: "2026-02", isCurrent: true })).toBe("to Feb");
     expect(yearBarNote({ month: "2025-12", isCurrent: false })).toBe("");
   });

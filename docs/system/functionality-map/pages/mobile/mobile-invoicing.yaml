@@ -12,6 +12,7 @@ purpose: |-
   The Add to Self Assessment switch starts off, with the reason, when that tax year already has self-employed income no invoice added.
   A void invoice shows the hours it billed, or says they were not kept.
   Preview invoice shows an invoice as it will be sent, with Show extra detail and Share as PDF.
+  Paid invoices are charted by month, up to the last twelve, once two months hold one.
   Home's Log work lands here with its add sheet open when Work log is a tab.
   Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
 route_file: apps/mobile/app/(app)/(tabs)/invoicing.tsx
@@ -25,6 +26,13 @@ sections:
       - tax-records
     figures_shown:
       - invoicing-kpis
+      - invoice-totals
+
+  - id: paid-each-month
+    component: apps/mobile/src/components/HistoryBars/HistoryBars.tsx
+    facts_read:
+      - invoices
+    figures_shown:
       - invoice-totals
 
   - id: section-intro

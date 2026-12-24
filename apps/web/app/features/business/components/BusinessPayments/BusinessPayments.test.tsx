@@ -15,6 +15,7 @@ const draw = (payments: ComponentProps<typeof BusinessPayments>["payments"]) => 
       currency="GBP"
       money={(amount, currency = "GBP") => formatCurrency(amount, currency, { fractionDigits: 2 })}
       payments={payments}
+      today="2026-12-24"
       onOpen={onOpen}
       onRepay={onRepay}
     />,
@@ -41,6 +42,15 @@ describe("<BusinessPayments />", () => {
     expect(onOpen).toHaveBeenCalledWith(ACME.payments[1]);
     await user.click(screen.getByRole("button", { name: "Mark as paid back" }));
     expect(onRepay).toHaveBeenCalledTimes(1);
+  });
+
+  it("charts the business's part of what was paid each month", async () => {
+    draw(ACME.payments);
+    // October 50.00, November 103.40, December 4.60 + 60% of 1,000.00 = 604.60: 758.00 in all.
+    const chart = await screen.findByRole("figure", { name: "Paid each month" });
+    expect(chart.textContent).toContain(
+      "£758.00 paid from October 2026 to December 2026. The largest month was December 2026, at £604.60.",
+    );
   });
 
   it("shows nothing owed when the business paid for everything", () => {

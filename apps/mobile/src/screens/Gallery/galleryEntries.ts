@@ -179,6 +179,8 @@ import {
 } from "../../components/HeroFigure/HeroFigure.states";
 import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
 import { hideAmountsSettingStates } from "../../components/HideAmountsSetting/HideAmountsSetting.states";
+import { HistoryBars } from "../../components/HistoryBars/HistoryBars";
+import { historyBarsStates } from "../../components/HistoryBars/HistoryBars.states";
 import { HomeCard } from "../../components/HomeCard/HomeCard";
 import { homeCardStates } from "../../components/HomeCard/HomeCard.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
@@ -495,6 +497,8 @@ import { ToolList } from "../../components/ToolList/ToolList";
 import { toolListStates } from "../../components/ToolList/ToolList.states";
 import { ToolOutcome } from "../../components/ToolOutcome/ToolOutcome";
 import { toolOutcomeStates } from "../../components/ToolOutcome/ToolOutcome.states";
+import { ValueBars } from "../../components/ValueBars/ValueBars";
+import { valueBarsStates } from "../../components/ValueBars/ValueBars.states";
 import { VisitCountSetting } from "../../components/VisitCountSetting/VisitCountSetting";
 import { visitCountSettingStates } from "../../components/VisitCountSetting/VisitCountSetting.states";
 import { WaitingAppCard } from "../../components/WaitingAppCard/WaitingAppCard";
@@ -1018,7 +1022,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("AccountLineChart", AccountLineChart, accountLineChartStates),
   entry("MortgageEquityBar", MortgageEquityBar, mortgageEquityBarStates),
   entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
+  entry("ValueBars", ValueBars, valueBarsStates),
   entry("YearBars", YearBars, yearBarsStates),
+  entry("HistoryBars", HistoryBars, historyBarsStates),
   entry("YearPartsChooser", YearPartsChooser, yearPartsChooserStates),
   entry("ForecastChart", ForecastChart, forecastChartStates),
   entry("ForecastComparison", ForecastComparison, forecastComparisonStates),

@@ -12,6 +12,7 @@ import {
   selfAssessmentBillDueDate,
   selfAssessmentEstimates,
   selfAssessmentHeadline,
+  selfAssessmentIncomeBars,
   selfAssessmentPaymentPlans,
   selfAssessmentSourceRows,
   selfAssessmentSourceSummary,
@@ -825,6 +826,54 @@ describe("the list page", () => {
     expect(page.headline.hasIncome).toBe(false);
     // No estimate and no salary held: 0.
     expect(page.workingsTotalIncome).toBe(0);
+  });
+});
+
+const once = (id: string, date: string, amount: number) =>
+  rec({ id, date, amount, frequency: "one-off" });
+
+describe("income by tax year", () => {
+  const facts = {
+    employmentType: "self-employed",
+    annualSalary: 0,
+    taxRegion: "ENGLAND",
+    accounts: [],
+  } as const;
+
+  it("draws the years a monthly record runs through, though it is dated in only one", () => {
+    // £1,000 from 6 April 2024 is 12 months in each year; the sale adds £500 in 2025/26.
+    expect(
+      selfAssessmentIncomeBars(
+        facts,
+        [rec({ amount: 1000, date: "2024-04-06" }), once("s", "2025-07-01", 500)],
+        "2026/27",
+      ),
+    ).toEqual([
+      { id: "2024/25", value: 12_000, isCurrent: false },
+      { id: "2025/26", value: 12_500, isCurrent: false },
+      { id: "2026/27", value: 12_000, isCurrent: true },
+    ]);
+  });
+
+  it("leaves out salary records and a year that has not started", () => {
+    const records = [
+      once("a", "2024-07-01", 100),
+      once("b", "2025-07-01", 200),
+      once("c", "2027-07-01", 300),
+      { ...once("p", "2026-07-01", 400), source: "paye" as const },
+    ];
+    expect(selfAssessmentIncomeBars(facts, records, "2026/27")).toEqual([]);
+  });
+
+  it("has no figure while the estimate is missing a fact", () => {
+    const records = [rec({ amount: 1000, date: "2024-04-06" })];
+    expect(
+      selfAssessmentIncomeBars(
+        { ...facts, employmentType: "employed", annualSalary: null },
+        records,
+        "2026/27",
+      ),
+    ).toEqual([]);
   });
 });
 

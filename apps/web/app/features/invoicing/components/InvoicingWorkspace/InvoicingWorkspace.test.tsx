@@ -1110,6 +1110,40 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     );
   });
 
+  it("charts what was paid each month, over the list of invoices", async () => {
+    const [base] = invoicesFixture;
+    if (!base) {
+      throw new Error("Missing base invoice fixture");
+    }
+    const paid = (last: string, paidDate: string, total: number) => ({
+      ...base,
+      id: `33333333-3333-4333-8333-3333333333${last}`,
+      status: "paid" as const,
+      paidDate,
+      total,
+    });
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={[
+          ...invoicesFixture,
+          paid("05", "2026-10-31", 300.5),
+          paid("06", "2026-11-20", 1200),
+        ]}
+        todayIso="2026-11-21"
+        initialTab="invoices"
+        invoicesInSelfAssessment={NOTHING_IN_SELF_ASSESSMENT}
+      />,
+    );
+    // The issued and draft invoices are left out: 300.50 + 1,200 = 1,500.50.
+    const chart = await screen.findByRole("figure", { name: "Paid each month" });
+    expect(chart.textContent).toContain(
+      "£1,500.50 paid from September 2026 to November 2026. The largest month was November 2026, at £1,200.00.",
+    );
+  });
+
   it("supports Self Assessment sync on paid invoices, print view, and CSV export (E37 S3)", async () => {
     const onSyncInvoiceToTax = vi.fn();
     const printSpy = vi.fn();

@@ -11,7 +11,7 @@ The same rules are exported as `CHART_RULES` from `@repo/ui`.
 3. **Gradients stay faint.** Area fills reach at most 0.15 opacity at their strongest point, and fade to transparent. Confidence bands use `chart.band`, a fill behind lines, never a line.
 4. **Donut and pie: at most 5 slices.** Group the tail into "Other" with `capSeriesWithOther(items)`, which defaults to `CHART_RULES.donutMaxSlices` (the result has at most 5 slices including "Other"). The cap was 6 until the owner ruling of 2026-11-14 (UX assessment decision U6), which follows UK Government Analysis Function guidance. Only Budget's "Where your money goes" sets a donut beside a list of the same split; any other needs its own owner decision. The list is its key: no legend or slice labels, each row's icon in its slice's colour, in the ring's order ([owner, 24 Dec 2026](../audit/plans/decisions/2026-12-24-budget-ring.md), which changed P10.8).
 5. **Colour identifies the entity, not the outcome.** An account, asset or scenario keeps its colour wherever it appears. Good or bad is shown by text, icon and the `status.*` tokens, not by switching a bar from one series colour to another. Liabilities use amber (`chart.debt`), never red; red is reserved for errors.
-6. **Unknown is "Not set".** Never plot or print `0`, `NaN` or an empty cell for a missing figure.
+6. **Unknown is "Not set".** Never plot or print `0`, `NaN` or an empty cell for a missing figure. A figure that cannot be worked out, with nothing for the person to set, says "No figure".
 7. **Honour reduced motion.** `ChartFigure` draws the marks in once a visit (`useDrawOnce`), never under reduced motion or while a slider moves. Keep `isAnimationActive={false}` on every Recharts mark.
 8. **Different sizes, separate panels.** Groups that differ widely in size (a home beside a cash account) are drawn as one small line panel each (`MonthPanels`), never stacked on one scale. Each has its own scale, spanning at least 5% of its largest amount (`selectPanelRange`; 25% on the Home cards) so a small move is not a cliff, and writes its latest and first amounts.
 9. **Text alternative.** Give each chart a `role="img"` and `aria-label` summary, or a data table in a `CollapsibleDrawer` (K-05).
@@ -79,6 +79,19 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 - **Data table.** "Show data", sortable, says for each month if it was recorded, carried from the last check-in, or an estimate.
 
 `MortgageEquityBar` stands above the Mortgage line: what is owed (`chart.series1`) and equity (`chart.other`) as one bar of the home's value, each named with its amount. A joint home or mortgage says the amounts are the person's share and the page's balance is the whole mortgage. It shows only when something is owed and the saved home value covers it, and takes the place of the equity line in the details.
+
+### History bars by month and by tax year
+
+`HistoryBars` (web and phone, on the shared `ValueBars`) draws a page's own records: invoices and business payments by the month they were paid (or issued, for an invoice with no paid date), and income outside PAYE by tax year. `YearBars` on Your year is the same drawing.
+
+- **From zero, in one colour** (`chart.primary`). No month or year is graded, and no bar is highlighted.
+- **Months.** From the first month with an amount to this one, three at least and twelve at most, once two hold an amount above £0 (`selectMonthBars`). An empty month stays in the run at £0. This month says "so far".
+- **Tax years.** From three years with a figure (`selectTaxYearBars`). A year with none has no bar and says "no figure", never £0. This tax year says "not over", as its records can run to 5 April.
+- **Amounts** are written over the bars, whole or shortened, all in one form. Where they do not all fit, only the first and last bars are named, with whole amounts. The same holds with more than six bars (UX C7).
+- **Words.** The sentence gives the total and the largest month, when one stands alone. A line under a month chart says what it counts: invoices with any VAT, or the business's part of each payment. "Show data" lists every amount, months to the penny and tax years to the pound.
+- **Nothing to compare, no chart** (UX E7). Bars all alike are not drawn.
+- **"No figure", not "Not set".** A tax year can have none because it has no records, so there may be nothing for the person to set.
+- **No selection and no fixed readout (exempt from C8).** On web a pointer shows a bar's amount; on the phone the bars do not respond to touch. Every amount is in the "Show data" table, which stays directly under the chart on both.
 
 ### The range on the Savings estimate
 

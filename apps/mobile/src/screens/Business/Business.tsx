@@ -21,8 +21,10 @@ import {
 } from "@flump/copy/business";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { moneyIn } from "@flump/copy/splitCosts";
+import { selectMonthBars } from "@flump/finance-engine/bar-history";
 import {
   businessCostTotals,
+  businessPaidAmounts,
   businessPaymentTotals,
   businessShare,
   groupBusinessCosts,
@@ -47,6 +49,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { HistoryBars } from "../../components/HistoryBars/HistoryBars";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { ReceiptViewerSheet } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet";
 import { receiptName } from "../../components/ReceiptViewerSheet/useReceiptViewer";
@@ -561,6 +564,12 @@ export function Business({
               {businessPaidLine(money(paid.paid), payments.length)}
             </Text>
           ) : null}
+          <HistoryBars
+            bars={selectMonthBars(businessPaidAmounts(payments), today)}
+            of="businessPayments"
+            currency={currency}
+            testID="business-paid-each-month"
+          />
           <Button
             label={COPY.addPayment}
             variant="secondary"
@@ -572,6 +581,7 @@ export function Business({
               {payments.slice(0, VISIBLE_PAYMENTS).map(paymentRow)}
               {olderPayments.length > 0 ? (
                 <CollapsibleDrawer
+                  inset
                   label={BUSINESS_PHONE.allPayments}
                   openLabel={BUSINESS_PHONE.fewerPayments}
                   testID="business-older-payments"

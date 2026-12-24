@@ -1,4 +1,5 @@
 import { ChartFigure } from "@repo/ui";
+import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor } from "storybook/test";
 import { YearBars } from "./YearBars";
@@ -75,8 +76,40 @@ export const ManyYears: Story = {
     // 41,250 and 41,250 * 9 = 371,250.
     await waitFor(() =>
       expect(
-        [...canvasElement.querySelectorAll("[data-bar-year]")].map((v) => v.textContent),
+        [...canvasElement.querySelectorAll("[data-bar-name]")].map((v) => v.textContent),
       ).toEqual(["2018£41,250", "2026 to Dec£371,250"]),
+    );
+  },
+};
+
+/** Seven years are one too many to name, though their amounts would fit. */
+export const SevenYears: Story = {
+  tags: ["!visual"],
+  args: { years: Array.from({ length: 7 }, (_, i) => year(2020 + i, 10 * (i + 1))) },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(
+        [...canvasElement.querySelectorAll("[data-bar-name]")].map((v) => v.textContent),
+      ).toEqual(["2020£10", "2026£70"]),
+    );
+  },
+};
+
+/** Six years could be named, but not in a space this narrow. */
+export const NarrowSpace: Story = {
+  tags: ["!visual"],
+  args: { years: Array.from({ length: 6 }, (_, i) => year(2021 + i, -141_250 * (i + 1))) },
+  render: (args) => (
+    <div className={css({ maxWidth: "xs" })}>
+      <YearBars {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // 141,250 * 6 = 847,500.
+    await waitFor(() =>
+      expect(
+        [...canvasElement.querySelectorAll("[data-bar-name]")].map((v) => v.textContent),
+      ).toEqual(["2021-£141,250", "2026-£847,500"]),
     );
   },
 };
