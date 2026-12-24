@@ -143,6 +143,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   plusForTwo: always,
   ask: ownSetting,
   driveReceipts: within("tax"),
+  exampleView: always,
   receiptReading: within("tax"),
   parentalLeave: always,
   splitCosts: own("splitCosts"),

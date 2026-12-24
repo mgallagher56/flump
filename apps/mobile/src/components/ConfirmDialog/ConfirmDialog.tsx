@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
 import { Alert, Platform, ScrollView, View } from "react-native";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { useExampleInstead } from "../../navigation/exampleMode";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -166,8 +167,10 @@ export function ConfirmDialog({
   ...props
 }: ConfirmDialogProps) {
   const words = { cancelLabel, tone, ...props };
+  // What it would confirm is a change, which an example does not take.
+  const shown = !useExampleInstead(visible, props.onCancel) && visible;
   if (Platform.OS === "android") {
-    return visible ? <FlumpDialog {...words} /> : null;
+    return shown ? <FlumpDialog {...words} /> : null;
   }
-  return <PlatformAlert visible={visible} {...words} />;
+  return <PlatformAlert visible={shown} {...words} />;
 }

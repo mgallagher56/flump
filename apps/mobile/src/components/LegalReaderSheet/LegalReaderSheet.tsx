@@ -291,6 +291,7 @@ export function LegalReaderSheet({ document, marketingOrigin, onClose }: LegalRe
   const { system, chosen } = useMotionPreference();
   return (
     <SheetModal
+      looking
       visible={document !== null}
       animationType={system || chosen ? "none" : "slide"}
       presentationStyle="pageSheet"

@@ -475,6 +475,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     ...under(CONTRACT, ["index.ts", "manifest.ts", "openapi.ts", "responses.ts"]),
     "packages/business-details",
     "packages/copy",
+    "packages/example",
     "packages/mcp",
     ...under(UI, ["analytics/appEvents.ts", "index.tsx"]),
     ...under(`${UI}/patterns`, ["HomeLogo"]),

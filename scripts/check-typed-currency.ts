@@ -18,6 +18,7 @@ const TYPED_CURRENCY_SCAN_DIRS = [
   "packages/ui/src",
   "packages/finance-engine/src",
   "packages/copy/src",
+  "packages/example/src",
   "packages/mcp/src",
   "apps/web/app",
   ...MOBILE_SCAN_DIRS,

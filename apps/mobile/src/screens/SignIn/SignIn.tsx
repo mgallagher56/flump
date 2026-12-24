@@ -1,4 +1,5 @@
 import { APP_NAME, TAGLINE } from "@flump/copy/brand";
+import { EXAMPLE_ENTRY } from "@flump/copy/example";
 import { SPLIT_PHONE } from "@flump/copy/splitCosts";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -30,6 +31,8 @@ export interface SignInProps {
   onOpenCalculators: () => void;
   /** Back to the Group expenses group last opened by its link, while the phone holds one. */
   onOpenSharedGroup?: () => void;
+  /** Looking around with an example, while there is one to offer. */
+  onLookAround?: () => void;
   marketingOrigin: string;
 }
 
@@ -44,6 +47,7 @@ export function SignIn({
   onCreateAccount,
   onOpenCalculators,
   onOpenSharedGroup,
+  onLookAround,
   marketingOrigin,
 }: SignInProps) {
   const theme = useTheme();
@@ -75,6 +79,21 @@ export function SignIn({
                 disabled={pending}
                 onPress={onCreateAccount}
               />
+              {onLookAround ? (
+                <>
+                  <Button
+                    label={EXAMPLE_ENTRY.button}
+                    accessibilityHint={EXAMPLE_ENTRY.note}
+                    variant="secondary"
+                    disabled={pending}
+                    testID="sign-in-example"
+                    onPress={onLookAround}
+                  />
+                  <Text textStyle="body.sm" color="secondary" style={styles.note}>
+                    {EXAMPLE_ENTRY.note}
+                  </Text>
+                </>
+              ) : null}
             </View>
             {onOpenSharedGroup ? (
               <Button
@@ -97,7 +116,7 @@ export function SignIn({
               <Text
                 textStyle="body.sm"
                 color="secondary"
-                style={styles.calculatorsNote}
+                style={styles.note}
                 testID="sign-in-calculators-note"
               >
                 {SIGN_IN_CALCULATORS_NOTE}

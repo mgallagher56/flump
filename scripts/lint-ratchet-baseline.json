@@ -1396,7 +1396,7 @@
     "apps/marketing/src/utils/url.ts": 1,
     "apps/mobile/e2e/fixture-server/account-writes.ts": 1,
     "apps/mobile/e2e/fixture-server/fixture-server.test.ts": 2,
-    "apps/mobile/e2e/fixture-server/fixtures.ts": 9,
+    "apps/mobile/e2e/fixture-server/fixtures.ts": 6,
     "apps/mobile/e2e/fixture-server/server.ts": 8,
     "apps/mobile/e2e/fixture-server/tokens.ts": 3,
     "apps/mobile/src/auth/claims.ts": 1,

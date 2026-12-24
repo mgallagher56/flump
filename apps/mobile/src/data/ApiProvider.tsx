@@ -6,7 +6,7 @@
 import type { ApiClient } from "@flump/api-client";
 import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect } from "react";
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
 import type { PictureDevice } from "../device/choosePicture";
@@ -41,7 +41,9 @@ export function ApiProvider({
   signedIn?: boolean;
   children: ReactNode;
 }) {
-  useEffect(() => {
+  // Before the signed-out screens' own effects: a read one of them has just started (the areas open to
+  // everyone) would be dropped by the clearing and never answered.
+  useLayoutEffect(() => {
     if (!signedIn) {
       queryClient.clear();
       forgetUnansweredTaxWrites(queryClient);

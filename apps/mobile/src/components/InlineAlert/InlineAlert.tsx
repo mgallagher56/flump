@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import type { ComponentRef, Ref } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { problemHaptic } from "../../device/haptics";
+import { useExample } from "../../navigation/exampleMode";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { createStyles } from "./InlineAlert.styles";
@@ -35,15 +36,23 @@ export interface InlineAlertProps {
  * A message in the flow of the screen, read out by screen readers when it appears: Android through
  * the live region, iOS (where a live region is not read) through an announcement, as web's
  * role="alert". A problem also gives the phone's error tap (CROSS-PLATFORM section 5). Not a toast: it stays until the next action, so nobody has to catch it in time.
+ *
+ * In an example the only thing that fails is a save, and the notice has already said why
+ * (`ExampleShell`), so a problem is not said again here with "Try again".
  */
-export function InlineAlert({
+export function InlineAlert({ tone = "danger", ...props }: InlineAlertProps) {
+  const example = useExample();
+  return example && tone === "danger" ? null : <Message tone={tone} {...props} />;
+}
+
+function Message({
   message,
-  tone = "danger",
+  tone,
   announce = true,
   haptic = true,
   testID,
   ref,
-}: InlineAlertProps) {
+}: InlineAlertProps & { tone: InlineAlertTone }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   useEffect(() => {

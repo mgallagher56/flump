@@ -7,10 +7,8 @@ import { randomUUID } from "node:crypto";
 import {
   AccountDetailListResponse,
   AccountListResponse,
-  BudgetEntryListResponse,
   ClientPolicyResponse,
   DEFAULT_HOME_SECTIONS,
-  RetirementPlanResponse,
   SnapshotCheckInsResponse,
   StoredAccountType,
   UpsertSnapshotResponse,
@@ -22,7 +20,21 @@ import type {
   RetirementPlanDto,
   UpsertSnapshotRequest,
   UserProfileResponse,
+  BudgetEntryListResponse,
+  RetirementPlanResponse,
 } from "@flump/api-contract";
+import { householdAccounts, householdBudget, householdFacts } from "@flump/example/people";
+import {
+  HISTORY_MONTHS,
+  isLiabilityType,
+  lastDayOfMonth,
+  londonMonth,
+  savedBudget,
+  savedProfile,
+  savedRetirementPlan,
+  savedStore,
+} from "@flump/example/savedFigures";
+import type { SavedAccount, SavedBudgetRow, SavedStore } from "@flump/example/savedFigures";
 import {
   addCheckInMonths,
   buildCheckInSteps,
@@ -32,6 +44,17 @@ import {
 } from "@flump/finance-engine";
 import type { CheckInStep } from "@flump/finance-engine";
 
+/**
+ * The households below are from `apps/e2e/support/personas.ts`, copied here because that module
+ * imports Playwright. `home-data.test.ts` pins every figure to the source.
+ */
+export type {
+  SavedAccount as PersonaAccount,
+  SavedBudgetRow as PersonaBudgetRow,
+  SavedStore as CheckInStore,
+};
+export { HISTORY_MONTHS as PERSONA_HISTORY_MONTHS, isLiabilityType, londonMonth };
+
 /** The person the stand-in signs in. Made up; the address is on the reserved example.com domain. */
 export const FIXTURE_PERSON = {
   firstName: "Sam",
@@ -39,64 +62,13 @@ export const FIXTURE_PERSON = {
   email: "sam.taylor@example.com",
 } as const;
 
-/**
- * The canned profile. `facts` are a household's own answers (salary, region, student loan and so
- * on, from `apps/e2e/support/personas.ts`), laid over the defaults.
- */
+/** The canned profile: `facts` are a household's own answers, laid over the defaults. */
 export function cannedProfile(
   userId: string,
   now: Date,
   facts: Partial<UserProfileResponse> = {},
 ): UserProfileResponse {
-  return UserProfileSchema.parse({
-    id: randomUUID(),
-    userId,
-    email: FIXTURE_PERSON.email,
-    firstName: FIXTURE_PERSON.firstName,
-    lastName: FIXTURE_PERSON.lastName,
-    avatarUrl: null,
-    currency: "GBP",
-    country: "GB",
-    employmentType: null,
-    annualSalary: null,
-    monthlyTakeHome: null,
-    secondIncomeMonthly: null,
-    hasRentalIncome: false,
-    rentalIncomeMonthly: null,
-    hasMortgage: false,
-    mortgageType: "repayment",
-    propertyOwnershipShare: 100,
-    pensionPercent: null,
-    pensionEmployerPercent: null,
-    isSalarySacrifice: null,
-    isSalarySacrificeEmployerNi: false,
-    setupChecklistCompletedSteps: [],
-    setupChecklistDismissed: false,
-    customBudgetCategories: [],
-    enabledPages: [],
-    dashboardWidgets: [...DEFAULT_HOME_SECTIONS],
-    dashboardWidgetOrder: [],
-    hasResetFinancialData: false,
-    onboardingCompleted: true,
-    taxRegion: null,
-    birthYear: null,
-    checkInDay: null,
-    childBenefitChildren: null,
-    breathingRoomTargetMonths: null,
-    taxPotAccountId: null,
-    studentLoanPlans: null,
-    housingStatus: null,
-    monthlyHousingCost: null,
-    monthlyOtherOutgoings: null,
-    netWorthCountsProperty: true,
-    netWorthCountsStudentLoan: false,
-    // Turned on, so the figures written for these accounts (pensions included) stay as worked out.
-    netWorthCountsPension: true,
-    partnerMode: false,
-    createdAt: now.toISOString(),
-    updatedAt: now.toISOString(),
-    ...facts,
-  });
+  return savedProfile(userId, now, randomUUID, { ...FIXTURE_PERSON, ...facts });
 }
 
 export function cannedClientPolicy(minVersion: string) {
@@ -107,39 +79,6 @@ export function cannedClientPolicy(minVersion: string) {
 /* ------------------------------------------------------------------------------------------ */
 /* Monthly check-in (E12 S3, plan section 9.6)                                                 */
 /* ------------------------------------------------------------------------------------------ */
-
-/** The account types the backend stores negative whatever sign was sent (BE-05). */
-const LIABILITY_TYPES: ReadonlySet<string> = new Set([
-  "Mortgage",
-  "Credit Card",
-  "Loan",
-  "Student Loan",
-]);
-
-/** Whether the backend stores this type as minus the amount owed. */
-export const isLiabilityType = (type: string): boolean => LIABILITY_TYPES.has(type);
-
-/** The check-in's data: accounts (saved order), their monthly rows and the two check-in months. */
-export interface CheckInStore {
-  accounts: Array<AccountWithDetailsDto>;
-  details: Array<AccountDetailDto>;
-  latestStartedMonth: string | null;
-  latestCompletedMonth: string | null;
-  nextDetailId: number;
-}
-
-/** "YYYY-MM": the London calendar month of `now`. */
-export function londonMonth(now: Date): string {
-  return getUkCalendarDate(now).slice(0, 7);
-}
-
-/** "YYYY-MM-DD": the last day of a "YYYY-MM" month. */
-function lastDayOfMonth(month: string): string {
-  const [year, m] = month.split("-").map(Number) as [number, number];
-  // Day 0 of the next month is the last day of this one.
-  const day = new Date(Date.UTC(year, m, 0)).getUTCDate();
-  return `${month}-${String(day).padStart(2, "0")}`;
-}
 
 interface SeedAccount {
   name: string;
@@ -180,34 +119,8 @@ const SEED: ReadonlyArray<SeedAccount> = [
 /* Home's households (E12 S5, plan section 9.8)                                                */
 /* ------------------------------------------------------------------------------------------ */
 
-/**
- * An account of a household from `apps/e2e/support/personas.ts`, copied here because that module
- * imports Playwright. `fixtures.test.ts` pins every figure to the source. As there, a liability's
- * balance is given positive (the backend stores it negative) and `monthlyChange` is how much the
- * balance grew each month.
- */
-export interface PersonaAccount {
-  name: string;
-  type: AccountWithDetailsDto["type"];
-  balance: number;
-  monthlyChange: number;
-  interestRate?: number;
-  monthlyContribution?: number;
-  termMonths?: number;
-  studentLoanPlan?: "PLAN_1" | "PLAN_2";
-  ownership?: "sole" | "joint";
-  sharePercent?: number;
-  /** Months from now to the end of the fixed rate; the date is that month's last day. */
-  fixedRateEndsInMonths?: number;
-  /** The fixed rate's end as a date, for a household whose date does not move with the clock. */
-  fixedRateEndDate?: string;
-}
-
-/** personas.ts `HISTORY_MONTHS`: months of history written before the current month. */
-export const PERSONA_HISTORY_MONTHS = 6;
-
 /** personas.ts `RENTER`: age 29, renting, a Plan 2 student loan and one credit card. */
-export const RENTER_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
+export const RENTER_ACCOUNTS: ReadonlyArray<SavedAccount> = [
   { name: "Current account", type: "Current", balance: 1300, monthlyChange: 20 },
   {
     name: "Easy access savings",
@@ -243,7 +156,7 @@ export const RENTER_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
 ];
 
 /** personas.ts `HOMEOWNER`: age 44, a repayment mortgage, a car loan and a credit card. */
-export const HOMEOWNER_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
+export const HOMEOWNER_ACCOUNTS: ReadonlyArray<SavedAccount> = [
   { name: "Current account", type: "Current", balance: 3400, monthlyChange: 40 },
   {
     name: "Easy access savings",
@@ -299,7 +212,7 @@ export const HOMEOWNER_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
 ];
 
 /** personas.ts `EVERYTHING`: age 52, joint home and mortgage, a rental flat, pensions and debts. */
-export const EVERYTHING_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
+export const EVERYTHING_ACCOUNTS: ReadonlyArray<SavedAccount> = [
   {
     name: "Joint current account",
     type: "Current",
@@ -415,23 +328,12 @@ export const EVERYTHING_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
 ];
 
 /** The renter's accounts with no debt: the pension pots take the strip's second card (S5b). */
-const PENSION_ONLY_ACCOUNTS: ReadonlyArray<PersonaAccount> = RENTER_ACCOUNTS.filter(
+const PENSION_ONLY_ACCOUNTS: ReadonlyArray<SavedAccount> = RENTER_ACCOUNTS.filter(
   (a) => a.type !== "Credit Card" && a.type !== "Student Loan",
 );
 
-/** A budget row of a persona (personas.ts `SeedBudgetEntry`), copied as the accounts are. */
-export interface PersonaBudgetRow {
-  name: string;
-  category: string;
-  amount: number;
-  isIncome?: boolean;
-  isEssential?: boolean;
-  ownership?: "sole" | "joint";
-  sharePercent?: number;
-}
-
 /** personas.ts `RENTER.budget`. None of it is linked: the income is typed. */
-export const RENTER_BUDGET: ReadonlyArray<PersonaBudgetRow> = [
+export const RENTER_BUDGET: ReadonlyArray<SavedBudgetRow> = [
   { name: "Salary after tax", category: "income", amount: 2085, isIncome: true },
   { name: "Rent", category: "housing", amount: 950, isEssential: true },
   { name: "Council tax", category: "bills", amount: 115, isEssential: true },
@@ -447,7 +349,7 @@ export const RENTER_BUDGET: ReadonlyArray<PersonaBudgetRow> = [
 ];
 
 /** personas.ts `HOMEOWNER.budget`. */
-export const HOMEOWNER_BUDGET: ReadonlyArray<PersonaBudgetRow> = [
+export const HOMEOWNER_BUDGET: ReadonlyArray<SavedBudgetRow> = [
   { name: "Salary after tax", category: "income", amount: 3450, isIncome: true },
   { name: "Mortgage payment", category: "housing", amount: 1250, isEssential: true },
   { name: "Council tax", category: "bills", amount: 190, isEssential: true },
@@ -466,7 +368,7 @@ export const HOMEOWNER_BUDGET: ReadonlyArray<PersonaBudgetRow> = [
 ];
 
 /** personas.ts `EVERYTHING.budget`. */
-export const EVERYTHING_BUDGET: ReadonlyArray<PersonaBudgetRow> = [
+export const EVERYTHING_BUDGET: ReadonlyArray<SavedBudgetRow> = [
   { name: "Salary after tax", category: "income", amount: 4310, isIncome: true },
   { name: "Self-employed work", category: "income", amount: 1100, isIncome: true },
   { name: "Rent from the flat", category: "income", amount: 1150, isIncome: true },
@@ -559,95 +461,12 @@ export const HOMEOWNER_FACTS = {
 
 /*
  * The marketing site's "Paying a mortgage" sample household (`SAMPLE_HOUSEHOLDS.homeowner` in
- * finance-engine, owner, 16 December 2026): GBP 35,000 a year, GBP 40,000 net worth. Read from the
- * package, never copied, so the app's store screenshots and the site show the same household.
- * The sample is one month; the six months of history before it (as the personas have) move each
- * account by what a month does to it: savings by the budget's saving, the pension by the
- * contributions, a debt by its payment less a month's interest, the home not at all.
+ * finance-engine, owner, 16 December 2026): GBP 35,000 a year, GBP 40,000 net worth. The same
+ * household the apps show before an account is made (`@flump/example`), never copied, so the
+ * app's store screenshots, the site and the example agree.
  */
-const SAMPLE_HOMEOWNER = SAMPLE_HOUSEHOLDS.homeowner;
-/** Rounded to pence (`round2` below is declared after these module-level values are built). */
-const toPence = (n: number) => Math.round(n * 100) / 100;
-const sampleBudgetRow = (category: string) =>
-  SAMPLE_HOMEOWNER.fixture.budget.find((row) => row.category === category)?.amount ?? 0;
-
-/** What a month does to one of the sample's accounts (see above). */
-function sampleMonthlyChange(account: {
-  type: string;
-  balance: number;
-  interestRate?: number | null;
-  monthlyContribution?: number | null;
-}): number {
-  const { profile } = SAMPLE_HOMEOWNER.fixture;
-  const repaid = (payment: number) =>
-    toPence(payment - (account.balance * (account.interestRate ?? 0)) / 100 / 12);
-  switch (account.type) {
-    case "Saving":
-      return sampleBudgetRow("savings");
-    case "Pension":
-      return toPence(
-        ((profile.annualSalary ?? 0) *
-          ((profile.pensionPercent ?? 0) + (SAMPLE_HOMEOWNER.pensionEmployerPercent ?? 0))) /
-          100 /
-          12,
-      );
-    case "Mortgage":
-      return -repaid(profile.monthlyHousingCost ?? 0);
-    case "Credit Card":
-    case "Loan":
-      return -repaid(account.monthlyContribution ?? 0);
-    default:
-      return 0;
-  }
-}
-
-/** The sample homeowner's accounts, as a persona's (a debt's balance given positive). */
-const SAMPLE_HOMEOWNER_ACCOUNTS: ReadonlyArray<PersonaAccount> =
-  SAMPLE_HOMEOWNER.fixture.accounts.map((account) => {
-    const { name, type } = account;
-    if (!name || !type) {
-      throw new Error("A sample account has no name or type");
-    }
-    const balance = Math.abs(Number(account.balance));
-    const interestRate = account.interestRate == null ? undefined : Number(account.interestRate);
-    const monthlyContribution =
-      account.monthlyContribution == null ? undefined : Number(account.monthlyContribution);
-    return {
-      name,
-      type: StoredAccountType.parse(type),
-      balance,
-      monthlyChange: sampleMonthlyChange({ type, balance, interestRate, monthlyContribution }),
-      interestRate,
-      monthlyContribution,
-      fixedRateEndDate: account.fixedRateEndDate ?? undefined,
-    };
-  });
-
-/** The sample homeowner's budget rows. */
-export const SAMPLE_HOMEOWNER_BUDGET: ReadonlyArray<PersonaBudgetRow> =
-  SAMPLE_HOMEOWNER.fixture.budget.map((row) => ({
-    name: row.name,
-    category: row.category,
-    amount: row.amount,
-    isIncome: row.isIncome,
-    isEssential: row.isEssential,
-  }));
-
-/** The sample homeowner's profile answers, as `RENTER_FACTS`. */
-export const SAMPLE_HOMEOWNER_FACTS = {
-  employmentType: SAMPLE_HOMEOWNER.fixture.profile.employmentType,
-  annualSalary: SAMPLE_HOMEOWNER.fixture.profile.annualSalary,
-  monthlyTakeHome: sampleBudgetRow("income"),
-  taxRegion: SAMPLE_HOMEOWNER.fixture.profile.taxRegion,
-  studentLoanPlans: UserProfileSchema.shape.studentLoanPlans.parse(
-    SAMPLE_HOMEOWNER.fixture.profile.studentLoanPlans,
-  ),
-  housingStatus: SAMPLE_HOMEOWNER.fixture.profile.housingStatus,
-  monthlyHousingCost: SAMPLE_HOMEOWNER.fixture.profile.monthlyHousingCost,
-  pensionPercent: SAMPLE_HOMEOWNER.fixture.profile.pensionPercent,
-  pensionEmployerPercent: SAMPLE_HOMEOWNER.pensionEmployerPercent,
-  isSalarySacrifice: SAMPLE_HOMEOWNER.fixture.profile.isSalarySacrifice,
-} satisfies Partial<UserProfileResponse>;
+export const SAMPLE_HOMEOWNER_BUDGET = householdBudget(SAMPLE_HOUSEHOLDS.homeowner);
+export const SAMPLE_HOMEOWNER_FACTS = householdFacts(SAMPLE_HOUSEHOLDS.homeowner);
 
 /** personas.ts `EVERYTHING.profile`'s answers, as `RENTER_FACTS`. */
 export const EVERYTHING_FACTS = {
@@ -667,120 +486,14 @@ export const EVERYTHING_FACTS = {
   isSalarySacrifice: true,
 } as const satisfies Partial<UserProfileResponse>;
 
-/**
- * The saved budget as `GET /budget-entries` answers it, parsed with the contract's schema. With
- * `linkTakeHome` the income row is linked to take-home pay: its stored amount is 0 and never read,
- * as the backend stores it, and the engine works the line out from the profile.
- */
+/** The saved budget as `GET /budget-entries` answers it. */
 export function cannedBudgetEntries(
   userId: string,
   now: Date,
-  rows: ReadonlyArray<PersonaBudgetRow>,
-  { linkTakeHome = false }: { linkTakeHome?: boolean } = {},
+  rows: ReadonlyArray<SavedBudgetRow>,
+  options: { linkTakeHome?: boolean } = {},
 ): BudgetEntryListResponse {
-  const iso = now.toISOString();
-  return BudgetEntryListResponse.parse(
-    rows.map((row) => {
-      const linked = linkTakeHome && row.isIncome === true;
-      return {
-        id: randomUUID(),
-        userId,
-        category: row.category,
-        name: row.name,
-        amount: linked ? 0 : row.amount,
-        frequency: "monthly",
-        isIncome: row.isIncome ?? false,
-        isPrimaryIncome: row.isIncome ?? false,
-        isEssential: row.isEssential ?? false,
-        notes: null,
-        isDefault: false,
-        ownership: row.ownership ?? "sole",
-        sharePercent: row.sharePercent ?? null,
-        linkKind: linked ? "take_home" : null,
-        linkAccountId: null,
-        createdAt: iso,
-        updatedAt: iso,
-      };
-    }),
-  );
-}
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
-/** As the backend stores it: a liability negative whatever sign was sent (BE-05). */
-const stored = (type: string, value: number) =>
-  LIABILITY_TYPES.has(type) ? -Math.abs(value) : value;
-
-/**
- * A persona's store as personas.ts seeds it: today's balances, and the six months before this one
- * recorded through the check-in (`max(0, balance - monthlyChange * monthsBack)`, as `planFor`), the
- * last of them completed. Nothing is recorded this month.
- */
-function buildPersonaStore(
-  userId: string,
-  now: Date,
-  seeds: ReadonlyArray<PersonaAccount>,
-): CheckInStore {
-  const iso = now.toISOString();
-  const current = londonMonth(now);
-  const accounts = AccountListResponse.parse(
-    seeds.map((seed) => ({
-      id: randomUUID(),
-      name: seed.name,
-      type: seed.type,
-      accountSubtype: null,
-      balance: stored(seed.type, seed.balance),
-      interestRate: seed.interestRate ?? null,
-      monthlyContribution: seed.monthlyContribution ?? null,
-      creditLimit: null,
-      promoZeroPercentUntil: null,
-      termMonths: seed.termMonths ?? null,
-      fixedRateEndDate:
-        seed.fixedRateEndDate ??
-        (seed.fixedRateEndsInMonths
-          ? lastDayOfMonth(addCheckInMonths(current, seed.fixedRateEndsInMonths))
-          : null),
-      isCurrent: true,
-      currency: "GBP",
-      studentLoanPlan: seed.studentLoanPlan ?? null,
-      ownership: seed.ownership ?? "sole",
-      sharePercent: seed.sharePercent ?? null,
-      linkedAccountId: null,
-      repaymentType: seed.type === "Mortgage" ? "repayment" : null,
-      connectionId: null,
-      createdAt: iso,
-      updatedAt: iso,
-      details: [],
-    })),
-  );
-  let nextDetailId = 1;
-  const details: Array<AccountDetailDto> = [];
-  for (let back = PERSONA_HISTORY_MONTHS; back >= 1; back -= 1) {
-    const month = addCheckInMonths(current, -back);
-    const [year, m] = month.split("-").map(Number) as [number, number];
-    accounts.forEach((account, i) => {
-      const seed = seeds[i] as PersonaAccount;
-      details.push({
-        id: nextDetailId++,
-        accountId: account.id,
-        userId,
-        year,
-        month: m,
-        value: stored(seed.type, round2(Math.max(0, seed.balance - seed.monthlyChange * back))),
-        asOfDate: lastDayOfMonth(month),
-        source: "manual",
-        importBatchId: null,
-        updatedAt: iso,
-      });
-    });
-  }
-  const previous = addCheckInMonths(current, -1);
-  return {
-    accounts,
-    details: AccountDetailListResponse.parse(details),
-    latestStartedMonth: previous,
-    latestCompletedMonth: previous,
-    nextDetailId,
-  };
+  return savedBudget(userId, now, randomUUID, rows, options);
 }
 
 /** The stores the data scenarios read: several Home scenarios share the renter's accounts. */
@@ -888,7 +601,7 @@ function buildTwoMonthStore(
   userId: string,
   now: Date,
   seeds: ReadonlyArray<TwoMonthSeed>,
-): CheckInStore {
+): SavedStore {
   const iso = now.toISOString();
   const previous = addCheckInMonths(londonMonth(now), -1);
   const older = addCheckInMonths(londonMonth(now), -2);
@@ -957,7 +670,7 @@ function buildTwoMonthStore(
  * the credit card and the student loan; `joint` and `twoMonths` are the accounts screens'
  * households (S6). Ids are made at runtime, so each reset has new ones.
  */
-export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreKind): CheckInStore {
+export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreKind): SavedStore {
   if (kind === "joint") {
     return buildTwoMonthStore(userId, now, JOINT_ACCOUNTS);
   }
@@ -965,19 +678,19 @@ export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreK
     return buildTwoMonthStore(userId, now, TWO_MONTH_ACCOUNTS);
   }
   if (kind === "owner") {
-    return buildPersonaStore(userId, now, HOMEOWNER_ACCOUNTS);
+    return savedStore(userId, now, randomUUID, HOMEOWNER_ACCOUNTS);
   }
   if (kind === "sample-homeowner") {
-    return buildPersonaStore(userId, now, SAMPLE_HOMEOWNER_ACCOUNTS);
+    return savedStore(userId, now, randomUUID, householdAccounts(SAMPLE_HOUSEHOLDS.homeowner));
   }
   if (kind === "everything") {
-    return buildPersonaStore(userId, now, EVERYTHING_ACCOUNTS);
+    return savedStore(userId, now, randomUUID, EVERYTHING_ACCOUNTS);
   }
   if (kind === "renter") {
-    return buildPersonaStore(userId, now, RENTER_ACCOUNTS);
+    return savedStore(userId, now, randomUUID, RENTER_ACCOUNTS);
   }
   if (kind === "pension-only") {
-    return buildPersonaStore(userId, now, PENSION_ONLY_ACCOUNTS);
+    return savedStore(userId, now, randomUUID, PENSION_ONLY_ACCOUNTS);
   }
   if (kind === "empty") {
     return {
@@ -1051,11 +764,11 @@ export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreK
 }
 
 /** The engine's check-in steps for a store in the London month of `now` (what the app shows). */
-export function checkInStepsFor(store: CheckInStore, now: Date): Array<CheckInStep> {
+export function checkInStepsFor(store: SavedStore, now: Date): Array<CheckInStep> {
   return buildCheckInSteps(store.accounts, store.details, londonMonth(now));
 }
 
-export function cannedAccounts(store: CheckInStore): AccountListResponse {
+export function cannedAccounts(store: SavedStore): AccountListResponse {
   return AccountListResponse.parse(store.accounts.map((a) => ({ ...a, details: [] })));
 }
 
@@ -1063,7 +776,7 @@ export function cannedAccounts(store: CheckInStore): AccountListResponse {
  * The `malformed` answer: the accounts with the first one's balance taken out after parsing, the
  * one field Home cannot do without, so the app must show that it is out of step.
  */
-export function malformedAccounts(store: CheckInStore): Array<unknown> {
+export function malformedAccounts(store: SavedStore): Array<unknown> {
   return cannedAccounts(store).map((a, i) => {
     if (i > 0) {
       return a;
@@ -1073,11 +786,11 @@ export function malformedAccounts(store: CheckInStore): Array<unknown> {
   });
 }
 
-export function cannedAccountDetails(store: CheckInStore): AccountDetailListResponse {
+export function cannedAccountDetails(store: SavedStore): AccountDetailListResponse {
   return AccountDetailListResponse.parse(store.details);
 }
 
-export function cannedCheckIns(store: CheckInStore): SnapshotCheckInsResponse {
+export function cannedCheckIns(store: SavedStore): SnapshotCheckInsResponse {
   return SnapshotCheckInsResponse.parse({
     latestCompletedMonth: store.latestCompletedMonth,
     latestStartedMonth: store.latestStartedMonth,
@@ -1098,7 +811,7 @@ const later = (a: string | null, b: string) =>
  * moved by `checkIn` and `complete`. Checks everything before changing anything.
  */
 export function applySnapshot(
-  store: CheckInStore,
+  store: SavedStore,
   userId: string,
   month: string,
   body: UpsertSnapshotRequest,
@@ -1135,7 +848,7 @@ export function applySnapshot(
   const defaultDate = month === current ? today : lastDayOfMonth(month);
   const written = body.values.map((v) => {
     const account = byId.get(v.accountId.toLowerCase()) as AccountWithDetailsDto;
-    const value = LIABILITY_TYPES.has(account.type) ? -Math.abs(v.value) : v.value;
+    const value = isLiabilityType(account.type) ? -Math.abs(v.value) : v.value;
     const source = v.source ?? "manual";
     const asOfDate = v.asOfDate ?? defaultDate;
     const existing = store.details.find(
@@ -1226,31 +939,16 @@ export function cannedRetirementPlan(
   userId: string,
   fields?: RetirementPlanFields,
 ): RetirementPlanResponse {
-  const saved = fields !== undefined;
   const at = "2026-11-01T09:00:00.000Z";
-  return RetirementPlanResponse.parse({
-    plan: {
-      id: saved ? "8d0f1f6e-1b2c-4d3e-9f40-5a6b7c8d9e01" : null,
-      userId,
-      retirementAge: null,
-      planToAge: null,
-      target: null,
-      housingOverride: null,
-      statePensionAge: null,
-      statePensionAnnualForecastGbp: null,
-      statePensionQualifyingYears: null,
-      growthRates: saved
-        ? { lower: 0.02, middle: 0.04, higher: 0.06 }
-        : { lower: 0.02, middle: 0.05, higher: 0.08 },
-      inflationRate: saved ? 0.025 : 0.02,
-      cashSavingsNominalRate: null,
-      realRentGrowthRate: 0,
-      excludedAccountIds: [],
-      spendingSteps: [],
-      finalSalaryPensions: [],
-      createdAt: saved ? at : null,
-      updatedAt: saved ? at : null,
+  return savedRetirementPlan(
+    userId,
+    fields && {
+      id: "8d0f1f6e-1b2c-4d3e-9f40-5a6b7c8d9e01",
+      growthRates: { lower: 0.02, middle: 0.04, higher: 0.06 },
+      inflationRate: 0.025,
+      createdAt: at,
+      updatedAt: at,
       ...fields,
     },
-  });
+  );
 }

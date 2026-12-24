@@ -1,0 +1,118 @@
+import type { FeatureKey } from "@flump/api-contract";
+import { EXAMPLE_NOTICE } from "@flump/copy/example";
+import type { ExampleId } from "@flump/copy/example";
+import { StatusBar } from "expo-status-bar";
+import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { useWindowDimensions, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { exampleSession } from "../../auth/exampleSession";
+import { SessionProvider } from "../../auth/SessionProvider";
+import type { AppSession } from "../../auth/SessionProvider";
+import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
+import { ExampleBar } from "../../components/ExampleBar/ExampleBar";
+import { ApiProvider } from "../../data/ApiProvider";
+import { createExampleData } from "../../data/exampleData";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { ExampleContext } from "../../navigation/exampleMode";
+import type { ExampleMode } from "../../navigation/exampleMode";
+import { ShellContext } from "../../navigation/shell";
+import type { Shell } from "../../navigation/shell";
+import { styles } from "./ExampleShell.styles";
+
+export interface ExampleShellProps {
+  app: AppSession;
+  offered: ReadonlyArray<ExampleId>;
+  /** The areas open to everyone. */
+  open: ReadonlyArray<FeatureKey>;
+  /** The example picked first. */
+  first: ExampleId;
+  onCreateAccount: () => void;
+  onLeave: () => void;
+  /** The signed-in app's pages. */
+  children: ReactNode;
+}
+
+/**
+ * The signed-in app's own pages, filled in with an example (owner, 24 December 2026). Everything
+ * they read comes from here in place of the app's root: a session that does nothing, an API client
+ * that answers from built-in figures and its own query client. So an example can never read, change
+ * or keep anything of a real account, and closing it drops it all.
+ */
+export function ExampleShell({
+  app,
+  offered,
+  open,
+  first,
+  onCreateAccount,
+  onLeave,
+  children,
+}: ExampleShellProps) {
+  const [id, setId] = useState(first);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [data] = useState(() =>
+    createExampleData({ id: first, open, onSave: () => setNoticeOpen(true) }),
+  );
+  const { width, height } = useWindowDimensions();
+  const [session] = useState(() => exampleSession(app, data.api));
+  const mode = useMemo<ExampleMode>(
+    () => ({
+      id,
+      offered,
+      pick: (next) => {
+        setId(next);
+        data.show(next);
+      },
+      createAccount: onCreateAccount,
+      showNotice: () => setNoticeOpen(true),
+    }),
+    [id, offered, data, onCreateAccount],
+  );
+  const shell = useMemo<Shell>(
+    () => ({
+      offline: false,
+      signOut: onLeave,
+      retry: () => undefined,
+      marketingOrigin: session.marketingOrigin,
+      webAppOrigin: session.webAppOrigin ?? null,
+      apiBaseUrl: session.apiBaseUrl,
+    }),
+    [onLeave, session],
+  );
+  return (
+    <View style={styles.fill}>
+      {/* The bar is dark in both colour themes. */}
+      <StatusBar style="light" />
+      <ExampleBar onCreateAccount={onCreateAccount} />
+      {/* The pages start under the bar, which has already cleared the top of the screen. */}
+      <SafeAreaProvider
+        style={styles.fill}
+        initialMetrics={{
+          insets: { top: 0, right: 0, bottom: 0, left: 0 },
+          frame: { x: 0, y: 0, width, height },
+        }}
+      >
+        <SessionProvider app={session}>
+          <ApiProvider client={data.api} queryClient={data.queryClient}>
+            <OutboxProvider api={data.api} queryClient={data.queryClient} offline={false}>
+              <ShellContext.Provider value={shell}>
+                <ExampleContext.Provider value={mode}>{children}</ExampleContext.Provider>
+              </ShellContext.Provider>
+            </OutboxProvider>
+          </ApiProvider>
+        </SessionProvider>
+      </SafeAreaProvider>
+      {/* Outside the example, whose own dialogs never open. */}
+      <ConfirmDialog
+        visible={noticeOpen}
+        title={EXAMPLE_NOTICE.title}
+        message={EXAMPLE_NOTICE.message}
+        confirmLabel={EXAMPLE_NOTICE.createAccount}
+        cancelLabel={EXAMPLE_NOTICE.keepLooking}
+        tone="default"
+        onConfirm={onCreateAccount}
+        onCancel={() => setNoticeOpen(false)}
+      />
+    </View>
+  );
+}

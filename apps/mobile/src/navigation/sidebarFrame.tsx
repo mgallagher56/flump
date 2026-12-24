@@ -13,6 +13,7 @@ import { SIDEBAR_BORDER_WIDTH, sidebarColumnWidth } from "../components/Sidebar/
 import { useWaitingImports } from "../data/imports";
 import { profileEmploymentType, profileFullName } from "../data/profile";
 import { PageAreaWidthContext } from "../theme/pageColumn";
+import { exampleMenuPages, isPlusTagged, useExample } from "./exampleMode";
 import { moreEntries, moreFooterEntries } from "./pageSwitches";
 import type { MoreEntry } from "./pageSwitches";
 import { usePhoneTabs } from "./phoneTabs";
@@ -41,6 +42,7 @@ function SidebarNav({
   children: ReactNode;
 }) {
   const shell = useShell();
+  const example = useExample();
   const { profile, features, waiting } = usePhoneTabs();
   const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
@@ -55,8 +57,11 @@ function SidebarNav({
     [waiting, enabledPages, selfEmployed, features, country],
   );
   const footerPages = useMemo(
-    () => moreFooterEntries({ selfEmployed, features, country }),
-    [selfEmployed, features, country],
+    () => [
+      ...moreFooterEntries({ selfEmployed, features, country }),
+      ...exampleMenuPages(example, features),
+    ],
+    [selfEmployed, features, country, example],
   );
   // A shared account page is marked as the page that opened it, named by its own `opener` param.
   const opener = useGlobalSearchParams()[OPENER_PARAM];
@@ -67,6 +72,7 @@ function SidebarNav({
       entries={entries}
       footerPages={footerPages}
       waitingImports={imports.waiting}
+      plusTagged={isPlusTagged(example, features)}
       currentKey={place?.key ?? null}
       currentAtRoot={place?.atRoot ?? false}
       onOpen={openFromSidebar}

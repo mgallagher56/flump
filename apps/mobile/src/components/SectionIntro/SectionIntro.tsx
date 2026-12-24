@@ -108,6 +108,7 @@ export function SectionIntro({
 
   return (
     <SheetModal
+      looking
       visible={due !== undefined}
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"

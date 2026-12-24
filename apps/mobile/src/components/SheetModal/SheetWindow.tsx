@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import type { ComponentProps } from "react";
 import { Modal, Platform, StyleSheet, View } from "react-native";
+import { useExampleInstead } from "../../navigation/exampleMode";
 import { NARROW_PAGE_LAYOUT, PageLayoutContext } from "../../theme/pageColumn";
 import { InSheetContext } from "./inSheet";
 import { SwitcherCoverContext } from "./switcherCover";
@@ -13,6 +14,8 @@ export type SheetWindowProps = Omit<
   onRequestClose?: () => void;
   onLinkClose?: () => void;
   onDismiss?: () => void;
+  /** Nothing in it is saved, so it opens in an example too. */
+  looking?: boolean;
 };
 
 /**
@@ -28,6 +31,9 @@ export type SheetWindowProps = Omit<
  *
  * Used as it is, with `onLinkClose` given, by a sheet with nothing to lose: one that saves each
  * change at once, or whose switches only change what it shows. A form uses `SheetModal`.
+ *
+ * While somebody looks around with an example, a sheet that is not `looking` never opens: the notice
+ * that nothing is saved opens in its place (`useExampleInstead`).
  */
 export function SheetWindow({
   children,
@@ -35,14 +41,18 @@ export function SheetWindow({
   onRequestClose,
   onLinkClose,
   onDismiss,
+  looking = false,
   ...props
 }: SheetWindowProps) {
+  const wanted = visible ?? false;
+  const held = useExampleInstead(wanted && !looking, onRequestClose ?? onLinkClose);
+  const shown = wanted && !held;
   const cover = useContext(SwitcherCoverContext);
-  const gone = useOpenSheet(visible ?? false, onLinkClose);
+  const gone = useOpenSheet(shown, onLinkClose);
   return (
     <Modal
       {...props}
-      visible={visible}
+      visible={shown}
       onDismiss={() => {
         gone();
         onDismiss?.();

@@ -1,6 +1,8 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
+import { EXAMPLE_LEAVE } from "@flump/copy/example";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
+import { PLAN } from "@flump/copy/plan";
 import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
@@ -12,6 +14,7 @@ import { SIGN_OUT } from "../../copy/auth";
 import { SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { SafeArea } from "../../device/safeArea";
+import { useExample } from "../../navigation/exampleMode";
 import {
   HOME_TAB_ITEM,
   MORE_FOOTER,
@@ -71,6 +74,8 @@ export interface SidebarProps {
   footerPages?: ReadonlyArray<MorePage>;
   /** How many imports wait for review, shown on the Imports row. */
   waitingImports?: number;
+  /** Marks Connect AI as part of Flump Plus (`isPlusTagged`). */
+  plusTagged?: boolean;
   /** The current place's key (`sidebarPlace`): "home", a page's key, "settings", "profile". */
   currentKey: string | null;
   /**
@@ -165,7 +170,7 @@ interface RowProps {
   /** The row's own page is open (not one under it): a tap does nothing. */
   here?: boolean;
   inGroup?: boolean;
-  /** What waits there: "2 waiting". */
+  /** What waits there, "2 waiting", or in an example the plan the page is part of. */
   waiting?: string;
   accessibilityLabel?: string;
   accessibilityRole?: "link" | "button";
@@ -253,6 +258,7 @@ export function Sidebar({
   entries,
   footerPages = MORE_FOOTER,
   waitingImports = 0,
+  plusTagged = false,
   currentKey,
   currentAtRoot,
   onOpen,
@@ -264,6 +270,7 @@ export function Sidebar({
   onChooseQuickActions,
   initiallyMenuOpen = false,
 }: SidebarProps) {
+  const example = useExample();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useContext(SafeAreaInsetsContext);
@@ -391,7 +398,9 @@ export function Sidebar({
       waiting={
         page.key === "imports" && waitingImports > 0
           ? WAITING_IMPORTS.badge(waitingImports)
-          : undefined
+          : page.key === "connectAi" && plusTagged
+            ? PLAN.plusName
+            : undefined
       }
       {...place(page.key)}
       inGroup={inGroup}
@@ -470,7 +479,7 @@ export function Sidebar({
         onPress={onSendFeedback}
       />
       <Row
-        label={SIGN_OUT}
+        label={example ? EXAMPLE_LEAVE : SIGN_OUT}
         icon="log-out"
         accessibilityRole="button"
         testID="sidebar-sign-out"

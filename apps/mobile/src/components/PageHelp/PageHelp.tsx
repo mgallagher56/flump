@@ -57,6 +57,7 @@ export function PageHelp({ page }: PageHelpProps) {
         <Icon name="info" color="primary" />
       </Pressable>
       <SheetModal
+        looking
         visible={open}
         animationType={reduceMotion ? "none" : "slide"}
         presentationStyle="pageSheet"

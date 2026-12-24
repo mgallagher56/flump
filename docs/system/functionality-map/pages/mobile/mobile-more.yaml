@@ -9,6 +9,7 @@ purpose: |-
   A page the person has switched off is left out, and so is one whose rollout area is not open to them, where web marks it Coming soon (23 December 2026: both app stores refuse unfinished parts).
   Three tiles to a row on most phones, two on the narrowest, and fewer as the text grows.
   Under the grid: the colour theme switch (System, Light and Dark, the same stored choice as Settings, This phone), Send feedback, which opens the in-app form at /feedback, Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted, and the app's version.
+  While somebody looks around with an example, Connect AI has a tile here too, tagged Flump Plus once that area is open, and the sign-out row reads "Leave the example".
   Development builds add the device check, gallery and sign-in check links.
   It reads the switched-on pages, country and picture from the profile, and phoneTabs to open a page on the bar as its tab; offline or with none read, the cached profile or default set.
 route_file: apps/mobile/app/(app)/(tabs)/more.tsx

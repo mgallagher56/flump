@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 import { problemHaptic } from "../../device/haptics";
+import { useExample } from "../../navigation/exampleMode";
 import { useShowInPage } from "../../navigation/showInPage";
 import { Text } from "../Text/Text";
 import type { TextRef } from "../Text/Text";
@@ -16,10 +17,11 @@ export interface SaveFailureProps {
  * land below the screen's edge (a long hint, 200% text), so when it appears the page scrolls just
  * far enough to show it, with the phone's error tap. It is read out by an announcement on both
  * platforms, as `Toast`: a live region that has only just appeared, or is off the screen, is not
- * reliably read.
+ * reliably read. In an example the notice has already said that nothing is saved.
  */
 export function SaveFailure({ message, testID }: SaveFailureProps) {
-  return message ? <Line key={message} message={message} testID={testID} /> : null;
+  const example = useExample();
+  return message && !example ? <Line key={message} message={message} testID={testID} /> : null;
 }
 
 function Line({ message, testID }: { message: string; testID?: string }) {

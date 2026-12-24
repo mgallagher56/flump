@@ -95,8 +95,8 @@ export const queryKeys = {
    * in the offline cache, so somebody with no account leaves nothing of the group on the phone.
    */
   sharedGroup: (openedAt: number) => [...all, "split-costs", "shared", openedAt] as const,
-  /** What the shared page can offer somebody signed out. The same for everyone. */
-  sharedGroupOffer: () => [...all, "shared-group-offer"] as const,
+  /** The areas open to everyone, read with nobody signed in. */
+  publicFeatures: () => [...all, "public-features"] as const,
   /**
    * A day's exchange rates, the same for everyone. Not in the offline cache: with no signal a cost
    * starts from the rate last used in its group.

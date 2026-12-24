@@ -9,6 +9,7 @@ import {
   SAVED_TOKENS,
 } from "@flump/copy/connectAi";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
+import { PLAN } from "@flump/copy/plan";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
@@ -24,6 +25,7 @@ import { McpConnectedApps } from "../../components/McpConnectedApps/McpConnected
 import { McpTokenList } from "../../components/McpTokenList/McpTokenList";
 import { Screen } from "../../components/Screen/Screen";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
+import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
@@ -39,6 +41,7 @@ import type { ClipboardWriter } from "../../device/clipboard";
 import { useAiDataAccess } from "../../features/ai-connections/useAiDataAccess";
 import { useConnectAi } from "../../features/ai-connections/useConnectAi";
 import { useMcpConnections } from "../../features/ai-connections/useMcpConnections";
+import { isPlusTagged, useExample } from "../../navigation/exampleMode";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
@@ -89,6 +92,7 @@ export function ConnectAi({
   const dataAccess = useAiDataAccess({ online: !offline });
   const connectedApps = useMcpConnections({ online: !offline });
   const flags = useFeaturesRead({ enabled: !offline });
+  const plusTagged = isPlusTagged(useExample(), flags.features);
   const imports = useWaitingImports({ features: flags.features, online: !offline });
   const importsLine =
     imports.waiting > 0 ? WAITING_IMPORTS.line(imports.waiting) : IMPORTS_SECTION.description;
@@ -249,6 +253,9 @@ export function ConnectAi({
       }
       testID="connect-ai"
     >
+      {plusTagged ? (
+        <StatusBadge label={PLAN.plusName} tone="info" testID="connect-ai-plus" />
+      ) : null}
       {canStage || imports.waiting > 0 ? (
         <View style={styles.section} testID="connect-ai-imports">
           <CollapsibleSection

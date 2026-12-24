@@ -19,6 +19,6 @@ export const createStyles = (theme: Theme) =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors["border.subtle"],
     },
-    calculatorsNote: { textAlign: "center" },
+    note: { textAlign: "center" },
     after: WAY_IN_COLUMN,
   });

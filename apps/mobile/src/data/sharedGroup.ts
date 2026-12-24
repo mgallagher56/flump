@@ -13,7 +13,6 @@ import type { ApiClient } from "@flump/api-client";
 import {
   JoinSplitGroupRequest,
   JoinSplitGroupResponse,
-  PublicFeatureListResponse,
   SharedSplitGroupResponse,
 } from "@flump/api-contract";
 import { joinRefusedLine, SPLIT_PHONE } from "@flump/copy/splitCosts";
@@ -22,6 +21,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import type { SplitLink, SplitLinkState, SplitLinkStore } from "../device/splitLink";
 import { useApi } from "./ApiProvider";
+import { usePublicFeatures } from "./publicFeatures";
 import { queryKeys } from "./queryKeys";
 
 const { people, costs, payments } = SharedSplitGroupResponse.shape;
@@ -94,20 +94,9 @@ export function useGroupsOpenToAll(enabled: boolean): {
   groups: boolean | undefined;
   refetch: () => Promise<void>;
 } {
-  const api = useApi();
-  const query = useQuery({
-    queryKey: queryKeys.sharedGroupOffer(),
-    enabled,
-    queryFn: async ({ signal }) => {
-      const open = await need(api).requestPublic("/features/public", {
-        schema: PublicFeatureListResponse,
-        signal,
-      });
-      return open.features.includes("splitCosts");
-    },
-  });
+  const query = usePublicFeatures(enabled);
   return {
-    groups: query.data ?? (query.isError ? false : undefined),
+    groups: query.data?.includes("splitCosts") ?? (query.isError ? false : undefined),
     refetch: async () => {
       await query.refetch();
     },
