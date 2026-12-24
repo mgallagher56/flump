@@ -27,7 +27,10 @@ const answer = (matched: boolean, balance = 912.34): HouseholdCheckInResponse =>
 const paths = () => apiFetch.mock.calls.map(([path, opts]) => `${opts?.method ?? "GET"} ${path}`);
 
 describe("useHouseholdCheckIn", () => {
-  beforeEach(() => apiFetch.mockReset());
+  beforeEach(() => {
+    // No return: a returned mock is called as the test's clean-up.
+    apiFetch.mockReset();
+  });
 
   it("asks once a check-in with a joint account opens, and offers only that account", async () => {
     apiFetch.mockResolvedValue(answer(true));
@@ -118,5 +121,22 @@ describe("useHouseholdCheckIn", () => {
     rerender({ open: false });
     rerender({ open: true });
     expect(result.current.offer(bills)).toBeNull();
+  });
+
+  it("a match that was not saved is not mentioned again on reopening", async () => {
+    const gone = new BackendError("not-found", "/household/check-in", 404);
+    apiFetch.mockResolvedValueOnce(answer(false)).mockRejectedValue(gone);
+    const { result, rerender } = renderHook(
+      ({ open }) => useHouseholdCheckIn(open, "2026-12", accounts),
+      { initialProps: { open: true } },
+    );
+    await waitFor(() => expect(result.current.offer(bills)).not.toBeNull());
+    await act(async () => void (await result.current.match(MINE, REF)));
+    expect(result.current.failure).toEqual({ accountId: MINE, kind: "failed" });
+    rerender({ open: false });
+    rerender({ open: true });
+    expect(result.current.failure).toBeNull();
+    await waitFor(() => expect(paths()).toHaveLength(4));
+    expect(result.current.failure).toBeNull();
   });
 });

@@ -57,12 +57,15 @@ export function useHouseholdCheckIn(
       .catch(() => {
         if (!controller.signal.aborted) {
           setHousehold(null);
+          setFailure(null);
         }
       });
     return () => {
       controller.abort();
-      // Nothing is kept for the next opening: the account may no longer be shared by then.
+      // Nothing is kept for the next opening: the account may no longer be shared by then, and a
+      // match that was not saved belongs to the opening it was made in.
       setHousehold(null);
+      setFailure(null);
     };
   }, [ask]);
 

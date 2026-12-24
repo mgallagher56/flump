@@ -18,5 +18,5 @@ export const HOUSEHOLD_CHECK_IN = {
   unconfirmed: "We could not confirm the match was saved. Check it, then try again if needed.",
   /** The save failed and nothing is left to match, so there is no control to try again with. */
   nothingToMatch:
-    "We could not confirm the match. Open the check-in again to see the accounts shared with you.",
+    "We could not confirm the match. Open the check-in again to check what is shared with you.",
 } as const;
