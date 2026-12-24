@@ -24,6 +24,12 @@ const accountsCheck = (value: number | null, text: string) => {
   return problem ? amountProblemMessage(problem, false) : null;
 };
 
+const pick = async (list: string, option: string) => {
+  const user = userEvent.setup();
+  await user.press(screen.getByTestId(`budget-entry-form-${list}`));
+  await user.press(screen.getByRole("radio", { name: option }));
+};
+
 describe("BudgetEntryForm", () => {
   it("offline: what was typed stays editable, Save and Delete are off, and one line says why", async () => {
     const onSave = jest.fn();
@@ -349,12 +355,6 @@ describe("BudgetEntryForm", () => {
   });
 
   describe("yearly and one-off entries", () => {
-    const pick = async (list: string, option: string) => {
-      const user = userEvent.setup();
-      await user.press(screen.getByTestId(`budget-entry-form-${list}`));
-      await user.press(screen.getByRole("radio", { name: option }));
-    };
-
     it("offers Once only while the area is open, or on an entry that already is one", async () => {
       const { unmount } = await draw(budgetEntryFormStates.add);
       expect(screen.queryByRole("radio", { name: "Once" })).toBeNull();

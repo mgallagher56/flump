@@ -61,6 +61,9 @@ const billsOrder = () => {
     );
 };
 
+const optionValues = (id: string) =>
+  Array.from(screen.getByTestId<HTMLSelectElement>(id).options, (option) => option.value);
+
 describe("BudgetEditor", () => {
   it("shows Money in first, then categories in the read view's order", () => {
     setup();
@@ -1253,8 +1256,6 @@ describe("BudgetEditor", () => {
   });
 
   describe("yearly and one-off entries", () => {
-    const options = (id: string) =>
-      Array.from(screen.getByTestId<HTMLSelectElement>(id).options, (option) => option.value);
     const boiler = row({
       id: "b-9",
       name: "Boiler",
@@ -1268,8 +1269,8 @@ describe("BudgetEditor", () => {
 
     it("offers Once only while the area is open, or on an entry that already is one", () => {
       setup({ entries: [...entries, boiler] });
-      expect(options("budget-editor-frequency-b-1")).toEqual(["monthly", "annual", "weekly"]);
-      expect(options("budget-editor-frequency-b-9")).toContain("once");
+      expect(optionValues("budget-editor-frequency-b-1")).toEqual(["monthly", "annual", "weekly"]);
+      expect(optionValues("budget-editor-frequency-b-9")).toContain("once");
       expect(screen.getByTestId<HTMLSelectElement>("budget-editor-frequency-b-9").value).toBe(
         "once",
       );

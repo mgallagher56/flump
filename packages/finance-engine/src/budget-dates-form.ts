@@ -101,15 +101,16 @@ export function budgetYearChoices(value: BudgetMonth | null, today: BudgetMonth)
 }
 
 /**
- * A month ("03") picked in the list: with the year already chosen, else the year it next falls in,
- * so half a date cannot be left behind.
+ * A month ("03") picked in the list: with the year already there, else the year it next falls in,
+ * so half a date cannot be left behind. A date that is not past never turns into a past one.
  */
 export function pickBudgetMonth(
   month: string,
   value: BudgetMonth | null,
   today: BudgetMonth,
 ): BudgetMonth {
-  const thisYear = Number(today.slice(0, 4));
-  const year = value?.slice(0, 4) ?? String(month < today.slice(5) ? thisYear + 1 : thisYear);
-  return `${year}-${month}`;
+  const year = (value ?? today).slice(0, 4);
+  const picked = `${year}-${month}`;
+  const turnsPast = picked < today && (value ?? today) >= today;
+  return turnsPast ? `${Number(year) + 1}-${month}` : picked;
 }

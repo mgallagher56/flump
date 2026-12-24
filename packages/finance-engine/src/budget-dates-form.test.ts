@@ -45,6 +45,12 @@ describe("picking a month", () => {
     expect(pickBudgetMonth("03", "2030-06", "2026-12")).toBe("2030-03");
   });
 
+  it("moves to next year when a month picked over this month would be past", () => {
+    expect(pickBudgetMonth("01", "2026-12", "2026-12")).toBe("2027-01");
+    expect(pickBudgetMonth("01", "2025-06", "2026-12")).toBe("2025-01");
+    expect(pickBudgetMonth("12", "2026-01", "2026-06")).toBe("2026-12");
+  });
+
   it("offers ten years back to thirty ahead, with a saved year outside them", () => {
     const years = budgetYearChoices(null, "2026-12");
     expect([years[0], years.at(-1)]).toEqual(["2016", "2056"]);

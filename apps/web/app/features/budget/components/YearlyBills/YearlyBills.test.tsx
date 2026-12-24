@@ -11,7 +11,7 @@ describe("YearlyBills", () => {
     render(<YearlyBills month="2027-01" rows={rows} />);
     const card = screen.getByRole("region", { name: "Yearly and one-off bills" });
     // 600 + 180 + 480 = 1,260, and 1,260 / 12 = 105. By March 3 x 105 = 315, and 600 - 315 = 285.
-    expect(plain(card.textContent)).toContain("To set aside each month£105");
+    expect(plain(card.textContent)).toContain("To set aside this month£105");
     expect(plain(card.textContent)).toContain(
       "£285 needs to be put by already for every bill here to be covered when it is due.",
     );
@@ -29,7 +29,7 @@ describe("YearlyBills", () => {
   it("says so when setting the amount aside from now covers every bill", () => {
     render(<YearlyBills month="2027-01" rows={rows.slice(2, 3)} />);
     expect(
-      screen.getByText("Setting this aside from now covers every bill here when it is due."),
+      screen.getByText("What this budget sets aside covers every bill here when it is due."),
     ).toBeDefined();
   });
 

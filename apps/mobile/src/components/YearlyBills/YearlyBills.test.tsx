@@ -26,7 +26,7 @@ describe("YearlyBills", () => {
   it("says so when setting the amount aside from now covers every bill", async () => {
     await draw(yearlyBillsStates.covered);
     expect(
-      screen.getByText("Setting this aside from now covers every bill here when it is due."),
+      screen.getByText("What this budget sets aside covers every bill here when it is due."),
     ).toBeOnTheScreen();
   });
 

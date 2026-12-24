@@ -9,8 +9,8 @@ export const ONCE_OPTION = { value: "once", label: "Once" } as const;
 export const BILLS_CARD = {
   title: "Yearly and one-off bills",
   description: "What is due over the next 12 months",
-  setAside: "To set aside each month",
-  covered: "Setting this aside from now covers every bill here when it is due.",
+  setAside: "To set aside this month",
+  covered: "What this budget sets aside covers every bill here when it is due.",
   startingAmountAfter:
     "needs to be put by already for every bill here to be covered when it is due.",
   bill: { one: "bill", other: "bills" },

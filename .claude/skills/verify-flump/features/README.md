@@ -42,7 +42,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 - [Sign in and the dashboard](./sign-in-dashboard.md) covers sign-in, the net worth headline and sign-out. Shipped journey: `dashboard`.
 - [Accounts](./accounts.md) covers adding an account and seeing it in the list, the read-back and the dashboard. Shipped journey: `accounts-add`.
-- [Budget](./budget.md) covers adding a spending entry in place and the "left over each month" figure. Shipped journey: `budget-add-entry`.
+- [Budget](./budget.md) covers adding a spending entry in place the "Left over" figure, and yearly and one-off bills. Shipped journeys: `budget-add-entry`, `budget-yearly-bills`.
 - [Monthly check-in](./monthly-check-in.md) covers recording this month's balances from the dashboard card and seeing them in history. Shipped journey: `monthly-check-in`.
 - [Setup for a new user](./setup.md) covers the first-run setup flow from an empty user to the dashboard. Shipped journey: `setup-new-user`.
 - [Mortgage estimates](./mortgage-estimates.md) covers the borrowing estimate and stamp duty taken off the deposit. Shipped journey: `mortgage-estimates`.
