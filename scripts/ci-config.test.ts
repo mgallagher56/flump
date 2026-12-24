@@ -262,6 +262,7 @@ describe("merge gate (BE-01)", () => {
       "🖼️ Story screenshots",
       "📝 PR description",
       "🗂️ Migration clash",
+      "📐 Repo rules",
     ]) {
       expect(names).toContain(gate);
     }
@@ -1009,6 +1010,7 @@ describe("CI hardening (SEC-E)", () => {
       "mobile-device-apk.yml",
       "pr-description.yml",
       "release-please.yml",
+      "repo-rules.yml",
       "security-scan.yml",
     ]);
   });

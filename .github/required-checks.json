@@ -84,6 +84,11 @@
       "name": "🗂️ Migration clash",
       "workflow": "migration-clash.yml",
       "job": "migration-clash"
+    },
+    {
+      "name": "📐 Repo rules",
+      "workflow": "repo-rules.yml",
+      "job": "repo-rules"
     }
   ]
 }

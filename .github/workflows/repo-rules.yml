@@ -1,0 +1,78 @@
+name: 📐 Repo rules
+
+# A pull request's checks run against main as it was at its last push, and auto-merge does not run
+# them again. Two pull requests can each pass check:laws and break it together (24 Dec 2026, PRs
+# 1615 and 1620). So this runs check:laws on the pull request merged into today's main, and every
+# push to main runs it again on each open pull request. A run that starts again is pending again, so
+# a required check holds auto-merge until it passes. Left over: two merges within the seconds it
+# takes the second job below to start. The Lint job still runs check:laws on main itself.
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, reopened, synchronize]
+  push:
+    branches:
+      - main
+
+# A new push to a pull request replaces its run. Each push to main keeps its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  repo-rules:
+    name: 📐 Repo rules
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the merge below, and the baselines' comparison with main
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      # check:laws runs the mobile typegen task (Expo CLI, which needs Node 22.13 or later).
+      - name: ⚙️ Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: 📐 Check the repo rules on today's main
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/rules-on-main.sh
+
+  # It runs none of a pull request's code, so it may hold the token that re-runs workflows. A
+  # failure shows red here without failing the run: Railway deploys main only when its runs pass.
+  main-moved:
+    name: ♻️ Re-run the repo rules on open pull requests
+    if: github.event_name == 'push'
+    continue-on-error: true
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: ♻️ Re-run the check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: bash .github/scripts/rerun-repo-rules.sh
