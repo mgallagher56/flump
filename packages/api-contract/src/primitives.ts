@@ -89,11 +89,7 @@ export const IsoDate = z.string().refine((value) => {
 
 const IsoDateTimeText = z.iso.datetime({ offset: true });
 
-/**
- * An instant as ISO text: a real calendar date, a time with seconds and a zone (`Z` or an offset such as
- * `+01:00`). `Date.parse` alone is not a check: it also reads "20 December 2026" and "1", moves
- * 30 February to 2 March, and reads a time with no zone in the server's own.
- */
+/** An instant as ISO text: a real calendar date, a time with seconds, and a zone (`Z` or an offset). */
 export const IsoDateTime = z
   .string()
   .refine((value) => IsoDateTimeText.safeParse(value).success, "must be a valid ISO date-time");

@@ -15,7 +15,6 @@ describe("IsoDateTime", () => {
     expect(accepts(value)).toBe(true);
   });
 
-  // `Date.parse` reads the first seven of these, some as a different time from the one written.
   it.each([
     ["30 February, which it moves to 2 March", "2026-02-30T09:00:00.000Z"],
     ["a time with no zone, which it reads in the server's own", "2026-12-20T09:30:00"],
