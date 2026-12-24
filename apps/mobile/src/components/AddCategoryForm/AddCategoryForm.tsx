@@ -1,5 +1,6 @@
 import { categoryLabel, EDITOR } from "@flump/copy/budget";
 import { ADD_CATEGORY } from "@flump/copy/budgetEdit";
+import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -77,6 +78,7 @@ export function AddCategoryForm({
       <FormField label={ADD_CATEGORY.name} hint={ADD_CATEGORY.example} error={problem}>
         <TextField
           editable={!saving}
+          maxLength={MAX_BUDGET_NAME_LENGTH}
           value={name}
           onChangeText={choose}
           onSubmitEditing={submit}

@@ -34,6 +34,17 @@ describe("budget entry change schemas (the app's own request schemas, without ac
     expect(parsed?.error?.issues[0]?.path).toEqual(["name"]);
   });
 
+  it("refuses a name over 64 characters on an add and an edit", () => {
+    for (const [length, ok] of [
+      [64, true],
+      [65, false],
+    ] as const) {
+      const name = "x".repeat(length);
+      expect(budgetEntryHandler.addSchema?.safeParse({ ...validAdd, name }).success).toBe(ok);
+      expect(budgetEntryHandler.editSchema?.safeParse({ name }).success).toBe(ok);
+    }
+  });
+
   it.each(["savings", "debt"])("refuses a %s link, which needs an account id", (linkKind) => {
     const parsed = budgetEntryHandler.editSchema?.safeParse({ linkKind });
     expect(parsed?.error?.issues[0]?.path).toEqual(["linkKind"]);

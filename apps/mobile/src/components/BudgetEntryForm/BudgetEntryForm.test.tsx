@@ -139,6 +139,32 @@ describe("BudgetEntryForm", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("stops a new name at 64 characters", async () => {
+    await draw(budgetEntryFormStates.add);
+    expect(screen.getByLabelText(/^Name/)).toHaveProp("maxLength", 64);
+  });
+
+  it("keeps a longer name saved before the limit, and asks for a shorter one once it is changed", async () => {
+    const onSave = jest.fn();
+    const old = "x".repeat(80);
+    await draw({
+      ...budgetEntryFormStates.add,
+      initial: { ...budgetEntryFormStates.add.initial, name: old, amount: 5 },
+      onSave,
+    });
+    const name = screen.getByLabelText(/^Name/);
+    expect(name).toHaveProp("maxLength", 80);
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: old }));
+    onSave.mockClear();
+    await user.clear(name);
+    await user.type(name, "y".repeat(65));
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("Use 64 characters or fewer")).toBeOnTheScreen();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("a name of spaces only is no name", async () => {
     const onSave = jest.fn();
     await draw({ ...budgetEntryFormStates.add, onSave });

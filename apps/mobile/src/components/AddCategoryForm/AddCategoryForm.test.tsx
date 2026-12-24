@@ -45,6 +45,11 @@ describe("AddCategoryForm", () => {
     expect(onAdd).not.toHaveBeenCalled();
   });
 
+  it("stops a name at the budget's 64 character limit", async () => {
+    await draw(addCategoryFormStates.empty);
+    expect(screen.getByTestId("add-category-name")).toHaveProp("maxLength", 64);
+  });
+
   it.each(Object.entries(addCategoryFormStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<AddCategoryForm {...props} />);
   });

@@ -1,4 +1,8 @@
-import { budgetDatesProblem, MAX_BUDGET_AMOUNT_CHANGES } from "@flump/finance-engine/budget-dates";
+import {
+  budgetDatesProblem,
+  MAX_BUDGET_AMOUNT_CHANGES,
+  MAX_BUDGET_NAME_LENGTH,
+} from "@flump/finance-engine/budget-dates";
 import type { BudgetLineDates } from "@flump/finance-engine/budget-dates";
 import { z } from "zod";
 import { IsoDateTime, Money, Notes, ResponseMoney, Uuid } from "../primitives.js";
@@ -86,6 +90,10 @@ const BudgetDatesRequest = {
     .meta({ description: AMOUNT_CHANGES }),
 };
 
+/**
+ * `name` and `title` stay at 120 on the wire, so a line named before the limit can still be saved
+ * with its name unchanged. The server refuses a new name over MAX_BUDGET_NAME_LENGTH.
+ */
 const CreateBudgetEntryFields = z.strictObject({
   category: BudgetCategory,
   name: z.string().trim().min(1).max(120).optional(),
@@ -163,7 +171,7 @@ export const CreateBudgetEntryChangeRequest = CreateBudgetEntryFields.omit({
   title: true,
   linkAccountId: true,
 }).extend({
-  name: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1).max(MAX_BUDGET_NAME_LENGTH),
   linkKind: BudgetEntryChangeLinkKind.nullable().optional(),
 });
 export type CreateBudgetEntryChangeRequest = z.infer<typeof CreateBudgetEntryChangeRequest>;
@@ -176,13 +184,14 @@ export const UpdateBudgetEntryChangeRequest = UpdateBudgetEntryFields.omit({
   title: true,
   linkAccountId: true,
 }).extend({
+  name: z.string().trim().min(1).max(MAX_BUDGET_NAME_LENGTH).optional(),
   linkKind: BudgetEntryChangeLinkKind.nullable().optional(),
 });
 export type UpdateBudgetEntryChangeRequest = z.infer<typeof UpdateBudgetEntryChangeRequest>;
 
 /** Most custom budget categories one user may keep (audit L2), and the longest name. */
 export const MAX_CUSTOM_BUDGET_CATEGORIES = 50;
-export const MAX_BUDGET_CATEGORY_NAME_LENGTH = 64;
+export const MAX_BUDGET_CATEGORY_NAME_LENGTH = MAX_BUDGET_NAME_LENGTH;
 
 /**
  * `POST budget-entries/categories`. The handler also refuses a new category once the user has

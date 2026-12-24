@@ -9,6 +9,7 @@ import {
   listedBudgetEntries,
   PortfolioSnapshot,
   resolveSnapshotNetWorthScope,
+  visibleText,
   workplaceSalaryNotSet,
 } from "@flump/finance-engine";
 import type {
@@ -43,30 +44,14 @@ const CATEGORY_NAMES: Record<AccountCategory, string> = {
 
 const MAX_TEXT = 60;
 
-function isUnsafe(code: number): boolean {
-  return (
-    code <= 0x1f ||
-    (code >= 0x7f && code <= 0x9f) ||
-    code === 0x20_28 ||
-    code === 0x20_29 ||
-    (code >= 0x20_0b && code <= 0x20_0f) ||
-    (code >= 0x20_2a && code <= 0x20_2e) ||
-    (code >= 0x20_66 && code <= 0x20_69) ||
-    code === 0xfe_ff
-  );
-}
-
 /**
  * Prompt-injection hardening for any user-controlled string echoed to the model (account, budget
- * and category names): removes control characters and newlines, collapses whitespace and caps the
- * length. It does not make text trustworthy, so such text only ever appears as a data value, never
- * inside `askUser`, `why` or `notice`.
+ * and category names): removes hidden characters and newlines (`visibleText`) and caps the length. It
+ * does not make text trustworthy, so such text only ever appears as a data value, never inside
+ * `askUser`, `why` or `notice`.
  */
 export function sanitiseText(text: string, max: number = MAX_TEXT): string {
-  const clean = Array.from(text, (ch) => (isUnsafe(ch.charCodeAt(0)) ? " " : ch))
-    .join("")
-    .replaceAll(/\s+/g, " ")
-    .trim();
+  const clean = visibleText(text);
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
 

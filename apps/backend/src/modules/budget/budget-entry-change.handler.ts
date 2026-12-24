@@ -62,9 +62,14 @@ export type BudgetEntrySnapshot = z.infer<typeof BudgetEntrySnapshot>;
  * account and reads "Not set", as a restored delete does.
  */
 const BudgetEntryEditSnapshot = UpdateBudgetEntryChangeRequest.extend({
+  // As stored: a name saved before the length limit goes back in full.
+  name: z.string().optional(),
   linkKind: z.enum(BUDGET_ENTRY_LINK_KINDS).nullable().optional(),
   linkAccountId: Uuid.nullable().optional(),
 });
+
+/** An undo writes back what was saved, so a name over today's limit is allowed. */
+const RESTORING = { restoring: true };
 
 /** The saved link and share an edit's staging check merges the fields over (toPrior wrote them). */
 const PriorShare = z.object({
@@ -362,7 +367,7 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       linkAccountId === null ||
       (await restorableAccount(em, userId, { linkKind, linkAccountId }, id)) !== null
     ) {
-      const saved = await updateBudgetEntryIn(em, userId, id, fields, expected);
+      const saved = await updateBudgetEntryIn(em, userId, id, fields, expected, RESTORING);
       return { updatedAt: saved.updatedAt };
     }
     // The account is gone or closed, no longer fits or is read by another line: the rest goes back through
@@ -375,6 +380,7 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       id,
       { ...fields, linkKind: null, linkAccountId: undefined },
       expected,
+      RESTORING,
     );
     const repo = em.getRepository(BudgetEntry);
     await repo.update({ id, userId }, { linkKind, linkAccountId: null });

@@ -152,6 +152,26 @@ describe("toMcpInputWire", () => {
     expect(wire.taxRecords[0]?.amount).toBe(800);
   });
 
+  it("full read: typed names and categories lose characters a person cannot see", () => {
+    const hidden = "\u{E0041}\u2060";
+    const wire = toMcpInputWire(
+      {
+        ...raw,
+        accounts: raw.accounts?.map((a) => ({ ...a, name: `Joint${hidden}` })),
+        budgetEntries: raw.budgetEntries?.map((e) => ({
+          ...e,
+          name: `Gym${hidden}`,
+          category: `Fun${hidden}`,
+        })),
+        taxRecords: raw.taxRecords?.map((t) => ({ ...t, name: `Fee${hidden}` })),
+      },
+      false,
+    );
+    expect(wire.accounts[0]?.name).toBe("Joint");
+    expect(wire.budgetEntries[0]).toMatchObject({ name: "Gym", category: "Fun" });
+    expect(wire.taxRecords[0]?.name).toBe("Fee");
+  });
+
   it("anonymised: no name, note or user id; the figures and ids stay", () => {
     const wire = toMcpInputWire(raw, true);
     const text = JSON.stringify(wire);

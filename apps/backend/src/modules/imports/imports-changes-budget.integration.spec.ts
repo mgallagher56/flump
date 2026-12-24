@@ -288,6 +288,34 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await auditActions()).toEqual(["change_set.committed", "change_set.reverted"]);
     });
 
+    it("puts back a name saved before the 64 character limit", async () => {
+      const now = new Date();
+      const old = "x".repeat(80);
+      const line = await insertEntry(OWNER_ID, { name: old, category: "living" });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "budget-changes-long-name",
+          changes: [
+            {
+              ref: "a",
+              kind: "budget_entry",
+              action: "edit",
+              targetId: line.id,
+              fields: { name: "Rent" },
+            },
+          ],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a"] }, now);
+      expect(must(await entry(line.id)).name).toBe("Rent");
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+      expect(must(await entry(line.id)).name).toBe(old);
+    });
+
     it("restores a deleted line's account only when it is still the user's own", async () => {
       const now = new Date();
       const gone = await insertAccount(OWNER_ID);

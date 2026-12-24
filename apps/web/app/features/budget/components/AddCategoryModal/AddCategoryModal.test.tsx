@@ -19,6 +19,7 @@ describe("AddCategoryModal", () => {
     expect(screen.getByText("Add budget category")).toBeDefined();
 
     const input = screen.getByTestId("new-category-name-input");
+    expect(input.getAttribute("maxlength")).toBe("64");
     fireEvent.change(input, { target: { value: "Subscriptions" } });
 
     const saveBtn = screen.getByTestId("save-new-category-btn");

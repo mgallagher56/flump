@@ -1,5 +1,6 @@
 import { EDITOR } from "@flump/copy/budget";
 import { ADD_CATEGORY } from "@flump/copy/budgetEdit";
+import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import { Button, controlProps, Dialog, FormActions, FormField, TextInput } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
@@ -87,6 +88,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
           {(field) => (
             <TextInput
               {...controlProps(field)}
+              maxLength={MAX_BUDGET_NAME_LENGTH}
               placeholder={ADD_CATEGORY.example}
               value={categoryName}
               onChange={(e) => {
