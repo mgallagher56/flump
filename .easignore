@@ -1,0 +1,96 @@
+# What a phone build leaves out of its upload to Expo (EAS). It takes the place of every .gitignore, so
+# scripts/easignore.test.ts fails when a rule from one of them is missing here: without it a local
+# .env file would be uploaded.
+
+# Not needed to build the app: the git history, the visual regression tests, the docs.
+.git
+/apps/e2e/visual/
+/docs/
+
+# .gitignore
+node_modules
+.pnp
+.pnp.js
+.pnpm-store
+.DS_Store
+*.pem
+.turbo
+.idea/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.staging
+coverage/
+.vitest/
+dist/
+build/
+styled-system/
+drill-before.txt
+drill-after.txt
+*.restore-error.log
+docs/design/e16-polish/after*/.auth/
+docs/design/**/*.png
+docs/design/**/*.jpg
+docs/design/**/*.jpeg
+docs/design/**/*.webp
+**/reports/mutation/
+.stryker-tmp/
+stryker-setup-*.js
+.verify/
+docs/brand/BRAND-BOOK.pdf
+.oxlintrc.lint-fix.*.json
+docs/system/generated/
+docs/system/functionality-map/generated/
+copy-map/
+.ask-eval/
+.receipt-eval/
+
+# apps/e2e/.gitignore
+/apps/e2e/**/.auth/
+/apps/e2e/**/playwright-report/
+/apps/e2e/**/playwright-report-visual/
+/apps/e2e/**/test-results/
+/apps/e2e/**/test-results-visual/
+/apps/e2e/**/test-results-stories/
+/apps/e2e/**/playwright-report-a11y/
+/apps/e2e/**/test-results-a11y/
+/apps/e2e/**/test-results-a11y-findings/
+/apps/e2e/**/test-results-sweep/
+/apps/e2e/**/playwright-report-interaction/
+/apps/e2e/**/test-results-interaction/
+/apps/e2e/**/test-results-interaction-cost/
+/apps/e2e/**/test-results-phone/
+/apps/e2e/**/.e2e-logs/
+
+# apps/mobile/.gitignore
+/apps/mobile/ios/
+/apps/mobile/android/
+/apps/mobile/**/.expo/
+/apps/mobile/**/dist/
+/apps/mobile/**/expo-env.d.ts
+/apps/mobile/modules/*/android/build/
+/apps/mobile/modules/*/android/.gradle/
+/apps/mobile/modules/*/android/.cxx/
+
+# apps/web/.gitignore
+/apps/web/**/node_modules
+/apps/web/build
+/apps/web/public/build
+/apps/web/**/.env
+/apps/web/**/.DS_Store
+/apps/web/postgres-data
+/apps/web/coverage
+/apps/web/.scannerwork
+/apps/web/coverage-ts/
+/apps/web/**/sonar-report.xml
+/apps/web/.cert/
+/apps/web/**/.turbo
+/apps/web/**/styled-system/
+/apps/web/**/.react-router/
+/apps/web/**/*storybook.log
+/apps/web/**/storybook-static
+/apps/web/**/.vitest-attachments/

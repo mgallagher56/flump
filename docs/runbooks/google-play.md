@@ -39,6 +39,10 @@ RevenueCat needs a service account too, with financial permissions (`revenuecat.
 
 `scripts/eas-cli` holds the tool with its own lockfile, which Renovate updates and the Dependency audit checks. It pins `tar` and `ws` above what the tool asks for, because the versions it asks for have known faults. Remove each pin when a new version of the tool no longer needs it.
 
+## What is uploaded
+
+Expo gets a copy of the working folder, less what `.easignore` names: the git history, the visual regression tests and the docs. That takes the upload from about 290 MB to 14 MB. Expo stops reading `.gitignore` once `.easignore` exists, so a rule added to one belongs in both, and one that starts with `!` needs placing by hand; `scripts/easignore.test.ts` checks it.
+
 ## Version numbers
 
 Google refuses a version code it has seen before. Expo keeps the number and adds one for each store build (`appVersionSource: "remote"` and `autoIncrement` in `apps/mobile/eas.json`). The version people see is `version` in `apps/mobile/app.config.ts`.
