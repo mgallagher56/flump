@@ -128,6 +128,14 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
     reason: "a revoked or expired AI token is kept as long as its audit rows (13 months)",
   },
   {
+    name: "mcp_oauth_connections_disconnected",
+    table: "mcp_oauth_connections",
+    // A call from an app whose row has gone starts a new connection that waits for approval, so
+    // deleting the row never lets a disconnected app back in.
+    where: `"revoked_at" < $1::timestamptz - interval '90 days'`,
+    reason: "the record of a disconnected AI app is kept 90 days (owner, 24 Dec 2026)",
+  },
+  {
     name: "bank_oauth_states",
     table: "bank_oauth_states",
     where: `"expires_at" < $1::timestamptz - interval '1 day'`,

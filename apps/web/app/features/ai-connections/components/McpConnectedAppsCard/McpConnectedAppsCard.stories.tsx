@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { readingWidth } from "~/features/settings/components/ConnectAiTab/ConnectAiTab.styles";
 import { McpConnectedAppsCard } from "./McpConnectedAppsCard";
 import type { McpConnectedApp } from "./McpConnectedAppsCard";
 
@@ -9,7 +10,6 @@ const apps: Array<McpConnectedApp> = [
     clientId: "https://claude.example/oauth/client.json",
     clientName: "Claude",
     status: "pending",
-    allowProposals: false,
     createdAt: "2026-12-21T09:05:00.000Z",
     lastUsedAt: null,
   },
@@ -18,7 +18,6 @@ const apps: Array<McpConnectedApp> = [
     clientId: "https://chat.example/oauth/client.json",
     clientName: "chat.example",
     status: "approved",
-    allowProposals: false,
     createdAt: "2026-12-18T14:00:00.000Z",
     lastUsedAt: "2026-12-20T16:45:00.000Z",
   },
@@ -27,7 +26,6 @@ const apps: Array<McpConnectedApp> = [
     clientId: "client_01EXAMPLE",
     clientName: null,
     status: "revoked",
-    allowProposals: false,
     createdAt: "2026-12-01T08:00:00.000Z",
     lastUsedAt: "2026-12-02T08:00:00.000Z",
   },
@@ -41,8 +39,8 @@ const meta: Meta<typeof McpConnectedAppsCard> = {
     apps,
     onApprove: fn(async () => undefined),
     onDisconnect: fn(async () => undefined),
-    onSetAllowProposals: fn(async () => undefined),
     sharesData: true,
+    sharedNames: ["Accounts and net worth", "Budget"],
   },
 };
 
@@ -66,18 +64,19 @@ export const Default: Story = {
 
 export const DefaultDark: Story = { globals: { theme: "dark" } };
 
-/** The proposals switch on an approved app starts off. */
-export const ProposalsSwitch: Story = {
-  play: async ({ canvasElement, args }) => {
+/** Approving names what the app can read; there is no switch for proposing changes. */
+export const ApproveStep: Story = {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const toggle = canvas.getByRole<HTMLInputElement>("switch", {
-      name: "Let this app propose changes for you to review",
-    });
-    await expect(toggle.checked).toBe(false);
-    await userEvent.click(toggle);
-    await expect(args.onSetAllowProposals).toHaveBeenCalledWith("conn_approved", true);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByTestId("approve-app-conn_waiting"));
+    const dialog = within(await page.findByRole("alertdialog"));
+    await expect(dialog.queryByRole("switch")).toBeNull();
+    await expect(dialog.getByText(/Accounts and net worth, Budget/)).toBeInTheDocument();
   },
 };
+
+export const ApproveStepDark: Story = { ...ApproveStep, globals: { theme: "dark" } };
 
 /** Disconnect asks first. */
 export const Disconnect: Story = {
@@ -111,6 +110,25 @@ export const Empty: Story = { args: { apps: [] } };
 export const EmptyDark: Story = {
   args: { apps: [] },
   globals: { theme: "dark" },
+};
+
+/** In the tab's reading width a waiting app's two buttons never squeeze its name onto more lines. */
+export const LongNameInReadingWidth: Story = {
+  args: {
+    apps: apps.slice(0, 1).map((app) => ({ ...app, clientName: "Claude Desktop at home" })),
+  },
+  decorators: [
+    (StoryFn) => (
+      <div className={readingWidth()}>
+        <StoryFn />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const name = within(canvasElement).getByText("Claude Desktop at home");
+    const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight);
+    await expect(name.getBoundingClientRect().height).toBeLessThan(lineHeight * 1.5);
+  },
 };
 
 /** At phone width the rows stack, so the buttons stay on screen with no sideways scroll. */

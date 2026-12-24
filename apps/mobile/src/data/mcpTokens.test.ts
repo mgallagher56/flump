@@ -3,18 +3,10 @@
  */
 import { BackendError } from "@flump/api-client";
 import { fakeApi, fakePage } from "./fakeApi";
-import {
-  createMcpToken,
-  fetchContextPack,
-  listMcpTokens,
-  mayHaveCreatedMcpToken,
-  mcpTokenErrorKind,
-  revokeMcpToken,
-} from "./mcpTokens";
+import { fetchContextPack, listMcpTokens, mcpTokenErrorKind, revokeMcpToken } from "./mcpTokens";
 import { CACHED_READS } from "./offlineCache";
 
 const SAMPLE_PREFIX = ["flump", "pat", "0000...0000"].join("_");
-const SAMPLE_RAW_TOKEN = `flump_pat_${"0".repeat(32)}`;
 
 const sampleToken = (id: string) => ({
   id,
@@ -103,43 +95,6 @@ describe("mcpTokens data door", () => {
     ]);
   });
 
-  it("creates an anonymised token with idempotencyKey disabled", async () => {
-    const api = fakeApi({
-      "POST /mcp-tokens": () => ({
-        id: "00000000-0000-4000-8000-000000000718",
-        name: "Claude Desktop",
-        tokenPrefix: SAMPLE_PREFIX,
-        rawToken: SAMPLE_RAW_TOKEN,
-        scopes: ["mcp:read:anonymized", "write:stage"],
-        anonymizeInstitutions: true,
-        expiresAt: "2027-02-11T10:00:00.000Z",
-        createdAt: "2026-11-13T10:00:00.000Z",
-      }),
-    });
-
-    const created = await createMcpToken(api.client, {
-      name: "  Claude Desktop  ",
-      expiryDays: 30,
-      allowStaging: true,
-    });
-
-    expect(created.rawToken).toBe(SAMPLE_RAW_TOKEN);
-    expect(api.calls[0]).toEqual({
-      method: "POST",
-      path: "/mcp-tokens",
-      body: {
-        name: "Claude Desktop",
-        expiryDays: 30,
-        anonymizeInstitutions: true,
-        allowStaging: true,
-      },
-    });
-    expect(api.request).toHaveBeenCalledWith(
-      "/mcp-tokens",
-      expect.objectContaining({ idempotencyKey: false }),
-    );
-  });
-
   it("revokes by URL-encoded id and allows an empty response", async () => {
     const api = fakeApi({
       "DELETE /mcp-tokens/tok%201": () => undefined,
@@ -163,26 +118,11 @@ describe("mcpTokens data door", () => {
     });
   });
 
-  it("distinguishes unknown create failures from clear 4xx refusals", () => {
-    expect(mayHaveCreatedMcpToken(new BackendError("unavailable", "/mcp-tokens"))).toBe(true);
-    expect(mayHaveCreatedMcpToken(new BackendError("server", "/mcp-tokens", 504))).toBe(true);
-    expect(mayHaveCreatedMcpToken(new BackendError("bad-response", "/mcp-tokens", 201))).toBe(true);
-    expect(mayHaveCreatedMcpToken(new TypeError("Network error"))).toBe(true);
-
-    expect(mayHaveCreatedMcpToken(new BackendError("unauthorised", "/mcp-tokens", 401))).toBe(
-      false,
-    );
-    expect(mayHaveCreatedMcpToken(new BackendError("forbidden", "/mcp-tokens", 403))).toBe(false);
-    expect(mayHaveCreatedMcpToken(new BackendError("not-found", "/mcp-tokens", 404))).toBe(false);
-    expect(mayHaveCreatedMcpToken(new BackendError("client", "/mcp-tokens", 422))).toBe(false);
-    expect(mayHaveCreatedMcpToken(new BackendError("client", "/mcp-tokens", 429))).toBe(false);
-  });
-
-  it("maps 404 and 429 to safe categories without leaking server error text", () => {
+  it("maps failures to safe categories without leaking server error text", () => {
     expect(mcpTokenErrorKind(new BackendError("not-found", "/mcp-tokens", 404))).toBe(
       "unavailable",
     );
-    expect(mcpTokenErrorKind(new BackendError("client", "/mcp-tokens", 429))).toBe("rateLimited");
+    expect(mcpTokenErrorKind(new BackendError("client", "/mcp-tokens", 429))).toBe("other");
     expect(mcpTokenErrorKind(new BackendError("server", "/mcp-tokens", 500))).toBe("other");
     expect(mcpTokenErrorKind(new Error("raw internal error"))).toBe("other");
     const nothingShared = new BackendError("client", "/mcp-tokens", 409);

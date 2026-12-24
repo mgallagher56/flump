@@ -10,17 +10,12 @@ const countFormat = new Intl.NumberFormat("en-GB");
 
 /** Safe error strings (never raw server messages). */
 export const TOKENS_UNAVAILABLE = "Connection tokens are not available for your account yet.";
-export const CREATE_FAILED = "The token could not be created. Try again in a moment.";
 export const REVOKE_FAILED = "The token could not be disconnected. Try again in a moment.";
-export const RATE_LIMITED = "Too many tokens created recently. Try again later.";
 export const EXPORT_FAILED = "The summary could not be loaded. Try again in a moment.";
-/** Nothing shared with AI yet: in place of Create token, and for the server's 409. */
-export const DATA_ACCESS_REQUIRED =
-  "Turn on at least one item in What AI can use before you create a token.";
-/** The same for the summary, which also needs a shared data set. */
+/** Nothing shared with AI yet: beside the summary export, and for the server's 409. */
 export const EXPORT_NEEDS_DATA =
   "Turn on at least one item in What AI can use before you export a summary.";
-/** The link from either line up to What AI can use. */
+/** The link up to What AI can use. */
 export const GO_TO_DATA_ACCESS = "Go to What AI can use";
 
 /**
@@ -30,9 +25,18 @@ export const GO_TO_DATA_ACCESS = "Go to What AI can use";
  */
 export const AI_DATA_ACCESS = {
   title: "What AI can use",
-  description: "Choose what an AI assistant can read. Nothing is shared until you turn it on.",
-  /** In place of `description` once any data is on. */
-  descriptionSharing: "An AI assistant you connect can read what is on here.",
+  description: "One switch for all AI access. Nothing is shared until you turn it on.",
+  /** The one switch (owner, 24 Dec 2026): on shares every set offered, off shares none. */
+  allLabel: "Let AI use my Flump data",
+  allHintOff: (names: ReadonlyArray<string>) =>
+    `Turning it on shares: ${names.join(", ")}. Names and details stay hidden. You can choose what is shared at any time.`,
+  /** In place of `allHintOff` while any set is on. */
+  allHintOn: (names: ReadonlyArray<string>, showsDetails: boolean) =>
+    `AI can use: ${names.join(", ")}. Names and details are ${showsDetails ? "shown" : "hidden"}.`,
+  /** Opens the detail: one switch per set, and names and details. */
+  choose: "Choose what AI can use",
+  chooseDescription: "Each change saves as you make it.",
+  chooseDone: "Done",
   dataSetsLabel: "Data AI can read",
   detailsLabel: "Show names and details",
   detailsHint:
@@ -52,55 +56,33 @@ export const AI_DATA_ACCESS = {
   dialogCancel: "Keep them hidden",
 } as const;
 
-export const TOKEN_EXPIRY_DAYS = [7, 30, 90, 365] as const;
-
-export const TOKEN_EXPIRY_OPTIONS = [
-  { value: "7", label: "7 days" },
-  { value: "30", label: "30 days" },
-  { value: "90", label: "90 days (default)" },
-  { value: "365", label: "1 year" },
-] as const;
-
 export const AI_CONNECTIONS = {
-  /** The token section's heading. */
-  title: "Connect AI",
   /** Phone. The screen's heading: the same name as the Settings entry. */
   heading: "Connect AI",
-  description: "Create a token to let an AI assistant read the figures you have saved in Flump.",
   facts: [
     "Flump calculates the figures it sends to the assistant.",
     "Names and details stay hidden unless you turn on Show names and details.",
     "Flump has no feature to make payments.",
     "Each connection can make up to 60 requests a minute.",
   ] as const,
-  createTrigger: "Create token",
-  tokenListLabel: "Connection tokens",
   /** Phone. */
   loading: "Loading Connect AI",
   /** Phone. */
   loadErrorHeading: "We could not load Connect AI",
-  /** Phone. */
   clipboardFailed: "Could not copy to the clipboard on this device.",
 } as const;
 
-export const TOKEN_FORM = {
-  nameLabel: "Connection name",
-  defaultName: "Claude Desktop",
-  nameHint: "For example, Claude Desktop",
-  expiryLabel: "Token expires after",
-  stagingLabel: "Let this connection propose changes for you to review",
-  stagingHint:
-    "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. You confirm any delete yourself. Off by default.",
-  cancel: "Cancel",
-  submit: "Create token",
-} as const;
-
-export const TOKEN_BANNER = {
-  title: "Token created",
-  body: "Copy it now. It will not be shown again.",
-  copy: "Copy",
-  copied: "Copied",
-  copiedToast: "Token copied",
+/**
+ * Tokens made before 24 December 2026, when the owner took creating one out of Flump: AI apps
+ * connect by signing in. Shown only to a person who still has one, so it can be disconnected.
+ */
+export const SAVED_TOKENS = {
+  title: "Connection tokens",
+  description:
+    "Tokens you made earlier. Each one works until it expires or you disconnect it. New AI apps connect by signing in.",
+  listLabel: "Connection tokens",
+  /** Web. */
+  loadFailed: "We could not check for connection tokens. Try again in a moment.",
 } as const;
 
 /** With the date already written: web writes it in its own format. */
@@ -128,23 +110,6 @@ export const REVOKE_DIALOG = {
   disconnectedToast: "Token disconnected",
 } as const;
 
-export const HOW_TO_CONNECT = {
-  title: "How to connect",
-  /** Phone. */
-  openLabel: "Hide how to connect",
-  steps: [
-    "Claude or ChatGPT: add Flump as a connector at the address below and sign in.",
-    "Then approve the app under Connected apps. It reads nothing until you do.",
-    "Other AI apps: create a token above and copy it. It is shown only once.",
-    "Add Flump as a custom connector (an MCP server) at the address below, and paste the token when asked.",
-    "Ask about the figures you have saved. You can disconnect it here at any time.",
-  ] as const,
-  copyAddress: "Copy",
-  copyAddressLabel: "Copy the server address",
-  addressCopiedToast: "Address copied",
-  guideLink: "Connect AI on the Flump website",
-} as const;
-
 /**
  * Connected apps (21 Dec 2026): AI apps connected by signing in with Flump, each approved here
  * first. Never mentions what an app may read beyond the data sets the person shares.
@@ -154,7 +119,8 @@ export const CONNECTED_APPS = {
   description:
     "AI apps you connected by signing in with Flump. Each one reads nothing until you approve it here.",
   listLabel: "Connected apps",
-  empty: "No apps connected yet.",
+  empty:
+    "No apps connected yet. Once you sign in to Flump from your AI app, it shows here for you to approve.",
   unnamed: "Unnamed AI app",
   pending: "Waiting for approval",
   approved: "Approved",
@@ -162,21 +128,37 @@ export const CONNECTED_APPS = {
   firstConnected: "First connected",
   lastUsed: "Last used",
   notUsedYet: "Not used yet",
+  loadFailed: "We could not load your connected apps. Try again in a moment.",
+  tryAgain: "Try again",
   approve: "Approve",
   disconnect: "Disconnect",
-  proposalsLabel: "Let this app propose changes for you to review",
   approveConfirm: "Approve",
   approveMessage:
-    'It can then read the data sets you share under "What AI can use". You can disconnect it here at any time.',
+    'It can then read the data sets you share under "What AI can use" and propose changes to them. Nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.',
+  /** In place of `approveMessage` once the shared data sets are known. */
+  approveReads: (names: ReadonlyArray<string>) =>
+    `It can then read what you share under "What AI can use": ${names.join(", ")}. It can also propose changes, and nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.`,
+  /** After either, while Show names and details is on. */
+  approveDetails: "It will also see names and details.",
   approvedToast: "App approved",
   disconnectMessage:
-    "It loses access straight away. If it connects again, it waits for your approval here.",
+    "It loses access straight away. To use it again, sign in to Flump again from the AI app, then approve it here.",
   disconnectedToast: "App disconnected",
   needsData: "Turn on at least one item in What AI can use before you approve an app.",
   approveFailed: "The app could not be approved. Try again in a moment.",
   disconnectFailed: "The app could not be disconnected. Try again in a moment.",
-  updateFailed: "The change could not be saved. Try again in a moment.",
-  changedElsewhere: "This app was changed somewhere else. The list has been refreshed.",
+} as const;
+
+/**
+ * Home, while an AI app waits for approval: someone signed in to this account from it, and it can
+ * read nothing until it is approved in Connect AI.
+ */
+export const WAITING_APP = {
+  heading: "AI app waiting for approval",
+  one: (name: string) => `${name} is waiting for your approval. It can read nothing until then.`,
+  many: (count: number) =>
+    `${countFormat.format(count)} AI apps are waiting for your approval. They can read nothing until then.`,
+  action: "Review in Connect AI",
 } as const;
 
 /** The confirm titles: the action and the app's name. */

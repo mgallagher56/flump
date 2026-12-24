@@ -33,16 +33,15 @@ export type McpScope = (typeof MCP_SCOPES)[number];
 /**
  * The scopes the protected resource metadata lists. `offline_access` lets the AI app refresh its
  * five-minute access tokens without asking the person again. No scope grants anything more than
- * reading (security review, 21 Dec 2026): whether an app connected through Flump sign-in may
- * propose changes is the connection's own switch in Flump, off by default.
+ * reading (security review, 21 Dec 2026): what an app connected through Flump sign-in may do comes
+ * from the person approving it in Flump.
  */
 export const OAUTH_SCOPES_SUPPORTED = ["offline_access"] as const;
 
 /**
  * The MCP scopes an OAuth connection gets: always the read scope, since reading is what connecting
- * is for (what is read is then governed by the person's AI data access), and `write:stage` only
- * when the person turned on "Let this app propose changes for you to review" for the connection in
- * Flump. The scopes the access token claims are never read: no claimed scope adds anything.
+ * is for (what is read is then governed by the person's AI data access), and `write:stage` when
+ * the connection may propose changes, as every approved one may (owner, 24 Dec 2026). The scopes the access token claims are never read: no claimed scope adds anything.
  */
 export function mcpScopesFromOAuth(allowProposals: boolean): Array<McpScope> {
   return allowProposals ? ["mcp:read:anonymized", WRITE_STAGE_SCOPE] : ["mcp:read:anonymized"];

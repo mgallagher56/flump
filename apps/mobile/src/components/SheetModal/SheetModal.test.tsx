@@ -337,6 +337,14 @@ describe("SheetModal", () => {
       expect(closes).toHaveBeenCalledTimes(1);
     });
 
+    it("closes at once after a change in a sheet that saves as you go", async () => {
+      await render(form({ savesAsYouGo: true }));
+      await press("switch");
+      await pull();
+      expect(closes).toHaveBeenCalledTimes(1);
+      expect(asked()).toBe(false);
+    });
+
     it("a second Back, on the question, keeps the form", async () => {
       await render(form());
       await press("switch");

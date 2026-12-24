@@ -1,12 +1,7 @@
 import "reflect-metadata";
 import type { AiDataSet } from "@flump/api-contract";
 import { AuthenticationError, AuthorizationError, ConnectionNotApprovedError } from "@flump/mcp";
-import {
-  ConflictException,
-  Logger,
-  NotFoundException,
-  PreconditionFailedException,
-} from "@nestjs/common";
+import { ConflictException, Logger, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { cliDataSourceOptions } from "../../data-source.options";
@@ -14,6 +9,7 @@ import { AuditEvent } from "../../entities/audit-event.entity";
 import { Consent } from "../../entities/consent.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import type { FeatureStatesService } from "../../features/feature-states.service";
+import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
@@ -23,16 +19,23 @@ import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { aiDataAccessRequiredException } from "../ai-data-access/ai-data-access.service";
+import {
+  endRevokedAiAppAuthorizations,
+  retryAiAppAuthorizations,
+} from "../privacy/end-ai-app-authorizations";
 import type { CimdFetch } from "./cimd-client-name";
 import {
   connectionStatus,
   McpOAuthConnectionService,
-  NOT_APPROVED_MESSAGE,
+  notApprovedMessage,
 } from "./mcp-oauth-connection.service";
 import type { McpOAuthClaims } from "./mcp-oauth.verifier";
 
+/** Issued well after a disconnect or an end recorded just now. */
+const later = () => new Date(Date.now() + 10 * 60_000);
+
 // AI apps connected through Flump sign-in against real Postgres: a new connection recorded waiting
-// for approval, approval with its consent, the proposals switch with If-Match, revocation of every
+// for approval, approval with its consent, revocation of every
 // sign-in of an app that holds while AuthKit still issues tokens, the caps and the client host
 // allow-list, the gates a token gets, the IDOR-safe list, approve, change and revoke, and usage. Same throwaway-database rules as migrations.integration.spec.ts (this
 // suite DROPs the public schema):
@@ -58,6 +61,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       }),
     };
     let gate = fakeAuthGate();
+    let identity = new InMemoryIdentityAdapter();
 
     const service = (
       overrides: {
@@ -72,6 +76,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         overrides.features ?? ALL_AREAS_ON,
         overrides.plan ?? allowAllPlanService(),
         aiDataAccess,
+        identity,
         overrides.cimdFetch,
       );
 
@@ -80,6 +85,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       clientId: CIMD,
       sessionKey: "a".repeat(64),
       claimedScopes: ["openid", "offline_access"],
+      issuedAt: new Date(),
       ...over,
     });
 
@@ -110,6 +116,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       n += 1;
       person = `user_oauth_${n}`;
       gate = fakeAuthGate();
+      identity = new InMemoryIdentityAdapter();
       aiDataAccess.assertAnyShared.mockClear();
       shared.dataSets = [...budgetOnly];
     });
@@ -122,10 +129,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ds.getRepository(AuditEvent).find({ where: { userId: person }, order: { createdAt: "ASC" } });
     const consents = () => ds.getRepository(Consent).find({ where: { userId: person } });
 
+    /**
+     * AuthKit as seen on 24 Dec 2026: every sign-in of an app carries the id of one consent, until
+     * that consent is ended.
+     */
+    const signIn = (clientId = CIMD) => {
+      const ended = identity.endedAuthorizations.filter(
+        (e) => e.userId === person && e.clientId === clientId,
+      ).length;
+      return claims({ clientId, sessionKey: String(ended).repeat(64) });
+    };
+    const only = async () => must((await rows())[0], "row");
+
     /** The first call of a new authorization: refused as waiting, its row's id returned. */
     const connect = async (c: McpOAuthClaims = claims()): Promise<string> => {
       const error = await caught(service().resolve(c), ConnectionNotApprovedError);
-      expect(error.message).toBe(NOT_APPROVED_MESSAGE);
+      expect(error.message).toBe(notApprovedMessage());
       const row = must(
         (await rows()).find((r) => r.clientId === c.clientId && r.sessionKey === c.sessionKey),
         "row",
@@ -160,10 +179,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await rows()).toHaveLength(1);
     });
 
-    it("lets an approved connection read, ignoring any scope the token claims", async () => {
+    it("lets an approved connection read and propose changes, ignoring any scope the token claims", async () => {
       const id = await connect();
       const approved = await service().approve(person, id);
-      expect(approved).toMatchObject({ id, status: "approved", allowProposals: false });
+      expect(approved).toMatchObject({ id, status: "approved", allowProposals: true });
       expect(approved.approvedAt).toBeInstanceOf(Date);
       expect((await audits()).map((a) => a.action)).toEqual([
         "mcp_connection.connected",
@@ -172,10 +191,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect((await consents()).map((c) => [c.kind, c.targetId, c.withdrawnAt])).toEqual([
         ["ai_access", id, null],
       ]);
-      // A claimed flump:propose (or anything else) adds nothing: proposals are off.
+      // What it may do comes from the approval: a claimed scope adds nothing.
       await expect(
         service().resolve(claims({ claimedScopes: ["flump:propose", "write:stage"] })),
-      ).resolves.toEqual({ userId: person, connectionId: id, allowProposals: false });
+      ).resolves.toEqual({ userId: person, connectionId: id, allowProposals: true });
     });
 
     it("approves once: a second approval keeps the first and records nothing", async () => {
@@ -202,47 +221,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await expect(service().resolve(claims())).resolves.toMatchObject({ connectionId: id });
     });
 
-    it("lets proposals be turned on and off for an approved connection, audited once per change", async () => {
-      const id = await connectApproved();
-      const on = await service().setAllowProposals(person, id, true);
-      expect(on.allowProposals).toBe(true);
-      await expect(service().resolve(claims())).resolves.toMatchObject({ allowProposals: true });
-      // The same value again changes nothing and records nothing.
-      await service().setAllowProposals(person, id, true);
-      const off = await service().setAllowProposals(person, id, false, on.updatedAt);
-      expect(off.allowProposals).toBe(false);
-      expect(
-        (await audits())
-          .filter((a) => a.action === "mcp_connection.proposals_changed")
-          .map((a) => a.metadata),
-      ).toEqual([{ allowStaging: true }, { allowStaging: false }]);
-    });
-
-    it("refuses a proposals change made against an old version (412), changing nothing", async () => {
-      const id = await connectApproved();
-      const first = await service().setAllowProposals(person, id, true);
-      await service().setAllowProposals(person, id, false, first.updatedAt);
-      await caught(
-        service().setAllowProposals(person, id, true, first.updatedAt),
-        PreconditionFailedException,
-      );
-      expect(must((await rows())[0], "row").allowProposals).toBe(false);
-    });
-
-    it("refuses proposals for a waiting or disconnected connection (409)", async () => {
-      const id = await connect();
-      const waiting = await caught(
-        service().setAllowProposals(person, id, true),
-        ConflictException,
-      );
-      expect(waiting.getResponse()).toMatchObject({ code: "connection_not_approved" });
-      await service().revoke(person, id);
-      const gone = await caught(service().setAllowProposals(person, id, true), ConflictException);
-      expect(gone.getResponse()).toMatchObject({ code: "connection_revoked" });
-      expect(must((await rows())[0], "row").allowProposals).toBe(false);
-    });
-
-    it("usage does not move the version a proposals change is checked against", async () => {
+    it("usage does not move the version", async () => {
       const id = await connectApproved();
       const before = must((await rows())[0], "row").updatedAt;
       await service().recordRequest(id, 2);
@@ -318,13 +297,168 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await audits()).toHaveLength(3);
     });
 
+    describe("signing in again after a disconnect", () => {
+      const CHAT = "https://chat.example/c.json";
+
+      it("makes a new connection that waits for approval, while the old token stays refused", async () => {
+        const old = signIn();
+        const first = await connectApproved(old);
+        await service().revoke(person, first);
+        expect(identity.endedAuthorizations).toEqual([{ userId: person, clientId: CIMD }]);
+        const row = await only();
+        expect(row.authorizationEndedAt).toBeInstanceOf(Date);
+
+        const second = await connect(signIn());
+        expect(second).not.toBe(first);
+        expect((await rows()).map((r) => connectionStatus(r))).toEqual(["revoked", "pending"]);
+        await caught(service().resolve(old), AuthenticationError);
+        // The old token never ends the new sign-in.
+        expect(identity.endedAuthorizations).toHaveLength(1);
+      });
+
+      it("connects, is disconnected, and connects again with the same account", async () => {
+        const before = signIn();
+        const first = await connectApproved(before);
+        await expect(service().resolve(before)).resolves.toMatchObject({ connectionId: first });
+        await service().revoke(person, first);
+
+        const after = signIn();
+        const second = await connectApproved(after);
+        await expect(service().resolve(after)).resolves.toMatchObject({ connectionId: second });
+        await caught(service().resolve(before), AuthenticationError);
+      });
+
+      it("disconnects even when WorkOS fails, and the refused call of a later sign-in tries again", async () => {
+        const id = await connectApproved(signIn());
+        identity.endAuthorizationsFailure = new Error("outage");
+        await expect(service().revoke(person, id)).resolves.toEqual({ success: true });
+        expect(await only()).toMatchObject({
+          revokedAt: expect.any(Date),
+          authorizationEndedAt: null,
+        });
+        await caught(service().resolve({ ...signIn(), issuedAt: later() }), AuthenticationError);
+        expect((await only()).authorizationEndedAt).toBeNull();
+
+        identity.endAuthorizationsFailure = null;
+        await caught(service().resolve({ ...signIn(), issuedAt: later() }), AuthenticationError);
+        expect((await only()).authorizationEndedAt).toBeInstanceOf(Date);
+        await connect(signIn());
+      });
+
+      it("tries again every day for an app that never calls again, until WorkOS confirms", async () => {
+        const id = await connectApproved(signIn());
+        identity.endAuthorizationsFailure = new Error("outage");
+        await service().revoke(person, id);
+        const retry = () =>
+          retryAiAppAuthorizations({ connections: ds.getRepository(McpOAuthConnection), identity });
+        await retry();
+        expect((await only()).authorizationEndedAt).toBeNull();
+        identity.endAuthorizationsFailure = null;
+        await retry();
+        await retry();
+        expect((await only()).authorizationEndedAt).toBeInstanceOf(Date);
+        expect(identity.endedAuthorizations).toEqual([{ userId: person, clientId: CIMD }]);
+      });
+
+      it("frees an app disconnected before this was recorded, asking WorkOS once for many calls", async () => {
+        const id = await connectApproved(signIn());
+        await ds
+          .getRepository(McpOAuthConnection)
+          .update({ id }, { revokedAt: new Date("2026-12-24T01:36:00.000Z") });
+        const { updatedAt } = await only();
+        const old = signIn();
+        const one = service();
+        await Promise.all([1, 2, 3].map(() => caught(one.resolve(old), AuthenticationError)));
+        expect(identity.endedAuthorizations).toHaveLength(1);
+        expect((await only()).updatedAt).toEqual(updatedAt);
+        await connect(signIn());
+      });
+
+      it("leaves the app alone while another sign-in of it is connected, and other apps always", async () => {
+        const stale = await connectApproved(claims({ sessionKey: "e".repeat(64) }));
+        await ds.getRepository(McpOAuthConnection).update({ id: stale }, { revokedAt: new Date() });
+        const live = await connectApproved(claims({ sessionKey: "f".repeat(64) }));
+        const other = await connectApproved(signIn(CHAT));
+        await caught(
+          service().resolve(claims({ sessionKey: "e".repeat(64) })),
+          AuthenticationError,
+        );
+        expect(identity.endedAuthorizations).toEqual([]);
+
+        await service().revoke(person, live);
+        expect(identity.endedAuthorizations).toEqual([{ userId: person, clientId: CIMD }]);
+        const byId = new Map((await rows()).map((r) => [r.id, r.authorizationEndedAt]));
+        expect(byId.get(stale)).toBeInstanceOf(Date);
+        expect(byId.get(live)).toBeInstanceOf(Date);
+        expect(byId.get(other)).toBeNull();
+      });
+
+      it("a token from before the disconnect ends nothing, as a newer sign-in may not have called yet", async () => {
+        const old = signIn();
+        const id = await connectApproved(old);
+        identity.endAuthorizationsFailure = new Error("answer lost");
+        await service().revoke(person, id);
+        identity.endAuthorizationsFailure = null;
+        await caught(service().resolve(old), AuthenticationError);
+        await caught(service().resolve({ ...old, issuedAt: null }), AuthenticationError);
+        expect(identity.endedAuthorizations).toEqual([]);
+      });
+
+      it("ends the authorization again when a later sign-in still carries the ended one", async () => {
+        const first = signIn();
+        const id = await connectApproved(first);
+        await service().revoke(person, id);
+        // Within the clock tolerance the token may still be from before.
+        await caught(service().resolve({ ...first, issuedAt: new Date() }), AuthenticationError);
+        expect(identity.endedAuthorizations).toHaveLength(1);
+        await caught(service().resolve({ ...first, issuedAt: later() }), AuthenticationError);
+        expect(identity.endedAuthorizations).toHaveLength(2);
+        expect((await only()).revokedAt).toBeInstanceOf(Date);
+      });
+
+      it("asks WorkOS nothing for a second disconnect, or a stale read of an authorization ended again since", async () => {
+        const first = signIn();
+        const id = await connectApproved(first);
+        await service().revoke(person, id);
+        await service().revoke(person, id);
+        expect(identity.endedAuthorizations).toHaveLength(1);
+        await endRevokedAiAppAuthorizations(
+          { connections: ds.getRepository(McpOAuthConnection), identity },
+          person,
+          { clientId: CIMD, again: { id, endedAt: new Date("2026-12-24T01:00:00.000Z") } },
+        );
+        expect(identity.endedAuthorizations).toHaveLength(1);
+      });
+
+      it("a disconnect during a refused call still ends the sign-in it disconnects", async () => {
+        const stale = await connectApproved(claims({ sessionKey: "e".repeat(64) }));
+        await ds.getRepository(McpOAuthConnection).update({ id: stale }, { revokedAt: new Date() });
+        const live = await connectApproved(claims({ sessionKey: "f".repeat(64) }));
+        const one = service();
+        await Promise.all([
+          caught(
+            one.resolve(claims({ sessionKey: "e".repeat(64), issuedAt: later() })),
+            AuthenticationError,
+          ),
+          one.revoke(person, live),
+        ]);
+        expect(identity.endedAuthorizations.length).toBeGreaterThanOrEqual(1);
+        expect((await rows()).every((r) => r.authorizationEndedAt)).toBe(true);
+      });
+
+      it("asks WorkOS nothing for another person's connection (404)", async () => {
+        const id = await connectApproved(signIn());
+        await caught(service().revoke("user_someone_else", id), NotFoundException);
+        expect(identity.endedAuthorizations).toEqual([]);
+      });
+    });
+
     it("never lists, approves, changes or revokes another person's connection (404)", async () => {
       const id = await connect();
       const owner = person;
       const list = await service().listPage("user_someone_else", { limit: 10 });
       expect(list.items).toEqual([]);
       await caught(service().approve("user_someone_else", id), NotFoundException);
-      await caught(service().setAllowProposals("user_someone_else", id, true), NotFoundException);
       await caught(service().revoke("user_someone_else", id), NotFoundException);
       await caught(
         service().revoke(owner, "00000000-0000-4000-8000-000000000000"),

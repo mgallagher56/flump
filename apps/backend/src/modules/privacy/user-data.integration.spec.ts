@@ -1851,6 +1851,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     });
     const connection = await repo(McpOAuthConnection).findOneByOrFail({ userId: USER_A });
     expect(connection.revokedAt).toBeInstanceOf(Date);
+    // Its authorization ends at WorkOS too, so the app can be connected again afterwards.
+    expect(connection.authorizationEndedAt).toBeInstanceOf(Date);
+    expect(identity.endedAuthorizations).toEqual([
+      { userId: USER_A, clientId: connection.clientId },
+    ]);
     const connectionB = await repo(McpOAuthConnection).findOneByOrFail({ userId: USER_B });
     expect(connectionB.revokedAt).toBeNull();
     const profile = await repo(UserProfile).findOneByOrFail({ userId: USER_A });

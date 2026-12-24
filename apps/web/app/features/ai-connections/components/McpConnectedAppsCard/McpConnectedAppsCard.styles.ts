@@ -12,9 +12,6 @@ export const appList = cva({
     margin: 0,
     padding: 0,
     listStyleType: "none",
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: "border.subtle",
     minWidth: 0,
   },
 });
@@ -23,13 +20,14 @@ export const appRow = cva({
   base: {
     display: "flex",
     flexDirection: { base: "column", md: "row" },
-    flexWrap: { md: "wrap" },
     alignItems: { base: "flex-start", md: "center" },
     gap: { base: "2", md: "4" },
     paddingBlock: "3",
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
     borderBottomColor: "border.subtle",
+    _first: { paddingTop: "0" },
+    _last: { paddingBottom: "0", borderBottomWidth: "0" },
     minWidth: 0,
     textStyle: "body.sm",
     color: "text.primary",
@@ -37,29 +35,36 @@ export const appRow = cva({
   },
 });
 
-/** One piece of an app row; the name takes the spare width from `md`. */
+/**
+ * What an app row says: name and state on one line, the dates below. It takes the row's spare width
+ * as one block, so the buttons never squeeze the name.
+ */
+export const appDetails = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "1.5",
+    minWidth: 0,
+    md: { flex: "1 1 0" },
+  },
+});
+
+/** One line of an app row, or its actions. */
 export const appCell = cva({
   base: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2", minWidth: 0 },
   variants: {
     part: {
-      name: { md: { flex: "1 1 0" } },
       usage: {
         flexDirection: "column",
         alignItems: "flex-start",
         gap: "0",
         color: "text.muted",
-        md: { flexShrink: 0 },
       },
-      action: { md: { marginLeft: "auto", flexShrink: 0 } },
+      action: { md: { flexShrink: 0 } },
     },
   },
 });
 
 export const appLabel = cva({
   base: { textStyle: "label.md", color: "text.primary", overflowWrap: "anywhere" },
-});
-
-/** The proposals switch takes a line of its own under the row's facts. */
-export const appSwitch = cva({
-  base: { flexBasis: "100%", minWidth: 0 },
 });

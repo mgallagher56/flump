@@ -14,7 +14,9 @@ purpose: |-
   The work log on Invoicing also keeps adds and changes made offline, read from the sealed cache.
   Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings.
   Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice, figures to check, the years side by side and the records, added, edited, copied from another year and deleted; offline it shows Offline.
-  Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
+  Connect AI (connectAi, S16) connects an AI app in three steps: What AI can use, Add Flump to your AI app (pick the app for its own steps, the address to copy and what to put in each box), and Connected apps, where a waiting app is approved.
+  An approved app can read what is shared and propose changes, which the person reviews and saves.
+  It lists tokens made before 24 December 2026 so they can be disconnected (none can be created), shows a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
   What you use (whatYouUse, the "Add or remove features" row and a Settings row) holds web's switches in web's three groups, each saved at once; one just switched off says what is kept.
   Calculators (tools, S14) lists web's eleven calculators, each opening in the app, and reads nothing.
   Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
@@ -435,11 +437,14 @@ sections:
   - id: connect-ai-data-access
     component: apps/mobile/src/components/AiDataAccessSection/AiDataAccessSection.tsx
 
-  - id: connect-ai-tokens
-    component: apps/mobile/src/screens/ConnectAi/ConnectAi.tsx
-
   - id: connect-ai-setup-steps
-    component: apps/mobile/src/components/McpSetupSteps/McpSetupSteps.tsx
+    component: apps/mobile/src/components/AiAppSetup/AiAppSetup.tsx
+
+  - id: connect-ai-connected-apps
+    component: apps/mobile/src/components/McpConnectedApps/McpConnectedApps.tsx
+
+  - id: connect-ai-tokens
+    component: apps/mobile/src/components/McpTokenList/McpTokenList.tsx
 
   - id: connect-ai-imports-link
     component: apps/mobile/src/screens/ConnectAi/ConnectAi.tsx

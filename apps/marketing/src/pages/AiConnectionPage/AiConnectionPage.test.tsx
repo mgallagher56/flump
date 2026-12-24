@@ -167,9 +167,9 @@ describe("Marketing AI connection page (E42 S2b)", () => {
 
   it("gives each way in as its own card of numbered steps, the last for apps that cannot connect", () => {
     renderPage();
-    // The web app withholds the token, the approval and the summary until an item is shared.
+    // The web app withholds the approval and the summary until an item is shared.
     expect(screen.getByTestId("mcp-setup-first").textContent).toBe(
-      "First, turn on what AI can use, in Settings in Flump. The address for your AI app is there too.",
+      "First, open Connect AI in Settings in Flump and turn on what AI can use.",
     );
     const ways = [...screen.getByTestId("mcp-setup-ways").querySelectorAll("[data-way]")];
     expect(
@@ -179,16 +179,10 @@ describe("Marketing AI connection page (E42 S2b)", () => {
       ]),
     ).toEqual([
       [
-        "Claude and ChatGPT",
-        "1Add Flump as a connector, at the address in Flump.",
-        "2Sign in with your Flump account.",
-        "3Approve it in Flump.",
-      ],
-      [
-        "Other AI apps",
-        "1Create a token in Flump.",
-        "2Add Flump to your AI app, at the address in Flump.",
-        "3Paste the token when asked.",
+        "Connect your AI app",
+        "1Choose your AI app in Flump to see its own steps, and add Flump to it.",
+        "2Sign in with your Flump account when the app asks.",
+        "3Approve it in Flump. It reads nothing until you do.",
       ],
       [
         "No AI app that can connect?",
@@ -220,9 +214,8 @@ describe("Marketing AI connection page (E42 S2b)", () => {
       "Limits",
       "Payments",
     ]);
-    expect(details.textContent).toContain(
-      "Other apps that support MCP connect with a token you create in Flump.",
-    );
+    expect(details.textContent).toContain("Some apps limit it to certain plans or countries.");
+    expect(details.textContent).not.toMatch(/token/i);
     expect(details.textContent).toContain("which use the same calculation code as the Flump app.");
     expect(details.querySelectorAll("code")).toHaveLength(0);
     expect(details.textContent).not.toMatch(/readOnlyHint|local preview|get_[a-z_]+|stage_/);

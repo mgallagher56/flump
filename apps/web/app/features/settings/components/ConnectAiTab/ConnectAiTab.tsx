@@ -1,11 +1,15 @@
-import { FEATURE_NAME, offeredAiDataSets } from "@flump/api-contract";
+import { AI_DATA_SET_NAME, FEATURE_NAME, offeredAiDataSets } from "@flump/api-contract";
+import { AI_APP_SETUP } from "@flump/copy/aiAppSetup";
 import { IMPORTS_SECTION } from "@flump/copy/connectAi";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { Inbox } from "@flump/icons/web";
-import { Button, Card, PageSection } from "@repo/ui";
+import { Button, Card, CollapsibleSection, StatusBadge } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
+import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { IMPORTS_ROUTE } from "~/components/navigation/navConfig";
+import { AiAppSetupCard } from "~/features/ai-connections/components/AiAppSetupCard/AiAppSetupCard";
 import { AiDataAccessCard } from "~/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard";
 import { McpConnectedAppsCard } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
 import {
@@ -20,19 +24,21 @@ import { sectionCard, tabStack } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isFeatureOn } from "~/utils/rollout";
-import { importsAction } from "./ConnectAiTab.styles";
+import { importsAction, readingWidth } from "./ConnectAiTab.styles";
 
 export interface ConnectAiTabProps {
-  /** The public Connect AI page, linked from the card's "How to connect" steps. */
+  /** The public Connect AI page, linked from the set-up steps. */
   guideUrl?: string;
-  /** The MCP server address shown in the card's steps. */
+  /** The MCP server address an AI app connects to. Without it there are no steps to show. */
   serverUrl?: string;
 }
 
 /**
- * Connect AI (Settings): what AI can use (the data sets shared and whether names are shown), the
- * AI apps connected by signing in with Flump (each approved here first), the tokens an AI assistant
- * connects with, the summary export, and the Imports a connection has prepared for review.
+ * Connect AI (Settings): Imports first, once a connection may propose changes or an import waits.
+ * Then connecting an AI app as three steps in page order (owner, 24 December 2026): what AI can use,
+ * adding Flump in the AI app, and approving the app here. Then any tokens made before apps connected
+ * by signing in only, and the summary export. Every section but What AI can use, which holds the one
+ * AI access switch, closes to its heading; the set-up steps start closed once an app is approved.
  */
 export const ConnectAiTab: FC<ConnectAiTabProps> = (props) => {
   const features = useRolloutFeatures();
@@ -58,7 +64,13 @@ export const ConnectAiTab: FC<ConnectAiTabProps> = (props) => {
   return <ConnectAiContent {...props} />;
 };
 
-/** The open tab: what AI can use, the tokens, the setup guide and the Imports link. */
+const Step: FC<{ n: 1 | 2 | 3 }> = ({ n }) => (
+  <StatusBadge size="sm" variant="neutral">
+    {AI_APP_SETUP.stepLabel(n)}
+  </StatusBadge>
+);
+
+/** The open tab: the Imports link, the three set-up steps, then saved tokens and the summary. */
 const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const mcp = useMcpTokens();
   const connected = useMcpConnections();
@@ -67,22 +79,32 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   // A set whose area is not open to this person is not offered, as a closed area's pages are hidden.
   const offeredSets = offeredAiDataSets((area) => isFeatureOn(features, area));
   const access = dataAccess.access;
-  // Imports are reached from here once a connection may stage them (owner-only rollout: a user who
-  // cannot mint such a token never sees the link).
+  // Null until the apps are read or the person presses it: then it stays as it is, so approving an
+  // app does not close the steps above and move the page.
+  const [setupOpen, setSetupOpen] = useState<boolean | null>(null);
+  if (setupOpen === null && connected.apps) {
+    setSetupOpen(!connected.apps.some((app) => app.status === "approved"));
+  }
+  // Imports are reached from here once a connection may stage them.
   // The link waits while Imports is not open to this person (rollout flags).
   const canStage =
     isFeatureOn(features, "imports") &&
     ((mcp.tokens ?? []).some((t) => t.scopes.includes(STAGE_SCOPE)) ||
-      (connected.apps ?? []).some((a) => a.status === "approved" && a.allowProposals));
+      (connected.apps ?? []).some((a) => a.status === "approved"));
 
   // An import can outlive the connection that prepared it.
   const waitingImports = useWaitingImports();
   const showsImports = canStage || waitingImports > 0;
 
   return (
-    <div className={tabStack()} id="settings-connect-ai-tab" data-testid="settings-connect-ai-tab">
+    <div
+      className={cx(tabStack(), readingWidth())}
+      id="settings-connect-ai-tab"
+      data-testid="settings-connect-ai-tab"
+    >
       {showsImports ? (
-        <PageSection
+        <CollapsibleSection
+          defaultOpen
           description={
             waitingImports > 0 ? WAITING_IMPORTS.line(waitingImports) : IMPORTS_SECTION.description
           }
@@ -105,23 +127,38 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
               </Button>
             </div>
           </Card>
-        </PageSection>
+        </CollapsibleSection>
       ) : null}
 
       <AiDataAccessCard
         access={access}
         offeredSets={offeredSets}
         status={dataAccess.status}
+        titleAddon={<Step n={1} />}
         onReload={dataAccess.reload}
         onSave={dataAccess.save}
       />
 
+      {serverUrl ? (
+        <AiAppSetupCard
+          guideUrl={guideUrl}
+          open={setupOpen ?? connected.loadFailed}
+          serverUrl={serverUrl}
+          titleAddon={<Step n={2} />}
+          onOpenChange={setSetupOpen}
+        />
+      ) : null}
+
       <McpConnectedAppsCard
         apps={connected.apps}
+        loadFailed={connected.loadFailed}
+        sharedNames={access?.dataSets.map((set) => AI_DATA_SET_NAME[set])}
         sharesData={access ? access.dataSets.length > 0 : undefined}
         onApprove={connected.approve}
         onDisconnect={connected.disconnect}
-        onSetAllowProposals={connected.setAllowProposals}
+        onReload={connected.reload}
+        sharesDetails={access?.showPersonalDetails}
+        titleAddon={<Step n={3} />}
       />
 
       <McpConnectionCard
@@ -129,10 +166,9 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
         // Remount once the saved tokens arrive, so the card starts from them.
         key={mcp.tokens ? "tokens-loaded" : "tokens-loading"}
         onFetchContextPack={mcp.contextPack}
-        onGenerateToken={mcp.create}
+        onReloadTokens={mcp.reload}
         onRevokeToken={mcp.revoke}
-        guideUrl={guideUrl}
-        serverUrl={serverUrl}
+        tokensFailed={mcp.loadFailed}
         // Unknown until read (or when the read failed): the server then decides (409).
         sharesData={access ? access.dataSets.length > 0 : undefined}
         showPersonalDetails={access?.showPersonalDetails ?? false}

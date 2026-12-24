@@ -30,7 +30,7 @@ async function drawAt(width: number, props: Partial<SettingsProps> = {}) {
   const onOpen = jest.fn();
   await render(
     <ThemeProvider scheme="light">
-      <Settings onOpen={onOpen} pane={pane} {...props} />
+      <Settings connectAiOpen onOpen={onOpen} pane={pane} {...props} />
     </ThemeProvider>,
   );
   await layOutScreen("settings", width);
@@ -45,7 +45,7 @@ const paneShown = () =>
 
 const withHousehold = (household: boolean, onOpen: SettingsProps["onOpen"]) => (
   <ThemeProvider scheme="light">
-    <Settings onOpen={onOpen} pane={pane} household={household} />
+    <Settings connectAiOpen onOpen={onOpen} pane={pane} household={household} />
   </ThemeProvider>
 );
 
@@ -61,7 +61,7 @@ describe("Settings", () => {
       try {
         await render(
           <ThemeProvider scheme="light">
-            <Settings onOpen={jest.fn()} />
+            <Settings connectAiOpen onOpen={jest.fn()} />
           </ThemeProvider>,
         );
         expect(screen.getByRole("link", { name })).toBeOnTheScreen();
@@ -70,6 +70,12 @@ describe("Settings", () => {
         setDeviceNoun("phone");
       }
     }
+  });
+
+  it("leaves Connect AI out while its area is not open to the person", async () => {
+    await drawAt(400, { connectAiOpen: false });
+    expect(screen.getByTestId("settings-row-security")).toBeOnTheScreen();
+    expect(screen.queryByTestId("settings-row-connect-ai")).toBeNull();
   });
 
   it("lists Household only for someone in one, and keeps it while its page is the one shown", async () => {
@@ -112,7 +118,7 @@ describe("Settings", () => {
     const onOpen = jest.fn();
     const withPlan = (plan: boolean) => (
       <ThemeProvider scheme="light">
-        <Settings onOpen={onOpen} pane={pane} plan={plan} />
+        <Settings connectAiOpen onOpen={onOpen} pane={pane} plan={plan} />
       </ThemeProvider>
     );
     await render(withPlan(true));
@@ -130,7 +136,7 @@ describe("Settings", () => {
     const onOpen = jest.fn();
     await render(
       <ThemeProvider scheme="light">
-        <Settings onOpen={onOpen} />
+        <Settings connectAiOpen onOpen={onOpen} />
       </ThemeProvider>,
     );
     const rows = screen.getAllByRole("link");
@@ -298,7 +304,7 @@ const windowAt = (width: number) =>
 const settings = (onOpen: SettingsProps["onOpen"]) => (
   <ThemeProvider scheme="light">
     <FocusedScreen>
-      <Settings onOpen={onOpen} pane={pane} />
+      <Settings connectAiOpen onOpen={onOpen} pane={pane} />
     </FocusedScreen>
   </ThemeProvider>
 );

@@ -1,13 +1,10 @@
 import { BackendError } from "@flump/api-client";
-import { etagFor } from "@flump/api-contract";
 import { fakeApi, fakePage } from "./fakeApi";
 import {
   approveMcpConnection,
   isApprovalNeedsData,
-  isStaleConnectionChange,
   listMcpConnections,
   revokeMcpConnection,
-  setMcpConnectionProposals,
 } from "./mcpConnections";
 import type { McpConnection } from "./mcpConnections";
 
@@ -56,35 +53,16 @@ describe("mcpConnections data door", () => {
     expect(api.calls[0]).toMatchObject({ method: "POST", body: {} });
   });
 
-  it("sends the proposals switch with the version read as If-Match", async () => {
-    const api = fakeApi({
-      [`PATCH /mcp-connections/${ID}`]: () => row({ status: "approved", allowProposals: true }),
-    });
-    await setMcpConnectionProposals(api.client, { id: ID, updatedAt: AT }, true);
-    expect(api.calls).toEqual([
-      {
-        method: "PATCH",
-        path: `/mcp-connections/${ID}`,
-        body: { allowProposals: true },
-        ifMatch: etagFor(AT),
-      },
-    ]);
-  });
-
   it("disconnects with DELETE", async () => {
     const api = fakeApi({ [`DELETE /mcp-connections/${ID}`]: () => ({ success: true }) });
     await revokeMcpConnection(api.client, ID);
     expect(api.calls[0]).toMatchObject({ method: "DELETE", path: `/mcp-connections/${ID}` });
   });
 
-  it("names the refusals: nothing shared, and changed somewhere else", () => {
+  it("names the refusal while nothing is shared", () => {
     const needsData = new BackendError("client", "/mcp-connections", 409);
     needsData.code = "ai_data_access_required";
     expect(isApprovalNeedsData(needsData)).toBe(true);
     expect(isApprovalNeedsData(new BackendError("client", "/mcp-connections", 409))).toBe(false);
-    expect(isStaleConnectionChange(new BackendError("client", "/mcp-connections", 412))).toBe(true);
-    expect(isStaleConnectionChange(new BackendError("server", "/mcp-connections", 500))).toBe(
-      false,
-    );
   });
 });

@@ -62,7 +62,29 @@ describe("useMcpConnections", () => {
     });
     apiFetch.mockRejectedValueOnce(new BackendError("server", "/mcp-connections", 500));
     const failed = renderHook(() => useMcpConnections());
-    await waitFor(() => expect(failed.result.current.apps).toEqual([]));
+    await waitFor(() => expect(failed.result.current.loadFailed).toBe(true));
+    apiFetch.mockResolvedValueOnce([row()]);
+    act(() => failed.result.current.reload());
+    await waitFor(() => expect(failed.result.current.apps).toHaveLength(1));
+    expect(failed.result.current.loadFailed).toBe(false);
+  });
+
+  it("reads nothing while it is not enabled", () => {
+    renderHook(() => useMcpConnections({ enabled: false }));
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it("reads the list again after a failed approval, whose answer may only have been lost", async () => {
+    apiFetch.mockResolvedValueOnce([row()]);
+    const { result } = renderHook(() => useMcpConnections());
+    await waitFor(() => expect(result.current.apps).toHaveLength(1));
+    apiFetch
+      .mockRejectedValueOnce(refused(500))
+      .mockResolvedValueOnce([row({ status: "approved" })]);
+    await act(async () => {
+      await expect(result.current.approve("c1")).rejects.toThrow(CONNECTED_APPS_COPY.approveFailed);
+    });
+    await waitFor(() => expect(result.current.apps?.[0]?.status).toBe("approved"));
   });
 
   it("reads the list again when the window regains focus", async () => {
@@ -94,40 +116,8 @@ describe("useMcpConnections", () => {
     await waitFor(() => expect(result.current.apps).toHaveLength(1));
     apiFetch.mockRejectedValueOnce(refused(409, "ai_data_access_required"));
     await expect(result.current.approve("c1")).rejects.toThrow(CONNECTED_APPS_COPY.needsData);
-    apiFetch.mockRejectedValueOnce(refused(500));
+    apiFetch.mockRejectedValueOnce(refused(500)).mockResolvedValue([row()]);
     await expect(result.current.approve("c1")).rejects.toThrow(CONNECTED_APPS_COPY.approveFailed);
-  });
-
-  it("sends the version last read as If-Match with the proposals switch", async () => {
-    apiFetch
-      .mockResolvedValueOnce([row({ status: "approved" })])
-      .mockResolvedValueOnce(
-        row({ status: "approved", allowProposals: true, updatedAt: "2026-12-21T10:00:00.000Z" }),
-      );
-    const { result } = renderHook(() => useMcpConnections());
-    await waitFor(() => expect(result.current.apps).toHaveLength(1));
-    await act(() => result.current.setAllowProposals("c1", true));
-    expect(apiFetch).toHaveBeenLastCalledWith("/mcp-connections/c1", {
-      method: "PATCH",
-      schema: McpConnectionResponse,
-      body: { allowProposals: true },
-      ifMatch: '"2026-12-21T09:00:00.123Z"',
-    });
-    expect(result.current.apps?.[0]?.allowProposals).toBe(true);
-  });
-
-  it("refreshes and says so when the app changed somewhere else (412)", async () => {
-    apiFetch.mockResolvedValue([row({ status: "approved" })]);
-    const { result } = renderHook(() => useMcpConnections());
-    await waitFor(() => expect(result.current.apps).toHaveLength(1));
-    expect(listCalls()).toBe(1);
-    apiFetch.mockRejectedValueOnce(refused(412, "precondition_failed"));
-    await act(async () => {
-      await expect(result.current.setAllowProposals("c1", true)).rejects.toThrow(
-        CONNECTED_APPS_COPY.changedElsewhere,
-      );
-    });
-    await waitFor(() => expect(listCalls()).toBe(2));
   });
 
   it("disconnects every sign-in of the app at once, then reads the list again", async () => {

@@ -1,6 +1,6 @@
 /**
- * AI apps connected through Flump sign-in (OAuth) through the data door: the list, approve, the
- * conditional proposals switch and disconnect, the same routes web's Connect AI tab uses. Each new
+ * AI apps connected through Flump sign-in (OAuth) through the data door: the list, approve
+ * and disconnect, the same routes web's Connect AI tab uses. Each new
  * app waits for the person's approval before it can read anything (21 Dec 2026). Like the tokens,
  * read fresh each time and never kept in `offlineCache` or `queryClient`.
  */
@@ -9,11 +9,9 @@ import {
   McpConnectionListResponse,
   McpConnectionResponse,
   RevokeMcpConnectionResponse,
-  UpdateMcpConnectionRequest,
 } from "@flump/api-contract";
 import type { McpConnectionDto } from "@flump/api-contract";
 import type { ApiClient } from "./apiClient";
-import { ifMatchFor } from "./profile";
 
 export type McpConnection = McpConnectionDto;
 
@@ -62,22 +60,6 @@ export async function approveMcpConnection(
   });
 }
 
-/** Lets an approved app propose changes, or stops it, against the version last read. */
-export async function setMcpConnectionProposals(
-  api: ApiClient | null,
-  current: Pick<McpConnection, "id" | "updatedAt">,
-  allowProposals: boolean,
-): Promise<McpConnection> {
-  const body = UpdateMcpConnectionRequest.parse({ allowProposals });
-  const ifMatch = ifMatchFor(current.updatedAt);
-  return need(api).request(path(current.id), {
-    method: "PATCH",
-    body,
-    schema: McpConnectionResponse,
-    ...(ifMatch && { ifMatch }),
-  });
-}
-
 /** Disconnects an app: every sign-in of it, so a later one waits for approval again. */
 export async function revokeMcpConnection(api: ApiClient | null, id: string): Promise<void> {
   await need(api).request(path(id), {
@@ -94,9 +76,4 @@ export function isApprovalNeedsData(error: unknown): boolean {
     error.status === 409 &&
     error.code === "ai_data_access_required"
   );
-}
-
-/** A change refused because the app changed somewhere else (412), or is no longer approved (409). */
-export function isStaleConnectionChange(error: unknown): boolean {
-  return error instanceof BackendError && (error.status === 412 || error.status === 409);
 }

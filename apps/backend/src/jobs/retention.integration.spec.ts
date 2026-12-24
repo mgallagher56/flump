@@ -89,6 +89,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "receipt_reads",
         "import_batches",
         "mcp_tokens",
+        "mcp_oauth_connections",
         "bank_oauth_states",
         "account_deletion_tombstones",
         "consents",
@@ -170,6 +171,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
        VALUES ($1, 'live', 'hash-live', 'p', 'mcp:simulate')`,
         [OWNER_ID],
       );
+      // Disconnected 91 and 89 days ago, and one never disconnected, however old.
+      for (const [i, revokedAt] of [ago("91 days"), ago("89 days"), "NULL"].entries()) {
+        await ds.query(
+          `INSERT INTO mcp_oauth_connections (user_id, client_id, client_name, session_key, created_at, revoked_at)
+         VALUES ($1, 'client_app', $2, $3, ${ago("2 years")}, ${revokedAt})`,
+          [OWNER_ID, `app-${i}`, `${i}`.repeat(64)],
+        );
+      }
       for (const [i, age] of ["2 days", "1 hour"].entries()) {
         await ds.query(
           `INSERT INTO bank_oauth_states (user_id, institution_id, state_hash, code_verifier, redirect_uri, expires_at)
@@ -405,6 +414,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           import_batches: 1,
           import_batches_staged_expired: 1,
           mcp_tokens_closed: 2,
+          mcp_oauth_connections_disconnected: 1,
           bank_oauth_states: 1,
           idempotency_keys: 1,
           household_invitations_expired: 1,
@@ -486,6 +496,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ),
       ).toEqual(["counter-edge", "counter-live"]);
       expect(await count("mcp_tokens")).toBe(3);
+      expect(
+        await ds.query("SELECT client_name FROM mcp_oauth_connections ORDER BY client_name"),
+      ).toEqual([{ client_name: "app-1" }, { client_name: "app-2" }]);
       expect(await count("bank_oauth_states")).toBe(1);
       expect(await count("idempotency_keys")).toBe(1);
       expect(await count("account_deletion_tombstones")).toBe(1);

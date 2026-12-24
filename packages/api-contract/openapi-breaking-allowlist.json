@@ -323,5 +323,10 @@
     "kind": "removed-request-field",
     "where": "POST /v1/sign-in/code request body.invite",
     "reason": "Invites ended (owner, 23 December 2026), so there is no invite token to send. The route reached main on 23 December behind OWN_SIGN_IN, which is off, so it refused every call, and no release has carried it. Only the web server sent the field, and it deploys with the backend; the phone app never did. Signed by the independent Fable decider on 23 December 2026."
+  },
+  {
+    "kind": "removed-operation",
+    "where": "PATCH /v1/mcp-connections/{id}",
+    "reason": "The owner removed the separate \"propose changes\" switch (24 December 2026, \"Yes, remove it\"): approving an app covers proposing, including for apps approved before (migration ApprovedMcpAppsPropose1798563200000), and nothing is saved until the person reviews it in Flump. The route only set that switch. Only the web app called it, through its proxy, and the phone app. The web app deploys with the backend, and a page loaded before the deploy gets a 404 and shows \"could not be saved\" until reloaded. The phone app has no released build. To stop one app proposing, a person disconnects it. Signed by the independent Fable decider on 24 December 2026."
   }
 ]

@@ -18,7 +18,9 @@ type Story = StoryObj<typeof ConnectAiTab>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("heading", { level: 2, name: "Connect AI" })).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("heading", { level: 2, name: "Add Flump to your AI app" }),
+    ).toBeInTheDocument();
   },
 };
 

@@ -1446,14 +1446,16 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         sessionKey:
           "a hash of the AuthKit authorization id, used only to match tokens to the connection",
         updatedAt: "the version an edit is checked against, not a fact about the connection",
+        authorizationEndedAt:
+          "whether the sign-in service has been told of the disconnect, which revokedAt records",
       },
       orderBy: ["id"],
       batchSize: 500,
     },
     reset: {
-      // Not deleted: the AI app's sign-in stays valid at WorkOS, so a deleted row would be made
-      // again on its next call. resetFinancialData revokes every row instead (approved and waiting),
-      // which refuses that sign-in for good.
+      // Not deleted: a token the AI app already holds stays valid until it expires, so a deleted row
+      // would be made again on its next call. resetFinancialData revokes every row instead
+      // (approved and waiting), which refuses that sign-in for good, then ends it at WorkOS.
       kind: "keep",
       reason:
         "an AI app's connection; a reset revokes it in place (resetFinancialData), since deleting the row would let the app's still-valid sign-in reconnect on its next call",
@@ -1473,6 +1475,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "approvedAt",
         "allowProposals",
         "revokedAt",
+        "authorizationEndedAt",
         "createdAt",
         "updatedAt",
       ],

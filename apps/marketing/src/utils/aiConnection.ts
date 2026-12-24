@@ -3,7 +3,7 @@
  * E16 PR 12 round 3; imports and change sets, 11 December 2026). The security page renders it.
  */
 export const AI_STAGING_SENTENCE =
-  "Letting Connect AI propose changes is off by default. Nothing is saved until you check the changes and save them in Flump.";
+  "An AI app you approve can propose changes. Nothing is saved until you check the changes and save them in Flump.";
 
 /** One thing a person can do with Connect AI: a short title, one or two sentences and an example request. */
 interface AiUse {
@@ -53,7 +53,7 @@ export const AI_TRUST_POINTS = [
   { id: "disconnect", text: "You can disconnect an AI app at any time." },
 ] as const;
 
-export type AiSetupWayId = "connector" | "token" | "summary";
+export type AiSetupWayId = "connector" | "summary";
 
 interface AiSetupWay {
   id: AiSetupWayId;
@@ -61,28 +61,19 @@ interface AiSetupWay {
   steps: ReadonlyArray<string>;
 }
 
-/** Said once above the three ways: each of them needs it (the web app's `needsData`). */
+/** Said once above the ways: each of them needs it (the web app's `needsData`). */
 export const AI_SETUP_FIRST =
-  "First, turn on what AI can use, in Settings in Flump. The address for your AI app is there too.";
+  "First, open Connect AI in Settings in Flump and turn on what AI can use.";
 
-/** "How to get it": the three ways to use an AI app with Flump, each in short steps. */
+/** "How to get it": the ways to use an AI app with Flump, each in short steps. */
 export const AI_SETUP_WAYS: ReadonlyArray<AiSetupWay> = [
   {
     id: "connector",
-    title: "Claude and ChatGPT",
+    title: "Connect your AI app",
     steps: [
-      "Add Flump as a connector, at the address in Flump.",
-      "Sign in with your Flump account.",
-      "Approve it in Flump.",
-    ],
-  },
-  {
-    id: "token",
-    title: "Other AI apps",
-    steps: [
-      "Create a token in Flump.",
-      "Add Flump to your AI app, at the address in Flump.",
-      "Paste the token when asked.",
+      "Choose your AI app in Flump to see its own steps, and add Flump to it.",
+      "Sign in with your Flump account when the app asks.",
+      "Approve it in Flump. It reads nothing until you do.",
     ],
   },
   {
@@ -100,7 +91,7 @@ export const AI_TECH_FACTS: ReadonlyArray<{ term: string; text: string }> = [
   },
   {
     term: "Signing in",
-    text: "Claude and ChatGPT connect when you sign in with your Flump account. Other apps that support MCP connect with a token you create in Flump.",
+    text: "Your AI app connects when you sign in with your Flump account (OAuth). Flump has steps for Claude, ChatGPT, Codex, Gemini and other apps that support this. Some apps limit it to certain plans or countries.",
   },
   {
     term: "Your figures",

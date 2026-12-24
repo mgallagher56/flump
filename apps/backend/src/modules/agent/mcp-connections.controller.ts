@@ -1,8 +1,4 @@
-import {
-  ApproveMcpConnectionRequest,
-  issuesFromZodError,
-  UpdateMcpConnectionRequest,
-} from "@flump/api-contract";
+import { ApproveMcpConnectionRequest, issuesFromZodError } from "@flump/api-contract";
 import type { ValidationIssue } from "@flump/api-contract";
 import {
   BadRequestException,
@@ -10,13 +6,11 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   HttpCode,
   Inject,
   NotFoundException,
   Param,
   ParseUUIDPipe,
-  Patch,
   Post,
   Query,
   Req,
@@ -27,7 +21,7 @@ import type { Response } from "express";
 import type { z } from "zod";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
-import { expectedVersion, setEtag } from "../../contract/etag";
+import { setEtag } from "../../contract/etag";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
@@ -44,7 +38,7 @@ export class McpConnectionsController {
     @Inject(McpOAuthConnectionService)
     private readonly connections: Pick<
       McpOAuthConnectionService,
-      "listPage" | "revoke" | "approve" | "setAllowProposals"
+      "listPage" | "revoke" | "approve"
     >,
   ) {}
 
@@ -115,32 +109,6 @@ export class McpConnectionsController {
   ) {
     parseBody(ApproveMcpConnectionRequest, body ?? {});
     const connection = await this.connections.approve(req.user.id, id);
-    setEtag(res, connection.updatedAt);
-    return connection;
-  }
-
-  /**
-   * Lets an approved connection propose changes for the person to review, or stops it. `If-Match`
-   * with the version last read: 412 when it changed since.
-   */
-  @Patch("mcp-connections/:id")
-  @HttpCode(200)
-  @RateLimit("write")
-  @UseGuards(AuthGuard)
-  async update(
-    @Req() req: AuthenticatedRequest,
-    @Param("id", new ParseUUIDPipe()) id: string,
-    @Body() body: unknown,
-    @Headers("if-match") ifMatch?: string,
-    @Res({ passthrough: true }) res?: Response,
-  ) {
-    const { allowProposals } = parseBody(UpdateMcpConnectionRequest, body);
-    const connection = await this.connections.setAllowProposals(
-      req.user.id,
-      id,
-      allowProposals,
-      expectedVersion(ifMatch),
-    );
     setEtag(res, connection.updatedAt);
     return connection;
   }

@@ -16,6 +16,7 @@ import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { FeaturesModule } from "../../features/features.module";
+import { IdentityModule } from "../../identity/identity.module";
 import { SecurityModule } from "../../security/security.module";
 import { AiDataAccessModule } from "../ai-data-access/ai-data-access.module";
 import { FinanceModule } from "../finance/finance.module";
@@ -23,6 +24,7 @@ import { ImportsModule } from "../imports/imports.module";
 import { ProfileModule } from "../profile/profile.module";
 import { AgentAuditService } from "./agent-audit.service";
 import { AgentDataService } from "./agent-data.service";
+import { AiAppAuthorizationRetry } from "./ai-app-authorization-retry";
 import { FinancialPictureService } from "./financial-picture.service";
 import { McpConnectionsController } from "./mcp-connections.controller";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
@@ -58,6 +60,8 @@ import { McpService } from "./mcp.service";
     BillingCoreModule,
     FeaturesModule,
     FinanceModule,
+    // The identity provider: disconnecting an AI app ends its authorization there too.
+    IdentityModule,
     ImportsModule,
     // Also the AuthGate: an AI token works only while its owner has not been erased and has agreed
     // to the terms in force, both read in one statement.
@@ -74,6 +78,7 @@ import { McpService } from "./mcp.service";
     FinancialPictureService,
     McpImportsAdapter,
     McpOAuthConnectionService,
+    AiAppAuthorizationRetry,
     // The AuthKit key set while MCP OAuth is on, null while off (read once at boot).
     { provide: MCP_OAUTH_KEYS, useFactory: () => mcpOAuthKeysFor(process.env) },
     McpPatGuard,

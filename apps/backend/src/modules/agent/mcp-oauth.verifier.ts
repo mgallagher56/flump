@@ -15,6 +15,8 @@ export interface McpOAuthClaims {
   sessionKey: string;
   /** The scopes the token claims: kept on a new connection as a record only, never read for access. */
   claimedScopes: Array<string>;
+  /** When the token was issued (`iat`); null when it does not say. */
+  issuedAt: Date | null;
 }
 
 /** The algorithms AuthKit signs with. `none` and every HMAC algorithm are never accepted. */
@@ -118,6 +120,7 @@ export class McpOAuthJwtVerifier {
         clientId,
         sessionKey: createHash("sha256").update(payload.sid).digest("hex"),
         claimedScopes: claimedScopes(payload),
+        issuedAt: typeof payload.iat === "number" ? new Date(payload.iat * 1000) : null,
       };
     } catch (error) {
       const code =

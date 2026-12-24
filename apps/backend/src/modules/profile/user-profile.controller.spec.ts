@@ -106,6 +106,7 @@ describe("UserProfileController", () => {
       McpOAuthConnection: { update: vi.fn().mockResolvedValue({ affected: 0 }) },
     };
     const dataSource = {
+      getRepository: () => ({ find: vi.fn().mockResolvedValue([]), update: vi.fn() }),
       transaction: vi.fn(async (cb: (manager: unknown) => unknown) =>
         cb({
           // The per-user lock the reset takes first (lockUserData).

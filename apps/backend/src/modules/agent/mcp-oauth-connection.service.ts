@@ -22,30 +22,41 @@ import {
   readMcpOAuthClientHosts,
 } from "../../auth/mcp-oauth.config";
 import { PlanService } from "../../billing/plan.service";
-import { preconditionFailed } from "../../contract/etag";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, PageRequest } from "../../contract/pagination";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
+import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
+import type { UserIdentityAdapter } from "../../identity/identity.adapter";
 import { AiDataAccessService } from "../ai-data-access/ai-data-access.service";
+import { readWebOrigin } from "../imports/review-url";
+import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 import { runAsUserRequest } from "../privacy/user-data-lock";
 import { fetchCimdClientName } from "./cimd-client-name";
 import type { CimdFetch } from "./cimd-client-name";
+import { MCP_OAUTH_CLOCK_TOLERANCE_SECONDS } from "./mcp-oauth.verifier";
 import type { McpOAuthClaims } from "./mcp-oauth.verifier";
 
 /** What the service uses of its repository. */
 type ConnectionRepo = Pick<
   Repository<McpOAuthConnection>,
-  "createQueryBuilder" | "findOne" | "manager" | "query"
+  "createQueryBuilder" | "find" | "findOne" | "manager" | "query" | "update"
 >;
 
 /** The injection token for the fetch a CIMD client name is read with (tests put a stand-in). */
 const CIMD_FETCH = "CIMD_FETCH";
 
+/** The web app's Connect AI page, where a waiting app is approved. */
+const CONNECT_AI_PATH = "/app/settings?tab=connect-ai";
+
 const REVOKED_MESSAGE =
   "This AI connection was disconnected in Flump. Connect again from your AI app, then approve it in Flump.";
 /** What the AI app shows while the person has not approved the connection in Flump. */
-export const NOT_APPROVED_MESSAGE = "Open Flump, go to Connect AI and approve this connection.";
+export function notApprovedMessage(env: Record<string, string | undefined> = process.env): string {
+  const origin = readWebOrigin(env);
+  const link = origin ? ` (${origin}${CONNECT_AI_PATH})` : "";
+  return `Open Flump, go to Connect AI${link} and approve this connection. Then start a new chat here.`;
+}
 const TOO_MANY_MESSAGE =
   "This account has too many AI connections. Open Flump, go to Connect AI and disconnect one you no longer use.";
 const CLIENT_NOT_ALLOWED_MESSAGE = "This AI app cannot connect to Flump.";
@@ -67,7 +78,22 @@ export function connectionStatus(
   return row.approvedAt ? "approved" : "pending";
 }
 
-const sameMillisecond = (a: Date, b: Date) => a.getTime() === b.getTime();
+/**
+ * Whether a refused token shows that WorkOS still honours a disconnected connection's
+ * authorization: it was issued after the disconnect, and after the authorization was last ended. An
+ * older token shows nothing, and acting on it could end a newer sign-in that has not called yet.
+ */
+function stillAuthorized(
+  row: Pick<McpOAuthConnection, "revokedAt" | "authorizationEndedAt">,
+  issuedAt: Date | null,
+): boolean {
+  if (!row.revokedAt || !issuedAt) {
+    return false;
+  }
+  // The tolerance covers our clock and WorkOS's disagreeing.
+  const last = row.authorizationEndedAt ?? row.revokedAt;
+  return issuedAt.getTime() > last.getTime() + MCP_OAUTH_CLOCK_TOLERANCE_SECONDS * 1000;
+}
 
 const notFound = () => new NotFoundException("AI connection not found.");
 const revokedConflict = () =>
@@ -75,20 +101,15 @@ const revokedConflict = () =>
     code: "connection_revoked",
     message: "This AI app was disconnected. Connect it again from the app, then approve it here.",
   });
-const notApprovedConflict = () =>
-  new ConflictException({
-    code: "connection_not_approved",
-    message: "Approve this AI app before you change what it can do.",
-  });
 
 /**
  * AI apps connected through Flump sign-in (OAuth, owner 20 Dec 2026): resolves a verified access
- * token to its connection, and lists, approves, changes and revokes connections for the signed-in
+ * token to its connection, and lists, approves and revokes connections for the signed-in
  * person.
  *
  * Every new connection waits for the person's approval in Flump before it can read anything
  * (security review, 21 Dec 2026): the first verified call of a new authorization records the
- * connection as waiting and is refused with a message the AI app shows. Approving records the
+ * connection as waiting, and until it is approved the AI app gets only a message saying so. Approving records the
  * `ai_access` consent. A connection gets every check a personal access token gets
  * (McpTokenService.findTokenByHash and authorizeToken: kill switch, connectAi rollout flag, terms,
  * Flump Plus) plus the erasure. A disconnected or waiting
@@ -99,6 +120,8 @@ const notApprovedConflict = () =>
 export class McpOAuthConnectionService {
   private readonly logger = new Logger(McpOAuthConnectionService.name);
   private readonly clientHosts = readMcpOAuthClientHosts(process.env);
+  /** One call to WorkOS at a time for each person and app, however many refused calls arrive. */
+  private readonly ending = new Map<string, Promise<void>>();
 
   constructor(
     @InjectRepository(McpOAuthConnection)
@@ -110,6 +133,8 @@ export class McpOAuthConnectionService {
     private readonly planService: Pick<PlanService, "isPlusEnforcedFor" | "getEntitlement">,
     @Inject(AiDataAccessService)
     private readonly aiDataAccess: Pick<AiDataAccessService, "assertAnyShared">,
+    @Inject(USER_IDENTITY_ADAPTER)
+    private readonly identity: Pick<UserIdentityAdapter, "endAppAuthorizations">,
     // The global fetch unless a test provides one: only ever called for an allow-listed host.
     @Optional() @Inject(CIMD_FETCH) private readonly cimdFetch?: CimdFetch,
   ) {}
@@ -118,7 +143,8 @@ export class McpOAuthConnectionService {
    * The connection a verified token belongs to. A new authorization is recorded waiting for
    * approval and refused. Refusals: a disconnected connection is 401 (the AI app should sign in
    * again, which makes a new connection that waits for approval); a waiting one is
-   * ConnectionNotApprovedError; every other refusal of a valid token is 403 with a code.
+   * ConnectionNotApprovedError; every other refusal of a valid token is an AuthorizationError, which
+   * `/mcp` answers with a handshake and the reason.
    */
   async resolve(claims: McpOAuthClaims): Promise<VerifiedOAuthAccess> {
     const { userId } = claims;
@@ -132,6 +158,22 @@ export class McpOAuthConnectionService {
     const existing = await this.find(claims);
     if (existing?.revokedAt) {
       this.logger.warn(`mcp_oauth_denied connectionId=${existing.id} reason=revoked`);
+      // Before the refusal that sends the person to sign in again: that sign-in only makes a new
+      // connection once the old authorization has ended.
+      if (!claims.issuedAt) {
+        this.logger.warn(`mcp_oauth_token_without_iat connectionId=${existing.id}`);
+      }
+      if (stillAuthorized(existing, claims.issuedAt)) {
+        const endedAt = existing.authorizationEndedAt;
+        if (endedAt) {
+          this.logger.warn(`mcp_oauth_authorization_reused connectionId=${existing.id}`);
+        }
+        await this.endAuthorizations(
+          userId,
+          existing.clientId,
+          endedAt ? { id: existing.id, endedAt } : undefined,
+        );
+      }
       throw new AuthenticationError(REVOKED_MESSAGE, { genuine: true });
     }
     // A failed read throws, so the request fails rather than passing.
@@ -147,11 +189,11 @@ export class McpOAuthConnectionService {
     if (!existing) {
       const created = await this.createPending(claims);
       this.logger.warn(`mcp_oauth_denied connectionId=${created.id} reason=not_approved`);
-      throw new ConnectionNotApprovedError(NOT_APPROVED_MESSAGE);
+      throw new ConnectionNotApprovedError(notApprovedMessage());
     }
     if (!existing.approvedAt) {
       this.logger.warn(`mcp_oauth_denied connectionId=${existing.id} reason=not_approved`);
-      throw new ConnectionNotApprovedError(NOT_APPROVED_MESSAGE);
+      throw new ConnectionNotApprovedError(notApprovedMessage());
     }
     if (!answers.termsAgreed) {
       this.logger.warn("mcp_oauth_denied reason=terms_not_accepted");
@@ -174,6 +216,25 @@ export class McpOAuthConnectionService {
       connectionId: existing.id,
       allowProposals: existing.allowProposals,
     };
+  }
+
+  private endAuthorizations(
+    userId: string,
+    clientId: string,
+    again?: { id: string; endedAt: Date },
+  ): Promise<void> {
+    const key = JSON.stringify([userId, clientId]);
+    const running = this.ending.get(key);
+    if (running) {
+      return running;
+    }
+    const work = endRevokedAiAppAuthorizations(
+      { connections: this.repo, identity: this.identity },
+      userId,
+      { clientId, again },
+    ).finally(() => this.ending.delete(key));
+    this.ending.set(key, work);
+    return work;
   }
 
   private find(claims: McpOAuthClaims): Promise<McpOAuthConnection | null> {
@@ -298,6 +359,8 @@ export class McpOAuthConnectionService {
    * Approves one of the person's connections waiting for approval (POST
    * /mcp-connections/:id/approve), recording the `ai_access` consent and an audit event with it.
    * Another person's connection is the same 404 as a missing one; a disconnected one is 409.
+   * An approved app may also propose changes, which the person reviews before anything is saved
+   * (owner, 24 Dec 2026): the consent covers both.
    * Refused (409 `ai_data_access_required`) while nothing is shared with AI, as minting a token is.
    * Approving twice keeps the first approval and records nothing new.
    */
@@ -318,13 +381,18 @@ export class McpOAuthConnectionService {
         .getRepository(McpOAuthConnection)
         .update(
           { id, userId, approvedAt: IsNull(), revokedAt: IsNull() },
-          { approvedAt: new Date() },
+          { approvedAt: new Date(), allowProposals: true },
         );
       if ((result.affected ?? 0) !== 1) {
         return false;
       }
       await recordAuditEvent(m, { userId, action: "mcp_connection.approved", targetId: id });
-      await grantConsent(m, { userId, kind: "ai_access", version: "oauth-read", targetId: id });
+      await grantConsent(m, {
+        userId,
+        kind: "ai_access",
+        version: "oauth-read-propose",
+        targetId: id,
+      });
       return true;
     });
     const after = await this.repo.findOne({ where: { id, userId } });
@@ -341,50 +409,10 @@ export class McpOAuthConnectionService {
   }
 
   /**
-   * Turns "Let this app propose changes for you to review" on or off for an approved connection
-   * (PATCH /mcp-connections/:id), with an audit event when it changes. `expected` is the If-Match
-   * version: a connection changed since is 412. Waiting or disconnected connections are 409.
-   */
-  async setAllowProposals(userId: string, id: string, allowProposals: boolean, expected?: Date) {
-    const result = await this.repo.manager.transaction(async (m) => {
-      const repo = m.getRepository(McpOAuthConnection);
-      const row = await repo.findOne({
-        where: { id, userId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!row) {
-        throw notFound();
-      }
-      if (expected !== undefined && !sameMillisecond(row.updatedAt, expected)) {
-        throw preconditionFailed();
-      }
-      if (row.revokedAt) {
-        throw revokedConflict();
-      }
-      if (!row.approvedAt) {
-        throw notApprovedConflict();
-      }
-      if (row.allowProposals === allowProposals) {
-        return row;
-      }
-      await repo.update({ id, userId }, { allowProposals });
-      await recordAuditEvent(m, {
-        userId,
-        action: "mcp_connection.proposals_changed",
-        targetId: id,
-        // The same audit key a token mint uses for its "propose changes" choice.
-        metadata: { allowStaging: allowProposals },
-      });
-      return repo.findOneOrFail({ where: { id, userId } });
-    });
-    return toConnectionListItem(result);
-  }
-
-  /**
    * Disconnects one of the person's AI apps: the connection and every other connection of the same
    * app (OAuth client) for the person that is not disconnected yet, so the revoke holds for the app,
-   * not one sign-in. The rows stay revoked, and a later sign-in from the app is a new connection
-   * that waits for approval again. Another person's connection is the same 404 as a missing one.
+   * not one sign-in. The rows stay revoked, and the app's authorization is then ended at WorkOS, so
+   * a later sign-in from the app is a new connection that waits for approval again. Another person's connection is the same 404 as a missing one.
    * Revoking twice keeps the first time and records nothing new.
    */
   async revoke(userId: string, id: string) {
@@ -409,6 +437,9 @@ export class McpOAuthConnectionService {
         await withdrawConsent(m, { userId, kind: "ai_access", targetId: connection.id }, now);
       }
     });
+    // Work already running read the rows before this disconnect, so it is let finish first.
+    await this.ending.get(JSON.stringify([userId, row.clientId]));
+    await this.endAuthorizations(userId, row.clientId);
     return { success: true };
   }
 }

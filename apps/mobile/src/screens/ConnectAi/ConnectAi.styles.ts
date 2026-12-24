@@ -6,20 +6,6 @@ export const createStyles = (theme: Theme) =>
     section: {
       gap: theme.spacing["3"],
     },
-    facts: {
-      gap: theme.spacing["1"],
-    },
-    factRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: theme.spacing["2"],
-    },
-    factText: {
-      flex: 1,
-    },
-    notice: {
-      gap: theme.spacing["2"],
-    },
     actionRow: {
       flexDirection: "row",
       flexWrap: "wrap",

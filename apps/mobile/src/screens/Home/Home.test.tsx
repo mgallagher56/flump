@@ -9,7 +9,7 @@ import { AccessibilityInfo, Dimensions, Linking, StyleSheet } from "react-native
 import { Button } from "../../components/Button/Button";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useAccountWrites } from "../../data/accountWrites";
-import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { onTheWire } from "../../data/importsTestData";
 import { OutboxProvider } from "../../data/OutboxProvider";
@@ -51,6 +51,7 @@ async function home(
   const onOpenImports = jest.fn();
   const onOpenHistory = jest.fn();
   const onOpenAccounts = jest.fn();
+  const onOpenConnectAi = jest.fn();
   const onAddAccount = jest.fn();
   const onAddEstimate = jest.fn();
   const onAddBudget = jest.fn();
@@ -63,6 +64,7 @@ async function home(
       onOpenImports={onOpenImports}
       onOpenHistory={onOpenHistory}
       onOpenAccounts={onOpenAccounts}
+      onOpenConnectAi={onOpenConnectAi}
       onAddAccount={onAddAccount}
       onAddEstimate={onAddEstimate}
       onAddBudget={onAddBudget}
@@ -81,6 +83,7 @@ async function home(
     onOpenImports,
     onOpenHistory,
     onOpenAccounts,
+    onOpenConnectAi,
     onAddAccount,
     onAddEstimate,
     onAddBudget,
@@ -92,6 +95,36 @@ async function home(
 /** Lets every read answer and the screen hear of it, inside act. */
 const HIDDEN = { includeHiddenElements: true } as const;
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+const withWaitingApp = (
+  features: ReadonlyArray<string>,
+  others: Parameters<typeof routes>[1] = {},
+) =>
+  fakeApi(
+    routes(household(RISING), {
+      "GET /features": () => ({ features }),
+      "GET /mcp-connections": () =>
+        fakePage(
+          [
+            {
+              id: "00000000-0000-4000-8000-000000000821",
+              clientId: "https://claude.example/client.json",
+              clientName: "Claude",
+              status: "pending",
+              allowProposals: false,
+              lastUsedAt: null,
+              totalToolCalls: 0,
+              createdAt: "2026-11-21T09:00:00.000Z",
+              approvedAt: null,
+              revokedAt: null,
+              updatedAt: "2026-11-21T09:00:00.000Z",
+            },
+          ],
+          null,
+        ),
+      ...others,
+    }),
+  );
 
 const textColour = (words: string) => textStyle(screen.getByText(words).props.style).color;
 
@@ -331,6 +364,49 @@ describe("Home", () => {
     await settle();
     expect(screen.queryByTestId("imports-waiting")).toBeNull();
     expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
+  });
+
+  describe("while an AI app waits for approval", () => {
+    it("says so and opens Connect AI", async () => {
+      const { onOpenConnectAi } = await home(withWaitingApp(["connectAi"]));
+      expect(await screen.findByTestId("waiting-app")).toBeOnTheScreen();
+      await userEvent
+        .setup({ advanceTimers: jest.advanceTimersByTime })
+        .press(screen.getByRole("button", { name: "Review in Connect AI" }));
+      expect(onOpenConnectAi).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows only that notice while an import waits and a check-in is due too", async () => {
+      const areas = ["connectAi", "imports", "checkIn"];
+      await home(withWaitingApp(areas, { "GET /imports": () => [STAGED_BATCH].map(onTheWire) }));
+      expect(await screen.findByTestId("waiting-app")).toBeOnTheScreen();
+      await settle();
+      expect(screen.queryByTestId("imports-waiting")).toBeNull();
+      expect(screen.queryByTestId("check-in-row")).toBeNull();
+    });
+
+    it("reads the connected apps again on a pull", async () => {
+      const api = withWaitingApp(["connectAi"]);
+      await home(api);
+      await screen.findByTestId("waiting-app");
+      await settle();
+      const reads = () => api.calls.filter((c) => c.path === "/mcp-connections").length;
+      const before = reads();
+      await act(async () => {
+        void refreshControl()?.onRefresh();
+      });
+      await settle();
+      expect(reads()).toBe(before + 1);
+    });
+
+    it("reads no connected apps while Connect AI is not open to the person", async () => {
+      const api = withWaitingApp(["accountsList"]);
+      await home(api);
+      await screen.findByTestId("home-hero");
+      await settle();
+      expect(screen.queryByTestId("waiting-app")).toBeNull();
+      expect(api.calls.some((c) => c.path === "/mcp-connections")).toBe(false);
+    });
   });
 
   it("the hero's two links share one line, in one style, wrapping when they do not fit", async () => {
@@ -1307,6 +1383,7 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
           onOpenImports={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
+          onOpenConnectAi={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
@@ -1469,6 +1546,7 @@ describe("Home's setup checklist (S15)", () => {
           onOpenImports={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
+          onOpenConnectAi={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
@@ -1565,6 +1643,7 @@ async function keptHome(start: { terms?: boolean; notSetUp?: boolean } = {}) {
               onOpenImports={jest.fn()}
               onOpenHistory={jest.fn()}
               onOpenAccounts={jest.fn()}
+              onOpenConnectAi={jest.fn()}
               onAddAccount={jest.fn()}
               onAddEstimate={jest.fn()}
               onAddBudget={jest.fn()}

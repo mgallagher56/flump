@@ -99,6 +99,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenImports={noop}
         onOpenHistory={noop}
         onOpenAccounts={noop}
+        onOpenConnectAi={noop}
         onAddAccount={noop}
         onAddEstimate={noop}
         onAddBudget={noop}

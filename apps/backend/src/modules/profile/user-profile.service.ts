@@ -17,6 +17,7 @@ import type { UserIdentityAdapter } from "../../identity/identity.adapter";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
+import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 import { stopSharingHousing } from "../privacy/household-leave";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
 import { CASCADE_ONLY_TABLES, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
@@ -360,8 +361,9 @@ export class UserProfileService implements ProfileLifecycle {
         }
         await stopSharingHousing(manager, userId);
         const result = await performReset((entity) => manager.getRepository(entity));
-        // AI apps connected through Flump sign-in are revoked in place, not deleted: their sign-in
-        // stays valid at WorkOS, and a deleted row would be made again on the app's next call.
+        // AI apps connected through Flump sign-in are revoked in place, not deleted: a token
+        // they hold stays valid until it expires, and a deleted row would be made again on the
+        // app's next call.
         await manager
           .getRepository(McpOAuthConnection)
           .update({ userId, revokedAt: IsNull() }, { revokedAt: new Date() });
@@ -376,6 +378,14 @@ export class UserProfileService implements ProfileLifecycle {
         });
         return result;
       }),
+    );
+
+    await endRevokedAiAppAuthorizations(
+      {
+        connections: this.dataSource.getRepository(McpOAuthConnection),
+        identity: this.identityAdapter,
+      },
+      userId,
     );
 
     // One structured event after the transaction has committed: row counts only, no user id (S6),

@@ -1,12 +1,7 @@
 import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./account-export.js";
-import {
-  McpConnectionDto,
-  McpTaxYear,
-  OAuthProtectedResourceResponse,
-  UpdateMcpConnectionRequest,
-} from "./mcp-tokens.js";
+import { McpConnectionDto, McpTaxYear, OAuthProtectedResourceResponse } from "./mcp-tokens.js";
 
 describe("McpTaxYear", () => {
   it("lists exactly the engine's supported tax years, in order", () => {
@@ -43,18 +38,6 @@ describe("McpConnectionDto", () => {
       expect(McpConnectionDto.safeParse({ ...row, status }).success).toBe(true);
     }
     expect(McpConnectionDto.safeParse({ ...row, status: "live" }).success).toBe(false);
-  });
-});
-
-describe("UpdateMcpConnectionRequest", () => {
-  it("takes the proposals switch alone", () => {
-    expect(UpdateMcpConnectionRequest.parse({ allowProposals: true })).toEqual({
-      allowProposals: true,
-    });
-    expect(UpdateMcpConnectionRequest.safeParse({ allowProposals: "yes" }).success).toBe(false);
-    expect(
-      UpdateMcpConnectionRequest.safeParse({ allowProposals: true, status: "approved" }).success,
-    ).toBe(false);
   });
 });
 

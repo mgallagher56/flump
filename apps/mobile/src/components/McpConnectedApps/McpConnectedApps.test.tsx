@@ -16,7 +16,6 @@ function setup(overrides: Partial<McpConnectedAppsProps> = {}) {
     ...mcpConnectedAppsStates.mixed,
     onApprove: jest.fn(async () => true),
     onDisconnect: jest.fn(async () => true),
-    onSetAllowProposals: jest.fn(async () => true),
     onNotify: jest.fn(),
     onGoToDataAccess: jest.fn(),
     ...overrides,
@@ -70,7 +69,26 @@ describe("McpConnectedApps", () => {
   it("says when no apps are connected", async () => {
     const { props } = setup(dataOf(mcpConnectedAppsStates.empty));
     await draw(props);
-    expect(screen.getByText("No apps connected yet.")).toBeOnTheScreen();
+    expect(screen.getByText(/^No apps connected yet\. Once you sign in/)).toBeOnTheScreen();
+  });
+
+  it("says when the apps could not be read, never that there are none, and tries again", async () => {
+    const onReload = jest.fn();
+    const { props } = setup({ apps: [], loadFailed: true, onReload });
+    await draw(props);
+    expect(
+      screen.getByText("We could not load your connected apps. Try again in a moment."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("connected-apps-empty")).toBeNull();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Try again" }));
+    expect(onReload).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in the confirm that names and details are shared, when they are", async () => {
+    const { props, lastAlert } = setup({ sharesDetails: true });
+    await draw(props);
+    await userEvent.setup().press(screen.getByRole("button", { name: "Approve Claude" }));
+    expect(lastAlert()[1]).toMatch(/It will also see names and details\.$/);
   });
 
   it("shows no list and no empty line while loading", async () => {
@@ -78,7 +96,7 @@ describe("McpConnectedApps", () => {
     await draw(props);
     expect(screen.queryByTestId("connected-apps-empty")).toBeNull();
     expect(screen.queryByTestId("connected-apps-list")).toBeNull();
-    expect(screen.getByText("Connected apps", { exact: true })).toBeOnTheScreen();
+    expect(screen.getByText("Step 3: Connected apps", { exact: true })).toBeOnTheScreen();
   });
 
   it("approves only after a confirm that names the app and what it can read", async () => {
@@ -87,7 +105,9 @@ describe("McpConnectedApps", () => {
     await userEvent.setup().press(screen.getByRole("button", { name: "Approve Claude" }));
     const [title, message, buttons] = lastAlert();
     expect(title).toBe("Approve Claude?");
-    expect(message).toContain('read the data sets you share under "What AI can use"');
+    expect(message).toBe(
+      'It can then read what you share under "What AI can use": Budget, Accounts and net worth. It can also propose changes, and nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.',
+    );
     expect(buttons.map((b) => b.style)).toEqual(["cancel", "default"]);
     expect(props.onApprove).not.toHaveBeenCalled();
     await press("Approve");
@@ -103,18 +123,6 @@ describe("McpConnectedApps", () => {
     await press("Disconnect");
     await waitFor(() => expect(props.onDisconnect).toHaveBeenCalledWith(APPROVED));
     expect(props.onNotify).not.toHaveBeenCalled();
-  });
-
-  it("offers the proposals switch, off by default, only for an approved app", async () => {
-    const { props } = setup();
-    await draw(props);
-    expect(screen.queryByTestId(`connected-app-proposals-${WAITING}`)).toBeNull();
-    const toggle = screen.getByRole("switch", {
-      name: "Let this app propose changes for you to review",
-    });
-    expect(toggle.props.accessibilityState?.checked ?? toggle.props.value).toBe(false);
-    await userEvent.setup().press(toggle);
-    await waitFor(() => expect(props.onSetAllowProposals).toHaveBeenCalledWith(APPROVED, true));
   });
 
   it("has no actions for a disconnected app", async () => {
@@ -136,7 +144,7 @@ describe("McpConnectedApps", () => {
     const { props } = setup(dataOf(mcpConnectedAppsStates.failed));
     await draw(props);
     expect(
-      screen.getByText("The change could not be saved. Try again in a moment."),
+      screen.getByText("The app could not be disconnected. Try again in a moment."),
     ).toBeOnTheScreen();
   });
 });

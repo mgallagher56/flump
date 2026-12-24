@@ -12,6 +12,8 @@ export type SheetModalProps = SheetWindowProps & {
   onStepBack?: () => void;
   /** Which form the sheet holds. Another one in its place starts clean. */
   form?: unknown;
+  /** Every change in the sheet is saved as it is made, so closing it never loses anything typed. */
+  savesAsYouGo?: boolean;
 };
 
 /**
@@ -22,6 +24,9 @@ export type SheetModalProps = SheetWindowProps & {
  * (`useMarkSheetEdited`) the pull springs back instead. iOS asks to close even for a pull it held
  * back, so that ask is not passed on. On Android, Back and the swipe from the edge ask first
  * whether to discard it (Marc, 24 Dec 2026), in a step of a form as in the form. On both, the form's own Cancel closes it at once.
+ *
+ * A sheet that saves each change as it is made (`savesAsYouGo`) has nothing to lose, so it always
+ * follows the pull and closes on Back.
  *
  * A link or a reminder that opens a page closes the sheets over it first (`closeOpenSheets`), by
  * the same rule: one with something typed or chosen in it stays, and the page opens once the person
@@ -35,6 +40,7 @@ export function SheetModal({
   onLinkClose = onRequestClose,
   onStepBack,
   form,
+  savesAsYouGo = false,
   ...props
 }: SheetModalProps) {
   const markOuter = useContext(SheetEditContext);
@@ -59,13 +65,16 @@ export function SheetModal({
   // A list opened from a form is a sheet on a sheet: a choice in it edits the form too.
   const markEdited = useCallback<MarkSheetEdited>(
     (what) => {
+      if (savesAsYouGo) {
+        return;
+      }
       const own = onStepBack === undefined || what?.stepKept === true;
       if (own ? !ownEdited : !stepEdited) {
         setChanged({ form, own: own || ownEdited, step: own ? undefined : onStepBack });
       }
       markOuter();
     },
-    [ownEdited, stepEdited, form, onStepBack, markOuter],
+    [ownEdited, stepEdited, form, onStepBack, markOuter, savesAsYouGo],
   );
   const held = edited && Platform.OS === "ios";
   const leave = onStepBack ?? onRequestClose;

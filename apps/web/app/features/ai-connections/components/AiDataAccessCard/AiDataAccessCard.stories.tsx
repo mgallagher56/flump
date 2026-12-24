@@ -26,15 +26,46 @@ const meta: Meta<typeof AiDataAccessCard> = {
 export default meta;
 type Story = StoryObj<typeof AiDataAccessCard>;
 
-/** Everything off until the person turns it on; each switch saves the whole choice. */
+const openDetail = async (canvasElement: HTMLElement) => {
+  await userEvent.click(
+    within(canvasElement).getByRole("button", { name: "Choose what AI can use" }),
+  );
+  return within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
+};
+
+/** Off until the person turns it on: the one switch shares every set, names hidden. */
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("switch", { name: /^Budget/ }));
+    await userEvent.click(canvas.getByRole("switch", { name: /^Let AI use my Flump data/ }));
+    await expect(args.onSave).toHaveBeenCalledWith({
+      dataSets: AI_DATA_SETS,
+      showPersonalDetails: false,
+    });
+  },
+};
+
+/** The detail, for anyone who wants it: each switch saves the whole choice. */
+export const Detail: Story = {
+  play: async ({ canvasElement, args }) => {
+    const dialog = await openDetail(canvasElement);
+    await userEvent.click(dialog.getByRole("switch", { name: /^Budget/ }));
     await expect(args.onSave).toHaveBeenCalledWith({
       dataSets: ["budget"],
       showPersonalDetails: false,
     });
+  },
+};
+
+export const DetailDark: Story = { ...Detail, globals: { theme: "dark" } };
+
+/** At phone width the detail scrolls inside its sheet, with Done in view. */
+export const DetailMobile: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvasElement }) => {
+    const dialog = await openDetail(canvasElement);
+    // The sheet fades in.
+    await waitFor(() => expect(dialog.getByRole("button", { name: "Done" })).toBeVisible());
   },
 };
 
@@ -43,9 +74,9 @@ export const DefaultDark: Story = { globals: { theme: "dark" } };
 /** Showing names and details asks first, saying what is shared and what never is. */
 export const ConfirmNamesAndDetails: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("switch", { name: /^Show names and details/ }));
+    const dialog = await openDetail(canvasElement);
+    await userEvent.click(dialog.getByRole("switch", { name: /^Show names and details/ }));
     await expect(
       await page.findByText(
         "This never shares client email or postal addresses, your notes or your receipts.",
@@ -55,7 +86,7 @@ export const ConfirmNamesAndDetails: Story = {
     // The dialog hides the page from assistive tech until its exit finishes.
     await waitFor(() => expect(page.queryByRole("alertdialog")).toBeNull());
     await expect(
-      canvas.getByRole<HTMLInputElement>("switch", { name: /^Show names and details/ }).checked,
+      dialog.getByRole<HTMLInputElement>("switch", { name: /^Show names and details/ }).checked,
     ).toBe(false);
   },
 };
@@ -82,12 +113,30 @@ export const ChangedElsewhere: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("switch", { name: /^Accounts and net worth/ }));
+    await userEvent.click(canvas.getByRole("switch", { name: /^Let AI use my Flump data/ }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "These settings changed somewhere else. Reload to see them.",
     );
     await userEvent.click(canvas.getByTestId("ai-data-access-reload"));
     await expect(args.onReload).toHaveBeenCalled();
+  },
+};
+
+/** Any other failed save: the switch goes back and a line says so. */
+export const SaveFailed: Story = {
+  args: {
+    onSave: fn(async () => {
+      throw new Error("Request failed");
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const all = canvas.getByRole<HTMLInputElement>("switch", { name: /^Let AI use my Flump data/ });
+    await userEvent.click(all);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Your choices could not be saved. Try again in a moment.",
+    );
+    await expect(all.checked).toBe(false);
   },
 };
 

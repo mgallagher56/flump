@@ -134,8 +134,8 @@ export type McpConnectionStatus = z.infer<typeof McpConnectionStatus>;
  * person approves it in Flump (security review, 21 Dec 2026); it reads nothing before. `clientName`
  * is the app's name from its client metadata document when its host is allow-listed, else the
  * host of its client metadata URL (for example `claude.ai`), null when the app registered without
- * one. `allowProposals` is the person's switch to let it propose changes, off by default.
- * `updatedAt` is the version PATCH checks (`If-Match`). Never the authorization id or anything
+ * one. `allowProposals` is true from the approval on (owner, 24 Dec 2026).
+ * Never the authorization id or anything
  * that could be used as a credential.
  */
 export const McpConnectionDto = z.strictObject({
@@ -154,20 +154,16 @@ export const McpConnectionDto = z.strictObject({
 });
 export type McpConnectionDto = z.infer<typeof McpConnectionDto>;
 
-/** POST /mcp-connections/:id/approve and PATCH /mcp-connections/:id: the connection as it is now. */
+/** POST /mcp-connections/:id/approve: the connection as it is now. */
 export const McpConnectionResponse = McpConnectionDto;
 export type McpConnectionResponse = z.infer<typeof McpConnectionResponse>;
 
 /**
  * POST /mcp-connections/:id/approve: no fields, the path names the connection. A strict empty
- * object, so a client cannot slip a setting in with the approval (proposals stay off until PATCH).
+ * object, so a client cannot slip a setting in with the approval.
  */
 export const ApproveMcpConnectionRequest = z.strictObject({});
 export type ApproveMcpConnectionRequest = z.infer<typeof ApproveMcpConnectionRequest>;
-
-/** PATCH /mcp-connections/:id: let an approved connection propose changes, or stop it. */
-export const UpdateMcpConnectionRequest = z.strictObject({ allowProposals: z.boolean() });
-export type UpdateMcpConnectionRequest = z.infer<typeof UpdateMcpConnectionRequest>;
 
 /** GET /mcp-connections: one page, newest first; the next cursor is in `X-Next-Cursor`. */
 export const McpConnectionListResponse = z.array(McpConnectionDto);

@@ -122,11 +122,6 @@ export function useStartProblem(): StartProblem {
   return useContext(StartProblemContext);
 }
 
-/** The shared screen capture guard for this app session, or undefined in isolated renders. */
-export function useScreenCaptureGuard(): ScreenCaptureGuard | undefined {
-  return useContext(SessionContext)?.screenCaptureGuard;
-}
-
 /** The device check-in day reminder controller, or undefined in isolated renders. */
 export function useCheckInReminder(): CheckInReminder | undefined {
   return useContext(SessionContext)?.checkInReminder;

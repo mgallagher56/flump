@@ -58,6 +58,7 @@ import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeC
 import { AddHouseholdSharedBudget1798481000000 } from "./AddHouseholdSharedBudget1798481000000";
 import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
+import { AddMcpAuthorizationEndedAt1798563100000 } from "./AddMcpAuthorizationEndedAt1798563100000";
 import {
   AddMcpOAuthConnections1797940000000,
   MCP_OAUTH_CONNECTIONS_DOWN_REFUSAL,
@@ -86,6 +87,7 @@ import { AddTaxPotAccount1798474000000 } from "./AddTaxPotAccount1798474000000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
 import { AllowPayTwiceAMonth1798420000000 } from "./AllowPayTwiceAMonth1798420000000";
+import { ApprovedMcpAppsPropose1798563200000 } from "./ApprovedMcpAppsPropose1798563200000";
 import {
   ApproveMcpOAuthConnections1797950000000,
   MCP_OAUTH_APPROVAL_DOWN_REFUSAL,
@@ -6335,6 +6337,88 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
     });
   });
+  describe("AddMcpAuthorizationEndedAt1798563100000 (sign in again after a disconnect)", () => {
+    const NAME = "AddMcpAuthorizationEndedAt1798563100000";
+    const undoThis = async (): Promise<void> => {
+      while ((await applied()).includes(NAME)) {
+        await ds.undoLastMigration();
+      }
+    };
+
+    it("up leaves a connection already disconnected still to be ended, and down drops only the column", async () => {
+      await ds.runMigrations();
+      await undoThis();
+      await ds.query(
+        `INSERT INTO "mcp_oauth_connections" ("user_id", "client_id", "session_key", "revoked_at") VALUES ('user_ended_1', 'https://client.example/meta.json', $1, now())`,
+        ["9".repeat(64)],
+      );
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddMcpAuthorizationEndedAt1798563100000())).resolves.toBe(
+        undefined,
+      );
+      const read = () =>
+        ds.query(`SELECT * FROM "mcp_oauth_connections" WHERE "user_id" = 'user_ended_1'`);
+      const [row] = await read();
+      expect(row).toMatchObject({ authorization_ended_at: null, revoked_at: expect.any(Date) });
+      await undoThis();
+      const [before] = await read();
+      expect(before).toHaveProperty("revoked_at");
+      expect(before).not.toHaveProperty("authorization_ended_at");
+      await ds.runMigrations();
+      await ds.query(`DELETE FROM "mcp_oauth_connections"`);
+    });
+  });
+
+  describe("ApprovedMcpAppsPropose1798563200000 (an approved AI app may propose changes)", () => {
+    const NAME = "ApprovedMcpAppsPropose1798563200000";
+
+    it("up turns proposals on for approved apps only, and down leaves them", async () => {
+      await ds.runMigrations();
+      while ((await applied()).includes(NAME)) {
+        await ds.undoLastMigration();
+      }
+      const insert = (key: string, approved: boolean, revoked: boolean) =>
+        ds.query(
+          `INSERT INTO "mcp_oauth_connections" ("user_id", "client_id", "session_key", "approved_at", "revoked_at") VALUES ('user_propose_1', $1, $2, $3, $4)`,
+          [key, key.repeat(64), approved ? new Date() : null, revoked ? new Date() : null],
+        );
+      await insert("a", true, false);
+      await insert("b", false, false);
+      await insert("c", true, true);
+      const read = () =>
+        ds.query(
+          `SELECT "client_id", "allow_proposals" FROM "mcp_oauth_connections" WHERE "user_id" = 'user_propose_1' ORDER BY "client_id"`,
+        );
+      const after = [
+        { client_id: "a", allow_proposals: true },
+        { client_id: "b", allow_proposals: false },
+        { client_id: "c", allow_proposals: false },
+      ];
+      await ds.runMigrations();
+      expect(await read()).toEqual(after);
+      const events = () =>
+        ds.query(
+          `SELECT "action", "actor_type", "metadata" FROM "audit_events" WHERE "user_id" = 'user_propose_1'`,
+        );
+      const recorded = [
+        {
+          action: "mcp_connection.proposals_changed",
+          actor_type: "system",
+          metadata: { allowStaging: true },
+        },
+      ];
+      expect(await events()).toEqual(recorded);
+      await expect(runUpInTransaction(new ApprovedMcpAppsPropose1798563200000())).resolves.toBe(
+        undefined,
+      );
+      expect(await events()).toEqual(recorded);
+      await ds.undoLastMigration();
+      expect(await read()).toEqual(after);
+      await ds.runMigrations();
+      await ds.query(`DELETE FROM "mcp_oauth_connections"`);
+    });
+  });
+
   describe("AuditActionHousehold1798442000000 (E34, decision H6)", () => {
     const NAME = "AuditActionHousehold1798442000000";
     const undoLaterMigrations = async (): Promise<void> => {

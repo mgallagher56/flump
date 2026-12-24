@@ -1,4 +1,3 @@
-import { etagFor } from "@flump/api-contract";
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
@@ -79,39 +78,6 @@ describe("useMcpConnections", () => {
     expect(api.calls).toEqual([]);
   });
 
-  it("sends the proposals switch with the version read, and shows the result", async () => {
-    const { api, wrapper } = setUp({
-      [`PATCH /mcp-connections/${A}`]: () => row({ allowProposals: true }),
-    });
-    const { result } = await renderHook(() => useMcpConnections({ online: true }), { wrapper });
-    await waitFor(() => expect(result.current.apps).toHaveLength(3));
-    let ok = false;
-    await act(async () => {
-      ok = await result.current.setAllowProposals(A, true);
-    });
-    expect(ok).toBe(true);
-    expect(api.calls.find((c) => c.method === "PATCH")).toEqual({
-      method: "PATCH",
-      path: `/mcp-connections/${A}`,
-      body: { allowProposals: true },
-      ifMatch: etagFor(AT),
-    });
-    expect(result.current.apps?.[0]?.allowProposals).toBe(true);
-  });
-
-  it("says the app changed somewhere else on a 412, and reads the list again", async () => {
-    const { api, wrapper } = setUp({
-      [`PATCH /mcp-connections/${A}`]: () => fail("client", 412),
-    });
-    const { result } = await renderHook(() => useMcpConnections({ online: true }), { wrapper });
-    await waitFor(() => expect(result.current.apps).toHaveLength(3));
-    await act(async () => {
-      await result.current.setAllowProposals(A, true);
-    });
-    expect(result.current.error).toBe(CONNECTED_APPS.changedElsewhere);
-    await waitFor(() => expect(reads(api)).toBe(2));
-  });
-
   it("names the shared-nothing refusal of an approval", async () => {
     const { wrapper } = setUp({
       [`POST /mcp-connections/${B}/approve`]: () => fail("client", 409, "ai_data_access_required"),
@@ -124,6 +90,21 @@ describe("useMcpConnections", () => {
     });
     expect(ok).toBe(false);
     expect(result.current.error).toBe(CONNECTED_APPS.needsData);
+  });
+
+  it("approves a waiting app and shows it approved", async () => {
+    const { api, wrapper } = setUp({
+      [`POST /mcp-connections/${B}/approve`]: () => row({ id: B }),
+    });
+    const { result } = await renderHook(() => useMcpConnections({ online: true }), { wrapper });
+    await waitFor(() => expect(result.current.apps).toHaveLength(3));
+    await act(async () => {
+      expect(await result.current.approve(B)).toBe(true);
+    });
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([
+      { method: "POST", path: `/mcp-connections/${B}/approve`, body: {} },
+    ]);
+    expect(result.current.apps?.find((a) => a.id === B)?.status).toBe("approved");
   });
 
   it("disconnecting marks every sign-in of that app disconnected, and no other app", async () => {
