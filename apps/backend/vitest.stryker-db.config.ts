@@ -25,7 +25,7 @@ const withoutRouteCheck = {
   name: "mutation-without-route-check",
   enforce: "pre" as const,
   transform(code: string, id: string) {
-    return id.includes("/test/authz/authz.") && ROUTE_CHECK.test(code)
+    return id.includes("/test/authz/authz.")
       ? { code: code.replace(ROUTE_CHECK, ""), map: null }
       : undefined;
   },
