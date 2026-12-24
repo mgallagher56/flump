@@ -87,7 +87,7 @@ it("adds the year up by group, and opens a group to its lines", async () => {
   await userEvent.click(table.getByRole("button", { name: "Bills" }));
   expect(table.getByRole("row", { name: "Car insurance £600" })).toBeDefined();
   expect(
-    screen.getByText("Rent is the largest single entry over the year, £11,400."),
+    screen.getByText("Rent is the largest single entry over the year at £11,400."),
   ).toBeDefined();
 });
 

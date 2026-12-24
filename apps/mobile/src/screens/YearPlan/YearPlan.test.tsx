@@ -39,7 +39,7 @@ describe("YearPlan", () => {
     expect(
       await screen.findByLabelText(/^Where the year could end, Estimate, £1,650/),
     ).toBeOnTheScreen();
-    expect(screen.getByText("Left over, December 2026 to October 2027")).toBeOnTheScreen();
+    expect(screen.getByText("Left over from December 2026 to October 2027")).toBeOnTheScreen();
     expect(screen.getByText("£1,375")).toBeOnTheScreen();
     expect(screen.getByLabelText("November 2026, £125 left over, This month")).toBeOnTheScreen();
     expect(await screen.findByTestId("money-in-out")).toBeOnTheScreen();

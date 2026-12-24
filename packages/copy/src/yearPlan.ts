@@ -12,12 +12,12 @@ import { budgetMonthLabel } from "./budget.js";
 
 export const YEAR_PLAN = {
   title: "Year plan",
-  description: "Your budget, twelve months at a time.",
+  description: "See your budget across twelve months.",
   loading: "Loading your year plan",
   toBudget: "Go to Budget",
   startLabel: "When your year starts",
   nextTwelve: "The next 12 months",
-  april: "April, close to the UK tax year",
+  april: "April is closest to the UK tax year",
   saveFailed: "We could not save that choice. Try again.",
   yearAfter: "The year after",
   yearBefore: "The year before",
@@ -37,7 +37,7 @@ export const YEAR_PLAN = {
   past: "From your budget as it is now",
   /** Under the twelve columns. */
   thisMonthKey: "The underlined month is this month.",
-  pastKey: "Grey months have gone by, and show your budget as it is now.",
+  pastKey: "Grey months have gone by and show your budget as it is now.",
   poundsKey: "Shown to the nearest pound. Open a month for the pence.",
   noIncome: "There is no money in on your budget, so what is left over is not known.",
   noLines: "Nothing in your budget counts in this month.",
@@ -47,7 +47,7 @@ export const YEAR_PLAN = {
   endingTitle: "Where the year could end",
   estimate: "Estimate",
   endingBills: "Money put by for bills is not counted as set aside, because it goes out again.",
-  leftOverApart: "A separate figure, not part of what is set aside.",
+  leftOverApart: "This is separate from what is set aside.",
   lastMonth: "This is the last month shown. Open the year after to see where it could end.",
   emptyTitle: "No budget yet",
   /** The row on the phone's Budget tab. */
@@ -57,7 +57,7 @@ export const YEAR_PLAN = {
 
 export const MONEY_IN_OUT = {
   title: "Money in and out",
-  description: "The twelve months above, added up.",
+  description: "This adds up the twelve months above.",
   total: "Total",
   share: "Share of going out",
   item: "Over the year",
@@ -172,11 +172,14 @@ export function setAsideText({ from, to }: Pick<YearPlanEnding, "from" | "to">):
   return `Set aside by the end of ${budgetMonthLabel(to)}. This adds up the savings entries in your budget ${months}.`;
 }
 
+const overText = (from: BudgetMonth, to: BudgetMonth): string =>
+  `${from === to ? "in" : "from"} ${monthRange(from, to)}`;
+
 export const leftOverOverText = ({ from, to }: Pick<YearPlanEnding, "from" | "to">): string =>
-  `Left over, ${monthRange(from, to)}`;
+  `Left over ${overText(from, to)}`;
 
 export const shortOverText = ({ from, to }: Pick<YearPlanEnding, "from" | "to">): string =>
-  `Short, ${monthRange(from, to)}`;
+  `Short ${overText(from, to)}`;
 
 /** One sentence on what short months need, or nothing when earlier months cover them. */
 export function shortMonthsNeed(needed: number | null, hasSavings: boolean, digits: 0 | 2): string {
@@ -200,10 +203,10 @@ export function notSetText(names: ReadonlyArray<string>): string {
   return `${list} ${last === undefined ? "is" : "are"} not set in your budget, so there is no total for the year.`;
 }
 
-/** When a line runs for part of the year: "Starts September 2027", "Once, March 2027". */
+/** When a line runs for part of the year: "Starts September 2027", "Once in March 2027". */
 export function lineDatesText({ startMonth, endMonth, oneOff }: YearPlanLine): string | undefined {
   if (oneOff) {
-    return endMonth ? `${MONEY_IN_OUT.once}, ${budgetMonthLabel(endMonth)}` : MONEY_IN_OUT.once;
+    return endMonth ? `${MONEY_IN_OUT.once} in ${budgetMonthLabel(endMonth)}` : MONEY_IN_OUT.once;
   }
   const parts = [
     ...(startMonth ? [`Starts ${budgetMonthLabel(startMonth)}`] : []),
@@ -213,7 +216,7 @@ export function lineDatesText({ startMonth, endMonth, oneOff }: YearPlanLine): s
 }
 
 export const largestText = (largest: YearPlanLine, digits: 0 | 2): string =>
-  `${largest.name} is the largest single entry over the year, ${yearPlanMoney(largest.amount, digits)}.`;
+  `${largest.name} is the largest single entry over the year at ${yearPlanMoney(largest.amount, digits)}.`;
 
 /** "42% of going out", under a group's name on a phone. */
 export const shareText = (share: string): string => `${share} of going out`;

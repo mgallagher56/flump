@@ -17,7 +17,7 @@ it("names this month and the ones gone by, where a screen reader finds them", ()
   expect(month(/June 2027, This month/)).toBeDefined();
   expect(
     screen.getByText(
-      "The underlined month is this month. Grey months have gone by, and show your budget as it is now.",
+      "The underlined month is this month. Grey months have gone by and show your budget as it is now.",
     ),
   ).toBeDefined();
 });

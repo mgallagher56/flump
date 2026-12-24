@@ -49,7 +49,7 @@ describe("year plan words", () => {
       { month: null, label: "The next 12 months" },
       { month: 1, label: "January" },
     ]);
-    expect(uk[4]?.label).toBe("April, close to the UK tax year");
+    expect(uk[4]?.label).toBe("April is closest to the UK tax year");
     expect(yearStartOptions(false)[4]?.label).toBe("April");
   });
 
@@ -123,7 +123,7 @@ describe("year plan words", () => {
     expect(lineDatesText(line("a", 1))).toBeUndefined();
     expect(lineDatesText(line("a", 1, { startMonth: "2027-09" }))).toBe("Starts September 2027");
     expect(lineDatesText(line("a", 1, { oneOff: true, endMonth: "2027-03" }))).toBe(
-      "Once, March 2027",
+      "Once in March 2027",
     );
   });
 
