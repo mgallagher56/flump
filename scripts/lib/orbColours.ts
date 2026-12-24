@@ -136,6 +136,11 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
     reason:
       "the mobile mirror of web's holdingsModel entry: cash's fixed colour (series4, violet) in the phone's chart of where your money is held (owner, 4 Dec 2026, E30 v2). Signed by a Claude thread under the owner's standing sign-off for PRs (17 Dec 2026), 20 Dec 2026",
   },
+  {
+    path: "apps/mobile/src/components/IntroPicture/IntroPicture.styles.ts",
+    reason:
+      "the faint violet wash behind the debt example in the phone's intro, so each area's panel has its own colour and debt is never rose (owner approved the drawing, 24 Dec 2026)",
+  },
 ];
 
 export function isOrbColourAllowed(relPath: string): boolean {

@@ -8,20 +8,35 @@ import { TOUR_AREA_VISUAL } from "../../illustrations/introVisuals";
 import type { IntroTile } from "../../illustrations/introVisuals";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useRoom } from "../../theme/useRoom";
 import { DocumentPicture } from "../DocumentPicture/DocumentPicture";
+import { GrainLayer } from "../GrainLayer/GrainLayer";
 import { IconTile } from "../IconTile/IconTile";
+import { OrbCluster } from "../OrbCluster/OrbCluster";
 import { Text } from "../Text/Text";
-import { ARROW_BOX, createStyles, TIP_MOTION, TIP_RISE } from "./IntroPicture.styles";
+import {
+  arrowBox,
+  arrowPath,
+  createStyles,
+  DOCUMENT_MIN,
+  PANEL_LOOK,
+  panelLayout,
+  TIP_MOTION,
+  TIP_RISE,
+} from "./IntroPicture.styles";
 
 export type IntroPictureProps =
   | {
       /** A tour area's example: its document scene with the note on it. */
       area: TourAreaKey;
+      /** Takes the height its column has left (the tour), rather than its own smallest height. */
+      fill?: boolean;
       tiles?: never;
       testID?: string;
     }
   | {
       area?: never;
+      fill?: never;
       /** Stamps instead of a scene: the switches screen, a section's intro, Home's help. */
       tiles: ReadonlyArray<IntroTile>;
       testID?: string;
@@ -65,59 +80,91 @@ const rising = (progress: Animated.Value) => ({
 });
 
 /**
- * The intro's example picture (web's `IntroPicture`): a tour area's document scene, drawn from the
- * same shared scenes and sample figures as web (`DocumentPicture`), with its note under a drawn
- * arrow or as a toast over its foot; or a cluster of stamps. The scene and stamps are decorative,
- * as the words beside them say the same; the note is real text, so a screen reader reads it. The
- * note moves in once from the motion tokens; under reduced motion its final frame shows at once.
+ * The intro's example picture (web's `IntroPicture`): a tour area's document scene on a panel in
+ * the area's colour, from the same shared scenes and sample figures as web (`DocumentPicture`),
+ * with its note at the foot and, where the scene has a figure to point at, an arrow up to it; or a
+ * cluster of stamps. Only the tour (`fill`) has orbs behind its document. Everything is sized from the panel's own room (`panelLayout`). The scene, orbs
+ * and stamps are decorative, as the words beside them say the same; the note is real text, so a
+ * screen reader reads it. The note moves in once; under reduced motion its final frame shows at once.
  */
-export function IntroPicture({ area, tiles, testID }: IntroPictureProps) {
+export function IntroPicture({ area, fill = false, tiles, testID }: IntroPictureProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  if (area) {
+    return <AreaPanel area={area} fill={fill} testID={testID} />;
+  }
+  return (
+    <View
+      style={styles.tiles}
+      testID={testID}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {tiles.map((tile, index) => (
+        // A list of stamps never reorders, and two can be the same stamp, so the place is the key.
+        <IconTile key={`tile-${String(index)}`} name={tile.name} tone={tile.tone} />
+      ))}
+    </View>
+  );
+}
+
+function AreaPanel({ area, fill, testID }: { area: TourAreaKey; fill: boolean; testID?: string }) {
   const ukRules = useUkRules();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { ref, room, onLayout } = useRoom();
   const moves = useTipMotion();
-  const tipKind = area ? tourAreaCopy(area, ukRules).tipKind : null;
-  const arrow = useEntrance(moves && tipKind === "arrow", TIP_MOTION.arrowDelay);
-  const note = useEntrance(
-    moves && tipKind !== null,
-    tipKind === "toast" ? TIP_MOTION.toastDelay : TIP_MOTION.noteDelay,
-  );
-  if (tiles) {
-    return (
-      <View
-        style={styles.tiles}
-        testID={testID}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {tiles.map((tile, index) => (
-          // A list of stamps never reorders, and two can be the same stamp, so the place is the key.
-          <IconTile key={`tile-${String(index)}`} name={tile.name} tone={tile.tone} />
-        ))}
-      </View>
-    );
-  }
-  const copy = tourAreaCopy(area, ukRules);
-  const visual = TOUR_AREA_VISUAL[area];
+  const { tip, tipKind } = tourAreaCopy(area, ukRules);
+  const { scene } = TOUR_AREA_VISUAL[area];
+  const pointed = tipKind === "arrow";
+  const arrow = useEntrance(moves, TIP_MOTION.arrowDelay);
+  const note = useEntrance(moves, pointed ? TIP_MOTION.noteDelay : TIP_MOTION.toastDelay);
+  const layout = room ? panelLayout(area, scene, room) : null;
+  const documentWidth = layout?.documentWidth ?? DOCUMENT_MIN;
+  const arrowAt = pointed ? arrowBox(scene, documentWidth) : null;
   return (
-    <View style={styles.root} testID={testID}>
+    <View
+      ref={ref}
+      style={[
+        styles.panel,
+        fill ? styles.panelFill : null,
+        layout ? { paddingBottom: layout.foot } : null,
+      ]}
+      onLayout={onLayout}
+      testID={testID}
+    >
       <View
-        style={styles.scene}
+        style={styles.backdrop}
+        pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <DocumentPicture scene={visual.scene} size="md" testID={testID && `${testID}-scene`} />
+        <View style={[styles.wash, { backgroundColor: theme.colors[PANEL_LOOK[area].tint] }]} />
+        <GrainLayer />
+        {fill && room && layout ? (
+          <OrbCluster orbs={layout.orbs} width={room.width} behindFigures />
+        ) : null}
       </View>
-      {copy.tipKind === "arrow" ? (
-        <View style={styles.tipRow}>
+      <View
+        style={[styles.document, layout ? null : styles.unmeasured]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {/* A new drawing once the size is known, not the smallest one stretched: Android can show that first. */}
+        <DocumentPicture
+          key={layout ? "measured" : "smallest"}
+          scene={scene}
+          width={documentWidth}
+          testID={testID && `${testID}-scene`}
+        />
+        {arrowAt ? (
           <Animated.View
-            style={[styles.arrow, { opacity: arrow }]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
+            style={[styles.arrow, arrowAt, { opacity: arrow }]}
+            testID={testID && `${testID}-arrow`}
           >
-            <Svg width={ARROW_BOX.width} height={ARROW_BOX.height} viewBox="0 0 60 40">
+            <Svg width={arrowAt.width} height={arrowAt.height}>
               <Path
-                d="M30 38 C 23 28, 23 14, 30 3 M30 3 L 22 10 M30 3 L 38 9"
+                d={arrowPath(arrowAt.height)}
                 fill="none"
                 stroke={theme.colors.primary}
                 strokeWidth={2.5}
@@ -126,20 +173,21 @@ export function IntroPicture({ area, tiles, testID }: IntroPictureProps) {
               />
             </Svg>
           </Animated.View>
-          <Animated.View style={[styles.note, rising(note)]} testID={testID && `${testID}-note`}>
-            <Text textStyle="label.md" color="onContrast">
-              {copy.tip}
-            </Text>
-          </Animated.View>
-        </View>
-      ) : (
-        <Animated.View style={[styles.toast, rising(note)]} testID={testID && `${testID}-toast`}>
-          <IconTile name={visual.tile.name} tone={visual.tile.tone} size={24} />
-          <Text textStyle="label.md" style={styles.toastText}>
-            {copy.tip}
-          </Text>
-        </Animated.View>
-      )}
+        ) : null}
+      </View>
+      <Animated.View
+        style={[
+          styles.note,
+          pointed ? null : styles.noteOverDocument,
+          rising(note),
+          layout ? null : styles.unmeasured,
+        ]}
+        testID={testID && `${testID}-note`}
+      >
+        <Text textStyle="label.md" color="onContrast">
+          {tip}
+        </Text>
+      </Animated.View>
     </View>
   );
 }

@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
+import { pressInk } from "../../theme/pressInk";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
+import { GrainLayer } from "../GrainLayer/GrainLayer";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileProps } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
@@ -22,6 +24,8 @@ export interface TickBoxProps {
   hint?: string;
   /** A stamp before the words: the row is then a card of its own, with the box at its end. */
   stamp?: Readonly<Pick<IconTileProps, "name" | "tone">>;
+  /** With a stamp: a tile, the stamp and box along its top and the words at its foot. */
+  tile?: boolean;
   checked: boolean;
   /** Stands for several rows of which only some are ticked: a dash, read as mixed. */
   mixed?: boolean;
@@ -43,6 +47,7 @@ export function TickBox({
   accessibilityLabel,
   hint,
   stamp,
+  tile = false,
   checked,
   mixed = false,
   onChange,
@@ -70,6 +75,23 @@ export function TickBox({
       ) : null}
     </View>
   );
+  const words = (
+    <View style={tile ? null : styles.words}>
+      <Text
+        color={disabled ? "muted" : "primary"}
+        textStyle={tile ? "label.md" : undefined}
+        wholeWords={stamp !== undefined}
+      >
+        {label}
+      </Text>
+      {hint ? (
+        <Text textStyle="body.sm" color="secondary">
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+  const seal = stamp ? <IconTile growWithText={false} name={stamp.name} tone={stamp.tone} /> : null;
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -78,10 +100,13 @@ export function TickBox({
       accessibilityState={{ checked: mixed ? "mixed" : checked, disabled }}
       disabled={disabled}
       testID={testID}
-      android_ripple={{ color: theme.colors["surface.subtle"] }}
+      android_ripple={
+        stamp ? pressInk(theme.colors["text.primary"]) : { color: theme.colors["surface.subtle"] }
+      }
       style={({ pressed }) => [
         styles.row,
         stamp ? styles.card : null,
+        tile ? styles.tile : null,
         stamp && checked ? styles.cardChecked : null,
         pressedStyle(pressed, Platform.OS),
       ]}
@@ -90,18 +115,30 @@ export function TickBox({
         onChange(!checked);
       }}
     >
-      {stamp ? <IconTile growWithText={false} name={stamp.name} tone={stamp.tone} /> : box}
-      <View style={styles.words}>
-        <Text color={disabled ? "muted" : "primary"} wholeWords={stamp !== undefined}>
-          {label}
-        </Text>
-        {hint ? (
-          <Text textStyle="body.sm" color="secondary">
-            {hint}
-          </Text>
-        ) : null}
-      </View>
-      {stamp ? box : null}
+      {tile ? (
+        <>
+          <View
+            style={styles.tileBackdrop}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {checked ? <View style={styles.tileWash} /> : null}
+            <GrainLayer />
+          </View>
+          <View style={styles.tileTop}>
+            {seal}
+            {box}
+          </View>
+          {words}
+        </>
+      ) : (
+        <>
+          {seal ?? box}
+          {words}
+          {stamp ? box : null}
+        </>
+      )}
     </Pressable>
   );
 }

@@ -53,6 +53,7 @@ const props = (over: Partial<OnboardingProps> = {}): OnboardingProps => ({
   onGoStraightTo: jest.fn(() => true),
   onSavedAndExit: jest.fn(),
   onAlreadyFinished: jest.fn(),
+  onLeave: jest.fn(),
   ...over,
 });
 

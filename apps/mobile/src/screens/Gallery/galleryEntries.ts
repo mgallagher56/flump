@@ -286,6 +286,9 @@ import type { OptionListProps } from "../../components/OptionList/OptionList";
 import { optionListStates } from "../../components/OptionList/OptionList.states";
 import { OrbBand } from "../../components/OrbBand/OrbBand";
 import { orbBandStates } from "../../components/OrbBand/OrbBand.states";
+import { OrbCluster } from "../../components/OrbCluster/OrbCluster";
+import type { OrbClusterProps } from "../../components/OrbCluster/OrbCluster";
+import { orbClusterStates } from "../../components/OrbCluster/OrbCluster.states";
 import { OrbGroup } from "../../components/OrbGroup/OrbGroup";
 import type { OrbGroupProps } from "../../components/OrbGroup/OrbGroup";
 import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
@@ -868,6 +871,11 @@ function TokenGradientPreview(props: TokenGradientProps) {
   );
 }
 
+/** The orbs take the room they are given, so the gallery gives them some. */
+function OrbClusterPreview(props: OrbClusterProps) {
+  return createElement(View, { style: { height: 260 } }, createElement(OrbCluster, props));
+}
+
 /** The orbs sit absolutely in a box the size of web's phone group, so the gallery shows them. */
 function OrbGroupPreview(props: OrbGroupProps) {
   const theme = useTheme();
@@ -976,6 +984,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("AppHeader", AppHeader, appHeaderStates),
   entry("PageTitle", PageTitle, pageTitleStates),
   entry("OrbGroup", OrbGroupPreview, orbGroupStates),
+  entry("OrbCluster", OrbClusterPreview, orbClusterStates),
   entry("ListRow", ListRow, listRowStates),
   entry("IconTile", IconTile, iconTileStates),
   entry("EmptyState", EmptyState, emptyStateStates),

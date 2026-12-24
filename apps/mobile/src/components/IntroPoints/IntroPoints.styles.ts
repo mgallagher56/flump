@@ -22,6 +22,12 @@ export const createStyles = (theme: Theme) =>
     // Large text: a full round grows with the name's lines until its ends cut across them, so the
     // corners stop at a fixed size (as the tab bar's pill).
     chipLarge: { borderRadius: theme.radii.xl },
+    chipQuiet: {
+      paddingVertical: theme.spacing["0"],
+      paddingLeft: theme.spacing["0"],
+      borderWidth: 0,
+      backgroundColor: "transparent",
+    },
     chipLabel: { flexShrink: 1 },
     list: { gap: theme.spacing["2"] },
     point: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing["2"] },

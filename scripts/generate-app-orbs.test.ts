@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   APP_ORB_TONES,
+  LARGE_ORBS,
   ORB_DIR,
   ORB_MANIFEST,
   ORB_SIZE,
@@ -106,5 +107,28 @@ describe("readWebpInfo", () => {
     expect(readWebpInfo(riff("VP8 ", vp8))).toEqual({ width: 300, height: 200, alpha: false });
     expect(readWebpInfo(new Uint8Array(40))).toBeNull();
     expect(readWebpInfo(riff("ABCD", []))).toBeNull();
+  });
+
+  test("have a larger set for the phone's intro, drawn from the same inputs, within its limit", () => {
+    const large = `${REGENERATE.replace(".ts`", ".ts large`")}`;
+    const manifest = readFileSync(join(LARGE_ORBS.dir, "manifest.json"), "utf8");
+    if (!manifest.includes(`"inputHash": "${orbInputHash(orbInputs())}"`)) {
+      throw new Error(
+        `The phone's larger orbs are older than the orb tokens or the scene: ${large}`,
+      );
+    }
+    let total = 0;
+    for (const theme of ORB_THEMES) {
+      for (const tone of LARGE_ORBS.tones) {
+        const bytes = readFileSync(join(LARGE_ORBS.dir, orbFileName(tone, theme)));
+        expect(readWebpInfo(bytes)).toEqual({
+          width: LARGE_ORBS.size,
+          height: LARGE_ORBS.size,
+          alpha: true,
+        });
+        total += bytes.length;
+      }
+    }
+    expect(total).toBeLessThanOrEqual(LARGE_ORBS.limitBytes);
   });
 });

@@ -12,7 +12,13 @@ appId: io.flump.app
 - runFlow:
     file: ../subflows/sign-in.yaml
     env:
-      AFTER: "Finish setting up Flump"
+      AFTER: "Welcome to Flump"
+# Back from the tour comes to Home, which offers set-up again.
+- tapOn:
+    id: "intro-tour-bar-back"
+- extendedWaitUntil:
+    visible: "Finish setting up Flump"
+    timeout: 15000
 - assertNotVisible: "Start monthly check-in"
 - assertVisible:
     id: "not-set-up-open"

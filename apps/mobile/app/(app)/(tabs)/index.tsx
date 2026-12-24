@@ -2,6 +2,7 @@ import type { HomeCardKey } from "@flump/copy/homeCards";
 import { taxYearToParam } from "@flump/finance-engine/self-assessment";
 import { router } from "expo-router";
 import { profileEmploymentType } from "../../../src/data/profile";
+import { useOpensTour } from "../../../src/features/intro/useOpensTour";
 import { openSelfAssessmentSource } from "../../../src/features/tax/openSelfAssessmentSource";
 import { useOpenPage } from "../../../src/navigation/openPage";
 import { useOpenTab } from "../../../src/navigation/openTab";
@@ -61,6 +62,9 @@ export default function HomeTab() {
       openPage(key);
     }
   };
+  if (useOpensTour(profile.data, shell.offline)) {
+    return null;
+  }
   // In front or not: a kept account change is said by the page in front only (`FocusedScreen`).
   return (
     <FocusedScreen>

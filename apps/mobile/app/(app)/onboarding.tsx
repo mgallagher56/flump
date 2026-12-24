@@ -4,6 +4,7 @@ import { router, Stack, useNavigation } from "expo-router";
 import type { Href } from "expo-router";
 import { useCallback } from "react";
 import { useOpenTab } from "../../src/navigation/openTab";
+import { FocusedScreen } from "../../src/navigation/screenFocus";
 import { useShell } from "../../src/navigation/shell";
 import { Onboarding } from "../../src/screens/Onboarding/Onboarding";
 
@@ -23,7 +24,7 @@ export default function OnboardingRoute() {
   const navigation = useNavigation();
   const home = useCallback(() => openTab("/"), [openTab]);
   return (
-    <>
+    <FocusedScreen>
       <Stack.Screen options={{ title: HEADER.title }} />
       <Onboarding
         offline={shell.offline}
@@ -46,7 +47,9 @@ export default function OnboardingRoute() {
         }}
         onSavedAndExit={home}
         onAlreadyFinished={home}
+        onLeave={() => (router.canGoBack() ? router.back() : home())}
+        header={(shown) => <Stack.Screen options={{ headerShown: shown }} />}
       />
-    </>
+    </FocusedScreen>
   );
 }

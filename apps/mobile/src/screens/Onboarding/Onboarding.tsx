@@ -121,6 +121,10 @@ export interface OnboardingProps {
   onSavedAndExit: () => void;
   /** Setup is already finished: web's loader sends the person home. */
   onAlreadyFinished: () => void;
+  /** Back from the tour's welcome: leaves set-up. */
+  onLeave: () => void;
+  /** The route's header: hidden while the tour shows, which has its own bar. */
+  header?: (shown: boolean) => ReactNode;
 }
 
 /**
@@ -138,6 +142,8 @@ export function Onboarding({
   onGoStraightTo,
   onSavedAndExit,
   onAlreadyFinished,
+  onLeave,
+  header,
 }: OnboardingProps) {
   const profile = useProfile({ enabled: !offline });
   // Setup waits for the rollout flags too, so its steps never shrink under the person's thumb.
@@ -198,32 +204,39 @@ export function Onboarding({
   if (tourDue(profile.data) || tour.leaving) {
     const offered = openSetupPicks(flags.features, profile.data?.country);
     return (
-      <IntroTour
-        features={flags.features}
-        offered={offered}
-        initialPicks={startingPicks(profile.data, offered)}
-        onFinish={tour.finish}
-        onGoStraightTo={tour.goStraightTo}
-        saving={tour.saving}
-        error={tour.error}
-        edges={EDGES}
-      />
+      <>
+        {header?.(false)}
+        <IntroTour
+          features={flags.features}
+          offered={offered}
+          initialPicks={startingPicks(profile.data, offered)}
+          onFinish={tour.finish}
+          onGoStraightTo={tour.goStraightTo}
+          onLeave={onLeave}
+          saving={tour.saving}
+          error={tour.error}
+          edges={header ? undefined : EDGES}
+        />
+      </>
     );
   }
   // Answers saved with "Save and exit" come back, as web's `valuesFromProfile`.
   const initial = valuesFromProfile(saved);
   return (
-    <Flow
-      initial={initial}
-      saved={saved}
-      features={flags.features}
-      offline={offline}
-      onFinished={() => {
-        leaving.current = true;
-        onFinished();
-      }}
-      onSavedAndExit={onSavedAndExit}
-    />
+    <>
+      {header?.(true)}
+      <Flow
+        initial={initial}
+        saved={saved}
+        features={flags.features}
+        offline={offline}
+        onFinished={() => {
+          leaving.current = true;
+          onFinished();
+        }}
+        onSavedAndExit={onSavedAndExit}
+      />
+    </>
   );
 }
 

@@ -9,7 +9,7 @@ import { selectPayPage } from "@flump/finance-engine/pay";
 import { fireEvent, userEvent, within } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { act, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
-import { DeviceEventEmitter, Dimensions, Linking } from "react-native";
+import { BackHandler, DeviceEventEmitter, Dimensions, Linking } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import AccountsTab from "../../app/(app)/(tabs)/accounts";
 import BudgetTab from "../../app/(app)/(tabs)/budget";
@@ -341,7 +341,7 @@ const BEFORE_SETUP = {
   introsSeen: [],
   updatedAt: "2026-11-01T10:00:00.000Z",
 };
-/** Opens set-up from Home and presses the way straight in, its save answered by `patch`. */
+/** Opens the app before set-up, which goes to the tour, and presses the way straight in, its save answered by `patch`. */
 async function goStraightIn(patch: FakeRoute) {
   const h = household();
   const { router } = await openApp(
@@ -359,7 +359,6 @@ async function goStraightIn(patch: FakeRoute) {
     },
   );
   const user = userEvent.setup();
-  await user.press(await screen.findByRole("button", { name: "Finish setting up" }));
   await user.press(await screen.findByRole("button", { name: "Get started" }));
   await user.press(screen.getByRole("checkbox", { name: "Splitting costs with others" }));
   await user.press(screen.getByRole("button", { name: "Go straight to Group expenses" }));
@@ -650,6 +649,83 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("onboarding")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/onboarding");
     expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("never set up: opens straight on set-up over the tabs, and Back comes to Home, once", async () => {
+    const h = household();
+    const { router } = await openApp(
+      "/",
+      { status: "signedIn" },
+      { ...h, profile: { ...h.profile, ...BEFORE_SETUP } },
+    );
+    expect(await screen.findByTestId("intro-tour")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/onboarding");
+    expect(screen.queryByTestId("header-back")).toBeNull();
+    // Nothing of Home shows while the tour slides over it.
+    expect(
+      screen.queryByRole("button", { name: "Finish setting up", includeHiddenElements: true }),
+    ).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("intro-tour-bar-back"));
+    expect(router.getPathname()).toBe("/");
+    expect(await screen.findByRole("button", { name: "Finish setting up" })).toBeOnTheScreen();
+    expect(appStack(router)).toEqual(["(tabs)"]);
+  });
+
+  it("opened again from a page over it, set-up comes to the front as it was left, never twice", async () => {
+    const h = household();
+    const { router } = await openApp(
+      "/",
+      { status: "signedIn" },
+      { ...h, profile: { ...h.profile, ...BEFORE_SETUP } },
+    );
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Get started" }));
+    await act(async () => appRouter.push("/settings"));
+    await act(async () => appRouter.push("/onboarding"));
+    expect(router.getPathname()).toBe("/onboarding");
+    expect(appStack(router).filter((name) => name === "onboarding")).toHaveLength(1);
+    expect(screen.getByTestId("setup-question")).toBeOnTheScreen();
+  });
+
+  it("the phone's Back closes a page opened over the tour, then goes back in the tour", async () => {
+    const listeners = new Set<Parameters<typeof BackHandler.addEventListener>[1]>();
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, listener) => {
+      listeners.add(listener);
+      return { remove: () => void listeners.delete(listener) };
+    });
+    const pressBack = () =>
+      act(async () => {
+        [...listeners]
+          .toReversed()
+          .some((pressed) => pressed({ type: "hardwareBackPress", timeStamp: 0 }) === true);
+      });
+    const h = household();
+    const { router } = await openApp(
+      "/",
+      { status: "signedIn" },
+      { ...h, profile: { ...h.profile, ...BEFORE_SETUP } },
+    );
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Get started" }));
+    await act(async () => appRouter.push("/settings"));
+    await pressBack();
+    expect(router.getPathname()).toBe("/onboarding");
+    expect(screen.getByTestId("setup-question")).toBeOnTheScreen();
+    await pressBack();
+    expect(router.getPathname()).toBe("/onboarding");
+    expect(screen.queryByTestId("setup-question")).toBeNull();
+  });
+
+  it.each([
+    ["has seen the tour", { introsSeen: ["tour"] }],
+    ["has finished set-up", { onboardingCompleted: true }],
+  ])("someone who %s stays on Home", async (_who, profile) => {
+    const h = household();
+    const { router } = await openApp(
+      "/",
+      { status: "signedIn" },
+      { ...h, profile: { ...h.profile, ...BEFORE_SETUP, ...profile } },
+    );
+    expect(await screen.findByTestId("page-title")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/");
   });
 
   describe("straight to Group expenses, with no figures typed", () => {

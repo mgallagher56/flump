@@ -260,14 +260,14 @@ describe("Button", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("ripples on Android in the variant's colour, never when disabled", () => {
+  it("ripples on Android faintly in the label's ink, so the words stay clear, never when disabled", () => {
     const theme = { colors: light.colors } as Parameters<typeof rippleFor>[2];
     expect(rippleFor("primary", false, theme)).toEqual({
-      color: light.colors["primary.hover"],
+      color: `${light.colors["primary.foreground"]}29`,
       foreground: true,
     });
     expect(rippleFor("danger", false, theme)).toEqual({
-      color: light.colors["status.danger.border"],
+      color: `${light.colors["text.onContrast"]}29`,
       foreground: true,
     });
     expect(rippleFor("primary", true, theme)).toBeUndefined();

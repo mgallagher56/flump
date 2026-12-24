@@ -2,6 +2,7 @@ import type { ColorKey } from "@flump/tokens/native";
 import { Platform, StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import { MOBILE_WIDTH_STEPS } from "../../theme/pageColumn";
+import { pressInk } from "../../theme/pressInk";
 import type { FixedTextStyleKey } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
@@ -29,8 +30,6 @@ interface VariantColours {
   readonly label: ColorKey;
   /** `null` is no visible edge. */
   readonly edge: ColorKey | null;
-  /** Android's press ripple. iOS dims the button instead (CROSS-PLATFORM section 3). */
-  readonly ripple: ColorKey;
   /**
    * Web's hover look, shown while the button is pressed (a phone has no hover): the fill, and for
    * outline and link the deeper ink. `null` keeps the resting value.
@@ -48,35 +47,30 @@ export const VARIANT_COLOURS: Record<ButtonVariant, VariantColours> = {
     fill: "primary.solid",
     label: "primary.foreground",
     edge: null,
-    ripple: "primary.hover",
     pressed: { fill: "primary.hover" },
   },
   secondary: {
     fill: "surface.card",
     label: "text.primary",
     edge: "border.strong",
-    ripple: "surface.subtle",
     pressed: { fill: "surface.subtle" },
   },
   outline: {
     fill: null,
     label: "primary",
     edge: "primary",
-    ripple: "surface.subtle",
     pressed: { fill: "surface.subtle", label: "primary.emphasis", edge: "primary.emphasis" },
   },
   ghost: {
     fill: null,
     label: "text.primary",
     edge: null,
-    ripple: "surface.subtle",
     pressed: { fill: "surface.subtle" },
   },
   link: {
     fill: null,
     label: "primary",
     edge: null,
-    ripple: "surface.subtle",
     pressed: { fill: null, label: "primary.emphasis" },
   },
   // text.onContrast clears 4.5:1 on the danger fill in both themes (packages/tokens contrast pairs).
@@ -84,7 +78,6 @@ export const VARIANT_COLOURS: Record<ButtonVariant, VariantColours> = {
     fill: "status.danger.solid",
     label: "text.onContrast",
     edge: null,
-    ripple: "status.danger.border",
     // Web dims the danger fill to 0.9 on hover; the platform's press feedback stands for it.
     pressed: { fill: null },
   },
@@ -92,7 +85,6 @@ export const VARIANT_COLOURS: Record<ButtonVariant, VariantColours> = {
     fill: null,
     label: "status.danger.text",
     edge: "status.danger.border",
-    ripple: "status.danger.bg",
     pressed: { fill: "status.danger.bg" },
   },
   // The monthly check-in's choices (A10; web's `checkInButton`): teal outline on the card, its
@@ -101,7 +93,6 @@ export const VARIANT_COLOURS: Record<ButtonVariant, VariantColours> = {
     fill: "surface.card",
     label: "primary",
     edge: "primary.border",
-    ripple: "primary.subtleHover",
     pressed: { fill: "primary.subtleHover", edge: "primary" },
   },
   // Its Update: the same, resting on the soft mint (`primary.subtle`).
@@ -109,7 +100,6 @@ export const VARIANT_COLOURS: Record<ButtonVariant, VariantColours> = {
     fill: "primary.subtle",
     label: "primary",
     edge: "primary.border",
-    ripple: "primary.subtleHover",
     pressed: { fill: "primary.subtleHover", edge: "primary" },
   },
 };
@@ -156,17 +146,13 @@ export function pressedColours(pressed: VariantColours["pressed"], theme: Theme)
   };
 }
 
-/** Android's ripple for a variant, or none on a disabled button. */
+/** Android's ripple for a variant, in its label's ink, or none on a disabled button. */
 export function rippleFor(
   variant: ButtonVariant,
   disabled: boolean,
   theme: Theme,
-): { color: string; foreground: true } | undefined {
-  // Foreground: the background's ripple mask is square and the background is not clipped to the
-  // rounded corners, so it lit them. Drawn over the face, the base style's clip keeps it rounded.
-  return disabled
-    ? undefined
-    : { color: theme.colors[VARIANT_COLOURS[variant].ripple], foreground: true };
+): ReturnType<typeof pressInk> | undefined {
+  return disabled ? undefined : pressInk(theme.colors[VARIANT_COLOURS[variant].label]);
 }
 
 export const createStyles = (theme: Theme) => {

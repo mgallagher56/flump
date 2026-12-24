@@ -7,6 +7,7 @@ import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import HomeTab from "../../app/(app)/(tabs)/index";
 import MoreTab from "../../app/(app)/(tabs)/more";
 import * as signedInLayout from "../../app/(app)/_layout";
+import OnboardingRoute from "../../app/(app)/onboarding";
 import SettingsDataRoute from "../../app/(app)/settings/data";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
@@ -73,9 +74,9 @@ function Root() {
   );
 }
 
-async function openLocked(initialUrl: string) {
+async function openLocked(initialUrl: string, person = household()) {
   const app = fakeApp({ status: "signedIn" }, { appLock: lockOn() });
-  current = { app, api: fakeApi(routes(household())) };
+  current = { app, api: fakeApi(routes(person)) };
   const router = await renderRouter(
     {
       _layout: Root,
@@ -98,7 +99,7 @@ async function openLocked(initialUrl: string) {
       "(app)/settings/phone": SettingsPhoneRoute,
       // Every screen the signed-in stack declares is in the map, as in the app's own folder.
       "(app)/check-in": () => null,
-      "(app)/onboarding": () => null,
+      "(app)/onboarding": OnboardingRoute,
       "(app)/accounts/history": () => null,
       "(app)/accounts/your-year": () => null,
       "(app)/accounts/[id]": () => null,
@@ -119,6 +120,15 @@ async function openLocked(initialUrl: string) {
 
 const unlock = () =>
   act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+
+/** Home for someone who has not seen the tour, which goes straight to it. */
+async function openNew() {
+  const h = household();
+  const profile = { ...h.profile, onboardingCompleted: false, introsSeen: [] };
+  const { router } = await openLocked("/", { ...h, profile });
+  expect(await screen.findByTestId("intro-tour")).toBeOnTheScreen();
+  return router;
+}
 
 /** Links go to whoever listens at that moment, then to the page they open, as Expo Router does. */
 async function openWithLinks(initialUrl: string) {
@@ -293,6 +303,29 @@ describe("app lock with the signed-in routes", () => {
       await act(async () => appRouter.back());
       await timedLockThenUnlock();
       expect(router.getPathname()).toBe("/settings/phone");
+    });
+  });
+
+  describe("someone who has not seen the tour", () => {
+    it("comes back to the one tour after Unlock, with Home beneath it", async () => {
+      const router = await openNew();
+      await timedLockThenUnlock();
+      expect(router.getPathname()).toBe("/onboarding");
+      expect(await screen.findAllByTestId("intro-tour")).toHaveLength(1);
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/");
+      expect(appRouter.canGoBack()).toBe(false);
+    });
+
+    it("who left it for another page comes back to that page, not the tour", async () => {
+      const router = await openNew();
+      await act(async () => appRouter.back());
+      await act(async () => appRouter.push("/settings/data"));
+      await timedLockThenUnlock();
+      expect(router.getPathname()).toBe("/settings/data");
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/");
+      expect(screen.queryByTestId("intro-tour")).toBeNull();
     });
   });
 

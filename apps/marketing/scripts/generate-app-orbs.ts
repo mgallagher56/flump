@@ -19,6 +19,7 @@
 // WebGL runs on SwiftShader (software), so a GPU or its driver cannot change the pixels.
 //
 // Run: bun apps/marketing/scripts/generate-app-orbs.ts
+// With `large` after it, the phone's larger set instead (LARGE_ORBS), into apps/mobile/assets/orbs.
 // It writes packages/ui/src/assets/orbs/{tone}-{theme}.webp and manifest.json. The manifest holds a
 // SHA-256 of every input that decides the pictures (the orb tone tokens and the canvas token in both
 // themes, and ORB_SCENE_VERSION); scripts/generate-app-orbs.test.ts fails when it is stale.
@@ -55,6 +56,26 @@ const ORB_TONE_TOKENS = {
 export type AppOrbTone = keyof typeof ORB_TONE_TOKENS;
 const isAppOrbTone = (tone: string): tone is AppOrbTone => Object.hasOwn(ORB_TONE_TOKENS, tone);
 export const APP_ORB_TONES = Object.keys(ORB_TONE_TOKENS).filter(isAppOrbTone);
+
+export interface OrbSet {
+  dir: string;
+  size: number;
+  tones: ReadonlyArray<AppOrbTone>;
+  limitBytes: number;
+}
+const APP_ORBS: OrbSet = {
+  dir: ORB_DIR,
+  size: ORB_SIZE,
+  tones: APP_ORB_TONES,
+  limitBytes: ORB_TOTAL_LIMIT_BYTES,
+};
+/** The phone's intro draws orbs up to 330 points wide, where the 256px files are soft. */
+export const LARGE_ORBS: OrbSet = {
+  dir: join(ROOT, "apps/mobile/assets/orbs"),
+  size: 896,
+  tones: ["teal", "sky", "violet"],
+  limitBytes: 90 * 1024,
+};
 
 export const orbFileName = (tone: AppOrbTone, theme: OrbTheme) => `${tone}-${theme}.webp`;
 
@@ -179,11 +200,11 @@ export function readWebpInfo(bytes: Uint8Array): WebpInfo | null {
  * disc is 1/1.4 of the frame, as the prototype's sprites. Rendered at twice the size and averaged
  * down. Changing anything here changes the pictures: raise ORB_SCENE_VERSION.
  */
-const PAGE_SCRIPT = String.raw`
+const pageScript = (size: number) => String.raw`
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-const OUT = ${ORB_SIZE};
+const OUT = ${size};
 const SCALE = 2;
 const PX = OUT * SCALE;
 const FOV = 10;
@@ -390,7 +411,7 @@ interface OrbBrowser {
   close(): Promise<void>;
 }
 
-async function generate() {
+async function generate(set: OrbSet) {
   const webRequire = createRequire(join(ROOT, "apps/web/package.json"));
   const marketingRequire = createRequire(join(ROOT, "apps/marketing/package.json"));
   const { chromium } = webRequire("playwright") as {
@@ -434,7 +455,7 @@ async function generate() {
           body: `<!doctype html><html><body><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/examples/jsm/":"/three/examples/jsm/"}}</script><script type="module" src="/orbs.js"></script></body></html>`,
         });
       } else if (path === "/orbs.js") {
-        await route.fulfill({ contentType: "text/javascript", body: PAGE_SCRIPT });
+        await route.fulfill({ contentType: "text/javascript", body: pageScript(set.size) });
       } else if (path.startsWith("/three/")) {
         const file = resolve(threeDir, path.slice("/three/".length));
         if (!file.startsWith(threeDir) || !existsSync(file)) {
@@ -451,11 +472,11 @@ async function generate() {
     });
 
     const inputs = orbInputs();
-    mkdirSync(ORB_DIR, { recursive: true });
+    mkdirSync(set.dir, { recursive: true });
     const work = mkdtempSync(join(tmpdir(), "app-orbs-"));
     const files: Record<string, number> = {};
     for (const theme of ORB_THEMES) {
-      for (const tone of APP_ORB_TONES) {
+      for (const tone of set.tones) {
         const base64 = await page.evaluate(
           (arg) =>
             (window as unknown as { renderOrb(a: typeof arg): Promise<string> }).renderOrb(arg),
@@ -469,8 +490,8 @@ async function generate() {
         const name = orbFileName(tone, theme);
         const png = join(work, `${tone}-${theme}.png`);
         writeFileSync(png, Buffer.from(base64, "base64"));
-        execFileSync(cwebp, [...CWEBP_ARGS, png, "-o", join(ORB_DIR, name)]);
-        const bytes = readFileSync(join(ORB_DIR, name));
+        execFileSync(cwebp, [...CWEBP_ARGS, png, "-o", join(set.dir, name)]);
+        const bytes = readFileSync(join(set.dir, name));
         files[name] = bytes.length;
       }
     }
@@ -489,12 +510,12 @@ async function generate() {
       files,
     };
     rmSync(work, { recursive: true, force: true });
-    writeFileSync(ORB_MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+    writeFileSync(join(set.dir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
     // oxlint-disable-next-line eslint/no-console -- CLI script: reports what it wrote.
-    console.log(`Wrote ${Object.keys(files).length} orb images (${total} bytes) to ${ORB_DIR}`);
-    if (total > ORB_TOTAL_LIMIT_BYTES) {
+    console.log(`Wrote ${Object.keys(files).length} orb images (${total} bytes) to ${set.dir}`);
+    if (total > set.limitBytes) {
       // oxlint-disable-next-line eslint/no-console -- CLI script: stderr is its error channel.
-      console.error(`FAIL the orb images total ${total} bytes, over ${ORB_TOTAL_LIMIT_BYTES}`);
+      console.error(`FAIL the orb images total ${total} bytes, over ${set.limitBytes}`);
       process.exitCode = 1;
     }
   } finally {
@@ -503,5 +524,5 @@ async function generate() {
 }
 
 if (import.meta.main) {
-  await generate();
+  await generate(process.argv[2] === "large" ? LARGE_ORBS : APP_ORBS);
 }

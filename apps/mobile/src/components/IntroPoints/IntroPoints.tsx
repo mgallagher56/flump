@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import type { IntroTile } from "../../illustrations/introVisuals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { useLargeText } from "../../theme/useTextScale";
+import { useLargeText, useTextScale } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
+import { MAX_ICON_SCALE } from "../Icon/Icon.styles";
 import { IconTile } from "../IconTile/IconTile";
 import { Text } from "../Text/Text";
 import type { TextRef } from "../Text/Text";
@@ -24,6 +26,8 @@ export interface IntroPointsProps {
   points: ReadonlyArray<string>;
   /** Anything above the chip, such as the tour's step counter. */
   before?: ReactNode;
+  /** The tour's look: the chip with no pill round it, and plain ticks. */
+  quiet?: boolean;
   testID?: string;
 }
 
@@ -38,6 +42,7 @@ export function IntroPoints({
   headingRef,
   points,
   before,
+  quiet = false,
   testID,
 }: IntroPointsProps) {
   const theme = useTheme();
@@ -48,11 +53,19 @@ export function IntroPoints({
       {before}
       {chip ? (
         <View
-          style={largeText ? [styles.chip, styles.chipLarge] : styles.chip}
+          style={[
+            styles.chip,
+            largeText ? styles.chipLarge : null,
+            quiet ? styles.chipQuiet : null,
+          ]}
           testID={testID && `${testID}-chip`}
         >
           <IconTile name={chip.tile.name} tone={chip.tile.tone} size={24} />
-          <Text textStyle="label.md" style={styles.chipLabel}>
+          <Text
+            textStyle="label.md"
+            color={quiet ? "secondary" : undefined}
+            style={styles.chipLabel}
+          >
             {chip.label}
           </Text>
         </View>
@@ -66,12 +79,46 @@ export function IntroPoints({
       >
         {heading}
       </Text>
-      <View style={styles.list}>
-        {points.map((point) => (
-          <Point key={point} point={point} styles={styles} />
-        ))}
-      </View>
+      <TickedPoints points={points} quiet={quiet} />
     </View>
+  );
+}
+
+/** A list of ticked points; the ticks are decorative. */
+export function TickedPoints({
+  points,
+  quiet = false,
+}: {
+  points: ReadonlyArray<string>;
+  quiet?: boolean;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.list}>
+      {points.map((point) => (
+        <Point key={point} point={point} plainTick={quiet} styles={styles} />
+      ))}
+    </View>
+  );
+}
+
+const PLAIN_TICK = 18;
+
+function PlainTick() {
+  const theme = useTheme();
+  const side = PLAIN_TICK * Math.min(Math.max(useTextScale(), 1), MAX_ICON_SCALE);
+  return (
+    <Svg width={side} height={side} viewBox="0 0 24 24">
+      <Path
+        d="M20 6 9 17l-5-5"
+        fill="none"
+        stroke={theme.colors.primary}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
   );
 }
 
@@ -80,7 +127,15 @@ export function IntroPoints({
  * so it stays on that line's centre at any text size (the system's text size changes the line
  * height, so a fixed offset cannot do it). The line height is the token's until the text is laid out.
  */
-function Point({ point, styles }: { point: string; styles: ReturnType<typeof createStyles> }) {
+function Point({
+  point,
+  plainTick,
+  styles,
+}: {
+  point: string;
+  plainTick: boolean;
+  styles: ReturnType<typeof createStyles>;
+}) {
   const [firstLineHeight, setFirstLineHeight] = useState<number | null>(null);
   return (
     <View style={styles.point}>
@@ -90,7 +145,7 @@ function Point({ point, styles }: { point: string; styles: ReturnType<typeof cre
           firstLineHeight === null ? styles.tickBeforeLayout : { height: firstLineHeight },
         ]}
       >
-        <Icon name="circle-check" size="sm" color="primary" />
+        {plainTick ? <PlainTick /> : <Icon name="circle-check" size="sm" color="primary" />}
       </View>
       <Text
         style={styles.pointText}
