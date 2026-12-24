@@ -4,6 +4,8 @@
 
 **Change note, 22 December 2026 (agent-drafted, unreviewed; the owner's approval below is of v1.0).** The per data set choice in Connect AI's "What AI can use" (owner decision, 20 December 2026) now covers every figure in the pack. It narrows what can be sent and adds no data, recipient or purpose. Section 2 (Data access) and risk A11 describe it.
 
+**Change note, 24 December 2026.** The owner switched AI answers off for users and kept the code. The terms (0.9) and the privacy notice (0.17) no longer describe them. Do not turn the `ask` rollout key or `ASK_ENABLED` on again until new versions of both do, with their notice period.
+
 This assessment follows the ICO's DPIA guidance. Sending data to the US relies on Anthropic's data agreement with its UK Addendum, a set of contract terms approved for sending personal data abroad. The laws behind it are listed in [`solicitor-questions.md`](./solicitor-questions.md), "The law behind the privacy assessments". Wording edit, 23 December 2026: law references moved out at the owner's request, and nothing decided here changed.
 
 Decisions: open. The owner decides the items under "Owner decisions" at the end. Nothing here invents an answer to them.

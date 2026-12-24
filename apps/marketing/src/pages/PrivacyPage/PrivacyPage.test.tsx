@@ -63,7 +63,6 @@ describe("PrivacyPage", () => {
       "Accounts and costs you share with someone",
       "Group expenses (preview)",
       "The AI connection (preview)",
-      "AI answers (preview)",
       "Receipt reading (preview)",
       "Security records",
       "Server logs and error reports",
@@ -79,12 +78,11 @@ describe("PrivacyPage", () => {
     // "Security records" for the record of which terms were agreed to (privacy notice 0.2). The
     // group for the questions after a check-in went with them (privacy notice 0.5); "Send
     // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
-    // Stripe plans and one for phone purchases) with the emails about changes; AI answers in 0.10
-    // (one sentence naming consent, contract and legitimate interest); counting visits in 0.11;
+    // Stripe plans and one for phone purchases) with the emails about changes; counting visits in 0.11;
     // news and offers by email, and receipt reading, in 0.13; Group expenses, and receipts as images only, in 0.14; Flump Plus for two in 0.15;
     // a second sentence in "Your sign-in", for changing the sign-in email, in 0.16.
-    // The group for invites went when invites did, in 0.16 too.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(18);
+    // The group for invites went when invites did, in 0.16 too, and AI answers (0.10) in 0.17.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(17);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -170,7 +168,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "notes you send from the app, counting visits, the details of people without an account in an expense group, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
+      "notes you send from the app, counting visits, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
     );
   });
 
@@ -193,7 +191,7 @@ describe("PrivacyPage", () => {
       "All seven providers above are United States companies.",
     );
     expect(sectionText("Where your data is kept")).toContain(
-      "Anthropic writes AI answers and reads receipts in the United States.",
+      "Anthropic reads receipts in the United States.",
     );
     const where = sectionText("Where your data is kept");
     // Railway region europe-west4-drams3a (EU West, Amsterdam), checked 21 December 2026.
@@ -281,13 +279,26 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
-    const [newest16, newest15, newest14, newest13, newest12, newest11, newest, previous, older] =
-      within(changes).getAllByRole("listitem");
+    const [
+      newest17,
+      newest16,
+      newest15,
+      newest14,
+      newest13,
+      newest12,
+      newest11,
+      newest,
+      previous,
+      older,
+    ] = within(changes).getAllByRole("listitem");
+    expect(newest17?.textContent).toBe(
+      "Version 0.17, 24 December 2026: removes AI answers, which Flump does not offer. Version 0.10 had added them. Anthropic now only reads receipts, if you turn that on.",
+    );
     expect(newest16?.textContent).toBe(
       "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published. Removes the part about invites, which Flump no longer uses. We have deleted the invite records we held.",
     );
@@ -316,7 +327,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 8)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 9)).toEqual([
+      { version: "0.17", updated: "24 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.16", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.15", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.14", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
@@ -326,7 +338,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.16, 23 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.17, 24 December 2026");
   });
 
   it("says what each person on a plan for two can see, and how long the link between them is kept", () => {
@@ -437,48 +449,11 @@ describe("PrivacyPage", () => {
     );
   });
 
-  it("says what AI answers send Anthropic, what Flump keeps and how to turn them off", () => {
+  it("mentions AI answers, which users cannot turn on, only in its version history", () => {
     renderPage();
-    const what = sectionText("What we hold and why");
-    // The figure pack (packages/finance-engine/src/ask/figure-pack.ts): amounts rounded to the
-    // nearest £10, neutral labels for custom names, no debt or mortgage slot of its own.
-    expect(what).toContain("Each amount is rounded to the nearest £10.");
-    expect(what).toContain(
-      'Flump\'s own labels, such as "Bills 2", replace the names you gave them.',
-    );
-    expect(what).toContain(
-      "We never send your name, your email address, account names or numbers, notes or any words you typed.",
-    );
-    expect(what).toContain(
-      "Lines and categories that Flump recognises as debt or mortgage payments are not sent on their own.",
-    );
-    expect(what).toContain("Answers are general ideas about your budget, not advice.");
-    expect(what).toContain(
-      "Lawful basis: your consent for sending your figures to Anthropic and keeping your answers.",
-    );
-    expect(what).toContain("Anthropic deletes it within 30 days");
-    expect(sectionText("Who we share data with")).toContain(
-      "It does not use either to train its AI models.",
-    );
-    // ask_answers: deleted on opt-out, a financial reset and erasure; ask_usage: 13 months
-    // (retention.ts), kept on a financial reset.
-    const kept = sectionText("How long we keep it");
-    expect(kept).toContain(
-      "AI answers: the latest answer to each question, until you turn AI answers off, delete your financial data or delete your account.",
-    );
-    expect(kept).toContain(
-      "The log of AI questions: 13 months, or until you delete your account if that is sooner. Deleting your financial data does not delete it.",
-    );
-    const rights = sectionText("Your rights");
-    expect(rights).toContain(
-      "The file includes your saved AI answers, the log of AI questions and the log of receipts read.",
-    );
-    expect(rights).toContain(
-      "Turn off AI answers in Settings and we stop sending your figures and delete your saved answers.",
-    );
-    expect(rights).toContain(
-      "notes you send from the app, counting visits, the details of people without an account in an expense group, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up",
-    );
+    const changes = screen.getByRole("region", { name: "Changes to this notice" }).textContent;
+    const text = screen.getByRole("main").textContent ?? "";
+    expect(text.replace(changes ?? "", "")).not.toMatch(/AI answer|AI question/);
   });
 
   it("says what receipt reading sends Anthropic, what Flump keeps and how to turn it off", () => {
@@ -498,7 +473,7 @@ describe("PrivacyPage", () => {
       expect(what).toContain(fact);
     }
     expect(sectionText("Who we share data with")).toContain(
-      "For receipt reading it receives the whole receipt you chose.",
+      "It receives the whole receipt you chose. It does not use it to train its AI models.",
     );
     // receipt_reads: 13 months (retention.ts), kept on a financial reset, deleted on erasure.
     expect(sectionText("How long we keep it")).toContain(
@@ -512,13 +487,13 @@ describe("PrivacyPage", () => {
   it("gives Anthropic's longer keeping times wherever it says 30 days", () => {
     renderPage();
     const text = screen.getByRole("main").textContent ?? "";
-    // Twice for AI answers and twice for receipts (Anthropic's retention page, 22 December 2026).
+    // Twice, for receipts (Anthropic's retention page, 22 December 2026).
     expect(
       text.split(
         "Anthropic deletes it within 30 days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law requires.",
       ),
-    ).toHaveLength(5);
-    expect(text.split("Anthropic deletes it within 30 days")).toHaveLength(5);
+    ).toHaveLength(3);
+    expect(text.split("Anthropic deletes it within 30 days")).toHaveLength(3);
   });
 
   it("says what Flump keeps for Flump Plus, that Stripe holds the card, and Stripe's roles", () => {

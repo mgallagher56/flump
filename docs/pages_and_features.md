@@ -1111,7 +1111,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   A saved receipt with a Drive file id shows "Open in Google Drive" in the receipt dialog.
   Flump keeps its own encrypted copy and the backend never calls Google.
   The CSP adds Google's Picker origins only while the three values are set.
-- **In-app AI questions backend (`ask` rollout flag, Off by default)**: `FEATURE_KEYS` includes `ask` (default `off`), and it can turn on only when `ASK_ENABLED` is `true` and `ANTHROPIC_API_KEY` is set.
+- **In-app AI questions backend (`ask` rollout flag, Off by default)**: Switched off for users on 24 December 2026 (owner), with the code kept. It must stay off until the terms and the privacy notice describe it again. `FEATURE_KEYS` includes `ask` (default `off`), and it can turn on only when `ASK_ENABLED` is `true` and `ANTHROPIC_API_KEY` is set.
   Signed-in sessions only (a Connect AI token gets 401).
   `POST /v1/ask` with `{questionId}` answers one of the fixed questions about the person's own figures: `answer` (blocks whose figures are filled in by the server, `saved` and `remaining`), `missing` (the figures it needs are not there yet), `fallback` (`busy`, `limit`, `check_failed`, `refused` or `error`) or `limit_reached` (`resetsOn`); it is 404 while `ask` or the question's own area is off, and 403 `ask_consent_required` until the person opts in.
   `GET /v1/ask/status` gives whether it is on, the opt-in, the month's questions used, the allowance and when it resets.

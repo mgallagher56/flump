@@ -328,6 +328,20 @@ The owner ended invite-only sign-up on 23 December 2026 and chose to delete the 
 
 Signed by an independent Fable decider on 23 December 2026, signed with changes, on the condition that the changes are applied verbatim. Not legal advice; Fable is not a solicitor.
 
+### Round 35: AI answers taken out (terms 0.9 and privacy notice 0.17)
+
+On 24 December 2026 the owner switched AI answers off for users, kept the code, and chose to take them out of both pages. Neither version that added them (terms 0.4, privacy notice 0.10) was in force yet, and only the owner had used them.
+
+- **Terms 0.9:** the "AI answers (preview)" section and the Flump Plus allowance of 30 answers are removed. It applies from 12 January 2027 with 0.5 to 0.8, so it must be released by 29 December 2026 or the date moves.
+- **Privacy notice 0.17:** the "AI answers (preview)" part, its three retention lines and its mentions under your rights are removed. Anthropic stays, for reading receipts only. It applies with 0.10 to 0.16, on 5 January 2027.
+- **5 to 12 January 2027:** terms 0.4 are in force and still offer AI answers. Accepted: nobody outside can sign up yet. Anyone who must agree in that week is asked for 0.9, the newest text, not 0.4 (owner, 24 December 2026).
+- **Asked early:** someone asked for 0.9 before 12 January agrees ahead of its date. "Applying from 12 January 2027" and the 14 days' notice stay true. The screen that asks says "They apply from 12 January 2027."
+- **The log of AI questions:** the owner's own rows stay for up to 13 months and the notice does not mention them, because nobody else has any.
+- **Before AI answers come back:** both pages must describe them again, in new versions with their notice period.
+- **Not checked:** that no account but the owner's has rows in `ask_usage` in production.
+
+Approved by an independent Fable decider on 24 December 2026 with one change to the 0.17 history line, applied. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

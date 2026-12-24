@@ -64,6 +64,12 @@ const CHANGE_EMAIL_VERSIONS = new Map([["privacy", "0.16"]]);
 /** Added on 23 December 2026 when invites ended: terms 0.8. */
 const NO_INVITES_VERSIONS = new Map([["terms", "0.8"]]);
 
+/** Added on 24 December 2026 when AI answers were taken out: terms 0.9 and privacy notice 0.17. */
+const NO_AI_ANSWERS_VERSIONS = new Map([
+  ["terms", "0.9"],
+  ["privacy", "0.17"],
+]);
+
 /** Versions added with Flump Plus on 20 December 2026: terms 0.3 and privacy notice 0.9. */
 const PLUS_VERSIONS = new Map([
   ["terms", "0.3"],
@@ -83,6 +89,7 @@ const pagesWithout = (...left: Array<Map<string, string>>) =>
 
 /** LEGAL_PAGES before the lifetime removal, Group expenses and Plus for two: newest terms 0.4 and privacy notice 0.13. */
 const PAGES_WITH_AI_ANSWERS = pagesWithout(
+  NO_AI_ANSWERS_VERSIONS,
   NO_INVITES_VERSIONS,
   PLUS_FOR_TWO_VERSIONS,
   CHANGE_EMAIL_VERSIONS,
@@ -92,6 +99,7 @@ const PAGES_WITH_AI_ANSWERS = pagesWithout(
 
 /** LEGAL_PAGES as they stood on 20 December 2026: newest terms 0.3 and privacy notice 0.9. */
 const PAGES_BEFORE_AI_ANSWERS = pagesWithout(
+  NO_AI_ANSWERS_VERSIONS,
   NO_INVITES_VERSIONS,
   PLUS_FOR_TWO_VERSIONS,
   CHANGE_EMAIL_VERSIONS,
@@ -105,6 +113,7 @@ const PAGES_BEFORE_AI_ANSWERS = pagesWithout(
 
 /** LEGAL_PAGES without the Flump Plus or later versions: the pages as on 11 December 2026. */
 const PAGES_BEFORE_PLUS = pagesWithout(
+  NO_AI_ANSWERS_VERSIONS,
   NO_INVITES_VERSIONS,
   PLUS_FOR_TWO_VERSIONS,
   CHANGE_EMAIL_VERSIONS,
@@ -960,28 +969,36 @@ describe("TermsAcceptanceService with LEGAL_PAGES, for people who agreed before"
   );
 });
 
-describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.8 and privacy 0.16", () => {
-  // Terms 0.8 apply with 0.5 to 0.7 from 12 January 2027, a week after privacy 0.16 applies with 0.13 to 0.15: the
+describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.9 and privacy 0.17", () => {
+  // Terms 0.9 apply with 0.5 to 0.8 from 12 January 2027, a week after privacy 0.17 applies with 0.10 to 0.16: the
   // terms promise 14 days' notice. So the versions before them never apply on their own.
   const on5Jan = new Date("2027-01-05T12:00:00Z");
   const on11JanLate = new Date("2027-01-11T23:59:50Z");
   const on12Jan = new Date("2027-01-12T00:00:05Z");
 
-  it("has the newest pair 0.8 and 0.16, terms 0.8 from 12 January", () => {
-    expect(newestPair()).toEqual({ termsVersion: "0.8", privacyNoticeVersion: "0.16" });
-    expect(inForcePair(on11JanLate)).toEqual({ termsVersion: "0.4", privacyNoticeVersion: "0.16" });
-    expect(inForcePair(on12Jan)).toEqual({ termsVersion: "0.8", privacyNoticeVersion: "0.16" });
+  it("has the newest pair 0.9 and 0.17, terms 0.9 from 12 January", () => {
+    expect(newestPair()).toEqual({ termsVersion: "0.9", privacyNoticeVersion: "0.17" });
+    expect(inForcePair(on11JanLate)).toEqual({ termsVersion: "0.4", privacyNoticeVersion: "0.17" });
+    expect(inForcePair(on12Jan)).toEqual({ termsVersion: "0.9", privacyNoticeVersion: "0.17" });
   });
 
-  it("asks someone on 0.4 and 0.16 again from 12 January, not before", async () => {
-    const rows = [row("u1", "0.4", "0.16", "2027-01-05T09:00:00Z")];
+  it("gives the screens 12 January as the start of terms 0.9 when it asks before then", async () => {
+    // The screens say "They apply from 12 January 2027." from this date.
+    const rows = [row("u1", "0.1", "0.9", "2026-12-20T09:00:00Z")];
+    const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
+    const { terms } = await service.status("u1", new Date("2026-12-29T12:00:00Z"));
+    expect(terms).toMatchObject({ version: "0.9", changed: true, effectiveFrom: "2027-01-12" });
+  });
+
+  it("asks someone on 0.4 and 0.17 again from 12 January, not before", async () => {
+    const rows = [row("u1", "0.4", "0.17", "2027-01-05T09:00:00Z")];
     const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
     expect(await service.hasAgreedToTermsInForce("u1", on11JanLate)).toBe(true);
     expect(await service.hasAgreedToTermsInForce("u1", on12Jan)).toBe(false);
   });
 
   it("asks nothing more, on 5 or 12 January, of someone who agreed to the new pair early", async () => {
-    const rows = [row("u1", "0.8", "0.16", "2026-12-23T09:00:00Z")];
+    const rows = [row("u1", "0.9", "0.17", "2026-12-24T09:00:00Z")];
     const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
     for (const now of [on5Jan, on12Jan]) {
       expect(await service.hasAgreedToTermsInForce("u1", now)).toBe(true);
@@ -997,19 +1014,19 @@ describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.8 and privacy 0.16", 
     expect(await service.hasAgreedToTermsInForce("u1", on5Jan)).toBe(false);
   });
 
-  it("keeps them on terms 0.6, agreed early, not 0.4 in force nor 0.8 newest", async () => {
+  it("keeps them on terms 0.6, agreed early, not 0.4 in force nor 0.9 newest", async () => {
     const made = onLegalPages([row("u1", "0.6", "0.14", "2026-12-23T09:00:00Z")], [...LEGAL_PAGES]);
     const status = await made.service.status("u1", on5Jan);
     expect(status.terms).toMatchObject({ version: "0.6", changed: false });
-    expect(status.privacyNotice).toMatchObject({ version: "0.16", changed: true });
-    await expect(made.service.accept("u1", pairOf("0.8", "0.16"), on5Jan)).rejects.toThrow(
+    expect(status.privacyNotice).toMatchObject({ version: "0.17", changed: true });
+    await expect(made.service.accept("u1", pairOf("0.9", "0.17"), on5Jan)).rejects.toThrow(
       TermsVersionMismatchError,
     );
-    await made.service.accept("u1", pairOf("0.6", "0.16"), on5Jan);
+    await made.service.accept("u1", pairOf("0.6", "0.17"), on5Jan);
     expect(made.builder.values).toHaveBeenCalledWith({
       userId: "u1",
       termsVersionAgreed: "0.6",
-      privacyNoticeVersionShown: "0.16",
+      privacyNoticeVersionShown: "0.17",
     });
   });
 });
