@@ -68,7 +68,7 @@ export function useSharedGroup(link: SplitLink | null, store: SplitLinkStore) {
         throw new Error("No link");
       }
       try {
-        return await need(api).request("/split-links/open", {
+        return await need(api).requestPublic("/split-links/open", {
           method: "POST",
           body: { token: link.token },
           idempotencyKey: false,
@@ -99,7 +99,7 @@ export function useGroupsOpenToAll(enabled: boolean): {
     queryKey: queryKeys.sharedGroupOffer(),
     enabled,
     queryFn: async ({ signal }) => {
-      const open = await need(api).request("/features/public", {
+      const open = await need(api).requestPublic("/features/public", {
         schema: PublicFeatureListResponse,
         signal,
       });

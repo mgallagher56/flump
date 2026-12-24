@@ -57,6 +57,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { createAppApiClient } from "./apiClient";
 import { ApiProvider } from "./ApiProvider";
 import { CountryProvider } from "./CountryProvider";
 import { createQueryClient } from "./queryClient";
@@ -277,9 +278,62 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
   const client = {
     request,
     requestPage,
+    // The same door here: `realClient` is what tells a public call from a signed-in one.
+    requestPublic: request,
     getClientPolicy: jest.fn(),
   } as unknown as ApiClient;
   return { client, calls, request, requestPage };
+}
+
+/** The backend's routes that answer anybody; every other one is a 401 without a sign-in. */
+const PUBLIC_PATHS: ReadonlySet<string> = new Set(["/split-links/open", "/features/public"]);
+
+/**
+ * The app's real client over a fake server, for what `fakeApi`'s own client cannot show: which
+ * calls leave the phone with nobody signed in, and with what sign-in.
+ */
+export function realClient(
+  server: Pick<ReturnType<typeof fakeApi>, "request">,
+  getAccessToken: () => string | null,
+) {
+  /** Each call that reached the server: its path, and the sign-in sent with it. */
+  const sent: Array<{ path: string; authorization: string | null }> = [];
+  const client = createAppApiClient({
+    apiBaseUrl: "https://api.test.invalid",
+    session: { getAccessToken, refresh: async () => "ended" },
+    client: { version: "1.0.0", platform: "android" },
+    newIdempotencyKey: () => "key-for-tests",
+    fetch: async (url, init) => {
+      const { pathname, searchParams } = new URL(String(url));
+      const path = pathname.replace(/^\/v1/, "");
+      const headers = new Headers(init?.headers);
+      const authorization = headers.get("Authorization");
+      sent.push({ path, authorization });
+      if (authorization === null && !PUBLIC_PATHS.has(path)) {
+        return new Response(null, { status: 401 });
+      }
+      const body: unknown =
+        typeof init?.body === "string" ? JSON.parse(init.body) : Object.fromEntries(searchParams);
+      try {
+        const answer: unknown = await server.request(path, {
+          method: init?.method,
+          body,
+          ifMatch: headers.get("If-Match") ?? undefined,
+          idempotencyKey: headers.get("Idempotency-Key") ?? undefined,
+        });
+        const page = isFakePage(answer) ? answer : { data: answer, nextCursor: null };
+        return new Response(page.data === undefined ? null : JSON.stringify(page.data), {
+          headers: page.nextCursor === null ? {} : { "X-Next-Cursor": page.nextCursor },
+        });
+      } catch (error) {
+        if (error instanceof BackendError && error.status !== undefined) {
+          return new Response(JSON.stringify({ code: error.code }), { status: error.status });
+        }
+        throw error;
+      }
+    },
+  });
+  return { client, sent };
 }
 
 const clients = new Set<QueryClient>();

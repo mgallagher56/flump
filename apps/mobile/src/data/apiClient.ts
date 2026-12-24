@@ -43,12 +43,13 @@ export function createAppApiClient(options: AppApiClientOptions): ApiClient {
   // does not have, so a POST naming no key threw before it was sent (the S10 device check's add).
   // Every POST from the phone gets one here; a caller's own key (one per retried add) or `false`
   // (no key at all, as sign-out sends) is kept.
-  const request = ((path: string, opts: { method?: string; idempotencyKey?: string | false }) =>
-    client.request(
-      path,
-      (opts.method === "POST" && opts.idempotencyKey === undefined
-        ? { ...opts, idempotencyKey: newKey() }
-        : opts) as never,
-    )) as ApiClient["request"];
-  return { ...client, request };
+  const keyed = <O extends { method?: string; idempotencyKey?: string | false }>(opts: O): O =>
+    opts.method === "POST" && opts.idempotencyKey === undefined
+      ? { ...opts, idempotencyKey: newKey() }
+      : opts;
+  const request = ((path: string, opts: Parameters<typeof keyed>[0]) =>
+    client.request(path, keyed(opts) as never)) as ApiClient["request"];
+  const requestPublic: ApiClient["requestPublic"] = (path, opts) =>
+    client.requestPublic(path, keyed(opts));
+  return { ...client, request, requestPublic };
 }

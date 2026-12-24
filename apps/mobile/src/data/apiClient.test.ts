@@ -46,6 +46,13 @@ describe("the app's API client and the Idempotency-Key", () => {
     expect(keyOf(1)).toBeNull();
   });
 
+  it("gives a public POST a key too, and asks for no sign-in", async () => {
+    const { api, base, keyOf } = app();
+    await api.requestPublic("/links/open", { method: "POST", body: {}, schema: ANY });
+    expect(keyOf(0)).toMatch(UUID);
+    expect(new Headers(base.mock.calls[0]?.[1]?.headers).get("Authorization")).toBeNull();
+  });
+
   it("adds no key to other methods", async () => {
     const { api, keyOf } = app();
     await api.request("/budget-entries/x", { method: "PATCH", body: {}, schema: ANY });

@@ -99,6 +99,41 @@ describe("request core", () => {
     }
   });
 
+  it("makes a public call with no token, whether or not somebody is signed in", async () => {
+    for (const token of [null, "tok"]) {
+      const getAccessToken = vi.fn(() => token);
+      const { client, fetchMock } = setup({
+        getAccessToken,
+        client: { version: "1.2.3", platform: "ios" },
+      });
+      fetchMock.mockResolvedValue(respond(200, '{"open":true}'));
+      const answer = client.requestPublic("/links/open", {
+        method: "POST",
+        body: { a: 1 },
+        schema: anyJson,
+      });
+      await expect(answer).resolves.toEqual({ open: true });
+      const [url, init] = firstCall(fetchMock.mock.calls);
+      expect(url).toBe("https://api.example.test/v1/links/open");
+      expect(init.body).toBe('{"a":1}');
+      expect(plainHeaders(init)["X-Flump-Client"]).toBe("mobile/1.2.3 (ios)");
+      expect(plainHeaders(init)).not.toHaveProperty("Authorization");
+      expect(getAccessToken).not.toHaveBeenCalled();
+    }
+  });
+
+  it("a public call that is refused never refreshes the session", async () => {
+    const onUnauthorised = vi.fn(async () => "ended" as const);
+    const { client, fetchMock } = setup({ onUnauthorised });
+    fetchMock.mockResolvedValue(respond(401));
+    await expect(client.requestPublic("/x", { schema: anyJson })).rejects.toMatchObject({
+      kind: "unauthorised",
+      status: 401,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onUnauthorised).not.toHaveBeenCalled();
+  });
+
   it("maps statuses to kinds", async () => {
     const { client, fetchMock } = setup();
     for (const [status, kind] of [
