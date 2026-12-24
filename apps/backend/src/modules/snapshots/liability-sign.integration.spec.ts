@@ -497,7 +497,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           },
           NOW,
         );
-        await svc.commit(USER, staged.batchId, { accountMap: { mapped } }, NOW);
+        await svc.commit(USER, staged.batchId, { version: 1, accountMap: { mapped } }, NOW);
 
         const rows: Array<{ type: string; balance: string; values: Array<string> }> =
           await ds.query(
@@ -641,7 +641,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await svc.commit(
         USER,
         staged.batchId,
-        { accountMap: { card }, overwriteManual: ["card:2026-10"] },
+        { version: 1, accountMap: { card }, overwriteManual: ["card:2026-10"] },
         NOW,
       );
       expect(await historyOf(card)).toEqual([-720]);

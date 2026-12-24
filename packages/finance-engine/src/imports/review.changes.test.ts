@@ -22,6 +22,7 @@ import {
   tickedBusinessDetails,
   tickedDeletes,
   tickedRefs,
+  ticksAfterArrival,
   toggleChange,
   undoDeadline,
   untickedForRequired,
@@ -97,6 +98,22 @@ describe("change set selection", () => {
 
   it("keeps ticks on changes that are still ready", () => {
     expect([...keepReadyTicks(AFTER, new Set(["c1", "c3", "c5", "c6"]))]).toEqual(["c1", "c6"]);
+  });
+
+  it("gives changes that arrive the usual starting tick and leaves the person's own choices", () => {
+    const before = [row("kept"), row("unticked"), row("gone")];
+    const after = [
+      row("kept"),
+      row("unticked"),
+      row("gone", { status: "conflict" }),
+      row("late"),
+      row("late-copy", { possibleDuplicate: true }),
+      row("late-details", { confirm: "business_details" }),
+    ];
+    expect([...ticksAfterArrival(before, after, new Set(["kept", "gone"]))]).toEqual([
+      "kept",
+      "late",
+    ]);
   });
 
   describe("a draft saved only with the work log change its totals use", () => {

@@ -175,6 +175,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
         mode,
         reviewUrl: `https://flump.test/app/imports/${id}`,
         rows: 0,
+        stillArriving: false,
         counts: {
           staged: 0,
           new: null,
@@ -206,6 +207,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       mode: "import",
       reviewUrl: `https://flump.test/app/imports/${SEEDED_BATCH_ID}`,
       rows: 2,
+      stillArriving: false,
       counts: {
         staged: 1,
         new: 1,
@@ -275,6 +277,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       batch.accounts = accounts;
       batch.balances = balances;
       batch.keys.add(input.idempotencyKey);
+      batch.view.stillArriving = input.more === true;
       batch.view.validationErrors = errors;
       batch.view.counts.errors += errors.length;
       refresh(batch);
@@ -329,6 +332,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       }
       batch.changes = changes;
       batch.keys.add(input.idempotencyKey);
+      batch.view.stillArriving = input.more === true;
       batch.view.changeErrors = errors;
       batch.view.counts.errors += errors.length;
       refresh(batch);

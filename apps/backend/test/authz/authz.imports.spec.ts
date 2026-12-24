@@ -102,7 +102,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
   };
   const commit = (token: string | undefined, id: string, body: object = {}) => {
     exercised.add("POST /imports/:id/commit");
-    return h.call("post", `/imports/${id}/commit`, token, body);
+    return h.call("post", `/imports/${id}/commit`, token, { version: 1, ...body });
   };
   const revert = (token: string | undefined, id: string) => {
     exercised.add("POST /imports/:id/revert");

@@ -98,6 +98,16 @@ describe("stage_import input checks and payload", () => {
     });
   });
 
+  it("passes more on only when it was sent", async () => {
+    h = await connectTestClient(emptyUser);
+    const first = await stage({ more: true, balances: [balance(100)] });
+    expect(JSON.parse(first.text).result.stillArriving).toBe(true);
+    expect(h.imports.staged.at(-1)?.input.more).toBe(true);
+    const last = await stage({ balances: [balance(100)] });
+    expect(JSON.parse(last.text).result.stillArriving).toBe(false);
+    expect(h.imports.staged.at(-1)?.input).not.toHaveProperty("more");
+  });
+
   it("says where the result comes from", async () => {
     h = await connectTestClient(emptyUser);
     const { text } = await stage({ balances: [balance(100)] });

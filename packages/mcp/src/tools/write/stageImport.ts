@@ -10,6 +10,7 @@ import {
   importRef,
   MAX_IMPORT_ACCOUNTS,
   MAX_IMPORT_ROWS,
+  moreSchema,
   requireImports,
   toBatchResult,
 } from "./common.js";
@@ -30,7 +31,7 @@ export const stageImport = defineFlumpTool({
   name: "stage_import",
   title: "Stage an import for review",
   description:
-    "Stages the user's own account list and month-end balances (for example mapped from a spreadsheet) as an import batch for the user to review in Flump. Nothing is saved to their Flump data: the user opens reviewUrl, matches each ref to a new or existing account and commits there. Send large sheets in chunks: the first call returns batchId, pass it on later calls; give each call its own idempotencyKey (resending the same key returns the same batch without adding rows). Leave out months after the current month and, on a bank-connected account, past months from the bank's first one on (they are not saved). Rows the server refuses come back in validationErrors as ref, month and code. Up to 5,000 rows and 200 accounts per batch, 3 open batches and 30 calls an hour.",
+    "Stages the user's own account list and month-end balances (for example mapped from a spreadsheet) as an import batch for the user to review in Flump. Nothing is saved to their Flump data: the user opens reviewUrl, matches each ref to a new or existing account and commits there. Send large sheets in chunks: the first call returns batchId, pass it on later calls, with more: true on every call but the last; give each call its own idempotencyKey (resending the same key returns the same batch without adding rows). Leave out months after the current month and, on a bank-connected account, past months from the bank's first one on (they are not saved). Rows the server refuses come back in validationErrors as ref, month and code. Up to 5,000 rows and 200 accounts per batch, 3 open batches and 30 calls an hour.",
   input: {
     batchId: batchIdSchema
       .optional()
@@ -39,6 +40,7 @@ export const stageImport = defineFlumpTool({
       .string()
       .regex(/^[A-Za-z0-9_.:-]{8,128}$/, "must be 8-128 of A-Z a-z 0-9 _ . : -")
       .describe("A new random key per chunk; resend the same key only to retry that chunk"),
+    more: moreSchema,
     accounts: z
       .array(
         z.object({
@@ -87,6 +89,7 @@ export const stageImport = defineFlumpTool({
     const payload: McpStageImportInput = {
       ...(input.batchId && { batchId: input.batchId }),
       idempotencyKey: input.idempotencyKey,
+      ...(input.more !== undefined && { more: input.more }),
       accounts: input.accounts.map((a) => ({
         ref: a.ref,
         name: a.name,

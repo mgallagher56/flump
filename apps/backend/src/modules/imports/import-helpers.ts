@@ -35,6 +35,7 @@ import {
   MAX_IMPORT_ROWS,
   REF,
   StageImportInput,
+  STILL_ARRIVING_MS,
 } from "./imports.types";
 
 /** Row shape of the existing-cells query, as `pg` returns it (int4 as number, text casts as string). */
@@ -304,8 +305,34 @@ export function assertMode(batch: ImportBatch, mode: ImportMode): void {
   }
 }
 
+export const versionOf = (batch: ImportBatch): number => batch.payload.chunkKeys.length + 1;
+
+export const isStillArriving = (batch: ImportBatch, now: Date): boolean =>
+  batch.status === "staged" &&
+  batch.payload.moreUntil !== undefined &&
+  now.getTime() < Date.parse(batch.payload.moreUntil);
+
+export const moreUntil = (more: boolean | undefined, now: Date) =>
+  more === true ? { moreUntil: new Date(now.getTime() + STILL_ARRIVING_MS).toISOString() } : {};
+
+export function assertSeenWhole(batch: ImportBatch, version: number | undefined, now: Date): void {
+  if (isStillArriving(batch, now)) {
+    throw new ConflictException({
+      code: "import_still_arriving",
+      message: "This import is still arriving. Wait for the rest before saving it.",
+    });
+  }
+  if (version !== versionOf(batch)) {
+    throw new ConflictException({
+      code: "import_changed",
+      message: "This import has changed since it was opened. Open it again before saving it.",
+    });
+  }
+}
+
 export function toView(
   batch: ImportBatch,
+  now: Date,
   validationErrors: Array<ImportValidationError> = [],
   changeErrors: Array<ChangeError> = [],
 ): ImportBatchView {
@@ -324,6 +351,7 @@ export function toView(
       changes: c.changes ?? NO_CHANGES,
     },
     rows: c.rows,
+    stillArriving: isStillArriving(batch, now),
     validationErrors,
     changeErrors,
     skippedManual: batch.revertData?.skippedManual ?? [],

@@ -660,6 +660,8 @@ While it waits, and once it is saved, a balances import also names its accounts 
 A change set proposes adds, edits and deletes of ten kinds: work log entries, Self Assessment records, budget entries, draft invoices (never issued, sent or marked paid), invoicing settings (edit only), accounts (edit and delete; a bank-connected account cannot be deleted or have its bank-set fields changed), month-end balances (for a bank-connected account, this month only), savings goals, the retirement plan (edit only) and the profile's financial details (edit only; never the name, email or picture).
 The user reviews a dry-run preview (`ChangeSetReview`, `ChangeReviewTable`), ticks and saves rows (any delete needs the delete warning confirmed, `DeleteChangesDialog`; a change to the business name, email, address or VAT number starts unticked and needs the business details warning, `BusinessDetailsDialog`), or undoes a saved set within 30 days, which puts back only records not changed since and keeps later changes.
 A set not saved within 7 days expires.
+A save covers only what the page showed. If more of the set arrived after it was opened, nothing is saved: the page shows the new rows, keeps the person's ticks and asks them to save again.
+While the AI app says more is to come, the set cannot be saved, for 10 minutes at most after its latest part.
 A change set holds up to 5,000 changes of any kind, at most 100 of them account edits and deletes.
 Its account type changes and deletes may cover 12,000 months of balance history at most.
 

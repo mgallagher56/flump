@@ -71,6 +71,8 @@ export interface ImportPayload {
   balances: Array<StagedBalance>;
   /** Idempotency keys of the chunks appended after the first (the first is `idempotency_key`). */
   chunkKeys: Array<string>;
+  /** Set while the sender has said more parts follow: when the set stops waiting for them. */
+  moreUntil?: string;
   /** Absent on rows written before change sets: those are all `import`. A batch is one mode. */
   mode?: ImportMode;
   changes?: Array<StagedChange>;

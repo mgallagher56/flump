@@ -179,7 +179,7 @@ const commit = (input: CommitImportInput, batch = changeBatch()) => {
     run: new ImportsService(ctx.ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
       OWNER_ID,
       BATCH_ID,
-      input,
+      { version: 1, ...input },
       NOW,
     ),
   };
@@ -378,7 +378,7 @@ describe("ImportsService.stageChanges", () => {
       ctx.ds,
       CHANGE_HANDLERS_FOR_TESTS,
       new FakeFeatureStates(new Set(["workLog"])),
-    ).commit(OWNER_ID, BATCH_ID, { rows: ["a"] }, NOW);
+    ).commit(OWNER_ID, BATCH_ID, { version: 1, rows: ["a"] }, NOW);
     const failure = await caught(run, NotFoundException);
     expect(failure.getResponse()).toMatchObject({ code: "feature_disabled" });
   });
@@ -525,7 +525,7 @@ describe("ImportsService.commit (change sets)", () => {
       const run = new ImportsService(ctx.ds, handlers, ALL_AREAS_ON).commit(
         OWNER_ID,
         BATCH_ID,
-        { rows: ["biz"], confirmBusinessDetails: true, confirmDeletes: true },
+        { version: 1, rows: ["biz"], confirmBusinessDetails: true, confirmDeletes: true },
         NOW,
       );
       const error = await caught(run, BadRequestException);

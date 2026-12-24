@@ -28,7 +28,7 @@ test("L68 correcting the latest recorded month also corrects today's balance", a
       { accountRef: "l68", month: lastMonth, value: 1000 },
     ],
   });
-  await backendCall(`/imports/${staged.batchId}/commit`, "POST", {});
+  await backendCall(`/imports/${staged.batchId}/commit`, "POST", { version: 1 });
   const account = (await listAccounts(page)).find((a) => a.name === "L68 saver");
   if (!account) {
     throw new Error("the import did not create the account");

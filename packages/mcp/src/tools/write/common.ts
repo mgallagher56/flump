@@ -28,6 +28,13 @@ export const importMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "must be 
 
 export const batchIdSchema = z.uuid();
 
+export const moreSchema = z
+  .boolean()
+  .optional()
+  .describe(
+    "Send true when more calls follow for this batch, and leave it out on the last one. The user cannot save the batch until the last call, or until 10 minutes after the latest call that sent true",
+  );
+
 /**
  * The import backend's account types: the accounts API's ten, plus "Overdraft", still taken so an
  * older client keeps working. Flump stages it as a `Current` account below zero (there is no
@@ -61,6 +68,7 @@ export const importBatchResult = z.object({
   committed: z.boolean(),
   reviewUrl: z.string(),
   rows: z.number(),
+  stillArriving: z.boolean(),
   counts: z.object({
     staged: z.number(),
     new: z.number().nullable(),
@@ -125,6 +133,9 @@ const CHANGES_NEXT_STEP: Record<McpImportBatch["status"], string> = {
     "This change set expired before the user saved it, so nothing from it was saved. Stage the changes again if the user still wants them.",
 };
 
+const STILL_ARRIVING_NEXT_STEP =
+  "Nothing has been saved to the user's Flump data. More is still to come: send the rest with this batchId, and leave out more on the last call. Only then ask the user to open reviewUrl in Flump.";
+
 /** Maps a provider batch to the tool result. Only listed fields are copied (never spread). */
 export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
   return {
@@ -134,6 +145,7 @@ export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
     committed: batch.status === "committed",
     reviewUrl: batch.reviewUrl,
     rows: batch.rows,
+    stillArriving: batch.stillArriving,
     counts: {
       staged: batch.counts.staged,
       new: batch.counts.new,
@@ -163,7 +175,9 @@ export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
     expiresAt: batch.expiresAt,
     committedAt: batch.committedAt,
     revertedAt: batch.revertedAt,
-    nextStep: (batch.mode === "changes" ? CHANGES_NEXT_STEP : IMPORT_NEXT_STEP)[batch.status],
+    nextStep: batch.stillArriving
+      ? STILL_ARRIVING_NEXT_STEP
+      : (batch.mode === "changes" ? CHANGES_NEXT_STEP : IMPORT_NEXT_STEP)[batch.status],
     note: STAGING_NOTE,
   };
 }

@@ -6,7 +6,9 @@ import {
   CHANGE_PREVIEW,
   CHANGE_PREVIEW_AFTER_CONFLICT,
   CHANGE_REVERTED_BATCH,
+  CHANGE_ROWS,
   CHANGE_STAGED_BATCH,
+  changePreview,
   COMMITTED_BATCH,
   EXISTING_ACCOUNTS,
   EXPIRED_BATCH,
@@ -208,7 +210,7 @@ describe("ImportReview, accounts and balances", () => {
     await user.press(screen.getByRole("button", { name: "Save 5 monthly balances" }));
     await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
     expect(posts(api, "/commit")).toEqual([
-      { accountMap: { saver: SAVER, isa: null }, overwriteManual: ["saver:2026-09"] },
+      { version: 3, accountMap: { saver: SAVER, isa: null }, overwriteManual: ["saver:2026-09"] },
     ]);
     expect(screen.getByRole("header", { name: "Import saved" })).toBeOnTheScreen();
     // 3 new + 1 replaced + 1 unchanged + 1 skipped, as the server counted them.
@@ -239,13 +241,33 @@ describe("ImportReview, accounts and balances", () => {
     expect(screen.getByTestId("import-error")).not.toHaveTextContent(/mortgage/);
   });
 
+  it.each([
+    [
+      "import_changed",
+      "More of this import arrived after you opened it, so nothing was saved. Check the new rows, then save again.",
+      3,
+    ],
+    [
+      "import_still_arriving",
+      "This import is still arriving, so nothing was saved. Try again in a few minutes.",
+      2,
+    ],
+  ])("says so when the save is refused with %s", async (code, words, previews) => {
+    const user = userEvent.setup();
+    const { api } = await openBalances({ commit: () => fail("client", 409, code) });
+    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await waitFor(() => expect(screen.getByText(words)).toBeOnTheScreen());
+    await waitFor(() => expect(posts(api, "/preview").length).toBeGreaterThanOrEqual(previews));
+    expect(screen.getByText(words)).toBeOnTheScreen();
+  });
+
   it("commits with no overwrite keys when nothing flagged is ticked", async () => {
     const user = userEvent.setup();
     const { api } = await openBalances({ commit: () => onTheWire(COMMITTED_BATCH) });
     await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
     await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
     expect(posts(api, "/commit")).toEqual([
-      { accountMap: { saver: SAVER, isa: null }, overwriteManual: [] },
+      { version: 3, accountMap: { saver: SAVER, isa: null }, overwriteManual: [] },
     ]);
   });
 
@@ -477,7 +499,7 @@ describe("ImportReview, change sets", () => {
       expect(screen.getByRole("header", { name: "Changes saved" })).toBeOnTheScreen(),
     );
     expect(posts(api, "/commit")).toEqual([
-      { rows: ["c1", "c3", "c5", "c6"], confirmDeletes: true },
+      { version: 3, rows: ["c1", "c3", "c5", "c6"], confirmDeletes: true },
     ]);
     expect(screen.getByTestId("import-result")).toHaveTextContent("4 changes saved, 1 skipped.");
   });
@@ -491,7 +513,7 @@ describe("ImportReview, change sets", () => {
     await waitFor(() =>
       expect(screen.getByRole("header", { name: "Changes saved" })).toBeOnTheScreen(),
     );
-    expect(posts(api, "/commit")).toEqual([{ rows: ["c1", "c3"] }]);
+    expect(posts(api, "/commit")).toEqual([{ version: 3, rows: ["c1", "c3"] }]);
   });
 
   it("a delete warning that fails stays open and says so, and the review is unchanged", async () => {
@@ -533,7 +555,7 @@ describe("ImportReview, change sets", () => {
         expect(screen.getByRole("header", { name: "Changes saved" })).toBeOnTheScreen(),
       );
       expect(posts(api, "/commit")).toEqual([
-        { rows: ["c1", "c3", "s1"], confirmBusinessDetails: true },
+        { version: 3, rows: ["c1", "c3", "s1"], confirmBusinessDetails: true },
       ]);
     });
 
@@ -559,6 +581,7 @@ describe("ImportReview, change sets", () => {
       );
       expect(posts(api, "/commit")).toEqual([
         {
+          version: 3,
           rows: ["c1", "c3", "c5", "c6", "s1"],
           confirmDeletes: true,
           confirmBusinessDetails: true,
@@ -617,6 +640,45 @@ describe("ImportReview, change sets", () => {
     );
     expect(posts(api, "/preview")).toHaveLength(2);
     expect(screen.queryByTestId("import-error")).toBeNull();
+  });
+
+  it("shows the changes that arrived after opening, keeps the person's ticks and saves nothing", async () => {
+    const user = userEvent.setup();
+    let previews = 0;
+    const arrived = CHANGE_ROWS.filter((c) => c.ref === "c1").map((c) => ({
+      ...c,
+      ref: "late",
+      title: "Late entry",
+    }));
+    const { api } = await openChanges({
+      commit: () => fail("client", 409, "import_changed"),
+      previewAnswer: () => {
+        previews += 1;
+        return previews === 1
+          ? CHANGE_PREVIEW
+          : { ...changePreview([...CHANGE_ROWS, ...arrived]), version: 4 };
+      },
+    });
+    await user.press(screen.getByRole("checkbox", { name: "Delete: Test entry" }));
+    await user.press(screen.getByRole("button", { name: "Save 3 changes" }));
+    await user.press(screen.getByRole("button", { name: "Delete and save" }));
+    await waitFor(() => expect(screen.getByTestId("change-conflict")).toBeOnTheScreen());
+    expect(
+      screen.getByText(
+        "More changes arrived after you opened this page, so nothing was saved. Check them, then save again.",
+      ),
+    ).toBeOnTheScreen();
+    // c1, c3, one delete left ticked, and the late add.
+    expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
+      "2 to add, 1 to edit, 1 to delete, 2 skipped, 2 cannot be saved.",
+    );
+    await user.press(screen.getByRole("button", { name: "Save 4 changes" }));
+    await user.press(screen.getByRole("button", { name: "Delete and save" }));
+    await waitFor(() => expect(posts(api, "/commit")).toHaveLength(2));
+    expect(posts(api, "/commit")).toEqual([
+      expect.objectContaining({ version: 3 }),
+      expect.objectContaining({ version: 4 }),
+    ]);
   });
 
   it("a refused commit whose check also fails says the changes could not be checked", async () => {

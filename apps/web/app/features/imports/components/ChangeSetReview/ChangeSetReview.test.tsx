@@ -84,7 +84,7 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], {});
+    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], {}, 3);
     expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
     expect(document.activeElement?.id).toBe("import-result");
   });
@@ -104,10 +104,14 @@ describe("ChangeSetReview", () => {
       }),
     );
     expect(actions.commitChanges).toHaveBeenCalledTimes(1);
-    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "c5", "c6"], {
-      deletes: true,
-      businessDetails: false,
-    });
+    expect(actions.commitChanges).toHaveBeenCalledWith(
+      ["c1", "c3", "c5", "c6"],
+      {
+        deletes: true,
+        businessDetails: false,
+      },
+      3,
+    );
     expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
   });
 
@@ -120,7 +124,7 @@ describe("ChangeSetReview", () => {
       await user.click(tick("c6"));
       await user.click(screen.getByTestId("import-commit"));
       expect(screen.queryByRole("alertdialog")).toBeNull();
-      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], {});
+      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], {}, 3);
     });
 
     it("asks before saving it, and only the warning's confirm sends confirmBusinessDetails", async () => {
@@ -144,9 +148,13 @@ describe("ChangeSetReview", () => {
         }),
       );
       expect(actions.commitChanges).toHaveBeenCalledTimes(1);
-      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "s1"], {
-        businessDetails: true,
-      });
+      expect(actions.commitChanges).toHaveBeenCalledWith(
+        ["c1", "c3", "s1"],
+        {
+          businessDetails: true,
+        },
+        3,
+      );
       expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
     });
 
@@ -166,10 +174,14 @@ describe("ChangeSetReview", () => {
       });
       await user.click(within(deletes).getByRole("button", { name: "Delete and save" }));
       expect(actions.commitChanges).toHaveBeenCalledTimes(1);
-      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "c5", "c6", "s1"], {
-        deletes: true,
-        businessDetails: true,
-      });
+      expect(actions.commitChanges).toHaveBeenCalledWith(
+        ["c1", "c3", "c5", "c6", "s1"],
+        {
+          deletes: true,
+          businessDetails: true,
+        },
+        3,
+      );
     });
 
     it("returns focus to the save button when either warning is cancelled (WCAG 2.4.3)", async () => {
@@ -230,10 +242,14 @@ describe("ChangeSetReview", () => {
         ).getByRole("button", { name: "Delete and save" }),
       );
       // The business details change is no longer ticked, so its confirmation is not sent.
-      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "c5", "c6"], {
-        deletes: true,
-        businessDetails: false,
-      });
+      expect(actions.commitChanges).toHaveBeenCalledWith(
+        ["c1", "c3", "c5", "c6"],
+        {
+          deletes: true,
+          businessDetails: false,
+        },
+        3,
+      );
     });
 
     it("shows a failed save inside the business details warning", async () => {
@@ -323,7 +339,7 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c5"));
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], {});
+    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], {}, 3);
   });
 
   it("says so when a refused commit unticks a draft that needs a work log change not ticked", async () => {
@@ -345,7 +361,7 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c6"));
     expect([tick("i1").checked, tick("c2").checked]).toEqual([true, false]);
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], {});
+    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], {}, 3);
     const notice = await screen.findByTestId("change-conflict");
     expect(notice.textContent).toContain(
       "Nothing was saved. A draft invoice could not be saved without the work log change it uses, so it is no longer ticked. Tick it again to save both.",
@@ -535,5 +551,49 @@ describe("ChangeSetReview", () => {
       );
       unmount();
     }
+  });
+
+  it("shows the changes that arrived after opening, keeps the person's ticks and saves nothing", async () => {
+    const user = userEvent.setup();
+    const err = new BackendError("client", "/imports/x/commit", 409);
+    err.code = "import_changed";
+    const c1 = CHANGE_ROWS.find((c) => c.ref === "c1");
+    const actions = renderPage({
+      actions: makeActions({
+        commitChanges: vi.fn().mockRejectedValueOnce(err).mockResolvedValue(CHANGE_COMMITTED_BATCH),
+        previewChanges: vi.fn(async () => ({
+          ...changePreview([...CHANGE_ROWS, { ...c1, ref: "late", title: "Late entry" }]),
+          version: 4,
+        })),
+      }),
+    });
+    await user.click(tick("c5"));
+    await user.click(tick("c6"));
+    await user.click(screen.getByTestId("import-commit"));
+    expect((await screen.findByTestId("change-conflict")).textContent).toContain(
+      "More changes arrived after you opened this page, so nothing was saved. Check them, then save again.",
+    );
+    expect(tick("late").checked).toBe(true);
+    expect(tick("c5").checked).toBe(false);
+    await user.click(screen.getByTestId("import-commit"));
+    expect(actions.commitChanges).toHaveBeenLastCalledWith(["c1", "c3", "late"], {}, 4);
+  });
+
+  it("says a set still arriving cannot be saved yet, in the warning that was confirmed", async () => {
+    const user = userEvent.setup();
+    const err = new BackendError("client", "/imports/x/commit", 409);
+    err.code = "import_still_arriving";
+    const actions = renderPage({
+      actions: makeActions({ commitChanges: vi.fn().mockRejectedValue(err) }),
+    });
+    await user.click(screen.getByTestId("import-commit"));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Delete and save" }));
+    expect(
+      await within(dialog).findByText(
+        "These changes are still arriving, so nothing was saved. Try again in a few minutes.",
+      ),
+    ).toBeDefined();
+    expect(actions.previewChanges).not.toHaveBeenCalled();
   });
 });

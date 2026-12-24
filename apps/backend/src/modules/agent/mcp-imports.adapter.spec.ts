@@ -46,6 +46,7 @@ const view = (overrides: Partial<ImportBatchView> = {}): ImportBatchView => ({
     },
   },
   rows: 3,
+  stillArriving: false,
   validationErrors: [],
   changeErrors: [],
   skippedManual: [],
@@ -150,6 +151,14 @@ describe("McpImportsAdapter (E17 re-plan PR D)", () => {
     expect(err?.toBody().field).toBe("balances.0.month");
     expect(JSON.stringify(err?.toBody())).not.toContain("2026-13");
     expect(imports.stage).not.toHaveBeenCalled();
+  });
+
+  it("passes on that more is to come, and says the batch is still arriving", async () => {
+    const { adapter, imports } = make();
+    imports.stage.mockResolvedValue(view({ stillArriving: true }));
+    const out = await adapter.stageImport(STAGER, { ...input(), more: true });
+    expect(imports.stage).toHaveBeenCalledWith("user_a", expect.objectContaining({ more: true }));
+    expect(out.stillArriving).toBe(true);
   });
 
   it("shares the per-user importStage budget (30 an hour) and reports RATE_LIMITED", async () => {

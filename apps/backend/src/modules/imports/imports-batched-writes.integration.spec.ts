@@ -131,7 +131,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         NOW,
       );
-      const committed = await svc.commit(OWNER_ID, staged.batchId, {}, NOW);
+      const committed = await svc.commit(OWNER_ID, staged.batchId, { version: 1 }, NOW);
       expect(committed.counts.new).toBe(4);
 
       const accounts: Array<{ id: string; name: string; type: string; balance: string }> =
@@ -201,12 +201,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         NOW,
       );
       await expect(
-        svc.commit(OWNER_ID, staged.batchId, { accountMap: { pot: null, loan: null } }, NOW),
+        svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, accountMap: { pot: null, loan: null } },
+          NOW,
+        ),
       ).rejects.toMatchObject({ response: { code: "feature_disabled" } });
       const count = async () => await ds.getRepository(Account).countBy({ userId: OWNER_ID });
       expect(await count()).toBe(1);
 
-      await svc.commit(OWNER_ID, staged.batchId, { accountMap: { pot: null, loan: saved } }, NOW);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, accountMap: { pot: null, loan: saved } },
+        NOW,
+      );
       expect(await count()).toBe(2);
       expect(await balanceOf(saved)).toBe(-900);
     });
@@ -234,7 +244,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const committed = await svc.commit(
         OWNER_ID,
         staged.batchId,
-        { accountMap: { old: saver } },
+        { version: 1, accountMap: { old: saver } },
         NOW,
       );
       expect(committed.counts).toMatchObject({ new: 1, errors: 1 });
@@ -283,6 +293,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         OWNER_ID,
         staged.batchId,
         {
+          version: 1,
           accountMap: { cur: current, sav: saving },
           overwriteManual: ["cur:2026-09", "cur:2026-10", "sav:2026-10"],
         },

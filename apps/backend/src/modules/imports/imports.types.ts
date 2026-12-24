@@ -61,6 +61,7 @@ export const ACCOUNT_CHANGE_MONTHS_CAP =
 export const MAX_IMPORT_ACCOUNTS = 200;
 export const MAX_OPEN_BATCHES = 3;
 export const IMPORT_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+export const STILL_ARRIVING_MS = 10 * 60 * 1000;
 export const MAX_ERRORS_LISTED = 100;
 /** A committed change set can be undone for 30 days from its commit (owner ruling, 10 Dec 2026). */
 export const CHANGE_UNDO_MS = 30 * 24 * 60 * 60 * 1000;
@@ -111,6 +112,7 @@ export interface ImportValidationError {
 export interface StageImportInput {
   batchId?: string;
   idempotencyKey: string;
+  more?: boolean;
   accounts: Array<StagedAccount>;
   balances: Array<StagedBalance>;
 }
@@ -129,6 +131,7 @@ export interface ChangeError {
 }
 
 export interface CommitImportInput {
+  version?: number;
   accountMap?: Record<string, string | null>;
   overwriteManual?: Array<string>;
   /** Change sets: the ticked refs. */
@@ -161,6 +164,7 @@ export interface ImportBatchView {
   mode: ImportMode;
   counts: Omit<ImportCounts, "rows" | "changes"> & { changes: ChangeCountsView };
   rows: number;
+  stillArriving: boolean;
   validationErrors: Array<ImportValidationError>;
   changeErrors: Array<ChangeError>;
   skippedManual: Array<string>;
@@ -206,6 +210,8 @@ export interface ImportPreviewView {
   batchId: string;
   status: "staged";
   expiresAt: string;
+  version: number;
+  stillArriving: boolean;
   mode: ImportMode;
   changes: Array<ChangePreview>;
   accounts: Array<{

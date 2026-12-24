@@ -143,7 +143,7 @@ describe("ImportsService", () => {
       });
       const { ds, saved } = managerWith(() => []);
       const err = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON)
-        .commit(OWNER_ID, BATCH_ID, {}, NOW)
+        .commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW)
         .then(
           () => null,
           (error: unknown) => error as BadRequestException,
@@ -175,7 +175,7 @@ describe("ImportsService", () => {
       await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
         OWNER_ID,
         BATCH_ID,
-        {},
+        { version: 1 },
         NOW,
       );
 
@@ -215,7 +215,7 @@ describe("ImportsService", () => {
       await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
         OWNER_ID,
         BATCH_ID,
-        {},
+        { version: 1 },
         NOW,
       );
 
@@ -243,7 +243,7 @@ describe("ImportsService", () => {
       await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
         OWNER_ID,
         BATCH_ID,
-        {},
+        { version: 1 },
         NOW,
       );
       expect(saved[0]).toMatchObject({ name: "Imported saver", currency: "EUR" });
@@ -261,7 +261,7 @@ describe("ImportsService", () => {
       const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
         OWNER_ID,
         BATCH_ID,
-        {},
+        { version: 1 },
         NOW,
       );
       // The batch had 0 errors when staged; the ghost row adds 1. The good row is new.
@@ -277,7 +277,7 @@ describe("ImportsService", () => {
       const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
         OWNER_ID,
         BATCH_ID,
-        {},
+        { version: 1 },
         NOW,
       );
       expect(view.counts).toMatchObject({ new: 0, overwrite: 0, skipped: 1 });
@@ -290,7 +290,7 @@ describe("ImportsService", () => {
       vi.mocked(expireStale).mockClear();
       const { ds, saved } = managerWith(() => []);
       const err = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON)
-        .commit(OWNER_ID, BATCH_ID, {}, NOW)
+        .commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW)
         .then(
           () => null,
           (error: unknown) => error,
@@ -312,7 +312,7 @@ describe("ImportsService", () => {
         new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
           OWNER_ID,
           BATCH_ID,
-          {},
+          { version: 1 },
           NOW,
         ),
       ).rejects.toBe(failure);

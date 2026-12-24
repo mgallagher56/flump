@@ -202,7 +202,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       svc.commit(
         OWNER_ID,
         batchId,
-        { rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
+        { version: 1, rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
         now,
       );
 
@@ -256,7 +256,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const now = new Date();
       const { staged } = await stageMixed(now);
       const error = await caught(
-        svc.commit(OWNER_ID, staged.batchId, { rows: ["add-1", "del-1"] }, now),
+        svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["add-1", "del-1"] }, now),
         BadRequestException,
       );
       expect(error.getResponse()).toMatchObject({ code: "delete_confirmation_required" });
@@ -292,7 +292,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await svc.commit(
         OWNER_ID,
         staged.batchId,
-        { rows: ["add-1", "edit-1", "del-1", "del-2"], confirmDeletes: true },
+        { version: 2, rows: ["add-1", "edit-1", "del-1", "del-2"], confirmDeletes: true },
         now,
       );
       // The delete cleared the invoice's link (ON DELETE SET NULL).
@@ -335,7 +335,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: ["d"], confirmDeletes: true },
+        now,
+      );
       await ds.query(`UPDATE invoices SET status = 'void' WHERE id = $1`, [voided]);
       const other = await insertRecord(OWNER_ID, { name: "Synced again", amount: 500 });
       await ds.query(`UPDATE invoices SET tax_record_id = $2 WHERE id = $1`, [resynced, other.id]);
@@ -450,7 +455,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: ["d"], confirmDeletes: true },
+        now,
+      );
       const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
       expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
       const restored = must(await record(rec.id));
@@ -488,7 +498,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["a", "b"], confirmDeletes: true }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: ["a", "b"], confirmDeletes: true },
+        now,
+      );
       await ds.query(`DELETE FROM accounts WHERE id = $1`, [gone]);
       // The other account is someone else's now: the restored record must not point at it.
       await ds.query(`UPDATE accounts SET user_id = $2 WHERE id = $1`, [moved, OTHER_ID]);
@@ -544,7 +559,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         now,
       );
       expect(staged.changeErrors).toEqual([{ ref: "d", code: "has_receipt" }]);
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["e"] }, now);
       // The edit kept the receipt as it was.
       expect(must(await record(receipt.id))).toMatchObject({
         amount: 66,
@@ -572,7 +587,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
       expect(preview.changes[0]).toMatchObject({ status: "blocked", code: "has_receipt" });
       const error = await caught(
-        svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now),
+        svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, rows: ["d"], confirmDeletes: true },
+          now,
+        ),
         ConflictException,
       );
       expect(error.getResponse()).toMatchObject({
@@ -730,7 +750,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         now,
       );
       expect(staged.changeErrors).toEqual([]);
-      await svc.commit(OWNER_ID, staged.batchId, { rows: batchBodies.map((_, i) => `a${i}`) }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: batchBodies.map((_, i) => `a${i}`) },
+        now,
+      );
       // The same bodies through the form's one-record write, for another user.
       for (const body of batchBodies) {
         await createTaxRecordIn(ds.manager, OTHER_ID, body);
@@ -765,7 +790,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: bodies.map((_, i) => `a${i}`) }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: bodies.map((_, i) => `a${i}`) },
+        now,
+      );
       const idOf = async (name: string): Promise<string> => {
         const [row]: Array<{ id: string }> = await ds.query(
           `SELECT id FROM tax_records WHERE user_id = $1 AND name = $2`,
@@ -830,10 +860,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
         NotFoundException,
       );
-      await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["a"] }, now)).rejects.toThrow(
-        NotFoundException,
-      );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+      await expect(
+        svc.commit(OTHER_ID, staged.batchId, { version: 1, rows: ["a"] }, now),
+      ).rejects.toThrow(NotFoundException);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a"] }, now);
       await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
       expect(must(await record(theirs.id)).amount).toBe(10);
       expect(await namesOf(OTHER_ID)).toEqual(["Their fees"]);

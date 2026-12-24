@@ -16,6 +16,7 @@ const batch = (
   mode,
   reviewUrl: "https://flump.test/app/imports/6f1c2b8e-4a3d-4e5f-9a7b-000000000001",
   rows: 2,
+  stillArriving: false,
   counts: {
     staged: 1,
     new: null,
@@ -52,6 +53,15 @@ describe("import batch results", () => {
     expect(staged).toContain("tick the changes they want");
     expect(staged).toContain("Only the user can confirm a delete");
     expect(staged).not.toContain("match each ref");
+  });
+
+  it("asks for the rest, not for a review, while more is still to come", () => {
+    for (const mode of ["import", "changes"] as const) {
+      const arriving = toBatchResult({ ...batch("staged", mode), stillArriving: true });
+      expect(arriving.stillArriving).toBe(true);
+      expect(arriving.nextStep).toMatch(/send the rest with this batchId/);
+      expect(toBatchResult(batch("staged", mode)).nextStep).not.toMatch(/send the rest/);
+    }
   });
 
   it("copies change counts and change errors by listed key only", () => {

@@ -2341,6 +2341,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       await holder.startTransaction();
       await holder.query("SELECT 1 FROM budget_entries WHERE id = $1 FOR KEY SHARE", [b.id]);
       const commit = imports.commit(joiner, staged.batchId, {
+        version: 1,
         rows: ["line-0", "line-1"],
         confirmDeletes: true,
       });

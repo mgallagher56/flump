@@ -4,6 +4,7 @@ import {
   groupByMonth,
   addsMortgage,
   initialAccountMap,
+  mapAfterArrival,
   monthRange,
   overwriteKeys,
 } from "@flump/finance-engine/imports";
@@ -30,6 +31,8 @@ import { Text } from "../../components/Text/Text";
 import { TickBox } from "../../components/TickBox/TickBox";
 import {
   COMMIT_ERROR,
+  IMPORT_CHANGED,
+  IMPORT_STILL_ARRIVING,
   COMMIT_MORTGAGE_CLOSED,
   commitButtonLabel,
   DIFF,
@@ -52,7 +55,7 @@ import {
   UNDO_CONFIRM,
   undoneSentence,
 } from "../../copy/imports";
-import { isImportAreaClosed } from "../../data/imports";
+import { arrivalRefusal, isImportAreaClosed } from "../../data/imports";
 import type { ImportActions } from "../../data/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ImportReview.styles";
@@ -121,11 +124,11 @@ export function BalancesReview({
     }
     const controller = new AbortController();
     setLoading(true);
-    setError(null);
     actionsRef.current
       .preview(map, controller.signal)
       .then((next) => {
         setPreview(next);
+        setMap((prev) => mapAfterArrival(next.accounts, prev));
         const flagged = new Set(next.rows.filter((r) => r.needsTick).map((r) => r.key));
         setTicked((prev) => new Set([...prev].filter((k) => flagged.has(k))));
       })
@@ -170,6 +173,18 @@ export function BalancesReview({
     return list;
   }, [preview]);
 
+  const showArrived = async () => {
+    try {
+      const next = await actions.preview(map);
+      setPreview(next);
+      setTicked((prev) => new Set(overwriteKeys(next.rows, prev)));
+      setMap(mapAfterArrival(next.accounts, map));
+      setError(IMPORT_CHANGED);
+    } catch {
+      setError(PREVIEW_ERROR);
+    }
+  };
+
   const onCommit = async () => {
     if (!preview) {
       return;
@@ -177,9 +192,18 @@ export function BalancesReview({
     setCommitting(true);
     setError(null);
     try {
-      await actions.commit(map, overwriteKeys(preview.rows, ticked));
+      await actions.commit(map, overwriteKeys(preview.rows, ticked), preview.version);
       setActed(true);
     } catch (error_) {
+      const refusal = arrivalRefusal(error_);
+      if (refusal === "import_still_arriving") {
+        setError(IMPORT_STILL_ARRIVING);
+        return;
+      }
+      if (refusal === "import_changed") {
+        await showArrived();
+        return;
+      }
       setError(
         isImportAreaClosed(error_) && addsMortgage(preview.accounts, map)
           ? COMMIT_MORTGAGE_CLOSED
@@ -297,7 +321,10 @@ export function BalancesReview({
             existing={existingAccounts}
             map={map}
             disabled={committing}
-            onChange={(ref, id) => setMap((m) => ({ ...m, [ref]: id }))}
+            onChange={(ref, id) => {
+              setError(null);
+              setMap((m) => ({ ...m, [ref]: id }));
+            }}
           />
         );
       case "flaggedHead":

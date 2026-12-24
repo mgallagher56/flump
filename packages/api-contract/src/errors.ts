@@ -30,6 +30,8 @@ export const ERROR_CODES = [
   "delete_confirmation_required",
   "business_details_confirmation_required",
   "import_conflict",
+  "import_changed",
+  "import_still_arriving",
   "receipt_too_large",
   "receipt_allowance_full",
   "receipt_upload_moved",

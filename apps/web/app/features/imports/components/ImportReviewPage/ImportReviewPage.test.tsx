@@ -73,9 +73,11 @@ describe("ImportReviewPage", () => {
       "3 new balances, 2 replaced, 1 unchanged.",
     );
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commit).toHaveBeenCalledWith({ saver: EXISTING_ACCOUNTS[1]?.id, isa: null }, [
-      "saver:2026-09",
-    ]);
+    expect(actions.commit).toHaveBeenCalledWith(
+      { saver: EXISTING_ACCOUNTS[1]?.id, isa: null },
+      ["saver:2026-09"],
+      3,
+    );
     expect(await screen.findByRole("heading", { name: "Import saved" })).toBeDefined();
     expect(document.activeElement?.id).toBe("import-result");
   });
@@ -181,5 +183,57 @@ describe("ImportReviewPage", () => {
     renderPage({ batch: EXPIRED_BATCH, initialPreview: null });
     expect(screen.getByText("This import has expired")).toBeDefined();
     expect(screen.queryByTestId("import-commit")).toBeNull();
+  });
+
+  it("shows rows that arrived after opening, keeps the chosen accounts and saves nothing", async () => {
+    const user = userEvent.setup();
+    const err = new BackendError("client", "/imports/x/commit", 409);
+    err.code = "import_changed";
+    const current = EXISTING_ACCOUNTS[0]?.id;
+    const grown = {
+      ...PREVIEW,
+      version: 4,
+      accounts: [
+        ...PREVIEW.accounts,
+        {
+          ref: "late",
+          name: "Current account",
+          type: "Current",
+          mappedAccountId: null,
+          suggestedAccountId: current,
+        },
+      ],
+    };
+    const actions = makeActions({
+      commit: vi.fn().mockRejectedValueOnce(err).mockResolvedValue(COMMITTED_BATCH),
+      preview: vi.fn(async () => grown),
+    });
+    renderPage({ actions });
+    await user.click(screen.getByTestId("import-commit"));
+    const words =
+      "More of this import arrived after you opened it, so nothing was saved. Check the new rows, then save again.";
+    expect((await screen.findByTestId("import-error")).textContent).toContain(words);
+    const map = { saver: EXISTING_ACCOUNTS[1]?.id, isa: null, late: current };
+    await waitFor(() => expect(actions.preview).toHaveBeenLastCalledWith(map, expect.anything()));
+    await waitFor(() =>
+      expect(screen.getByTestId<HTMLButtonElement>("import-commit").disabled).toBe(false),
+    );
+    expect(screen.getByTestId("import-error").textContent).toContain(words);
+    await user.click(screen.getByTestId("import-commit"));
+    expect(actions.commit).toHaveBeenLastCalledWith(map, [], 4);
+  });
+
+  it("says an import still arriving cannot be saved yet", async () => {
+    const user = userEvent.setup();
+    const err = new BackendError("client", "/imports/x/commit", 409);
+    err.code = "import_still_arriving";
+    const actions = renderPage({
+      actions: makeActions({ commit: vi.fn().mockRejectedValue(err) }),
+    });
+    await user.click(screen.getByTestId("import-commit"));
+    expect((await screen.findByTestId("import-error")).textContent).toContain(
+      "This import is still arriving, so nothing was saved. Try again in a few minutes.",
+    );
+    expect(actions.preview).not.toHaveBeenCalled();
   });
 });

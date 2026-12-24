@@ -41,6 +41,7 @@ export interface ImportBatch {
     };
   };
   rows: number;
+  stillArriving?: boolean;
   skippedManual: Array<string>;
   revert?: { restored: number; removed: number; kept: number } | null;
   /** The list only: the accounts and months it is about, while they are known. */
@@ -78,6 +79,9 @@ export interface ImportPreview {
   batchId: string;
   status: "staged";
   expiresAt: string;
+  /** Sent back with the commit, so only what this preview shows is saved. Null from an older backend. */
+  version?: number | null;
+  stillArriving?: boolean;
   mode?: ImportMode;
   /** A change set's staged changes, in staged order (empty on an import). */
   changes?: Array<ChangeRow>;
@@ -115,6 +119,22 @@ export function initialAccountMap(accounts: ReadonlyArray<PreviewAccount>): Acco
     }
   }
   return map;
+}
+
+/** The person's map, with the usual starting choice for each account that arrived since (`map` itself when none did). */
+export function mapAfterArrival(
+  accounts: ReadonlyArray<PreviewAccount>,
+  map: AccountMap,
+): AccountMap {
+  const arrived = accounts.filter((a) => !Object.hasOwn(map, a.ref));
+  if (arrived.length === 0) {
+    return map;
+  }
+  const taken = takenAccountIds(map, "");
+  const started = Object.entries(initialAccountMap(arrived)).map(
+    ([ref, id]): [string, string | null] => [ref, id !== null && taken.has(id) ? null : id],
+  );
+  return { ...map, ...Object.fromEntries(started) };
 }
 
 /** Existing accounts already chosen for another staged account. */
@@ -575,6 +595,17 @@ export function keepReadyTicks(
   ticked: ReadonlySet<string>,
 ): Set<string> {
   return withRequired(changes, new Set(tickedRefs(changes, ticked)));
+}
+
+/** The person's ticks, with the usual starting tick for each change that arrived since. */
+export function ticksAfterArrival(
+  before: ReadonlyArray<ChangeRow>,
+  after: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): Set<string> {
+  const shown = new Set(before.map((c) => c.ref));
+  const started = [...initialChangeSelection(after)].filter((ref) => !shown.has(ref));
+  return keepReadyTicks(after, new Set([...ticked, ...started]));
 }
 
 /**

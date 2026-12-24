@@ -7,6 +7,7 @@ import {
   groupByMonth,
   addsMortgage,
   initialAccountMap,
+  mapAfterArrival,
   monthRange,
   overwriteKeys,
   takenAccountIds,
@@ -30,6 +31,22 @@ describe("import review model", () => {
       { ...firstStaged, ref: "b", mappedAccountId: null },
     ];
     expect(initialAccountMap(twice)).toEqual({ a: SAVER, b: null });
+  });
+
+  it("keeps the person's choices when more accounts arrive, and never gives one account to two", () => {
+    const late = { ...firstStaged, ref: "late", mappedAccountId: null };
+    expect(mapAfterArrival([...PREVIEW_ACCOUNTS, late], { saver: null, isa: null })).toEqual({
+      saver: null,
+      isa: null,
+      late: SAVER,
+    });
+    expect(mapAfterArrival([...PREVIEW_ACCOUNTS, late], { saver: SAVER, isa: null })).toEqual({
+      saver: SAVER,
+      isa: null,
+      late: null,
+    });
+    const same = { saver: SAVER, isa: null };
+    expect(mapAfterArrival(PREVIEW_ACCOUNTS, same)).toBe(same);
   });
 
   it("adds a mortgage only for one that no saved account is chosen for", () => {

@@ -412,6 +412,18 @@ describe("stage_changes", () => {
     });
   });
 
+  it("says the set is still arriving from a call with more until the call without it", async () => {
+    h = await connectTestClient(emptyUser);
+    const first = await stage({ more: true, changes: [ADD] });
+    expect(first.result.stillArriving).toBe(true);
+    const status = await callResult(importBatchResult, h, "get_import_status", {
+      batchId: first.result.batchId,
+    });
+    expect(status.result.stillArriving).toBe(true);
+    const last = await stage({ batchId: first.result.batchId, changes: [EDIT] });
+    expect(last.result.stillArriving).toBe(false);
+  });
+
   it("will not mix a change set and an import in one batch", async () => {
     h = await connectTestClient(emptyUser);
     const changes = await stage({ changes: [ADD] });
