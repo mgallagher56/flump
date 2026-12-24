@@ -165,3 +165,13 @@ The table is in [`docs/agents/rule-table.md`](./docs/agents/rule-table.md). New 
 ## 20. API CONTRACT COMPATIBILITY LAW
 
 An app installed last month must work against a newer backend, and a newer app against an older one. So within `/v1` a response only gains fields, and a new required field carries a default in `packages/api-contract` (`.default(...)`): the value that is safe and true against an older backend that lacks the field, not merely the new backend's own default. Readers fill it in from an older backend; the server must still send it (the backend's contract check logs a `missing_field`, and the contract suites fail on it). Readers ignore unknown fields. Removing, renaming or retyping a response field needs `/v2` or a signed allow-list entry (section 15). Detail: [`docs/api/versioning.md`](./docs/api/versioning.md).
+
+## 21. LAYER LAW
+
+The repo is kept ready to hold more than one product, so every folder has one of three labels:
+
+- `base`: what any product needs. It imports only base.
+- `money`: finance parts any money product could use. It imports money and base.
+- `product`: Flump itself. It may import anything.
+
+Base code never names the product, and never assumes pounds, a UK locale, the London clock or HMRC. Money code never names the product. The labels are in `scripts/lib/layer-map.ts`. `bun scripts/check-layers.ts` (in `check:laws`) holds both rules as ratchets, and says when a new folder needs a label. Move code down a layer when a second product needs it or it is plainly plumbing, not before. How to choose: [`docs/agents/layers.md`](./docs/agents/layers.md).

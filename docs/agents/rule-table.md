@@ -46,3 +46,4 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | Test database clean-up acts only on local OrbStack, never in CI (18) | `scripts/ops/clean-test-dbs.sh` refusals and `clean-test-dbs.test.ts`; `scripts/ci-config.test.ts` (no workflow, action or package script calls it) |
 | Maestro flows take passed values from the runner | None (one instance so far) |
 | New API response fields carry a default; no field removed or retyped in v1 (20) | `check:laws`: `check-openapi-breaking` |
+| Shared code never depends on the product; every folder labelled base, money or product (21) | `check:laws`: `check-layers` (labels in `scripts/lib/layer-map.ts`, two ratchets); whether a label is the right one: None |

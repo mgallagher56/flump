@@ -1,4 +1,4 @@
-import { getUkCalendarDate } from "@flump/finance-engine/check-in";
+import { getUkCalendarDate } from "@flump/format";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 

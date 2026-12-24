@@ -30,8 +30,8 @@ describe("countLocalDateReads rules", () => {
     expect(countLocalDateReads('timeZone: "Europe/London",', LONDON_DATE_HOME)).toBe(0);
   });
 
-  test("the home is uk-tax-year-calendar.ts, where getUkCalendarDate's formatter now lives", () => {
-    expect(LONDON_DATE_HOME).toBe("packages/finance-engine/src/uk-tax-year-calendar.ts");
+  test("the home is ukClock.ts in @flump/format, where getUkCalendarDate's formatter now lives", () => {
+    expect(LONDON_DATE_HOME).toBe("packages/format/src/ukClock.ts");
     const home = readFileSync(resolve(repoRoot, LONDON_DATE_HOME), "utf8");
     expect(home.match(/timeZone: *["']Europe\/London["']/g)?.length).toBe(1);
     expect(countLocalDateReads(home, LONDON_DATE_HOME)).toBe(0);

@@ -2,6 +2,7 @@
 
 import { DEFAULT_PLACEHOLDER } from "./currency.js";
 import type { FormatOptions } from "./currency.js";
+import { getUkCalendarDateNumbers } from "./ukClock.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -9,7 +10,10 @@ export type DateInput = Date | string | number | null | undefined;
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** Date-only strings are calendar dates: no timezone shift. */
+/**
+ * A date-only string is a calendar date and is read as it stands. An instant falls on its UK date,
+ * so a server in UTC and a device anywhere show the same day.
+ */
 function parseCalendar(input: DateInput): { y: number; m: number; d: number } | null {
   if (input === null || input === undefined) {
     return null;
@@ -35,7 +39,8 @@ function parseCalendar(input: DateInput): { y: number; m: number; d: number } | 
   if (Number.isNaN(date.getTime())) {
     return null;
   }
-  return { y: date.getFullYear(), m: date.getMonth(), d: date.getDate() };
+  const [y, m, d] = getUkCalendarDateNumbers(date);
+  return { y, m: m - 1, d };
 }
 
 /** "11 Nov 2026". Hand-built so ICU version differences (Sept vs Sep) cannot leak in. */

@@ -1,4 +1,4 @@
-import { getUkCalendarDate, getUkClockHour } from "@flump/finance-engine";
+import { getUkCalendarDate, getUkClockHour } from "@flump/format";
 
 /** `2026-12-25` as `25 December 2026`. */
 export function longUkDate(isoDay: string): string {

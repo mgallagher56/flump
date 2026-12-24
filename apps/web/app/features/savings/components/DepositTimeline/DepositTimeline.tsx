@@ -1,4 +1,9 @@
-import { DEPOSIT, depositOutcomeText as outcomeSentence, stillToSave } from "@flump/copy/savings";
+import {
+  DEPOSIT,
+  depositOutcomeText as outcomeSentence,
+  reachedByLabel,
+  stillToSave,
+} from "@flump/copy/savings";
 import {
   defaultDepositTarget,
   depositOutcome,
@@ -6,13 +11,7 @@ import {
   formatSavingsDuration as formatDuration,
   formatSavingsRate,
 } from "@flump/finance-engine";
-import {
-  formatMonthYear,
-  niceStep,
-  ResultBlock,
-  SimulatorSplitLayout,
-  SliderField,
-} from "@repo/ui";
+import { niceStep, ResultBlock, SimulatorSplitLayout, SliderField } from "@repo/ui";
 import type { SliderBand } from "@repo/ui";
 import type { FC } from "react";
 import { timelineControls } from "./DepositTimeline.styles";
@@ -110,14 +109,12 @@ export function depositOutcomeText(
 
 /**
  * The month a target is met, `months` whole months after `today`, as a short date: "Sep 2027"
- * (three-letter months from `formatMonthYear`, copy guide 4.3).
+ * (three-letter months, copy guide 4.3).
  */
 export const reachedByMonth = (today: Date, months: number): string => {
-  const reached = depositReachedBy(
-    { year: today.getFullYear(), month: today.getMonth() + 1 },
-    months,
+  return reachedByLabel(
+    depositReachedBy({ year: today.getFullYear(), month: today.getMonth() + 1 }, months),
   );
-  return formatMonthYear(new Date(reached.year, reached.month - 1, 1));
 };
 
 /**
