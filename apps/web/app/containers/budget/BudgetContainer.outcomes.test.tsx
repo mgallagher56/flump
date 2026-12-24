@@ -15,6 +15,7 @@ import {
   openBudgetWithChildcare,
 } from "~/features/budget/childcareHandOver";
 import { fetchAddCategoryModal } from "~/features/budget/components/AddCategoryModal/addCategoryModalFile";
+import { fetchBreathingRoomChoicesForm } from "~/features/budget/components/BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
 import { fetchBudgetEditor } from "~/features/budget/components/BudgetEditor/budgetEditorFile";
 import { fetchBudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/budgetSetupWizardFile";
 import { fetchChildcareEntryDialog } from "~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile";
@@ -218,6 +219,7 @@ const phoneMenu = () => screen.getByRole("status").textContent;
 beforeAll(async () => {
   await Promise.all([
     fetchAddCategoryModal(),
+    fetchBreathingRoomChoicesForm(),
     fetchBudgetEditor(),
     fetchBudgetSetupWizard(),
     fetchChildcareEntryDialog(),

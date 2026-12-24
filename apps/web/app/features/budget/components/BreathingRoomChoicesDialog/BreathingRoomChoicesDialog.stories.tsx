@@ -42,6 +42,7 @@ const meta: Meta<typeof BreathingRoomChoicesDialog> = {
     ],
     accountDetails: [],
     choices: { excludedAccountIds: [], keptIncomeIds: [] },
+    onOpenFailed: fn(),
     onSaveChoices: fn(async () => {}),
     essentialSaverFor: () => fn(async () => {}),
   },
@@ -55,7 +56,7 @@ const openDialog = async (canvasElement: HTMLElement) => {
   await userEvent.click(
     within(canvasElement).getAllByRole("button", { name: "Edit breathing room" })[0],
   );
-  return within(canvasElement.ownerDocument.body).getByRole("dialog", {
+  return within(canvasElement.ownerDocument.body).findByRole("dialog", {
     name: "Edit breathing room",
   });
 };

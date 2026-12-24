@@ -1,6 +1,6 @@
 # DPIA: MCP and AI context pack
 
-> **v0.33, agent-drafted, not legal advice. Accepted by the owner on 24 December 2026 (sections 10 and 11.9); no solicitor has reviewed it, and that review comes at launch (E29b).**
+> **v0.34, agent-drafted, not legal advice. The owner accepted v0.33 on 24 December 2026 (sections 10 and 11.9). The owner has not yet accepted the change note for v0.34. No solicitor has reviewed the document, and that review comes at launch (E29b).**
 >
 > This document was written by an agent from the code at `origin/main` `5cfe3ef0` and from [`data-map.md`](./data-map.md). No solicitor has reviewed it. It poses legal questions; it does not answer them. It is the MCP annex to the E19 B2 DPIA and is the document E26 and E17 phase 4 wait on (E29-T9). Where it cites planned work (E17, E20, E29-T6, E29-T8), that work has **not landed** unless stated.
 

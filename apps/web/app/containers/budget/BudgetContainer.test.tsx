@@ -8,6 +8,7 @@ import {
   fetchAddCategoryModal,
   fetchedAddCategoryModal,
 } from "~/features/budget/components/AddCategoryModal/addCategoryModalFile";
+import { fetchBreathingRoomChoicesForm } from "~/features/budget/components/BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
 import {
   fetchBudgetEditor,
   fetchedBudgetEditor,
@@ -281,6 +282,7 @@ vi.mock(
 beforeAll(async () => {
   await fetchAddCategoryModal();
   await fetchBudgetSetupWizard();
+  await fetchBreathingRoomChoicesForm();
   await fetchBudgetEditor();
 });
 

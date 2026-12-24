@@ -219,9 +219,13 @@ const BudgetContainer: FC = () => {
     open: openLateCategoryForm,
     isSlow: isCategoryFormSlow,
   } = useLateComponent(fetchedAddCategoryModal, fetchAddCategoryModal);
+  // Only a form's own failure to open: any other message stays.
+  const showOpenFailed = (failed: boolean) =>
+    setActionError((shown) =>
+      failed ? WIZARD.openFailed : shown === WIZARD.openFailed ? null : shown,
+    );
   const openAddCategory = () => {
-    // Only a form's own failure to open: any other message stays.
-    setActionError((shown) => (shown === WIZARD.openFailed ? null : shown));
+    showOpenFailed(false);
     openLateCategoryForm(
       () => setIsAddCategoryOpen(true),
       () => setActionError(WIZARD.openFailed),
@@ -1048,6 +1052,7 @@ const BudgetContainer: FC = () => {
                     choices={breathingRoomChoices}
                     entries={pageEntries}
                     essentialSaverFor={essentialSaverFor}
+                    onOpenFailed={showOpenFailed}
                     onSaveChoices={(update) => updateProfile(update)}
                   />
                 ) : null

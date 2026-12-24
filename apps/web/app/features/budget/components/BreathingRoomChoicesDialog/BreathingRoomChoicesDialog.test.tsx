@@ -1,9 +1,26 @@
 import { BREATHING_ROOM_CHOICES } from "@flump/copy/budget";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
+import {
+  fetchBreathingRoomChoicesForm,
+  fetchedBreathingRoomChoicesForm,
+} from "../BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
 import { BreathingRoomChoicesDialog } from "./BreathingRoomChoicesDialog";
 import type { BreathingRoomChoicesDialogProps } from "./BreathingRoomChoicesDialog";
+
+vi.mock(import("../BreathingRoomChoicesForm/breathingRoomChoicesFormFile"), async (original) => {
+  const file = await original();
+  return {
+    ...file,
+    fetchBreathingRoomChoicesForm: vi.fn(file.fetchBreathingRoomChoicesForm),
+    fetchedBreathingRoomChoicesForm: vi.fn(file.fetchedBreathingRoomChoicesForm),
+  };
+});
+
+beforeAll(async () => {
+  await fetchBreathingRoomChoicesForm();
+});
 
 const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
   id: "e",
@@ -49,6 +66,7 @@ const setup = (props: Partial<BreathingRoomChoicesDialogProps> = {}) => {
       choices={{ excludedAccountIds: [], keptIncomeIds: [] }}
       entries={ENTRIES}
       essentialSaverFor={(e) => (on: boolean) => saveEssential(e.id, on)}
+      onOpenFailed={vi.fn()}
       onSaveChoices={onSaveChoices}
       {...props}
     />,
@@ -155,5 +173,31 @@ describe("<BreathingRoomChoicesDialog />", () => {
     const food = document.getElementById("breathing-room-essential-food");
     expect(food?.tagName).toBe("DIV");
     expect(food?.textContent).toContain("Counted");
+  });
+
+  it("says when its form did not arrive, and a second press opens it", async () => {
+    vi.mocked(fetchedBreathingRoomChoicesForm).mockReturnValueOnce(null);
+    vi.mocked(fetchBreathingRoomChoicesForm)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"));
+    const onOpenFailed = vi.fn();
+    render(
+      <BreathingRoomChoicesDialog
+        accountDetails={[]}
+        accounts={ACCOUNTS}
+        choices={{ excludedAccountIds: [], keptIncomeIds: [] }}
+        entries={ENTRIES}
+        essentialSaverFor={() => null}
+        onOpenFailed={onOpenFailed}
+        onSaveChoices={vi.fn()}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: BREATHING_ROOM_CHOICES.title });
+    fireEvent.click(trigger);
+    await waitFor(() => expect(onOpenFailed.mock.calls).toEqual([[false], [true]]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(trigger);
+    await screen.findByRole("dialog", { name: BREATHING_ROOM_CHOICES.title });
+    expect(onOpenFailed.mock.calls).toEqual([[false], [true], [false]]);
   });
 });
