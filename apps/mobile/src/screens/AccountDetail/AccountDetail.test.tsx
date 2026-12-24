@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { UpdateAccountRequest } from "@flump/api-contract";
 import type { AccountGoalDto } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Alert, Linking } from "react-native";
+import { AccessibilityInfo, Alert, Linking, ScrollView } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
 import { OFFLINE_EDITS } from "../../copy/offline";
@@ -25,6 +25,7 @@ async function detail(
   api: ReturnType<typeof fakeApi>,
   id: string,
   sections: SectionOpenStore = memorySectionOpenStore(),
+  { atPayoffGoal = false }: { atPayoffGoal?: boolean } = {},
 ) {
   const props = {
     onSignOut: jest.fn(),
@@ -36,6 +37,7 @@ async function detail(
     <AccountDetail
       {...props}
       id={id}
+      atPayoffGoal={atPayoffGoal}
       marketingOrigin="https://m.test.invalid"
       header={(title) => <Text testID="header-title">{title}</Text>}
       now={NOW}
@@ -755,6 +757,39 @@ describe("AccountDetail", () => {
           "Lenders often limit how much you can overpay each year, and some charge for paying off early.",
         ),
       ).toBeOnTheScreen();
+    });
+
+    it.each([
+      ["from Cards and loans it opens at Paid off by, once", true, [[{ y: 900, animated: false }]]],
+      ["opened any other way it stays at the top", false, []],
+    ])("%s", async (_name, atPayoffGoal, scrolls) => {
+      const h = household();
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals: [] }) })),
+        h.idOf("Credit card"),
+        undefined,
+        { atPayoffGoal },
+      );
+      const section = await screen.findByTestId("account-payoff-goal-section");
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      const focus = jest
+        .spyOn(AccessibilityInfo, "setAccessibilityFocus")
+        .mockImplementation(() => {});
+      const focusEvent = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
+      for (const spy of [scrollTo, focus, focusEvent]) {
+        spy.mockClear();
+      }
+      for (const y of [900, 700]) {
+        await fireEvent(section, "layout", {
+          nativeEvent: { layout: { x: 0, y, width: 358, height: 120 } },
+        });
+      }
+      expect(scrollTo.mock.calls).toEqual(scrolls);
+      expect(focus.mock.calls.length + focusEvent.mock.calls.length).toBe(scrolls.length);
+      // Straight in the page's scroll content, so its layout y is the scroll offset.
+      expect(section.parent?.parent?.type).toBe("RCTScrollView");
     });
 
     it("a current account takes no month", async () => {

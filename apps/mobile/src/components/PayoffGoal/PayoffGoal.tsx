@@ -1,6 +1,7 @@
 import { saveFailedMessage } from "@flump/copy/accountForms";
 import type { PayoffGoalMonth } from "@flump/finance-engine/debt";
 import { useMemo, useRef, useState } from "react";
+import type { Ref } from "react";
 import { View } from "react-native";
 import { MONTH_NAMES, PAYOFF_GOAL } from "../../copy/payoffGoal";
 import type { AccountGoalWrites, AppGoal, GoalWriteResult } from "../../data/accountGoals";
@@ -12,6 +13,7 @@ import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { SelectField } from "../SelectField/SelectField";
 import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { Toast } from "../Toast/Toast";
 import type { ToastTone } from "../Toast/Toast";
 import { createStyles } from "./PayoffGoal.styles";
@@ -41,6 +43,7 @@ export interface PayoffGoalProps {
   /** Makes an idempotency key (expo-crypto in the app), once per set. */
   makeKey: () => string;
   onRetry?: () => void;
+  headingRef?: Ref<TextRef>;
   /** Defaults to "payoff-goal". */
   testID?: string;
 }
@@ -84,6 +87,7 @@ export function PayoffGoal({
   writes,
   makeKey,
   onRetry,
+  headingRef,
   testID = "payoff-goal",
 }: PayoffGoalProps) {
   const theme = useTheme();
@@ -168,6 +172,7 @@ export function PayoffGoal({
         title={PAYOFF_GOAL.title}
         description={ready && goal === null ? PAYOFF_GOAL.description : undefined}
         tile={{ name: "calendar-check", tone: "apricot" }}
+        headingRef={headingRef}
         testID={`${testID}-header`}
       />
       {ready && goal === null && !editing && !offline ? (

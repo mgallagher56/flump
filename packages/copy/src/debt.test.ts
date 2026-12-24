@@ -12,7 +12,9 @@ import {
   payExtraFigure,
   payExtraSummary,
   payingCaption,
+  payoffMonthLink,
   PROMO_REVERT_ASSUMED_LINE,
+  showAllDebts,
   zoneNoticeLead,
   zoneSummaryModified,
   zoneSummarySaved,
@@ -53,6 +55,18 @@ describe("the Debt page's words", () => {
     ).toBe("Credit card · Rate not added · Limit £3,000 · 0% until 1 Jan 2027");
     expect(overdrawnRowDetail(500)).toBe("Current account below zero · Overdraft limit £500");
     expect(overdrawnRowDetail(null)).toBe("Current account below zero");
+  });
+
+  it("a row's link to the month to finish by, set and not set", () => {
+    expect(payoffMonthLink("Card")).toEqual({
+      label: "Set a month to finish by",
+      spoken: "Set a month to finish by for Card",
+    });
+    expect(payoffMonthLink("Card", "2027-06-01")).toEqual({
+      label: "Paid off by June 2027",
+      spoken: "Card: Paid off by June 2027",
+    });
+    expect(showAllDebts(10)).toBe("Show all 10 debts");
   });
 
   it("the what-if zone's notice and summaries", () => {

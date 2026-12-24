@@ -5,6 +5,7 @@ import {
   debtPageDebts,
   debtPageOverdrawnAccounts,
   debtScenarioOutcome,
+  debtTypeToAccountType,
   formatPayoffDuration,
   interestInFirstYear,
   selectDebtPage,
@@ -830,5 +831,17 @@ describe("debtPageOverdrawnAccounts", () => {
 
   it("no rows lists nothing", () => {
     expect(debtPageOverdrawnAccounts(null, undefined)).toEqual([]);
+  });
+});
+
+describe("debtTypeToAccountType", () => {
+  it.each([
+    ["credit_card", "Credit Card"],
+    ["loan", "Loan"],
+    ["car_finance", "Loan"],
+    ["bnpl", "Loan"],
+    [undefined, "Loan"],
+  ] as const)("a %s debt is saved as a %s account", (type, account) => {
+    expect(debtTypeToAccountType(type)).toBe(account);
   });
 });

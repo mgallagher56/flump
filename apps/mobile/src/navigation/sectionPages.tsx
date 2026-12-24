@@ -43,6 +43,11 @@ function accountLinks(opener: SharedPageOpener) {
       router.push({ pathname: "/accounts/[id]", params: { id, [OPENER_PARAM]: opener } }),
     addAccount: (type: string, subtype?: "home" | "rental") =>
       openAddAccount(type, opener, subtype),
+    openPayoffMonth: (id: string) =>
+      router.push({
+        pathname: "/accounts/[id]",
+        params: { id, payoff: "1", [OPENER_PARAM]: opener },
+      }),
   };
 }
 
@@ -70,6 +75,7 @@ export function DebtSectionPage() {
           onAddDebt={() => DEBT_LINKS.addAccount(ADD_ACCOUNT_TYPE.debt)}
           onEditDebt={DEBT_LINKS.editAccount}
           onOpenAccount={DEBT_LINKS.openAccount}
+          onOpenPayoffMonth={DEBT_LINKS.openPayoffMonth}
           onOpenBudget={() => openTab("/budget")}
         />
       </OfflineReading>

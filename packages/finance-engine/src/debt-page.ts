@@ -70,6 +70,11 @@ export function debtPageDebts(
   });
 }
 
+/** The stored account type a debt is saved as, which also picks its row's icon. */
+export function debtTypeToAccountType(type: DebtItem["type"]): "Credit Card" | "Loan" {
+  return type === "credit_card" ? "Credit Card" : "Loan";
+}
+
 /**
  * The current accounts below zero that "Your debts" lists after the debts, read-only: each links
  * to its account and is never edited, deleted or put in the payoff plan. With the debts' balances

@@ -3,6 +3,7 @@ import {
   DEFAULT_JOINT_SHARE_PERCENT,
   describeJointWholeValue,
   resolveSharePercent,
+  debtTypeToAccountType,
 } from "@flump/finance-engine";
 import type { AccountOwnership, DebtItem } from "@flump/finance-engine";
 import { formatCurrency } from "@flump/format";
@@ -23,7 +24,6 @@ import {
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
-import { debtTypeToAccountType } from "~/features/debt/utils/debtAccountMapping";
 import { optionValue } from "~/utils/optionValue";
 import { debtForm, footerButton } from "./AddDebtDialog.styles";
 

@@ -25,6 +25,7 @@ async function debt(
     onAddDebt: jest.fn(),
     onEditDebt: jest.fn(),
     onOpenAccount: jest.fn(),
+    onOpenPayoffMonth: jest.fn(),
     onOpenBudget: jest.fn(),
   };
   const probe = pageActionsProbe();
@@ -170,12 +171,12 @@ describe("Debt", () => {
       expect(props.onEditDebt).toHaveBeenCalledWith(h.idOf("Credit card"));
     });
 
-    it("a debt's row says its paid-off-by month, as web's row", async () => {
-      const h = renterHousehold();
+    it("each debt links to its month to finish by, or offers to set one, as web's rows", async () => {
+      const h = ownerHousehold();
       const goals = [
         {
           id: "6f1d2c3b-0a4e-4b5f-8c6d-7e8f9a0b1c2d",
-          accountId: h.idOf("Credit card"),
+          accountId: h.idOf("Car loan"),
           label: null,
           targetAmount: null,
           targetDate: "2027-06-01",
@@ -183,12 +184,38 @@ describe("Debt", () => {
           updatedAt: "2026-11-01T00:00:00.000Z",
         },
       ];
-      await debt(fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })));
+      const props = await debt(fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })));
+      const set = await screen.findByRole("link", { name: "Car loan: Paid off by June 2027" });
+      const offer = screen.getByRole("link", { name: "Set a month to finish by for Credit card" });
+      expect(screen.getByRole("link", { name: "Car loan, Loan, £8,400" })).toBeOnTheScreen();
+      await user().press(offer);
+      await user().press(set);
+      expect(props.onOpenPayoffMonth.mock.calls).toEqual([
+        [h.idOf("Credit card")],
+        [h.idOf("Car loan")],
+      ]);
+      expect(props.onEditDebt).not.toHaveBeenCalled();
+    });
+
+    it("offers no month while the goals cannot be read, as one may be set already", async () => {
+      await debt(
+        fakeApi(routes(ownerHousehold(), { "GET /account-goals": () => fail("unavailable", 503) })),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByRole("link", { name: "Car loan, Loan, £8,400" })).toBeOnTheScreen();
+      expect(screen.queryByText("Set a month to finish by")).toBeNull();
+    });
+
+    it("an overdrawn current account takes no month to finish by", async () => {
+      const h = household([
+        { name: "Card", type: "Credit Card", balance: -1200, interestRate: 0 },
+        { name: "Everyday", type: "Current", balance: -350 },
+      ]);
+      await debt(fakeApi(routes(h, { "GET /account-goals": () => ({ goals: [] }) })));
       expect(
-        await screen.findByRole("link", {
-          name: "Credit card, Credit card, Rate not added, Paid off by June 2027, £1,800",
-        }),
+        await screen.findByRole("link", { name: "Set a month to finish by for Card" }),
       ).toBeOnTheScreen();
+      expect(screen.getAllByText("Set a month to finish by")).toHaveLength(1);
     });
 
     it("shows the prototype's sections in its order", async () => {
@@ -351,6 +378,7 @@ describe("Debt", () => {
       expect(screen.queryByRole("link", { name: /^Car loan/ })).toBeNull();
       expect(screen.getByLabelText("Car loan, Loan, £8,400")).toBeOnTheScreen();
       expect(screen.getByTestId("debt-what-if-toggle")).toBeOnTheScreen();
+      expect(screen.queryByText("Set a month to finish by")).toBeNull();
     });
 
     it("the what-if's Update your details scrolls to Your debts and moves focus to its heading", async () => {
