@@ -44,7 +44,7 @@ import type { ReceiptUploadProblem } from "./receiptUpload";
 import {
   beforeEdits,
   explainNewRecords,
-  idsOf,
+  idsKnown,
   isTypedAdd,
   keyFor,
   landedTypedAdd,
@@ -272,13 +272,14 @@ async function bulkCreateTaxRecords(
   api: ApiClient | null,
   body: unknown,
   idempotencyKey: string,
-): Promise<void> {
-  await need(api).request("/tax-records/bulk", {
+): Promise<Array<string>> {
+  const made = await need(api).request("/tax-records/bulk", {
     method: "POST",
     body: BulkCreateTaxRecordsRequest.parse(body),
     schema: AppTaxRecordPage,
     idempotencyKey,
   });
+  return made.map((row) => row.id);
 }
 
 async function bulkDeleteTaxRecords(api: ApiClient | null, body: unknown): Promise<void> {
@@ -434,7 +435,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const stillSignedIn = samePersonSignedIn(queryClient);
       const unanswered = unansweredOf(queryClient);
       const held = unanswered.typed.get(form) ?? {
-        idsBefore: idsOf(queryClient.getQueryData<Rows>(key) ?? []),
+        idsBefore: idsKnown(unanswered, queryClient.getQueryData<Rows>(key) ?? []),
         tried: new Set<string>(),
         keys: new Map<string, string>(),
       };
@@ -515,7 +516,8 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         const body = JSON.stringify(values);
         const sentBefore = held?.body === body;
         const addKey = sentBefore ? held.key : Crypto.randomUUID();
-        const idsBefore = held?.idsBefore ?? idsOf(queryClient.getQueryData<Rows>(key) ?? []);
+        const idsBefore =
+          held?.idsBefore ?? idsKnown(unanswered, queryClient.getQueryData<Rows>(key) ?? []);
         const tried = new Set([...(held?.tried ?? []), triedAs(values)]);
         adds.set(figure, { idsBefore, tried, body, key: addKey });
         const created = await createOnce(values, { addKey, sentBefore }, stillSignedIn, (newKey) =>
@@ -561,7 +563,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const unanswered = unansweredOf(queryClient);
       const before = unanswered.copy;
       const copy: UnansweredCopy = before ?? {
-        idsBefore: idsOf(queryClient.getQueryData<Rows>(key) ?? []),
+        idsBefore: idsKnown(unanswered, queryClient.getQueryData<Rows>(key) ?? []),
         from: choice.from,
         endsSent: [],
         keys: new Map<string, string>(),
@@ -569,6 +571,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       unanswered.copy = copy;
       const total = request.records.length;
       let done = 0;
+      const made: Array<string> = [];
       const send = async (body: CopyTaxYearRequest): Promise<boolean> => {
         let sentAny = false;
         if (body.records.length === 0 && body.capPreviousRecordIds.length === 0) {
@@ -584,7 +587,10 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           }
           const { key: partKey, sentBefore } = keyFor(copy.keys, part);
           sentAny ||= sentBefore;
-          await bulkCreateTaxRecords(api, part, partKey);
+          for (const id of await bulkCreateTaxRecords(api, part, partKey)) {
+            unanswered.answered.add(id);
+            made.push(id);
+          }
           done += part.records.length;
         }
         return sentAny;
@@ -628,6 +634,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       }
       if (result === "saved") {
         unanswered.copy = null;
+        explainNewRecords(unanswered, made);
         if (now) {
           explainNewRecords(
             unanswered,

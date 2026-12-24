@@ -36,6 +36,7 @@ interface Unanswered {
   copy: UnansweredCopy | null;
   copied: Set<string>;
   beforeEdits: Map<string, AppTaxRecord>;
+  answered: Set<string>;
 }
 
 const byClient = new WeakMap<QueryClient, Unanswered>();
@@ -47,6 +48,7 @@ export const unansweredOf = (client: QueryClient): Unanswered => {
     copy: null,
     copied: new Set(),
     beforeEdits: new Map(),
+    answered: new Set(),
   };
   byClient.set(client, held);
   return held;
@@ -61,13 +63,17 @@ export function samePersonSignedIn(client: QueryClient): () => boolean {
   return () => byClient.get(client) === held;
 }
 
-export const idsOf = (rows: Rows): Set<string> => new Set(rows.map((row) => row.id));
+const idsOf = (rows: Rows): Set<string> => new Set(rows.map((row) => row.id));
+
+export const idsKnown = ({ answered }: Unanswered, rows: Rows): Set<string> =>
+  new Set([...idsOf(rows), ...answered]);
 
 export function explainNewRecords(
-  { adds, typed, copy }: Unanswered,
+  { adds, typed, copy, answered }: Unanswered,
   ids: ReadonlyArray<string>,
 ): void {
   for (const id of ids) {
+    answered.add(id);
     for (const held of [...adds.values(), ...typed.values()]) {
       held.idsBefore.add(id);
     }

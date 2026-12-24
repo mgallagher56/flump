@@ -402,7 +402,10 @@ describe("an add whose answer was lost", () => {
 });
 
 async function withServer() {
-  const server = { list: [RECORD], answer: "save" as "save" | "refuse" | "lose" | "lose-all" };
+  const server = {
+    list: [RECORD],
+    answer: "save" as "save" | "refuse" | "lose" | "lose-all" | "save-unread",
+  };
   const make = (records: ReadonlyArray<CreateTaxRecordRequest>) => {
     if (server.answer === "refuse") {
       return fail("unavailable", 503);
@@ -414,7 +417,7 @@ async function withServer() {
       id: `00000000-0000-4000-8000-${String(server.list.length + i).padStart(12, "0")}`,
     }));
     server.list = [...server.list, ...made];
-    return server.answer === "save" ? made : fail("unavailable", 504);
+    return server.answer.startsWith("save") ? made : fail("unavailable", 504);
   };
   const patch = (id: string) => (body: unknown) => {
     server.list = server.list.map((r) =>
@@ -434,13 +437,43 @@ async function withServer() {
   const observer = new QueryObserver(queryClient, {
     queryKey: queryKeys.taxRecords(),
     queryFn: () =>
-      server.answer === "lose-all" ? Promise.reject(new Error("offline")) : server.list,
+      ["lose-all", "save-unread"].includes(server.answer)
+        ? Promise.reject(new Error("offline"))
+        : server.list,
     retry: false,
     staleTime: Infinity,
   });
   const stop = observer.subscribe(() => undefined);
   return { server, writes, observer, stop, FIRST };
 }
+
+describe("a copy that saved while the list could not be read", () => {
+  it("is not taken for a refused copy into another year", async () => {
+    const first = copyOf("Rent");
+    const second = { ...first, date: "2027-04-06" };
+    const { server, writes, observer, stop } = await withServer();
+    const results: Array<unknown> = [];
+    const copy = async (record: typeof first) => {
+      results.push(await writes.copyYear({ records: [record], capPreviousRecordIds: [] }, CHOICE));
+    };
+    await act(async () => {
+      server.answer = "save-unread";
+      await copy(first);
+      server.answer = "refuse";
+      await copy(second);
+      server.answer = "save";
+      await observer.refetch();
+      await copy(second);
+    });
+    stop();
+    expect(results).toEqual([
+      { result: "saved", done: 1 },
+      { result: "failed", done: 0 },
+      { result: "saved", done: 1 },
+    ]);
+    expect(server.list.map((r) => r.date)).toEqual([RECORD.date, first.date, second.date]);
+  });
+});
 
 describe("a record that landed unseen, then was edited here before the retry", () => {
   const ACCOUNT = "00000000-0000-4000-8000-0000000000fe";
