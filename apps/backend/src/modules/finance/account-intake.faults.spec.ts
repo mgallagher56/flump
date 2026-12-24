@@ -14,7 +14,7 @@ import { AccountIntakeService } from "./account-intake.service";
 
 type Row = NonNullable<Parameters<typeof createInMemoryRepository>[0]>[number];
 
-const USER = "userA";
+const OWNER = "userA";
 const HOME = randomUUID();
 const MORT = randomUUID();
 const SECOND = randomUUID();
@@ -61,7 +61,7 @@ const unchecked = (svc: UncheckedWrites): UncheckedWrites => svc;
 
 const account = (extra: Row = {}): Row => ({
   id: HOME,
-  userId: USER,
+  userId: OWNER,
   name: "Home",
   type: "Property",
   accountSubtype: "home",
@@ -144,10 +144,10 @@ describe("account reads: the queries made", () => {
     const accounts = readRepo(rows);
     const details = readRepo(months);
 
-    const result = await (await intakeOver(accounts, details)).getAccounts(USER);
+    const result = await (await intakeOver(accounts, details)).getAccounts(OWNER);
 
     expect(accounts.find).toHaveBeenCalledWith({
-      where: { userId: USER },
+      where: { userId: OWNER },
       order: { createdAt: "ASC" },
     });
     expect(details.find).toHaveBeenCalledWith({
@@ -163,7 +163,7 @@ describe("account reads: the queries made", () => {
 
   it("getAccounts asks for no months when there are no accounts", async () => {
     const details = readRepo([]);
-    await expect((await intakeOver(readRepo([]), details)).getAccounts(USER)).resolves.toEqual([]);
+    await expect((await intakeOver(readRepo([]), details)).getAccounts(OWNER)).resolves.toEqual([]);
     expect(details.find).not.toHaveBeenCalled();
   });
 
@@ -171,19 +171,19 @@ describe("account reads: the queries made", () => {
     const accounts = readRepo([account()]);
     const details = readRepo([{ id: 7 }]);
 
-    const result = await (await intakeOver(accounts, details)).getAccount(USER, HOME);
+    const result = await (await intakeOver(accounts, details)).getAccount(OWNER, HOME);
 
-    expect(accounts.findOne).toHaveBeenCalledWith({ where: { id: HOME, userId: USER } });
+    expect(accounts.findOne).toHaveBeenCalledWith({ where: { id: HOME, userId: OWNER } });
     expect(details.find).toHaveBeenCalledWith({ where: { accountId: HOME }, order: byMonth });
     expect(result).toEqual({ ...account(), details: [{ id: 7 }] });
   });
 
   it.each([
-    ["getAccount", (s: AccountIntakeService) => s.getAccount(USER, HOME)],
-    ["getAccountDetails", (s: AccountIntakeService) => s.getAccountDetails(USER, HOME)],
+    ["getAccount", (s: AccountIntakeService) => s.getAccount(OWNER, HOME)],
+    ["getAccountDetails", (s: AccountIntakeService) => s.getAccountDetails(OWNER, HOME)],
     [
       "listAccountDetails",
-      (s: AccountIntakeService) => s.listAccountDetails(USER, { limit: 5 }, HOME),
+      (s: AccountIntakeService) => s.listAccountDetails(OWNER, { limit: 5 }, HOME),
     ],
   ])("%s is a 404 for an account that is not there", async (_name, call) => {
     const details = readRepo([]);
@@ -199,9 +199,9 @@ describe("account reads: the queries made", () => {
     const details = readRepo([{ id: 4 }]);
 
     await expect(
-      (await intakeOver(accounts, details)).getAccountDetails(USER, HOME),
+      (await intakeOver(accounts, details)).getAccountDetails(OWNER, HOME),
     ).resolves.toEqual([{ id: 4 }]);
-    expect(accounts.findOne).toHaveBeenCalledWith({ where: { id: HOME, userId: USER } });
+    expect(accounts.findOne).toHaveBeenCalledWith({ where: { id: HOME, userId: OWNER } });
     expect(details.find).toHaveBeenCalledWith({ where: { accountId: HOME }, order: byMonth });
   });
 
@@ -209,10 +209,10 @@ describe("account reads: the queries made", () => {
     const accounts = readRepo([{ id: "a" }, { id: "b" }]);
     const details = readRepo([{ id: 9 }]);
 
-    await expect((await intakeOver(accounts, details)).getAccountDetails(USER)).resolves.toEqual([
+    await expect((await intakeOver(accounts, details)).getAccountDetails(OWNER)).resolves.toEqual([
       { id: 9 },
     ]);
-    expect(accounts.find).toHaveBeenCalledWith({ where: { userId: USER }, select: { id: true } });
+    expect(accounts.find).toHaveBeenCalledWith({ where: { userId: OWNER }, select: { id: true } });
     expect(details.find).toHaveBeenCalledWith({
       where: { accountId: In(["a", "b"]) },
       order: byMonth,
@@ -222,7 +222,7 @@ describe("account reads: the queries made", () => {
   it("getAccountDetails is empty, with no second query, when there are no accounts", async () => {
     const details = readRepo([]);
     await expect(
-      (await intakeOver(readRepo([]), details)).getAccountDetails(USER),
+      (await intakeOver(readRepo([]), details)).getAccountDetails(OWNER),
     ).resolves.toEqual([]);
     expect(details.find).not.toHaveBeenCalled();
   });
@@ -240,9 +240,9 @@ describe("account pages: order, cursor and history", () => {
 
     const page = await (
       await intakeOver(readRepo([], qb), readRepo([]))
-    ).listAccounts(USER, { limit: 1, cursor }, "none");
+    ).listAccounts(OWNER, { limit: 1, cursor }, "none");
 
-    expect(qb.where.mock.calls).toEqual([["a.userId = :userId", { userId: USER }]]);
+    expect(qb.where.mock.calls).toEqual([["a.userId = :userId", { userId: OWNER }]]);
     expect(qb.andWhere.mock.calls).toEqual([
       [
         `("a"."created_at", "a"."id") > ((CAST(:__keyset0 AS timestamp) AT TIME ZONE 'UTC'), CAST(:__keyset1 AS uuid))`,
@@ -269,12 +269,12 @@ describe("account pages: order, cursor and history", () => {
 
     const page = await (
       await intakeOver(readRepo([account()]), readRepo([], qb))
-    ).listAccountDetails(USER, { limit: 1, cursor: encodeCursor([2025, 12, 1]) }, HOME);
+    ).listAccountDetails(OWNER, { limit: 1, cursor: encodeCursor([2025, 12, 1]) }, HOME);
 
     expect(qb.innerJoin.mock.calls).toEqual([
       [Account, "owner", '"owner"."id" = "d"."account_id"'],
     ]);
-    expect(qb.where.mock.calls).toEqual([['"owner"."user_id" = :userId', { userId: USER }]]);
+    expect(qb.where.mock.calls).toEqual([['"owner"."user_id" = :userId', { userId: OWNER }]]);
     expect(qb.andWhere.mock.calls).toEqual([
       ['"d"."account_id" = :accountId', { accountId: HOME }],
       [
@@ -298,7 +298,7 @@ describe("account pages: order, cursor and history", () => {
   it("reads every account's monthly values without an account filter", async () => {
     const accounts = readRepo([]);
     const qb = listBuilder();
-    await (await intakeOver(accounts, readRepo([], qb))).listAccountDetails(USER, { limit: 5 });
+    await (await intakeOver(accounts, readRepo([], qb))).listAccountDetails(OWNER, { limit: 5 });
     expect(accounts.findOne).not.toHaveBeenCalled();
     expect(qb.andWhere).not.toHaveBeenCalled();
   });
@@ -310,7 +310,7 @@ describe("account pages: order, cursor and history", () => {
 
     const page = await (
       await intakeOver(accounts, details)
-    ).listAccounts(USER, { limit: 5 }, "latest");
+    ).listAccounts(OWNER, { limit: 5 }, "latest");
 
     expect(details.createQueryBuilder).toHaveBeenCalledWith("d");
     expect(newest.distinctOn).toHaveBeenCalledWith(["d.accountId"]);
@@ -335,7 +335,7 @@ describe("account pages: order, cursor and history", () => {
 
     const page = await (
       await intakeOver(outside, outside)
-    ).listAccounts(USER, { limit: 5 }, "all", manager);
+    ).listAccounts(OWNER, { limit: 5 }, "all", manager);
 
     expect(details.find).toHaveBeenCalledWith({
       where: { accountId: In([HOME]) },
@@ -358,7 +358,7 @@ describe("account pages: order, cursor and history", () => {
         rows.map(() => ({})),
       ),
     );
-    await (await intakeOver(accounts, details)).listAccounts(USER, { limit: 5 }, option);
+    await (await intakeOver(accounts, details)).listAccounts(OWNER, { limit: 5 }, option);
     expect(details.find).not.toHaveBeenCalled();
     expect(details.createQueryBuilder).not.toHaveBeenCalled();
   });
@@ -377,24 +377,24 @@ describe("createAccount with a bank connection", () => {
 
   it("refuses a connection that is not the caller's and saves nothing", async () => {
     const { svc, accounts, connections } = await writeSetup();
-    await expect(svc.createAccount(USER, body)).rejects.toMatchObject(
+    await expect(svc.createAccount(OWNER, body)).rejects.toMatchObject(
       notFound("Bank connection not found"),
     );
-    expect(connections.findOne).toHaveBeenCalledWith({ where: { id: THIRD, userId: USER } });
+    expect(connections.findOne).toHaveBeenCalledWith({ where: { id: THIRD, userId: OWNER } });
     expect(accounts.save).not.toHaveBeenCalled();
   });
 
   it("stores the connection and leaves the history to the sync", async () => {
     const { svc, details, connections } = await writeSetup();
     connections.findOne.mockResolvedValueOnce({ id: THIRD });
-    const saved = await svc.createAccount(USER, body);
+    const saved = await svc.createAccount(OWNER, body);
     expect(saved.connectionId).toBe(THIRD);
     expect(details.rows).toEqual([]);
   });
 
   it("looks up no connection when none is sent", async () => {
     const { svc, connections, details } = await writeSetup();
-    await svc.createAccount(USER, { name: "Cash", type: "Current", balance: 12 });
+    await svc.createAccount(OWNER, { name: "Cash", type: "Current", balance: 12 });
     expect(connections.findOne).not.toHaveBeenCalled();
     expect(details.rows.map((r) => r.value)).toEqual([12]);
   });
@@ -410,7 +410,7 @@ describe("createMortgageWithProperty", () => {
     ["a property that is a number", { mortgage: loan, property: 5 }],
   ])("refuses %s and saves nothing", async (_name, body) => {
     const { svc, accounts } = await writeSetup();
-    await expect(unchecked(svc).createMortgageWithProperty(USER, body)).rejects.toMatchObject(
+    await expect(unchecked(svc).createMortgageWithProperty(OWNER, body)).rejects.toMatchObject(
       badRequest("property is required"),
     );
     expect(accounts.save).not.toHaveBeenCalled();
@@ -419,14 +419,14 @@ describe("createMortgageWithProperty", () => {
   it.each([undefined, 0, -1])("refuses a property value of %s", async (balance) => {
     const { svc, accounts } = await writeSetup();
     await expect(
-      unchecked(svc).createMortgageWithProperty(USER, { mortgage: loan, property: { balance } }),
+      unchecked(svc).createMortgageWithProperty(OWNER, { mortgage: loan, property: { balance } }),
     ).rejects.toMatchObject(badRequest("property.balance must be a number above 0"));
     expect(accounts.save).not.toHaveBeenCalled();
   });
 
   it("accepts a property value of one penny", async () => {
     const { svc } = await writeSetup();
-    const saved = await svc.createMortgageWithProperty(USER, {
+    const saved = await svc.createMortgageWithProperty(OWNER, {
       mortgage: loan,
       property: { balance: 0.01 },
     });
@@ -435,7 +435,7 @@ describe("createMortgageWithProperty", () => {
 
   it("never takes bank ids or a link for the mortgage from the body", async () => {
     const { svc, accounts } = await writeSetup();
-    await unchecked(svc).createMortgageWithProperty(USER, {
+    await unchecked(svc).createMortgageWithProperty(OWNER, {
       mortgage: { ...loan, externalAccountId: "bank-ref", linkedAccountId: THIRD },
       property: { balance: 200_000 },
     });
@@ -452,7 +452,7 @@ describe("createMortgageWithProperty", () => {
     "gives a %s property named %j the kind %s",
     async (subtype, name, propertyKind, expectedName) => {
       const { svc } = await writeSetup();
-      const saved = await svc.createMortgageWithProperty(USER, {
+      const saved = await svc.createMortgageWithProperty(OWNER, {
         mortgage: { ...loan, accountSubtype: subtype },
         property: { balance: 200_000, name },
       });
@@ -503,7 +503,7 @@ describe("saveHomePair: the request", () => {
     ],
   ])("refuses %s", async (_name, body, message) => {
     const { svc, accounts } = await writeSetup();
-    await expect(unchecked(svc).saveHomePair(USER, body)).rejects.toMatchObject(
+    await expect(unchecked(svc).saveHomePair(OWNER, body)).rejects.toMatchObject(
       badRequest(message),
     );
     expect(accounts.findOne).not.toHaveBeenCalled();
@@ -525,14 +525,14 @@ describe("saveHomePair: the request", () => {
     ],
   ])("refuses a %s side naming the wrong type", async (_side, row, message, body) => {
     const { svc, accounts } = await writeSetup([row]);
-    await expect(svc.saveHomePair(USER, body)).rejects.toMatchObject(badRequest(message));
+    await expect(svc.saveHomePair(OWNER, body)).rejects.toMatchObject(badRequest(message));
     expect(accounts.save).not.toHaveBeenCalled();
   });
 
   it("refuses a closed account", async () => {
     const { svc, accounts } = await writeSetup([account({ closedOn: "2026-03-04" })]);
     await expect(
-      svc.saveHomePair(USER, { property: { accountId: HOME, fields: { balance: 1 } } }),
+      svc.saveHomePair(OWNER, { property: { accountId: HOME, fields: { balance: 1 } } }),
     ).rejects.toMatchObject(conflict("This account is closed. Reopen it to change it."));
     expect(accounts.save).not.toHaveBeenCalled();
   });
@@ -540,7 +540,7 @@ describe("saveHomePair: the request", () => {
   it("is a 404 for a side that is not the caller's", async () => {
     const { svc } = await writeSetup([account({ userId: "userB" })]);
     await expect(
-      svc.saveHomePair(USER, { property: { accountId: HOME, fields: {} } }),
+      svc.saveHomePair(OWNER, { property: { accountId: HOME, fields: {} } }),
     ).rejects.toMatchObject(notFound("Account not found"));
   });
 
@@ -559,7 +559,7 @@ describe("saveHomePair: the request", () => {
   ])("refuses another mortgage that %s", async (_name, rows, expected) => {
     const { svc, accounts } = await writeSetup([account(), ...rows]);
     await expect(
-      svc.saveHomePair(USER, {
+      svc.saveHomePair(OWNER, {
         property: { accountId: HOME, fields: { balance: 1 } },
         otherMortgages: [{ accountId: SECOND, fields: {} }],
       }),
@@ -577,7 +577,7 @@ describe("saveHomePair: new rows and linking", () => {
   ])("refuses a new row whose name is %s", async (_name, name) => {
     const { svc, accounts } = await writeSetup();
     await expect(
-      unchecked(svc).saveHomePair(USER, { property: { fields: { name, balance: 3 } } }),
+      unchecked(svc).saveHomePair(OWNER, { property: { fields: { name, balance: 3 } } }),
     ).rejects.toMatchObject(badRequest("a new row needs a name"));
     expect(accounts.save).not.toHaveBeenCalled();
   });
@@ -587,7 +587,7 @@ describe("saveHomePair: new rows and linking", () => {
     [250_000, 250_000],
   ])("adds a named property with balance %s as %s", async (balance, stored) => {
     const { svc, details } = await writeSetup();
-    const saved = await svc.saveHomePair(USER, {
+    const saved = await svc.saveHomePair(OWNER, {
       property: { fields: { name: "Flat", balance } },
     });
     expect(saved).toEqual({
@@ -596,7 +596,7 @@ describe("saveHomePair: new rows and linking", () => {
         type: "Property",
         balance: stored,
         currency: "GBP",
-        userId: USER,
+        userId: OWNER,
       }),
       mortgage: null,
     });
@@ -605,7 +605,7 @@ describe("saveHomePair: new rows and linking", () => {
 
   it("returns only the mortgage when only a mortgage is sent", async () => {
     const { svc, accounts } = await writeSetup([mortgage()]);
-    const saved = await svc.saveHomePair(USER, { mortgage: { accountId: MORT, fields: {} } });
+    const saved = await svc.saveHomePair(OWNER, { mortgage: { accountId: MORT, fields: {} } });
     expect(saved).toStrictEqual({ property: null, mortgage: mortgage() });
     expect(accounts.update).not.toHaveBeenCalled();
   });
@@ -613,7 +613,7 @@ describe("saveHomePair: new rows and linking", () => {
   it("does not link a mortgage already on the property", async () => {
     const linked = mortgage({ linkedAccountId: HOME });
     const { svc, accounts } = await writeSetup([account(), linked]);
-    const saved = await svc.saveHomePair(USER, {
+    const saved = await svc.saveHomePair(OWNER, {
       property: { accountId: HOME, fields: {} },
       mortgage: { accountId: MORT, fields: {} },
     });
@@ -623,12 +623,12 @@ describe("saveHomePair: new rows and linking", () => {
 
   it("links the mortgage by owner and returns it as read back", async () => {
     const { svc, accounts } = await writeSetup([account(), mortgage()]);
-    const saved = await svc.saveHomePair(USER, {
+    const saved = await svc.saveHomePair(OWNER, {
       property: { accountId: HOME, fields: {} },
       mortgage: { accountId: MORT, fields: {} },
     });
     expect(accounts.update).toHaveBeenCalledWith(
-      { id: MORT, userId: USER },
+      { id: MORT, userId: OWNER },
       { linkedAccountId: HOME },
     );
     expect(saved).toStrictEqual({
@@ -643,7 +643,7 @@ describe("saveHomePair: new rows and linking", () => {
       accounts.rows.splice(1, 1);
     });
     await expect(
-      svc.saveHomePair(USER, {
+      svc.saveHomePair(OWNER, {
         property: { accountId: HOME, fields: {} },
         mortgage: { accountId: MORT, fields: {} },
       }),
@@ -654,7 +654,7 @@ describe("saveHomePair: new rows and linking", () => {
     const second = mortgage({ id: SECOND, name: "Barclays", linkedAccountId: HOME });
     const third = mortgage({ id: THIRD, name: "HSBC", linkedAccountId: HOME });
     const { svc } = await writeSetup([account(), second, third]);
-    const saved = await svc.saveHomePair(USER, {
+    const saved = await svc.saveHomePair(OWNER, {
       property: { accountId: HOME, fields: {} },
       otherMortgages: [
         { accountId: THIRD, fields: {} },
@@ -681,7 +681,7 @@ const claiming = async (affected: number, count: number) => {
   const createQueryBuilder = vi.fn((alias?: string) => (alias ? counting : update));
   Object.assign(setup.accounts, { createQueryBuilder });
   const save = (expectedUpdatedAt?: string) =>
-    setup.svc.saveHomePair(USER, {
+    setup.svc.saveHomePair(OWNER, {
       property: { accountId: HOME, expectedUpdatedAt, fields: {} },
     });
   return { ...setup, update, save, createQueryBuilder };
@@ -694,7 +694,7 @@ describe("saveHomePair: a saved row sent with no change", () => {
     await expect(save(VERSION)).resolves.toStrictEqual({ property: account(), mortgage: null });
     expect(update.where).toHaveBeenCalledWith(expect.any(String), {
       id: HOME,
-      user_id: USER,
+      user_id: OWNER,
       expectedVersion: VERSION,
     });
   });
@@ -718,7 +718,7 @@ describe("saveHomePair: a saved row sent with no change", () => {
   it("refuses a date that cannot be read even when the row has changes", async () => {
     const { svc, accounts } = await writeSetup([account()]);
     await expect(
-      svc.saveHomePair(USER, {
+      svc.saveHomePair(OWNER, {
         property: { accountId: HOME, expectedUpdatedAt: "soon", fields: { balance: 1 } },
       }),
     ).rejects.toMatchObject(PRECONDITION);
@@ -729,7 +729,7 @@ describe("saveHomePair: a saved row sent with no change", () => {
     const { svc, accounts } = await writeSetup([account()]);
     accounts.findOne.mockResolvedValueOnce(account()).mockResolvedValueOnce(null);
     await expect(
-      svc.saveHomePair(USER, { property: { accountId: HOME, fields: {} } }),
+      svc.saveHomePair(OWNER, { property: { accountId: HOME, fields: {} } }),
     ).rejects.toMatchObject(notFound("Account not found"));
   });
 });
@@ -762,7 +762,7 @@ describe("deleteHomePair", () => {
     ["only blank mortgage ids", { mortgageIds: ["", ""] }],
   ])("refuses %s", async (_name, body) => {
     const { svc, accounts } = await deleteSetup(pair());
-    await expect(unchecked(svc).deleteHomePair(USER, body)).rejects.toMatchObject(
+    await expect(unchecked(svc).deleteHomePair(OWNER, body)).rejects.toMatchObject(
       badRequest("propertyId or mortgageIds is required"),
     );
     expect(accounts.remove).not.toHaveBeenCalled();
@@ -773,7 +773,7 @@ describe("deleteHomePair", () => {
     ["a list holding a number", [MORT, 5]],
   ])("refuses mortgage ids that are %s", async (_name, mortgageIds) => {
     const { svc, accounts } = await deleteSetup(pair());
-    await expect(unchecked(svc).deleteHomePair(USER, { mortgageIds })).rejects.toMatchObject(
+    await expect(unchecked(svc).deleteHomePair(OWNER, { mortgageIds })).rejects.toMatchObject(
       badRequest("mortgageIds must be a list of ids"),
     );
     expect(accounts.remove).not.toHaveBeenCalled();
@@ -786,20 +786,20 @@ describe("deleteHomePair", () => {
     ]);
 
     await expect(
-      svc.deleteHomePair(USER, {
+      svc.deleteHomePair(OWNER, {
         propertyId: HOME,
         mortgageIds: [SECOND, "", MORT, SECOND, THIRD],
       }),
     ).resolves.toStrictEqual({ success: true });
 
     const locked = accounts.findOne.mock.calls.slice(0, 4).map(([o]) => o?.where);
-    expect(locked).toEqual([HOME, SECOND, MORT, THIRD].map((id) => ({ id, userId: USER })));
+    expect(locked).toEqual([HOME, SECOND, MORT, THIRD].map((id) => ({ id, userId: OWNER })));
     expect(accounts.find).toHaveBeenCalledWith({
-      where: { linkedAccountId: HOME, userId: USER, closedOn: IsNull() },
+      where: { linkedAccountId: HOME, userId: OWNER, closedOn: IsNull() },
     });
     expect(accounts.remove.mock.calls.map(([r]) => r.id)).toEqual([THIRD, MORT, SECOND, HOME]);
     expect(audit.insert.mock.calls.map(([e]) => [e.targetId, e.action, e.userId])).toEqual(
-      [THIRD, MORT, SECOND, HOME].map((id) => [id, "account.deleted", USER]),
+      [THIRD, MORT, SECOND, HOME].map((id) => [id, "account.deleted", OWNER]),
     );
   });
 
@@ -808,13 +808,13 @@ describe("deleteHomePair", () => {
       account(),
       mortgage({ linkedAccountId: HOME, closedOn: "2026-04-05" }),
     ]);
-    await svc.deleteHomePair(USER, { propertyId: HOME });
+    await svc.deleteHomePair(OWNER, { propertyId: HOME });
     expect(accounts.rows.map((r) => r.id)).toEqual([MORT]);
   });
 
   it("is a 404 for an id that is not the caller's", async () => {
     const { svc, accounts } = await deleteSetup([mortgage({ userId: "userB" })]);
-    await expect(svc.deleteHomePair(USER, { mortgageIds: [MORT] })).rejects.toMatchObject(
+    await expect(svc.deleteHomePair(OWNER, { mortgageIds: [MORT] })).rejects.toMatchObject(
       notFound("Account not found"),
     );
     expect(accounts.remove).not.toHaveBeenCalled();
@@ -825,7 +825,7 @@ describe("deleteHomePair", () => {
     ["Mortgage", account({ id: THIRD }), { mortgageIds: [THIRD] }],
   ])("refuses an id that is not a %s", async (type, row, body) => {
     const { svc, accounts } = await deleteSetup([row]);
-    await expect(svc.deleteHomePair(USER, body)).rejects.toMatchObject(
+    await expect(svc.deleteHomePair(OWNER, body)).rejects.toMatchObject(
       badRequest(`${THIRD} is not a ${type}`),
     );
     expect(accounts.remove).not.toHaveBeenCalled();
@@ -834,7 +834,7 @@ describe("deleteHomePair", () => {
   it("refuses a mortgage that is not on the property", async () => {
     const { svc, accounts } = await deleteSetup([account(), mortgage()]);
     await expect(
-      svc.deleteHomePair(USER, { propertyId: HOME, mortgageIds: [MORT] }),
+      svc.deleteHomePair(OWNER, { propertyId: HOME, mortgageIds: [MORT] }),
     ).rejects.toMatchObject(
       conflict("A mortgage named is not on this property. Reload and try again."),
     );
@@ -844,7 +844,7 @@ describe("deleteHomePair", () => {
   it("refuses to leave an open mortgage on the property unnamed", async () => {
     const { svc, accounts } = await deleteSetup(pair());
     await expect(
-      svc.deleteHomePair(USER, { propertyId: HOME, mortgageIds: [MORT] }),
+      svc.deleteHomePair(OWNER, { propertyId: HOME, mortgageIds: [MORT] }),
     ).rejects.toMatchObject(
       conflict("A mortgage on this property was not named. Reload and try again."),
     );

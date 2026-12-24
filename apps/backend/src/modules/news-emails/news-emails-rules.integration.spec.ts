@@ -158,7 +158,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       warn = vi.fn<(message: unknown) => void>();
       vi.spyOn(Logger.prototype, "warn").mockImplementation(warn);
       vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-      vi.stubEnv("RESEND_WEBHOOK_SECRET", "configured");
+      vi.stubEnv("RESEND_WEBHOOK_SECRET", "s".repeat(32));
       vi.stubEnv("WEB_ORIGIN", "https://app.example.invalid");
     });
 
@@ -182,7 +182,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       it("is unavailable with no list, or no way to hear of unsubscribes", async () => {
         const closed = { available: false, subscribed: false };
         expect(await serviceWith({ contacts: null }).get(PERSON)).toEqual(closed);
-        vi.stubEnv("RESEND_WEBHOOK_SECRET", " ");
+        vi.stubEnv("RESEND_WEBHOOK_SECRET", " ".repeat(3));
         expect(await serviceWith().get(PERSON)).toEqual(closed);
       });
 
