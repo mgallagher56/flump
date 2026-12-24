@@ -230,7 +230,6 @@ describe("get_debt_overview paid-off-by months", () => {
 });
 
 describe("get_debt_overview: the month a saved payment clears a debt by", () => {
-  // Pinned to a month with one figure, so the leading zero is checked whatever today is.
   beforeEach(() =>
     vi.useFakeTimers({ now: new Date("2027-03-15T12:00:00.000Z"), toFake: ["Date"] }),
   );

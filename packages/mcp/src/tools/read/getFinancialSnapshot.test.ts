@@ -134,7 +134,6 @@ describe("get_financial_snapshot: current figures", () => {
   });
 
   it("asks for the essentials of someone who pays their family nothing", async () => {
-    // For a household contribution £0 is a real answer, so the line is set and adds nothing.
     const e = await snapshotOf({
       ...emptyUser,
       profileFacts: {
@@ -346,7 +345,6 @@ describe("get_financial_snapshot says what net worth leaves out", () => {
 
 describe("get_financial_snapshot with a line not set beside a set not shared", () => {
   it("leaves income out, since a line it cannot read may change it", async () => {
-    // The rent line has no saved payment, and the card line's set (debt) is not shared.
     const data: BuildContextPackInput = {
       ...emptyUser,
       accounts: [

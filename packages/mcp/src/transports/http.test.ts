@@ -1045,7 +1045,6 @@ const expectJson = async (res: Response, status: number, error: string) => {
   expect(res.headers.get("content-type")).toBe("application/json");
   const body = await res.json();
   expect(body.error).toBe(error);
-  // Every refusal says something a person can read.
   expect(body.message).toMatch(/\S/);
   return body;
 };
@@ -1944,7 +1943,6 @@ describe("HttpMcpHandler: a web body over the size limit that does not declare i
   });
 });
 
-/** Refuses at a step of the sign-in: a bad or expired token as it is identified, the rest once limited. */
 const handlerThat = (
   refuse: () => Promise<never>,
   over: Partial<HttpTransportOptions> = {},
@@ -1976,7 +1974,7 @@ const refusePlus = async () => {
 };
 
 describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
-  const waiting = "aA.dw.cw"; // any three base64url parts read as an access token
+  const waiting = "aA.dw.cw";
   const webPost = (body: string) =>
     new Request("http://localhost/mcp", {
       method: "POST",
@@ -2007,7 +2005,6 @@ describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
     expect(res.status).toBe(403);
     expect(res.headers.get("content-type")).toBe("application/json");
     expect(await res.json()).toMatchObject({ id: null, error: { code: -32_001 } });
-    // No forwarded address: every such caller shares one key.
     expect(limiter.forgive.mock.calls).toEqual([["unknown"]]);
   });
 
@@ -2055,7 +2052,6 @@ describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
       expect(await web.json()).toEqual(refused);
     };
 
-    // Refused as the caller is decided on: never accepted, so forgive gives it back.
     const before = handlerThat(refusePlus, {
       tokenStore: { ...tokenStore, authorizeToken: refusePlus },
     });
@@ -2065,7 +2061,6 @@ describe("HttpMcpHandler: what a refusal gives away and gives back", () => {
     expect(before.limiter.forgive).toHaveBeenCalledTimes(2);
     expect(before.limiter.recordSuccess).not.toHaveBeenCalled();
 
-    // Refused later, while the server is made: recordSuccess has already given it back.
     const after = handlerThat(refusePlus, { tokenStore, toolFilterFor: refusePlus });
     await expectRefused(await webCall(after.handler));
     expect(after.limiter.recordSuccess).toHaveBeenCalledTimes(1);

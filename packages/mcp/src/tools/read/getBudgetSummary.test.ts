@@ -174,7 +174,6 @@ const whyMissing = async (entries: Array<ReturnType<typeof budgetLine>>) =>
   (await summaryForLines(entries)).missing.find((m) => m.field === "budgetEntries")?.why;
 
 describe("get_budget_summary with entries of other months", () => {
-  // Ended long ago, so in no month these tests can run in.
   const ended = { endMonth: "2020-01" };
 
   it("counts them in words, and says nothing when there are none", async () => {

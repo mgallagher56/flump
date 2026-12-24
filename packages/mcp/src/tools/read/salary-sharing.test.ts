@@ -80,7 +80,6 @@ describe("get_budget_summary leaves the take-home line out while the profile is 
   });
 
   it("says a total is left out only when one is", async () => {
-    // Rent of £950, saved in the profile, is an essential line the profile set hides.
     const renting: BuildContextPackInput = {
       ...takeHomeBudget,
       profileFacts: {
@@ -184,8 +183,6 @@ describe("get_financial_snapshot nulls income from the take-home line while the 
       emergencyRunwayMonths: "account_balances_and_budget_entries",
     });
 
-    // Kept if pay stopped, the £2,400 would show through the months, so they are hidden too. The
-    // choice is on the saved profile, which the backend's provider reads.
     const { picture } = await loadFinancialPicture(
       {
         ...inMemoryPictureSource(data),
@@ -359,7 +356,6 @@ describe("what the tax answer says while the profile is not shared", () => {
       endDate: null,
       notes: null,
     };
-    // The same records and no tax region saved: only the sharing differs.
     const data: BuildContextPackInput = { ...emptyUser, taxRecords: [rent] };
     const year = { taxYear: "2025/26" };
     const on = await call(getTaxYearPositionResult, data, ALL, "get_tax_year_position", year);
@@ -372,14 +368,12 @@ describe("what the tax answer says while the profile is not shared", () => {
     );
     expect(on.result.regionAssumed).toBe(true);
     expect(on.assumptions.map((a) => a.field)).toContain("region");
-    // Saying "no region is saved" would be a claim about a set nobody let us read.
     expect(off.result.regionAssumed).toBe(false);
     expect(off.assumptions.map((a) => a.field)).not.toContain("region");
     expect(off.missing).toHaveLength(2);
     expect(off.missing[0]?.askUser).toBe(notSharedMissing("profile", "region").askUser);
     expect(off.missing[1]?.field).toBe("childBenefit");
     expect(off.provenance).toMatchObject({ income: "tax_records", estimate: "not_shared" });
-    // The notes on how the figures are worked out are the same either way.
     expect(off.result.notes).toEqual(on.result.notes);
   });
 });

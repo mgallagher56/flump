@@ -13,8 +13,6 @@ import { getFinancialSnapshotResult } from "./getFinancialSnapshot.js";
 import { getRetirementPictureResult } from "./getRetirementPicture.js";
 import { listAccountsResult } from "./listAccounts.js";
 
-// Every answer carries the time it was made. The tests below look for hidden figures such as 519 in
-// the whole answer, so the time is fixed at one that holds none of them.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
 });
@@ -304,7 +302,6 @@ describe("get_financial_snapshot leaves out budget figures that count a set that
       monthlySurplusAfterStoredMinimumsGbp: 596,
       emergencyRunwayMonths: null,
     });
-    // Named once, and no set the user has shared is named with it.
     expect(e.missing).toEqual([
       notSharedMissing("debt", "monthlyEssentialSpendGbp,emergencyRunwayMonths"),
     ]);
@@ -330,7 +327,6 @@ const incomeFrom = (missing: ReadonlyArray<{ field: string }>) =>
   missing.flatMap((m) => (m.field.includes("monthlyIncomeGbp") ? [m.field] : []));
 
 describe("with more than one thing left out", () => {
-  // No typed income: the budget's income is the saved take-home pay of 2,000.
   const takeHome: BuildContextPackInput = {
     ...LINKED,
     profileFacts: {
@@ -349,14 +345,12 @@ describe("with more than one thing left out", () => {
     expect(incomeFrom(budget.missing)).toEqual([
       "monthlyIncomeGbp,essentialMonthlyGbp,categories,monthlySurplusBeforeDebtGbp",
     ]);
-    // The snapshot is offered only with the accounts on, so the other set here is the debts.
     const now = await snapshot(without("profile", "debt"), takeHome);
     expect(now.result.monthlyIncomeGbp).toBeNull();
     expect(incomeFrom(now.missing)).toHaveLength(1);
   });
 
   it("still adds up the spending it can show when a rent line is not set", async () => {
-    // The rent has no saved payment and the card line's set is off: gym 40 and ISA 153 still show.
     const e = await summary(without("debt"), {
       ...LINKED,
       profileFacts: { ...profileFactsFromProfile(null), housingStatus: "renting" },

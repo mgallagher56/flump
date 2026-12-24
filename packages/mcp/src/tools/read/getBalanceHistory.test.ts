@@ -598,7 +598,6 @@ describe("get_balance_history: what an answer says of itself", () => {
     ]);
     const total = await historyOf(data, range);
     expect(total.result.series.map((s) => s.points[0]?.value)).toEqual([1000]);
-    // Why the total is less than the accounts: said beside the total, and not beside the accounts.
     for (const said of [
       /^Accounts the user marked as a child's money/,
       /^Pensions are not counted/,

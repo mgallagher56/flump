@@ -267,14 +267,12 @@ describe("inMemoryQueries.getTaxRecords", () => {
   });
 });
 
-/** The most a read returns, asked for more than that. */
 const EVERY = 10_000;
 const times = <T>(count: number, make: (i: number) => T) =>
   Array.from({ length: count }, (_, i) => make(i));
 
 describe("inMemoryQueries.getDataCoverage, across a year end", () => {
   it("orders months by the calendar and closes no gap that is not there", async () => {
-    // October, December and January: only November is missing.
     const q = queriesOver(
       data({
         accounts: [{ id: "a", name: "A", type: "Current", balance: 1 }],
@@ -409,7 +407,6 @@ describe("inMemoryQueries.getBalances", () => {
     ];
     expect(await readBalances(stored)).toEqual({ ids: ["3", "6", "2", "1"], total: 4 });
     expect((await readBalances(stored, { accountIds: ["b"] })).ids).toEqual(["6", "1"]);
-    // One month on its own is a range.
     expect((await readBalances(stored, { from: "2026-01", to: "2026-01" })).ids).toEqual(["6"]);
   });
 

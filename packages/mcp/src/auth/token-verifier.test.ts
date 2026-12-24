@@ -185,7 +185,6 @@ describe("TokenVerifier (PAT-only)", () => {
     await expect(dev.verifyAuthorizationHeader("Bearer\tdev-secret")).resolves.toMatchObject({
       type: "dev",
     });
-    // "Basic" and two spaces is as long as "Bearer" and one, so what follows is the token itself.
     for (const header of ["Bearer:dev-secret", "Bearer_dev-secret", "Basic  dev-secret"]) {
       await expect(dev.verifyAuthorizationHeader(header)).rejects.toBeInstanceOf(
         AuthenticationError,

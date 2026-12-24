@@ -61,7 +61,6 @@ describe("get_data_coverage", () => {
       const res = await h.client.callTool({ name: "get_data_coverage", arguments: { page: 2 } });
       expect(res.isError).toBe(true);
       const error = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "{}").error;
-      // One account fits on one page.
       expect(error).toMatchObject({
         code: "INVALID_ARGUMENT",
         field: "page",

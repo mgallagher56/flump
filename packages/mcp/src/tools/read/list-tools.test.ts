@@ -21,18 +21,11 @@ import { listInvoicesResult } from "./listInvoices.js";
 import { listSavingsGoalsResult } from "./listSavingsGoals.js";
 import { listWorkLogResult } from "./listWorkLog.js";
 
-/**
- * Each list tool against a provider that answers differently from the in-memory one: rows in no
- * order, more of them than were asked for, and dates with a time on them. The tool's own promises
- * (its order, its cap, whole days, where the rows came from) have to hold whatever it is handed.
- */
-
 const AT = "2026-12-01T09:00:00.000Z";
 const FULL = { ...TEST_TOKEN, scopes: ["mcp:read:full" as const], anonymizeInstitutions: false };
 const key = shortIdKey(TEST_TOKEN);
 const times = <T>(count: number, make: (i: number) => T) =>
   Array.from({ length: count }, (_, i) => make(i));
-/** The ids' short forms in the order the tools break a tie: by short id. */
 const byShortId = (prefix: "hrs" | "wl", ids: ReadonlyArray<string>) =>
   ids.map((id) => shortId(key, prefix, id)).sort((a, b) => a.localeCompare(b));
 
@@ -98,6 +91,7 @@ const workLogEntry = (id: string, date: string): McpWorkLogEntry => ({
   hourlyRate: 40,
   amount: 40,
   billed: false,
+  clientName: null,
   updatedAt: AT,
 });
 
@@ -238,7 +232,6 @@ describe("list_balances", () => {
       error: {
         code: "NOT_FOUND",
         field: "accountIds",
-        // Where to get an id that works.
         hint: expect.stringContaining("list_accounts"),
       },
     });
@@ -248,6 +241,7 @@ describe("list_balances", () => {
 const invoice = (i: number): McpInvoice => ({
   id: `i-${i}`,
   invoiceNumber: `INV-${i}`,
+  ownNumber: false,
   status: "paid",
   clientName: "A client",
   issueDate: "2026-02-01T00:00:00.000Z",
