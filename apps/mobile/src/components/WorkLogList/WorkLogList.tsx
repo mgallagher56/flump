@@ -2,17 +2,17 @@ import {
   hoursText,
   deleteEntryLabel,
   editEntryLabel,
-  selectEntryLabel,
   showAllWorkLogEntries,
   WORK_LOG_FILTER_OPTIONS,
   WORK_LOG_LIST,
 } from "@flump/copy/invoicing";
 import {
-  filterWorkLogEntries,
   formatWorkLogHours,
   invoicingMoneyFractionDigits,
   isWorkLogEntryLocked,
+  listWorkLogClients,
   splitWorkLogEntries,
+  workLogClientFilterValue,
 } from "@flump/finance-engine/invoicing";
 import type {
   InvoicingPageWorkLogEntry,
@@ -20,8 +20,11 @@ import type {
 } from "@flump/finance-engine/invoicing";
 import { formatDate } from "@flump/format";
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { Platform, View } from "react-native";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
+import { filterWorkLog } from "../../features/invoicing/workLogFilters";
+import type { WorkLogFilterValues } from "../../features/invoicing/workLogFilters";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { Card } from "../Card/Card";
@@ -35,14 +38,14 @@ import { SelectField } from "../SelectField/SelectField";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
+import { WorkLogFilters } from "../WorkLogFilters/WorkLogFilters";
 import { createStyles } from "./WorkLogList.styles";
 
 export interface WorkLogListProps<T extends InvoicingPageWorkLogEntry = InvoicingPageWorkLogEntry> {
   entries: ReadonlyArray<T>;
-  billedFilter: WorkLogBilledFilter;
-  onBilledFilterChange: (filter: WorkLogBilledFilter) => void;
-  searchText: string;
-  onSearchTextChange: (text: string) => void;
+  filters: WorkLogFilterValues;
+  onFiltersChange: (next: Partial<WorkLogFilterValues>) => void;
+  actions?: ReactNode;
   /** Offline with nothing kept on the phone: hides every control while keeping rows readable. */
   offline?: boolean;
   onEdit: (entry: T) => void;
@@ -50,17 +53,9 @@ export interface WorkLogListProps<T extends InvoicingPageWorkLogEntry = Invoicin
   onDelete?: (entry: T) => void;
   /**
    * Rows with a change kept on this phone and not sent yet (11 December 2026): each says so, and
-   * offers no Delete and no draft invoice checkbox until it is sent.
+   * offers no Delete until it is sent.
    */
   notSent?: ReadonlySet<string>;
-  /**
-   * Ids of the unbilled entries selected for a draft invoice. With `onToggleSelect`, each unbilled
-   * row shows a checkbox (hidden offline, as every write).
-   */
-  selectedIds?: ReadonlyArray<string>;
-  onToggleSelect?: (entry: T) => void;
-  /** The selection is at the engine's limit: unselected rows cannot be ticked. */
-  selectionFull?: boolean;
   /** Defaults to "work-log-list". */
   testID?: string;
 }
@@ -77,33 +72,26 @@ function formatMoneyAmount(value: number): string {
 }
 
 /**
- * Work log (E12 S23 PRs B2 and C): billed filter, keyword search, first 8 rows
+ * Work log (E12 S23 PRs B2 and C): filters by billed state, words, client and dates, first 8 rows
  * with the rest behind a closed CollapsibleDrawer, "Not set" for missing client names, formatted
- * dates, billed lock ("Locked on invoice" with no edit, delete or select), a checkbox on each
- * unbilled row for the draft invoice, and no red token on resting rows.
+ * dates, billed lock ("Locked on invoice" with no edit or delete), and no red token on resting rows.
  */
 export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageWorkLogEntry>({
   entries,
-  billedFilter,
-  onBilledFilterChange,
-  searchText,
-  onSearchTextChange,
+  filters,
+  onFiltersChange,
+  actions,
   offline = false,
   onEdit,
   onDelete,
   notSent,
-  selectedIds = [],
-  onToggleSelect,
-  selectionFull = false,
   testID = "work-log-list",
 }: WorkLogListProps<T>) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const filtered = useMemo(
-    () => filterWorkLogEntries(entries, billedFilter, searchText),
-    [entries, billedFilter, searchText],
-  );
+  const filtered = useMemo(() => filterWorkLog(entries, filters), [entries, filters]);
+  const choices = useMemo(() => listWorkLogClients(entries), [entries]);
   const split = useMemo(() => splitWorkLogEntries(filtered), [filtered]);
 
   const renderRows = (rows: ReadonlyArray<T>, offset: number) =>
@@ -192,16 +180,6 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
           </View>
           {billed || offline ? null : (
             <View style={styles.actions}>
-              {onToggleSelect && !waiting ? (
-                <SelectControl
-                  checked={selectedIds.includes(entry.id)}
-                  disabled={selectionFull && !selectedIds.includes(entry.id)}
-                  label={selectEntryLabel(entry.description)}
-                  styles={styles}
-                  testID={`${testID}-select-${entry.id}`}
-                  onPress={() => onToggleSelect(entry)}
-                />
-              ) : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={editEntryLabel(entry.description)}
@@ -233,27 +211,37 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
   return (
     <View style={styles.base} testID={testID}>
       <SectionHeader title={WORK_LOG_LIST.title} testID={`${testID}-header`} />
+      {actions ? <View style={styles.listActions}>{actions}</View> : null}
       {entries.length === 0 ? null : (
-        <View style={styles.filters}>
+        <WorkLogFilters
+          value={{
+            client: workLogClientFilterValue(filters.client, choices),
+            fromDate: filters.fromDate,
+            toDate: filters.toDate,
+          }}
+          choices={choices}
+          onChange={onFiltersChange}
+          testID={`${testID}-filters`}
+        >
           <FormField label={WORK_LOG_LIST.filterLabel}>
             <SelectField
               label={WORK_LOG_LIST.filterLabel}
               options={FILTER_OPTIONS}
-              value={billedFilter}
-              onChange={onBilledFilterChange}
+              value={filters.billed}
+              onChange={(billed) => onFiltersChange({ billed })}
               testID={`${testID}-filter`}
             />
           </FormField>
           <FormField label={WORK_LOG_LIST.searchLabel} hint={WORK_LOG_LIST.searchHint}>
             <TextField
-              value={searchText}
-              onChangeText={onSearchTextChange}
+              value={filters.searchText}
+              onChangeText={(searchText) => onFiltersChange({ searchText })}
               accessibilityLabel={WORK_LOG_LIST.searchLabel}
               autoComplete="off"
               testID={`${testID}-search`}
             />
           </FormField>
-        </View>
+        </WorkLogFilters>
       )}
 
       {split.totalCount === 0 ? (
@@ -278,47 +266,5 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
         </Card>
       )}
     </View>
-  );
-}
-
-/** Web's checkbox for one unbilled row: a 48 by 48 target, its state read out, "Select" beside. */
-function SelectControl({
-  checked,
-  disabled,
-  label,
-  styles,
-  testID,
-  onPress,
-}: {
-  checked: boolean;
-  disabled: boolean;
-  label: string;
-  styles: ReturnType<typeof createStyles>;
-  testID: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityLabel={label}
-      accessibilityState={{ checked, disabled }}
-      disabled={disabled}
-      style={styles.select}
-      testID={testID}
-      onPress={onPress}
-    >
-      <View
-        style={[
-          styles.box,
-          checked ? styles.boxChecked : null,
-          disabled ? styles.boxDisabled : null,
-        ]}
-      >
-        {checked ? <Icon name="circle-check" size="sm" color="accent" /> : null}
-      </View>
-      <Text textStyle="label.md" color={disabled ? "secondary" : "primary"}>
-        {WORK_LOG_LIST.select}
-      </Text>
-    </Pressable>
   );
 }

@@ -1,5 +1,4 @@
 import {
-  createDraftInvoiceTitle,
   deleteDraftTitle,
   deleteWorkLogTitle,
   DRAFT_INVOICE_FORM,
@@ -15,8 +14,6 @@ import {
   unbilledAmountCaption,
   paidInTaxYearCaption,
   paidInTaxYearLabel,
-  selectedEntriesLabel,
-  selectionFullLine,
   unbilledEntriesCaption,
   voidInvoiceTitle,
   WORK_LOG_FORM,
@@ -26,26 +23,17 @@ import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
   defaultWorkLogFormValues,
-  filterWorkLogEntries,
-  formatWorkLogHours,
   isWorkLogEntryLocked,
-  isWorkLogSelectionFull,
-  MAX_INVOICE_ENTRIES,
-  newestEntryClient,
-  previewDraftInvoiceTotals,
-  selectUnbilledWorkLogEntries,
-  toggleAllShownWorkLogSelection,
-  toggleWorkLogSelection,
   WORK_TIMER_COPY,
 } from "@flump/finance-engine/invoicing";
 import type {
   CreateInvoicePayload,
   CreateWorkLogPayload,
+  InvoicePrintOptions,
   InvoicingKpiItem,
   UpdateInvoicePayload,
   UpdateInvoicingSettingsPayload,
   UpdateWorkLogPayload,
-  WorkLogBilledFilter,
 } from "@flump/finance-engine/invoicing";
 import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 import * as Crypto from "expo-crypto";
@@ -60,6 +48,7 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { InvoiceCard } from "../../components/InvoiceCard/InvoiceCard";
 import { InvoiceEditForm } from "../../components/InvoiceEditForm/InvoiceEditForm";
+import { InvoicePreview } from "../../components/InvoicePreview/InvoicePreview";
 import {
   InvoicingSettingsForm,
   settingsFormValues,
@@ -75,8 +64,8 @@ import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
+import { SheetWindow } from "../../components/SheetModal/SheetWindow";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
-import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { WorkLogEntryForm } from "../../components/WorkLogEntryForm/WorkLogEntryForm";
@@ -104,6 +93,8 @@ import { useWorkTimer, useWorkTimerChanges, workTimerRefusal } from "../../data/
 import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
 import { useInvoicingData } from "../../features/invoicing/useInvoicingData";
 import type { InvoicingDataState } from "../../features/invoicing/useInvoicingData";
+import { filterWorkLog, NO_WORK_LOG_FILTERS } from "../../features/invoicing/workLogFilters";
+import type { WorkLogFilterValues } from "../../features/invoicing/workLogFilters";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
@@ -258,17 +249,17 @@ function formatKpiItem(item: InvoicingKpiItem) {
  * - Four-card KPI strip from `buildInvoicingKpiItems`
  * - Soft-failing Making Tax Digital notice
  * - Three sections in a segmented OptionList (Work log, Invoices (n), Settings)
- * - Work log add/edit in a native sheet, delete through ConfirmDialog, filter and search
- * - Selecting unbilled entries (stopping at the engine's limit) and creating a draft invoice in a
- *   sheet; after a save the Invoices section opens (ruling 12)
+ * - Work log add/edit in a native sheet, delete through ConfirmDialog, filters as web's
+ * - Create invoice in a sheet that picks the work to bill; after a save the Invoices section opens
+ *   (ruling 12)
  * - Invoices: one card per invoice with the engine's actions for its status; void, delete draft and
- *   "Mark as paid" wait for ConfirmDialog (ruling 5); printing is done on the website (ruling 3)
+ *   "Mark as paid" wait for ConfirmDialog (ruling 5)
  * - Invoicing settings (PR D): web's eight fields, saved with If-Match; typed values are held here,
  *   so they survive a lost connection, a conflict and a change of section
  * - Both CSV exports through the system share sheet (PR D, ruling 4); the work log file holds the
  *   list as filtered, as web
- * - Share as PDF on each invoice (S23 follow-ups ruling 3): web's print sheet as a PDF, made on the
- *   phone and handed to the share sheet; it replaces the website print link
+ * - Preview invoice on each card, with Share as PDF in it (S23 follow-ups ruling 3): web's print
+ *   sheet as a PDF, made on the phone and handed to the share sheet
  */
 export function Invoicing({
   onSignOut,
@@ -296,7 +287,6 @@ export function Invoicing({
   }, [handledLog, onLogHandled]);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>([]);
   // The confirm dialogs are held here too: a dialog open when the connection drops keeps the page
   // up, so confirming it shows a line instead of closing with nothing said.
   const [deleteTarget, setDeleteTarget] = useState<AppWorkLogEntry | null>(null);
@@ -436,8 +426,6 @@ export function Invoicing({
           onSavingChange={setSaving}
           actionError={actionError}
           onActionErrorChange={setActionError}
-          selectedIds={selectedIds}
-          onSelectedIdsChange={setSelectedIds}
           deleteTarget={deleteTarget}
           onDeleteTargetChange={setDeleteTarget}
           confirm={confirm}
@@ -492,8 +480,7 @@ function WorkLogOnly({
   const writes = useWorkLogWrites();
   const notSent = useWaitingRows();
   const reduceMotion = useReduceMotion();
-  const [billedFilter, setBilledFilter] = useState<WorkLogBilledFilter>("all");
-  const [searchText, setSearchText] = useState("");
+  const [filters, setFilters] = useState<WorkLogFilterValues>(NO_WORK_LOG_FILTERS);
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toasts = useRef(0);
@@ -569,25 +556,22 @@ function WorkLogOnly({
       {toast ? <Toast key={toast.count} message={toast.message} testID="invoicing-toast" /> : null}
       {actionError ? <InlineAlert message={actionError} testID="invoicing-action-error" /> : null}
       <View style={styles.section} testID="invoicing-work-log-section">
-        {savesLater ? (
-          <Card variant="glass" style={styles.addCard}>
-            <SectionHeader title={WORK_LOG_FORM.title} description={WORK_LOG_FORM.subtitle} />
-            <Button
-              label={WORK_LOG_FORM.title}
-              testID="invoicing-add-work-log"
-              onPress={() => {
-                setActionError(null);
-                setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
-              }}
-            />
-          </Card>
-        ) : null}
         <WorkLogList
           entries={workLogs}
-          billedFilter={billedFilter}
-          onBilledFilterChange={setBilledFilter}
-          searchText={searchText}
-          onSearchTextChange={setSearchText}
+          filters={filters}
+          onFiltersChange={(next) => setFilters((now) => ({ ...now, ...next }))}
+          actions={
+            savesLater ? (
+              <Button
+                label={WORK_LOG_FORM.title}
+                testID="invoicing-add-work-log"
+                onPress={() => {
+                  setActionError(null);
+                  setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
+                }}
+              />
+            ) : null
+          }
           offline={!savesLater}
           notSent={notSent}
           onEdit={(entry) => {
@@ -637,8 +621,6 @@ function Ready({
   onSavingChange: setSaving,
   actionError,
   onActionErrorChange: setActionError,
-  selectedIds,
-  onSelectedIdsChange: setSelectedIds,
   deleteTarget,
   onDeleteTargetChange: setDeleteTarget,
   confirm,
@@ -660,8 +642,6 @@ function Ready({
   onSavingChange: (next: boolean) => void;
   actionError: string | null;
   onActionErrorChange: (next: string | null) => void;
-  selectedIds: ReadonlyArray<string>;
-  onSelectedIdsChange: (next: ReadonlyArray<string>) => void;
   deleteTarget: AppWorkLogEntry | null;
   onDeleteTargetChange: (next: AppWorkLogEntry | null) => void;
   confirm: InvoiceConfirm | null;
@@ -693,31 +673,18 @@ function Ready({
 
   const { settings, workLogs, invoices, savedPage, today, mtdPosition } = data;
   const [section, setSection] = useState<InvoicingSection>("work-log");
-  const [billedFilter, setBilledFilter] = useState<WorkLogBilledFilter>("all");
-  const [searchText, setSearchText] = useState("");
+  const [filters, setFilters] = useState<WorkLogFilterValues>(NO_WORK_LOG_FILTERS);
   const [sheetErrorFor, setSheetErrorFor] = useState<{ sheet: string; message: string } | null>(
     null,
   );
   const [toast, setToast] = useState<ToastState | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<CsvKind | null>(null);
-  // The invoice whose PDF is being made, or could not be (its card shows the line).
-  const [pdfFor, setPdfFor] = useState<{ id: string; state: "busy" | "failed" } | null>(null);
-  // One PDF at a time, held in a ref: two taps in one render both read the same `pdfFor`.
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const previewed = invoices.find((invoice) => invoice.id === previewId);
+  const [pdf, setPdf] = useState<"idle" | "busy" | { failed: string }>("idle");
+  // One PDF at a time, held in a ref: two taps in one render both read the same `pdf`.
   const pdfInFlight = useRef(false);
-  // The invoices whose PDF shows each entry's extra detail (off until the person turns it on).
-  const [pdfExtraDetail, setPdfExtraDetail] = useState<ReadonlySet<string>>(() => new Set());
-  const handleExtraDetailChange = (invoice: { id: string }, on: boolean) => {
-    setPdfExtraDetail((current) => {
-      const next = new Set(current);
-      if (on) {
-        next.add(invoice.id);
-      } else {
-        next.delete(invoice.id);
-      }
-      return next;
-    });
-  };
   const toasts = useRef(0);
   const sheetScroll = useRef<ScreenHandle>(null);
 
@@ -747,50 +714,16 @@ function Ready({
       ? invoices.find((invoice) => invoice.id === sheet.id)
       : undefined;
 
-  // The selection, read through the engine: only entries still unbilled count, and none with a
-  // change not sent yet (a kept add has no id Flump knows; a kept change would be refused once the
-  // invoice locks its row).
-  const selectedEntries = useMemo(
-    () =>
-      selectUnbilledWorkLogEntries(workLogs, selectedIds).filter((entry) => !notSent.has(entry.id)),
-    [workLogs, selectedIds, notSent],
+  // The work an invoice can take: none with a change not sent yet (a kept add has no id Flump knows;
+  // a kept change would be refused once the invoice locks its row).
+  const sentWorkLogs = useMemo(
+    () => workLogs.filter((entry) => !notSent.has(entry.id)),
+    [workLogs, notSent],
   );
-  const selectedHours = useMemo(
-    () => formatWorkLogHours(previewDraftInvoiceTotals(selectedEntries, "").totalHours),
-    [selectedEntries],
-  );
-  // Ids billed or deleted elsewhere drop out, so they never count towards the limit.
-  const liveSelectedIds = useMemo(
-    () => selectedEntries.map((entry) => entry.id),
-    [selectedEntries],
-  );
-  // With nothing selected, a draft starts on the client of the newest work to bill, as web's does,
-  // or on all of it when no entry names a client.
-  const startIds = useMemo(() => {
-    const toBill = workLogs.filter((entry) => entry.invoiceId === null && !notSent.has(entry.id));
-    const client = newestEntryClient(toBill);
-    const work =
-      client === null ? toBill : filterWorkLogEntries(toBill, "unbilled", "", { client });
-    return toggleAllShownWorkLogSelection(
-      [],
-      work.map((entry) => entry.id),
-    );
-  }, [workLogs, notSent]);
-  // True while the open draft's entries were chosen here, so Cancel leaves none ticked in the list.
-  const [startedDraft, setStartedDraft] = useState(false);
-  const cancelDraft = () => {
-    setSheet(null);
-    if (startedDraft) {
-      setSelectedIds([]);
-    }
-  };
-  const selectionFull = isWorkLogSelectionFull(liveSelectedIds.length);
+  const canBill = sentWorkLogs.some((entry) => entry.invoiceId === null);
 
   // The rows the list shows, through the engine: the work log CSV holds these, as web.
-  const filteredWorkLogs = useMemo(
-    () => filterWorkLogEntries(workLogs, billedFilter, searchText),
-    [workLogs, billedFilter, searchText],
-  );
+  const filteredWorkLogs = useMemo(() => filterWorkLog(workLogs, filters), [workLogs, filters]);
 
   // A line above the sections is scrolled into view when it appears (no state is set here).
   useEffect(() => {
@@ -912,7 +845,6 @@ function Ready({
     // is unknown is retried with the same key, so a timed-out create is never stored twice.
     const result = await invoiceWrites.create(payload, sheet.requestKey);
     if (result === "saved") {
-      setSelectedIds([]);
       setSection("invoices");
     }
     finishSheetWrite(result, DRAFT_INVOICE_FORM.createFailed, DRAFT_INVOICE_FORM.createdToast);
@@ -1044,24 +976,24 @@ function Ready({
     }
   };
 
-  const handleSharePdf = async (invoice: (typeof invoices)[number]) => {
+  const handleSharePdf = async (invoice: AppInvoice, options: InvoicePrintOptions) => {
     if (pdfInFlight.current) {
       return;
     }
     pdfInFlight.current = true;
-    setPdfFor({ id: invoice.id, state: "busy" });
+    setPdf("busy");
     let outcome: Awaited<ReturnType<typeof sharePdf>> = "failed";
     try {
-      outcome = await sharePdf(
-        buildInvoicePdfArtifact(invoice, settings, {
-          showExtraDetail: pdfExtraDetail.has(invoice.id),
-        }),
-      );
+      outcome = await sharePdf(buildInvoicePdfArtifact(invoice, settings, options));
     } finally {
-      // Always settles the card that started: no other PDF can have begun meanwhile.
       pdfInFlight.current = false;
-      setPdfFor(outcome === "failed" ? { id: invoice.id, state: "failed" } : null);
+      setPdf(outcome === "failed" ? { failed: invoice.id } : "idle");
     }
+  };
+
+  const closePreview = () => {
+    setPreviewId(null);
+    setPdf((now) => (now === "busy" ? now : "idle"));
   };
 
   const workLogSheetInitial =
@@ -1109,32 +1041,51 @@ function Ready({
             offline={offline}
             now={now}
           />
-          {blocked ? null : (
-            <Card variant="glass" style={styles.addCard}>
-              <SectionHeader title={WORK_LOG_FORM.title} description={WORK_LOG_FORM.subtitle} />
-              <Button
-                label={WORK_LOG_FORM.title}
-                testID="invoicing-add-work-log"
-                onPress={() => {
-                  setActionError(null);
-                  setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
-                }}
-              />
-            </Card>
-          )}
           <WorkLogList
             entries={workLogs}
-            billedFilter={billedFilter}
-            onBilledFilterChange={setBilledFilter}
-            searchText={searchText}
-            onSearchTextChange={setSearchText}
+            filters={filters}
+            onFiltersChange={(next) => setFilters((now) => ({ ...now, ...next }))}
+            actions={
+              <>
+                {blocked ? null : (
+                  <Button
+                    label={WORK_LOG_FORM.title}
+                    testID="invoicing-add-work-log"
+                    onPress={() => {
+                      setActionError(null);
+                      setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
+                    }}
+                  />
+                )}
+                {offline ? null : (
+                  <Button
+                    label={DRAFT_INVOICE_FORM.open}
+                    variant="secondary"
+                    disabled={!canBill}
+                    testID="invoicing-open-draft"
+                    onPress={() => {
+                      setActionError(null);
+                      setSheet({ mode: "draft-invoice", requestKey: Crypto.randomUUID() });
+                    }}
+                  />
+                )}
+                <Button
+                  label={INVOICING_EXPORT.workLogCsv}
+                  variant="secondary"
+                  pending={exporting === "work-log"}
+                  disabled={filteredWorkLogs.length === 0 || exporting === "invoices"}
+                  testID="invoicing-export-work-log"
+                  onPress={() => void handleExport("work-log")}
+                />
+              </>
+            }
             offline={blocked}
             notSent={notSent}
             onEdit={(entry) => {
               setActionError(null);
               setSheet({ mode: "edit", id: entry.id });
             }}
-            // A delete and the draft invoice's selection still need the connection.
+            // A delete still needs the connection.
             onDelete={
               offline
                 ? undefined
@@ -1143,52 +1094,7 @@ function Ready({
                     setDeleteTarget(entry);
                   }
             }
-            selectedIds={liveSelectedIds}
-            selectionFull={selectionFull}
-            onToggleSelect={
-              offline
-                ? undefined
-                : (entry) => setSelectedIds(toggleWorkLogSelection(liveSelectedIds, entry.id))
-            }
           />
-          <Button
-            label={INVOICING_EXPORT.workLogCsv}
-            variant="secondary"
-            pending={exporting === "work-log"}
-            disabled={filteredWorkLogs.length === 0 || exporting === "invoices"}
-            testID="invoicing-export-work-log"
-            onPress={() => void handleExport("work-log")}
-          />
-          {offline ? null : (
-            <Card variant="glass" style={styles.addCard} testID="invoicing-draft-card">
-              <SectionHeader
-                title={createDraftInvoiceTitle(savedPage.nextInvoiceNumber)}
-                description={DRAFT_INVOICE_FORM.startHint}
-              />
-              <StatusBadge
-                label={selectedEntriesLabel(selectedEntries.length, selectedHours)}
-                testID="invoicing-draft-selected"
-              />
-              {selectionFull ? (
-                <Text color="secondary" testID="invoicing-selection-full">
-                  {selectionFullLine(MAX_INVOICE_ENTRIES)}
-                </Text>
-              ) : null}
-              <Button
-                label={DRAFT_INVOICE_FORM.open}
-                disabled={selectedEntries.length === 0 && startIds.length === 0}
-                testID="invoicing-open-draft"
-                onPress={() => {
-                  setActionError(null);
-                  setStartedDraft(selectedEntries.length === 0);
-                  if (selectedEntries.length === 0) {
-                    setSelectedIds(startIds);
-                  }
-                  setSheet({ mode: "draft-invoice", requestKey: Crypto.randomUUID() });
-                }}
-              />
-            </Card>
-          )}
         </View>
       ) : section === "invoices" ? (
         <View style={styles.section} testID="invoicing-invoices-section">
@@ -1239,10 +1145,7 @@ function Ready({
                 }}
                 onSyncToTax={(invoice) => void runInvoiceAction("sync-to-tax", invoice)}
                 onViewSelfAssessment={onOpenSelfAssessment}
-                pdf={pdfFor?.id === card.invoice.id ? pdfFor.state : "idle"}
-                onSharePdf={(invoice) => void handleSharePdf(invoice)}
-                extraDetail={pdfExtraDetail.has(card.invoice.id)}
-                onExtraDetailChange={handleExtraDetailChange}
+                onPreview={(invoice) => setPreviewId(invoice.id)}
               />
             ))
           )}
@@ -1283,16 +1186,15 @@ function Ready({
         }
         animationType={reduceMotion ? "none" : "slide"}
         presentationStyle="pageSheet"
-        onRequestClose={
-          saving ? undefined : sheet?.mode === "draft-invoice" ? cancelDraft : () => setSheet(null)
-        }
+        onRequestClose={saving ? undefined : () => setSheet(null)}
       >
         {sheet?.mode === "draft-invoice" ? (
           <Screen testID="draft-invoice-sheet" keyboardAware sheet ref={sheetScroll}>
             <DraftInvoiceForm
               key={sheetKey}
               nextInvoiceNumber={savedPage.nextInvoiceNumber}
-              selectedEntries={selectedEntries}
+              entries={sentWorkLogs}
+              startFrom={filters}
               vatNumber={settings.vatNumber}
               paymentTermsDays={settings.defaultPaymentTermsDays}
               initialIssueDate={today}
@@ -1302,7 +1204,7 @@ function Ready({
               onSave={(payload) => void handleCreateInvoice(payload)}
               onTry={() => setSheetError(null)}
               onInvalid={() => sheetScroll.current?.scrollToTop()}
-              onCancel={cancelDraft}
+              onCancel={() => setSheet(null)}
             />
           </Screen>
         ) : sheet?.mode === "edit-invoice" && editingInvoice ? (
@@ -1375,6 +1277,27 @@ function Ready({
           onCancel={() => setConfirm(null)}
         />
       ) : null}
+
+      <SheetWindow
+        visible={previewed !== undefined}
+        animationType={reduceMotion ? "none" : "slide"}
+        presentationStyle="pageSheet"
+        onRequestClose={closePreview}
+        onLinkClose={closePreview}
+      >
+        {previewed ? (
+          <Screen testID="invoice-preview-sheet" sheet>
+            <InvoicePreview
+              key={previewed.id}
+              invoice={previewed}
+              settings={settings}
+              pdf={typeof pdf === "string" ? pdf : pdf.failed === previewed.id ? "failed" : "idle"}
+              onShare={(options) => void handleSharePdf(previewed, options)}
+              onClose={closePreview}
+            />
+          </Screen>
+        ) : null}
+      </SheetWindow>
 
       <SheetModal
         visible={confirm?.kind === "mark-paid"}

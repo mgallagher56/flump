@@ -179,6 +179,10 @@ import type { InvoiceCardProps } from "../../components/InvoiceCard/InvoiceCard"
 import { invoiceCardStates } from "../../components/InvoiceCard/InvoiceCard.states";
 import { InvoiceEditForm } from "../../components/InvoiceEditForm/InvoiceEditForm";
 import { invoiceEditFormStates } from "../../components/InvoiceEditForm/InvoiceEditForm.states";
+import { InvoicePreview } from "../../components/InvoicePreview/InvoicePreview";
+import { invoicePreviewStates } from "../../components/InvoicePreview/InvoicePreview.states";
+import { InvoiceWorkPicker } from "../../components/InvoiceWorkPicker/InvoiceWorkPicker";
+import { invoiceWorkPickerStates } from "../../components/InvoiceWorkPicker/InvoiceWorkPicker.states";
 import { InvoicingSettingsForm } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
 import { invoicingSettingsFormStates } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm.states";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
@@ -448,6 +452,8 @@ import { WidgetPreview } from "../../components/WidgetPreview/WidgetPreview";
 import { widgetPreviewStates } from "../../components/WidgetPreview/WidgetPreview.states";
 import { WorkLogEntryForm } from "../../components/WorkLogEntryForm/WorkLogEntryForm";
 import { workLogEntryFormStates } from "../../components/WorkLogEntryForm/WorkLogEntryForm.states";
+import { WorkLogFilters } from "../../components/WorkLogFilters/WorkLogFilters";
+import { workLogFiltersStates } from "../../components/WorkLogFilters/WorkLogFilters.states";
 import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
 import type { WorkLogListProps } from "../../components/WorkLogList/WorkLogList";
 import { workLogListStates } from "../../components/WorkLogList/WorkLogList.states";
@@ -1026,6 +1032,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BudgetSetupWizard", BudgetSetupWizard, budgetSetupWizardStates),
   entry("WorkLogEntryForm", WorkLogEntryForm, workLogEntryFormStates),
   entry("WorkLogList", WorkLogList as ComponentType<WorkLogListProps>, workLogListStates),
+  entry("WorkLogFilters", WorkLogFilters, workLogFiltersStates),
+  entry("InvoiceWorkPicker", InvoiceWorkPicker, invoiceWorkPickerStates),
+  entry("InvoicePreview", InvoicePreview, invoicePreviewStates),
   entry("DraftInvoiceForm", DraftInvoiceForm, draftInvoiceFormStates),
   entry("InvoiceCard", InvoiceCard as ComponentType<InvoiceCardProps>, invoiceCardStates),
   entry("InvoiceEditForm", InvoiceEditForm, invoiceEditFormStates),

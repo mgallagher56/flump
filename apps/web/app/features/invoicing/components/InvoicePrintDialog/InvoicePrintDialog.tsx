@@ -1,4 +1,4 @@
-import { INVOICE_PDF } from "@flump/copy/invoicing";
+import { INVOICE_CARD, INVOICE_PDF, printInvoiceTitle } from "@flump/copy/invoicing";
 import { buildInvoicePrintModel } from "@flump/finance-engine/invoicing";
 import type { InvoicingPageInvoice, InvoicingPageSettings } from "@flump/finance-engine/invoicing";
 import { Button, Checkbox, Dialog } from "@repo/ui";
@@ -24,8 +24,6 @@ const printWindow = () => {
     window.print();
   }
 };
-
-const NO_EXTRA_DETAIL_HINT = "None of the entries on this invoice has extra detail.";
 
 /**
  * The invoice as it will print, with Print / Save as PDF and Close. "Show extra detail" adds each
@@ -60,8 +58,8 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
       id="invoice-print-dialog"
       open={model !== null}
       onOpenChange={(next) => (next ? undefined : onClose())}
-      title={model ? `Print invoice ${model.invoiceNumber}` : "Print invoice"}
-      description="Check the invoice, then print it or save it as a PDF from the print dialog."
+      title={model ? printInvoiceTitle(model.invoiceNumber) : "Print invoice"}
+      description={INVOICE_PDF.printDescription}
       size="lg"
       footer={
         <>
@@ -72,7 +70,7 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
             variant="secondary"
             onClick={onClose}
           >
-            Close
+            {INVOICE_PDF.close}
           </Button>
           <Button
             id="print-invoice-now-btn"
@@ -80,7 +78,7 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
             type="button"
             onClick={onPrint}
           >
-            Print / Save as PDF
+            {INVOICE_CARD.print}
           </Button>
         </>
       }
@@ -93,7 +91,7 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
             checked={showing}
             disabled={!model.hasExtraDetail}
             label={INVOICE_PDF.showExtraDetail}
-            hint={model.hasExtraDetail ? INVOICE_PDF.extraDetailHint : NO_EXTRA_DETAIL_HINT}
+            hint={model.hasExtraDetail ? INVOICE_PDF.extraDetailHint : INVOICE_PDF.noExtraDetail}
             onChange={(e) => setShowExtraDetail(e.target.checked)}
           />
           <InvoicePrintSheet model={model} />

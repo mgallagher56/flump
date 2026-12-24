@@ -1,7 +1,7 @@
 # E12 S23: Work log and invoicing for the `self-employed` household (invoicing settings saved with
 # a £60 default rate, its section switched on, no work log and no invoices yet), opened from More.
 # The first-visit intro is closed. "Log work" adds a one-hour entry at the saved rate
-# (£60); the entry is selected and a draft invoice made for it (INV-0001); the draft is issued,
+# (£60); Create invoice ticks the entry and makes a draft for it (INV-0001); the draft is issued,
 # marked as paid (through the paid-date sheet, which starts on today in London and names the tax
 # year it counts in) and added to Self Assessment. Then the strip: nothing outstanding, and £60
 # paid this tax year. `scripts/assert-account-data.js` with INVOICING_WRITES fails the flow unless
@@ -69,28 +69,33 @@ appId: app.flump.mobile
     file: ../scripts/assert-account-data.js
     env:
       INVOICING_WRITES: "1"
-# Select the new entry and make a draft invoice for it.
+# Create invoice lists the new entry, with nothing ticked as it names no client: tick it.
 - scrollUntilVisible:
     element:
-      id: "work-log-list-select-.*"
+      id: "invoicing-open-draft"
+    direction: DOWN
+    centerElement: true
+    speed: 10
+    timeout: 15000
+- takeScreenshot: invoicing-work-log-${THEME}
+- tapOn:
+    id: "invoicing-open-draft"
+- scrollUntilVisible:
+    element:
+      id: "draft-invoice-form-work-entry-.*"
     direction: DOWN
     centerElement: true
     speed: 10
     timeout: 15000
 - tapOn:
-    id: "work-log-list-select-.*"
+    id: "draft-invoice-form-work-entry-.*"
 - scrollUntilVisible:
     element:
-      id: "invoicing-open-draft"
-    direction: DOWN
-    timeout: 15000
-- takeScreenshot: invoicing-work-log-${THEME}
-- tapOn:
-    id: "invoicing-open-draft"
-- extendedWaitUntil:
-    visible:
       id: "draft-invoice-form-client-name"
-    timeout: 10000
+    direction: DOWN
+    centerElement: true
+    speed: 10
+    timeout: 15000
 - tapOn:
     id: "draft-invoice-form-client-name"
 - inputText: "Harbour Books"

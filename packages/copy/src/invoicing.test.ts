@@ -26,7 +26,9 @@ import {
   ratePerHour,
   restoreToDraftLabel,
   selectedEntriesLabel,
-  selectEntryLabel,
+  printInvoiceTitle,
+  previewInvoiceTitle,
+  selectAllShownLabel,
   selectionFullLine,
   showAllWorkLogEntries,
   subtotalWithHours,
@@ -63,7 +65,7 @@ describe("the Work log and invoicing words", () => {
 
   it("the work log list's buttons and draft invoice lines", () => {
     expect(showAllWorkLogEntries(12)).toBe("Show all 12 work log entries");
-    expect(selectEntryLabel("Design review")).toBe("Select Design review for draft invoice");
+    expect(selectAllShownLabel(12)).toBe("Select all shown (12)");
     expect(editEntryLabel("Design review")).toBe("Edit Design review");
     expect(deleteEntryLabel("Design review")).toBe("Delete Design review");
     expect(createDraftInvoiceTitle("INV-0005")).toBe("Create invoice INV-0005");
@@ -76,6 +78,8 @@ describe("the Work log and invoicing words", () => {
   });
 
   it("an invoice card's and printed invoice's lines", () => {
+    expect(printInvoiceTitle("INV-0001")).toBe("Print invoice INV-0001");
+    expect(previewInvoiceTitle("INV-0001")).toBe("Preview invoice INV-0001");
     expect(invoiceTitle("INV-0001", "Albion Retail")).toBe("INV-0001: Albion Retail");
     expect(issuedOn("15 Nov 2026")).toBe("Issued 15 Nov 2026");
     expect(dueOn("15 Dec 2026")).toBe("Due 15 Dec 2026");

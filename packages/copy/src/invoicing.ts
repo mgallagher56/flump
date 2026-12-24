@@ -134,11 +134,15 @@ export const WORK_LOG_LIST = {
   unbilled: "Unbilled",
   lockedOnInvoice: "Locked on invoice",
   notSet: "Not set",
-  /**
-   * Phone. Beside each unbilled row's checkbox. Web picks the entries inside its Create invoice
-   * dialog; the phone picks them in the list, then opens the draft invoice sheet.
-   */
-  select: "Select",
+  allClients: "All clients",
+  noClientSet: "No client set",
+  dateRange: "Date worked",
+  fromDate: "From date",
+  toDate: "To date",
+  /** Phone. Under From or To while its boxes are not a real date, so it does not narrow the list. */
+  wholeDate: "Enter a real date to filter by it.",
+  /** Under To when the range runs backwards (the list would show nothing). */
+  reversedRange: "The to date must be on or after the from date.",
   descriptionHeading: "Description",
   dateHeading: "Date",
   clientHeading: "Client",
@@ -158,18 +162,18 @@ export const WORK_LOG_FILTER_OPTIONS = [
 export const showAllWorkLogEntries = (totalCount: number) =>
   `Show all ${totalCount} work log entries`;
 
-/** Phone. The checkbox label for one unbilled row in the list (see `select`). */
-export const selectEntryLabel = (description: string) => `Select ${description} for draft invoice`;
-
 /** The icon buttons on one unbilled row: their accessible names. */
 export const editEntryLabel = (description: string) => `Edit ${description}`;
 export const deleteEntryLabel = (description: string) => `Delete ${description}`;
 
 export const DRAFT_INVOICE_FORM = {
-  /** Phone. Over the button that opens the sheet; web picks entries in its dialog. */
-  startHint: "Starts with your latest client's unbilled work, unless you select entries above.",
-  /** Phone. Under the sheet's title. */
-  subtitle: "Enter the client details for the selected work log entries.",
+  /** The button beside the work log that opens the form. */
+  open: "Create invoice",
+  description:
+    "Choose the unbilled work to bill, then enter the client details. It is saved as a draft you can still change.",
+  workToBill: "Work to bill",
+  entriesLabel: "Unbilled work log entries",
+  noneMatch: "No unbilled work log entries match these filters.",
   clientNameLabel: "Client name",
   clientNameHint: "Client company name",
   clientEmailLabel: "Client email (optional)",
@@ -187,14 +191,10 @@ export const DRAFT_INVOICE_FORM = {
   notSet: "Not set",
   submit: "Create draft invoice",
   cancel: "Cancel",
-  /** Phone. Opens the draft invoice sheet with the selected entries. */
-  open: "Enter client details",
   /** Phone. Invalid issue date line. */
   issueDateInvalid: "Enter a valid issue date.",
-  /** Web. "Create draft invoice" pressed with no entry ticked, by the list of entries. */
+  /** "Create draft invoice" pressed with no entry ticked, by the list of entries. */
   pickEntry: "Select at least one work log entry.",
-  /** Phone. The selection emptied while the sheet was open (entries billed elsewhere). */
-  noneSelected: "No unbilled entries are selected now. Close this and select entries again.",
   /** Phone. Toast after a draft is created. */
   createdToast: "Draft invoice created",
   /** Phone. The create outcome is unknown, so it may have landed. */
@@ -204,6 +204,7 @@ export const DRAFT_INVOICE_FORM = {
 
 export const createDraftInvoiceTitle = (nextInvoiceNumber: string) =>
   `Create invoice ${nextInvoiceNumber}`;
+export const selectAllShownLabel = (count: number) => `Select all shown (${count})`;
 export const selectedEntriesLabel = (count: number, formattedHours: string) =>
   `${count} selected (${formattedHours} hrs)`;
 /** Phone. "VAT (20%)": the engine's one VAT label (`invoiceVatRateLabel`), which web calls. */
@@ -234,6 +235,10 @@ export const INVOICE_CARD = {
   syncHelper: "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
   synced: "Added to Self Assessment",
   viewSelfAssessment: "View in Self Assessment",
+  /** Web. Opens the print preview, and prints from it. */
+  print: "Print / Save as PDF",
+  /** Phone. Opens the preview, where it can be shared as a PDF. */
+  preview: "Preview invoice",
   /** Phone (S23 follow-ups ruling 3). The invoice as a PDF, handed to the share sheet. */
   sharePdf: "Share as PDF",
   /** Phone. The PDF could not be made or the share sheet could not open. */
@@ -267,7 +272,18 @@ export const INVOICE_PDF = {
   /** The choice before the PDF is made: each entry's extra detail under its description. */
   showExtraDetail: "Show extra detail",
   extraDetailHint: "Prints each entry's extra detail in small text under its description.",
+  noExtraDetail: "None of the entries on this invoice has extra detail.",
+  /** Web. Under the preview's title. */
+  printDescription: "Check the invoice, then print it or save it as a PDF from the print dialog.",
+  /** Phone. Under the preview's title. */
+  shareDescription: "Check the invoice, then share it as a PDF.",
+  close: "Close",
 } as const;
+
+/** Web. The print preview's title. */
+export const printInvoiceTitle = (invoiceNumber: string) => `Print invoice ${invoiceNumber}`;
+/** Phone. The preview's title. */
+export const previewInvoiceTitle = (invoiceNumber: string) => `Preview invoice ${invoiceNumber}`;
 
 /** The rate shown once, when every line bills it: "£36.00 per hour" (pence, as on every invoice). */
 export const ratePerHour = (formattedRate: string) => `${formattedRate} per hour`;
@@ -309,7 +325,7 @@ export const INVOICE_ACTIONS = {
     "No invoices created yet. Use Create invoice in the Work log tab to bill your unbilled work.",
   /** Phone. */
   empty:
-    "No invoices created yet. Select unbilled work entries in the Work log section to build a draft invoice.",
+    "No invoices created yet. Use Create invoice in the Work log section to bill your unbilled work.",
   savedToast: "Saved",
   issuedToast: "Invoice issued",
   paidToast: "Invoice marked as paid",
