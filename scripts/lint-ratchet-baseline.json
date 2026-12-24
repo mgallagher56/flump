@@ -685,9 +685,6 @@
     "packages/ui/src/patterns/NavDrawer/NavDrawer.tsx": 1,
     "packages/ui/src/primitives/CurrencyInput/useNumericText.ts": 1
   },
-  "react/static-components": {
-    "apps/marketing/src/lazyPages.tsx": 1
-  },
   "typescript/await-thenable": {
     "apps/mobile/src/auth/sessionAccount.test.ts": 1,
     "scripts/mcp-eval/run.test.ts": 1,

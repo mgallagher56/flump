@@ -6,6 +6,8 @@ auth: public
 purpose: |-
   One template for the five money area pages, each a fixed route from MONEY_AREA_LINKS in apps/marketing/src/utils/featureLinks.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing).
   The hero with Get started (to the web app's sign-up page; the interactive preview page was dropped on 20 Dec 2026), What you see (three short facts, each a title and one line, beside the area's journey sample, plus the debt help line on Debt and borrowing; on Income the sample sits above the facts with a PAYE, Self-employed or Both switch over the payslip and a self-employed example from the engine's Self Assessment estimate, and on Savings and retirement it adds the pension pot and an estimate of the pot in 30 years; on every area but Income one slider changes an example figure in the sample, the home estimate, groceries, years ahead or an extra debt payment), a sample-figures frame on every area but Income (the renting or mortgage switch only on Accounts, where the first card is the rent or the mortgage, and on Debt and borrowing; no caption under the frame), the Retirement plan section with the MoneyHelper line on Savings and retirement, More detail (one row of three from 1024px, one column below), the five area pills (each other area's pill a link with an arrow, the current one with a firmer border and no arrow), short-form calculators on Pay (pay rise) and Debt and borrowing (one toggle shows one at a time, debt payoff first with four example debts and a bullet per way, then Stocks and Shares ISA or overpay mortgage with its sliders in Mortgage details and ISA details groups) where nothing is saved and no "In the app" line shows, and the close.
+  Between the sample and More detail, each area draws charts of the example household, every one tagged Example: Accounts (the year's net worth line, and what counts towards it), Budget (a ring of costs in a month, and what is left over as costs start and end), Income (where a month's pay goes, and Child Benefit kept after the charge), Savings and retirement (this tax year's allowances, and spending that changes with age) and Debt and borrowing (£50 more a month, and a month to finish by).
+  The year's line, the months ahead, the allowances and the spending by age each wait for their own rollout area (yourYear, budgetDates, allowances, retirementSpendingByAge), and Savings and retirement has no charts band while both of its cards are closed.
   All five always show as launched, with no tag, whatever the rollout flags say (owner, 24 December 2026).
 route_file: apps/marketing/src/pages/AreaPage/AreaPage.tsx
 
@@ -24,6 +26,9 @@ sections:
 
   - id: retirement
     component: apps/marketing/src/pages/AreaPage/AreaPage.tsx
+
+  - id: charts
+    component: apps/marketing/src/components/AreaCharts/AreaCharts.tsx
 
   - id: more-detail
     component: apps/marketing/src/pages/AreaPage/AreaPage.tsx

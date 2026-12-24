@@ -13,7 +13,7 @@ import {
   START_HERE,
   openFeatureGroups,
 } from "./featureIndex";
-import { STATIC_PATHS } from "./toolSlugs";
+import { realPaths } from "./toolSlugs";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -172,16 +172,22 @@ describe("featureIndex: the page's shape", () => {
 
   it("leaves out only the lines with their own switch while it is closed or unread (owner, 24 Dec 2026)", () => {
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
-    expect(leftOut()).toEqual(["work-log", "invoices"]);
+    expect(leftOut()).toEqual(["shared-costs", "budget-for-two", "work-log", "invoices"]);
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "selfAssessment"]);
-    expect(leftOut()).toEqual(["work-log", "invoices"]);
+    expect(leftOut()).toEqual(["shared-costs", "budget-for-two", "work-log", "invoices"]);
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog"]);
+    expect(leftOut()).toEqual(["shared-costs", "budget-for-two"]);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog", "splitCosts"]);
+    expect(leftOut()).toEqual(["budget-for-two"]);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog", "splitCosts", "household"]);
     expect(leftOut()).toEqual([]);
   });
 
   it("points Start here only at lines that always show", () => {
     const startHere = new Set(START_HERE.flatMap((entry) => entry.lines));
-    const switched = ALL_FEATURE_LINES.filter((line) => line.key).map((line) => line.id);
+    const switched = ALL_FEATURE_LINES.filter((line) => line.key ?? line.isOpen).map(
+      (line) => line.id,
+    );
     expect(switched.filter((id) => startHere.has(id))).toEqual([]);
   });
 
@@ -204,13 +210,18 @@ describe("featureIndex: the page's shape", () => {
   });
 
   it("sends every 'more' link to a real page and an anchor that page renders", () => {
+    // Every switch on, as each line's own is when the line shows.
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", [
+      ...ALL_FEATURE_LINES.flatMap((line) => line.key ?? []),
+      "household",
+    ]);
     const htmlByPath = new Map<string, string>();
     for (const line of ALL_FEATURE_LINES) {
       if (!line.more) {
         continue;
       }
       const [path = "", anchor] = line.more.href.split("#");
-      expect(STATIC_PATHS, line.id).toContain(path);
+      expect(realPaths(), line.id).toContain(path);
       if (!anchor) {
         continue;
       }

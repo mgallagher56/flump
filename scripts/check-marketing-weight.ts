@@ -318,13 +318,16 @@ export const THREE_MARKER = "WebGLRenderer";
 
 /**
  * The pages with no live scene (OTHER-PAGES-PLAN section 4: pricing, security, contact
- * and not found at scene level S0, the figures and mobile app pages, and the four legal pages): three.js must never be reachable
+ * and not found at scene level S0, the figures, group expenses, self-employed, budget for two and mobile app pages, and the four legal pages): three.js must never be reachable
  * from them, not even later by dynamic import.
  */
 export const NO_SCENE_PAGES = [
   "PricingPage",
   "SecurityPage",
   "FiguresPage",
+  "GroupExpensesPage",
+  "SelfEmployedPage",
+  "ForTwoPage",
   "MobileAppPage",
   "ContactPage",
   "NotFoundPage",

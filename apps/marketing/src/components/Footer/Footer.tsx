@@ -10,6 +10,7 @@ import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "../../utils
 import { FIGURES_PAGE } from "../../utils/figuresPage";
 import { isMailingListOpen } from "../../utils/openAreas";
 import { mailto } from "../../utils/site";
+import { openPages } from "../../utils/switchedPages";
 import { getAppUrl } from "../../utils/url";
 import {
   footerBottom,
@@ -61,6 +62,7 @@ export const Footer: FC = () => {
               label: feature.name,
               href: feature.path,
             })),
+            ...openPages().map((page) => ({ key: page.path, label: page.name, href: page.path })),
             // After the areas, as in the Features menu (the approved features prototype).
             {
               key: "features",

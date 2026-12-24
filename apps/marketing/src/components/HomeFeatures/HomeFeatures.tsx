@@ -15,7 +15,9 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { AI_CONNECTION } from "../../utils/aiConnection";
 import type { FeatureSummary } from "../../utils/featureAreas";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featuresPage";
+import { openPages } from "../../utils/switchedPages";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
+import { SwitchedTiles } from "../SwitchedTiles/SwitchedTiles";
 import { TiltLight } from "../TiltLight/TiltLight";
 import {
   bandFooter,
@@ -225,10 +227,12 @@ const FeatureTile: FC<{ feature: FeatureSummary }> = ({ feature }) => {
  * "Flump features" (ROLLOUT-PLAN M1, from prototype 11): the five areas in the app's order and the
  * AI connection, one glass tile each with its document picture. Below `lg` a sideways carousel with
  * dots and real previous and next buttons, never a count (MK9); every tile is in the HTML in order.
+ * Features with their own rollout switch follow in a row of their own once open (`SwitchedTiles`).
  */
 export const HomeFeatures: FC = () => {
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const switched = openPages();
   const names = FEATURES.map((feature) => feature.name);
   const { position, current, from, atLast, goTo } = useCarousel(listRef, names.length);
   useGsapMoment(rootRef, featuresMoment);
@@ -277,6 +281,7 @@ export const HomeFeatures: FC = () => {
           />
         </div>
       </div>
+      <SwitchedTiles pages={switched} />
       <p className={bandFooter}>
         <Link className={bandLink} to={FEATURES_INDEX.path}>
           All Flump features on one page

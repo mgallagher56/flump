@@ -7,6 +7,7 @@ import {
   heroLabel,
   heroLead,
   heroNote,
+  heroPicture,
   heroTitle,
 } from "./HeroBand.styles";
 
@@ -21,6 +22,8 @@ export interface HeroBandProps {
   note?: string;
   /** The band's orbs, behind the copy: `HeroOrbs` (live, S1) or `StillHeroOrbs` (S0). */
   orbs: ReactNode;
+  /** A picture in front of the orbs: beside the copy, or under it on phones. */
+  picture?: ReactNode;
   /** The calls to action under the copy; left out, none (the approved S0 pages have none). */
   actions?: ReactNode;
   /** The shorter band of a page whose hero is a title and one line. */
@@ -43,6 +46,7 @@ export const HeroBand: FC<HeroBandProps> = ({
   lead,
   note,
   orbs,
+  picture,
   actions,
   compact = false,
   ref,
@@ -62,6 +66,7 @@ export const HeroBand: FC<HeroBandProps> = ({
         {actions && <div className={heroCtas}>{actions}</div>}
         {children}
       </div>
+      {picture && <div className={heroPicture}>{picture}</div>}
     </div>
   </section>
 );

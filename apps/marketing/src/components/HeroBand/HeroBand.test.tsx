@@ -45,6 +45,18 @@ describe("HeroBand", () => {
     expect(extra.parentElement).toBe(screen.getByRole("heading", { level: 1 }).parentElement);
   });
 
+  it("draws a picture after the copy when given, and no empty box without one", () => {
+    const { unmount } = render(band({ picture: <span data-testid="picture" /> }));
+    const inner = screen.getByRole("heading", { level: 1 }).parentElement?.parentElement;
+    expect(inner?.lastElementChild?.contains(screen.getByTestId("picture"))).toBe(true);
+    expect(inner?.childElementCount).toBe(2);
+    unmount();
+    render(band());
+    expect(
+      screen.getByRole("heading", { level: 1 }).parentElement?.parentElement?.childElementCount,
+    ).toBe(1);
+  });
+
   it("leaves out a label that only repeats the title, and keeps one that does not", () => {
     const { unmount } = render(band({ label: "Pricing" }));
     expect(screen.queryByText("Pricing", { selector: "p" })).toBeNull();

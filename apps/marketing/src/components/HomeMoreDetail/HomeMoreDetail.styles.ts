@@ -20,6 +20,8 @@ export const detailItem = css({
   gridTemplateColumns: "minmax(0, 1fr)",
   alignItems: "center",
   rowGap: "1.5",
+  // The picture takes the whole width over the words and the link.
+  "& > [data-depth-picture]": { gridColumn: "1 / -1", mb: "2.5" },
   columnGap: "4.5",
   py: "4.5",
   px: "5",

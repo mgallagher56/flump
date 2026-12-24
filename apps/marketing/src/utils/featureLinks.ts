@@ -57,6 +57,10 @@ export const MONEY_AREA_LINKS = {
   },
 } as const satisfies { [K in MoneyAreaKey]: FeatureLink & { key: K } };
 
+/** Whether an area's page keeps a calculator to try (D9): Pay, and Debt and borrowing. */
+export const hasTryIt = (key: MoneyAreaKey): key is "pay" | "debt-and-borrowing" =>
+  key === "pay" || key === "debt-and-borrowing";
+
 /** The AI connection, presented like any other feature (owner, 20 November 2026). */
 export const AI_CONNECTION_LINK = {
   key: "ai-connection",

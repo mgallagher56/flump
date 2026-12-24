@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
+import { HeroPicture } from "../HeroPicture/HeroPicture";
 import { StillHeroOrbs } from "../StillHeroOrbs/StillHeroOrbs";
 import { HeroBand } from "./HeroBand";
 
@@ -30,6 +31,21 @@ const assertBand: Story["play"] = async ({ canvasElement }) => {
 export const Light: Story = { globals: { theme: "light" }, play: assertBand };
 
 export const Dark: Story = {
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  play: assertBand,
+};
+
+const withPicture = { compact: false, picture: <HeroPicture page="GroupExpensesPage" /> };
+
+export const PictureLight: Story = {
+  args: withPicture,
+  globals: { theme: "light" },
+  play: assertBand,
+};
+
+export const PictureDark: Story = {
+  args: withPicture,
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   play: assertBand,

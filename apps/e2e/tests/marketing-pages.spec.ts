@@ -7,6 +7,13 @@ import { axeViolations, scrollToFoot, untilStill } from "../support/marketingMot
 import { WEBGL_PROJECT, WEBGL_TAG } from "../support/webglLane";
 
 /**
+ * The files of an area page's charts and calculators, which load after the page (`utils/latePart.tsx`
+ * in apps/marketing). Each is named, so any other late script still fails, the motion library above all.
+ */
+const LATE_PART =
+  /\/assets\/(AmountBars|AreaCharts|BarChart|CurrencyInput|ExampleInset|ExampleLines|SplitBar|TryItSection|UnverifiedLabel|ring|selfEmployedExample)-[\w-]+\.js$/;
+
+/**
  * WebGL is off in this spec's browsers, except in the WebGL project (support/webglLane.ts), which
  * runs the tests tagged WEBGL_TAG one at a time after the rest. Headless Chromium draws WebGL in
  * software: a live scene froze its page for seconds and kept the runner's CPU busy until the power
@@ -418,8 +425,10 @@ for (const row of PAGES) {
           );
         await scrollToFoot(page);
         await page.waitForLoadState("networkidle");
-        // Only the first-load scripts: GSAP and three.js never download.
-        expect(scripts.filter((url) => !preloaded.includes(url))).toEqual([]);
+        // Only the first-load scripts and the late parts: GSAP and three.js never download.
+        expect(scripts.filter((url) => !preloaded.includes(url) && !LATE_PART.test(url))).toEqual(
+          [],
+        );
         await expect(page.locator("canvas")).toHaveCount(0);
         if (row.orbs === HERO_ORBS) {
           await expect(page.getByTestId("hero-stage")).toHaveAttribute("data-scene", "still");
@@ -733,8 +742,8 @@ test.describe(
       await expect(reduce).toHaveAttribute("aria-pressed", "true");
       await scrollToFoot(page);
       await page.waitForLoadState("networkidle");
-      // Only the first-load scripts: GSAP and three.js never download.
-      expect(scripts.filter((url) => !preloaded.includes(url))).toEqual([]);
+      // Only the first-load scripts and the late parts: GSAP and three.js never download.
+      expect(scripts.filter((url) => !preloaded.includes(url) && !LATE_PART.test(url))).toEqual([]);
       await expect(page.locator("canvas")).toHaveCount(0);
       await expect(page.getByTestId("hero-stage")).toHaveAttribute("data-scene", "still");
       await expect(page.locator("[data-enhanced]")).toHaveCount(0);

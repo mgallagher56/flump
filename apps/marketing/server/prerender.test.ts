@@ -48,13 +48,16 @@ const write = (file: string, content: string) => {
 };
 
 /** A tiny dist/ with the files prerender reads: the client and SSR builds and the brand book. */
-function fixtureDist(brandBook = BRAND_BOOK): string {
+function fixtureDist(brandBook = BRAND_BOOK, openAreas?: ReadonlyArray<string>): string {
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), "flump-prerender-"));
   write(path.join(dist, "client/index.html"), TEMPLATE);
   write(path.join(dist, "client/.vite/manifest.json"), JSON.stringify(MANIFEST));
   write(path.join(dist, "client/assets/index-abc.js"), "console.log(1);");
   write(path.join(dist, "client/favicon.ico"), "icon");
   write(path.join(dist, "server/entry-server.js"), ENTRY_SERVER);
+  if (openAreas) {
+    write(path.join(dist, "open-areas.json"), JSON.stringify(openAreas));
+  }
   write(path.join(dist, "brand-book", BRAND_BOOK_FILE), brandBook);
   write(path.join(dist, "brand-book/assets/logo.png"), "png");
   return dist;
@@ -109,8 +112,13 @@ describe("prerender", () => {
   const dists: Array<string> = [];
   const savedAppUrl = process.env.VITE_APP_URL;
 
-  const build = async (env: Env, details?: BusinessDetails, brandBook?: string) => {
-    const dist = fixtureDist(brandBook);
+  const build = async (
+    env: Env,
+    details?: BusinessDetails,
+    brandBook?: string,
+    openAreas?: ReadonlyArray<string>,
+  ) => {
+    const dist = fixtureDist(brandBook, openAreas);
     dists.push(dist);
     await prerender(env, NOW, { dist, details });
     return dist;
@@ -119,10 +127,13 @@ describe("prerender", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    // prerender() sets this from the build's own list; unstubbing puts back what was there.
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     for (const dist of dists.splice(0)) {
       fs.rmSync(dist, { recursive: true, force: true });
     }
@@ -143,6 +154,19 @@ describe("prerender", () => {
     expect(exists(dist, "brand-book/assets/logo.png")).toBe(true);
     expect(exists(dist, "index.html")).toBe(true);
     expect(exists(dist, ".vite")).toBe(false);
+  });
+
+  it("writes a page with its own rollout switch only while that switch is on", async () => {
+    const file = pageOutputFile("/features/group-expenses");
+    const loc = "<loc>https://flump.test/features/group-expenses</loc>";
+    for (const areas of [undefined, ["pay"]]) {
+      const closed = await build(LAUNCH, FINISHED, undefined, areas);
+      expect(exists(closed, file)).toBe(false);
+      expect(read(closed, "sitemap.xml")).not.toContain(loc);
+    }
+    const open = await build(LAUNCH, FINISHED, undefined, ["splitCosts"]);
+    expect(read(open, file)).toContain("<main>/features/group-expenses</main>");
+    expect(read(open, "sitemap.xml")).toContain(loc);
   });
 
   it("marks every response noindex and writes no sitemap when the variables are empty", async () => {

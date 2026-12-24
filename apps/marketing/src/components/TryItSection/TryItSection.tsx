@@ -2,7 +2,7 @@ import { SegmentedControl } from "@repo/ui";
 import { DebtSnowballCalculator, MortgageVsIsaCalculator } from "@repo/ui/calculators";
 import type { FC } from "react";
 import { useState, useSyncExternalStore } from "react";
-import { TRY_IT } from "../../utils/featureAreas";
+import { TRY_IT } from "../../utils/areaPageCopy";
 import { MarketingSection } from "../MarketingSection/MarketingSection";
 import { PayRiseTeaser } from "../PayRiseTeaser/PayRiseTeaser";
 import {

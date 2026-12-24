@@ -37,13 +37,32 @@ const openAreasFor = (command: string) =>
 const PAGE_PARTS = new RegExp(
   [
     "marketing/src/components/(SoftCard|StillHeroOrbs|HeroBand)/",
-    "marketing/src/motion/moments/(arrive|bandMoments)",
+    "marketing/src/components/(MarketingPageShell|MarketingBand|MarketingSection|BubbleField)/",
+    "marketing/src/motion/(moments/(arrive|bandMoments)|loadGsapKit|useGsapMoment)",
+    "marketing/src/context/StillMotionContext",
+    "marketing/src/utils/pounds",
+    "lucide-react/dist/esm/icons/arrow-right[.]",
     "packages/format/(src|dist)/(currency|displayCurrency)",
-    "packages/ui/src/primitives/IconTile/",
+    "packages/tokens/src/motion",
+    "packages/ui/src/hooks/marketingTiming",
+    "packages/ui/src/patterns/SectionBand/",
+    "packages/ui/src/primitives/(Card|IconTile)/",
     "packages/ui/src/patterns/ProjectionNotice/",
     "packages/ui/src/patterns/TakeHomeDeltaPanel/copy",
   ].join("|"),
 );
+
+// What a feature page closes with, in one file. Left to itself the build cuts these into two files once
+// a third page shares only some of them, and the area pages have almost no first-load budget left. The
+// loader for the area charts sits here too; the charts themselves stay in their own late chunk.
+const FEATURE_CLOSE =
+  /marketing\/src\/(components\/(TicketClose|AreaPills)\/|components\/AreaCharts\/LateAreaCharts|utils\/(areaCharts|latePart)[.])|packages\/ui\/src\/primitives\/(CollapsibleDrawer|DisclosurePanel)\//;
+
+// The small parts under every hero with orbs and buttons, in one file: apart, each costs the area pages
+// a chunk of its own, and they have almost no first-load budget left. No part here may reach three.js,
+// as pages with no live scene load it too.
+const HERO_PARTS =
+  /marketing\/src\/(components\/(LitCtas|SceneStage)\/|utils\/areaOrbTones)|packages\/ui\/src\/(primitives\/StatusBadge\/|hooks\/useScenePower)/;
 
 export default defineConfig(({ command, isSsrBuild }) => ({
   plugins: lazyPlugins(() => [oneStyledSystem(__dirname), react(), themeInitScript()]),
@@ -90,7 +109,11 @@ export default defineConfig(({ command, isSsrBuild }) => ({
           output: {
             codeSplitting: {
               includeDependenciesRecursively: false,
-              groups: [{ name: "page-parts", test: PAGE_PARTS }],
+              groups: [
+                { name: "page-parts", test: PAGE_PARTS },
+                { name: "feature-close", test: FEATURE_CLOSE },
+                { name: "hero-parts", test: HERO_PARTS },
+              ],
             },
           },
         },

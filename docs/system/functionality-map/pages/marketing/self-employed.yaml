@@ -1,0 +1,35 @@
+id: self-employed
+app: marketing
+route: /features/self-employed
+title: Working for yourself | Flump
+auth: public
+purpose: |-
+  Explain working for yourself with charts of invented figures (hours to invoice to an estimate of the tax bill, what is left after costs and tax, two tax years side by side).
+  Shown only while the workLog rollout area is on for everyone, and the not-found page (404) until then.
+  The tax pot card also waits for taxPot, the card on filling in from a receipt for receiptReading, and the band for someone who runs a company for business.
+route_file: apps/marketing/src/pages/SelfEmployedPage/SelfEmployedPage.tsx
+
+sections:
+  - id: site-header
+    component: apps/marketing/src/components/Header/Header.tsx
+
+  - id: hero
+    component: apps/marketing/src/components/HeroBand/HeroBand.tsx
+
+  - id: work-to-tax-bill
+    component: apps/marketing/src/pages/SelfEmployedPage/SelfEmployedPage.tsx
+
+  - id: left-after-tax
+    component: apps/marketing/src/components/RunningTotal/RunningTotal.tsx
+
+  - id: records
+    component: apps/marketing/src/components/BarChart/BarChart.tsx
+
+  - id: company
+    component: apps/marketing/src/components/AmountBars/AmountBars.tsx
+
+  - id: get-started
+    component: apps/marketing/src/components/TicketClose/TicketClose.tsx
+
+  - id: site-footer
+    component: apps/marketing/src/components/Footer/Footer.tsx

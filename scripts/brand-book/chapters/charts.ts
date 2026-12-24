@@ -156,6 +156,7 @@ export function renderChartsChapter(tokens: BrandTokens): string {
               <li>Use lines for change over time, sorted horizontal bars for parts of a whole, and progress bars against a limit; cap donut charts at five slices including "Other". Budget's ring uses its category list as its key, with each row's icon in its slice's colour and the same order whatever the amounts, and Income's pay bar does the same. Pay over time is a stepped line, as pay holds until it changes.</li>
               <li>Label up to three series directly at the end of the line so readers never have to bounce between chart and legend.</li>
               <li>Tap or keyboard focus selects a data point with a fixed readout, and arrow keys step cleanly from point to point.</li>
+              <li>Marketing feature pages explain themselves with small example pictures, tagged "Example": each person or part keeps one colour, and its name and amount are written beside the mark.</li>
             </ul>
           </article>
 

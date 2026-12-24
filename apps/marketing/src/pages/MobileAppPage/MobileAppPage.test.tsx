@@ -80,4 +80,19 @@ describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
     ).toEqual(["What the app does", "Until the app is out"]);
     expectPageRules(main, { projectionNotices: 0 });
   });
+
+  it("adds the two ways of working once the work log is open to everyone", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog"]);
+    renderPage();
+    vi.unstubAllGlobals();
+    const main = screen.getByRole("main");
+    expect(
+      within(main)
+        .getAllByRole("heading", { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual(["What the app does", "However you are paid", "Until the app is out"]);
+    expect(screen.getByRole("list", { name: "If you are employed" })).toBeDefined();
+    expect(screen.getByRole("list", { name: "If you work for yourself" })).toBeDefined();
+    expectPageRules(main, { projectionNotices: 0 });
+  });
 });

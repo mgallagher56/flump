@@ -7,6 +7,7 @@ import {
 } from "./utils/featureLinks";
 import type { MoneyAreaKey } from "./utils/featureLinks";
 import { FIGURES_PAGE } from "./utils/figuresPage";
+import { openPages } from "./utils/switchedPages";
 
 /**
  * Every page component, by name. The server renders from the eager set (`eagerPages.ts`); the
@@ -22,6 +23,9 @@ export interface PageSet {
   PricingPage: ComponentType;
   SecurityPage: ComponentType;
   FiguresPage: ComponentType;
+  GroupExpensesPage: ComponentType;
+  SelfEmployedPage: ComponentType;
+  ForTwoPage: ComponentType;
   MobileAppPage: ComponentType;
   ContactPage: ComponentType;
   PrivacyPage: ComponentType;
@@ -42,6 +46,9 @@ const EVERY_PAGE: Record<PageName, true> = {
   PricingPage: true,
   SecurityPage: true,
   FiguresPage: true,
+  GroupExpensesPage: true,
+  SelfEmployedPage: true,
+  ForTwoPage: true,
   MobileAppPage: true,
   ContactPage: true,
   PrivacyPage: true,
@@ -92,5 +99,5 @@ export function pageForPath(pathname: string): PageName {
   if (Object.values(MONEY_AREA_LINKS).some((area) => area.path === path)) {
     return "AreaPage";
   }
-  return "NotFoundPage";
+  return openPages().find((page) => page.path === path)?.page ?? "NotFoundPage";
 }

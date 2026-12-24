@@ -100,6 +100,16 @@ export async function writeOpenAreas(
   return areas;
 }
 
+/**
+ * Gives code the server runs from source (the sitemap, canonical links, the prerender's list of
+ * pages) the list the bundles were built with: `src/utils/openAreas.ts` reads this global, which the
+ * build writes into the bundles only. No file means "not known", so every switch counts as closed.
+ */
+export function provideOpenAreas(file: string = OPEN_AREAS_FILE): void {
+  const areas: unknown = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
+  Object.assign(globalThis, { __FLUMP_OPEN_AREAS__: areas });
+}
+
 if (import.meta.main) {
   const areas = await writeOpenAreas();
   // oxlint-disable-next-line eslint/no-console -- CLI entry point: reports what the build will show.

@@ -3,6 +3,7 @@ import { AI_CONNECTION } from "./aiConnection";
 import { MONEY_AREAS } from "./featureAreas";
 import type { MoneyAreaKey } from "./featureLinks";
 import { isAreaOpen } from "./openAreas";
+import { BUDGET_FOR_TWO, GROUP_EXPENSES, SELF_EMPLOYED } from "./switchedPages";
 
 /**
  * The grouped index on /features (owner, 26 November 2026, option A): every feature the app offers
@@ -14,9 +15,9 @@ import { isAreaOpen } from "./openAreas";
  * here nor in `PAGES_NOT_LISTED`, when a line points at a page or section the map no longer has,
  * or when a page is missing from `docs/pages_and_features.md`.
  *
- * Features behind an off switch (households, connected banks) are not listed (owner, same day).
- * A line added from 24 December 2026 for a feature with its own switch names that switch (`key`), and
- * the page leaves it out until the switch is on for everyone (`openFeatureGroups`).
+ * Features behind an off switch (connected banks) are not listed (owner, same day), and households
+ * are never named: the shared budget is "A budget for two". A line added from 24 December 2026 for a feature with its own switch names that switch (`key`, or its page's
+ * own `isOpen`), and the page leaves it out until the switch is on for everyone (`openFeatureGroups`).
  */
 
 /** A quiet label on a line that is off until switched on. */
@@ -43,6 +44,8 @@ export interface FeatureLine {
   tag?: FeatureTag;
   /** The feature's own rollout switch: the line shows only once it is on for everyone. */
   key?: FeatureKey;
+  /** In place of `key`, the switch of the line's own page (`utils/switchedPages.ts`). */
+  isOpen?: () => boolean;
 }
 
 export interface FeatureGroup {
@@ -258,6 +261,30 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         app: { page: "budget", section: "link-notice" },
         more: areaLink("budget", "more-detail"),
       },
+      {
+        id: "shared-costs",
+        name: GROUP_EXPENSES.name,
+        line: "Share costs with other people and see who owes what",
+        detail: [
+          "Add what each person paid and Flump works out who owes what.",
+          "It is always free to use. To start a group, turn it on under What you use in Settings.",
+        ],
+        app: { page: "split-costs", section: "groups" },
+        more: { href: GROUP_EXPENSES.path, page: GROUP_EXPENSES.name },
+        key: "splitCosts",
+      },
+      {
+        id: "budget-for-two",
+        name: BUDGET_FOR_TWO.name,
+        line: "See the costs you choose to share in one budget",
+        detail: [
+          "Flump adds up your shared costs into one total for the two of you.",
+          "Nothing is shared until you choose it. Either of you can stop at any time.",
+        ],
+        app: { page: "budget" },
+        more: { href: BUDGET_FOR_TWO.path, page: BUDGET_FOR_TWO.name },
+        isOpen: BUDGET_FOR_TWO.isOpen,
+      },
     ],
   },
   {
@@ -355,6 +382,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "Find it with the Income pages if you are mainly self-employed or use Self Assessment.",
         ],
         app: { page: "invoicing", section: "work-log-panel" },
+        more: { href: `${SELF_EMPLOYED.path}#how`, page: SELF_EMPLOYED.name },
         key: "workLog",
       },
       {
@@ -366,6 +394,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "Print the invoice or save it as a PDF.",
         ],
         app: { page: "invoicing", section: "invoices-panel" },
+        more: { href: `${SELF_EMPLOYED.path}#how`, page: SELF_EMPLOYED.name },
         key: "workLog",
       },
     ],
@@ -665,14 +694,12 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "import-review": "Part of 'Imports to review': the page that opens one import.",
   "terms-acceptance": "This is agreeing to the terms and is not a feature.",
   welcome: "The intro tour shown once before setup: it walks through the areas listed here.",
-  "household-join": "Households are behind an off switch (owner, 26 November 2026: not listed).",
+  "household-join": "Part of 'budget-for-two': joining through a link the other person sent.",
   profile: "Your details and the facts the figures use; each line names the page that uses them.",
   plus: "Choosing and paying for Flump Plus, the paid plan: what it adds is on the pricing page.",
   business: "Behind an off switch (22 December 2026): gets its line when it opens to everyone.",
   "your-year": "Behind an off switch (23 December 2026): gets its line when it opens to everyone.",
   "year-plan": "Behind an off switch (24 December 2026): gets its line when it opens to everyone.",
-  "split-costs":
-    "Behind an off switch (22 December 2026): gets its line when it opens to everyone.",
   "split-costs-group": "Part of 'split-costs': one group, its costs and settling up.",
   "split-join": "Part of 'split-costs': joining a group somebody shared.",
   "plus-return":
@@ -708,5 +735,7 @@ export const ALL_FEATURE_LINES: ReadonlyArray<FeatureLine> = FEATURE_GROUPS.flat
 export const openFeatureGroups = (): ReadonlyArray<FeatureGroup> =>
   FEATURE_GROUPS.map((group) => ({
     ...group,
-    lines: group.lines.filter((line) => line.key === undefined || isAreaOpen(line.key)),
+    lines: group.lines.filter(
+      (line) => (line.isOpen?.() ?? true) && (line.key === undefined || isAreaOpen(line.key)),
+    ),
   }));

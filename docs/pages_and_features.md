@@ -21,6 +21,9 @@ Marketing site (apps/marketing)
 ├── /features/savings-and-pension   # Savings, pension and retirement plan area page
 ├── /features/debt-and-borrowing    # Debt and borrowing area page (with debt payoff and Stocks and Shares ISA or overpay mortgage tools)
 ├── /features/ai-connection         # Connect AI (MCP): example questions, how to get it, 15 tools
+├── /features/self-employed         # Working for yourself: only while the workLog rollout area is on for everyone, else 404
+├── /features/group-expenses        # Group expenses: only while the splitCosts rollout area is on for everyone, else 404
+├── /features/for-two               # A budget for two: only while the household rollout area is on for everyone, else 404
 ├── /pricing                        # One plan (Flump, Free) until Flump Plus opens, then both with their prices
 ├── /security                       # Six facts about what Flump can and cannot do, and the disclosure policy
 ├── /how-we-check-our-figures       # Where the rules come from, six worked examples, what the figures cover, corrections
@@ -86,6 +89,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 
 Header: the logo, **Features** (a menu of the five areas, Connect AI and "All features") and **Pricing**, then Reduce motion, the theme switch and **Sign in** (or **Go to dashboard** when the `flump_has_session` cookie is present).
 The phone menu adds **Contact**.
+Pages with their own rollout switch (`utils/switchedPages.ts`: Working for yourself, Group expenses, A budget for two) follow Connect AI in the menu and the footer while their switch is on.
 Footer: Product (the five areas, Connect AI, All features, Mobile app, Pricing), Company (Security and privacy, How we check our figures, Contact, Sign in) and Legal (Privacy, Terms, Cookies and storage, Accessibility).
 The call to action is **Get started** (`signUpHref` in `utils/site.ts`), to the web app's sign-up page.
 
@@ -96,13 +100,14 @@ Component: `HomePage`. Status: Usable.
 - **Hero** (`HomeHero`): the Flump logo and name with "Finance without the fog", then "All your money.
   One clear picture." over a sample dashboard that assembles from money pieces as you scroll, the "Try your ballpark figures" button (`LitCtas`, to "Start in minutes" on the same page, `#start`; smooth unless motion is reduced, focus on the band's heading), the App Store and Google Play badges (pictures, "Coming soon to both stores") and the "See the five areas" link, which glides down to the areas (at once with reduced motion).
 - **Flump features** (`HomeFeatures`): a tile for each of the five areas and Connect AI, a carousel with dots below wide screens, and a link to `/features`.
+  Below them, `SwitchedTiles` has a tile for each page whose rollout switch is on (one across the full width, or two or three in a row), and nothing while none is.
 - **Journey** (`HomeJourney`): "From ballpark figures to one clear picture" with the five areas as a numbered path, then six stops (the five areas in the order money moves, Pay, Budget, Debt and borrowing, Savings and retirement and Accounts, then the picture they make: net worth, left over each month, breathing room and what you owe) with a glass orb travelling between them; a plain list without JavaScript or with reduced motion.
 - **Start in minutes** (`HomeRoughFigures`, `#start`): four steps (enter ballpark figures, see where you stand, add detail when you're ready, check in once a month).
   The first two are done on the spot (`HomeWhereYouStand`): five ballpark figures in the first step, net worth, left over each month and breathing room in the second, by the app's own sums; nothing is saved or sent.
   Links to `/features/budget`.
 - **Flump on your phone** (`HomeMobileApp`): the app's real Home screen in a drawn Android phone (`AppPhone`), the official store badges (not links) with "Get started", and a link to `/mobile-app`.
 - **Security and privacy** (`HomeSecurity`), linking to `/security`.
-- **More detail when you want it** (`HomeMoreDetail`): Self Assessment, retirement plan, overpay or save, and joint account shares, each linking to its area page; beside the **FAQ** (`HomeFAQ`, five questions).
+- **More detail when you want it** (`HomeMoreDetail`): Self Assessment, retirement plan, mortgage overpayments, and joint account shares, each with a small picture (`DepthPicture`) and linking to its area page; beside the **FAQ** (`HomeFAQ`, five questions).
 - **Close** (`HomeClose`): "Get started" (the journey's last stop has it too; the interactive preview page was dropped, owner, 20 Dec 2026).
 - The section control at the bottom left (`HomeStopControl`) steps through the bands; the header's "Reduce motion" stops the ambient motion.
 
@@ -113,9 +118,9 @@ Component: `FeaturesIndexPage`. Status: Usable.
 Grouped index of every feature (`FeatureIndex`, data `FEATURE_GROUPS` in `utils/featureIndex.ts`): one line each (name and a short line), under `Home and setup`, the five areas in navigation order, `Connect AI` and `Settings and your data`.
 Each line is a native `details` that opens two or three sentences and, where there is one, a link to the matching section of an area page, `/security` or `/accessibility`; `/features#<line>` opens and scrolls to it.
 One quiet label: "Off by default" (Self Assessment).
-A line with its own rollout switch (`key`: Work log and Invoices, `workLog`) is left out until that area is on for everyone.
+A line with its own rollout switch (`key`: Work log and Invoices, `workLog`; Group expenses, `splitCosts`; A budget for two, `household`) is left out until that area is on for everyone.
 A `StartHere` strip links four goals to their lines.
-`featureIndex.test.ts` pins the list to the functionality map's signed-in pages and to this document; households, terms acceptance and import review are left out on purpose (`PAGES_NOT_LISTED`).
+`featureIndex.test.ts` pins the list to the functionality map's signed-in pages and to this document; terms acceptance and import review are left out on purpose (`PAGES_NOT_LISTED`).
 
 #### `/features/accounts`
 
@@ -123,6 +128,7 @@ Component: `AreaPage` (`accounts`). Status: Usable.
 
 Explains listing accounts, the monthly check-in, net worth history, joint account shares, choosing what counts towards net worth, and changes by account.
 A slider in the What you see set piece changes the example home estimate and the net worth with it.
+Its charts (`AreaCharts`) draw a year of net worth (while the `yourYear` rollout area is on for everyone) and what counts towards it.
 Includes an interactive `DashboardPreview` sample (renter and homeowner switch; its first card is the rent or the mortgage).
 
 #### `/features/budget`
@@ -131,6 +137,7 @@ Component: `AreaPage` (`budget`). Status: Usable.
 
 Explains income, regular spending (rent and mortgage counted the same way), left over or short each month, breathing room, essential and flexible spending, an illustration of income stopping, and housing cost links.
 A slider in the What you see set piece changes the example groceries, and the bar, what is left over and breathing room with it.
+Its charts (`AreaCharts`) draw costs in a month as a ring and, while `budgetDates` is on for everyone, what is left over as costs start and end.
 Includes an interactive `BreathingRoomPreview` sample (no household switch): its "Estimate a change" heading is smaller than the frame's "Breathing room" title, and its two sliders, "Essential spending" and "Emergency savings", sit side by side where there is room and one above the other on a phone.
 
 #### `/features/pay`
@@ -141,6 +148,7 @@ The Income area page ("Income and take-home pay"; Pay until 20 December 2026).
 Explains UK take-home pay, pay rise modelling, and opt-in Self Assessment (income and costs by tax year, payments on account, receipts, comparing tax years, and a tax bill estimate; Flump files nothing with HMRC).
 No sample frame.
 What you see puts the set piece above the three cards: a switch of PAYE, Self-employed and Both shows the payslip (labelled "Payslip"), a small self-employed example (income, allowable costs, Income Tax, National Insurance and the estimated tax bill from the engine's Self Assessment estimate, tagged Example, with "Unverified estimate" and its wording in an info tip) or both.
+Its charts (`AreaCharts`) draw where a month's pay goes and the Child Benefit kept after the charge, each marked "Unverified estimate".
 Includes `TryItSection` with the embedded `PayRiseTeaser`, which shows what you keep a year and a month and puts the "Unverified estimate" wording behind an info tip, with no "In the app" line.
 
 #### `/features/savings-and-pension`
@@ -149,6 +157,7 @@ Component: `AreaPage` (`savings-and-pension`). Status: Usable.
 
 Explains savings accounts (AER and growth estimates), pension pots and salary sacrifice, ISA allowance used, a deposit timeline, investment returns, and, in "What you see", the **Retirement plan** (`#retirement`) with the fixed `MoneyHelperGuidance` line.
 Its What you see set piece shows the savings line, the pension pot with what is paid in each month, and an estimate of the pot in an example 30 years (middle growth, today's money), with a slider for the years.
+Its charts (`AreaCharts`) draw this tax year's allowances (while `allowances` is on for everyone) and spending that changes with age (while `retirementSpendingByAge` is); with both off the band is left out.
 Includes an interactive `SavingsPensionPreview` sample (no household switch), which shows the pension paid in each month in total first, then the employee and employer split, with the basis of the estimate in an info tip.
 
 #### `/features/debt-and-borrowing`
@@ -157,6 +166,7 @@ Component: `AreaPage` (`debt-and-borrowing`). Status: Usable.
 
 Explains cards, loans, and overdrafts, 0% deal end dates, highest rate first (avalanche) and smallest balance first (snowball), mortgage repayment schedules and overpayments, the payment when a fixed rate ends, overpay or save, and LTV milestones.
 A slider in the What you see set piece sets an extra payment a month, drawn as a second, dashed line.
+Its charts (`AreaCharts`) draw £50 more a month on two debts and what a card would take to finish by each of three months.
 Carries the fixed `DebtHelpLink`, the `DebtBorrowingPreview` sample, and `TryItSection`, where one toggle (the one `Tabs` component) shows one short-form calculator at a time, nothing saved: `DebtSnowballCalculator` first (four example debts, one bullet per way), then `MortgageVsIsaCalculator` as "Stocks and Shares ISA or overpay mortgage" ("Extra money a month" above "Mortgage details" and "ISA details" groups, no drawer).
 
 #### `/features/ai-connection`
@@ -164,7 +174,27 @@ Carries the fixed `DebtHelpLink`, the `DebtBorrowingPreview` sample, and `TryItS
 Component: `AiConnectionPage`. Status: Usable.
 
 Worded as launched, with no badge and no access note (owner, 24 Dec 2026).
-Shows three uses, each with an example, what the person controls, "How to get it" (`#setup`: two cards of numbered steps, and "part of Flump Plus" with a link to `/pricing` once the `plus` and `connectAi` areas are both on for everyone), and a collapsible technical details drawer with no tool list, then the area pills and the close.
+Shows three uses, each with an example, what the person controls, one change drawn in three steps (`AreaCharts`: you ask, it proposes, you decide), "How to get it" (`#setup`: two cards of numbered steps, and "part of Flump Plus" with a link to `/pricing` once the `plus` and `connectAi` areas are both on for everyone), and a collapsible technical details drawer with no tool list, then the area pills and the close.
+
+#### `/features/self-employed`
+
+Component: `SelfEmployedPage`. Status: Usable, shown only while the `workLog` rollout area is on for everyone; until then the route is the not-found page (404) and nothing links to it.
+
+Shows with charts how Flump follows work for yourself, on invented figures (`utils/selfEmployedExample.ts`, which its test holds to the app's own sums): four steps from hours to invoice to an estimate of the tax bill (`BarChart`); income stepping down through costs and tax to what is left (`RunningTotal`); and two tax years side by side.
+Three parts wait for their own rollout area: the tax pot card (`taxPot`), filling in from a receipt (`receiptReading`) and the band for someone who runs a company (`business`, `AmountBars`). A card left alone in its row takes the full width.
+
+#### `/features/group-expenses`
+
+Component: `GroupExpensesPage`. Status: Usable, shown only while the `splitCosts` rollout area is on for everyone; until then the route is the not-found page (404) and nothing links to it.
+
+Shows with charts how Group expenses works, on invented figures (`utils/groupExpensesExample.ts`, which its test holds to the app's own sums): who owes what on a trip for three (`BalanceBars`) beside one way to settle up (`SettleRibbons`); a cost split equally, by percentage and by exact amounts (`SplitBar`); sharing a link, another currency and costs added with no signal; and one bill split equally, linking to the web app's Split a bill calculator.
+
+#### `/features/for-two`
+
+Component: `ForTwoPage`. Status: Usable, shown only while the `household` rollout area is on for everyone, which also needs the backend's `HOUSEHOLD_ENABLED` lock; until then the route is the not-found page (404) and nothing links to it.
+This is the household feature, not Flump Plus for two (`plusForTwo`), which is a way to pay.
+
+Shows with charts how two people share a budget, on invented figures (`utils/forTwoExample.ts`, which its test holds to `combineHouseholdBudget`): the shared costs as one total cut into categories (`SplitBar`), with who added each and no total for either person; shared breathing room as filled months (`MonthBlocks`); and what the other person sees beside what stays private (`SharingCard`).
 
 #### `/pricing`
 
@@ -197,7 +227,7 @@ The footer's Company column links it.
 
 Component: `MobileAppPage`. Status: Usable.
 
-The mobile app, coming soon to Android and iOS (owner, 9 Dec 2026): `HeroBand` with `StoreBadges` (the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in every page's footer, owner, 20 Dec 2026), and "Get started" to the web app's `/signup`); "What the app does", six facts true today beside the app's Home, Budget and check-in screens, captured on a Pixel 8 with example figures, in a drawn Android phone that goes through them once, with a choice of screen and a pause button (`AppPhoneTour`, `PhoneFrame`); "Until the app is out", saying the website works in a phone's browser.
+The mobile app, coming soon to Android and iOS (owner, 9 Dec 2026): `HeroBand` with `StoreBadges` (the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in every page's footer, owner, 20 Dec 2026), and "Get started" to the web app's `/signup`); "What the app does", six facts true today beside the app's Home, Budget and check-in screens, captured on a Pixel 8 with example figures, in a drawn Android phone that goes through them once, with a choice of screen and a pause button (`AppPhoneTour`, `PhoneFrame`); while `workLog` is on for everyone, "However you are paid" (`WaysOfWorking`), one column for people paid through PAYE and one for people who work for themselves, three features each (Reminders take the place of the monthly check-in once `dateReminders` is on); "Until the app is out", saying the website works in a phone's browser.
 The header's Features menu and the footer's Product column link it.
 
 #### `/contact`

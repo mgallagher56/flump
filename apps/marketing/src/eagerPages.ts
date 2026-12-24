@@ -5,12 +5,15 @@ import { ContactPage } from "./pages/ContactPage/ContactPage";
 import { CookiesPage } from "./pages/CookiesPage/CookiesPage";
 import { FeaturesIndexPage } from "./pages/FeaturesIndexPage/FeaturesIndexPage";
 import { FiguresPage } from "./pages/FiguresPage/FiguresPage";
+import { ForTwoPage } from "./pages/ForTwoPage/ForTwoPage";
+import { GroupExpensesPage } from "./pages/GroupExpensesPage/GroupExpensesPage";
 import { HomePage } from "./pages/HomePage/HomePage";
 import { MobileAppPage } from "./pages/MobileAppPage/MobileAppPage";
 import { NotFoundPage } from "./pages/NotFoundPage/NotFoundPage";
 import { PricingPage } from "./pages/PricingPage/PricingPage";
 import { PrivacyPage } from "./pages/PrivacyPage/PrivacyPage";
 import { SecurityPage } from "./pages/SecurityPage/SecurityPage";
+import { SelfEmployedPage } from "./pages/SelfEmployedPage/SelfEmployedPage";
 import { TermsPage } from "./pages/TermsPage/TermsPage";
 import type { PageSet } from "./pageSet";
 
@@ -23,6 +26,9 @@ export const eagerPages: PageSet = {
   PricingPage,
   SecurityPage,
   FiguresPage,
+  GroupExpensesPage,
+  SelfEmployedPage,
+  ForTwoPage,
   MobileAppPage,
   ContactPage,
   PrivacyPage,

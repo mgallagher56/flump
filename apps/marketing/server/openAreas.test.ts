@@ -2,8 +2,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vite-plus/test";
-import { fetchOpenAreas, writeOpenAreas } from "./openAreas";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { isGroupExpensesOpen } from "../src/utils/openAreas";
+import { fetchOpenAreas, provideOpenAreas, writeOpenAreas } from "./openAreas";
 import type { Retry } from "./openAreas";
 
 /** A fetch that records the URL it was asked for and answers `body` with `status`. */
@@ -141,5 +142,22 @@ describe("writeOpenAreas", () => {
       writeOpenAreas({ FLUMP_API_URL: "https://api.flump.test" }, unreachable, file, once),
     ).rejects.toThrow();
     expect(fs.existsSync(file)).toBe(false);
+  });
+});
+
+describe("provideOpenAreas", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("gives server code the build's list, and closes every switch without one", async () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
+    const file = tempFile();
+    const { fetchImpl } = answering({ features: ["splitCosts"] });
+    await writeOpenAreas({ FLUMP_API_URL: "https://api.flump.test" }, fetchImpl, file);
+    provideOpenAreas(file);
+    expect(isGroupExpensesOpen()).toBe(true);
+    provideOpenAreas(tempFile());
+    expect(isGroupExpensesOpen()).toBe(false);
   });
 });

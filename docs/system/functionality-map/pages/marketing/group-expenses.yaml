@@ -1,0 +1,32 @@
+id: group-expenses
+app: marketing
+route: /features/group-expenses
+title: Group expenses | Flump
+auth: public
+purpose: Explain Group expenses with charts of invented figures (who owes what on a trip for three and one way to settle up, a cost split equally, by percentage or by exact amounts, sharing a link, another currency and costs added with no signal), and link to the signed-out Split a bill calculator; shown only while the splitCosts rollout area is on for everyone, and the not-found page (404) until then.
+route_file: apps/marketing/src/pages/GroupExpensesPage/GroupExpensesPage.tsx
+
+sections:
+  - id: site-header
+    component: apps/marketing/src/components/Header/Header.tsx
+
+  - id: hero
+    component: apps/marketing/src/components/HeroBand/HeroBand.tsx
+
+  - id: who-owes-what
+    component: apps/marketing/src/components/BalanceBars/BalanceBars.tsx
+
+  - id: split-your-way
+    component: apps/marketing/src/components/SplitBar/SplitBar.tsx
+
+  - id: away-together
+    component: apps/marketing/src/pages/GroupExpensesPage/GroupExpensesPage.tsx
+
+  - id: one-bill
+    component: apps/marketing/src/pages/GroupExpensesPage/GroupExpensesPage.tsx
+
+  - id: get-started
+    component: apps/marketing/src/components/TicketClose/TicketClose.tsx
+
+  - id: site-footer
+    component: apps/marketing/src/components/Footer/Footer.tsx

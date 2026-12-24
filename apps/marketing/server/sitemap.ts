@@ -1,7 +1,7 @@
 import { SITE_TAGLINE } from "@flump/copy/brand";
 import express from "express";
 import type { Router } from "express";
-import { canonicalPath, STATIC_PATHS } from "../src/utils/toolSlugs";
+import { canonicalPath, realPaths } from "../src/utils/toolSlugs";
 
 export { canonicalPath };
 
@@ -48,7 +48,9 @@ export function normaliseSiteUrl(raw: string | undefined): string | undefined {
 }
 
 export function buildSitemap(origin: string): string {
-  const urls = STATIC_PATHS.map((p) => `  <url><loc>${origin}${p}</loc></url>`).join("\n");
+  const urls = realPaths()
+    .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
+    .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 

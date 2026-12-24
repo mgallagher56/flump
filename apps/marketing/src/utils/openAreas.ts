@@ -60,6 +60,15 @@ export function isGroupExpensesOpen(): boolean {
 }
 
 /**
+ * Whether two people can share a budget: households (`household`), not the Flump Plus plan for two.
+ * The backend lists the area only while its `HOUSEHOLD_ENABLED` lock is open too
+ * (`envAllowsEveryone`), which the owner alone opens. An unread list counts as closed.
+ */
+export function isBudgetForTwoOpen(): boolean {
+  return isAreaOpen("household");
+}
+
+/**
  * Whether Flump Plus for two is on sale to everyone, so the site may name it and its prices. It is
  * never on sale without Flump Plus, and an unread list counts as closed, as for Plus.
  */

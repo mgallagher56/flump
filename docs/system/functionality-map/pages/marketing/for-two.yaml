@@ -1,0 +1,31 @@
+id: for-two
+app: marketing
+route: /features/for-two
+title: A budget for two | Flump
+auth: public
+purpose: |-
+  Explain with charts of invented figures how two people share a budget (the costs each chose to share as one total with who added each, shared breathing room in months, and what the other person sees beside what stays private).
+  Shown only while the household rollout area is on for everyone, and the not-found page (404) until then.
+route_file: apps/marketing/src/pages/ForTwoPage/ForTwoPage.tsx
+
+sections:
+  - id: site-header
+    component: apps/marketing/src/components/Header/Header.tsx
+
+  - id: hero
+    component: apps/marketing/src/components/HeroBand/HeroBand.tsx
+
+  - id: shared-costs
+    component: apps/marketing/src/components/SplitBar/SplitBar.tsx
+
+  - id: shared-breathing-room
+    component: apps/marketing/src/components/MonthBlocks/MonthBlocks.tsx
+
+  - id: what-is-shared
+    component: apps/marketing/src/components/SharingCard/SharingCard.tsx
+
+  - id: get-started
+    component: apps/marketing/src/components/TicketClose/TicketClose.tsx
+
+  - id: site-footer
+    component: apps/marketing/src/components/Footer/Footer.tsx

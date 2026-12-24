@@ -23,6 +23,14 @@ export function signUpHref(appUrl: string = getAppUrl()): string {
   return `${appUrl}/signup`;
 }
 
+/**
+ * The web app's "Split a bill" calculator, open to signed-out visitors. Straight to the app's own
+ * address, as the money guides' links are, so nobody goes through a redirect.
+ */
+export function splitBillHref(appUrl: string = getAppUrl()): string {
+  return `${appUrl}/tools/split-a-bill-calculator`;
+}
+
 /** The words of every sign-up button (owner, 23 Dec 2026: it replaced "Join the waitlist"). */
 export const SIGN_UP_LABEL = "Get started";
 

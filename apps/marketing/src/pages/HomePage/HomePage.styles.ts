@@ -107,19 +107,23 @@ export const mainContent = cva({
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 286px" },
     },
     // More detail and the questions (the pair), seventh since "Try it" merged into Start in minutes.
+    // 24 Dec 2026: each More detail card gained a picture and longer words, measured at 1747.2 at 390,
+    // 1525.7 at 768, 1488.7 at 960, 1469.5 at 1024, 1052.5 at 1280 and 1156.2 at 1440.
     "& > :nth-child(7)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1412px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1747px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
-        containIntrinsicSize: "auto 1191px",
+        containIntrinsicSize: "auto 1525px",
       },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": {
-        containIntrinsicSize: "auto 1134px",
+        containIntrinsicSize: "auto 1489px",
       },
       "@media (min-width: 64rem) and (max-width: 74.99rem)": {
-        containIntrinsicSize: "auto 1114px",
+        containIntrinsicSize: "auto 1469px",
       },
-      "@media (min-width: 75rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 764px" },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 821px" },
+      "@media (min-width: 75rem) and (max-width: 89.99rem)": {
+        containIntrinsicSize: "auto 1052px",
+      },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 1156px" },
     },
     // The close, keyed by its id (16 Dec 2026), was ninth. 23 Dec 2026: shorter since "Get started"
     // is the one thing to press, 440.6 at 390 and 464.2 at 1280 (measured with reduced motion).

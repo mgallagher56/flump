@@ -31,6 +31,17 @@ describe("HomeMoreDetail", () => {
     ]);
   });
 
+  it("draws each tool over its sentence", () => {
+    renderDetail();
+    expect(
+      screen
+        .getAllByRole("listitem")
+        .map((item) =>
+          item.querySelector("[data-depth-picture]")?.getAttribute("data-depth-picture"),
+        ),
+    ).toEqual(["tax-years", "retirement", "overpayment", "joint-share"]);
+  });
+
   it("unstacks the cards once, in document order, by time: each card moves, not its tilting item", () => {
     renderDetail();
     const list = screen.getByRole("list");

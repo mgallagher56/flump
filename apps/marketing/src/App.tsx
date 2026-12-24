@@ -9,6 +9,7 @@ import {
   MONEY_AREA_LINKS,
 } from "./utils/featureLinks";
 import { FIGURES_PAGE } from "./utils/figuresPage";
+import { openPages } from "./utils/switchedPages";
 
 /**
  * The routes. `pages` is the eager set on the server and in tests, and the lazy set in the browser,
@@ -47,6 +48,11 @@ export default function App({ pages }: { pages: PageSet }) {
               element={<AreaPage area={area.key} key={area.key} />}
             />
           ))}
+          {/* Pages waiting for a rollout switch: no route, so the not-found page, until it is on. */}
+          {openPages().map(({ page, path }) => {
+            const Page = pages[page];
+            return <Route element={<Page />} key={path} path={path} />;
+          })}
           {/* /mcp answers 301 here, and /tools and the former calculator pages to the web app's
             calculators (server/redirects.ts). */}
           <Route path={AI_CONNECTION_LINK.path} element={<AiConnectionPage />} />
