@@ -2,13 +2,15 @@ import { BulkCreateTaxRecordsRequest, CreateTaxRecordRequest } from "@flump/api-
 import type { TaxRecordDto } from "@flump/api-contract";
 import { RECORD_FORM } from "@flump/copy/selfAssessment";
 import { COPY_TAX_YEAR } from "@flump/copy/taxYearTools";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import { DISCARD } from "../../copy/forms";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { NOW } from "../../features/check-in/checkInTestData";
 import { IDS, SELF_EMPLOYED, taxRecord, TRADING } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
+import { onPlatform } from "../../testing/platformOs";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SelfAssessment } from "./SelfAssessment";
 
@@ -539,6 +541,56 @@ describe("rate dates after a clash", () => {
     await readEverything();
     expect(screen.getByTestId("rate-dates-rate-1")).toHaveDisplayValue("4.75");
   });
+});
+
+const androidTap = async (element: Parameters<typeof fireEvent.press>[0]) => {
+  await fireEvent.press(element);
+  await settle();
+};
+const back = (sheet: string) => fireEvent(screen.getByTestId(sheet), "requestClose");
+
+describe("Back on Android, once a sheet holds a form that starts clean", () => {
+  it("asks for what was typed, and not after Add and start another took it", async () =>
+    onPlatform("android", async () => {
+      const { api } = flump(TRADING);
+      await open(api);
+      await androidTap(await screen.findByRole("button", { name: "Add income or expense" }));
+      await androidTap(screen.getByRole("button", { name: "Self-employed income" }));
+      await fireEvent.changeText(await screen.findByTestId("tax-record-form-name"), "Teaching");
+      await fireEvent.changeText(screen.getByTestId("tax-record-form-amount"), "300");
+      await back("tax-record-sheet");
+      expect(screen.getByText(DISCARD.title)).toBeOnTheScreen();
+      await androidTap(screen.getByRole("button", { name: DISCARD.cancel }));
+      await androidTap(await screen.findByTestId("tax-record-form-save-another"));
+      expect(screen.getByTestId("tax-record-form-name")).toHaveDisplayValue("");
+      await back("tax-record-sheet");
+      expect(screen.queryByText(DISCARD.title)).toBeNull();
+      expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+    }));
+
+  it("does not ask once rate dates were read again after a clash", async () =>
+    onPlatform("android", async () => {
+      let saved: object = mortgage(FLAT_A, "Flat A");
+      const { api } = flump(TRADING, {
+        "GET /accounts": () => [saved],
+        [`PATCH /accounts/${FLAT_A}`]: () => {
+          saved = {
+            ...mortgage(FLAT_A, "Flat A"),
+            updatedAt: "2026-11-01T09:00:00.000Z",
+            ratePeriods: [{ startDate: "2026-04-01", endDate: "2027-03-31", ratePct: 4 }],
+          };
+          return fail("client", 412);
+        },
+      });
+      await open(api);
+      await androidTap(await screen.findByTestId(`self-assessment-figures-${FLAT_A}-rate-dates`));
+      await androidTap(await screen.findByTestId("rate-dates-remove-1"));
+      await androidTap(await screen.findByTestId("rate-dates-save"));
+      expect(screen.getByTestId("rate-dates-rate-1")).toHaveDisplayValue("4");
+      await back("rate-dates-sheet");
+      expect(screen.queryByText(DISCARD.title)).toBeNull();
+      expect(screen.queryByTestId("rate-dates-sheet")).toBeNull();
+    }));
 });
 
 describe("deleting a year", () => {

@@ -1240,6 +1240,7 @@ export function RecordSheet({
       animationType={animationType}
       presentationStyle="pageSheet"
       onRequestClose={saving ? undefined : onClose}
+      form={sheetKey}
     >
       {sheet && initial ? (
         <Screen testID="tax-record-sheet" keyboardAware sheet ref={sheetScroll}>

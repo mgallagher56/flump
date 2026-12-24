@@ -200,6 +200,7 @@ export function FiguresToCheck({
         animationType={animationType}
         presentationStyle="pageSheet"
         onRequestClose={saving ? undefined : close}
+        form={opened?.reloads}
       >
         {opened ? (
           <Screen testID="rate-dates-sheet" keyboardAware sheet>
