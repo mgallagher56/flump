@@ -99,15 +99,7 @@ const AccountDetails: FC = () => {
   const returnBalances = useMemo(
     () =>
       isInvestment
-        ? recordedReturnBalances(
-            // The £0 of the month it closed is money moved out, not a fall in value.
-            accountDetails.filter(
-              (d) =>
-                closedMonth === null ||
-                `${d.year}-${String(d.month).padStart(2, "0")}` < closedMonth,
-            ) as Array<never>,
-            londonMonth(),
-          )
+        ? recordedReturnBalances(accountDetails as Array<never>, londonMonth(), closedMonth)
         : [],
     [accountDetails, closedMonth, isInvestment],
   );

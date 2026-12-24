@@ -134,12 +134,6 @@ export const ACCOUNT = {
   /** The dots on a chart with a missed month in it. */
   missedMonths: "Filled dots mark months with a recorded balance.",
   carriedEnd: "The open dot is this month's saved balance, not yet recorded.",
-  /**
-   * Phone. No web equivalent (web does all of these on the page): what the app
-   * leaves to the website for now, shown whatever the build's configuration, so the page says it
-   * even when the link can only say "Open the Flump website".
-   */
-  onWebsite: "The estimated return is on the Flump website for now.",
   /** The `ownerPageFor` link words; both pages are in the app since S11. */
   seeMortgage: "See your mortgage",
   seeDebts: "See your debts",

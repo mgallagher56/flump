@@ -13,6 +13,7 @@ import {
   pounds,
   SHOW_DATA,
 } from "@flump/copy/accounts";
+import { RETURNS } from "@flump/copy/savings";
 import { legacyGoalLine, legacyProgressLine, legacyReachedLine } from "@flump/copy/savingsGoals";
 import {
   accountBalanceShown,
@@ -50,6 +51,7 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { PayoffGoal } from "../../components/PayoffGoal/PayoffGoal";
 import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate";
+import { RecordedReturn } from "../../components/RecordedReturn/RecordedReturn";
 import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
 import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
@@ -433,6 +435,13 @@ function Loaded({
               testID="account-months"
             />
           </CollapsibleDrawer>
+          {detail.recordedReturn ? (
+            <RecordedReturn
+              heading={RETURNS.heading}
+              row={detail.recordedReturn}
+              testID="account-recorded-return"
+            />
+          ) : null}
         </CollapsibleSection>
       ) : (
         <>
@@ -475,9 +484,6 @@ function Loaded({
           onPress={() => onOpenOwnerPage(owner.page)}
         />
       ) : null}
-      <Text textStyle="body.sm" color="secondary" testID="account-on-website">
-        {ACCOUNT.onWebsite}
-      </Text>
       {closedOn || account.connectionId ? null : closeControl}
     </>
   );
