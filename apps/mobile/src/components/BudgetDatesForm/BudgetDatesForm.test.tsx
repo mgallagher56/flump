@@ -2,6 +2,7 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { SheetEditContext } from "../SheetModal/sheetEdit";
 import { BudgetDatesForm } from "./BudgetDatesForm";
 import type { BudgetDatesFormProps } from "./BudgetDatesForm";
 import { budgetDatesFormStates } from "./BudgetDatesForm.states";
@@ -36,6 +37,23 @@ describe("BudgetDatesForm", () => {
       ],
     });
   });
+
+  it.each(["Add a change", "Change 1, Remove this change"])(
+    "%s counts as a change to the sheet, so Back asks first",
+    async (name) => {
+      const edited = jest.fn();
+      await render(
+        <ThemeProvider scheme="light">
+          <SheetEditContext.Provider value={edited}>
+            <BudgetDatesForm {...budgetDatesFormStates.filled} />
+          </SheetEditContext.Provider>
+        </ThemeProvider>,
+      );
+      expect(edited).not.toHaveBeenCalled();
+      await press(name);
+      expect(edited).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("clears what is taken out", async () => {
     const onUse = jest.fn();

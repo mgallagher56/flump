@@ -11,7 +11,7 @@ import {
   userEvent,
   within,
 } from "@testing-library/react-native";
-import { Alert, AppState, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
+import { Alert, AppState, Keyboard, Linking, Platform, ScrollView, StyleSheet } from "react-native";
 import { GYM, SIGNED_EXAMPLE } from "../../components/HouseholdBudget/HouseholdBudget.states";
 import { closeOpenSheets } from "../../components/SheetModal/openSheets";
 import { OFFLINE_EDITS } from "../../copy/offline";
@@ -162,6 +162,8 @@ async function pick(list: string, option: string) {
   await user().press(screen.getByTestId(`budget-entry-form-dates-form-${list}`));
   await user().press(screen.getByRole("radio", { name: option }));
 }
+const androidTap = (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
+
 /** The phone's own Back, as the open sheet hears it. */
 const phoneBack = () => fireEvent(screen.getByTestId("budget-entry-sheet"), "requestClose");
 const press = (name: string | RegExp) => user().press(screen.getByRole("button", { name }));
@@ -1209,6 +1211,45 @@ describe("Budget", () => {
         expect(screen.getByLabelText(/^Amount/)).toBeOnTheScreen();
         await phoneBack();
         expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+      });
+
+      it("dates given up leave the entry unchanged; dates used count as a change to it", async () => {
+        await budget(fakeApi(routes(renterHousehold())));
+        await screen.findByLabelText(HERO);
+        await openEntry(/^Rent, £950 a month/);
+        const os = jest.replaceProperty(Platform, "OS", "android");
+        await androidTap("Add dates");
+        await androidTap("Add a change");
+        await phoneBack();
+        await androidTap("Discard");
+        await phoneBack();
+        expect(screen.queryByText("Discard your changes?")).toBeNull();
+        expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+        await androidTap(/^Rent, £950 a month/);
+        await androidTap("Add dates");
+        await androidTap("Use these dates");
+        await phoneBack();
+        expect(screen.queryByText("Discard your changes?")).toBeOnTheScreen();
+        os.restore();
+      });
+
+      it("Back asks before a typed amount is thrown away, and saves nothing", async () => {
+        const api = fakeApi(routes(renterHousehold()));
+        await budget(api);
+        await screen.findByLabelText(HERO);
+        await openEntry(/^Rent, £950 a month/);
+        const os = jest.replaceProperty(Platform, "OS", "android");
+        await fireEvent.changeText(screen.getByLabelText(/^Name/), "Rent and parking");
+        await phoneBack();
+        await fireEvent.press(screen.getByRole("button", { name: "Keep editing" }));
+        expect(screen.getByLabelText(/^Name/)).toHaveProp("value", "Rent and parking");
+        await phoneBack();
+        await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+        os.restore();
+        expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+        expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+        await user().press(screen.getByRole("button", { name: /^Rent, £950 a month/ }));
+        expect(screen.getByLabelText(/^Name/)).toHaveProp("value", "Rent");
       });
 
       it("a joint entry's later amounts are whole in the editor and the person's share outside it", async () => {

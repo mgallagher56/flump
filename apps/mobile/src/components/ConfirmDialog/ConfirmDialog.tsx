@@ -6,7 +6,7 @@ import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Pressable } from "../Pressable/Pressable";
-import { SheetModal } from "../SheetModal/SheetModal";
+import { SheetWindow } from "../SheetModal/SheetWindow";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ConfirmDialog.styles";
 
@@ -105,13 +105,14 @@ function FlumpDialog({
   // TalkBack starts on the title, so the person hears what the dialog asks.
   const focusTitle = () => focusScreenReader(titleRef.current);
   return (
-    <SheetModal
+    <SheetWindow
       visible={open}
       transparent
       statusBarTranslucent
       navigationBarTranslucent
       animationType={motion.system || motion.chosen ? "none" : "fade"}
       onRequestClose={answer(onCancel)}
+      onLinkClose={answer(onCancel)}
       onShow={focusTitle}
       testID="confirm-dialog"
     >
@@ -149,7 +150,7 @@ function FlumpDialog({
           </View>
         </View>
       </View>
-    </SheetModal>
+    </SheetWindow>
   );
 }
 

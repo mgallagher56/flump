@@ -19,6 +19,7 @@ import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./BudgetDatesForm.styles";
 
@@ -61,6 +62,7 @@ export function BudgetDatesForm({
 }: BudgetDatesFormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const markEdited = useMarkSheetEdited();
   const [startMonth, setStartMonth] = useState(initial.startMonth);
   const [endMonth, setEndMonth] = useState(initial.endMonth);
   const [drafts, setDrafts] = useState<ReadonlyArray<Draft>>(() =>
@@ -175,6 +177,7 @@ export function BudgetDatesForm({
               style={styles.start}
               testID={`${id}-remove`}
               onPress={() => {
+                markEdited();
                 setDrafts((was) => was.filter((other) => other.key !== key));
                 AccessibilityInfo.announceForAccessibility(DATES.changeRemoved(index + 1));
               }}
@@ -190,6 +193,7 @@ export function BudgetDatesForm({
         disabled={drafts.length >= MAX_BUDGET_AMOUNT_CHANGES}
         testID={`${testID}-add-change`}
         onPress={() => {
+          markEdited();
           const key = nextKey.current++;
           setDrafts((was) => [...was, { key, month: null, amount: null, text: "" }]);
           AccessibilityInfo.announceForAccessibility(DATES.changeAdded(drafts.length + 1));

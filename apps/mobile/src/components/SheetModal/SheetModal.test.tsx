@@ -11,8 +11,7 @@ import {
 } from "@testing-library/react-native";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
-import { View } from "react-native";
-import { SwitcherCoverContext } from "../../navigation/switcherCover";
+import { Platform, View } from "react-native";
 import { callProp, propHandler } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
@@ -29,8 +28,10 @@ import { TickBox } from "../TickBox/TickBox";
 import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { closeOpenSheets } from "./openSheets";
 import { SheetModal } from "./SheetModal";
+import type { SheetModalProps } from "./SheetModal";
 import { sheetModalStates } from "./SheetModal.states";
 import { createStyles } from "./SheetModal.styles";
+import { SwitcherCoverContext } from "./switcherCover";
 
 const COVER = <View testID="app-switcher-cover" />;
 
@@ -104,6 +105,8 @@ function Page({ onClosed }: { onClosed: (name: string) => void }) {
     </ThemeProvider>
   );
 }
+
+const asked = () => screen.queryByText("Discard your changes?") !== null;
 
 describe("SheetModal", () => {
   it("lays out what it holds as one column, even over a wide page (tablet plan, piece 3)", async () => {
@@ -292,14 +295,137 @@ describe("SheetModal", () => {
       await sheet(null);
       expect(modal()).toHaveProp("allowSwipeDismissal", false);
     });
+  });
 
-    it("Android's Back still closes a changed form", async () => {
-      await onPlatform("android", async () => {
-        await render(form());
-        await act(async () => fireEvent.press(screen.getByTestId("switch")));
-        await pull();
-        expect(closes).toHaveBeenCalledTimes(1);
-      });
+  describe("Back on Android", () => {
+    const closes = jest.fn();
+    const step = jest.fn();
+    const form = (props: Partial<SheetModalProps> = {}) => (
+      <ThemeProvider scheme="light">
+        <SheetModal visible onRequestClose={closes} testID="probe-sheet" {...props}>
+          <Switch label="Essential" value={false} onValueChange={jest.fn()} testID="switch" />
+          <Button label="Cancel" onPress={closes} testID="cancel" />
+        </SheetModal>
+      </ThemeProvider>
+    );
+    let os: ReturnType<typeof jest.replaceProperty>;
+    beforeEach(() => {
+      closes.mockClear();
+      step.mockClear();
+      os = jest.replaceProperty(Platform, "OS", "android");
+    });
+    afterEach(() => os.restore());
+
+    it("closes an untouched form at once", async () => {
+      await render(form());
+      await pull();
+      expect(closes).toHaveBeenCalledTimes(1);
+      expect(asked()).toBe(false);
+    });
+
+    it("asks before a changed form closes, and Keep editing leaves it open", async () => {
+      await render(form());
+      await press("switch");
+      await pull();
+      expect(closes).not.toHaveBeenCalled();
+      expect(asked()).toBe(true);
+      await press("confirm-dialog-cancel");
+      expect(asked()).toBe(false);
+      expect(closes).not.toHaveBeenCalled();
+      await pull();
+      await press("confirm-dialog-confirm");
+      expect(closes).toHaveBeenCalledTimes(1);
+    });
+
+    it("a second Back, on the question, keeps the form", async () => {
+      await render(form());
+      await press("switch");
+      await pull();
+      await act(() => callProp(screen.getByTestId("confirm-dialog"), "onRequestClose"));
+      expect(asked()).toBe(false);
+      expect(closes).not.toHaveBeenCalled();
+    });
+
+    it("the form's own Cancel closes it with no question", async () => {
+      await render(form());
+      await press("switch");
+      await press("cancel");
+      expect(closes).toHaveBeenCalledTimes(1);
+      expect(asked()).toBe(false);
+    });
+
+    it("goes back from an untouched step of a changed form with no question", async () => {
+      const view = await render(form());
+      await press("switch");
+      await view.rerender(form({ onStepBack: step }));
+      await pull();
+      expect(asked()).toBe(false);
+      expect(step).toHaveBeenCalledTimes(1);
+      expect(closes).not.toHaveBeenCalled();
+    });
+
+    it("asks before a changed step goes back, and Discard goes back without closing", async () => {
+      await render(form({ onStepBack: step }));
+      await press("switch");
+      await pull();
+      expect(step).not.toHaveBeenCalled();
+      await press("confirm-dialog-confirm");
+      expect(step).toHaveBeenCalledTimes(1);
+      expect(closes).not.toHaveBeenCalled();
+    });
+
+    it("a step left behind takes its changes with it: the untouched form closes at once", async () => {
+      const view = await render(form({ onStepBack: step }));
+      await press("switch");
+      await view.rerender(form());
+      await pull();
+      expect(asked()).toBe(false);
+      expect(closes).toHaveBeenCalledTimes(1);
+    });
+
+    it("a change made in the form still counts after a changed step is left", async () => {
+      const view = await render(form());
+      await press("switch");
+      await view.rerender(form({ onStepBack: step }));
+      await press("switch");
+      await view.rerender(form());
+      await pull();
+      expect(asked()).toBe(true);
+      expect(closes).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the form is sent", { onRequestClose: undefined }],
+      ["another form takes its place", { form: "second" }],
+    ])("the question goes when %s, and does not come back", async (_name, next) => {
+      const view = await render(form({ form: "first" }));
+      await press("switch");
+      await pull();
+      expect(asked()).toBe(true);
+      await view.rerender(form({ form: "first", ...next }));
+      expect(asked()).toBe(false);
+      await view.rerender(form({ form: "first" }));
+      expect(asked()).toBe(false);
+    });
+
+    it("another form in its place starts clean", async () => {
+      const view = await render(form({ form: "first" }));
+      await press("switch");
+      await view.rerender(form({ form: "second" }));
+      await pull();
+      expect(closes).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks nothing the next time it opens, until it is changed again", async () => {
+      const view = await render(form());
+      await press("switch");
+      await press("switch");
+      await pull();
+      await view.rerender(form({ visible: false }));
+      await view.rerender(form());
+      expect(asked()).toBe(false);
+      await pull();
+      expect(closes).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -445,7 +571,7 @@ describe("usesNativeModal", () => {
   });
 });
 
-describe("the only Modal is SheetModal", () => {
+describe("the only Modal is SheetWindow", () => {
   const files = ["src", "app"].flatMap((dir) => sourceFiles(join(appRoot, dir)));
 
   it("finds the app's source files", () => {
@@ -458,10 +584,10 @@ describe("the only Modal is SheetModal", () => {
     );
   });
 
-  it("no source file but SheetModal imports Modal from react-native, so every sheet draws the iOS cover", () => {
+  it("no source file but SheetWindow imports Modal from react-native, so every sheet draws the iOS cover", () => {
     const offenders = files.flatMap((f) =>
       usesNativeModal(readFileSync(f, "utf8")) ? [relative(appRoot, f)] : [],
     );
-    expect(offenders).toEqual(["src/components/SheetModal/SheetModal.tsx"]);
+    expect(offenders).toEqual(["src/components/SheetModal/SheetWindow.tsx"]);
   });
 });

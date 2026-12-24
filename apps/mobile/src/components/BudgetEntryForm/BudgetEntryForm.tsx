@@ -23,6 +23,7 @@ import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { OptionList } from "../OptionList/OptionList";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
@@ -136,6 +137,7 @@ export function BudgetEntryForm({
 }: BudgetEntryFormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const markEdited = useMarkSheetEdited();
   // The month the form opened in: the amount shown is the one in force then, so a form left open
   // past midnight never saves it as the next month's.
   const [month] = useState(thisMonth);
@@ -207,6 +209,7 @@ export function BudgetEntryForm({
   };
   /** The amount in the box stays, as the entry's own: only when it counts goes. */
   const removeDates = () => {
+    markEdited();
     setOwn(values.amount ?? own);
     setDates(NO_BUDGET_DATES);
     AccessibilityInfo.announceForAccessibility(DATES.removed);
@@ -234,6 +237,7 @@ export function BudgetEntryForm({
         today={month}
         checkAmount={checkAmount}
         onUse={(next) => {
+          markEdited({ stepKept: true });
           applyDates(next);
           closeDates();
         }}

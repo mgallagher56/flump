@@ -229,6 +229,7 @@ type Open =
       opened?: SplitCostDto;
       /** What the form goes on from after somebody else changed the cost. */
       typed?: SplitCostDto;
+      began?: Open;
     }
   | { kind: "add-person"; newId: string }
   | { kind: "edit-person"; id: string; form: string }
@@ -398,7 +399,7 @@ function GroupPage({
           : null;
       const again =
         open.kind === "edit-cost" && typed
-          ? { ...open, form: version, opened: openCost, typed }
+          ? { ...open, form: version, opened: openCost, typed, began: open.began ?? open }
           : { ...open, form: version };
       setOpen(again);
       // Its own refusal only: a later change is met by the next save, never by wiping the form.
@@ -955,6 +956,8 @@ function GroupPage({
         animationType={system || chosen ? "none" : "slide"}
         presentationStyle="pageSheet"
         onRequestClose={saving ? undefined : close}
+        form={open?.kind === "edit-cost" && open.began ? open.began : open}
+        testID="split-sheet-window"
       >
         {sheet ? (
           <Screen testID="split-sheet" keyboardAware sheet ref={sheetScroll}>

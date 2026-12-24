@@ -144,6 +144,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "TokenGradient",
       "WholeNumberInput",
     ]),
+    `${MOBILE}/copy/forms.ts`,
     ...under(`${MOBILE}/data`, [
       "cacheStore.ts",
       "clientPolicy.ts",
