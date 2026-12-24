@@ -1,5 +1,5 @@
 import { Button } from "@repo/ui";
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId } from "react";
 import type { FC } from "react";
 import { answer, answers, card, detail, heading, words } from "./AdvertQuestion.styles";
 
@@ -8,33 +8,28 @@ export interface AdvertQuestionProps {
   onReject: () => void;
 }
 
-function useRoomBelow() {
-  const ref = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const { body, documentElement: root } = document;
-    const room = `${(ref.current?.offsetHeight ?? 0) + 32}px`;
-    body.style.paddingBottom = room;
-    root.style.scrollPaddingBottom = room;
-    root.style.setProperty("--advert-question-room", room);
-    return () => {
-      body.style.paddingBottom = "";
-      root.style.scrollPaddingBottom = "";
-      root.style.removeProperty("--advert-question-room");
-    };
-  }, []);
-  return ref;
+function holdRoomBelow(card: HTMLElement) {
+  const { body, documentElement: root } = document;
+  const room = `${card.offsetHeight + 32}px`;
+  body.style.paddingBottom = room;
+  root.style.scrollPaddingBottom = room;
+  root.style.setProperty("--advert-question-room", room);
+  return () => {
+    body.style.paddingBottom = "";
+    root.style.scrollPaddingBottom = "";
+    root.style.removeProperty("--advert-question-room");
+  };
 }
 
 export const AdvertQuestion: FC<AdvertQuestionProps> = ({ onAccept, onReject }) => {
   const headingId = useId();
-  const ref = useRoomBelow();
   return (
     <section
       aria-labelledby={headingId}
       className={card}
       data-testid="advert-question"
       id="advert-question"
-      ref={ref}
+      ref={holdRoomBelow}
     >
       <div className={words}>
         <h2 className={heading} id={headingId}>

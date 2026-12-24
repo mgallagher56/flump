@@ -1,10 +1,15 @@
 import type { HomeChartTable } from "@flump/copy/homeCharts";
 import type { HomeChartFigures } from "@flump/finance-engine/home-charts";
-import { CHART_BAR_CURSOR, CHART_LINE_CURSOR, ChartTooltipContent } from "@repo/ui";
+import {
+  CHART_BAR_CURSOR,
+  CHART_LINE_CURSOR,
+  ChartTooltipContent,
+  useEventListener,
+} from "@repo/ui";
 import { homeChartScene, sceneHitAt } from "@repo/ui/home-charts";
 import type { HomeChartScene, SceneHit, SceneMark, SceneTone } from "@repo/ui/home-charts";
 import { sceneColor } from "@repo/ui/home-charts/color";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { FC, PointerEvent } from "react";
 import {
   drawingKey,
@@ -179,18 +184,16 @@ export const HomeChartDrawing: FC<HomeChartDrawingProps> = ({ figures, table }) 
   const drawing = useRef<SVGSVGElement>(null);
   const isReadingOut = hit !== null;
   // A finger lifting leaves the figures up to be read; a press anywhere else puts them away.
-  useEffect(() => {
-    if (!isReadingOut) {
-      return;
-    }
-    const putAway = ({ target }: Event) => {
+  useEventListener(
+    "document",
+    "pointerdown",
+    ({ target }) => {
       if (!(target instanceof Node && drawing.current?.contains(target))) {
         setHit(null);
       }
-    };
-    document.addEventListener("pointerdown", putAway);
-    return () => document.removeEventListener("pointerdown", putAway);
-  }, [isReadingOut]);
+    },
+    isReadingOut,
+  );
   const scene = homeChartScene(figures, room);
   if (!scene) {
     return null;

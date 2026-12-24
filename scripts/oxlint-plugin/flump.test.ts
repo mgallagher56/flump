@@ -5,9 +5,9 @@
  * Fixtures are written to a temp folder and linted by `vp lint` with only the plugin enabled.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const pluginPath = join(import.meta.dir, "flump.mts");
@@ -23,6 +23,7 @@ const RULES = [
   "no-script-url",
   "no-weak-test",
   "no-bare-skip",
+  "no-effect-outside-hooks",
 ] as const;
 type RuleName = (typeof RULES)[number];
 
@@ -214,6 +215,48 @@ const FAILING: Record<RuleName, Array<Case>> = {
     { file: "fixme.spec.ts", source: 'test.fixme("a", () => {});' },
     { file: "always.spec.ts", source: 'test("a", () => { test.skip(true, "later"); });' },
     { file: "empty.spec.ts", source: 'test("a", () => { test.skip(); });' },
+  ],
+  "no-effect-outside-hooks": [
+    { file: "Page.tsx", source: 'import { useEffect } from "react"; useEffect(() => {}, []);' },
+    {
+      file: "Layout.tsx",
+      source: 'import { useLayoutEffect } from "react"; useLayoutEffect(() => {});',
+    },
+    {
+      file: "Insertion.tsx",
+      source: 'import { useInsertionEffect } from "react"; useInsertionEffect(() => {});',
+    },
+    {
+      file: "Isomorphic.tsx",
+      source:
+        'import { useIsomorphicLayoutEffect } from "../hooks/x"; useIsomorphicLayoutEffect(() => {});',
+    },
+    {
+      file: "Focus.tsx",
+      source: 'import { useFocusEffect } from "expo-router"; useFocusEffect(() => {});',
+    },
+    {
+      file: "Renamed.tsx",
+      source: 'import { useEffect as run } from "react"; run(() => {}, []);',
+    },
+    {
+      file: "Namespace.tsx",
+      source: 'import * as React from "react"; React.useEffect(() => {}, []);',
+    },
+    {
+      file: "InlineHook.tsx",
+      source:
+        'import { useEffect } from "react"; export function useTitle() { useEffect(() => {}); }',
+    },
+    { file: "user.ts", source: 'import { useEffect } from "react"; useEffect(() => {});' },
+    { file: "short.tsx", source: 'import * as R from "react"; R.useEffect(() => {}, []);' },
+    { file: "default.tsx", source: 'import R from "react"; R.useEffect(() => {}, []);' },
+    {
+      file: "taken.tsx",
+      source: 'import React from "react"; const { useEffect: run } = React; run(() => {});',
+    },
+    { file: "useThing.tsx", source: 'import { useEffect } from "react"; useEffect(() => {});' },
+    { file: "hooks/Thing.tsx", source: 'import { useEffect } from "react"; useEffect(() => {});' },
   ],
 };
 
@@ -416,7 +459,19 @@ const PASSING: Record<RuleName, Array<Case>> = {
     },
     { file: "other-skip.test.ts", source: 'reader.skip("a");' },
   ],
+  "no-effect-outside-hooks": [
+    { file: "useTitle.ts", source: 'import { useEffect } from "react"; useEffect(() => {});' },
+    { file: "hooks/timing.ts", source: 'import { useEffect } from "react"; useEffect(() => {});' },
+    { file: "device/back.ts", source: 'import { useEffect } from "react"; useEffect(() => {});' },
+    { file: "Page.test.tsx", source: 'import { useEffect } from "react"; useEffect(() => {});' },
+    { file: "Page.stories.tsx", source: 'import { useEffect } from "react"; useEffect(() => {});' },
+    { file: "Handler.tsx", source: 'import { useState } from "react"; useState(0);' },
+    { file: "OwnName.tsx", source: 'import { useEffect } from "./game"; game.useEffect();' },
+  ],
 };
+
+const caseName = (kind: "fail" | "pass", rule: RuleName, file: string) =>
+  `${kind}--${rule}/${file}`;
 
 /** File name (rule/file) to the plugin rules it broke. */
 let findings = new Map<string, Set<string>>();
@@ -430,7 +485,9 @@ beforeAll(() => {
     ),
   );
   for (const c of all) {
-    writeFileSync(join(root, `${c.kind}--${c.rule}--${c.file}`), `${c.source}\n`);
+    const path = join(root, caseName(c.kind, c.rule, c.file));
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${c.source}\n`);
   }
   const config = join(root, "oxlintrc.json");
   writeFileSync(
@@ -450,7 +507,7 @@ beforeAll(() => {
   };
   findings = new Map();
   for (const d of report.diagnostics) {
-    const name = d.filename.split("/").pop() ?? "";
+    const name = /(?:fail|pass)--.*$/.exec(d.filename)?.[0] ?? "";
     const set = findings.get(name) ?? new Set<string>();
     set.add(d.code.replace(/^flump\((.*)\)$/, "$1"));
     findings.set(name, set);
@@ -464,7 +521,7 @@ afterAll(() => {
 });
 
 function rulesBroken(kind: "fail" | "pass", rule: RuleName, file: string): Array<string> {
-  return [...(findings.get(`${kind}--${rule}--${file}`) ?? [])].sort();
+  return [...(findings.get(caseName(kind, rule, file)) ?? [])].sort();
 }
 
 describe.each(RULES)("flump/%s", (rule) => {

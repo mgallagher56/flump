@@ -1,6 +1,6 @@
 import { PRODUCT } from "@flump/product";
-import { Button, Card, InlineAlert, PageBody } from "@repo/ui";
-import { useEffect, useRef } from "react";
+import { Button, Card, InlineAlert, PageBody, useFocusWhen } from "@repo/ui";
+import { useRef } from "react";
 import type { FC } from "react";
 import { Form } from "react-router";
 import {
@@ -38,11 +38,7 @@ export const NewsConfirmNotice: FC<NewsConfirmNoticeProps> = ({
 }) => {
   const doneRef = useRef<HTMLOutputElement>(null);
   // The button is gone once it is done, so focus goes to the words that replaced it.
-  useEffect(() => {
-    if (outcome === "done") {
-      doneRef.current?.focus();
-    }
-  }, [outcome]);
+  useFocusWhen(doneRef, outcome === "done");
   return (
     <PageBody>
       <div className={noticeWrap()} data-testid="news-confirm-notice" id="news-confirm-notice">

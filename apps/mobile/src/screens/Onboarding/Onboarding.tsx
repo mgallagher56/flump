@@ -104,6 +104,7 @@ import { parseOnboardingProfile, useProfile } from "../../data/profile";
 import type { OnboardingProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { trackAppEvent } from "../../data/visitCounting";
+import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { useKeyboardInset } from "../../device/keyboardInset";
 import { useHardwareBack } from "../../device/useHardwareBack";
 import { useAiSetUpOffer } from "../../features/ai-set-up/useAiSetUpOffer";
@@ -1101,11 +1102,7 @@ function Review({
   const missingLine = summary.missingForFinish
     ? REVIEW.missingLine(summary.missingForFinish)
     : null;
-  useEffect(() => {
-    if (missingLine && Platform.OS === "ios") {
-      AccessibilityInfo.announceForAccessibility(missingLine);
-    }
-  }, [missingLine]);
+  useAnnounceOnIos(missingLine);
   return (
     <View style={styles.review} testID="onboarding-review">
       {summary.missingForFinish ? (

@@ -28,7 +28,7 @@ import type {
   RetirementScenarioValues,
   RetirementStatePensionField,
 } from "@flump/finance-engine/retirement";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -67,7 +67,7 @@ import { useNotSentNote, useOutboxContext, useRowWaitsToSend } from "../../data/
 import { RETIREMENT_PROFILE_FIELDS } from "../../data/profile";
 import { useRetirementPlan, useSaveRetirementPlan } from "../../data/retirementPlan";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
-import { focusScreenReader } from "../../device/focusScreenReader";
+import { useScreenReaderFocus } from "../../device/useScreenReaderFocus";
 import {
   selfEmployedPensionsDrawer,
   unusedPensionSavingsDrawer,
@@ -479,11 +479,7 @@ function Ready({
     setDetailsAsked((n) => n + 1);
   };
   // After the section is drawn open, so its title is not read as still collapsed.
-  useEffect(() => {
-    if (detailsAsked > 0) {
-      focusScreenReader(detailsToggle.current);
-    }
-  }, [detailsAsked]);
+  useScreenReaderFocus(detailsToggle, detailsAsked);
   // "Add your State Pension forecast" on its card: the form opens with that box ready to type in.
   // Offline and read only there is no box, so it opens the saved details.
   const [focusField, setFocusField] = useState<RetirementPlanFormProps["focusField"]>(null);

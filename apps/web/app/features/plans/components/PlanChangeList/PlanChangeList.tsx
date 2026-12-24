@@ -1,7 +1,7 @@
 import { PLAN_A_CHANGE, PLAN_USE, planChangeWords } from "@flump/copy/planAChange";
 import type { PlanChange, PlanChangeStatus } from "@flump/finance-engine/plans";
-import { Button } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { Button, useFocusWhen } from "@repo/ui";
+import { useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import type { PlanUseStep } from "../../planUse";
@@ -39,11 +39,7 @@ const ChangeRow: FC<ChangeRowProps> = ({ change, status, step, busy, onEdit, onR
   const classes = changeList();
   const [asked, setAsked] = useState(false);
   const noteRef = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (asked) {
-      noteRef.current?.focus();
-    }
-  }, [asked]);
+  useFocusWhen(noteRef, asked);
   const name = changeName(change);
   const useLabel = PLAN_USE.useName(name);
   const statusWords = STATUS_WORDS[status];

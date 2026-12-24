@@ -3,8 +3,8 @@ import { GOALS } from "@flump/copy/savingsGoals";
 import { goalsSpentTodayText } from "@flump/finance-engine";
 import type { GoalPounds, SavingsGoals as SavingsGoalsFigures } from "@flump/finance-engine";
 import { CalendarCheck, Plus } from "@flump/icons/web";
-import { Button, Icon, PageSection } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { Button, Icon, PageSection, useFocusWhen } from "@repo/ui";
+import { useRef, useState } from "react";
 import type { FC } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import { useSaidNotSaved } from "~/hooks/useExample";
@@ -83,11 +83,7 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
   };
   // After a save the form is gone, so focus moves to the line that says what happened (A3).
   const statusRef = useRef<HTMLOutputElement>(null);
-  useEffect(() => {
-    if (statusNote) {
-      statusRef.current?.focus();
-    }
-  }, [statusNote]);
+  useFocusWhen(statusRef, statusNote);
 
   const summary = goalsSpentTodayText(figures, pounds);
   const canAdd = accounts.length > 0;

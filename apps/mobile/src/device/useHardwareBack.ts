@@ -1,16 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { BackHandler } from "react-native";
 
 /** Android's Back calls `onBack` in place of leaving the page; null leaves Back alone. */
 export function useHardwareBack(onBack: (() => void) | null): void {
+  const back = useEffectEvent(() => onBack?.());
+  const listening = onBack !== null;
   useEffect(() => {
-    if (!onBack) {
+    if (!listening) {
       return;
     }
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      onBack();
+      back();
       return true;
     });
     return () => subscription.remove();
-  }, [onBack]);
+  }, [listening]);
 }

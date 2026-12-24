@@ -1,9 +1,9 @@
 import { NOTHING_TO_REVIEW } from "@flump/copy/importReview";
 import { importStatusName } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import type { ReactNode, Ref } from "react";
-import { AccessibilityInfo, Platform, View } from "react-native";
+import { View } from "react-native";
 import type { HostInstance } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
 import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
@@ -13,6 +13,7 @@ import type { ScreenProps } from "../../components/Screen/Screen";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
 import { statusTone } from "../../copy/imports";
+import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ReviewParts.styles";
 
@@ -115,9 +116,5 @@ export function NothingToReview({
  * that was already saved.
  */
 export function useAnnounceAfterAction(sentence: string, acted: boolean) {
-  useEffect(() => {
-    if (acted && Platform.OS === "ios") {
-      AccessibilityInfo.announceForAccessibility(sentence);
-    }
-  }, [acted, sentence]);
+  useAnnounceOnIos(acted ? sentence : null);
 }

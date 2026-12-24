@@ -867,6 +867,74 @@ const noBareSkip: Rule = {
   },
 };
 
+const EFFECT_CALLS = new Set([
+  "useEffect",
+  "useFocusEffect",
+  "useInsertionEffect",
+  "useIsomorphicLayoutEffect",
+  "useLayoutEffect",
+]);
+
+const HOOK_FILE = /(?:^|\/)(?:use[A-Z][^/]*|(?:hooks|device)\/[^/]+)\.ts$/;
+const TEST_FILE = /\.(?:test|spec|stories|states)\.tsx?$|\/(?:test|testing|e2e)\//;
+
+function importedName(specifier: Node): string {
+  return String(child(specifier, "imported")?.name ?? "");
+}
+
+const noEffectOutsideHooks: Rule = {
+  meta: {
+    type: "problem",
+    docs: { description: "React effects live in named hooks, not in pages or components." },
+  },
+  create(context) {
+    const file = fileName(context).replaceAll("\\", "/");
+    const isExempt = HOOK_FILE.test(file) || TEST_FILE.test(file);
+    const effects = new Set<string>();
+    const reacts = new Set(["React"]);
+    return {
+      ImportDeclaration(node) {
+        for (const specifier of children(node, "specifiers")) {
+          if (EFFECT_CALLS.has(importedName(specifier))) {
+            effects.add(String(child(specifier, "local")?.name));
+          }
+          if (specifier.type !== "ImportSpecifier" && child(node, "source")?.value === "react") {
+            reacts.add(String(child(specifier, "local")?.name));
+          }
+        }
+      },
+      VariableDeclarator(node) {
+        const pattern = child(node, "id");
+        if (pattern?.type !== "ObjectPattern" || !reacts.has(String(child(node, "init")?.name))) {
+          return;
+        }
+        for (const property of children(pattern, "properties")) {
+          if (EFFECT_CALLS.has(String(child(property, "key")?.name))) {
+            effects.add(String(child(property, "value")?.name));
+          }
+        }
+      },
+      CallExpression(node) {
+        const callee = child(node, "callee");
+        const name = String(
+          (callee?.type === "MemberExpression" ? child(callee, "property") : callee)?.name,
+        );
+        const isEffect =
+          callee?.type === "MemberExpression"
+            ? reacts.has(String(child(callee, "object")?.name)) && EFFECT_CALLS.has(name)
+            : effects.has(name);
+        if (isEffect && !isExempt) {
+          context.report({
+            node,
+            message:
+              "An effect belongs in a named hook, not in a page or component. Work the value out while rendering, act in the event handler, or use a shared hook: useEventListener and useFocusWhen in @repo/ui, or apps/mobile/src/device on the phone. If none fits, write a use*.ts hook with its own test.",
+          });
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "flump" },
   rules: {
@@ -880,5 +948,6 @@ export default {
     "no-script-url": noScriptUrl,
     "no-weak-test": noWeakTest,
     "no-bare-skip": noBareSkip,
+    "no-effect-outside-hooks": noEffectOutsideHooks,
   },
 };

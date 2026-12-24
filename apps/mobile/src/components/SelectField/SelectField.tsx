@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { AccessibilityInfo, Animated, Platform, ScrollView, View } from "react-native";
+import { Animated, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { useReduceMotion } from "../../device/useReduceMotion";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { pressedStyle } from "../Button/Button.styles";
@@ -41,27 +42,6 @@ export interface SelectFieldProps<T extends string> {
    * its cancel button `<testID>-cancel`.
    */
   testID?: string;
-}
-
-/** True while the phone asks for less motion, following changes to the setting. */
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((on) => {
-        if (live) {
-          setReduce(on);
-        }
-      })
-      .catch(() => undefined);
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
-    return () => {
-      live = false;
-      subscription?.remove();
-    };
-  }, []);
-  return reduce;
 }
 
 /**

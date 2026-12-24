@@ -1,8 +1,16 @@
 import { SPACES, spaceSwitchLabel } from "@flump/copy/spaces";
 import { Briefcase, UserRound } from "@flump/icons/web";
-import { FloatingPanel, focusWithoutJump, HomeLogo, Icon, IconTile, Tooltip } from "@repo/ui";
+import {
+  FloatingPanel,
+  focusWithoutJump,
+  HomeLogo,
+  Icon,
+  IconTile,
+  Tooltip,
+  useEventListener,
+} from "@repo/ui";
 import { Check, ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { useHydrated } from "~/hooks/useHydrated";
@@ -40,17 +48,18 @@ const Switch: FC<Spaces> = ({ inBusiness, businessName }) => {
   const panelId = useId();
   const hydrated = useHydrated();
 
-  useEffect(() => {
-    if (!open) {
-      return;
+  // A press outside it, or the focus moving past it, closes the list.
+  const onLeave = (event: Event) => {
+    if (!(event.target instanceof Node) || !root.current?.contains(event.target)) {
+      setOpen(false);
     }
-    // A press outside it, or the focus moving past it, closes the list.
-    const onLeave = (event: Event) => {
-      if (!(event.target instanceof Node) || !root.current?.contains(event.target)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
+  };
+  useEventListener("document", "pointerdown", onLeave, open);
+  useEventListener("document", "focusin", onLeave, open);
+  useEventListener(
+    "document",
+    "keydown",
+    (event) => {
       if (event.key !== "Escape") {
         return;
       }
@@ -58,16 +67,9 @@ const Switch: FC<Spaces> = ({ inBusiness, businessName }) => {
       if (trigger.current) {
         focusWithoutJump(trigger.current);
       }
-    };
-    document.addEventListener("pointerdown", onLeave);
-    document.addEventListener("focusin", onLeave);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onLeave);
-      document.removeEventListener("focusin", onLeave);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+    },
+    open,
+  );
 
   const business = businessName ?? SPACES.business;
   const options = [

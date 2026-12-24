@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { BackHandler, View } from "react-native";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import { useHardwareBack } from "../../device/useHardwareBack";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Gallery.styles";
 import { GALLERY } from "./galleryEntries";
@@ -75,16 +76,7 @@ const BY_NAME = [...GALLERY].sort((a, b) => a.component.localeCompare(b.componen
 export function Gallery() {
   const [open, setOpen] = useState<GalleryEntry | null>(null);
   // Android's back goes to the list first.
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      setOpen(null);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [open]);
+  useHardwareBack(open === null ? null : () => setOpen(null));
   return (
     // A new page each way, so a component opens at its top however far down the list it was.
     <Screen key={open?.component ?? "list"} edges={["right", "bottom", "left"]}>

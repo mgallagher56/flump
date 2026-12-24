@@ -11,7 +11,16 @@ import {
   VIEW_ACCESS_SETTINGS,
 } from "@flump/copy/viewAccess";
 import { Eye } from "@flump/icons/web";
-import { Button, Card, CollapsibleDrawer, Heading, InlineAlert, PageSection, Text } from "@repo/ui";
+import {
+  Button,
+  Card,
+  CollapsibleDrawer,
+  Heading,
+  InlineAlert,
+  PageSection,
+  Text,
+  useFocusWhen,
+} from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -104,11 +113,7 @@ export const ViewAccessSection: FC<ViewAccessSectionProps> = ({ viewAccess }) =>
   const stopped = answer?.ok === true && answer.done === "stopped";
 
   // The button that was pressed is gone, so focus goes to what happened.
-  useEffect(() => {
-    if (stopped) {
-      message.current?.focus();
-    }
-  }, [stopped]);
+  useFocusWhen(message, stopped);
 
   // "Try again" is gone once the list is here, so focus goes to the list.
   const triedAgain = useRef(false);

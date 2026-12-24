@@ -27,6 +27,7 @@ import {
   Select,
   useRememberedOpen,
   VisuallyHidden,
+  useFocusWhen,
 } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
@@ -105,11 +106,7 @@ export const ChildBenefit: FC<ChildBenefitProps> = ({
   const [statusNote, setStatusNote] = useState<string | null>(null);
   // Save leaves the page once it has worked, so its result takes the focus.
   const statusRef = useRef<HTMLOutputElement>(null);
-  useEffect(() => {
-    if (statusNote) {
-      statusRef.current?.focus();
-    }
-  }, [statusNote]);
+  useFocusWhen(statusRef, statusNote);
 
   // The person's own income would give a charge that is not theirs.
   const others = householdHigherIncome === "other";

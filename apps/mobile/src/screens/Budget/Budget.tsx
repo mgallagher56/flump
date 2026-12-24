@@ -132,6 +132,7 @@ import { useNotSentNote, useOutboxContext, useWaitingRows } from "../../data/Out
 import { useChecklistMutations, useProfile, useSaveProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useReduceMotion } from "../../device/useReduceMotion";
 import {
   categoryChoices,
   defaultEssential,
@@ -1292,27 +1293,6 @@ function Editor({
       childCosts={childCosts}
     />
   );
-}
-
-/** Whether the phone asks for less motion: the sheet then appears without sliding. */
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((on) => {
-        if (live) {
-          setReduce(on);
-        }
-      })
-      .catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
 }
 
 /**

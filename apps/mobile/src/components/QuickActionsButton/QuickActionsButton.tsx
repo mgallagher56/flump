@@ -2,10 +2,11 @@ import type { QuickActionKey } from "@flump/api-contract";
 import { easings } from "@flump/tokens/native";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { Animated, BackHandler, Easing, StyleSheet, View } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { QUICK_ACTIONS_MENU } from "../../copy/navigation";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { useHardwareBack } from "../../device/useHardwareBack";
 import { useScreenReaderOn } from "../../device/useScreenReaderOn";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -97,16 +98,7 @@ export function QuickActionsButton({
     }
   }, [open]);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      dismiss();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [open, dismiss]);
+  useHardwareBack(open ? dismiss : null);
 
   // Never while it holds focus: a keyboard or switch user would lose their place. Nor with a screen
   // reader on, whose own scrolling would otherwise make a control it can reach go blank.

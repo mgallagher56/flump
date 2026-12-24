@@ -1,16 +1,10 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, AppState } from "react-native";
+import { AppState } from "react-native";
 import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import type { MotionPreferenceStore } from "../../device/motionPreference";
+import { useAppStateChange } from "../../device/useAppStateChange";
+import { useReduceMotion } from "../../device/useReduceMotion";
 
 /**
  * The person's lasting "Reduce motion" choice, the one way to change it, and the phone's state
@@ -61,7 +55,7 @@ export function MotionProvider({ children, store, forceReduced = false }: Motion
     },
     [choices],
   );
-  const phoneReduced = useSystemReducedMotion(!forceReduced);
+  const phoneReduced = useReduceMotion({ reduceUntilKnown: true, enabled: !forceReduced });
   const system = forceReduced || phoneReduced;
   const active = useAppActive(true);
   const value = useMemo(
@@ -71,52 +65,10 @@ export function MotionProvider({ children, store, forceReduced = false }: Motion
   return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;
 }
 
-/**
- * The phone's Reduce Motion setting, live. True until the phone answers, so nothing starts to move
- * before the app knows it may (as web's first render is still). Subscribes only when `enabled`.
- */
-function useSystemReducedMotion(enabled: boolean): boolean {
-  const [reduced, setReduced] = useState(true);
-  useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((on) => {
-        if (live) {
-          setReduced(on);
-        }
-      })
-      .catch(() => {
-        // Unknown: stay still, the safe side.
-      });
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (on) =>
-      setReduced(on),
-    );
-    return () => {
-      live = false;
-      subscription.remove();
-    };
-  }, [enabled]);
-  return reduced;
-}
-
-/**
- * Whether the app is on screen: false while it is in the background or the app switcher.
- * Subscribes only when `enabled`.
- */
+/** Whether the app is on screen: false while it is in the background or the app switcher. */
 function useAppActive(enabled: boolean): boolean {
   const [active, setActive] = useState(() => AppState.currentState === "active");
-  useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-    const subscription = AppState.addEventListener("change", (state) =>
-      setActive(state === "active"),
-    );
-    return () => subscription.remove();
-  }, [enabled]);
+  useAppStateChange((state) => setActive(state === "active"), enabled);
   return active;
 }
 
@@ -130,7 +82,10 @@ export interface MotionPreference {
 /** The provider's state, or each piece read here when there is no provider. */
 function useMotionState(): Required<MotionContextValue> {
   const context = useContext(MotionContext);
-  const ownSystem = useSystemReducedMotion(context.system === undefined);
+  const ownSystem = useReduceMotion({
+    reduceUntilKnown: true,
+    enabled: context.system === undefined,
+  });
   const ownActive = useAppActive(context.active === undefined);
   return {
     chosen: context.chosen,

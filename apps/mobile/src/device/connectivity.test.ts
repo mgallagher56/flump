@@ -116,7 +116,7 @@ describe("createConnectivity", () => {
     it("a lost network is not passed on, and nothing changes on the way back", async () => {
       const app = await away({ isConnected: true });
       await app.move("background");
-      app.push({ isConnected: false });
+      app.report({ isConnected: false });
       await app.move("active");
       expect(app.listener.mock.calls).toEqual([[true]]);
     });
@@ -124,7 +124,7 @@ describe("createConnectivity", () => {
     it("a phone that really is offline on the way back is reported then", async () => {
       const app = await away({ isConnected: true });
       await app.move("background");
-      app.push({ isConnected: false });
+      app.report({ isConnected: false });
       app.network.getNetworkStateAsync.mockResolvedValueOnce({ isConnected: false });
       await app.move("active");
       expect(app.listener.mock.calls).toEqual([[true], [false]]);
@@ -133,7 +133,7 @@ describe("createConnectivity", () => {
     it("a network that comes back is passed on at once", async () => {
       const app = await away({ isConnected: false });
       await app.move("background");
-      app.push({ isConnected: true });
+      app.report({ isConnected: true });
       expect(app.listener.mock.calls).toEqual([[false], [true]]);
     });
 

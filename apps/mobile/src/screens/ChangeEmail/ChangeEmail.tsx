@@ -6,7 +6,7 @@ import {
   EMAIL_CHANGE as COPY,
   looksLikeEmail,
 } from "@flump/copy/emailChange";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "../../components/Button/Button";
 import { FormField } from "../../components/FormField/FormField";
@@ -15,7 +15,7 @@ import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
 import { TextField } from "../../components/TextField/TextField";
-import { focusScreenReader } from "../../device/focusScreenReader";
+import { useScreenReaderFocus } from "../../device/useScreenReaderFocus";
 import { useEmailChange } from "../../features/account-data/useEmailChange";
 
 export interface ChangeEmailProps {
@@ -28,11 +28,7 @@ export interface ChangeEmailProps {
 /** The first line of a step the person moved to: a screen reader goes to it, from the button that left. */
 function Lead({ children, moved }: { children: ReactNode; moved: boolean }) {
   const line = useRef<TextRef>(null);
-  useEffect(() => {
-    if (moved) {
-      focusScreenReader(line.current);
-    }
-  }, [moved]);
+  useScreenReaderFocus(line, moved);
   return <Text ref={line}>{children}</Text>;
 }
 

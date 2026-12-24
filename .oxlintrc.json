@@ -274,7 +274,8 @@
     "flump/no-assign-in-expressions": "error",
     "flump/no-script-url": "error",
     "flump/no-weak-test": "error",
-    "flump/no-bare-skip": "error"
+    "flump/no-bare-skip": "error",
+    "flump/no-effect-outside-hooks": "error"
   },
   "overrides": [
     {

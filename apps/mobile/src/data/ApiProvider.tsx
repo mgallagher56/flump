@@ -10,8 +10,8 @@ import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
-import { AppState } from "react-native";
 import type { PictureDevice } from "../device/choosePicture";
+import { useAppStateChange } from "../device/useAppStateChange";
 import type { ReceiptDevice } from "./receiptFiles";
 import { useStillCurrent } from "./sessionQueryClient";
 
@@ -91,12 +91,7 @@ export function ApiProvider({
   }, [client, importWriteClient, receipts, queryClient, stillCurrent]);
   // Back in the foreground counts as focus: stale reads are fetched again, and screens that read
   // today's date (the check-in row) render again with it.
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => {
-      focusManager.setFocused(state === "active");
-    });
-    return () => sub.remove();
-  }, []);
+  useAppStateChange((state) => focusManager.setFocused(state === "active"));
   return (
     <QueryClientProvider client={queryClient}>
       <ApiContext.Provider value={session.client}>

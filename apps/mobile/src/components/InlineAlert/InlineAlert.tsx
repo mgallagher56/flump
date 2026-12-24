@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import type { ComponentRef, Ref } from "react";
-import { AccessibilityInfo, Platform, View } from "react-native";
+import { View } from "react-native";
+import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { problemHaptic } from "../../device/haptics";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
@@ -46,11 +47,7 @@ export function InlineAlert({
 }: InlineAlertProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  useEffect(() => {
-    if (announce && message && Platform.OS === "ios") {
-      AccessibilityInfo.announceForAccessibility(message);
-    }
-  }, [announce, message]);
+  useAnnounceOnIos(announce && message ? message : null);
   useEffect(() => {
     if (haptic && tone === "danger" && message) {
       problemHaptic();

@@ -18,8 +18,9 @@ import { SAVE } from "@flump/copy/settings";
 import { childBenefitRules, selectChildBenefit } from "@flump/finance-engine/pay";
 import type { UkTaxYear } from "@flump/finance-engine/pay";
 import { useEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { useAnnounce } from "../../device/useAnnounce";
 import { useRememberedOpen } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -127,16 +128,7 @@ export function ChildBenefit({
   const incomeNeeded = estimate?.charge === null && incomeNote === null;
 
   const announcement = changed && estimate ? childBenefitAnnouncement(estimate) : "";
-  useEffect(() => {
-    if (!announcement) {
-      return;
-    }
-    const id = setTimeout(
-      () => AccessibilityInfo.announceForAccessibility(announcement),
-      ANNOUNCE_AFTER_MS,
-    );
-    return () => clearTimeout(id);
-  }, [announcement]);
+  useAnnounce(announcement, { afterMs: ANNOUNCE_AFTER_MS });
 
   const saidNotSaved = useSaidNotSaved();
   const save = async () => {

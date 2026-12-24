@@ -109,7 +109,10 @@ const HAND_FIX_LEFT: Array<RatchetRule> = [
 ];
 
 /** Our own rules with findings left from before the rule (AGENTS.md section 17, 23 Dec 2026). */
-const OWN_RULES: Array<RatchetRule> = [plain("flump/no-weak-test", "flump(no-weak-test)")];
+const OWN_RULES: Array<RatchetRule> = [
+  plain("flump/no-effect-outside-hooks", "flump(no-effect-outside-hooks)"),
+  plain("flump/no-weak-test", "flump(no-weak-test)"),
+];
 
 export const RATCHET_RULES: ReadonlyArray<RatchetRule> = [
   ...TYPE_AWARE,

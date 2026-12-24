@@ -27,6 +27,8 @@ export * from "./hooks/useChangeover";
 export * from "./hooks/useDelayedPending";
 export { SECTION_OPEN_STORAGE_KEY } from "./hooks/optionalStorage";
 export * from "./hooks/useDrawOnce";
+export * from "./hooks/useEventListener";
+export * from "./hooks/useFocusWhen";
 export * from "./hooks/useMovingFigure";
 export * from "./hooks/usePageArrival";
 export * from "./hooks/usePointerLight";

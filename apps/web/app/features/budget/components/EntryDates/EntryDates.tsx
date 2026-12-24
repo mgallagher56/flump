@@ -3,7 +3,7 @@ import { DUE_MONTHS, ONE_OFF } from "@flump/copy/budgetBills";
 import { PAYMENT_DAY, paymentDayOptions } from "@flump/copy/budgetPayments";
 import { NO_BUDGET_DATES, oneOffDraftFor, takesBudgetPaymentDay } from "@flump/finance-engine";
 import type { BudgetMonth } from "@flump/finance-engine";
-import { Button, Select } from "@repo/ui";
+import { Button, Select, useFocusWhen } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import type { BudgetEntry } from "~/types/budget";
@@ -72,11 +72,7 @@ export const EntryDates: FC<EntryDatesProps> = ({
   // Said in place of the button that has gone, and focused, so focus never falls to the page.
   const [removed, setRemoved] = useState<string | null>(null);
   const removedRef = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (removed) {
-      removedRef.current?.focus();
-    }
-  }, [removed]);
+  useFocusWhen(removedRef, removed);
   const [chosen, setChosen] = useState<{ day: number | null }>();
   const saving = useRef<{ day: number | null; done: Promise<void> } | null>(null);
   const sendWaitingDay = useRef<() => void>(undefined);

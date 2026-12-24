@@ -6,8 +6,8 @@ import {
   VIEW_ACCESS_LINK,
   VIEW_ACCESS_SETTINGS,
 } from "@flump/copy/viewAccess";
-import { Button, Card, Heading, Text } from "@repo/ui";
-import { useEffect, useRef } from "react";
+import { Button, Card, Heading, Text, useFocusWhen } from "@repo/ui";
+import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { LinkToCopy } from "~/features/invites/components/LinkToCopy/LinkToCopy";
@@ -25,7 +25,7 @@ export interface ViewAccessLinkShownProps {
 /** The link just made, who can open it and until when, and that the person sends it themselves. */
 export const ViewAccessLinkShown: FC<ViewAccessLinkShownProps> = ({ access, link }) => {
   const top = useRef<HTMLDivElement>(null);
-  useEffect(() => top.current?.focus(), []);
+  useFocusWhen(top, true);
   return (
     <div className={shown()} data-testid="view-access-link" id="view-access-link">
       <div className={focused()} ref={top} tabIndex={-1}>

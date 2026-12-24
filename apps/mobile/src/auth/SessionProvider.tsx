@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { AppState } from "react-native";
 import type { ApiClient } from "../data/apiClient";
 import type { UpdateCheck } from "../data/clientPolicy";
 import type { OfflineCache } from "../data/offlineCache";
@@ -11,6 +10,7 @@ import type { CheckInReminder } from "../device/checkInReminder";
 import type { PictureDevice } from "../device/choosePicture";
 import type { Connectivity } from "../device/connectivity";
 import type { DateReminders } from "../device/dateReminders";
+import { useAppStateChange } from "../device/useAppStateChange";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import type { HomeWidgets } from "../widgets/homeWidgets";
 import type { WidgetFigures } from "../widgets/widgetFigures";
@@ -102,16 +102,8 @@ export function SessionProvider({
     }
     return watchConnection(app.session, app.connectivity);
   }, [app]);
-  useEffect(() => {
-    const guard = app?.screenCaptureGuard;
-    if (!guard) {
-      return;
-    }
-    const subscription = AppState.addEventListener("change", (next) => {
-      guard.appStateChanged(next);
-    });
-    return () => subscription.remove();
-  }, [app]);
+  const guard = app?.screenCaptureGuard;
+  useAppStateChange((next) => guard?.appStateChanged(next), guard !== undefined);
   return (
     <StartProblemContext.Provider value={problem}>
       <SessionContext.Provider value={app}>{children}</SessionContext.Provider>

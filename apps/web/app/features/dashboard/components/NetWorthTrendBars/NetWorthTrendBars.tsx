@@ -1,8 +1,8 @@
 import { barLine, missedLine, readoutLine, todayLine, trendIntro } from "@flump/copy/home";
 import { TREND_MAX_GAP_DOTS } from "@flump/finance-engine";
 import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine";
-import { useDrawOnce, VisuallyHidden } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { useDrawOnce, VisuallyHidden, useEventListener } from "@repo/ui";
+import { useRef, useState } from "react";
 import type { FC, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { trendBars } from "./NetWorthTrendBars.styles";
 
@@ -95,27 +95,27 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
   const [focusedMonth, setFocusedMonth] = useState<string | null>(null);
   const [tabStop, setTabStop] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (active === null) {
-      return;
-    }
-    const onKey = (event: KeyboardEvent) => {
+  const isOpen = active !== null;
+  useEventListener(
+    "document",
+    "keydown",
+    (event) => {
       if (event.key === "Escape") {
         setActive(null);
       }
-    };
-    const onPointerDown = (event: PointerEvent) => {
+    },
+    isOpen,
+  );
+  useEventListener(
+    "document",
+    "pointerdown",
+    (event) => {
       if (!(event.target instanceof Node) || !rootRef.current?.contains(event.target)) {
         setActive(null);
       }
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [active]);
+    },
+    isOpen,
+  );
 
   const plotSlots: Array<Slot> = [];
   for (const bar of trend.bars) {

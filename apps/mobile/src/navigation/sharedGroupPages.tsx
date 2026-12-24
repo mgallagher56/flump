@@ -2,15 +2,15 @@ import { legalPage } from "@flump/business-details/legal-pages";
 import { CALCULATORS } from "@flump/copy/calculators";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { router, usePathname } from "expo-router";
-import { useEffect } from "react";
 import type { ReactElement } from "react";
-import { BackHandler, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 import { useSession } from "../auth/SessionProvider";
 import { AppHeader } from "../components/AppHeader/AppHeader";
 import { SIGN_IN_NOTICES } from "../copy/auth";
 import { useFeaturesRead } from "../data/features";
 import { useSplitLink } from "../data/sharedGroup";
 import { deviceSplitLink } from "../device/splitLink";
+import { useHardwareBack } from "../device/useHardwareBack";
 import { SharedGroup } from "../screens/SharedGroup/SharedGroup";
 import type { SharedGroupReader } from "../screens/SharedGroup/SharedGroup";
 import { FILL } from "./sharedGroupPages.styles";
@@ -71,13 +71,7 @@ const toSignIn = () => router.replace("/");
 /** The same group with nobody signed in. Back goes to the sign-in screen. */
 function SharedGroupGuestPage({ app, way }: { app: SignedOutSession; way: SignInWay }) {
   // No stack is under this page, so Android's own Back would close the app.
-  useEffect(() => {
-    const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      toSignIn();
-      return true;
-    });
-    return () => back.remove();
-  }, []);
+  useHardwareBack(toSignIn);
   return (
     <View style={FILL.page}>
       <AppHeader title={SPLIT_COSTS_PAGE.title} onBack={toSignIn} orbArea="budget" />
