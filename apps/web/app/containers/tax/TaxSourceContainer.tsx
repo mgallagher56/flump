@@ -40,13 +40,12 @@ import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRe
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
 import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
-import { selfAssessmentPath, sourcePagePath } from "~/features/tax/source-pages";
 import {
   addableEstimateFact,
   ESTIMATE_MISSING_PROMPT,
-  SALARY_SETTINGS_PATH,
   SOURCE_LABEL,
 } from "~/features/tax/tax-labels";
+import { SALARY_SETTINGS_PATH, selfAssessmentPath, sourcePagePath } from "~/features/tax/tax-paths";
 import type { loader } from "~/routes/app.self-assessment_.$source";
 import { salaryProfileFirst, salarySacrificeProfileFirst } from "~/utils/profileFirst";
 import { addActions, errorText, headerActions, pageRoot } from "./TaxSourceContainer.styles";

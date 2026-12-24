@@ -1,7 +1,7 @@
 import type { HomeSectionKey } from "@flump/api-contract";
 import { breathingRoomPhrase } from "@flump/finance-engine/home-cards";
 import { BREATHING_ROOM_WORDS } from "./budgetShared.js";
-import { addableEstimateFact, ESTIMATE_MISSING_PROMPT } from "./selfAssessment.js";
+import { addableEstimateFact, ESTIMATE_MISSING_PROMPT } from "./estimateMissing.js";
 
 /** Each section card's name and the label over its figure, on web's Home and the phone's. */
 export const HOME_CARD = {

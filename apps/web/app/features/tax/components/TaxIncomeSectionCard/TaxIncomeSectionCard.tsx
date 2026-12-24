@@ -7,7 +7,7 @@ import { ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { sourcePagePath } from "../../source-pages";
+import { sourcePagePath } from "../../tax-paths";
 import {
   amount,
   amountCaption,

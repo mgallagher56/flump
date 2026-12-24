@@ -66,6 +66,7 @@ export {
   isProvisionalUkTaxYear,
   isSupportedUkTaxYear,
   ratesContextForYear,
+  taxYearToParam,
   type UkTaxYearContext,
   UnsupportedUkTaxYearError,
 } from "./uk-tax-year-calendar.js";
