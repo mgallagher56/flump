@@ -141,6 +141,7 @@ describe("the net worth history sentences", () => {
 
   it("words the check-in, basis and summary lines", () => {
     expect(notRecordedPrompt("November")).toBe("November check-in not done yet");
+    expect(notRecordedPrompt("November", true)).toBe("November balances saved. Check-in not done");
     expect(basisSentence(["studentLoan"])).toBe("Not counting your student loan.");
     expect(basisSentence(["homeValueMissing"])).toBe(
       "A mortgaged property is not counted until you add its value.",
@@ -149,7 +150,7 @@ describe("the net worth history sentences", () => {
       "Up £100 since July 2026. Next.",
     );
     expect(historyChartSummary("2026-05", 15_450, true, true)).toBe(
-      "Up £15,450 since May 2026. Filled dots mark months with a check-in. The open dot is this month's saved balances, not yet recorded.",
+      "Up £15,450 since May 2026. Filled dots mark recorded months. The open dot is this month's saved balances, not yet recorded.",
     );
     expect(historyChartSummary("2026-05", -1200, false, false)).toBe("Down £1,200 since May 2026.");
     expect(recordedForSentence("2026-10", 800)).toBe("Net worth recorded for October 2026: £800.");

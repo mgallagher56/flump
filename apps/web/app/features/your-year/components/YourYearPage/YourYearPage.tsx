@@ -130,8 +130,7 @@ export const YourYearPage: FC<YourYearPageProps> = ({
     const out = resolveNetWorthScope(accounts, basis).leftOut;
     const all = holdPendingMonth(
       selectSavedNetWorthSeries(accounts, accountDetails, currentMonth, basis),
-      currentMonth,
-      checkedIn,
+      { accounts, details: accountDetails, currentMonth, checkedIn },
     );
     return { leftOut: out, series: all, years: selectYearSummaries(all, currentMonth, out) };
   }, [accounts, accountDetails, currentMonth, basis, checkedIn]);

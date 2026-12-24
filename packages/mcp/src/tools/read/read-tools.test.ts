@@ -704,9 +704,9 @@ describe("read tools v2: oversized fixtures", () => {
       });
       const parsed = parseResult(getBalanceHistoryResult, JSON.parse(hist), "get_balance_history");
       expect(estimateTokens(hist)).toBeLessThanOrEqual(6000);
-      // 20 series of 24 months: 5 series per 120-point detailed page, so 4 pages.
-      expect(parsed.result.totalPages).toBe(4);
-      expect(parsed.result.series).toHaveLength(5);
+      // 20 series of 24 months: 4 series per 100-point detailed page, so 5 pages.
+      expect(parsed.result.totalPages).toBe(5);
+      expect(parsed.result.series).toHaveLength(4);
       expect(estimateTokens(await h.callText("get_financial_snapshot"))).toBeLessThanOrEqual(1500);
     } finally {
       await h.close();

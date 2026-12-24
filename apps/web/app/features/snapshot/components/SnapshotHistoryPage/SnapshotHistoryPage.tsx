@@ -180,12 +180,11 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   const [chosenView, setViewMode] = useState<HouseholdViewMode>("me");
   // The switch goes with the household, so a reload without it puts the whole page back on Me.
   const viewMode: HouseholdViewMode = householdView ? chosenView : "me";
-  // This month counts as recorded only once its check-in is completed (CH-3): one balance saved on
-  // its own, or an account added this month, leaves the prompt in place. Unknown shows it too.
-  const currentMonthRecorded = !!lastCheckInMonth && lastCheckInMonth >= currentMonth;
+  // Only a finished check-in takes the prompt away (CH-3). Unknown shows it too.
+  const checkedIn = !!lastCheckInMonth && lastCheckInMonth >= currentMonth;
   const history = useMemo(
-    () => buildSnapshotHistory(accounts, accountDetails, currentMonth, basis, currentMonthRecorded),
-    [accounts, accountDetails, currentMonth, basis, currentMonthRecorded],
+    () => buildSnapshotHistory(accounts, accountDetails, currentMonth, basis, checkedIn),
+    [accounts, accountDetails, currentMonth, basis, checkedIn],
   );
   // History is recomputed under today's choices, scoped by today's accounts (net worth choices).
   const leftOut = useMemo(() => resolveNetWorthScope(accounts, basis).leftOut, [accounts, basis]);
@@ -197,7 +196,11 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   const previous = history.previousRecorded;
   // The hero compares the last two recorded months only (owner ruling 4): a carried month is
   // never one side of the change. The engine picks the months; this page only words them.
-  const { comparison, currentMonth: current } = useMemo(
+  const {
+    comparison,
+    currentMonth: current,
+    currentMonthRecorded,
+  } = useMemo(
     () => selectRecordedMonthComparison(series, currentMonth, leftOut),
     [series, currentMonth, leftOut],
   );
@@ -236,7 +239,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   const heroSubline = comparison ? (
     <>
       {comparedMonthsText(comparison)}.
-      {currentMonthRecorded ? null : (
+      {checkedIn ? null : (
         <>
           {" "}
           <Link
@@ -246,7 +249,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
             onClick={openCheckIn}
             to={CHECK_IN_ROUTE}
           >
-            {notRecordedPrompt(current.name)}
+            {notRecordedPrompt(current.name, currentMonthRecorded)}
           </Link>
           .
         </>
@@ -263,7 +266,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
       onClick={() => setSheet("checkIn")}
       type="button"
     >
-      {currentMonthRecorded ? HISTORY_COPY.seeCheckIn : HISTORY_COPY.startCheckIn}
+      {checkedIn ? HISTORY_COPY.seeCheckIn : HISTORY_COPY.startCheckIn}
     </Button>
   );
 
@@ -359,7 +362,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               dataActions={enoughForChart ? undefined : checkInButton}
               dataNote={
                 // Before then the hero says it is not done yet, which a date would contradict.
-                currentMonthRecorded
+                checkedIn
                   ? nextCheckInSentence(
                       nextCheckInDate({
                         today: today ?? londonDateIn(currentMonth),
@@ -459,7 +462,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
                       accountDetails={accountDetails}
                       accounts={accounts}
                       basis={basis}
-                      checkedIn={currentMonthRecorded}
+                      checkedIn={checkedIn}
                       currentMonth={currentMonth}
                       leftOut={leftOut}
                     />
@@ -488,7 +491,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
           accountDetails={accountDetails}
           accounts={accounts}
           basis={basis}
-          checkedIn={currentMonthRecorded}
+          checkedIn={checkedIn}
           currentMonth={currentMonth}
           key={sheet}
           mode={sheet}

@@ -305,7 +305,7 @@ export const HISTORY = {
   noEarlierMonth: "No earlier month",
   chartTitle: "Net worth over time",
   chartDescription: "Your net worth each month, from your recorded balances.",
-  earlierCarried: "Filled dots mark months with a check-in.",
+  earlierCarried: "Filled dots mark recorded months.",
   endCarried: "The open dot is this month's saved balances, not yet recorded.",
   /** The same dot where the last month drawn is an earlier one (a past year on Your year). */
   endNoCheckIn: "The open dot is a month with no check-in.",
@@ -350,9 +350,11 @@ export const comparedMonthsText = (comparison: RecordedMonthComparison): string 
     : `${from.name} ${from.year} to ${to.name} ${to.year}`;
 };
 
-/** "November check-in not done yet". */
-export const notRecordedPrompt = (currentMonthName: string): string =>
-  `${currentMonthName} check-in not done yet`;
+/** "November check-in not done yet", or once every account has a figure, that they are saved. */
+export const notRecordedPrompt = (currentMonthName: string, balancesSaved = false): string =>
+  balancesSaved
+    ? `${currentMonthName} balances saved. Check-in not done`
+    : `${currentMonthName} check-in not done yet`;
 
 /** What net worth leaves out, or the missing home value in its place. */
 export const basisSentence = (leftOut: ReadonlyArray<NetWorthLeftOut>): string =>

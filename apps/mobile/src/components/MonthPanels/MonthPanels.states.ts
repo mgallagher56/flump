@@ -4,7 +4,7 @@ import type { MonthPanelsProps } from "./MonthPanels";
 export const monthPanelsStates = {
   holdings: {
     title: "What you own by month",
-    summary: "The largest share is in pensions (60%). Filled dots mark months with a check-in.",
+    summary: "The largest share is in pensions (60%). Filled dots mark recorded months.",
     chart: {
       series: [
         { key: "pensions", name: "Pensions", color: "chart.series6" },

@@ -25,7 +25,7 @@ import type { Missing } from "./common.js";
 /** Most periods one series may have; past this the caller must widen the interval or narrow the range. */
 const MAX_PERIODS = 120;
 /** Most points in one response page, across all series (detailed points carry more fields). */
-const MAX_POINTS_PER_PAGE = { concise: 200, detailed: 120 } as const;
+const MAX_POINTS_PER_PAGE = { concise: 140, detailed: 100 } as const;
 
 const MONTH = z
   .string()
@@ -36,8 +36,12 @@ const point = z.object({
   period: z.string(),
   /** The chosen metric; null for a delta with no earlier value. */
   value: z.number().nullable(),
-  /** True when any value behind this point is a carried-forward month, not a recorded one. */
+  /** True when an amount other than zero behind this point is carried forward, not recorded. */
   carriedForward: z.boolean(),
+  /** How many accounts behind this point carry an amount other than zero forward. */
+  accountsCarried: z.number(),
+  /** How many accounts are behind this point. */
+  accountsTotal: z.number(),
   /** Source of the recorded row(s) behind the value, or "mixed". */
   source: z.string(),
   /** Detailed format, delta metrics only: the balance at the end of the period. */
@@ -228,7 +232,7 @@ function groupAt(grid: Map<number, Map<string, Cell>>, g: Group, idx: number) {
   }
   let total = 0;
   let any = false;
-  let carried = false;
+  let carried = 0;
   const sources = new Set<string>();
   const ids = new Set<string>();
   for (const a of g.members) {
@@ -238,7 +242,9 @@ function groupAt(grid: Map<number, Map<string, Cell>>, g: Group, idx: number) {
     }
     ids.add(a.id);
     any = true;
-    carried ||= c.carried;
+    if (c.carried && c.value !== 0) {
+      carried += 1;
+    }
     sources.add(c.source);
     total += g.net && owes(a) ? -c.value : c.value;
   }
@@ -257,7 +263,7 @@ export const getBalanceHistory = defineFlumpTool({
   name: "get_balance_history",
   title: "Balance history",
   description:
-    "Month-end balances recorded in Flump between two months, per account, per category or as a net-worth total, at monthly, calendar-quarter or calendar-year intervals (a period cut short by the range is flagged partial). metric balance gives the value at the end of each period; delta gives the change from the end of the previous period (current minus previous, up or down); pctDelta gives that change as a percentage. Debts and mortgages are the amount owed as a positive number. A month with no recorded value carries the last known value forward and is flagged carriedForward; source says how each value was recorded. Net worth follows the user's choices of what counts (netWorthLeavesOut): student loans appear only when the user counts them, and property and mortgages are left out of the total when the user does not count them. Results are paged: ask for the next page while page is below totalPages.",
+    "Month-end balances recorded in Flump between two months, per account, per category or as a net-worth total, at monthly, calendar-quarter or calendar-year intervals (a period cut short by the range is flagged partial). metric balance gives the value at the end of each period; delta gives the change from the end of the previous period (current minus previous, up or down); pctDelta gives that change as a percentage. Debts and mortgages are the amount owed as a positive number. A month with no recorded value carries the last known value forward and is flagged carriedForward, unless that value is zero; accountsCarried and accountsTotal say how many of the accounts behind a figure are carried forward; source says how each value was recorded. Net worth follows the user's choices of what counts (netWorthLeavesOut): student loans appear only when the user counts them, and property and mortgages are left out of the total when the user does not count them. Results are paged: ask for the next page while page is below totalPages.",
   input: {
     from: MONTH.describe("First month, in the form 2025-04"),
     to: MONTH.describe("Last month, in the form 2025-04"),
@@ -428,7 +434,9 @@ export const getBalanceHistory = defineFlumpTool({
           points.push({
             period: p.label,
             value: end.value,
-            carriedForward: end.carried,
+            carriedForward: end.carried > 0,
+            accountsCarried: end.carried,
+            accountsTotal: end.ids.size,
             source: end.source,
             ...(p.partial && { partial: true as const }),
           });
@@ -446,7 +454,9 @@ export const getBalanceHistory = defineFlumpTool({
         points.push({
           period: p.label,
           value,
-          carriedForward: end.carried,
+          carriedForward: end.carried > 0,
+          accountsCarried: end.carried,
+          accountsTotal: end.ids.size,
           source: end.source,
           ...(responseFormat === "detailed" && { balance: end.value }),
           ...(p.partial && { partial: true as const }),
@@ -479,7 +489,7 @@ export const getBalanceHistory = defineFlumpTool({
     }
 
     const notes = [
-      "Values are month-end balances recorded in Flump; a month with no recorded value repeats the last known value (carriedForward true).",
+      "Values are month-end balances recorded in Flump; a month with no recorded value repeats the last known value (carriedForward true unless that value is zero). accountsCarried of accountsTotal says how much of a figure is carried forward.",
       "A quarter or year shows the balance at its last month within the range; a delta compares it with the month before the period starts.",
       "An account's first recorded month adds its whole balance, so a delta there is partly a new account rather than a change; accountsAdded counts such accounts.",
       "Quarters and years are calendar periods, not UK tax years.",

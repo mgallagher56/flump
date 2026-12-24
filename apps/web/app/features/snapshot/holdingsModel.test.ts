@@ -55,7 +55,7 @@ describe("carriedSentences", () => {
   it("names earlier carried months once", () => {
     expect(
       carriedSentences([m("2026-08", false), m("2026-09", true), m("2026-10", false)], "2026-10"),
-    ).toEqual(["Filled dots mark months with a check-in."]);
+    ).toEqual(["Filled dots mark recorded months."]);
   });
 
   it("calls a carried current month this month's saved balances, not an earlier gap", () => {
@@ -74,7 +74,7 @@ describe("carriedSentences", () => {
     expect(
       carriedSentences([m("2026-09", true), m("2026-10", false), m("2026-11", true)], "2026-11"),
     ).toEqual([
-      "Filled dots mark months with a check-in.",
+      "Filled dots mark recorded months.",
       "The open dot is this month's saved balances, not yet recorded.",
     ]);
   });

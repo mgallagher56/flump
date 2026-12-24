@@ -237,19 +237,60 @@ function toSeriesAccounts(accounts: ReadonlyArray<SnapshotAccountInput>) {
     }));
 }
 
+export interface PendingMonthInput {
+  accounts: ReadonlyArray<SnapshotAccountInput>;
+  details: ReadonlyArray<AccountDetailInput>;
+  /** The current Europe/London month, "YYYY-MM". */
+  currentMonth: CheckInMonth;
+  /** Whether this month's check-in is finished. */
+  checkedIn: boolean;
+}
+
 /**
- * The series with the current month held as not recorded until its check-in is completed. A balance
- * saved on its own (an edited account, one added this month) writes a row for the month, which made
- * it count as recorded beside "December check-in not done yet". Its figures stay as they are: only
- * `allCarried` is set. Left alone when no earlier month is recorded, so a first month still shows.
+ * Whether every open account has its own figure for the month, however it was given: typed, from a
+ * bank, imported or given when the account was added (`backfill`). An account is passed over only
+ * when its saved balance and its last recorded value are both zero.
+ */
+function everyOpenAccountRecorded(input: Omit<PendingMonthInput, "checkedIn">): boolean {
+  const recorded = new Set<string>();
+  const last = new Map<string, { month: CheckInMonth; value: number }>();
+  for (const d of input.details) {
+    const id = String(d.accountId ?? d.account_id ?? "").toLowerCase();
+    const month = rowMonth(d);
+    const value = toNumber(d.value);
+    if (month === null || value === null || month > input.currentMonth) {
+      continue;
+    }
+    if (month === input.currentMonth) {
+      recorded.add(id);
+    }
+    if (month >= (last.get(id)?.month ?? month)) {
+      last.set(id, { month, value });
+    }
+  }
+  const open = input.accounts
+    .filter((a) => a.id && !isClosedAccount(a))
+    .map((a) => ({ id: String(a.id).toLowerCase(), balance: toNumber(a.balance) }));
+  return (
+    open.some((a) => recorded.has(a.id)) &&
+    open.every((a) => recorded.has(a.id) || (a.balance === 0 && last.get(a.id)?.value === 0))
+  );
+}
+
+/**
+ * The series with the current month held as not recorded until its check-in is finished or every
+ * open account has a figure for it. One balance saved on its own (an edited account, one added this
+ * month) writes a row for the month, which alone must not make it count. Its figures stay as they
+ * are: only `allCarried` is set. Left alone when no earlier month is recorded, so a first month
+ * still shows. Whether the check-in itself is finished is a separate fact: reminders read that.
  */
 export function holdPendingMonth(
   series: ReadonlyArray<NetWorthPoint>,
-  currentMonth: CheckInMonth,
-  checkedIn: boolean,
+  input: PendingMonthInput,
 ): Array<NetWorthPoint> {
+  const { currentMonth, checkedIn } = input;
   const hasEarlier = series.some((p) => p.month < currentMonth && !p.allCarried);
-  return checkedIn || !hasEarlier
+  return checkedIn || !hasEarlier || everyOpenAccountRecorded(input)
     ? [...series]
     : series.map((p) => (p.month === currentMonth ? { ...p, allCarried: true } : p));
 }

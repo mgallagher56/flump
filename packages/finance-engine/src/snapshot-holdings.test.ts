@@ -30,6 +30,7 @@ const owed = (accountId: string, value: number): SnapshotAccountValue => ({
   isLiability: true,
   carried: false,
 });
+const carriedZeroCard: SnapshotAccountValue = { ...owed("card", 0), carried: true };
 /** A point whose totals the selectors never read (they add up the accounts themselves). */
 const point = (
   month: string,
@@ -131,13 +132,13 @@ describe("selectHoldingsOverTime", () => {
   });
 
   it("notes only the last month's account below zero, and its saved balances", () => {
-    // September: current account -50 (overdrawn), savings 200. November: current account 0
-    // carried (saved balance), savings 400 recorded. The working explains November, where nothing
+    // September: current account -50 (overdrawn), savings 200. November: current account 100
+    // carried (saved balance), savings 400 recorded: £500 in all. The working explains November, where nothing
     // is below zero, so no below-zero note; one owned account there is a saved balance.
     const r = selectHoldingsOverTime(
       [
         point("2026-09", [asset("cur", -50), asset("sav", 200)]),
-        point("2026-11", [asset("cur", 0, true), asset("sav", 400)]),
+        point("2026-11", [asset("cur", 100, true), asset("sav", 400)]),
       ],
       ACCOUNTS,
     );
@@ -146,9 +147,15 @@ describe("selectHoldingsOverTime", () => {
       [false, true],
     ]);
     expect(r.working?.notes).toEqual([
-      "Each share is that amount divided by £400, the total.",
+      "Each share is that amount divided by £500, the total.",
       "Accounts with no check-in in November 2026 show their saved balances.",
     ]);
+  });
+
+  it("does not call a month partly saved for an account standing at zero", () => {
+    const months = [point("2026-11", [asset("cur", 0, true), asset("sav", 400), carriedZeroCard])];
+    expect(selectHoldingsOverTime(months, ACCOUNTS).months[0]?.someCarried).toBe(false);
+    expect(selectDebtsOverTime(months, ACCOUNTS).months[0]?.someCarried).toBe(false);
   });
 
   it("counts an account missing from the list as other", () => {

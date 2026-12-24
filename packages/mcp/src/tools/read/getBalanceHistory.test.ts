@@ -106,8 +106,62 @@ describe("get_balance_history: values, sources and groups", () => {
   it("a carried-forward month keeps the source of the last recorded month", async () => {
     const e = await call({ from: "2024-11", to: "2024-12", accountIds: [acc(ID.saver)] });
     expect(e.result.series[0]?.points).toEqual([
-      { period: "2024-11", value: 2100, carriedForward: false, source: "connected" },
-      { period: "2024-12", value: 2100, carriedForward: true, source: "connected" },
+      {
+        period: "2024-11",
+        value: 2100,
+        carriedForward: false,
+        accountsCarried: 0,
+        accountsTotal: 1,
+        source: "connected",
+      },
+      {
+        period: "2024-12",
+        value: 2100,
+        carriedForward: true,
+        accountsCarried: 1,
+        accountsTotal: 1,
+        source: "connected",
+      },
+    ]);
+  });
+
+  it("counts the accounts carried forward, and never counts one carried at zero", async () => {
+    const zero = "33333333-aaaa-4aaa-8aaa-000000000004";
+    const z = await connectTestClient({
+      ...persona,
+      accounts: [
+        ...(persona.accounts ?? []),
+        { id: zero, name: "Old", type: "Saving", balance: 0 },
+      ],
+      accountDetails: [
+        row(ID.saver, 2024, 6, 1600),
+        row(ID.card, 2024, 6, 500),
+        row(zero, 2024, 6, 0),
+        row(ID.saver, 2024, 7, 1700),
+        row(ID.saver, 2024, 8, 1800),
+        row(ID.card, 2024, 8, 450),
+      ],
+    });
+    const e = await callResult(getBalanceHistoryResult, z, "get_balance_history", {
+      from: "2024-06",
+      to: "2024-08",
+      groupBy: "total",
+    });
+    await z.close();
+    // July: the saver is recorded, the card's 500 and the old account's 0 are carried. August: only
+    // the 0 is, which leaves nothing to flag.
+    expect(
+      e.result.series[0]?.points.map((p) => [
+        p.period,
+        p.value,
+        p.carriedForward,
+        p.accountsCarried,
+        p.accountsTotal,
+      ]),
+    ).toEqual([
+      ["2024-06", 1100, false, 0, 3],
+      ["2024-07", 1200, true, 1, 3],
+      ["2024-08", 1350, false, 0, 3],
     ]);
   });
 
@@ -150,7 +204,14 @@ describe("get_balance_history: values, sources and groups", () => {
     });
     // December 2024 carries November's 2,100 forward.
     expect(year.result.series[0]?.points).toEqual([
-      { period: "2024", value: 2100, carriedForward: true, source: "connected" },
+      {
+        period: "2024",
+        value: 2100,
+        carriedForward: true,
+        accountsCarried: 1,
+        accountsTotal: 1,
+        source: "connected",
+      },
     ]);
     const quarter = await call({
       from: "2024-02",
@@ -160,7 +221,15 @@ describe("get_balance_history: values, sources and groups", () => {
     });
     // Q1 2024 starts in January, so a range from February cuts it short; March carries 1,000.
     expect(quarter.result.series[0]?.points).toEqual([
-      { period: "2024-Q1", value: 1000, carriedForward: true, source: "manual", partial: true },
+      {
+        period: "2024-Q1",
+        value: 1000,
+        carriedForward: true,
+        accountsCarried: 1,
+        accountsTotal: 1,
+        source: "manual",
+        partial: true,
+      },
     ]);
   });
 
@@ -172,6 +241,8 @@ describe("get_balance_history: values, sources and groups", () => {
       period: "2024-06",
       value: 600,
       carriedForward: false,
+      accountsCarried: 0,
+      accountsTotal: 1,
       source: "manual",
     });
     const detailed = await call({ ...args, responseFormat: "detailed" });
@@ -307,11 +378,11 @@ describe("get_balance_history: pages", () => {
       accountDetails: ids.map((id) => row(id, 2015, 12, 10)),
     });
     try {
-      // 2016-01 to 2024-04 is 8 x 12 + 4 = 100 months. Concise pages hold 200 points, so
-      // 200 / 100 = 2 accounts a page and 5 accounts make 3 pages.
+      // 2020-01 to 2025-10 is 5 x 12 + 10 = 70 months. Concise pages hold 140 points, so
+      // 140 / 70 = 2 accounts a page and 5 accounts make 3 pages.
       const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
-        from: "2016-01",
-        to: "2024-04",
+        from: "2020-01",
+        to: "2025-10",
         groupBy: "account",
         page: 2,
       });
@@ -324,6 +395,38 @@ describe("get_balance_history: pages", () => {
       await h.close();
     }
   });
+
+  it.each([
+    ["concise", "balance", 20, 7],
+    ["detailed", "delta", 20, 5],
+  ] as const)(
+    "a full %s page of long amounts (%s) is never cut short",
+    async (responseFormat, metric, months, perPage) => {
+      const ids = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `44444444-aaaa-4aaa-8aaa-00000000000${i}`);
+      const h = await connectTestClient({
+        ...emptyUser,
+        accounts: ids.map((id) => ({ id, name: "S", type: "Saving", balance: 1 })),
+        accountDetails: ids.flatMap((id) => [
+          row(id, 2015, 12, 1_234_567.89),
+          ...Array.from({ length: 12 }, (_, m) => row(id, 2016, m + 1, 1_234_567.89 + m * 1111.11)),
+        ]),
+      });
+      try {
+        // 2016-01 to 2017-08 is 12 + 8 = 20 months: 140 / 20 = 7 accounts a page, detailed 100 / 20 = 5.
+        const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
+          from: "2016-01",
+          to: "2017-08",
+          groupBy: "account",
+          metric,
+          responseFormat,
+        });
+        expect(e.result.series.map((s) => s.points.length)).toEqual(Array(perPage).fill(months));
+        expect(e.truncated).toBe(false);
+      } finally {
+        await h.close();
+      }
+    },
+  );
 });
 
 const has = (notes: Array<string>, re: RegExp) => notes.some((n) => re.test(n));

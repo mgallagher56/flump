@@ -59,7 +59,7 @@ describe("your year copy", () => {
     const carried = { series: series(["2025-01"], "2025-03") };
     // January recorded, February and March carried, in a year that is over.
     expect(yearChartSummary(carried, "2026-04")).toBe(
-      "Your net worth each month, January 2025 to March 2025. Filled dots mark months with a check-in. The open dot is a month with no check-in.",
+      "Your net worth each month, January 2025 to March 2025. Filled dots mark recorded months. The open dot is a month with no check-in.",
     );
     expect(yearChartSummary({ series: carried.series.slice(0, 2) }, "2025-02")).toBe(
       "Your net worth each month, January 2025 to February 2025. The open dot is this month's saved balances, not yet recorded.",

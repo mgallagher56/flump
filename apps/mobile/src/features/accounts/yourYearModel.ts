@@ -47,8 +47,12 @@ export function buildYourYear(input: {
   const { leftOut } = resolveNetWorthScope(accounts, basis);
   const series = holdPendingMonth(
     selectSavedNetWorthSeries(accounts, details, currentMonth, basis),
-    currentMonth,
-    !!input.latestCompletedMonth && input.latestCompletedMonth >= currentMonth,
+    {
+      accounts,
+      details,
+      currentMonth,
+      checkedIn: !!input.latestCompletedMonth && input.latestCompletedMonth >= currentMonth,
+    },
   );
   const years = selectYearSummaries(series, currentMonth, leftOut);
   const chosen = years.find((y) => y.year === input.year) ?? years.at(-1);

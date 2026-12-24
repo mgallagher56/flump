@@ -84,9 +84,19 @@ describe("ForecastComparison", () => {
     expect(screen.getByText("Below the estimate")).toBeDefined();
   });
 
-  it("leaves this month out until its check-in is done", () => {
+  it("counts this month without a check-in once every open account has a figure", () => {
     renderSection({ checkedIn: false, currentMonth: "2026-04" });
-    // April has balances but no check-in, so March is the last recorded: 1,300 + 500 = 1,800
+    // As checked in: 1,850 recorded against 1,000 + 3 x £100 + 500 = 1,800, £50 above.
+    expect(document.getElementById("snapshot-forecast-difference")?.textContent).toBe("£50");
+  });
+
+  it("leaves this month out while an account has no figure and the check-in is not done", () => {
+    renderSection({
+      checkedIn: false,
+      currentMonth: "2026-04",
+      accountDetails: details.filter((d) => !(d.accountId === CUR && Number(d.month) === 4)),
+    });
+    // April has one balance but no check-in, so March is the last recorded: 1,300 + 500 = 1,800
     // against 1,000 + 2 x £100 + 500 = 1,700, £100 above.
     expect(document.getElementById("snapshot-forecast-difference")?.textContent).toBe("£100");
     expect(
