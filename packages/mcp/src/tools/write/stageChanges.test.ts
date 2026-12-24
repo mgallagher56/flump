@@ -265,7 +265,7 @@ describe("stage_changes", () => {
     expect(h.imports.stagedChanges).toEqual([]);
   });
 
-  it("takes an invoicing settings edit with no id, with or without a version, and passes no id on", async () => {
+  it("takes an invoicing settings edit with no id, its version or null for none saved, and refuses one with neither", async () => {
     h = await connectTestClient(emptyUser);
     const settings = {
       ref: "s1",
@@ -274,13 +274,24 @@ describe("stage_changes", () => {
       fields: { invoicePrefix: "ACME-" },
     };
     const out = await stage({
-      changes: [settings, { ...settings, ref: "s2", version: '"2026-01-12T09:30:00.000Z"' }],
+      changes: [
+        { ...settings, version: null },
+        { ...settings, ref: "s2", version: '"2026-01-12T09:30:00.000Z"' },
+      ],
     });
     expect(out.result.counts.changes.edit).toBe(2);
     expect(h.imports.stagedChanges[0]?.input.changes.map((c) => [c.ref, c.id, c.version])).toEqual([
-      ["s1", undefined, undefined],
+      ["s1", undefined, null],
       ["s2", undefined, '"2026-01-12T09:30:00.000Z"'],
     ]);
+    const refused = await h.client.callTool({
+      name: "stage_changes",
+      arguments: { idempotencyKey: key(), changes: [settings] },
+    });
+    expect(refused.isError).toBe(true);
+    expect(JSON.stringify(refused.content)).toContain(
+      "an edit needs version (null when the read tool gave null)",
+    );
   });
 
   it("tells the agent it may propose the business details and the user confirms a warning", async () => {
@@ -307,7 +318,7 @@ describe("stage_changes", () => {
     };
     const text = await h.callText("stage_changes", {
       idempotencyKey: key(),
-      changes: [{ ref: "s1", kind: "invoicing_settings", action: "edit", fields }],
+      changes: [{ ref: "s1", kind: "invoicing_settings", action: "edit", version: null, fields }],
     });
     expect(text).not.toContain("STAGED_TEXT");
     expect(text).not.toContain("example.invalid");
@@ -337,7 +348,9 @@ describe("stage_changes", () => {
     async (kind) => {
       h = await connectTestClient(emptyUser);
       const out = await stage({
-        changes: [{ ref: "e1", kind, action: "edit", fields: { retirementAge: 66 } }],
+        changes: [
+          { ref: "e1", kind, action: "edit", version: null, fields: { retirementAge: 66 } },
+        ],
       });
       expect(out.result.counts.changes.edit).toBe(1);
       expect(h.imports.stagedChanges[0]?.input.changes.map((c) => [c.kind, c.id])).toEqual([
@@ -348,7 +361,7 @@ describe("stage_changes", () => {
       for (const change of [
         { ref: "e2", kind, action: "add", fields: { retirementAge: 66 } },
         { ref: "e3", kind, action: "delete", version: '"v"' },
-        { ref: "e4", kind, action: "edit", id: "acc_0123456789ab", fields: {} },
+        { ref: "e4", kind, action: "edit", version: null, id: "acc_0123456789ab", fields: {} },
       ]) {
         const res = await h.client.callTool({
           name: "stage_changes",
@@ -424,6 +437,50 @@ describe("stage_changes", () => {
     expect(last.result.stillArriving).toBe(false);
   });
 
+  it("adds a kind's shared fields to its adds only, and a change's own fields win", async () => {
+    h = await connectTestClient(emptyUser);
+    const { hourlyRate: _rate, ...rest } = ADD.fields;
+    await stage({
+      defaults: { work_log: { hourlyRate: 60, clientName: "Harbour Studio" } },
+      changes: [{ ...ADD, fields: rest }, { ...ADD, ref: "own" }, EDIT, DELETE],
+    });
+    const sent = h.imports.stagedChanges[0]?.input.changes;
+    expect(sent?.map((c) => c.fields)).toEqual([
+      { ...rest, hourlyRate: 60, clientName: "Harbour Studio" },
+      { ...ADD.fields, clientName: "Harbour Studio" },
+      EDIT.fields,
+      undefined,
+    ]);
+  });
+
+  it("refuses spending added without isEssential, and takes it said, shared, linked or income", async () => {
+    h = await connectTestClient(emptyUser);
+    const line = {
+      ref: "b1",
+      kind: "budget_entry",
+      action: "add",
+      fields: { name: "Gym", category: "health", amount: 30 },
+    };
+    const refused: unknown = await h.callJson("stage_changes", {
+      idempotencyKey: key(),
+      changes: [ADD, line],
+    });
+    expect(refused).toMatchObject({
+      error: { code: "INVALID_ARGUMENT", field: "changes.1.fields.isEssential" },
+    });
+    expect(h.imports.stagedChanges).toEqual([]);
+    await stage({ defaults: { budget_entry: { isEssential: false } }, changes: [line] });
+    const said = [{ isEssential: false }, { isIncome: true }, { linkKind: "housing" }];
+    await stage({
+      changes: said.map((more, i) => ({
+        ...line,
+        ref: `b${i}`,
+        fields: { ...line.fields, ...more },
+      })),
+    });
+    expect(h.imports.stagedChanges).toHaveLength(2);
+  });
+
   it("will not mix a change set and an import in one batch", async () => {
     h = await connectTestClient(emptyUser);
     const changes = await stage({ changes: [ADD] });
@@ -473,7 +530,7 @@ describe("stage_changes", () => {
     // As a host hiding retirement: the retirement plan read.
     const hidden = new Set(["get_retirement_picture"]);
     h = await connectTestClient(emptyUser, { isToolAvailable: (name) => !hidden.has(name) });
-    const plan = { ref: "p1", kind: "retirement_plan", action: "edit", fields: {} };
+    const plan = { ref: "p1", kind: "retirement_plan", action: "edit", version: null, fields: {} };
     const res: unknown = await h.callJson("stage_changes", {
       idempotencyKey: key(),
       changes: [ADD, plan],
@@ -484,7 +541,7 @@ describe("stage_changes", () => {
     expect(h.imports.stagedChanges).toEqual([]);
     // The profile's details go with get_profile_and_plan, which this host still shows.
     const out = await stage({
-      changes: [{ ref: "f1", kind: "profile_finance", action: "edit", fields: {} }],
+      changes: [{ ref: "f1", kind: "profile_finance", action: "edit", version: '"v"', fields: {} }],
     });
     expect(out.result.counts.changes.edit).toBe(1);
   });
@@ -495,8 +552,8 @@ describe("stage_changes", () => {
     });
     for (const change of [
       ADD,
-      { ref: "p1", kind: "retirement_plan", action: "edit", fields: {} },
-      { ref: "f1", kind: "profile_finance", action: "edit", fields: {} },
+      { ref: "p1", kind: "retirement_plan", action: "edit", version: null, fields: {} },
+      { ref: "f1", kind: "profile_finance", action: "edit", version: '"v"', fields: {} },
     ]) {
       const res: unknown = await h.callJson("stage_changes", {
         idempotencyKey: key(),

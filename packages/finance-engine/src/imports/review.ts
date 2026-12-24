@@ -73,6 +73,16 @@ export interface PreviewAccount {
   type: string;
   mappedAccountId?: string | null;
   suggestedAccountId?: string | null;
+  /** Saved with the account when it is new. */
+  details?: NewAccountDetails;
+}
+
+export interface NewAccountDetails {
+  interestRate?: number;
+  monthlyContribution?: number;
+  termMonths?: number;
+  fixedRateEndDate?: string;
+  repaymentType?: "repayment" | "interest-only";
 }
 
 export interface ImportPreview {

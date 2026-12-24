@@ -81,6 +81,20 @@ describe("AccountMappingPanel", () => {
     expect(onChange).toHaveBeenCalledWith("current", null);
   });
 
+  it("shows what a new account is saved with, and not on one matched to an existing account", async () => {
+    const { accounts, map, ...rest } = accountMappingPanelStates.suggested;
+    const details = { interestRate: 4.5 };
+    await draw({ ...rest, map, accounts: accounts.map((a) => ({ ...a, details })) });
+    for (const { ref } of accounts) {
+      const line = screen.queryByTestId(`account-mapping-${ref}-details`);
+      if (map[ref]) {
+        expect(line).toBeNull();
+      } else {
+        expect(line).toHaveTextContent("Also saved: interest rate 4.5%");
+      }
+    }
+  });
+
   it("opens no sheet while disabled", async () => {
     const user = userEvent.setup();
     await draw(accountMappingPanelStates.disabled);

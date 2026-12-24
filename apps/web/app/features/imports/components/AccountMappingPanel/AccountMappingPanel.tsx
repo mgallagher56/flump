@@ -1,4 +1,4 @@
-import { listedInFile } from "@flump/copy/imports";
+import { listedInFile, newAccountDetailsLine } from "@flump/copy/imports";
 import { takenAccountIds } from "@flump/finance-engine/imports";
 import type { AccountMap, ExistingAccount, PreviewAccount } from "@flump/finance-engine/imports";
 import { Card, FormField, Select } from "@repo/ui";
@@ -38,6 +38,7 @@ export const AccountMappingPanel: FC<AccountMappingPanelProps> = ({
       <ul className={list()}>
         {accounts.map((a) => {
           const taken = takenAccountIds(map, a.ref);
+          const details = map[a.ref] ? null : newAccountDetailsLine(a.details);
           const options = [
             { value: NEW, label: NEW_ACCOUNT_OPTION },
             ...existing
@@ -61,6 +62,15 @@ export const AccountMappingPanel: FC<AccountMappingPanelProps> = ({
                   />
                 )}
               </FormField>
+              {details ? (
+                <span
+                  className={stagedType()}
+                  data-testid={`import-details-${a.ref}`}
+                  id={`import-details-${a.ref}`}
+                >
+                  {details}
+                </span>
+              ) : null}
               {a.suggestedAccountId && map[a.ref] === a.suggestedAccountId ? (
                 <span className={stagedType()}>Matched by name and type</span>
               ) : null}

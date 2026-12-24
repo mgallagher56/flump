@@ -44,6 +44,7 @@ export {
   monthRange,
   overwriteKeys,
   paymentDetailFields,
+  type NewAccountDetails,
   type PreviewAccount,
   type PreviewRow,
   type ReviewFormat,

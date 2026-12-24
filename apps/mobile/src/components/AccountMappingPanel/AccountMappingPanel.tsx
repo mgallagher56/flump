@@ -1,4 +1,4 @@
-import { listedInFile } from "@flump/copy/imports";
+import { listedInFile, newAccountDetailsLine } from "@flump/copy/imports";
 import { takenAccountIds } from "@flump/finance-engine/imports";
 import type { AccountMap, ExistingAccount, PreviewAccount } from "@flump/finance-engine/imports";
 import { useMemo } from "react";
@@ -51,6 +51,7 @@ export function AccountMappingPanel({
         </Text>
         {accounts.map((account) => {
           const taken = takenAccountIds(map, account.ref);
+          const details = map[account.ref] ? null : newAccountDetailsLine(account.details);
           const options = [
             { value: NEW, label: NEW_ACCOUNT_OPTION },
             ...existing
@@ -77,6 +78,15 @@ export function AccountMappingPanel({
                   testID={`${testID}-${account.ref}`}
                 />
               </FormField>
+              {details ? (
+                <Text
+                  textStyle="body.sm"
+                  color="secondary"
+                  testID={`${testID}-${account.ref}-details`}
+                >
+                  {details}
+                </Text>
+              ) : null}
               {matched ? (
                 <Text textStyle="body.sm" color="secondary">
                   {MAPPING.matched}

@@ -1,4 +1,4 @@
-import { ImportRef, StageChangesRequest, StageImportRequest } from "@flump/api-contract";
+import { etagFor, ImportRef, StageChangesRequest, StageImportRequest } from "@flump/api-contract";
 import { FlumpToolError, shortIdIndex, shortIdKey, WRITE_STAGE_SCOPE } from "@flump/mcp";
 import type {
   McpImportBatch,
@@ -16,7 +16,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { STAGED_REF_PREFIX } from "../../changes/change-handler";
+import { ABSENT_VERSION, STAGED_REF_PREFIX } from "../../changes/change-handler";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
 import { RateLimitStore } from "../../security/rate-limit.store";
@@ -142,7 +142,7 @@ export class McpImportsAdapter implements McpImportProvider {
         kind: c.kind,
         action: c.action,
         ...(c.id !== undefined && { targetId: c.id }),
-        ...(c.version !== undefined && { version: c.version }),
+        ...(c.version !== undefined && { version: c.version ?? etagFor(ABSENT_VERSION) }),
         ...(c.fields !== undefined && { fields: c.fields }),
       })),
     });

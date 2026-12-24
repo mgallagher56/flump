@@ -1,3 +1,4 @@
+import { etagFor } from "@flump/api-contract";
 import { FlumpToolError, shortId, shortIdKey } from "@flump/mcp";
 import type { McpStageChangesInput, McpStagedChange, VerifiedToken } from "@flump/mcp";
 import {
@@ -8,6 +9,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { ABSENT_VERSION } from "../../changes/change-handler";
 import { RateLimitStore } from "../../security/rate-limit.store";
 import { caught } from "../../testing/caught";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
@@ -376,6 +378,25 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
       expect(sent).toMatchObject({ changes: [{ targetId: "unresolved" }] });
       expect(JSON.stringify(sent)).not.toContain(MINE);
     }
+  });
+
+  it("turns a null version into the version of a record not saved yet", async () => {
+    const { adapter, imports } = make();
+    await adapter.stageChanges(
+      STAGER,
+      changes([
+        {
+          ref: "s1",
+          kind: "invoicing_settings",
+          action: "edit",
+          version: null,
+          fields: { invoicePrefix: "A-" },
+        },
+      ]),
+    );
+    expect(imports.stageChanges.mock.calls[0]?.[1]).toMatchObject({
+      changes: [{ version: etagFor(ABSENT_VERSION) }],
+    });
   });
 
   it("resolves the work log ids in a draft invoice's fields over the user's own entries only", async () => {

@@ -3,8 +3,9 @@
  * are in web's `importCopy.ts` and the phone's `copy/imports.ts`, held equal by web's
  * `importCopyParity.test.ts`.
  */
-import type { ImportBatch } from "@flump/finance-engine/imports";
-import { formatMonthYear } from "@flump/format";
+import { MORTGAGE_REPAYMENT_OPTIONS } from "@flump/finance-engine/account-form";
+import type { ImportBatch, NewAccountDetails } from "@flump/finance-engine/imports";
+import { formatCurrency, formatDate, formatMonthYear } from "@flump/format";
 
 const month = (key: string) => formatMonthYear(`${key}-01`, { month: "long" });
 
@@ -45,3 +46,22 @@ const LISTED_AS = new Map([
 /** The type an account had in the file: "Listed as an investment in the file". */
 export const listedInFile = (type: string) =>
   `Listed as ${LISTED_AS.get(type) ?? type} in the file`;
+
+/** What a new account will be saved with besides its balances, or null when it brings nothing. */
+export function newAccountDetailsLine(details: NewAccountDetails | undefined): string | null {
+  const { interestRate, monthlyContribution, termMonths, fixedRateEndDate, repaymentType } =
+    details ?? {};
+  const repaid = MORTGAGE_REPAYMENT_OPTIONS.find((o) => o.value === repaymentType)?.label;
+  const parts = [
+    interestRate === undefined ? null : `interest rate ${interestRate}%`,
+    monthlyContribution === undefined
+      ? null
+      : `monthly contribution ${formatCurrency(monthlyContribution, undefined, {
+          fractionDigits: Number.isInteger(monthlyContribution) ? 0 : 2,
+        })}`,
+    termMonths === undefined ? null : `term left ${termMonths} months`,
+    fixedRateEndDate === undefined ? null : `fixed rate ends ${formatDate(fixedRateEndDate)}`,
+    repaid === undefined ? null : `repayment type ${repaid.toLowerCase()}`,
+  ].filter((part) => part !== null);
+  return parts.length === 0 ? null : `Also saved: ${parts.join(", ")}`;
+}

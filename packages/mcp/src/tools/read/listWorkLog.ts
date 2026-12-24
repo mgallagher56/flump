@@ -37,6 +37,8 @@ const result = z.object({
       billed: z.boolean(),
       /** The entry's description, sanitised; only when the user has turned on personal details. */
       description: z.string().optional(),
+      /** The client's name, sanitised, or null; only when the user has turned on personal details. */
+      clientName: z.string().nullable().optional(),
     }),
   ),
   rowCount: z.number(),
@@ -47,7 +49,7 @@ export const listWorkLog = defineFlumpTool({
   name: "list_work_log",
   title: "Work log",
   description:
-    "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. rowCount counts every entry in the range; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions appear only when the user has turned on personal details; client names and notes never do.",
+    "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. rowCount counts every entry in the range; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions and client names appear only when the user has turned on personal details; notes never do.",
   input: {
     fromDate: isoDate.describe("First day, in the form 2026-04-06"),
     toDate: isoDate.describe("Last day, in the form 2027-04-05"),
@@ -93,7 +95,10 @@ export const listWorkLog = defineFlumpTool({
         amountGbp: round2(Number(e.amount) || 0),
         billed: e.billed,
         // Free text the user typed: never shown to an anonymised token.
-        ...(!anonymise && { description: sanitiseText(e.description ?? "") }),
+        ...(!anonymise && {
+          description: sanitiseText(e.description ?? ""),
+          clientName: e.clientName ? sanitiseText(e.clientName) : null,
+        }),
       }))
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 

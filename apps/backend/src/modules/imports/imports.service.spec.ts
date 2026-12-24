@@ -164,7 +164,7 @@ describe("ImportsService", () => {
               ref: "a",
               name: "Imported mortgage",
               type: "Mortgage",
-              details: { interestRate: 4.2, termMonths: 300 },
+              details: { interestRate: 4.2, termMonths: 300, repaymentType: "interest-only" },
             },
           ],
           balances: [{ accountRef: "a", month: "2026-10", value: 150_000 }],
@@ -193,6 +193,7 @@ describe("ImportsService", () => {
         sharePercent: null,
         interestRate: 4.2,
         termMonths: 300,
+        repaymentType: "interest-only",
       });
       expect(newAccountFields.spy).toHaveBeenCalledTimes(1);
     });

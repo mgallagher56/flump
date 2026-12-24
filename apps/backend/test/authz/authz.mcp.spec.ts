@@ -1362,6 +1362,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
           [
             "amount",
             "billed",
+            "clientName",
             "date",
             "description",
             "hourlyRate",
@@ -1371,7 +1372,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
           ].sort(),
         );
       }
-      expect(JSON.stringify(rows)).not.toMatch(/Private client|private note/);
+      expect(JSON.stringify(rows)).not.toMatch(/private note/);
       // Another user's entries never come back, whatever the range.
       expect(JSON.stringify(rows)).not.toContain(bInRange);
       expect((await provider().getWorkLogEntries(USER_B, range)).entries.map((r) => r.id)).toEqual([

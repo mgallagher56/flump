@@ -163,7 +163,13 @@ describe("through the MCP server", () => {
           ref: "c1",
           kind: "budget_entry",
           action: "add",
-          fields: { name: "Gym", amount: 30, category: "Health", frequency: "monthly" },
+          fields: {
+            name: "Gym",
+            amount: 30,
+            category: "Health",
+            frequency: "monthly",
+            isEssential: false,
+          },
         },
         {
           ref: "c2",
@@ -192,7 +198,13 @@ describe("through the MCP server", () => {
           ref: "c1",
           kind: "budget_entry",
           action: "add",
-          fields: { name: "Gym", amount: 30, category: "Health", frequency: "monthly" },
+          fields: {
+            name: "Gym",
+            amount: 30,
+            category: "Health",
+            frequency: "monthly",
+            isEssential: false,
+          },
         },
       ],
     });

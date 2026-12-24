@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { importHoldsLine, listedInFile } from "./imports.js";
+import { importHoldsLine, listedInFile, newAccountDetailsLine } from "./imports.js";
 
 describe("importHoldsLine", () => {
   const one = { accounts: ["Easy saver"], accountCount: 1, from: "2026-12", to: "2026-12" };
@@ -36,4 +36,21 @@ it("says what an account was listed as in the file", () => {
   expect(listedInFile("Investment")).toBe("Listed as an investment in the file");
   expect(listedInFile("Credit Card")).toBe("Listed as a credit card in the file");
   expect(listedInFile("Bond")).toBe("Listed as Bond in the file");
+});
+
+it("says what a new account is saved with, and nothing when it brings nothing", () => {
+  expect(
+    newAccountDetailsLine({
+      interestRate: 4.5,
+      monthlyContribution: 250.5,
+      termMonths: 300,
+      fixedRateEndDate: "2028-03-31",
+      repaymentType: "interest-only",
+    }),
+  ).toBe(
+    "Also saved: interest rate 4.5%, monthly contribution £250.50, term left 300 months, fixed rate ends 31 Mar 2028, repayment type interest only",
+  );
+  expect(newAccountDetailsLine({ interestRate: 0 })).toBe("Also saved: interest rate 0%");
+  expect(newAccountDetailsLine({})).toBeNull();
+  expect(newAccountDetailsLine(undefined)).toBeNull();
 });
