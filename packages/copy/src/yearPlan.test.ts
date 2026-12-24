@@ -1,16 +1,22 @@
 import { figureKnown, figureUnknown } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  barText,
+  largestText,
+  leftOverOverText,
   landsText,
   lineDatesText,
   monthRange,
   monthResult,
   notSetText,
   setAsideText,
+  shareText,
   shortMonthName,
   shortMonthsNeed,
   shortMonthText,
+  shortOverText,
   yearPlanDigits,
+  yearPlanRange,
   yearStartOptions,
 } from "./yearPlan.js";
 
@@ -132,5 +138,33 @@ describe("year plan words", () => {
     expect(yearPlanDigits({ months: [month(10), month(20.5)] })).toBe(2);
     const drawn = short({ fromEarlierMonths: 0, fromSavings: 100.5, beyondSavings: 299.5 });
     expect(yearPlanDigits({ months: [{ ...month(10), short: drawn }] })).toBe(2);
+  });
+
+  it("names the months a figure covers, one month or several", () => {
+    const year = { from: "2027-01", to: "2027-11" };
+    const one = { from: "2027-11", to: "2027-11" };
+    expect(leftOverOverText(year)).toBe("Left over from January to November 2027");
+    expect(leftOverOverText(one)).toBe("Left over in November 2027");
+    expect(shortOverText(year)).toBe("Short from January to November 2027");
+    expect(yearPlanRange({ months: [month(1), { ...month(1), month: "2027-12" }] })).toBe(
+      "January to December 2027",
+    );
+    expect(yearPlanRange({ months: [] })).toBe("");
+  });
+
+  it("says the year's money in and out in words, whichever way it goes", () => {
+    const lists = { incomeLines: [], groups: [], savedLines: [], largest: null };
+    const year = { ...lists, income: 1200, goingOut: 900, saved: 100 };
+    expect(barText({ ...year, bar: null, leftOver: 200 }, 0)).toBe(
+      "Of £1,200 coming in, £900 goes out, £100 is saved and £200 is left over.",
+    );
+    const against = { kind: "against" as const, income: 100, out: 100 };
+    expect(barText({ ...year, goingOut: 1500, bar: against, leftOver: -400 }, 0)).toBe(
+      "£1,200 comes in and £1,600 goes out or is saved.",
+    );
+    expect(largestText(line("Rent", 10_800), 0)).toBe(
+      "Rent is the largest single entry over the year at £10,800.",
+    );
+    expect(shareText("42%")).toBe("42% of going out");
   });
 });

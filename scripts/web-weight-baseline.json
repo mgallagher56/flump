@@ -208,7 +208,7 @@
     "routes/app.year-plan": {
       "baseline": {
         "firstLoadJsGzip": 351513,
-        "cssGzip": 46317
+        "cssGzip": 41406
       }
     },
     "routes/callback": {
