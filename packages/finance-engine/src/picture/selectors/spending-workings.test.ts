@@ -8,9 +8,6 @@ import type { Figure } from "../figure.js";
 import { selectMonthsOfCover } from "./months-of-cover.js";
 import { ESTIMATED_MINIMUMS_NOTE, selectSafeToSpend } from "./safe-to-spend.js";
 
-// The workings behind Breathing room and Safe to spend: which amounts each lists, and which notes
-// it carries. Every amount is worked by hand from the rows in the test.
-
 const row = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
   id: "r",
   category: "bills",
@@ -101,7 +98,6 @@ describe("the working for essential spending each month", () => {
 
   it("notes a debt payment entered in both places only when it is the account's minimum", () => {
     expect(notes([bills(1000), loanRow(200)], [loan(200)])).toEqual([COUNTED_ONCE]);
-    // 250 budgeted against a 200 minimum: the budget's figure is used, so nothing to explain.
     expect(notes([bills(1000), loanRow(250)], [loan(200)])).toBeUndefined();
   });
 

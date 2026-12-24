@@ -37,11 +37,6 @@ import {
   selectPensionRateShare,
 } from "./workplace-pension.js";
 
-/**
- * Room for a busy machine. The Pay sweep and the budget property test took 14 to 17 seconds each
- * on a CI runner (run 47247434731) before `expectSame`; on a laptop they now take
- * about a third of the time they did.
- */
 const SWEEP_TIMEOUT_MS = 60_000;
 
 /** A monthly budget row that is not income and not essential, in everyday spending. */
@@ -85,18 +80,12 @@ function parsePounds(token: string): number {
   return (negative ? -1 : 1) * Number(clean);
 }
 
-/**
- * The same check as `expect(actual).toBe(expected)`, building the assertion only on a mismatch.
- * The two sweeps below check hundreds of thousands of values, and most of their time went on
- * building assertions that passed (profiled 23 December 2026).
- */
 function expectSame(actual: unknown, expected: unknown, what: string): void {
   if (!Object.is(actual, expected)) {
     expect(actual, what).toBe(expected);
   }
 }
 
-/** An em dash, an en dash, "!", "&", or a hyphen used as a minus before an amount. */
 const UNCLEAN_COPY = /[\u2014\u2013!&]|-\s*£/;
 
 function assertCleanCopy(text: string): void {

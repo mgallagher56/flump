@@ -66,7 +66,6 @@ describe("IsoDateTime", () => {
 });
 
 describe("a typed name in the stored encrypted format", () => {
-  // v<n>, then 24, 32 and any number of lower-case hex digits.
   const stored = `v1:${"0a".repeat(12)}:${"1b".repeat(16)}:2c3d`;
 
   it("is spotted only when the whole value has that shape", () => {

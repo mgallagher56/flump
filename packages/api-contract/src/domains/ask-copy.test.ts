@@ -32,7 +32,6 @@ describe("ask copy", () => {
   it("reads the reset day as a calendar date", () => {
     expect(formatResetDay("2027-01-01")).toBe("1 January");
     expect(formatResetDay("2026-12-01")).toBe("1 December");
-    // Any day of the month, and a day only a leap year has.
     expect(formatResetDay("2027-03-15")).toBe("15 March");
     expect(formatResetDay("2028-02-29")).toBe("29 February");
     expect(limitLine(3, "2027-01-01")).toBe(
@@ -80,7 +79,6 @@ describe("ask copy", () => {
   });
 
   it("says when to come back by why there was no answer", () => {
-    // Busy passes in minutes, the daily limit tomorrow; the rest can be tried again at once.
     expect(fallbackLine("busy")).toBe(ASK_COPY.failed.busy);
     expect(fallbackLine("limit")).toBe(ASK_COPY.failed.dailyLimit);
     for (const reason of ["check_failed", "refused", "error"] as const) {

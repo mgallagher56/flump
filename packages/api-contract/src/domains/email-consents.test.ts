@@ -17,8 +17,6 @@ const stops = (token: string) => UnsubscribeCheckInRemindersRequest.safeParse({ 
 const takesNews = (body: unknown) => UpdateNewsEmailsRequest.safeParse(body).success;
 const confirms = (token: string) => ConfirmNewsEmailsRequest.safeParse({ token }).success;
 
-// PECR regulation 22: an email like these needs consent, and Flump records which wording was agreed
-// to. So turning one on names the wording, and turning one off asks for nothing.
 describe("the check-in reminder choice", () => {
   it("turns on with the wording agreed to, and off with nothing more", () => {
     const on = { optedIn: true, consentVersion: "check-in-reminders-1" };

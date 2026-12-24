@@ -30,7 +30,6 @@ describe("a working's signs, read aloud", () => {
     ["5\u00d73", "5 times 3"],
     ["£5 \u2212 £3 = £2", "£5 minus £3 equals £2"],
     ["£5 + £3", "£5 plus £3"],
-    // Two signs side by side still get a space between their words.
     ["=\u22125", "equals minus 5"],
     ["£5 =", "£5 equals"],
     ["", ""],
@@ -51,9 +50,7 @@ describe("whether a sum adds up", () => {
   it("allows a sub-penny miss when any one amount has a part of a penny", () => {
     // 33.335 + 10 = 43.335, half a penny under the total.
     expect(figureWorkingMismatch(sumOf([part(33.335), part(10)], 43.34))).toBeNull();
-    // Every amount in whole pence: a penny out is a miss.
     expect(figureWorkingMismatch(sumOf([part(33.33), part(10)], 43.34))).not.toBeNull();
-    // Past a penny and a half, a part of a penny is no excuse.
     expect(figureWorkingMismatch(sumOf([part(33.335), part(10)], 43.36))).not.toBeNull();
   });
 

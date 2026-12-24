@@ -209,7 +209,6 @@ describe("the What you use groups", () => {
 
 describe("isEnabledKey", () => {
   it("takes a page or a switch, and nothing else", () => {
-    // "accounts" is a page with no switch of its own; "splitCosts" is a switch and not a page.
     expect(isEnabledKey("accounts")).toBe(true);
     expect(isEnabledKey("splitCosts")).toBe(true);
     expect(isEnabledKey("settings")).toBe(false);
@@ -230,7 +229,6 @@ describe("the tour's screens when one area is open", () => {
     ["budget", "budget"],
     ["debt", "debt"],
     ["savings", "savings"],
-    // The accounts screen shows the accounts list, whose area has a name of its own.
     ["accountsList", "accounts"],
   ] as const)("with only %s open, shows only the %s screen", (area, screen) => {
     expect(openTourAreas([area])).toEqual([screen]);

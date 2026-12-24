@@ -215,7 +215,7 @@ describe("what Finish saves on the profile", () => {
     ).toEqual({
       birthYear: 1996, // 2026 - 30
       annualSalary: 40_000,
-      monthlyTakeHome: null, // the engine works it out from the salary
+      monthlyTakeHome: null,
       employmentType: "self-employed",
       taxRegion: "WALES",
       studentLoanPlans: ["PLAN_2"],
@@ -400,7 +400,6 @@ describe("the live figures", () => {
     expect(missing({ grossSalary: 1 })).toMatch(/where you pay tax/);
     expect(missing({ grossSalary: 1 })).not.toMatch(/income/);
     expect(missing({ ...region, grossSalary: 1 })).toBeNull();
-    // A salary does not count while the take-home is what is asked for, nor the other way round.
     expect(missing({ ...region, incomeMode: "net", grossSalary: 1 })).toMatch(/income/);
     expect(missing({ ...region, monthlyTakeHome: 1 })).toMatch(/income/);
   });
@@ -411,7 +410,6 @@ describe("the live figures", () => {
     expect(note({ pensionPercent: 5.5 })).toMatch(/your 5\.5% pension$/);
     expect(note({ pensionPercent: 0, ...loan })).toMatch(/your student loan$/);
     expect(note({ pensionPercent: 5, ...loan })).toMatch(/your 5% pension and student loan$/);
-    // Blank is not 0%: the figure has no pension in it, and the note says so.
     expect(note({ pensionPercent: null })).toMatch(/^Before any pension/);
     expect(note({ pensionPercent: null, ...loan })).toMatch(/student loan.*Before any pension/);
   });
@@ -497,7 +495,6 @@ describe("the form", () => {
   });
 
   it("marks steps by what was done, leaving out the current one and those still to come", () => {
-    // On step 2 of 4: income was skipped by hand, housing is current, savings was done earlier.
     expect(
       stepperStates({ income: "skipped", housing: "complete", savings: "complete" }, 2),
     ).toEqual({ income: "skipped", savings: "complete" });

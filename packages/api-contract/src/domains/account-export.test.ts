@@ -3,13 +3,11 @@ import type { z } from "zod";
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./account-export.js";
 import type { AccountExportKey } from "./account-export.js";
 
-/** A different id for every row, so a mixed-up reference cannot pass unseen. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const AT = "2026-12-20T09:30:00.000Z";
 const LATER = "2026-12-21T10:45:00.000Z";
 const stamps = { createdAt: AT, updatedAt: LATER };
 
-/** One row for every table Flump keeps about a person. */
 const ROWS = {
   profile: {
     id: id(1),
@@ -300,6 +298,7 @@ const ROWS = {
     notes: null,
     taxRecordId: null,
     voidedEntryIds: [],
+    voidedLines: null,
     ...stamps,
   },
   feedbackReports: {
@@ -325,6 +324,8 @@ const ROWS = {
     endedReason: null,
     people: 2,
     purchasedAt: null,
+    refundDecidedAt: null,
+    attributedAt: null,
     ...stamps,
   },
   payHours: {
@@ -453,7 +454,6 @@ const ROWS = {
   [Key in AccountExportKey]: z.infer<(typeof ACCOUNT_EXPORT_SECTIONS)[Key]>;
 };
 
-/** What only a mortgage has, taken off, so the other accounts below start from a plain one. */
 const NOT_A_MORTGAGE = {
   termMonths: null,
   fixedRateEndDate: null,
@@ -465,11 +465,6 @@ const NOT_A_MORTGAGE = {
   ratePeriods: null,
 } satisfies Partial<z.infer<(typeof ACCOUNT_EXPORT_SECTIONS)["accounts"]>>;
 
-/**
- * More rows, as Flump saves them, for the fields the rows above leave empty: a credit card and a
- * student loan, a paid invoice and a void one, a token that was taken back. Together with the rows
- * above, every field of every table is seen with something in it.
- */
 const MORE_ROWS = {
   profile: [
     {
@@ -589,6 +584,16 @@ const MORE_ROWS = {
       invoiceNumber: "INV-5",
       status: "void",
       voidedEntryIds: [id(18)],
+      voidedLines: [
+        {
+          date: "2026-12-01",
+          description: "Drawings",
+          hoursWorked: 3.5,
+          hourlyRate: 45,
+          amount: 157.5,
+          notes: "First draft",
+        },
+      ],
     },
   ],
   feedbackReports: [
@@ -602,7 +607,15 @@ const MORE_ROWS = {
   ],
   entitlementGrants: [
     { ...ROWS.entitlementGrants, id: id(45), status: "ended", endedReason: "canceled" },
-    { ...ROWS.entitlementGrants, id: id(51), source: "app_store", people: 1, purchasedAt: AT },
+    {
+      ...ROWS.entitlementGrants,
+      id: id(51),
+      source: "app_store",
+      people: 1,
+      purchasedAt: AT,
+      refundDecidedAt: LATER,
+      attributedAt: AT,
+    },
   ],
   askUsage: [{ ...ROWS.askUsage, id: id(46), outcome: "refused", reason: "refusal" }],
   legalNotices: [{ ...ROWS.legalNotices, version: "0.4", sentAt: LATER, skippedReason: null }],
@@ -627,11 +640,9 @@ const MORE_ROWS = {
 const firstRow = new Map<string, object>(Object.entries(ROWS));
 const moreRows = new Map<string, ReadonlyArray<object>>(Object.entries(MORE_ROWS));
 
-/** Null, an empty list or an empty object: a field that would pass whatever its rule was. */
 const isEmpty = (value: unknown) =>
   value === null || (typeof value === "object" && Object.keys(value).length === 0);
 
-/** The sections that hold one row or null; every other section is a list. */
 const SINGLE: ReadonlySet<string> = new Set([
   "profile",
   "retirementPlan",
@@ -660,7 +671,6 @@ describe("the account export", () => {
       const more = moreRows.get(key) ?? [];
       expect(more.map((row) => schema.parse(row))).toEqual(more);
 
-      // A field only ever seen empty would pass whatever its rule was.
       const seen = new Set(
         [firstRow.get(key) ?? {}, ...more].flatMap((row) =>
           Object.entries(row).flatMap(([field, value]) => (isEmpty(value) ? [] : [field])),
@@ -753,7 +763,6 @@ describe("an export written by an older backend", () => {
       taxPotAccountId: _taxPotAccountId,
       ...older
     } = ROWS.profile;
-    // Everybody was paid a yearly salary monthly, every pension counted, and nobody had a partner.
     expect(ACCOUNT_EXPORT_SECTIONS.profile.parse(older)).toEqual({
       ...older,
       payFrequency: "monthly",

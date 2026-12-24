@@ -15,7 +15,6 @@ const goingIn = (patch: Partial<PensionMonthlyGoingInInput>) =>
     taxYear: "2026/27",
     ...patch,
   });
-/** Each part of the sum as [key, sign, amount]. */
 const partsOf = (patch: Partial<PensionMonthlyGoingInInput>) => {
   const { working } = goingIn(patch);
   return working?.kind === "sum"
@@ -112,7 +111,6 @@ describe("the working for the share of pay", () => {
       result: "8.25%",
       shown: [expect.stringContaining("8.3%")],
     });
-    // The same the other way round: 3 + 5.25.
     expect(amounts(3, 5.25)).toMatchObject({ lines: ["3%", "5.25%"], result: "8.25%" });
   });
 

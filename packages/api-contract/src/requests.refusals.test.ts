@@ -134,9 +134,7 @@ const splitCost = {
 const change = { ref: "row-1", kind: "budget_entry", action: "add" };
 const twice = [A, A];
 
-/** What is wrong, the schema, a body with that one thing wrong, and the field to point at. */
 const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
-  // Accounts and the home form.
   [
     "a property worth £0",
     CreateMortgageWithPropertyRequest,
@@ -168,7 +166,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { accountId: A, targetDate: "2027-03-02" },
     "targetDate",
   ],
-  // The profile.
   ["a picture that is not https", UpdateProfileRequest, { avatarUrl: "http://a.b" }, "avatarUrl"],
   [
     "a Home section twice",
@@ -211,7 +208,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     "avatarUrl",
   ],
   ["a checklist change that changes nothing", UpdateChecklistRequest, {}, ROOT],
-  // The hours log.
   [
     "hours from before anyone's current pay",
     CreatePayHoursRequest,
@@ -241,7 +237,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
   ],
   ["edited hours to three places", UpdatePayHoursChangeRequest, { hours: 1.234 }, "hours"],
   ["an hours edit with no field", UpdatePayHoursChangeRequest, {}, ROOT],
-  // Emails: turning them on needs the wording that was agreed to.
   [
     "reminders turned on without the wording",
     UpdateCheckInRemindersRequest,
@@ -254,7 +249,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { subscribed: true },
     "consentVersion",
   ],
-  // The Business area.
   ["a cost with no amount", SaveBusinessCostRequest, { ...cost, amount: null }, "amount"],
   [
     "another currency beside no amount",
@@ -279,7 +273,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { paymentIds: twice, total: 40, repaidOn: DAY },
     "paymentIds",
   ],
-  // Group expenses.
   [
     "a name over 60 characters",
     CreateSplitGroupRequest,
@@ -300,7 +293,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { id: B, from: A, to: A, amount: 10, date: DAY },
     ROOT,
   ],
-  // Budget and tax.
   [
     "a budget line that ends before it starts",
     CreateBudgetEntryRequest,
@@ -337,7 +329,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { ...broughtForward, category: "Moon dust" },
     "category",
   ],
-  // The retirement plan.
   [
     "a plan that ends the year it starts",
     UpsertRetirementPlanRequest,
@@ -361,7 +352,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { excludedAccountIds: twice },
     "excludedAccountIds",
   ],
-  // The household view.
   [
     "an age beside retired",
     HouseholdRetirementMember,
@@ -381,7 +371,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { higherIncome: "you", taxYear: "2026-27" },
     "taxYear",
   ],
-  // Feedback, features and AI.
   ["a blank message", FeedbackMessage, "  ", ROOT],
   ["a message over 4,000", FeedbackMessage, "a".repeat(4001), ROOT],
   ["a control character", FeedbackMessage, `a${String.fromCharCode(27)}b`, ROOT],
@@ -403,14 +392,12 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { dataSets: ["budget", "budget"], showPersonalDetails: false, version: 0 },
     "dataSets",
   ],
-  // Six months is not one of the choices: 7, 30, 90 or 365 days.
   [
     "a token for 180 days",
     CreateMcpTokenRequest,
     { name: "Laptop", expiryDays: 180 },
     "expiryDays",
   ],
-  // Imports and work.
   [
     "a business name that hides a character",
     AgentUpdateInvoicingSettingsRequest,
@@ -450,7 +437,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     ROOT,
   ],
   ["a timer with no rate", StartWorkTimerRequest, { description: "Drawings" }, ROOT],
-  // Values every request shares.
   ["ten billion", Money, 1e10, ROOT],
   ["half a penny", Money, 0.005, ROOT],
   ["a negative contribution", MoneyNonNegative, -0.01, ROOT],
@@ -466,14 +452,11 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
 ];
 
 describe("a refused request", () => {
-  // The apps put the message beside the field, so a refusal has to name the field and say why in
-  // Flump's own words. The wording itself is not pinned here, only that there is some.
   it.each(REFUSALS)("%s: names the field and gives a reason", (_what, schema, body, path) => {
     const result = parseAgainst(schema, body);
     const issues = result.ok ? [] : result.issues;
     expect(issues.map((issue) => issue.path)).toEqual([path]);
     expect(["custom", "invalid_format", "too_small", "too_big"]).toContain(issues[0]?.code);
-    // zod's own defaults all start with one of these.
     expect(issues[0]?.message).not.toMatch(/^(?:$|Invalid|Too (?:big|small))/);
   });
 });

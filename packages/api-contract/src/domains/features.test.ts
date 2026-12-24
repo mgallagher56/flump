@@ -130,7 +130,6 @@ describe("AddFeatureReviewRequest", () => {
       link: "https://example.test/doc",
       note: "Read twice",
     });
-    // Only spaces is no name at all.
     expect(AddFeatureReviewRequest.safeParse({ ...typed, checkedBy: "  " }).success).toBe(false);
   });
 });

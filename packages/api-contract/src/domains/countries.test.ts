@@ -40,7 +40,6 @@ describe("countries", () => {
     "pension",
     "retirement",
     "selfAssessment",
-    // The bank providers are UK ones, and Ask waits for its legal checks in each country.
     "bankSync",
     "ask",
     "parentalLeave",

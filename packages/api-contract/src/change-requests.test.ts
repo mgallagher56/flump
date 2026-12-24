@@ -24,7 +24,6 @@ const B = "b8a7c6d5-1e2f-4a3b-8c4d-5e6f7a8b9c0d";
 
 const takes = (schema: z.ZodType, body: unknown) => schema.safeParse(body).success;
 
-/** The fields of `body` the schema refuses when each is sent on its own. */
 const refusedAlone = (schema: z.ZodType, body: object) =>
   Object.entries(body)
     .filter(([key, value]) => !takes(schema, { [key]: value }))
@@ -34,7 +33,6 @@ const share = (propertyOwnershipShare: number) =>
   takes(AgentUpdateProfileFinanceRequest, { propertyOwnershipShare });
 
 describe("what an agent may propose for the profile", () => {
-  // Every answer a person gives about their money, each with a value they could have typed.
   const answers = {
     birthYear: 1988,
     employmentType: "employed",
@@ -134,7 +132,6 @@ describe("what an agent may propose for a goal", () => {
     expect(CreateDebtPayoffGoalChangeRequest.parse(added)).toEqual(added);
     expect(takes(CreateDebtPayoffGoalChangeRequest, { targetDate: "2027-03-01" })).toBe(false);
     const edit = (targetDate: string) => takes(UpdateDebtPayoffGoalChangeRequest, { targetDate });
-    // The last two hold "01" or a day that does not exist, and are not the first of a month.
     expect(["2027-03-01", "2027-03-02", "2027-01-31", "2027-02-30"].map(edit)).toEqual([
       true,
       false,
@@ -226,7 +223,6 @@ describe("saving a home and its mortgage together", () => {
     const body = { property: saved, otherMortgages: [other] };
     expect(SaveHomePairRequest.parse(body)).toEqual(body);
     expect(takes(SaveHomePairRequest, { mortgage: saved, otherMortgages: [other] })).toBe(false);
-    // An empty list names none, so it needs no saved property.
     expect(takes(SaveHomePairRequest, { mortgage: side, otherMortgages: [] })).toBe(true);
     expect(takes(SaveHomePairRequest, { property: saved, otherMortgages: [side] })).toBe(false);
   });

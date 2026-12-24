@@ -75,7 +75,6 @@ describe("staged balances", () => {
 });
 
 describe("changes that need one another", () => {
-  // c uses b, and b uses a.
   const chain = [
     change("c", { requires: ["b"] }),
     change("b", { requires: ["a"] }),
@@ -153,7 +152,6 @@ describe("staged values as the review shows them", () => {
 });
 
 describe("payment details in staged text", () => {
-  // Made-up numbers whose check digits hold (1 mod 97), so only their length decides.
   it.each([
     [14, "NO561234567890", false],
     [15, "NO2812345678901", true],

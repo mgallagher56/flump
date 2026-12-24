@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ConnectBankRequest } from "./domains/bank-connections.js";
-import { CreateBetaInviteRequest } from "./domains/beta.js";
 import {
   AddBudgetCategoryRequest,
   CreateBudgetEntryRequest,
@@ -56,15 +55,14 @@ describe("bank connection institution", () => {
   });
 });
 
-describe("beta invite label and work log description", () => {
-  it("are stored without surrounding spaces", () => {
-    expect(CreateBetaInviteRequest.parse({ label: "  Sam  " }).label).toBe("Sam");
+describe("work log description", () => {
+  it("is stored without surrounding spaces", () => {
     expect(UpdateWorkLogEntryRequest.parse({ description: "  Design  " }).description).toBe(
       "Design",
     );
   });
 
-  it("refuse a description made only of spaces", () => {
+  it("refuses a description made only of spaces", () => {
     expect(UpdateWorkLogEntryRequest.safeParse({ description: "   " }).success).toBe(false);
   });
 });

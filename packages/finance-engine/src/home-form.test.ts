@@ -735,7 +735,6 @@ describe("delete", () => {
 describe("the pair a row opens, among the person's other accounts", () => {
   const flat: HomePairAccount = { ...home, id: "p2", name: "Flat", accountSubtype: "rental" };
   const loose: HomePairAccount = { ...mortgage, id: "m2", name: "Halifax", linkedAccountId: null };
-  // A loan can carry a link of its own; it is never a mortgage on the home.
   const linkedLoan: HomePairAccount = { ...mortgage, id: "l1", type: "Loan" };
 
   it("finds the linked property by its id, wherever it is in the list", () => {
@@ -743,7 +742,6 @@ describe("the pair a row opens, among the person's other accounts", () => {
       property: home,
       mortgage,
     });
-    // A link to a row that is not a property opens the mortgage alone.
     const astray = { ...mortgage, linkedAccountId: "l1" };
     expect(homePairFor(astray, [home, linkedLoan, astray])).toEqual({
       property: null,
@@ -827,7 +825,6 @@ describe("the form's state from what is saved", () => {
     expect(split(joint, joint)).toBe(false);
     expect(split(joint, { ...joint, sharePercent: 50 })).toBe(true);
     expect(split(joint, {})).toBe(true);
-    // A share left over on a sole account says nothing.
     expect(split({ sharePercent: 60 }, {})).toBe(false);
   });
 
