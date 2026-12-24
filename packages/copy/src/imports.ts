@@ -4,7 +4,12 @@
  * `importCopyParity.test.ts`.
  */
 import { MORTGAGE_REPAYMENT_OPTIONS } from "@flump/finance-engine/account-form";
-import type { ImportBatch, ImportStatus, NewAccountDetails } from "@flump/finance-engine/imports";
+import type {
+  ChangeRow,
+  ImportBatch,
+  ImportStatus,
+  NewAccountDetails,
+} from "@flump/finance-engine/imports";
 import { formatCurrency, formatDate, formatMonthYear } from "@flump/format";
 
 const month = (key: string) => formatMonthYear(`${key}-01`, { month: "long" });
@@ -118,3 +123,19 @@ export const IMPORT_STATUS_FILTER = {
 /** An import whose accounts or changes are not known, such as one cleared without saving. */
 export const importListTitle = (mode: ImportBatch["mode"]) =>
   mode === "changes" ? "Changes to your records" : "Accounts and balances";
+
+/** The note on a draft invoice that carries, or changes to, a number of its own. Null on others. */
+export function ownNumberNote(row: Pick<ChangeRow, "kind" | "action" | "fields">): string | null {
+  const number = row.fields.find((field) => field.name === "invoiceNumber");
+  if (row.kind !== "invoice" || row.action === "delete" || !number) {
+    return null;
+  }
+  if (row.action === "edit" && number.before === number.after) {
+    return null;
+  }
+  const what =
+    row.action === "add"
+      ? `This draft keeps its own number, ${number.after}.`
+      : `This changes the draft's number from ${number.before} to ${number.after}.`;
+  return `${what} Use this only for an invoice you already sent with that number. New invoices carry on with your usual numbering.`;
+}

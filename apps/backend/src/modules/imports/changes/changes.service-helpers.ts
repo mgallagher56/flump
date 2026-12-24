@@ -198,9 +198,8 @@ function asPreloaded(incoming: ParsedStageChanges["changes"]): Array<StagedChang
 }
 
 /**
- * Checks each incoming change against its kind's handler and the user's live records, in input
- * order. Accepted changes carry the parsed fields, the target's version and its prior values.
- * Every refusal is a row error; nothing here throws for one bad row.
+ * Checks each incoming change against its kind's handler and the user's live records. Accepted changes carry the parsed fields, the target's version and its prior values.
+ * Every refusal is a row error; nothing here throws for one bad row. Both lists are in the order sent.
  */
 export async function validateChanges(
   handlers: ChangeHandlers,
@@ -233,7 +232,7 @@ export async function validateChanges(
     noteNewId(change, newIds);
   }
   const naming = new Set(incoming.filter((row) => namesStagedRef(handlers, row)));
-  // A row that names an add of the set is checked after the adds it can name, in input order.
+  // A row that names an add of the set is checked after the adds it can name.
   for (const row of [...incoming.filter((r) => !naming.has(r)), ...naming]) {
     const valid = await validateOne(
       handlers,
@@ -263,7 +262,21 @@ export async function validateChanges(
     noteNewId(result, newIds);
     accepted.push(result);
   }
-  return { accepted, errors };
+  // Back in the order sent: drafts take their numbers, and the review lists rows, in that order.
+  return { accepted: inSentOrder(accepted, incoming), errors: inSentOrder(errors, incoming) };
+}
+
+function inSentOrder<T extends { ref: string }>(
+  rows: ReadonlyArray<T>,
+  incoming: ReadonlyArray<{ ref: string }>,
+): Array<T> {
+  const place = new Map<string, number>();
+  incoming.forEach((row, at) => {
+    if (!place.has(row.ref)) {
+      place.set(row.ref, at);
+    }
+  });
+  return [...rows].sort((a, b) => (place.get(a.ref) ?? 0) - (place.get(b.ref) ?? 0));
 }
 
 /**

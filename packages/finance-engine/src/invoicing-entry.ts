@@ -127,6 +127,7 @@ export {
   INVOICE_RESTORE_REFUSALS,
   invoiceLines,
   type InvoicingPageVoidedLine,
+  invoiceNumberKey,
   isInvoiceNumberTaken,
   isSequenceInvoiceNumber,
   shownInvoiceRefusal,

@@ -8,4 +8,6 @@ The owner asked for a review of the app and for the work it found to be done. Th
 - **Counting twice.** When the tax year of the paid date already has self-employed income that no invoice added, or when Self Assessment cannot be read, "Add to Self Assessment" starts unticked with the reason. The person can still tick it. The server does not enforce it, because both amounts can be real.
 - **A void invoice** keeps a copy of the lines it billed. Voids made before this kept none, so they say so rather than showing no hours.
 - **An invoice's own number** never moves the sequence. The sequence steps over numbers already used.
-- **Connected AI apps** cannot change or undo a payment. They can propose an invoice's own number: see [AI drafts with their own numbers](./2026-12-24-ai-drafts-with-own-numbers.md).
+- **Connected AI apps** cannot change or undo a payment, or choose an invoice's number.
+
+Superseded in part by [AI drafts with their own numbers](./2026-12-24-ai-drafts-with-own-numbers.md): the rule that a connected AI app cannot choose an invoice's number.

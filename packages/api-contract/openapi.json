@@ -20854,34 +20854,42 @@
                             "type": "string"
                           },
                           "code": {
-                            "enum": [
-                              "invalid_fields",
-                              "unknown_field",
-                              "missing_target",
-                              "target_not_found",
-                              "stale_target",
-                              "duplicate_ref",
-                              "duplicate_target",
-                              "locked",
-                              "no_change",
-                              "kind_not_available",
-                              "fields_on_delete",
-                              "has_receipt",
-                              "references_staged_add",
-                              "entry_linked",
-                              "number_taken",
-                              "bank_connected",
-                              "has_mortgage",
-                              "home_pair_type",
-                              "month_recorded",
-                              "deleted_in_set",
-                              "bank_month_locked",
-                              "retyped_in_set",
-                              "too_large_to_undo",
-                              "account_not_countable",
-                              "separate_change"
-                            ],
-                            "type": "string"
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "invalid_fields",
+                                  "unknown_field",
+                                  "missing_target",
+                                  "target_not_found",
+                                  "stale_target",
+                                  "duplicate_ref",
+                                  "duplicate_target",
+                                  "locked",
+                                  "no_change",
+                                  "kind_not_available",
+                                  "fields_on_delete",
+                                  "has_receipt",
+                                  "references_staged_add",
+                                  "entry_linked",
+                                  "number_taken",
+                                  "bank_connected",
+                                  "has_mortgage",
+                                  "home_pair_type",
+                                  "month_recorded",
+                                  "deleted_in_set",
+                                  "bank_month_locked",
+                                  "retyped_in_set",
+                                  "too_large_to_undo",
+                                  "account_not_countable",
+                                  "separate_change"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "maxLength": 64,
+                                "type": "string"
+                              }
+                            ]
                           },
                           "confirm": {
                             "anyOf": [

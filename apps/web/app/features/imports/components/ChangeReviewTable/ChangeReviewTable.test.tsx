@@ -6,6 +6,7 @@ import {
   FIRST_LOAD_ROWS,
   INVOICE_ENTRY_SWAP,
   INVOICE_NOTES_WITH_IBAN,
+  INVOICE_WITH_OWN_NUMBER,
 } from "@flump/finance-engine/imports-fixtures";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -296,6 +297,13 @@ describe("ChangeReviewTable", () => {
     ).toBeDefined();
     expect(item.queryByText(/no longer a draft/)).toBeNull();
     expect(screen.getByTestId<HTMLInputElement>("change-tick-i4").disabled).toBe(true);
+  });
+
+  it("notes on a draft that it keeps its own number", () => {
+    renderTable([INVOICE_WITH_OWN_NUMBER], new Set(["i5"]));
+    expect(
+      within(screen.getByTestId("change-row-i5")).getByText(/keeps its own number, STUDIO-17/),
+    ).toBeDefined();
   });
 
   it("notes on a draft that its totals use a work log change in the list", () => {

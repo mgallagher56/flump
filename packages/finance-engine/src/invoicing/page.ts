@@ -546,7 +546,8 @@ export function previewDraftInvoiceTotals(
   );
 }
 
-const invoiceNumberKey = (invoiceNumber: string) => invoiceNumber.trim().toLowerCase();
+/** The form two invoice numbers are compared in: trimmed, ignoring case. */
+export const invoiceNumberKey = (invoiceNumber: string) => invoiceNumber.trim().toLowerCase();
 
 /** True when one of these invoice numbers is the same as this one, ignoring case. */
 export function isInvoiceNumberTaken(

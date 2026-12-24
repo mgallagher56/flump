@@ -474,7 +474,7 @@ const DUPLICATE_MATCH = new Map([
     "A record with the same date, type, category, amount and name is already in Flump.",
   ],
   ["budget_entry", "An entry with the same name in the same category is already in your budget."],
-  ["invoice", "A draft invoice for the same client with the same issue date is already in Flump."],
+  ["invoice", "An invoice for the same client with the same issue date is already in Flump."],
   ["savings_goal", "A goal with the same target amount and date is already on this account."],
   ["pay_hours_entry", "Hours for the same dates are already in your hours log."],
   ["debt_payoff_goal", "This debt already has the same paid-off-by month."],

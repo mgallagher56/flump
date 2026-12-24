@@ -8,6 +8,7 @@ import {
 } from "@flump/api-contract";
 import {
   calculateInvoiceTotals,
+  invoiceNumberKey,
   isInvoiceNumberTaken,
   isSequenceInvoiceNumber,
 } from "@flump/finance-engine/invoicing";
@@ -24,6 +25,8 @@ import type {
   ReviewField,
   ReviewValue,
 } from "../../changes/change-handler";
+import { memoOverSet } from "../../changes/set-memo";
+import type { SetMemo } from "../../changes/set-memo";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
@@ -264,6 +267,26 @@ function scopedPaymentTerms(em: EntityManager, userId: string, scope: ChangeScop
   return pending;
 }
 
+const editedMemos = new WeakMap<ChangeScope, ReturnType<typeof readEditedEntries>>();
+
+/** The staged values of each work log edit of the set that can be saved, by the entry's id. */
+const readEditedEntries = (scope: ChangeScope) =>
+  new Map(
+    scope.changes.flatMap((change) => {
+      const values =
+        change.targetId !== undefined && scope.ready.has(change.ref)
+          ? stagedWorkLogValues(change)
+          : null;
+      return values && change.targetId ? [[change.targetId, values] as const] : [];
+    }),
+  );
+
+function editedEntries(scope: ChangeScope) {
+  const edited = editedMemos.get(scope) ?? readEditedEntries(scope);
+  editedMemos.set(scope, edited);
+  return edited;
+}
+
 interface ReviewEntry {
   date: string;
   description: string;
@@ -283,12 +306,7 @@ function afterWorkLogEdits(
   entries: ReadonlyArray<NamedEntry>,
   scope: ChangeScope,
 ): Array<ReviewEntry> {
-  const edited = new Map(
-    scope.changes.flatMap((change) => {
-      const values = scope.ready.has(change.ref) ? stagedWorkLogValues(change) : null;
-      return values && change.targetId ? [[change.targetId, values] as const] : [];
-    }),
-  );
+  const edited = editedEntries(scope);
   return entries.map((entry) => {
     const values = entry.invoiceId === null ? edited.get(entry.id) : undefined;
     return {
@@ -321,6 +339,35 @@ function entryLines(entries: ReadonlyArray<ReviewEntry>): string {
     .join("\n");
 }
 
+/** The first row of the set to claim each work log entry and each number of its own, by place. */
+interface Claims {
+  entries: Map<string, number>;
+  numbers: Map<string, number>;
+}
+
+const claimMemos = new WeakMap<ChangeCall, SetMemo<Claims>>();
+
+const claimsOf = (change: StagedChange, scope: ChangeScope) =>
+  memoOverSet<Claims>(
+    claimMemos,
+    scope,
+    change,
+    () => ({ entries: new Map(), numbers: new Map() }),
+    ({ entries, numbers }, row, at) => {
+      if (row.kind !== "invoice" || row.action === "delete") {
+        return;
+      }
+      for (const id of IdList.safeParse(row.fields?.workLogEntryIds).data ?? []) {
+        entries.set(id, entries.get(id) ?? at);
+      }
+      const number = ownNumberOf(row);
+      if (number !== null) {
+        const key = invoiceNumberKey(number);
+        numbers.set(key, numbers.get(key) ?? at);
+      }
+    },
+  );
+
 /**
  * The entry rule of the write, checked against the user's records now and the other invoice changes
  * in scope: every entry must be the user's own, on no other invoice, and named by no invoice change
@@ -345,16 +392,8 @@ async function entryRefusal(
   if (found.some((entry) => entry.invoiceId !== null && entry.invoiceId !== self)) {
     return { field: "workLogEntryIds", code: "entry_linked" };
   }
-  const mine = new Set(unique);
-  // The rows before this one (none when it is not in the scope).
-  const at = scope.changes.findIndex((other) => other.ref === change.ref);
-  const earlier = scope.changes.slice(0, Math.max(at, 0));
-  const claimedBefore = earlier.some(
-    (other) =>
-      other.kind === "invoice" &&
-      other.action !== "delete" &&
-      IdList.safeParse(other.fields?.workLogEntryIds).data?.some((id) => mine.has(id)),
-  );
+  const { memo, at } = claimsOf(change, scope);
+  const claimedBefore = unique.some((id) => (memo.entries.get(id) ?? at) < at);
   return claimedBefore ? { field: "workLogEntryIds", code: "entry_linked" } : null;
 }
 
@@ -386,10 +425,10 @@ function savedNumbers(em: EntityManager, userId: string, call: ChangeCall): Prom
   return pending;
 }
 
-const takenBySaved = (saved: SavedNumbers, number: string, targetId: string | undefined) =>
+const takenBySaved = (rows: SavedNumbers["rows"], number: string, targetId: string | undefined) =>
   isInvoiceNumberTaken(
     number,
-    saved.rows.flatMap((row) => (row.id === targetId ? [] : row.number)),
+    rows.flatMap((row) => (row.id === targetId ? [] : row.number)),
   );
 
 const ownNumberOf = (change: StagedChange): string | null =>
@@ -400,11 +439,8 @@ const ownNumberOf = (change: StagedChange): string | null =>
 const NUMBER_TAKEN = { field: "invoiceNumber", code: "number_taken" } as const;
 
 function numberClaimedBefore(change: StagedChange, number: string, scope: ChangeScope): boolean {
-  const at = scope.changes.findIndex((other) => other.ref === change.ref);
-  const earlier = scope.changes
-    .slice(0, Math.max(at, 0))
-    .flatMap((other) => ownNumberOf(other) ?? []);
-  return isInvoiceNumberTaken(number, earlier);
+  const { memo, at } = claimsOf(change, scope);
+  return (memo.numbers.get(invoiceNumberKey(number)) ?? at) < at;
 }
 
 /** The entries row of the review: the draft's entries before and after the change. */
@@ -522,11 +558,16 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     const number = change.fields.invoiceNumber;
     if (number !== undefined) {
       const saved = await savedNumbers(em, userId, (scope ?? newChangeScope([])).call);
-      // Only a number any AI app can read is refused here. For one the person typed, which can name
-      // a client, the review says it is taken, so an app without personal details learns nothing.
+      // Only a clash of two numbers any AI app can read is refused here. For one the person typed,
+      // which can name a client, only the review says it is taken: an app without personal details
+      // learns nothing, not even by guessing it in other capitals.
+      const readable = saved.rows.filter((row) =>
+        isSequenceInvoiceNumber(row.number, saved.prefix),
+      );
+      const targetId = change.action === "edit" ? change.targetId : undefined;
       if (
         isSequenceInvoiceNumber(number, saved.prefix) &&
-        takenBySaved(saved, number, change.action === "edit" ? change.targetId : undefined)
+        takenBySaved(readable, number, targetId)
       ) {
         return NUMBER_TAKEN;
       }
@@ -568,7 +609,7 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
       return refused;
     }
     const saved = await savedNumbers(em, userId, scope.call);
-    return takenBySaved(saved, number, change.targetId) ? NUMBER_TAKEN : null;
+    return takenBySaved(saved.rows, number, change.targetId) ? NUMBER_TAKEN : null;
   },
 
   uses(change, staged) {
@@ -591,23 +632,26 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   },
 
   async findDuplicate(em, userId, fields) {
-    // A draft for the same client (ignoring case and spaces) with the same issue date.
-    const count = await em
+    // A draft for the same client (ignoring case and spaces) with the same issue date. One with a
+    // number of its own is an invoice already sent, so it is compared with invoices of any status.
+    const query = em
       .getRepository(Invoice)
       .createQueryBuilder("i")
       .where('"i"."user_id" = :userId', { userId })
-      .andWhere('"i"."status" = :status', { status: "draft" })
       .andWhere('"i"."issue_date" = :issueDate', { issueDate: fields.issueDate })
       .andWhere('lower(btrim("i"."client_name")) = :clientName', {
         clientName: fields.clientName.trim().toLowerCase(),
-      })
-      .getCount();
+      });
+    if (fields.invoiceNumber === undefined) {
+      query.andWhere('"i"."status" = :status', { status: "draft" });
+    }
+    const count = await query.getCount();
     return count > 0;
   },
 
   async applyAdd(em, userId, fields) {
-    // The new draft takes the next invoice number, as the form's draft does; only the commit
-    // moves the sequence on (staging and review only read).
+    // A new draft without a number of its own takes the next one, as the form's draft does; only
+    // the commit moves the sequence on (staging and review only read).
     const { invoice } = await createInvoiceIn(em, userId, fields);
     return { id: invoice.id, updatedAt: invoice.updatedAt };
   },

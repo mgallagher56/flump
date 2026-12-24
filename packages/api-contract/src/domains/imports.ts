@@ -485,12 +485,13 @@ const ChangePreviewRow = z.strictObject({
   kind: ChangeKind,
   action: ChangeAction,
   status: z.enum(["ready", "conflict", "blocked"]),
-  code: ChangeValidationCode.optional(),
+  /** Any other text is read too, so a code a newer backend adds never fails the whole review. */
+  code: z.union([ChangeValidationCode, z.string().max(64)]).optional(),
   /** An add that matches a record the user already has (same date, hours, rate and text). */
   possibleDuplicate: z.boolean(),
   /**
    * The refs of other ready rows of the set whose staged values this row's figures use (a draft
-   * invoice's totals from a work log edit of an entry it names). The commit refuses this row
+   * invoice's totals from a work log add or edit it names). The commit refuses this row
    * ticked without them (`requires_change` in `import_conflict`). An older backend sends none.
    */
   requires: z.array(ImportRef).default([]),
