@@ -10,6 +10,7 @@ import {
 } from "@flump/api-contract";
 import { CHECKLIST, HOME } from "@flump/copy/home";
 import { HOME_SECTIONS } from "@flump/copy/homeCards";
+import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
 import { getUkTaxYearContext, netWorthBasisFromProfile } from "@flump/finance-engine";
 import type {
   FigureWorking,
@@ -24,7 +25,9 @@ import {
   Icon,
   PageBody,
   PageHeader,
+  PendingReveal,
   ProjectionNotice,
+  Skeleton,
   TaxRatesStatusBanner,
   VisuallyHidden,
   InlineAlert,
@@ -34,7 +37,7 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { HOME_VALUE_MISSING_TEXT } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
-import { HouseholdDashboardView } from "~/features/household/components/HouseholdDashboardView/HouseholdDashboardView";
+import type { HouseholdDashboardViewProps } from "~/features/household/components/HouseholdDashboardView/HouseholdDashboardView";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
 import type { HouseholdPageViewData, HouseholdViewMode } from "~/features/household/household";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
@@ -173,6 +176,30 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   householdView = null,
 }) => {
   const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
+  const [HouseholdView, setHouseholdView] = useState<FC<HouseholdDashboardViewProps> | null>(null);
+  const [householdFailed, setHouseholdFailed] = useState(false);
+  // Few people share a household, so the view's file loads when they first open it.
+  const changeView = async (next: HouseholdViewMode) => {
+    setViewMode(next);
+    if (next === "me" || HouseholdView) {
+      return;
+    }
+    setHouseholdFailed(false);
+    try {
+      const { HouseholdDashboardView } =
+        await import("~/features/household/components/HouseholdDashboardView/HouseholdDashboardView");
+      setHouseholdView(() => HouseholdDashboardView);
+    } catch {
+      setHouseholdFailed(true);
+    }
+  };
+  /** The pressed button goes with its message, so the focus returns to the open tab first. */
+  const retryHousehold = () => {
+    document
+      .querySelector<HTMLElement>('#household-view-switch [role="tab"][aria-selected="true"]')
+      ?.focus();
+    void changeView("household");
+  };
   const {
     profile: hookProfile,
     updateProfile,
@@ -458,10 +485,46 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         title={HOME.title}
       />
 
-      {householdView ? <HouseholdViewSwitch value={viewMode} onChange={setViewMode} /> : null}
+      {householdView ? (
+        <>
+          <HouseholdViewSwitch value={viewMode} onChange={(next) => void changeView(next)} />
+          <VisuallyHidden aria-live="polite">
+            {viewMode === "household" && !HouseholdView && !householdFailed
+              ? HOUSEHOLD_SWITCH.opening
+              : null}
+          </VisuallyHidden>
+        </>
+      ) : null}
 
       {householdView && viewMode === "household" ? (
-        <HouseholdDashboardView data={householdView} />
+        HouseholdView ? (
+          <HouseholdView data={householdView} />
+        ) : householdFailed ? (
+          <InlineAlert
+            action={
+              <Button
+                data-testid="household-view-retry"
+                id="household-view-retry"
+                size="sm"
+                variant="outline"
+                onClick={retryHousehold}
+              >
+                {HOUSEHOLD_SWITCH.tryAgain}
+              </Button>
+            }
+            tone="danger"
+          >
+            {HOUSEHOLD_SWITCH.failed}
+          </InlineAlert>
+        ) : (
+          <PendingReveal
+            pending
+            fallback={<Skeleton shape="block" size="lg" />}
+            id="household-view-loading"
+          >
+            {null}
+          </PendingReveal>
+        )
       ) : (
         <>
           {/* The monthly check-in, when due, first under the page header (H2). */}

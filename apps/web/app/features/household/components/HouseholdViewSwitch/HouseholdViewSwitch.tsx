@@ -20,7 +20,7 @@ const VIEW_TABS = [
  * alone.
  */
 export const HouseholdViewSwitch: FC<HouseholdViewSwitchProps> = ({ value, onChange }) => (
-  <div className={switchBar()} data-testid="household-view-switch">
+  <div className={switchBar()} data-testid="household-view-switch" id="household-view-switch">
     <Tabs
       aria-label={HOUSEHOLD_SWITCH.label}
       items={VIEW_TABS}
