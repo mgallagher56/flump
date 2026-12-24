@@ -31,6 +31,8 @@ const PayProfile = UserProfileResponse.pick({
   // Outside the UK take-home pay is typed, never worked out.
   country: true,
   onboardingCompleted: true,
+  // The room "Your pay over time" keeps while it loads: no pay figure reads it.
+  hasPayLine: true,
   updatedAt: true,
 })
   .partial()

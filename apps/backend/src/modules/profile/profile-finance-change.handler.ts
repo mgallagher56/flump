@@ -26,6 +26,7 @@ import type {
 } from "../../changes/change-handler";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { PayHistoryUndo, undoPayChangeIn } from "./pay-history-writes";
 import {
   endsHourlyPay,
   payDayAmountAfter,
@@ -75,7 +76,10 @@ const ProfileUndoSnapshot = UpdateProfileRequest.pick({
   hasMortgage: true,
   propertyOwnershipShare: true,
   monthlyOtherOutgoings: true,
-} satisfies Record<ProfileFinanceField, true>);
+} satisfies Record<ProfileFinanceField, true>).extend({
+  /** What the edit did to the pay history. Never in a batch view: an AI app is not told of it. */
+  payHistory: PayHistoryUndo.optional(),
+});
 
 /** The profile never has a delete, so no delete snapshot is ever taken; this refuses anything. */
 const NoSnapshot = z.never();
@@ -513,7 +517,11 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     const written = await updateProfileIn(em, userId, fields, expected);
     return {
       updatedAt: written.saved.updatedAt,
-      undo: { before: toPrior(written.before), after: toPrior(written.saved) },
+      undo: {
+        before: toPrior(written.before),
+        after: toPrior(written.saved),
+        ...(written.payHistory && { payHistory: written.payHistory }),
+      },
     };
   },
 
@@ -552,6 +560,9 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
         snapshot[key] = before[key] ?? null;
       }
     }
+    if (applied?.payHistory !== undefined) {
+      snapshot.payHistory = applied.payHistory;
+    }
     return snapshot;
   },
 
@@ -568,8 +579,11 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   },
 
   async undoEdit(em, userId, _id, raw, expected) {
-    const fields = ProfileUndoSnapshot.parse(raw);
-    const written = await updateProfileIn(em, userId, fields, expected);
+    const { payHistory, ...fields } = ProfileUndoSnapshot.parse(raw);
+    const written = await updateProfileIn(em, userId, fields, expected, { recordPay: false });
+    if (payHistory) {
+      await undoPayChangeIn(em, userId, payHistory);
+    }
     return { updatedAt: written.saved.updatedAt };
   },
 

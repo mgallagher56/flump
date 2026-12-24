@@ -69,6 +69,26 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
       "the chart palette: maps chart roles, series4 and series5 among them, to the chart tokens for every chart (STYLE-GUIDE 10)",
   },
   {
+    path: "apps/web/app/features/take-home/components/PayBar/PayBar.styles.ts",
+    reason:
+      "Income's pay bar and its key dots: Income Tax is chart series4 and National Insurance series5, chart series on small marks only; series2 and series3 are skipped, as they are savings' and debt's colours (STYLE-GUIDE 10, MC1 chart series; docs/audit/plans/decisions/2026-12-24-pay-history.md). Signed by the independent decider, 24 Dec 2026",
+  },
+  {
+    path: "apps/web/app/features/take-home/components/PayLineChart/PayLineChart.styles.ts",
+    reason:
+      "Income's pay over time line and its dots are chart series5, one chart series on surface.subtle, the same colour whether pay rises or falls (STYLE-GUIDE 10 and the rose exception in section 14; docs/design/data-viz.md rule 10; docs/audit/plans/decisions/2026-12-24-pay-history.md). Signed by the independent decider, 24 Dec 2026",
+  },
+  {
+    path: "apps/mobile/src/components/PayBar/PayBar.styles.ts",
+    reason:
+      "the phone's pay bar and key dots, mirroring web's PayBar entry: Income Tax chart series4, National Insurance series5 (docs/audit/plans/decisions/2026-12-24-pay-history.md). Signed by the independent decider, 24 Dec 2026",
+  },
+  {
+    path: "apps/mobile/src/components/PayLineChart/PayLineChart.styles.ts",
+    reason:
+      "the phone's pay over time line, mirroring web's PayLineChart entry: chart series5 (docs/audit/plans/decisions/2026-12-24-pay-history.md). Signed by the independent decider, 24 Dec 2026",
+  },
+  {
     path: "apps/web/app/utils/pageConfig.ts",
     reason:
       "the pension and retirement badge colour (chart.accentPurple) in the page list; no component reads badgeColor today (follow-up: drop it or move it to the area map)",

@@ -64,6 +64,14 @@ describe("clashFields", () => {
     expect(fields).toEqual([{ label: "Amount", mine: "£40.00", theirs: "£38.00", money: true }]);
   });
 
+  it("leaves out when new pay began, which goes with the pay", () => {
+    const fields = pay(
+      { annualSalary: 45_000, payPaidFrom: "2026-10", payCorrection: false },
+      { annualSalary: 50_000, payPaidFrom: null, payCorrection: null },
+    );
+    expect(fields.map((field) => field.label)).toEqual(["Yearly salary before tax"]);
+  });
+
   it("draws money as the mask while amounts are hidden, and other fields as they are", () => {
     const fields = clashFields(
       edit({

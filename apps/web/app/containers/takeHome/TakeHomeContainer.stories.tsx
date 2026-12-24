@@ -12,6 +12,19 @@ const loaderData = {
     studentLoanPlans: [],
     hasResetFinancialData: true,
   },
+  payHistory: [
+    [null, 54_000],
+    ["2025-04", 58_000],
+    ["2026-04", 62_000],
+  ].map(([startMonth, amount], i) => ({
+    id: `0000000${i}-0000-4000-8000-000000000000`,
+    startMonth,
+    kind: "salary",
+    amount,
+    current: i === 2,
+    createdAt: "2026-11-01T09:00:00.000Z",
+    updatedAt: "2026-11-01T09:00:00.000Z",
+  })),
 };
 
 const meta: Meta<typeof TakeHomeContainer> = {
@@ -29,7 +42,10 @@ export const Overview: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("heading", { name: "Income" })[0]).toBeDefined();
-    await expect(canvas.getAllByRole("button", { name: "Show details" })[0]).toBeDefined();
+    await expect(canvas.getAllByRole("heading", { name: "Where your pay goes" })[0]).toBeDefined();
+    await expect(
+      canvas.getAllByRole("figure", { name: "£62,000 a year since April 2026" })[0],
+    ).toBeDefined();
     // The what-if zone starts closed; opening it mounts the change your pay tool.
     await userEvent.click(
       canvas.getAllByRole("button", { name: "Show estimate: change your pay" })[0],

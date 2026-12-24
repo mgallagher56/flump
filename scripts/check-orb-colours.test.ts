@@ -71,13 +71,17 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
     }
   });
 
-  it("holds exactly the signed-off entries: main's six on 27 Nov 2026, the M1 orb-like components, prototype 11's colours, the K2 logo, then the app's orb image and header group (G6), the web-only stamp inks (W1), mobile's IconTile mirroring web's (M1, coordinator 3 Dec 2026), cash in the holdings chart (owner, 4 Dec 2026) and its mobile mirror (owner's standing sign-off, 20 Dec 2026), and the phone intro's debt panel (owner, 24 Dec 2026) (a new one needs sign-off)", () => {
+  it("holds exactly the signed-off entries: main's six on 27 Nov 2026, the M1 orb-like components, prototype 11's colours, the K2 logo, then the app's orb image and header group (G6), the web-only stamp inks (W1), mobile's IconTile mirroring web's (M1, coordinator 3 Dec 2026), cash in the holdings chart (owner, 4 Dec 2026) and its mobile mirror (owner's standing sign-off, 20 Dec 2026), and the phone intro's debt panel (owner, 24 Dec 2026), and Income's pay bar and pay over time line on web and phone (chart series, independent decider, 24 Dec 2026) (a new one needs sign-off)", () => {
     expect(ORB_COLOUR_ALLOW_LIST.map((e) => e.path)).toEqual([
       "packages/ui/src/primitives/IconTile/",
       "apps/mobile/src/components/IconTile/IconTile.styles.ts",
       "packages/ui/src/assets/app-look/stamp-inks.css",
       "apps/web/app/features/dashboard/components/WidgetCard/",
       "packages/ui/src/charts/chartColor.ts",
+      "apps/web/app/features/take-home/components/PayBar/PayBar.styles.ts",
+      "apps/web/app/features/take-home/components/PayLineChart/PayLineChart.styles.ts",
+      "apps/mobile/src/components/PayBar/PayBar.styles.ts",
+      "apps/mobile/src/components/PayLineChart/PayLineChart.styles.ts",
       "apps/web/app/utils/pageConfig.ts",
       "packages/ui/src/foundations/MarketingTokens/",
       "packages/ui/src/foundations/ColorPalette/",

@@ -32,6 +32,7 @@ import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { NewsSubscription } from "../../entities/news-subscription.entity";
+import { PayHistoryEntry } from "../../entities/pay-history-entry.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { PlusInvitation } from "../../entities/plus-invitation.entity";
 import { PlusMember } from "../../entities/plus-member.entity";
@@ -581,6 +582,26 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     },
     valueMap: {
       facts: { periodStart: "hours-log", periodEnd: "hours-log", hours: "hours-log" },
+      notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+    },
+  }),
+  table({
+    entity: PayHistoryEntry,
+    key: "payHistory",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: ["id", "startMonth", "kind", "amount", "createdAt", "updatedAt"],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "financial-clear",
+      reason: "what a person was paid over time is financial data",
+    },
+    valueMap: {
+      facts: { startMonth: "pay-history", kind: "pay-history", amount: "pay-history" },
       notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
     },
   }),

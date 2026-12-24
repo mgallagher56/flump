@@ -155,6 +155,7 @@ import {
   UpdateAiDataAccessRequest,
   etagFor,
   IdempotencyKey,
+  PayHistoryListResponse,
   SnapshotMonth,
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
@@ -1008,6 +1009,12 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         return void res.writeHead(200).end();
       }
       return json(res, 200, profile);
+    }
+    if (req.method === "GET" && path === "/user-profile/pay-history") {
+      if (!agreedSession(req, res)) {
+        return;
+      }
+      return json(res, 200, PayHistoryListResponse.parse({ entries: [] }));
     }
     if (req.method === "PATCH" && path === "/user-profile") {
       const session = agreedSession(req, res);

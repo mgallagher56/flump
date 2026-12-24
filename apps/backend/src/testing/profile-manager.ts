@@ -21,6 +21,7 @@ export function withProfileManager(repo: ProfileRepositoryDouble): void {
   };
   withManager(repo, {
     Account: { find: vi.fn().mockResolvedValue([]), update: vi.fn() },
+    PayHistoryEntry: { find: vi.fn().mockResolvedValue([]), insert: vi.fn() },
     UserProfile: {
       findOne: lastRow,
       findOneOrFail: lastRow,

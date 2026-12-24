@@ -109,6 +109,8 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
       "netWorthCountsStudentLoan",
       "onboardingCompleted",
       "partnerMode",
+      "payCorrection",
+      "payPaidFrom",
       "phoneTabs",
       "quickActions",
       "taxPotAccountId",

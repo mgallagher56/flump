@@ -5,7 +5,7 @@ title: Income
 auth: required
 purpose: |-
   The Income page (headed Income, the area's name, since 20 December 2026; it was Take-home pay).
-  View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with the changes in each part a month; prompts for missing details when the estimate cannot be made.
+  View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, see how each month's pay splits into take-home pay and what comes off it, see pay over time and add, change or remove past pay, and estimate a change in pay up to £50,000 either way with the changes in each part a month; prompts for missing details when the estimate cannot be made.
   In the UK a closed Child Benefit section estimates what it pays a year for a number of children (saved on Save, the number only) and the High Income Child Benefit Charge on the higher income of the household.
   Behind the parentalLeave switch (off by default, UK only), a closed "Parental leave pay" what-if gives estimated take-home pay month by month during leave beside usual pay; nothing in it is saved or sent.
 route_file: apps/web/app/routes/app.take-home.tsx
@@ -29,8 +29,8 @@ sections:
     figures_shown:
       - take-home
 
-  - id: breakdown
-    component: apps/web/app/features/take-home/components/TakeHomeBreakdown/TakeHomeBreakdown.tsx
+  - id: pay-bar
+    component: apps/web/app/features/take-home/components/PayBar/PayBar.tsx
     facts_read:
       - salary
       - tax-region
@@ -38,6 +38,12 @@ sections:
       - student-loan-plan
     figures_shown:
       - take-home
+
+  - id: pay-over-time
+    component: apps/web/app/features/take-home/components/PayOverTime/PayOverTime.tsx
+    facts_read:
+      - salary
+      - typed-take-home
 
   - id: scenario-zone
     component: apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx

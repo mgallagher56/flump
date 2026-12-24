@@ -4,7 +4,8 @@ import type { NetWorthLeftOut } from "./net-worth-basis.js";
 import type { NetWorthPoint } from "./snapshots.js";
 
 /**
- * The net worth change between the last two **recorded** months (owner ruling 4, History hero).
+ * The net worth change between the last two **recorded** months (owner ruling 4). The
+ * change beside net worth is `selectNetWorthHistoryChange`.
  *
  * A month is recorded when at least one account has a saved row for it, which is
  * `NetWorthPoint.allCarried === false` from `selectNetWorthSeries`. A month with no rows is carried
@@ -81,17 +82,22 @@ function named(key: string, p: { year: number; month: number }): ComparedMonth {
   };
 }
 
+/** The `gapNote` where the months between were passed over, not meant. */
+export const SKIPPED_MONTHS_NOTE = "Months without a recorded check-in in between are skipped.";
+
 /**
  * The change between two recorded months, with its working. `gapNote` is added to the working when
  * the two are not next to each other; a comparison meant to span months (a year) gives none.
+ * `latestLabel` names the later side when it is not a recorded month.
  *
  * @throws RangeError when a month is not "YYYY-MM".
  */
 export function compareRecordedMonths(
-  previousPoint: RecordedMonthPoint,
-  latestPoint: RecordedMonthPoint,
+  previousPoint: Pick<RecordedMonthPoint, "month" | "netWorth">,
+  latestPoint: Pick<RecordedMonthPoint, "month" | "netWorth">,
   leftOut: ReadonlyArray<NetWorthLeftOut> = [],
   gapNote: string | null = null,
+  latestLabel?: string,
 ): RecordedMonthComparison {
   const latest = parse(latestPoint.month);
   const previous = parse(previousPoint.month);
@@ -120,7 +126,7 @@ export function compareRecordedMonths(
       parts: [
         {
           labelKey: "latest",
-          label: `in ${month.name} ${month.year}`,
+          label: latestLabel ?? `in ${month.name} ${month.year}`,
           sign: "+",
           amount: netWorth,
         },
@@ -166,7 +172,7 @@ export function monthNetWorthWorking(
 }
 
 /**
- * Which two months the History hero compares, and the change between them.
+ * The last two recorded months, and the change between them.
  *
  * - Only recorded months (`allCarried === false`) count; carried months are skipped.
  * - Months after `currentMonth` are ignored, and the input need not be sorted.
@@ -207,12 +213,7 @@ export function selectRecordedMonthComparison(
 
   const comparison =
     latest && previous
-      ? compareRecordedMonths(
-          previous.point,
-          latest.point,
-          leftOut,
-          "Months without a recorded check-in in between are skipped.",
-        )
+      ? compareRecordedMonths(previous.point, latest.point, leftOut, SKIPPED_MONTHS_NOTE)
       : null;
 
   return {

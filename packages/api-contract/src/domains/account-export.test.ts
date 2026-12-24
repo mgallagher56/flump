@@ -338,6 +338,13 @@ const ROWS = {
     hours: 38.25,
     ...stamps,
   },
+  payHistory: {
+    id: id(52),
+    startMonth: "2026-10-01",
+    kind: "salary",
+    amount: 31_200,
+    ...stamps,
+  },
   askAnswers: {
     id: id(23),
     questionId: "budget-improve",
@@ -739,6 +746,7 @@ describe("an export written by an older backend", () => {
       billingCustomer: null,
       entitlementGrants: [],
       payHours: [],
+      payHistory: [],
       askAnswers: [],
       askUsage: [],
       legalNotices: [],

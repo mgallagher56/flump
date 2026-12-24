@@ -35,7 +35,6 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("Monthly take-home pay")[0]).toBeDefined();
-    await expect(canvas.getAllByRole("button", { name: "Show details" })[0]).toBeDefined();
     // The scenario zone starts closed below the saved figures.
     const toggle = canvas.getAllByRole("button", { name: "Show estimate: change your pay" })[0];
     if (!toggle) {

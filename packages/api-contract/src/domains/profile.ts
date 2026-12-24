@@ -5,6 +5,7 @@ import {
   IsoDateTime,
   Money,
   MoneyNonNegative,
+  PositiveMoney,
   PensionPercent,
   Percent,
   ResponseMoney,
@@ -222,6 +223,68 @@ export type PayHoursChangeResponse = PayHoursListResponse;
 /** Pay before tax on one pay day (finance-engine MAX_PAY_DAY_AMOUNT). */
 export const PayDayAmount = MoneyNonNegative.refine((v) => v <= 100_000_000, "at most 100,000,000");
 
+/** What an amount in the pay history is: yearly before tax, an hour before tax, or a month's take-home. */
+export const PayHistoryKind = z.enum(["salary", "hourly", "take_home"]);
+export type PayHistoryKind = z.infer<typeof PayHistoryKind>;
+
+/** The earliest month pay may be said to begin. */
+export const PAY_HISTORY_EARLIEST = "1950-01";
+export const PayHistoryMonth = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "must be YYYY-MM")
+  .refine((month) => month >= PAY_HISTORY_EARLIEST, {
+    message: `must be ${PAY_HISTORY_EARLIEST} or later`,
+  });
+
+const PayHistoryAmount = PositiveMoney.refine((v) => v <= 100_000_000, "at most 100,000,000");
+const hourlyWithinBounds = (v: { kind?: PayHistoryKind; amount?: number }): boolean =>
+  v.kind !== "hourly" || v.amount === undefined || v.amount <= 1_000_000;
+
+/** The most changes of pay a person can keep. */
+export const PAY_HISTORY_LIMIT = 100;
+
+/** POST /user-profile/pay-history: pay from before the pay held now. */
+export const CreatePayHistoryRequest = z
+  .strictObject({ startMonth: PayHistoryMonth, kind: PayHistoryKind, amount: PayHistoryAmount })
+  .refine(hourlyWithinBounds, { message: "at most 1,000,000", path: ["amount"] });
+export type CreatePayHistoryRequest = z.infer<typeof CreatePayHistoryRequest>;
+
+/**
+ * PATCH /user-profile/pay-history/:id. The pay held now takes only its month here, or `correction`:
+ * it put right the pay before it, so the two become one row with that row's month.
+ */
+export const UpdatePayHistoryRequest = z
+  .strictObject({
+    startMonth: PayHistoryMonth.optional(),
+    kind: PayHistoryKind.optional(),
+    amount: PayHistoryAmount.optional(),
+    correction: z.literal(true).optional(),
+  })
+  .refine(hourlyWithinBounds, { message: "at most 1,000,000", path: ["amount"] })
+  .refine((v) => Object.keys(v).length > 0, "send at least one field")
+  .refine((v) => v.correction === undefined || Object.keys(v).length === 1, {
+    message: "a correction takes no other field",
+    path: ["correction"],
+  });
+export type UpdatePayHistoryRequest = z.infer<typeof UpdatePayHistoryRequest>;
+
+export const PayHistoryEntryDto = z.strictObject({
+  id: Uuid,
+  /** "YYYY-MM", or null on the oldest entry when nobody has said when it began. */
+  startMonth: z.string().nullable(),
+  kind: PayHistoryKind,
+  amount: z.number().finite(),
+  /** The pay the profile holds now: its amount changes with the profile, never here. */
+  current: z.boolean(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type PayHistoryEntryDto = z.infer<typeof PayHistoryEntryDto>;
+
+/** GET, and the answer to every change: the whole history, oldest first. */
+export const PayHistoryListResponse = z.strictObject({ entries: z.array(PayHistoryEntryDto) });
+export type PayHistoryListResponse = z.infer<typeof PayHistoryListResponse>;
+
 /** Where the person lives. Null (not answered) is never read as renting. */
 export const HousingStatus = z.enum(["renting", "mortgage", "own_outright", "living_with_family"]);
 
@@ -264,6 +327,13 @@ export const UpdateProfileRequest = z.strictObject({
    * amount, and the salary it shows must stay).
    */
   payDayAmount: PayDayAmount.nullish(),
+  /**
+   * The month a different pay sent here was paid from, for the pay history. Not sent, it is this
+   * month (UK). It says nothing on its own: pay that does not change adds no history.
+   */
+  payPaidFrom: PayHistoryMonth.optional(),
+  /** True: the pay sent here puts right what was saved, so the history has no rise or cut from it. Never with payPaidFrom. */
+  payCorrection: z.boolean().optional(),
   monthlyTakeHome: Money.nullish(),
   secondIncomeMonthly: Money.nullish(),
   hasRentalIncome: z.boolean().optional(),
@@ -430,6 +500,9 @@ const REFUSED_PROFILE_FIELDS = {
   quickActions: refused,
   introsSeen: refused,
   yourYearHidden: refused,
+  // The pay history is not shown to AI, so an agent cannot date a change of pay in it either.
+  payPaidFrom: refused,
+  payCorrection: refused,
 } satisfies Record<RefusedProfileField, typeof refused>;
 
 /**
@@ -620,6 +693,11 @@ export const UserProfileDto = z.strictObject({
    * reject a key added later; `shownYourYearParts` ignores keys it does not know.
    */
   yourYearHidden: z.array(z.string()).nullable().default(null),
+  /**
+   * Whether the saved changes of pay draw a line on the Income page, so the phone keeps the right
+   * room while they load. Only GET and PATCH /user-profile send it.
+   */
+  hasPayLine: z.boolean().optional(),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

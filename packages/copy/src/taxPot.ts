@@ -8,7 +8,8 @@
  */
 import type { TaxPot, TaxPotBill } from "@flump/finance-engine/self-assessment";
 import { formatCurrency } from "@flump/format";
-import { longDate, taxYearInWords } from "./selfAssessment.js";
+import { taxYearInWords } from "./mtdNotice.js";
+import { longDate } from "./selfAssessment.js";
 
 const months = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
 

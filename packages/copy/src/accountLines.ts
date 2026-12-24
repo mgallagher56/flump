@@ -1,5 +1,12 @@
 import type { AccountLine, HomeCardLineKey, HomeCardLinePoint } from "@flump/finance-engine";
-import { flatNote, interestOnlyNote, longMonth, pounds, shortMonth } from "./homeLines.js";
+import {
+  FITTED_SCALE,
+  flatNote,
+  interestOnlyNote,
+  longMonth,
+  pounds,
+  shortMonth,
+} from "./homeLines.js";
 
 const BALANCE_TITLE = "Your balance over time";
 
@@ -23,8 +30,6 @@ export const ACCOUNT_LINES = {
   tableMonth: "Month",
   tableAmount: "Amount",
 } as const;
-
-const FITTED_SCALE = "The scale does not start at zero.";
 
 /** Under the Cards and loans line, whose accounts are cards and loans only. */
 export const overdrawnNote = (count: number): string | null =>

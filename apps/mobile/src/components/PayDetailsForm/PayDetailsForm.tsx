@@ -18,6 +18,7 @@ import {
   yourPensionContributionLabel,
 } from "@flump/copy/pay";
 import type { ContributionUnit, PayEntry } from "@flump/copy/pay";
+import { PAID_FROM, PAY_HISTORY_FORM, PAY_MONTH_PROBLEMS } from "@flump/copy/payHistory";
 import { NOT_SET, pounds } from "@flump/copy/pension";
 import {
   amountPerPayDay,
@@ -28,13 +29,18 @@ import {
   contributionMonthlyHint,
   contributionPercentFromMonthly,
   contributionPercentHint,
+  heldPay,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
   MAX_PAY_DAY_AMOUNT,
+  pastMonthYears,
   PAY_DAYS_A_YEAR,
+  payMonthProblem,
+  pickPastMonth,
   salaryFromHourlyAnswers,
+  samePay,
 } from "@flump/finance-engine/pay";
-import type { PayBasis, PayFrequency } from "@flump/finance-engine/pay";
+import type { PayBasis, PayFrequency, SavedPayChange } from "@flump/finance-engine/pay";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -44,8 +50,10 @@ import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { MonthYearField } from "../MonthYearField/MonthYearField";
 import { OptionList } from "../OptionList/OptionList";
 import { PercentInput } from "../PercentInput/PercentInput";
+import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { createStyles } from "./PayDetailsForm.styles";
 
@@ -92,6 +100,8 @@ export type PayDetailsUpdate = Pick<
   | "pensionPercent"
   | "isSalarySacrifice"
   | "isSalarySacrificeEmployerNi"
+  | "payPaidFrom"
+  | "payCorrection"
 >;
 
 /** A link to where the rest of the profile is changed (the website for now, S12). */
@@ -107,6 +117,10 @@ interface ElsewhereLink {
 
 export interface PayDetailsFormProps {
   initial: PayDetailsValues;
+  /** "YYYY-MM": when new pay began, unless the person says. */
+  thisMonth: string;
+  /** The pay history as last read, to check that month against. */
+  payHistory?: ReadonlyArray<Pick<SavedPayChange, "id" | "startMonth" | "current">>;
   /**
    * False outside the UK: the sheet asks for the take-home pay and employment type only. The UK
    * answers saved are neither shown nor sent, so they are kept. Defaults to the UK.
@@ -161,6 +175,8 @@ const methodChoice = (value: boolean | null): Method =>
  */
 export function PayDetailsForm({
   initial,
+  thisMonth,
+  payHistory = [],
   ukRules = true,
   saving = false,
   error = null,
@@ -211,6 +227,8 @@ export function PayDetailsForm({
   const [method, setMethod] = useState<Method>(() => methodChoice(initial.isSalarySacrifice));
   // The fields the person changed: only these are sent, so nothing else is overwritten.
   const [changed, setChanged] = useState<ReadonlySet<keyof PayDetailsUpdate>>(new Set());
+  const [paidFrom, setPaidFrom] = useState<string | null>(thisMonth);
+  const [mistake, setMistake] = useState(false);
   const [tried, setTried] = useState(false);
   const touch = (key: keyof PayDetailsUpdate) => setChanged((was) => new Set(was).add(key));
 
@@ -270,6 +288,28 @@ export function PayDetailsForm({
     frequency !== "monthly" && salary !== null && salary > 0
       ? salaryPerPayDay(amountPerPayDay(salary, frequency), frequency)
       : undefined;
+  const paidBefore = heldPay(initial, ukRules);
+  const paidAfter = heldPay(
+    {
+      payBasis: hourly ? "hourly" : "salary",
+      hourlyRate: rate,
+      annualSalary: byPayDay ? amountYear : salary,
+      monthlyTakeHome: ukRules ? initial.monthlyTakeHome : takeHome,
+    },
+    ukRules,
+  );
+  const payChanged = paidAfter !== null && !samePay(paidBefore, paidAfter);
+  const isMistake = mistake && paidBefore !== null;
+  // A second change in a month takes the first one's place, so that month is not taken.
+  const monthProblem =
+    payChanged && !isMistake
+      ? payMonthProblem(paidFrom, {
+          rows: payHistory.filter((row) => row.startMonth !== paidFrom),
+          id: null,
+          current: true,
+          thisMonth,
+        })
+      : null;
   // Pounds a month are worked out from the salary this sheet would save, so a salary changed
   // after them keeps the pounds and moves the percentage.
   const basis = { annualSalary: hourly ? hourlyYear : byPayDay ? amountYear : salary };
@@ -343,7 +383,7 @@ export function PayDetailsForm({
       rateBad ||
       hoursBad ||
       hourlyMissing;
-    if (takeHomeProblem || payBad || pensionBad) {
+    if (takeHomeProblem || payBad || pensionBad || monthProblem) {
       return;
     }
     const update: PayDetailsUpdate = {};
@@ -416,6 +456,14 @@ export function PayDetailsForm({
       if (method !== "sacrifice") {
         update.isSalarySacrificeEmployerNi = false;
       }
+    }
+    if (payChanged) {
+      Object.assign(
+        update,
+        isMistake
+          ? { payCorrection: true }
+          : { payPaidFrom: paidFrom ?? thisMonth, payCorrection: false },
+      );
     }
     if (Object.keys(update).length === 0) {
       onCancel();
@@ -535,6 +583,32 @@ export function PayDetailsForm({
           />
         </FormField>
       )}
+      {payChanged ? (
+        <>
+          {isMistake ? null : (
+            <MonthYearField
+              label={PAID_FROM.title}
+              name={PAY_HISTORY_FORM.paidFrom}
+              error={tried && monthProblem ? PAY_MONTH_PROBLEMS[monthProblem] : null}
+              value={paidFrom}
+              years={pastMonthYears(thisMonth)}
+              pick={(next) => pickPastMonth(next, paidFrom, thisMonth)}
+              emptyLabel={PAY_HISTORY_FORM.chooseMonth}
+              onChange={setPaidFrom}
+              testID={`${testID}-paid-from`}
+            />
+          )}
+          {paidBefore ? (
+            <Switch
+              label={PAID_FROM.mistake}
+              hint={PAID_FROM.mistakeHint}
+              value={isMistake}
+              onValueChange={setMistake}
+              testID={`${testID}-mistake`}
+            />
+          ) : null}
+        </>
+      ) : null}
       <OptionList
         label={PAY_DETAILS.employmentType}
         options={EMPLOYMENT_TYPE_OPTIONS}

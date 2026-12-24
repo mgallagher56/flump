@@ -44,6 +44,8 @@ import type { TakeHome } from "./picture/selectors/take-home.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 import type { UserProfileData } from "./profile.js";
+import { shareOfTotal } from "./share-of-total.js";
+import type { ShareOfTotal } from "./share-of-total.js";
 import type { UkTaxYear } from "./types.js";
 import {
   getUkCalendarDate,
@@ -218,34 +220,10 @@ export function budgetGoingOutTotal(budget: Figure<BudgetTotals>): number | null
   return isFigureKnown(budget) ? budgetGoingOut(budget.value) : null;
 }
 
-/** A category's or entry's share of going out, as the page shows it beside its amount. */
-export interface GoingOutShare {
-  /** Whole percent, rounded to the nearest (halves up). */
-  percent: number;
-  /** "12%", "<1%" for a share under half a percent, ">99%" for one short of the whole. */
-  label: string;
-}
+export type GoingOutShare = ShareOfTotal;
 
-/**
- * The one place a share of going out is worked out and rounded (owner, 20 Dec 2026): whole
- * percent, halves up. A share above £0 that rounds to 0% reads "<1%", never "0%"; one that rounds
- * to 100% while other spending exists reads ">99%", never "100%". Null when there is nothing to
- * show: an amount of £0 or less, or going out unknown or £0.
- */
-export function goingOutShare(monthly: number, goingOut: number | null): GoingOutShare | null {
-  if (goingOut === null || !(goingOut > 0) || !(monthly > 0) || !Number.isFinite(monthly)) {
-    return null;
-  }
-  // Multiplied before dividing, so an exact half (£1 of £200) is 0.5 and rounds up.
-  const percent = Math.round((monthly * 100) / goingOut);
-  if (percent < 1) {
-    return { percent, label: "<1%" };
-  }
-  if (percent >= 100 && monthly < goingOut) {
-    return { percent, label: ">99%" };
-  }
-  return { percent, label: `${percent}%` };
-}
+/** The one place a share of going out is worked out and rounded (owner, 20 Dec 2026). */
+export const goingOutShare = shareOfTotal;
 
 /**
  * How an opened category shows one entry: a not-set line has no figure; with one entry the row's

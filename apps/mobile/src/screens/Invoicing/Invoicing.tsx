@@ -21,7 +21,7 @@ import {
   voidInvoiceTitle,
   WORK_LOG_FORM,
 } from "@flump/copy/invoicing";
-import { mtdNoticeCopy } from "@flump/copy/selfAssessment";
+import { mtdNoticeCopy } from "@flump/copy/mtdNotice";
 import { selectPaidInvoiceBars } from "@flump/finance-engine/bar-history";
 import {
   buildInvoicesCsvExport,

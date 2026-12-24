@@ -65,11 +65,11 @@ export const WithDeltaDark: Story = {
 
 const besideArgs = {
   value: 123_514,
-  changeBeside: { direction: "down" as const, text: "£3,000" },
-  subline: "Change from October to November.",
+  changeBeside: { direction: "down" as const, text: "£3,000 since October" },
+  subline: "Not counting your student loan.",
 };
 
-/** Net worth history: the change smaller beside the figure, its months under both. */
+/** Net worth history: the change smaller beside the figure, what is left out under both. */
 export const WithChangeBeside: Story = { args: besideArgs, globals: { theme: "light" } };
 
 export const WithChangeBesideDark: Story = { args: besideArgs, globals: { theme: "dark" } };

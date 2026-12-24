@@ -1,5 +1,5 @@
-import { MTD_NOTICE_DETAILS_LABEL, mtdNoticeCopy } from "@flump/copy/selfAssessment";
-import type { MtdNoticeCopy, MtdNoticeLink } from "@flump/copy/selfAssessment";
+import { MTD_NOTICE_DETAILS_LABEL, mtdNoticeCopy } from "@flump/copy/mtdNotice";
+import type { MtdNoticeCopy, MtdNoticeLink } from "@flump/copy/mtdNotice";
 import { mtdIncomeTaxPosition, rentalSharesFromAccounts } from "@flump/finance-engine";
 import type {
   MtdIncomeTaxPosition,
@@ -9,7 +9,7 @@ import type {
 
 /*
  * The Making Tax Digital for Income Tax notice (E28 slice A3). The figures and dates come from the
- * engine (`mtd-income-tax.ts`), the approved words from `@flump/copy/selfAssessment`.
+ * engine (`mtd-income-tax.ts`), the approved words from `@flump/copy/mtdNotice`.
  */
 export { MTD_NOTICE_DETAILS_LABEL, mtdNoticeCopy };
 export type { MtdNoticeCopy, MtdNoticeLink };

@@ -251,6 +251,7 @@ export function routes(h: Household, overrides: Record<string, FakeRoute> = {}) 
     "GET /budget-entries": () => h.budgetEntries,
     // No goals unless a test names some (Savings and the account page read them).
     "GET /account-goals": () => ({ goals: [] }),
+    "GET /user-profile/pay-history": () => ({ entries: [] }),
     // Every area open, as before the rollout flags; a test closes one with its own route.
     "GET /features": () => ({ features: [...FEATURE_KEYS] }),
     [`PUT /snapshots/${MONTH}`]: (body) => {

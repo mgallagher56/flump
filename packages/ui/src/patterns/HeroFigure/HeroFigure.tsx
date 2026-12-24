@@ -106,7 +106,7 @@ interface HeroFigureBaseProps {
   figureKey?: string;
   /**
    * The figure's change, smaller and beside it, or under it in a card too narrow for both. For a page
-   * about how the figure moves (Net worth history), where `subline` says between which months.
+   * about how the figure moves (Net worth history). Its words name the month it is since.
    */
   changeBeside?: KpiDelta;
   /** How `changeBeside` is worked out: its own button, straight after it. */

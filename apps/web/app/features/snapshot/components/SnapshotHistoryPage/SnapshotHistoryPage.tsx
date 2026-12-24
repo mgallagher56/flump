@@ -1,10 +1,8 @@
 import {
   ACCOUNTS,
   basisSentence,
-  changeMonths,
   fewMonthsPrompt,
   HISTORY,
-  historyChange,
   historyChartSummary,
   nextCheckInSentence,
   notRecordedPrompt,
@@ -12,6 +10,7 @@ import {
   sentences,
 } from "@flump/copy/accounts";
 import { OVER_TIME } from "@flump/copy/historyOverTime";
+import { changeLine } from "@flump/copy/home";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
 import {
   isClosedAccount,
@@ -19,6 +18,7 @@ import {
   resolveNetWorthScope,
   selectDebtsOverTime,
   selectHoldingsOverTime,
+  selectNetWorthHistoryChange,
   monthNetWorthWorking,
   selectRecordedMonthComparison,
   selectSeriesChange,
@@ -161,7 +161,7 @@ const HISTORY_COPY = {
 /**
  * Net worth history (E30, E16 PR 5). Saved data only: every figure comes from recorded monthly
  * balances, and the only writes are the check-in and back-fill saves. First view (P13): the h1, net
- * worth as the hero with its change since the previous recorded month beside it, then the chart with its summary and the end
+ * worth as the hero with its change since the last month recorded beside it, then the chart with its summary and the end
  * point labelled with net worth. With fewer than 3 recorded months there is no chart (P10.6): the
  * summary, one prompt and the check-in button show instead.
  */
@@ -199,15 +199,15 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   const { stage, series, recordedMonths } = history;
   const latest = history.latestRecorded;
   const previous = history.previousRecorded;
-  // The change beside net worth compares the last two recorded months only (owner ruling 4): a carried month is
-  // never one side of the change. The engine picks the months; this page only words them.
-  const {
-    comparison,
-    currentMonth: current,
-    currentMonthRecorded,
-  } = useMemo(
-    () => selectRecordedMonthComparison(series, currentMonth, leftOut),
+  // The figure at the top against the last month recorded before this one, as on Home.
+  const change = useMemo(
+    () => selectNetWorthHistoryChange(series, currentMonth, leftOut),
     [series, currentMonth, leftOut],
+  );
+  // This month, and whether it is recorded.
+  const { currentMonth: current, currentMonthRecorded } = useMemo(
+    () => selectRecordedMonthComparison(series, currentMonth),
+    [series, currentMonth],
   );
   const end = series.at(-1);
   const enoughForChart = recordedMonths >= MIN_CHART_MONTHS;
@@ -242,27 +242,24 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
     );
   };
   // The hero's one quiet notice: neutral, in the hero's own ink, never a warning.
-  const heroSubline = comparison ? (
+  const heroSubline = !change ? (
+    sentences(HISTORY_COPY.noChangePrompt, basisText)
+  ) : checkedIn || !checkInOpen ? (
+    basisText || undefined
+  ) : (
     <>
-      {changeMonths(comparison, currentMonth)}.
-      {checkedIn || !checkInOpen ? null : (
-        <>
-          {" "}
-          <Link
-            className={heroPromptLink()}
-            data-testid="snapshot-hero-check-in"
-            id="snapshot-hero-check-in"
-            onClick={openCheckIn}
-            to={CHECK_IN_ROUTE}
-          >
-            {notRecordedPrompt(current.name, currentMonthRecorded)}
-          </Link>
-          .
-        </>
-      )}
-      {basisText ? ` ${basisText}` : null}
+      <Link
+        className={heroPromptLink()}
+        data-testid="snapshot-hero-check-in"
+        id="snapshot-hero-check-in"
+        onClick={openCheckIn}
+        to={CHECK_IN_ROUTE}
+      >
+        {notRecordedPrompt(current.name, currentMonthRecorded)}
+      </Link>
+      .{basisText ? ` ${basisText}` : null}
     </>
-  ) : null;
+  );
 
   const checkInButton = checkInOpen ? (
     <Button
@@ -356,12 +353,12 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
       ) : (
         <>
           <HeroFigure
-            changeBeside={comparison ? historyChange(comparison.netWorthChange) : undefined}
+            changeBeside={change ? changeLine(change, currentMonth) : undefined}
             label={HISTORY_COPY.heroLabel}
-            subline={heroSubline ?? sentences(HISTORY_COPY.noChangePrompt, basisText)}
+            subline={heroSubline}
             value={end?.netWorth}
             valueFormat={{ fractionDigits: 0 }}
-            changeWorking={comparison?.working}
+            changeWorking={change?.working}
             changeWorkingId="net-worth-change-working"
             workingId="net-worth-history-working"
             working={end ? monthNetWorthWorking(end, leftOut) : undefined}

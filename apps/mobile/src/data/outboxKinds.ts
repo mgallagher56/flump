@@ -338,7 +338,12 @@ const PAY_FIELDS = [
   "payDayAmount",
   "payFrequency",
   "paidTwiceAMonth",
+  "payPaidFrom",
+  "payCorrection",
 ];
+/** What a change of pay says about itself, for the pay history: the profile never holds it. */
+const PAY_NOTES: ReadonlySet<string> = new Set(["payPaidFrom", "payCorrection"]);
+export const isPayNote = (field: string): boolean => PAY_NOTES.has(field);
 
 /**
  * A change to pay and profile details (`PATCH /user-profile` with `If-Match`), shown in the one
@@ -353,6 +358,9 @@ const profileUpdate: EditKindSpec = {
   // another over it.
   together: PAY_FIELDS,
   oneAnswer: { fields: ["payFrequency", "paidTwiceAMonth"], of: payFrequencyFromApi },
+  unread: isPayNote,
+  // Pay put right, then new pay: two rows of the pay history.
+  apart: (waiting, next) => waiting.payCorrection === true && next.payPaidFrom !== undefined,
   async send(api, edit): Promise<Sent> {
     const body = profileBody(UpdateProfileRequest.parse(edit.body), edit.base);
     const saved = await patchProfile(api, body, edit.version).catch((error: unknown) => {

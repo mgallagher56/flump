@@ -67,6 +67,9 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   // The hours log for hourly pay (take-home page).
   { methods: ["GET", "POST"], pattern: "/user-profile/pay-hours" },
   { methods: ["DELETE"], pattern: `/user-profile/pay-hours/${UUID}` },
+  // What the person was paid over time (Income page).
+  { methods: ["GET", "POST"], pattern: "/user-profile/pay-history" },
+  { methods: ["PATCH", "DELETE"], pattern: `/user-profile/pay-history/${UUID}` },
   { methods: ["GET", "POST"], pattern: "/budget-entries" },
   { methods: ["PATCH", "DELETE"], pattern: `/budget-entries/${UUID}` },
   { methods: ["GET", "POST"], pattern: "/accounts" },

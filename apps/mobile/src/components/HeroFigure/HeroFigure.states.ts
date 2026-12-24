@@ -37,8 +37,11 @@ export const heroFigureStates = {
   changeBeside: {
     label: "Net worth",
     value: 123_514,
-    changeBeside: { direction: "down", text: "£3,000", spoken: "down £3,000" },
-    caption: "Change from October to November.",
+    changeBeside: {
+      direction: "down",
+      text: "£3,000 since October",
+      spoken: "down £3,000 since October",
+    },
   },
   withBars: {
     label: "Net worth",
@@ -62,7 +65,7 @@ export const heroFigureStates = {
     label: "Monthly change",
     value: null,
     notSetLabel: "No earlier month",
-    emptyPrompt: "The change shows once you have two months recorded.",
+    emptyPrompt: "No earlier month to compare with yet.",
   },
   /** Web's Take-home pay hero (S13): the answer is an estimate, labelled inside the hero. */
   estimate: {

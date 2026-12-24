@@ -38,6 +38,7 @@ import { LegalNotice } from "../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../entities/mcp-token.entity";
 import { NewsSubscription } from "../entities/news-subscription.entity";
+import { PayHistoryEntry } from "../entities/pay-history-entry.entity";
 import { PayHoursEntry } from "../entities/pay-hours-entry.entity";
 import { PlusInvitation } from "../entities/plus-invitation.entity";
 import { PlusMember } from "../entities/plus-member.entity";
@@ -110,6 +111,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   BusinessPayment,
   SplitLink,
   PayHoursEntry,
+  PayHistoryEntry,
   Invoice,
   Household,
   HouseholdMember,

@@ -267,14 +267,11 @@ describe("an account's page", () => {
 });
 
 describe("net worth history (acceptance 2)", () => {
-  it("the home owner: +£2,575 September to October, £15,450 since May", () => {
+  it("the home owner: +£2,575 since October, £15,450 since May", () => {
     const hist = history(personaHousehold(HOMEOWNER));
     // October: own 3,360 + 7,380 + 9,865 + 309,500 + 95,100 = 425,205, owe 186,550 + 8,610
-    // + 1,220 = 196,380, net 228,825. September: own 423,410, owe 197,160, net 226,250.
-    // 228,825 - 226,250 = 2,575.
-    expect(hist.comparison?.netWorthChange).toBe(2575);
-    expect(hist.comparison?.previousMonth.key).toBe("2026-09");
-    expect(hist.comparison?.month.key).toBe("2026-10");
+    // + 1,220 = 196,380, net 228,825. Today 231,400; 231,400 - 228,825 = 2,575.
+    expect(hist.netWorthChange).toMatchObject({ priorMonth: "2026-10", change: 2575 });
     expect(hist.recordedMonths).toBe(6);
     // May: own 3,160 + 6,280 + 9,190 + 307,000 + 90,600 = 416,230, owe 189,300 + 9,660 + 1,320
     // = 200,280, net 215,950. November carries today's 231,400: 231,400 - 215,950 = 15,450.
@@ -289,11 +286,11 @@ describe("net worth history (acceptance 2)", () => {
     expect(hist.currentMonthName).toBe("November");
   });
 
-  it("the renter: +£465 September to October, £2,790 since May", () => {
+  it("the renter: +£465 since October, £2,790 since May", () => {
     const hist = history(personaHousehold(RENTER));
-    // October 1,280 + 3,050 + 8,740 - 1,835 = 11,235; September 1,260 + 2,900 + 8,480 - 1,870
-    // = 10,770; 11,235 - 10,770 = 465. The student loan is left out.
-    expect(hist.comparison?.netWorthChange).toBe(465);
+    // October 1,280 + 3,050 + 8,740 - 1,835 = 11,235; today 11,700;
+    // 11,700 - 11,235 = 465. The student loan is left out.
+    expect(hist.netWorthChange).toMatchObject({ priorMonth: "2026-10", change: 465 });
     // May 1,180 + 2,300 + 7,440 - 2,010 = 8,910; November 11,700; 11,700 - 8,910 = 2,790.
     expect(hist.change).toBe(2790);
     expect(hist.leftOut).toEqual(["studentLoan"]);
@@ -310,13 +307,13 @@ describe("net worth history (acceptance 2)", () => {
     ]);
   });
 
-  it("two recorded months: a comparison, but below the chart's three", () => {
+  it("two recorded months: today against the last of them, but below the chart's three", () => {
     const hist = history(
       household([{ name: "Current account", type: "Current", balance: 900, sep: 700, oct: 800 }]),
     );
     expect(hist.recordedMonths).toBe(2);
-    // 800 - 700 = 100.
-    expect(hist.comparison?.netWorthChange).toBe(100);
+    // Today 900 - October 800 = 100.
+    expect(hist.netWorthChange).toMatchObject({ priorMonth: "2026-10", change: 100 });
   });
 
   it("every open account has a figure: this month counts, with the check-in still to do", () => {
@@ -336,7 +333,7 @@ describe("net worth history (acceptance 2)", () => {
     } as const;
     const all = history(household([current, { ...mortgage, nov: -149_500 }]));
     // As on web: (2,100 - 149,500) - (2,000 - 150,000) = 600.
-    expect(all.comparison?.netWorthChange).toBe(600);
+    expect(all.netWorthChange?.change).toBe(600);
     expect([all.currentMonthRecorded, all.checkedIn, all.endCarried, all.nextCheckIn]).toEqual([
       true,
       false,
@@ -344,7 +341,7 @@ describe("net worth history (acceptance 2)", () => {
       null,
     ]);
     const one = history(household([current, mortgage]));
-    expect([one.currentMonthRecorded, one.endCarried, one.comparison?.month.key]).toEqual([
+    expect([one.currentMonthRecorded, one.endCarried, one.latestRecorded?.month]).toEqual([
       false,
       true,
       "2026-10",
@@ -365,7 +362,7 @@ describe("net worth history (acceptance 2)", () => {
   it("no recorded month: nothing to compare", () => {
     const hist = history(household([{ name: "Current account", type: "Current", balance: 900 }]));
     expect(hist.recordedMonths).toBe(0);
-    expect(hist.comparison).toBeNull();
+    expect(hist.netWorthChange).toBeNull();
     expect(hist.accountChanges).toEqual([]);
   });
 });

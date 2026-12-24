@@ -1,15 +1,12 @@
 import {
-  DETAILS,
   HERO,
   missingFactsPrompt,
   HOURS_LOG,
   PAY,
   PAY_DETAILS,
-  PAY_PART_LABELS,
   payDayLine,
   payDayNote,
   STRIP,
-  THIRD_CARD_LABELS,
   ZONE,
   zoneAnnouncement,
   zoneSummaryModified,
@@ -18,36 +15,38 @@ import {
 import { SAVE } from "@flump/copy/settings";
 import {
   childBenefitStartingIncome,
+  heldPay,
   DEFAULT_PAY_CHANGE,
   payChangeMin,
   payFrequencyFromApi,
   savedChildBenefitChildren,
   selectPayChange,
   selectPayDayFigures,
+  selectPayShares,
 } from "@flump/finance-engine/pay";
-import type { MonthlyPayParts, PayDayFigures, PayPage } from "@flump/finance-engine/pay";
+import type { PayDayFigures, PayPage, SavedPayChange } from "@flump/finance-engine/pay";
 import { getUkCalendarDate } from "@flump/finance-engine/pay";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ChildBenefit } from "../../components/ChildBenefit/ChildBenefit";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
-import { DataList } from "../../components/DataList/DataList";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { HoursLog } from "../../components/HoursLog/HoursLog";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
-import { formatWholePounds } from "../../components/Money/Money";
 import { ParentalLeavePlanner } from "../../components/ParentalLeavePlanner/ParentalLeavePlanner";
+import { PayBar } from "../../components/PayBar/PayBar";
 import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
 import { PayDetailsForm } from "../../components/PayDetailsForm/PayDetailsForm";
 import type {
   PayDetailsUpdate,
   PayDetailsValues,
 } from "../../components/PayDetailsForm/PayDetailsForm";
+import { PayOverTime } from "../../components/PayOverTime/PayOverTime";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
@@ -67,8 +66,10 @@ import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { CHILD_BENEFIT_FIELDS, PAY_PROFILE_FIELDS } from "../../data/pay";
 import type { PayProfile } from "../../data/pay";
+import { usePayHistory, usePayHistoryChanges } from "../../data/payHistory";
 import { isHoursOverlap, usePayHoursChanges, usePayHoursList } from "../../data/payHours";
 import { useProfile, useSaveProfile } from "../../data/profile";
+import { queryKeys } from "../../data/queryKeys";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { usePayData } from "../../features/pay/usePayData";
 import type { PayDataState } from "../../features/pay/usePayData";
@@ -82,6 +83,10 @@ import { createStyles } from "./Pay.styles";
 const TAB_EDGES = ["right", "left"] as const;
 /** What the page is worked out from that a change waiting on this phone can be to: its pay fields. */
 const PAY_ROWS = [{ row: PROFILE_ROW, fields: PAY_PROFILE_FIELDS }];
+/** A change to one of these on this phone is a change of pay the history has not had yet. */
+const PAID_ROWS = [
+  { row: PROFILE_ROW, fields: ["annualSalary", "payBasis", "hourlyRate", "monthlyTakeHome"] },
+];
 const CHILD_BENEFIT_ROWS = [{ row: PROFILE_ROW, fields: CHILD_BENEFIT_FIELDS }];
 
 export interface PayProps {
@@ -108,8 +113,8 @@ export interface PayProps {
 /**
  * The Pay tab (E12 S13, plan 9.10d): web's Take-home pay page for the same profile. The prompts
  * (no salary, missing facts, a refused year), the typed take-home, or the estimate: the rates
- * sentence, the hero "Monthly take-home pay" marked "Estimated" with its working, the
- * strip of three with theirs, "Show details" and the pay rise what-if closed under the saved
+ * sentence, the hero "Monthly take-home pay" marked "Estimated" with its working, the bar that
+ * splits pay before tax, pay over time and the pay rise what-if closed under the saved
  * figures, in web's order and words. "Edit pay details" opens the details sheet, which saves the
  * six facts the estimate needs. Every figure comes from the engine (`selectPayPage`,
  * `selectPayChange`); tax is never shown in a warning colour.
@@ -127,7 +132,13 @@ export function Pay({
   const data = usePayData(now);
   const ukRules = useUkRules();
   const profile = useProfile();
-  const onRefresh = () => profile.refetch().then(() => undefined);
+  const queryClient = useQueryClient();
+  // Past pay changed on another device leaves the profile as it was, so it is read again too.
+  const onRefresh = () =>
+    Promise.all([
+      profile.refetch(),
+      queryClient.invalidateQueries({ queryKey: queryKeys.payHistories() }),
+    ]).then(() => undefined);
   const skeleton = useDelayedLoading(data.status === "loading");
   // "Saved" and a save's error sit in the flow at the top of the page: scroll back to them.
   const screenRef = useRef<ScreenHandle>(null);
@@ -165,6 +176,7 @@ export function Pay({
         openDetails={openDetails}
         onDetailsOpened={onDetailsOpened}
         onMessage={showMessages}
+        now={now}
       />
     </Screen>
   );
@@ -179,6 +191,7 @@ function Body({
   openDetails,
   onDetailsOpened,
   onMessage,
+  now,
 }: {
   data: Exclude<PayDataState, { status: "notSetUp" }>;
   skeleton: boolean;
@@ -188,6 +201,7 @@ function Body({
   openDetails: boolean;
   onDetailsOpened?: () => void;
   onMessage: () => void;
+  now: () => Date;
 }) {
   if (data.status === "error") {
     // Never a salary prompt or £0 for a failed read; out of step never blames the connection.
@@ -224,6 +238,7 @@ function Body({
       openDetails={openDetails}
       onDetailsOpened={onDetailsOpened}
       onMessage={onMessage}
+      now={now}
     />
   );
 }
@@ -253,6 +268,39 @@ function detailsFrom(facts: PayProfile): PayDetailsValues {
     pensionPercent: facts.pensionPercent ?? null,
     isSalarySacrifice: facts.isSalarySacrifice ?? null,
   };
+}
+
+/** The pay saved since each change. Read online only, and again with each version of the profile. */
+function PayOverTimeSection({
+  facts,
+  history,
+  ukRules,
+  offline,
+  thisMonth,
+}: {
+  facts: PayProfile;
+  history: ReturnType<typeof usePayHistory>;
+  ukRules: boolean;
+  offline: boolean;
+  thisMonth: string;
+}) {
+  const changes = usePayHistoryChanges(facts.updatedAt ?? null);
+  const waiting = useNotSentNote(PAID_ROWS) !== null;
+  const held = useMemo(() => heldPay(facts, ukRules), [facts, ukRules]);
+  return (
+    <PayOverTime
+      entries={history.data?.entries ?? null}
+      loadFailed={history.isError}
+      waiting={waiting}
+      onRetry={() => void history.refetch()}
+      held={held}
+      hasLine={facts.hasPayLine}
+      thisMonth={thisMonth}
+      ukRules={ukRules}
+      offline={offline}
+      changes={changes}
+    />
+  );
 }
 
 /** The answer is in the query cache; the log only waits for it. */
@@ -338,6 +386,7 @@ function Ready({
   openDetails,
   onDetailsOpened,
   onMessage,
+  now,
 }: {
   data: ReadyData;
   onOpenProfile: () => void;
@@ -346,6 +395,7 @@ function Ready({
   openDetails: boolean;
   onDetailsOpened?: () => void;
   onMessage: () => void;
+  now: () => Date;
 }) {
   const { page, rates, facts } = data;
   const theme = useTheme();
@@ -388,6 +438,17 @@ function Ready({
   const notSent = useNotSentNote(PAY_ROWS);
   const edit = offline ? undefined : () => setSheetOpen(true);
   const { state, savedSalary } = page;
+  const [thisMonth] = useState(() => getUkCalendarDate(now()).slice(0, 7));
+  const history = usePayHistory(facts.updatedAt ?? null, !shellOffline);
+  const payOverTime = (
+    <PayOverTimeSection
+      facts={facts}
+      history={history}
+      ukRules={page.worksOutPay}
+      offline={shellOffline}
+      thisMonth={thisMonth}
+    />
+  );
 
   const salaryCard = {
     key: "salary",
@@ -481,6 +542,7 @@ function Ready({
         onOpenSavings={onOpenSavings}
         offline={shellOffline}
         notSent={notSent}
+        payOverTime={payOverTime}
       />
     );
   }
@@ -502,6 +564,7 @@ function Ready({
       ) : null}
       {state.kind === "workedOut" ? <TaxRatesStatusBanner rates={rates} /> : null}
       {body}
+      {state.kind === "workedOut" ? null : payOverTime}
       {page.worksOutPay && facts.payBasis === "hourly" ? (
         <HoursLogSection offline={shellOffline} usualHoursAWeek={facts.usualHoursAWeek ?? null} />
       ) : null}
@@ -516,6 +579,8 @@ function Ready({
       <DetailsSheet
         visible={sheetOpen}
         initial={detailsFrom(facts)}
+        thisMonth={thisMonth}
+        payHistory={history.data?.entries}
         ukRules={page.worksOutPay}
         version={facts.updatedAt ?? null}
         offline={offline}
@@ -539,19 +604,9 @@ function Ready({
 
 type WorkedOutState = Extract<PayPage["state"], { kind: "workedOut" }>;
 
-/** The order pay is taken, as web's table. */
-const TABLE_ORDER: ReadonlyArray<keyof MonthlyPayParts> = [
-  "incomeTax",
-  "nationalInsurance",
-  "pension",
-  "studentLoan",
-  "takeHome",
-];
-
 /**
- * Web's worked-out page: the hero, the strip, "Show details" and the what-if. The strip's first
- * card less the other two is the hero (to within the rounding the engine moves into the largest
- * part), and each figure opens its own working.
+ * Web's worked-out page: the hero, the bar that splits pay before tax into its parts, pay over
+ * time and the what-if.
  */
 function WorkedOut({
   page,
@@ -560,6 +615,7 @@ function WorkedOut({
   onOpenSavings,
   offline,
   notSent,
+  payOverTime,
 }: {
   page: PayPage;
   /** One pay day's figures for pay every week, 2 weeks or 4 weeks; null when monthly. */
@@ -569,48 +625,14 @@ function WorkedOut({
   offline: boolean;
   /** "Not sent yet" while a change to the pay details waits on this phone. */
   notSent: string | null;
+  payOverTime: ReactNode;
 }) {
-  const { strip, loanLeftOutNotice } = state;
+  const { loanLeftOutNotice } = state;
   const v = state.takeHome;
   const parts = v.monthlyParts;
   const w = v.workings;
   const features = useFeatures({ enabled: !offline });
   const [today] = useState(() => getUkCalendarDate(new Date()));
-  const second =
-    strip.kind === "taxAndNiThenDeductions"
-      ? {
-          key: "tax",
-          label: STRIP.taxAndNi,
-          value: strip.taxAndNationalInsurance,
-          working: w.secondCard,
-        }
-      : strip.incomeTax === null
-        ? // A part that is nothing reads "None", never £0.
-          { key: "income-tax", label: STRIP.incomeTax, value: null, text: STRIP.none }
-        : {
-            key: "income-tax",
-            label: STRIP.incomeTax,
-            value: strip.incomeTax,
-            working: w.secondCard,
-          };
-  const third =
-    strip.kind === "taxAndNiThenDeductions"
-      ? {
-          key: "pension",
-          label: THIRD_CARD_LABELS[strip.thirdCard],
-          value: strip.deductions,
-          working: w.thirdCard,
-        }
-      : strip.nationalInsurance === null
-        ? { key: "ni", label: STRIP.nationalInsurance, value: null, text: STRIP.none }
-        : {
-            key: "ni",
-            label: STRIP.nationalInsurance,
-            value: strip.nationalInsurance,
-            working: w.thirdCard,
-          };
-  // Web's table shows the parts that come off and the take-home, never a £0 row.
-  const rows = TABLE_ORDER.filter((key) => key === "takeHome" || parts[key] > 0);
   return (
     <>
       <HeroFigure
@@ -622,32 +644,14 @@ function WorkedOut({
         status={notSent}
         testID="pay-hero"
       />
-      <KpiStrip
-        items={[
-          {
-            key: "pay-before-tax",
-            label: STRIP.payBeforeTax,
-            value: w.payBeforeTax.total ?? null,
-            working: w.payBeforeTax,
-          },
-          second,
-          third,
-        ]}
-        testID="pay-figures"
-      />
-      <CollapsibleDrawer label={DETAILS.show} openLabel={DETAILS.show} testID="pay-details-drawer">
-        <DataList
-          caption={DETAILS.tableCaption}
-          rows={rows.map((key) => ({
-            id: key,
-            label: PAY_PART_LABELS[key],
-            figure: formatWholePounds(parts[key]),
-          }))}
-          testID="pay-parts"
-        />
+      <PayBar
+        beforeTax={w.payBeforeTax.total ?? 0}
+        beforeTaxWorking={w.payBeforeTax}
+        shares={selectPayShares(state)}
+      >
         {payDay ? (
           <>
-            <Text textStyle="body.md" tabular testID="pay-day-figures">
+            <Text tabular testID="pay-day-figures">
               {payDayLine(payDay)}
             </Text>
             {payDayNote(payDay) ? (
@@ -657,7 +661,8 @@ function WorkedOut({
             ) : null}
           </>
         ) : null}
-      </CollapsibleDrawer>
+      </PayBar>
+      {payOverTime}
       <PayRise page={page} savedSalary={page.savedSalary} />
       {/* Off until it has been reviewed, so unknown flags count as off here. The flag is never on
           outside the UK (UK_ONLY_FEATURES), where this page has no worked-out pay. */}
@@ -739,6 +744,8 @@ function DetailsSheet({
 }: {
   visible: boolean;
   initial: PayDetailsValues;
+  thisMonth: string;
+  payHistory?: ReadonlyArray<SavedPayChange>;
   ukRules: boolean;
   version: string | null;
   offline: boolean;
@@ -769,6 +776,8 @@ function DetailsSheet({
 /** The form and its save through the one profile write (`PATCH /user-profile` with `If-Match`). */
 function SheetContent({
   initial,
+  thisMonth,
+  payHistory,
   ukRules,
   version,
   offline,
@@ -780,6 +789,8 @@ function SheetContent({
   onSaving,
 }: {
   initial: PayDetailsValues;
+  thisMonth: string;
+  payHistory?: ReadonlyArray<SavedPayChange>;
   ukRules: boolean;
   /** The saved profile's `updatedAt`: the form starts again from what is saved when it moves. */
   version: string | null;
@@ -837,6 +848,8 @@ function SheetContent({
           ukRules={ukRules}
           key={version ?? ""}
           initial={initial}
+          thisMonth={thisMonth}
+          payHistory={payHistory}
           saving={saving}
           error={error}
           offline={offline}

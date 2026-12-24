@@ -354,6 +354,19 @@ The owner removed the separate "propose changes" switch on 24 December 2026 and 
 
 Signed by an independent Fable decider on 24 December 2026, signed with changes, on the condition that the changes are applied verbatim and that both versions are released by 29 December 2026. It did not see the ICO's email or the public register. Not legal advice; Fable is not a solicitor.
 
+### Round 37: past pay (privacy notice 0.19)
+
+Flump keeps past pay from the release that adds it (owner, 24 December 2026, `docs/audit/plans/decisions/2026-12-24-pay-history.md`). When pay changes, the amount held before and the month the new amount began are kept in `pay_history`. The person sees them on the Income page and can add, correct or remove them. No AI app and no household view reads them.
+
+- **Privacy notice 0.19:** the "your past pay" entry under what we hold; the version line; `legalChangeSummaries.ts`. The terms do not change.
+- **Date:** it applies from 12 January 2027, with terms 0.10, so nobody is asked on a third day. Privacy 0.18 is in force from 5 to 11 January. Anyone asked in that week is shown 0.19 and is not asked again. It must be released before 12 January 2027, or it takes its release day.
+- **Live from the release, before that date.** The purpose is the same and nothing goes anywhere new. The first change keeps the pay already held, so the text and the code go out in one release. The version line says "We keep these from the day this version is published." It names no start date, as the lines for 0.10 to 0.18.
+- **Told on:** nobody to tell. The owner confirms at release that no one else has an account. If someone has, they are emailed before the release.
+- **Emails:** once 0.19 is the newest version, the privacy email carries its summary only. The changes in 0.10 to 0.18 can no longer be emailed. Accepted while the owner is the only account.
+- **Not checked:** accounts in production; that no build keeps past pay before the release with this text.
+
+Signed by an independent Fable decider on 24 December 2026, signed with changes, on the condition that the changes are applied verbatim and that 0.19 is released before 12 January 2027. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

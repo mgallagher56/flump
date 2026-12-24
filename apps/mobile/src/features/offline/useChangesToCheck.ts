@@ -32,6 +32,7 @@ import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
 import { checkInMonthOf } from "../../data/checkInEdit";
 import { fieldValues } from "../../data/outbox";
 import type { EditFields, FieldValue, Outbox, QueuedEdit } from "../../data/outbox";
+import { isPayNote } from "../../data/outboxKinds";
 import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
 import { readKeptCost } from "../../data/splitCostsKept";
@@ -243,7 +244,9 @@ export function clashFields(
   }
   const isCheckIn = edit.kind === "checkIn.save";
   const { mine: body, theirs: saved } = withOneFrequency(edit.body, edit.check.theirs);
-  return Object.entries(saved).map(([field, theirs]) => {
+  // When new pay began goes with the pay it is for, and Flump holds none to set beside it.
+  const compared = Object.entries(saved).filter(([field]) => !isPayNote(field));
+  return compared.map(([field, theirs]) => {
     const money = isCheckIn || MONEY_FIELDS.has(field);
     // A debt the check-in asks for as what is owed, so both figures read as it does: positive.
     const owed = isCheckIn && asksOwed(field);

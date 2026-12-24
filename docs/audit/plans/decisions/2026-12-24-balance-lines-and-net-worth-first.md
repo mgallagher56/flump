@@ -14,8 +14,9 @@ The owner asked for "line charts to show history and projections in savings/pens
 
 On Net worth history, the owner said: "it would be better to show the current net worth here and the something beside it to show the change, rather than leading with the change in large type at the top".
 
-- **The large figure is the latest month on the chart.** The change is smaller, beside it, with the months it compares named, as those can be earlier than the large figure's month.
-- **Which months are compared is not decided here.** The card reads the page's own rule for when a month counts as recorded.
+- **The large figure is the latest month on the chart.** The change is smaller, beside it.
+- **The change is the one that led to that figure**, in Home's words ("£811 since November"): the figure shown less the last month recorded before this one. At first the card compared the last two recorded months. Before a month's check-in it then showed December's net worth beside the change from October to November, and Home gave a different one. `fable-decider` ruled on this.
+- **The changes by account still compare two recorded months** and name both, so before the check-in they do not add up to the card's change.
 - **The chart's end point no longer repeats net worth**, as the card above gives it (H5).
 - **Net worth and its change each have their own working** button (G15).
 - **This adds a seventh figure to the page** (the limit is 12). The first view stays at four.

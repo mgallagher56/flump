@@ -2,9 +2,10 @@ import { ToastProvider } from "@repo/ui";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { PayHistoryMovedOnError } from "~/services/payHistory";
 import {
   AGE_AND_PAY_SAVE_FAILED,
   AGE_AND_PAY_SAVED_MESSAGE,
@@ -27,8 +28,22 @@ vi.mock("react-router", async () => {
 vi.mock("~/hooks/useUserProfile", async () => {
   const actual: typeof import("~/hooks/useUserProfile") =
     await vi.importActual("~/hooks/useUserProfile");
-  return { ...actual, useUserProfile: () => ({ updateProfile: vi.fn() }) };
+  return {
+    ...actual,
+    useUserProfile: () => ({ updateProfile: vi.fn() }),
+    writtenProfileVersion: () => "2026-11-18T12:00:00.000Z",
+  };
 });
+
+const { changePay, readPayHistory } = vi.hoisted(() => ({
+  changePay: vi.fn(),
+  readPayHistory: vi.fn(),
+}));
+vi.mock("~/services/payHistory", async () => ({
+  ...(await vi.importActual("~/services/payHistory")),
+  changePay,
+  readPayHistory,
+}));
 
 // Midday on 18 November 2026, London.
 const NOW = new Date("2026-11-18T12:00:00Z");
@@ -53,6 +68,84 @@ const setup = (profile: UserProfile = SAVED, onSave = vi.fn().mockResolvedValue(
 };
 
 describe("<AgeAndPaySection />", () => {
+  beforeEach(() => {
+    readPayHistory.mockReset().mockResolvedValue([]);
+  });
+
+  it("asks when new pay began once it is saved, and not after any other change", async () => {
+    readPayHistory.mockResolvedValue([
+      {
+        id: "now",
+        kind: "salary",
+        amount: 60_000,
+        startMonth: "2026-11",
+        current: true,
+        createdAt: "2026-11-18T12:00:00.000Z",
+        updatedAt: "2026-11-18T12:00:00.000Z",
+      },
+    ]);
+    const { own, salary, onSave } = setup();
+    fireEvent.change(own, { target: { value: "7" } });
+    fireEvent.blur(own);
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    expect(readPayHistory).not.toHaveBeenCalled();
+    fireEvent.change(salary, { target: { value: "60000" } });
+    fireEvent.blur(salary);
+    expect(await screen.findByText("When did this pay start?")).toBeDefined();
+  });
+
+  it("keeps the place of someone answering when the question had moved on", async () => {
+    const entry = {
+      id: "now",
+      kind: "salary",
+      amount: 60_000,
+      startMonth: "2026-11",
+      current: true,
+      createdAt: "2026-11-18T12:00:00.000Z",
+      updatedAt: "2026-11-18T12:00:00.000Z",
+    };
+    readPayHistory.mockResolvedValue([entry]);
+    changePay.mockRejectedValue(new PayHistoryMovedOnError("Changed"));
+    const { salary } = setup();
+    fireEvent.change(salary, { target: { value: "60000" } });
+    fireEvent.blur(salary);
+    const old = await screen.findByTestId("paid-from-save");
+    old.focus();
+    readPayHistory.mockResolvedValue([{ ...entry, startMonth: "2026-09" }]);
+    fireEvent.click(old);
+    await waitFor(() => expect(screen.getByTestId("paid-from-save")).not.toBe(old));
+    expect(document.activeElement?.contains(screen.getByTestId("paid-from"))).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("asks nothing when pay is put back as it was, so earlier pay stays", async () => {
+    const row = { kind: "salary", updatedAt: "2026-04-01T09:00:00.000Z" };
+    readPayHistory.mockResolvedValue([
+      {
+        ...row,
+        id: "a",
+        amount: 50_000,
+        startMonth: null,
+        current: false,
+        createdAt: row.updatedAt,
+      },
+      {
+        ...row,
+        id: "b",
+        amount: 60_000,
+        startMonth: "2026-04",
+        current: true,
+        createdAt: row.updatedAt,
+      },
+    ]);
+    const { salary } = setup();
+    fireEvent.change(salary, { target: { value: "60000" } });
+    fireEvent.blur(salary);
+    await waitFor(() => expect(readPayHistory).toHaveBeenCalledOnce());
+    await act(async () => undefined);
+    expect(screen.queryByText("When did this pay start?")).toBeNull();
+  });
+
   it("shows the saved values, the age this year and a link target id", () => {
     const { year, salary, own, employer } = setup();
     expect(year.value).toBe("1986");

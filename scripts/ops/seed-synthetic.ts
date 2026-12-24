@@ -99,6 +99,8 @@ export const USER_DATA_TABLES = [
   "businesses",
   // The hours log for hourly pay (user_id is a plain column, no foreign key).
   "pay_hours",
+  // The pay history (user_id is a plain column too).
+  "pay_history",
   "invoices",
   "invoicing_settings",
   // Before-image of the invoice-linked tax records moved to self-employed income (child of

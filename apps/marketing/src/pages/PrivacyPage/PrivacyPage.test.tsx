@@ -283,12 +283,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest19,
       newest18,
       newest17,
       newest16,
@@ -301,6 +302,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest19?.textContent).toBe(
+      "Version 0.19, 24 December 2026: adds past pay. When your pay changes, we keep the amount you had before and the month the new amount began. We do this so that you can see your pay over time. We keep these from the day this version is published. You can add, correct or remove past amounts.",
+    );
     expect(newest18?.textContent).toBe(
       "Version 0.18, 24 December 2026: adds that any AI app you approve can propose changes, with no separate switch for it, and that we delete the record of an AI app 90 days after you disconnect it. Adds our registration number with the ICO, the UK's data protection regulator.",
     );
@@ -335,7 +339,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 10)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 11)).toEqual([
+      { version: "0.19", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.18", updated: "24 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.17", updated: "24 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.16", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
@@ -347,7 +352,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.18, 24 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.19, 24 December 2026");
   });
 
   it("says what each person on a plan for two can see, and how long the link between them is kept", () => {

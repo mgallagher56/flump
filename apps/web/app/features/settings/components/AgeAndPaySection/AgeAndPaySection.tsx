@@ -12,6 +12,7 @@ import {
   salaryPerPayDay,
 } from "@flump/copy/pay";
 import type { ContributionUnit, PayEntry } from "@flump/copy/pay";
+import { PAY_HISTORY_FORM } from "@flump/copy/payHistory";
 import { NOT_SET } from "@flump/copy/pension";
 import { BIRTH_YEAR } from "@flump/copy/settings";
 import {
@@ -22,6 +23,8 @@ import {
   contributionPercentFromMonthly,
   contributionPercentHint,
   EARLIEST_BIRTH_YEAR,
+  getUkCalendarDate,
+  heldPay,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
   MAX_PAY_DAY_AMOUNT,
@@ -30,10 +33,11 @@ import {
   apiPayFrequency,
   payFrequencyFromApi,
   salaryFromHourlyAnswers,
+  samePay,
   savedPensionRate,
   ukCalendarYear,
 } from "@flump/finance-engine";
-import type { PayBasis, PayFrequency } from "@flump/finance-engine";
+import type { PayBasis, PayFrequency, SavedPayChange } from "@flump/finance-engine";
 import { CalendarDays } from "@flump/icons/web";
 import {
   ButtonLink,
@@ -55,14 +59,16 @@ import type { FC, FocusEvent, KeyboardEvent } from "react";
 import { Link, useInRouterContext } from "react-router";
 import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { useUserProfile } from "~/hooks/useUserProfile";
+import { useUserProfile, writtenProfileVersion } from "~/hooks/useUserProfile";
 import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
+import { readPayHistory } from "~/services/payHistory";
 import { optionValue } from "~/utils/optionValue";
 import {
   EMPLOYMENT_TYPE_OPTIONS,
   PAY_ENTRY_OPTIONS,
   PAY_FREQUENCY_OPTIONS,
 } from "../../profileOptions";
+import { PaidFromNote } from "../PaidFromNote/PaidFromNote";
 import {
   ageAndPayAnchor,
   numericField,
@@ -126,6 +132,15 @@ export interface AgeAndPaySectionProps {
   now?: Date;
 }
 
+interface PaidAnswer {
+  entries: Array<SavedPayChange>;
+  /** Whether the save added the row for the pay held now. */
+  added: boolean;
+  count: number;
+  /** "YYYY-MM". */
+  thisMonth: string;
+}
+
 /**
  * Your age and pay (UX Batch E): year of birth, salary and pension rates, the figures other pages
  * ask for. Same save model as the rest of the Profile page: a field saves when it is left or on
@@ -186,6 +201,10 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   });
   const [yearError, setYearError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // The history straight after a change of pay, to ask when it began. `count` starts it afresh.
+  const [paid, setPaid] = useState<PaidAnswer | null>(null);
+  const payChanges = useRef(0);
+  const paidArea = useRef<HTMLDivElement>(null);
   // How the two contributions are entered. Only the percentage is stored: a pounds amount is
   // turned into a percentage of the saved salary as it is typed, and saved like a typed rate.
   const [unitChoice, setUnitChoice] = useState<ContributionUnit>("percent");
@@ -242,6 +261,36 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     }
   };
 
+  /** `version`: the profile's as the save left it, or null to ask again after a change elsewhere. */
+  const askPaidFrom = async (version: string | null) => {
+    payChanges.current += 1;
+    const count = payChanges.current;
+    // Asked again, the old question stays until the new one is read: focus is on what holds it.
+    if (version !== null) {
+      setPaid(null);
+    }
+    // Nothing is asked when the history cannot be read: the pay itself is saved.
+    const entries = await readPayHistory().catch((): null => null);
+    const current = entries?.find((entry) => entry.current);
+    if (count !== payChanges.current) {
+      return;
+    }
+    if (!entries || !current) {
+      setPaid(null);
+      return;
+    }
+    // Pay put back as it was takes its new row away again: the one left has its own month.
+    if (version === null || current.updatedAt === version) {
+      const added = current.createdAt === version;
+      setPaid({
+        entries,
+        added,
+        count,
+        thisMonth: getUkCalendarDate(now ?? new Date()).slice(0, 7),
+      });
+    }
+  };
+
   /**
    * Saves one change. The saved copy moves first, so a second save that starts before this one
    * ends (Enter then leaving the field) is not repeated. On failure only this change goes back, to
@@ -257,9 +306,15 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     setSaveError(null);
     try {
       await save(sent);
+      const version = writtenProfileVersion();
+      const before = heldPay(confirmed.current, ukRules);
       confirmed.current = { ...confirmed.current, ...patch };
       settle();
       toast?.({ title: AGE_AND_PAY_SAVED_MESSAGE, tone: "positive" });
+      const after = heldPay(confirmed.current, ukRules);
+      if (after && !samePay(before, after)) {
+        void askPaidFrom(version);
+      }
     } catch {
       settle();
       const shownEntry = payEntryOf(saved.current);
@@ -817,6 +872,22 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
             </FormField>
           )}
         </div>
+        {paid ? (
+          <div className={sectionCard()} ref={paidArea} tabIndex={-1}>
+            <PaidFromNote
+              added={paid.added}
+              entries={paid.entries}
+              key={paid.count}
+              onMovedOn={() => {
+                toast?.({ title: PAY_HISTORY_FORM.changedElsewhere });
+                // The button pressed goes with the old question.
+                paidArea.current?.focus();
+                void askPaidFrom(null);
+              }}
+              thisMonth={paid.thisMonth}
+            />
+          </div>
+        ) : null}
         {ukRules ? (
           <p className={pensionLinkRow()}>
             Contribution method and pots:

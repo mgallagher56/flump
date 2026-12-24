@@ -74,6 +74,8 @@ describe("allow-list", () => {
         "POST /user-profile/reset-financial-data",
         "GET,POST /user-profile/pay-hours",
         "DELETE /user-profile/pay-hours/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+        "GET,POST /user-profile/pay-history",
+        "PATCH,DELETE /user-profile/pay-history/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
         "GET,POST /budget-entries",
         "PATCH,DELETE /budget-entries/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
         "GET,POST /accounts",
@@ -121,6 +123,8 @@ describe("allow-list", () => {
     ["DELETE", "/mcp-tokens/not-a-uuid"],
     ["DELETE", "/user-profile/pay-hours/not-a-uuid"],
     ["DELETE", "/user-profile/pay-hours"],
+    ["PATCH", "/user-profile/pay-history/not-a-uuid"],
+    ["DELETE", "/user-profile/pay-history"],
   ])("refuses %s %s", (method, path) => {
     expect(matchAllowList(method, path)).toBe(false);
   });
@@ -133,6 +137,10 @@ describe("allow-list", () => {
     ["GET", "/user-profile/pay-hours"],
     ["POST", "/user-profile/pay-hours"],
     ["DELETE", `/user-profile/pay-hours/${UUID}`],
+    ["GET", "/user-profile/pay-history"],
+    ["POST", "/user-profile/pay-history"],
+    ["PATCH", `/user-profile/pay-history/${UUID}`],
+    ["DELETE", `/user-profile/pay-history/${UUID}`],
     ["GET", "/budget-entries"],
     ["POST", "/budget-entries"],
     ["PATCH", `/budget-entries/${UUID}`],

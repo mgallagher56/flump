@@ -20,6 +20,9 @@ describe("legalChangeSummary", () => {
     expect(legalChangeSummary("terms", "0.9")).toBe(
       "Removes AI answers, which Flump does not offer. Version 0.4 had added them.",
     );
+    expect(legalChangeSummary("privacy", "0.19")).toBe(
+      "Adds past pay. When your pay changes, we keep the amount you had before and the month the new amount began. We do this so that you can see your pay over time. We keep these from the day this version is published. You can add, correct or remove past amounts.",
+    );
     expect(legalChangeSummary("privacy", "0.18")).toBe(
       "Adds that any AI app you approve can propose changes, with no separate switch for it, and that we delete the record of an AI app 90 days after you disconnect it. Adds our registration number with the ICO, the UK's data protection regulator.",
     );
@@ -76,11 +79,11 @@ describe("legalChangeSummary", () => {
     for (const page of ["terms", "privacy"] as const) {
       const versions = legalPage(page).history.map((v) => v.version);
       const summarised = versions.filter((v) => legalChangeSummary(page, v) !== undefined);
-      // terms 0.2 to 0.10; privacy 0.9 to 0.18 (counted by hand from the table).
+      // terms 0.2 to 0.10; privacy 0.9 to 0.19 (counted by hand from the table).
       expect(summarised).toEqual(
         page === "terms"
           ? ["0.10", "0.9", "0.8", "0.7", "0.6", "0.5", "0.4", "0.3", "0.2"]
-          : ["0.18", "0.17", "0.16", "0.15", "0.14", "0.13", "0.12", "0.11", "0.10", "0.9"],
+          : ["0.19", "0.18", "0.17", "0.16", "0.15", "0.14", "0.13", "0.12", "0.11", "0.10", "0.9"],
       );
     }
   });

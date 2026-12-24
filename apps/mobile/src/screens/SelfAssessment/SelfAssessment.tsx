@@ -1,4 +1,5 @@
 import { sectionSwitchUpdate } from "@flump/api-contract";
+import { mtdNoticeCopy } from "@flump/copy/mtdNotice";
 import {
   ADD_MENU,
   addableEstimateFact,
@@ -8,7 +9,6 @@ import {
   EMPTY,
   ESTIMATE_MISSING_PROMPT,
   HERO,
-  mtdNoticeCopy,
   noticeLead,
   OFF,
   otherDatesHeading,

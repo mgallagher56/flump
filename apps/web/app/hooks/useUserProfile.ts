@@ -327,6 +327,9 @@ const writtenIsNewer = (loaded: UserProfile): boolean =>
     Date.parse(writtenVersion.updatedAt) > Date.parse(loaded.updatedAt),
   );
 
+/** The version this tab's last write left the profile at: a row that save wrote has the same time. */
+export const writtenProfileVersion = (): string | null => writtenVersion?.updatedAt ?? null;
+
 /** The newer of the loaded version and the one this tab last wrote, for the same profile. */
 const versionToSend = (loaded: UserProfile): string =>
   writtenIsNewer(loaded) && writtenVersion ? writtenVersion.updatedAt : loaded.updatedAt;

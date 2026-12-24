@@ -2,7 +2,6 @@ import {
   HERO,
   missingFactsPrompt,
   STRIP,
-  THIRD_CARD_LABELS,
   ZONE,
   zoneAnnouncement,
   zoneSummaryModified,
@@ -16,7 +15,7 @@ import {
   selectPayChange,
   selectPayPage,
 } from "@flump/finance-engine";
-import { payFrequencyFromApi, selectPayDayFigures } from "@flump/finance-engine";
+import { payFrequencyFromApi, selectPayDayFigures, selectPayShares } from "@flump/finance-engine";
 import {
   ButtonLink,
   ChangingFigure,
@@ -29,16 +28,16 @@ import {
   TaxRatesStatusBanner,
 } from "@repo/ui";
 import { useMemo, useState } from "react";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import { Link, useInRouterContext } from "react-router";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { isFeatureOn } from "~/utils/rollout";
 import { ParentalLeavePlanner } from "../ParentalLeavePlanner/ParentalLeavePlanner";
+import { PayBar } from "../PayBar/PayBar";
 import { PayChangeTool } from "../PayChangeTool/PayChangeTool";
 import { PayDayFigures } from "../PayDayFigures/PayDayFigures";
-import { TakeHomeBreakdown } from "../TakeHomeBreakdown/TakeHomeBreakdown";
 import { calculatorRoot } from "./TakeHomeCalculator.styles";
 
 const PROFILE_HREF = "/app/profile";
@@ -51,16 +50,18 @@ export interface TakeHomeCalculatorProps {
   /**
    * The saved profile, as the page has it on its first render (the loader's row). Without it the
    * calculator reads the shared profile store, which the page fills only after its first render,
-   * so the strip, breakdown and zone changed size once it arrived (phone audit P61).
+   * so the bar and zone changed size once it arrived (phone audit P61).
    */
   profile?: UserProfile | null;
+  /** The pay history, after what the pay is made of. */
+  children?: ReactNode;
 }
 
 /**
  * Take-home page body: the estimated monthly take-home pay as the hero, tagged "Estimated" inside
  * it (owner ruling 2026-11-15: a calculator-style page leads with the answer it exists to give;
- * the tag's wording, owner 20 December 2026), the saved pay before tax and what comes off it in
- * the strip, every part of the pay behind one quiet "Show details", then one ScenarioZone holding
+ * the tag's wording, owner 20 December 2026), the bar that splits the pay before tax into its
+ * parts, the pay history (`children`), then one ScenarioZone holding
  * the one what-if, "Change your pay" (owner, 10 December 2026: the "next £1,000" chart and its
  * options left this page; 20 December 2026: so did the savings forecast hand-over and the link to
  * the pay rise calculator).
@@ -68,6 +69,7 @@ export interface TakeHomeCalculatorProps {
 export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   initialSalary,
   profile: savedProfile,
+  children,
 }) => {
   const { profile: rootProfile } = useUserProfile();
   // Loader data only (audit slice 8): the page's saved row, else the root loader's. Both reload
@@ -126,6 +128,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           label={HERO.label}
           value={undefined}
         />
+        {children}
       </div>
     );
   }
@@ -141,6 +144,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           label={HERO.label}
           value={undefined}
         />
+        {children}
       </div>
     );
   }
@@ -160,6 +164,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           value={undefined}
         />
         <KpiStrip items={[salaryCard]} />
+        {children}
       </div>
     );
   }
@@ -194,23 +199,18 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         ) : (
           profileLink(HERO.changeTakeHome, SALARY_HREF)
         )}
+        {children}
       </div>
     );
   }
 
   const salary = savedSalary;
-  const { loanLeftOutNotice, strip } = state;
+  const { loanLeftOutNotice } = state;
   const v = state.takeHome;
   // The engine's own monthly parts and card totals, from the same call as the workings (Law 16):
-  // nothing is re-worked or added up here, pay before tax and the details table included.
+  // nothing is re-worked or added up here, the bar and its key included.
   const parts = v.monthlyParts;
 
-  // The hero is the answer: the estimated monthly take-home pay, marked as an estimate inside the
-  // hero. The strip is the saved pay before tax, a month, then what comes off in two cards, so
-  // the strip's first card less the other two is the hero (to within the pound or two of rounding
-  // that `monthlyPayParts` moves into the largest part). With no pension or student loan the
-  // second and third are Income Tax and National Insurance, so the strip stays three cards; a
-  // part that is nothing reads "None", never £0.
   const takeHomeHero = (
     <HeroFigure
       estimateLabel={DELTA_PANEL_COPY.takeHomeEstimateBadge}
@@ -223,77 +223,21 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       workingId="take-home-pay-working"
     />
   );
-  const payBeforeTaxCard = (
-    <KpiCard
-      id="take-home-pay-before-tax"
-      key="pay-before-tax"
-      label={STRIP.payBeforeTax}
-      value={v.workings.payBeforeTax.total ?? null}
-      valueFormat={{ fractionDigits: 0 }}
-      working={v.workings.payBeforeTax}
-    />
-  );
-  const secondCard =
-    strip.kind === "taxAndNiThenDeductions" ? (
-      <KpiCard
-        id="take-home-tax-and-ni"
-        key="tax"
-        label={STRIP.taxAndNi}
-        value={strip.taxAndNationalInsurance}
-        valueFormat={{ fractionDigits: 0 }}
-        working={v.workings.secondCard}
-      />
-    ) : (
-      <KpiCard
-        id="take-home-income-tax"
-        key="income-tax"
-        label={STRIP.incomeTax}
-        notSetLabel={STRIP.none}
-        value={strip.incomeTax}
-        valueFormat={{ fractionDigits: 0 }}
-        working={v.workings.secondCard}
-      />
-    );
-  const thirdCard =
-    strip.kind === "taxAndNiThenDeductions" ? (
-      <KpiCard
-        id="take-home-pension-and-loan"
-        key="pension"
-        label={THIRD_CARD_LABELS[strip.thirdCard]}
-        value={strip.deductions}
-        valueFormat={{ fractionDigits: 0 }}
-        working={v.workings.thirdCard}
-      />
-    ) : (
-      <KpiCard
-        id="take-home-ni"
-        key="ni"
-        label={STRIP.nationalInsurance}
-        notSetLabel={STRIP.none}
-        value={strip.nationalInsurance}
-        valueFormat={{ fractionDigits: 0 }}
-        working={v.workings.thirdCard}
-      />
-    );
-
-  // Under the breakdown's table, for pay that is not monthly: what one pay day brings (owner,
-  // 20 December 2026: the share not taken home, pay after pension, the estimate note and the
-  // assumption lines left the details).
-  const details = (
-    <PayDayFigures figures={selectPayDayFigures(page.takeHome, payFrequencyFromApi(profile))} />
-  );
-
   return (
     <div className={calculatorRoot()}>
       <TaxRatesStatusBanner {...ratesContext} />
 
       {takeHomeHero}
 
-      {/* Pay before tax, then the two parts that come off it: the first card less the other two is
-          the hero, so the strip explains itself. */}
-      <KpiStrip items={[payBeforeTaxCard, secondCard, thirdCard]} />
+      <PayBar
+        beforeTax={v.workings.payBeforeTax.total ?? 0}
+        beforeTaxWorking={v.workings.payBeforeTax}
+        shares={selectPayShares(state)}
+      >
+        <PayDayFigures figures={selectPayDayFigures(page.takeHome, payFrequencyFromApi(profile))} />
+      </PayBar>
 
-      <TakeHomeBreakdown details={details} parts={parts} />
+      {children}
 
       <ScenarioZone
         announcement={changeModified ? zoneAnnouncement(monthly) : undefined}

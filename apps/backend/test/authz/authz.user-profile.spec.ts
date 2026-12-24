@@ -5,6 +5,7 @@ import { In } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";
+import { PayHistoryEntry } from "../../src/entities/pay-history-entry.entity";
 import { PayHoursEntry } from "../../src/entities/pay-hours-entry.entity";
 import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { TermsAcceptance } from "../../src/entities/terms-acceptance.entity";
@@ -52,6 +53,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   let profileAId: string;
 
   const profiles = () => h.dataSource.getRepository(UserProfile);
+  const payHistory = () => h.dataSource.getRepository(PayHistoryEntry);
   const hours = () => h.dataSource.getRepository(PayHoursEntry);
   const accounts = () => h.dataSource.getRepository(Account);
   const budget = () => h.dataSource.getRepository(BudgetEntry);
@@ -268,6 +270,24 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
         method: "delete",
         path: `/user-profile/pay-hours/${randomUUID()}`,
       },
+      { key: "GET /user-profile/pay-history", method: "get", path: "/user-profile/pay-history" },
+      {
+        key: "POST /user-profile/pay-history",
+        method: "post",
+        path: "/user-profile/pay-history",
+        body: { startMonth: "2024-04", kind: "salary", amount: 28_000 },
+      },
+      {
+        key: "PATCH /user-profile/pay-history/:id",
+        method: "patch",
+        path: `/user-profile/pay-history/${randomUUID()}`,
+        body: { startMonth: "2024-05" },
+      },
+      {
+        key: "DELETE /user-profile/pay-history/:id",
+        method: "delete",
+        path: `/user-profile/pay-history/${randomUUID()}`,
+      },
     ];
 
     it.each(routes.map((r) => [r.key, r] as const))(
@@ -479,6 +499,64 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
       );
       expect(await hours().countBy({ id })).toBe(0);
       ran("DELETE /user-profile/pay-hours/:id");
+    });
+  });
+
+  describe("the pay history", () => {
+    const earlier = { startMonth: "2024-04", kind: "salary", amount: 28_000 };
+    const path = "/user-profile/pay-history";
+    // A's salary is the pay held now, so its month comes first; B has no pay.
+    beforeEach(async () => {
+      expect((await h.call("get", "/user-profile", h.tokens.b)).status).toBe(200);
+      const [now] = (await h.call("get", path, h.tokens.a)).body.entries;
+      const dated = await h.call("patch", `${path}/${now.id}`, h.tokens.a, {
+        startMonth: "2025-04",
+      });
+      expect(dated.status).toBe(200);
+    });
+
+    it("GET /user-profile/pay-history: each caller sees only their own pay", async () => {
+      expect((await h.call("post", path, h.tokens.a, earlier)).status).toBe(201);
+      const a = await h.call("get", path, h.tokens.a);
+      expect(a.status).toBe(200);
+      expect(a.body.entries).toHaveLength(2);
+      const b = await h.call("get", path, h.tokens.b);
+      expect(b.status).toBe(200);
+      expect(b.body).toEqual({ entries: [] });
+      ran("GET /user-profile/pay-history");
+    });
+
+    it("POST /user-profile/pay-history: B's probe body is rejected; B's row is B's only", async () => {
+      expect((await h.call("post", path, h.tokens.a, earlier)).status).toBe(201);
+      expectProbeRejected(
+        await h.call("post", path, h.tokens.b, { ...probeBody(profileAId), ...earlier }),
+      );
+      expect((await h.call("post", path, h.tokens.b, earlier)).status).toBe(201);
+      expect(await payHistory().countBy({ userId: USER_A })).toBe(2);
+      expect(await payHistory().countBy({ userId: USER_B })).toBe(1);
+      ran("POST /user-profile/pay-history");
+    });
+
+    it("PATCH and DELETE /user-profile/pay-history/:id: A's row is a 404 to B and stays", async () => {
+      const a = await h.call("post", path, h.tokens.a, earlier);
+      const id: string = a.body.entries[0].id;
+      expect((await h.call("patch", `${path}/${id}`, h.tokens.b, { amount: 1 })).status).toBe(404);
+      expect((await h.call("delete", `${path}/${id}`, h.tokens.b)).status).toBe(404);
+      expect((await payHistory().findOneByOrFail({ id })).amount).toBe(28_000);
+      expectProbeRejected(
+        await h.call("patch", `${path}/${id}`, h.tokens.a, {
+          ...probeBody(profileAId),
+          amount: 27_000,
+        }),
+      );
+      expect((await h.call("patch", `${path}/${id}`, h.tokens.a, { amount: 27_000 })).status).toBe(
+        200,
+      );
+      expect((await payHistory().findOneByOrFail({ id })).amount).toBe(27_000);
+      expect((await h.call("delete", `${path}/${id}`, h.tokens.a)).status).toBe(200);
+      expect(await payHistory().countBy({ id })).toBe(0);
+      ran("PATCH /user-profile/pay-history/:id");
+      ran("DELETE /user-profile/pay-history/:id");
     });
   });
 

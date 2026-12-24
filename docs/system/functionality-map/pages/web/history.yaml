@@ -24,6 +24,7 @@ sections:
       - check-in-done
       - account-closed
     figures_shown:
+      - net-worth-change
       - net-worth-over-time
 
   - id: history-chart

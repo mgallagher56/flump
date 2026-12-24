@@ -43,6 +43,15 @@ const strip = (container: HTMLElement) =>
       ?.textContent,
   ]);
 
+/** The bar's key: the pay before tax over it, then each part and its amount. */
+const bar = (container: HTMLElement) => [
+  container.querySelector("#pay-bar-header")?.textContent?.match(/£[\d,]+/)?.[0],
+  ...[...container.querySelectorAll("#pay-bar dl > div")].map((row) => [
+    row.querySelector("dt")?.textContent,
+    row.querySelector("dd:last-child")?.textContent,
+  ]),
+];
+
 const openZone = (getByRole: (role: string, opts: { name: string }) => HTMLElement) =>
   fireEvent.click(getByRole("button", { name: "Show estimate: change your pay" }));
 
@@ -123,8 +132,8 @@ describe("take-home characterisation: the state choice", () => {
   });
 });
 
-describe("take-home characterisation: the worked-out strip", () => {
-  test("£32,000, 5% net-pay pension, no loan: tax and NI, then pension", () => {
+describe("take-home characterisation: the worked-out bar", () => {
+  test("£32,000, 5% net-pay pension, no loan: each part in its own row", () => {
     // Pension 1,600; tax (30,400 - 12,570) x 20% = 3,566; NI (32,000 - 12,570) x 8% = 1,554.40.
     // Take-home 25,279.60 a year, 2,106.63 a month: £2,107. Pay before tax 2,666.67: £2,667.
     // Tax 297.17 and NI 129.53 round to 297 + 130 = 427; pension 133.33: 133. 2,667 - 427 - 133 =
@@ -132,9 +141,11 @@ describe("take-home characterisation: the worked-out strip", () => {
     const { container } = render(32_000);
     expect(heroText(container)).toContain("£2,107");
     expect(heroText(container)).toContain("After tax and deductions");
-    expect(strip(container)).toEqual([
-      ["Monthly pay before tax", "£2,667"],
-      ["Tax and National Insurance", "£427"],
+    expect(bar(container)).toEqual([
+      "£2,667",
+      ["Take-home pay", "£2,107"],
+      ["Income Tax", "£297"],
+      ["National Insurance", "£130"],
       ["Pension", "£133"],
     ]);
   });
@@ -144,43 +155,45 @@ describe("take-home characterisation: the worked-out strip", () => {
     // £130. Take-home 26,559.60, a month 2,213.30: £2,213 = 2,667 - 324 - 130.
     const { container } = render(32_000, { pensionPercent: 0 });
     expect(heroText(container)).toContain("£2,213");
-    expect(strip(container)).toEqual([
-      ["Monthly pay before tax", "£2,667"],
+    expect(bar(container)).toEqual([
+      "£2,667",
+      ["Take-home pay", "£2,213"],
       ["Income Tax", "£324"],
       ["National Insurance", "£130"],
     ]);
   });
 
-  test("below the Personal Allowance with no pension: both parts read None", () => {
+  test("below the Personal Allowance with no pension: all of it is taken home", () => {
     // £10,000 is under £12,570, so no tax and no NI. 10,000 / 12 = 833.33: £833.
     const { container } = render(10_000, { pensionPercent: 0 });
     expect(heroText(container)).toContain("£833");
-    expect(strip(container)).toEqual([
-      ["Monthly pay before tax", "£833"],
-      ["Income Tax", "None"],
-      ["National Insurance", "None"],
-    ]);
+    expect(bar(container)).toEqual(["£833", ["Take-home pay", "£833"]]);
   });
 
-  test("a loan and no pension: the third card is Student loan", () => {
+  test("a loan and no pension", () => {
     // Plan 2: (32,000 - 29,385) x 9% = 235.35 a year, 19.61 a month: £20. Tax 324 + NI 130 as
     // above. Take-home 26,559.60 - 235.35 = 26,324.25, a month 2,193.69: £2,194, but 2,667 - 324 -
     // 130 - 20 = 2,193, so the pound of rounding comes off the largest part (tax, 323): 453.
     const { container } = render(32_000, { pensionPercent: 0, studentLoanPlans: ["PLAN_2"] });
-    expect(strip(container)).toEqual([
-      ["Monthly pay before tax", "£2,667"],
-      ["Tax and National Insurance", "£453"],
+    expect(bar(container)).toEqual([
+      "£2,667",
+      ["Take-home pay", "£2,194"],
+      ["Income Tax", "£323"],
+      ["National Insurance", "£130"],
       ["Student loan", "£20"],
     ]);
   });
 
-  test("a pension and a loan: the third card is Pension and student loan", () => {
+  test("a pension and a loan", () => {
     const { container } = render(42_000, { studentLoanPlans: ["PLAN_2"] });
     expect(heroText(container)).toContain("£2,579");
-    expect(strip(container)).toEqual([
-      ["Monthly pay before tax", "£3,500"],
-      ["Tax and National Insurance", "£651"],
-      ["Pension and student loan", "£270"],
+    expect(bar(container)).toEqual([
+      "£3,500",
+      ["Take-home pay", "£2,579"],
+      ["Income Tax", "£455"],
+      ["National Insurance", "£196"],
+      ["Pension", "£175"],
+      ["Student loan", "£95"],
     ]);
   });
 
@@ -193,22 +206,22 @@ describe("take-home characterisation: the worked-out strip", () => {
       isSalarySacrifice: null,
     });
     expect(heroText(container)).toContain("£2,606");
-    expect(strip(container)).toEqual([
-      ["Monthly pay before tax", "£3,333"],
-      ["Tax and National Insurance", "£560"],
+    expect(bar(container)).toEqual([
+      "£3,333",
+      ["Take-home pay", "£2,606"],
+      ["Income Tax", "£423"],
+      ["National Insurance", "£137"],
       ["Pension", "£167"],
     ]);
   });
 });
 
 describe("take-home characterisation: the details", () => {
-  test("the details hold the table only: no share, pay after pension or estimate lines", () => {
+  test("the bar holds the parts only: no share, pay after pension or estimate lines", () => {
     // Owner, 20 December 2026 (T5): the share not taken home (21% on £32,000), pay after pension
-    // (£30,400), the estimate note and the assumption lines left the details.
-    const { container, getByRole } = render(32_000, { taxRegion: null });
-    fireEvent.click(getByRole("button", { name: "Show details" }));
+    // (£30,400), the estimate note and the assumption lines left the page.
+    const { container } = render(32_000, { taxRegion: null });
     const text = container.textContent ?? "";
-    expect(getByRole("table", { name: "Where your pay goes each month" })).toBeDefined();
     expect(text).not.toContain("Share of pay not taken home");
     expect(text).not.toContain("£30,400");
     expect(text).not.toContain("based on the figures you entered");
@@ -216,7 +229,7 @@ describe("take-home characterisation: the details", () => {
   });
 
   test("a region not saved: the assumption stays in the hero's working", () => {
-    const { container, getByRole } = render(32_000, { taxRegion: null });
+    const { container } = render(32_000, { taxRegion: null });
     const trigger = container.querySelector<HTMLElement>("#take-home-pay-working-trigger");
     if (!trigger) {
       throw new Error("the hero's working trigger is missing");
@@ -224,17 +237,15 @@ describe("take-home characterisation: the details", () => {
     fireEvent.click(trigger);
     const body = container.ownerDocument.querySelector("#take-home-pay-working");
     expect(body?.textContent).toContain("Assuming England, Wales and Northern Ireland rates.");
-    expect(getByRole("button", { name: "Show details" })).toBeDefined();
   });
 
-  test("a left-out loan is the hero's line, not repeated in the details", () => {
+  test("a left-out loan is the hero's line, not repeated under it", () => {
     vi.setSystemTime(new Date("2027-05-01T12:00:00Z"));
     const line =
       "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";
-    const { container, getByRole } = render(40_000, { studentLoanPlans: ["PLAN_1"] });
+    const { container } = render(40_000, { studentLoanPlans: ["PLAN_1"] });
     expect(heroText(container)).toContain(line);
     expect(heroText(container)).not.toContain("After tax and deductions");
-    fireEvent.click(getByRole("button", { name: "Show details" }));
     expect(container.textContent?.split(line).length).toBe(2);
   });
 });

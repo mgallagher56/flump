@@ -50,9 +50,9 @@ export const TwoMonths: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText(/You have two months of history/)[0]).toBeDefined();
-    // November has no check-in: the hero names the recorded months and links to the check-in.
+    // Today -155,390, October -159,780. November has no check-in: the hero says what changed since October and links to the check-in.
     const hero = canvas.getByTestId("hero-figure");
-    await expect(hero).toHaveTextContent("Change from September to October.");
+    await expect(hero).toHaveTextContent("£4,390 since October");
     await expect(
       within(hero).getByRole("link", { name: "November check-in not done yet" }),
     ).toBeDefined();
