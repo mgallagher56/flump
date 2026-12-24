@@ -1,8 +1,10 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Dimensions } from "react-native";
 import { DINNER, LISBON, PRIYA, SAM, TODAY, TOM } from "../../data/splitCostsTestData";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { LARGE_TEXT_SCALE } from "../../theme/useTextScale";
 import { SplitCostForm } from "./SplitCostForm";
 import type { SplitCostFormProps } from "./SplitCostForm";
 import { splitCostFormStates } from "./SplitCostForm.states";
@@ -55,6 +57,13 @@ const nothing = () => undefined;
 
 const percentages = (...ids: Array<string>) =>
   ids.map((id) => String(screen.getByTestId(f(`percentage-${id}`)).props.value));
+
+const atNormalText = () =>
+  jest
+    .spyOn(Dimensions, "get")
+    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+const nameStyle = () => viewStyle(screen.getByTestId(f(`person-${SAM}`)).parent?.props.style);
+const heldPlaces = () => screen.getAllByText("£90.00", { includeHiddenElements: true }).length;
 
 describe("SplitCostForm", () => {
   it("needs an amount and a name: paid by the reader, today, split equally between everyone", async () => {
@@ -129,6 +138,43 @@ describe("SplitCostForm", () => {
     expect(props.onInvalid).toHaveBeenCalled();
   });
 
+  it("keeps the % beside its number up to the text size where the rows stack", async () => {
+    const phone = atNormalText();
+    await show(splitCostFormStates.percentages);
+    phone.mockRestore();
+    const input = screen.getByTestId(f(`percentage-${SAM}`));
+    const box = viewStyle(input.parent?.props.style);
+    const sign = textStyle(
+      screen.getAllByText("%", { includeHiddenElements: true })[0]?.props.style,
+    );
+    const widestSign = Number(sign.fontSize) * LARGE_TEXT_SCALE;
+    const edges = 2 * (Number(box.paddingHorizontal) + Number(box.borderWidth));
+    const inputWidth = Number(textStyle(input.props.style).minWidth);
+    expect(viewStyle(input.parent?.parent?.props.style).width).toBeGreaterThanOrEqual(
+      inputWidth + Number(box.columnGap) + widestSign + edges,
+    );
+    expect(nameStyle().minWidth).toBe(136);
+  });
+
+  it("holds the figures' place while the percentages do not make 100, so no row moves", async () => {
+    const phone = atNormalText();
+    const { user } = await show(splitCostFormStates.percentages);
+    const before = heldPlaces();
+    await user.clear(screen.getByTestId(f(`percentage-${SAM}`)));
+    await user.type(screen.getByTestId(f(`percentage-${SAM}`)), "0");
+    phone.mockRestore();
+    expect(figures()).toEqual([null, null, null]);
+    expect(before).toBeGreaterThan(0);
+    expect(heldPlaces()).toBe(before);
+  });
+
+  it("leaves the names in an equal split without a least width", async () => {
+    const phone = atNormalText();
+    await show();
+    phone.mockRestore();
+    expect(nameStyle().minWidth).toBeUndefined();
+  });
+
   it("sends the split it opened with when somebody else changes the cost meanwhile", async () => {
     const { props, user, now } = await show({ cost: splitCostFormStates.earlierShares.cost });
     const lee = "00000000-0000-4000-8000-000000000099";
@@ -156,7 +202,10 @@ describe("SplitCostForm", () => {
     const { props, user } = await show({ cost });
     expect(percentages(SAM, PRIYA)).toEqual(["67", "33"]);
     expect(figures()).toEqual(["£60.00", "£30.00", null]);
+    await user.clear(screen.getByTestId(f("what")));
+    await user.type(screen.getByTestId(f("what")), "Rent");
     await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]?.what).toBe("Rent");
     expect(sent(props)[0]?.people).toEqual([
       { personId: SAM, shares: 2 },
       { personId: PRIYA, shares: 1 },
