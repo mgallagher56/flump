@@ -74,13 +74,10 @@ test("L30 the student loan plan agrees on the account and the profile, and take-
     await page.goto("/app/take-home");
     await waitForHydration(page);
     await expect(page.getByTestId("hero-figure")).toContainText(/£[\d,]+/);
-    await expect(page.getByText("Pension and student loan", { exact: true })).toBeVisible();
 
     const now = new Date();
     const in2026to27 = now >= new Date("2026-04-06") && now < new Date("2027-04-06");
-    const breakdown = page.getByTestId("take-home-breakdown");
-    await breakdown.getByRole("button", { name: "Show details" }).click();
-    const loanRow = breakdown.getByRole("row").filter({ hasText: "Student loan" });
+    const loanRow = page.getByTestId("pay-part-studentLoan");
     await expect(loanRow).toBeVisible();
     // The worked figure holds at 2026/27 rates; in a later year the deduction must still show.
     if (in2026to27) {

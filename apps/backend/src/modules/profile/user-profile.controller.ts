@@ -60,6 +60,7 @@ import {
 } from "../privacy/account-export.service";
 import { EmailChangeService } from "./email-change.service";
 import { legalDocumentResponse } from "./legal-documents";
+import { PayHistoryService } from "./pay-history.service";
 import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
 import { UserProfileService } from "./user-profile.service";
 import type { ProfileView, ResetFinancialDataResult } from "./user-profile.service";
@@ -77,17 +78,24 @@ export class UserProfileController {
     private readonly emailChange: EmailChangeService,
     @Inject(FeatureStatesService)
     private readonly features: Pick<FeatureStatesService, "isEnabled">,
+    @Inject(PayHistoryService)
+    private readonly payHistory: Pick<PayHistoryService, "hasLine">,
   ) {}
+
+  /** Added here, not in the service, whose profile the AI tools and the household read too. */
+  private async withPayLine(userId: string, profile: ProfileView) {
+    return { ...profile, hasPayLine: await this.payHistory.hasLine(userId, profile) };
+  }
 
   @Get("user-profile")
   @HttpCode(200)
   async getUserProfile(
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res?: Response,
-  ): Promise<ProfileView> {
+  ): Promise<ProfileView & { hasPayLine: boolean }> {
     const profile = await this.userProfileService.getProfile(req.user.id, req.user?.email);
     setEtag(res, profile.updatedAt);
-    return profile;
+    return this.withPayLine(req.user.id, profile);
   }
 
   /**
@@ -109,7 +117,7 @@ export class UserProfileController {
     @Body() updateData: UpdateProfileRequest,
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
-  ): Promise<ProfileView> {
+  ): Promise<ProfileView & { hasPayLine: boolean }> {
     // Choosing a tax pot needs its area open; clearing one never does.
     if (
       updateData.taxPotAccountId != null &&
@@ -125,7 +133,7 @@ export class UserProfileController {
       expectedVersion(ifMatch),
     );
     setEtag(res, profile.updatedAt);
-    return profile;
+    return this.withPayLine(req.user.id, profile);
   }
 
   /** Takes no body: the reset goes to the caller's own email. */

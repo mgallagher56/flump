@@ -66,9 +66,29 @@ export {
   contributionMonthlyFromPercent,
   contributionPercentFromMonthly,
 } from "./workplace-pension.js";
+export {
+  type EarlierPayStep,
+  heldPay,
+  type PayAnswers,
+  type PayHistoryLine,
+  type PayHistoryPage,
+  type PayHistoryRow,
+  type PayKind,
+  type PayLineStep,
+  type PayMonthProblem,
+  payMonthProblem,
+  pastMonthYears,
+  pickPastMonth,
+  type SavedPay,
+  type SavedPayChange,
+  samePay,
+  selectPayHistory,
+  withMonthGiven,
+} from "./pay-history.js";
+export { type PayShare, selectPayShares } from "./pay-shares.js";
 export { type Figure, isFigureKnown } from "./picture/figure.js";
 export type { MissingKey, ProfileFacts, StoredProfile } from "./picture/input.js";
-export type { MonthlyPayParts, TakeHome } from "./picture/selectors/take-home.js";
+export type { MonthlyPayParts, PayPartKey, TakeHome } from "./picture/selectors/take-home.js";
 export {
   getUkCalendarDate,
   getUkTaxYearContext,

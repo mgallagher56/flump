@@ -1,4 +1,4 @@
-import { mtdNoticeCopy } from "@flump/copy/selfAssessment";
+import { mtdNoticeCopy } from "@flump/copy/mtdNotice";
 import { mtdIncomeTaxPosition } from "@flump/finance-engine/self-assessment";
 import type { MtdNoticeProps } from "./MtdNotice";
 

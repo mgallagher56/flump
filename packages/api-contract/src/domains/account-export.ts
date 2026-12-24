@@ -497,6 +497,18 @@ export const AccountExportPayHoursEntry = z.strictObject({
 });
 export type AccountExportPayHoursEntry = z.infer<typeof AccountExportPayHoursEntry>;
 
+/** `payHistory`: what the person was paid and from which month (owner, 24 Dec 2026). */
+export const AccountExportPayHistoryEntry = z.strictObject({
+  id: Uuid,
+  /** The first day of the month, or null when nobody has said when it began. */
+  startMonth: z.string().nullable(),
+  kind: z.string(),
+  amount: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type AccountExportPayHistoryEntry = z.infer<typeof AccountExportPayHistoryEntry>;
+
 /** `workTimers`: the running work timer, if any (owner, 21 Dec 2026: one at a time). */
 export const AccountExportWorkTimer = z.strictObject({
   id: Uuid,
@@ -726,6 +738,8 @@ export const AccountExportDocument = z.strictObject({
   entitlementGrants: z.array(AccountExportEntitlementGrant).default([]),
   /** Added 18 Dec 2026 with the hours log; empty against an older backend. */
   payHours: z.array(AccountExportPayHoursEntry).default([]),
+  /** Added 24 Dec 2026 with the pay history; empty against an older backend. */
+  payHistory: z.array(AccountExportPayHistoryEntry).default([]),
   /** Added 19 Dec 2026 with in-app AI questions; empty against an older backend. */
   askAnswers: z.array(AccountExportAskAnswer).default([]),
   /** Added 19 Dec 2026 with in-app AI questions; empty against an older backend. */
@@ -789,6 +803,7 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   billingCustomer: AccountExportBillingCustomer,
   entitlementGrants: AccountExportEntitlementGrant,
   payHours: AccountExportPayHoursEntry,
+  payHistory: AccountExportPayHistoryEntry,
   askAnswers: AccountExportAskAnswer,
   askUsage: AccountExportAskUsage,
   legalNotices: AccountExportLegalNotice,

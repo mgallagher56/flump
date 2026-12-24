@@ -32,6 +32,7 @@ import { withProfileManager } from "../../testing/profile-manager";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { AccountExportService } from "../privacy/account-export.service";
 import { EmailChangeService } from "./email-change.service";
+import { PayHistoryService } from "./pay-history.service";
 import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
 import { UserProfileController } from "./user-profile.controller";
 import { UserProfileService } from "./user-profile.service";
@@ -43,6 +44,7 @@ const unused = {} as never;
 const freshAuthTime = () => Math.floor(Date.now() / 1000) - 30;
 
 const isEnabled = vi.fn();
+const hasLine = vi.fn().mockResolvedValue(false);
 
 describe("UserProfileController", () => {
   let controller: UserProfileController;
@@ -136,6 +138,7 @@ describe("UserProfileController", () => {
       unused,
       unused,
       { isEnabled },
+      { hasLine },
     );
   });
 
@@ -196,6 +199,21 @@ describe("UserProfileController", () => {
       expect(result.annualSalary).toBe(50_000);
       expect(result.hasResetFinancialData).toBe(false);
     });
+
+    it("says with a read and a save whether a line of pay is coming", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ userId: "user-123", annualSalary: "50000" });
+      const req = { user: { id: "user-123" } };
+      expect(await controller.getUserProfile(req)).toMatchObject({ hasPayLine: false });
+      hasLine.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+      expect(await controller.getUserProfile(req)).toMatchObject({ hasPayLine: true });
+      expect(await controller.updateUserProfile(req, { firstName: "Ada" })).toMatchObject({
+        hasPayLine: true,
+      });
+      expect(hasLine).toHaveBeenLastCalledWith(
+        "user-123",
+        expect.objectContaining({ annualSalary: 50_000 }),
+      );
+    });
   });
 
   describe("getUserEmail", () => {
@@ -230,6 +248,7 @@ describe("UserProfileController", () => {
         unused,
         unused,
         { isEnabled },
+        { hasLine },
       );
 
       await expect(localController.getUserEmail({ user: { id: "user-123" } })).resolves.toEqual({
@@ -383,6 +402,7 @@ describe("UserProfileController", () => {
         workLogEntries: 0,
         workTimers: 0,
         payHours: 0,
+        payHistory: 0,
         aiDataAccess: 0,
         askAnswers: 0,
         invoices: 0,
@@ -528,9 +548,17 @@ const fakeRes = () => {
 };
 
 const make = (deletion?: object, exporter?: object) =>
-  new UserProfileController(unused, deletion as never, exporter as never, unused, unused, {
-    isEnabled,
-  });
+  new UserProfileController(
+    unused,
+    deletion as never,
+    exporter as never,
+    unused,
+    unused,
+    {
+      isEnabled,
+    },
+    { hasLine },
+  );
 
 describe("UserProfileController account deletion and export (BE-04)", () => {
   const fresh = { id: "user-123", authTime: Math.floor(Date.now() / 1000) - 30 };
@@ -664,9 +692,17 @@ describe("UserProfileController terms acceptance", () => {
   // privacy notice 0.8. Which pairs are allowed is the service's decision (its spec covers it).
   const pair = { termsVersion: "0.1", privacyNoticeVersion: "0.8" };
   const make = (terms: { accept?: unknown; status?: unknown } = {}) =>
-    new UserProfileController(unused, unused, unused, terms as never, unused, {
-      isEnabled,
-    });
+    new UserProfileController(
+      unused,
+      unused,
+      unused,
+      terms as never,
+      unused,
+      {
+        isEnabled,
+      },
+      { hasLine },
+    );
 
   it("records the pair through the service and answers what it recorded", async () => {
     const accept = vi.fn().mockResolvedValue({ ...pair, recorded: true });
@@ -777,6 +813,7 @@ describe("GET /user-profile/email rate limiting (HTTP, SecurityModule)", () => {
         { provide: TermsAcceptanceService, useValue: {} },
         { provide: EmailChangeService, useValue: {} },
         { provide: FeatureStatesService, useValue: { isEnabled: vi.fn() } },
+        { provide: PayHistoryService, useValue: { hasLine } },
       ],
     })
       .overrideGuard(AuthGuard)

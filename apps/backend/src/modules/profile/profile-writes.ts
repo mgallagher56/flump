@@ -25,6 +25,8 @@ import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
 import { TAX_POT_FOREIGN_KEY } from "../../migrations/AddTaxPotAccount1798474000000";
+import { recordPayChangeIn } from "./pay-history-writes";
+import type { PayHistoryUndo } from "./pay-history-writes";
 import {
   birthYearOrNull,
   breathingRoomIdsOrNull,
@@ -387,6 +389,8 @@ export interface ProfileWrite {
   /** A copy of the row as it was after the claim and before the update. */
   before: UserProfile;
   wasOnboarded: boolean;
+  /** What the write did to the pay history, for an undo. */
+  payHistory: PayHistoryUndo | null;
 }
 
 /**
@@ -395,12 +399,14 @@ export interface ProfileWrite {
  * is a 412 and writes nothing, and a row read before it would save its old version back. A 400
  * from a field's rule after the claim rolls back with the caller's transaction. With no `expected`
  * (a caller that sent no version) the row, which must exist, is locked and updated as it stands.
+ * An undo passes `recordPay: false` and puts the pay history back itself (`undoPayChangeIn`).
  */
 export async function updateProfileIn(
   em: EntityManager,
   userId: string,
   body: UpdateProfileRequest,
   expected?: Date,
+  { recordPay = true }: { recordPay?: boolean } = {},
 ): Promise<ProfileWrite> {
   const repository = em.getRepository(UserProfile);
   if (expected) {
@@ -426,7 +432,10 @@ export async function updateProfileIn(
   if (saved.currency !== before.currency) {
     await moveAccountsToCurrency(em, userId, before.currency, saved.currency);
   }
-  return { profile: row, saved, before, wasOnboarded };
+  const payHistory = recordPay
+    ? await recordPayChangeIn(em, userId, { before, after: saved, body })
+    : null;
+  return { profile: row, saved, before, wasOnboarded, payHistory };
 }
 
 /**

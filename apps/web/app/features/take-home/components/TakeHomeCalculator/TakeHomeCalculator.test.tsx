@@ -30,12 +30,18 @@ const withProfile = (overrides: Partial<UserProfile> = {}) => ({
   wrapper: withRootLoader({ userProfile: { ...DEFAULT_PROFILE, ...SAVED, ...overrides } }),
 });
 
+/** The amounts in the bar's key, in order. */
+const barValues = (container: HTMLElement) =>
+  [...container.querySelectorAll("#pay-bar dd:last-child")].map((el) =>
+    Number((el.textContent ?? "").replaceAll(/[£,]/g, "")),
+  );
+
 const hero = (container: HTMLElement) => container.querySelector('[data-tone="hero"]');
 
 describe("<TakeHomeCalculator /> saved figures", () => {
   afterEach(() => vi.useRealTimers());
 
-  test("the hero is the take-home estimate, labelled inside the hero; the strip is pay before tax and what comes off", () => {
+  test("the hero is the take-home estimate, labelled inside the hero; the bar is what is kept and what comes off", () => {
     const { container } = customRender(
       <TakeHomeCalculator initialSalary={32_000} />,
       withProfile(),
@@ -50,18 +56,14 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     // Owner, 20 December 2026: the tag reads "Estimated".
     expect(hero(container)?.querySelector("[data-estimate-label]")?.textContent).toBe("Estimated");
     expect(container.querySelectorAll("[data-estimate-label]")).toHaveLength(1);
-    const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) =>
-      Number((el.textContent ?? "").replaceAll(/[£,]/g, "")),
-    );
-    expect(values).toHaveLength(3);
-    // The 3-card strip uses KpiStrip's standard 2+1 phone layout (never overriding :first-child to span alongside :nth-child(3)).
-    const stripClass = container.querySelector('[data-kpi-strip="cards"]')?.className ?? "";
-    expect(stripClass).toContain("[&_>_:nth-child(3):last-child]:grid-c_1_/_-1");
-    expect(stripClass).not.toContain(":first-child");
-    // Monthly pay before tax (£2,667) less tax and NI and pension is the hero's take-home.
+    // What is kept and what comes off add up to the pay before tax over the bar (£2,667).
+    const values = barValues(container);
     const takeHome = Number(/£([\d,]+)/.exec(heroText)?.[1]?.replaceAll(",", ""));
-    expect(values[0]).toBe(2667);
-    expect((values[0] ?? 0) - (values[1] ?? 0) - (values[2] ?? 0)).toBe(takeHome);
+    expect(values[0]).toBe(takeHome);
+    expect(values.reduce((sum, value) => sum + value, 0)).toBe(2667);
+    expect(container.querySelector("#pay-bar-header")?.textContent).toContain(
+      "£2,667 a month before tax",
+    );
     expect(container.textContent).not.toMatch(/£[\d,]+\.\d{2}/);
   });
 
@@ -77,46 +79,33 @@ describe("<TakeHomeCalculator /> saved figures", () => {
       withProfile(),
     );
     expect(hero(container)?.textContent).toMatch(/Monthly take-home pay.*£975(?!\d)/);
-    // Pay before tax £1,027 (12,322 / 12 = 1,026.83); the pension card takes the pound of rounding
-    // (616.10 / 12 = 51.34, shown £52) so the strip still adds up to the hero.
-    const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) =>
-      Number((el.textContent ?? "").replaceAll(/[£,]/g, "")),
-    );
-    expect(values).toEqual([1027, 0, 52]);
+    // Pay before tax £1,027 (12,322 / 12 = 1,026.83); the pension takes the pound of rounding
+    // (616.10 / 12 = 51.34, shown £52) so the parts still add up to it.
+    expect(barValues(container)).toEqual([975, 52]);
   });
 
-  test("wires FigureWorking on hero and all 3 KPI cards", () => {
-    const { getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={32_000} />,
-      withProfile(),
-    );
-    expect(getByRole("button", { name: "How take-home pay is worked out" })).toBeDefined();
-    expect(getByRole("button", { name: "How monthly pay before tax is worked out" })).toBeDefined();
-    expect(
-      getByRole("button", { name: "How tax and National Insurance is worked out" }),
-    ).toBeDefined();
-    expect(getByRole("button", { name: "How pension is worked out" })).toBeDefined();
-  });
-
-  test("each card shows the engine's own monthly part, the same total its working reaches", async () => {
-    // £42,000, 5% net-pay pension, Plan 2, 2026/27 England: the engine's monthly parts are tax
-    // and NI £651 (455 + 196, with the £1 rounding on Income Tax) and pension and loan £270
-    // (175 + 95). 3,500 - 651 - 270 = 2,579, the hero.
+  test("explains the hero, the pay before tax and the pension, each to its own total", async () => {
+    // £42,000, 5% net-pay pension, Plan 2, 2026/27 England: £3,500 a month before tax is 2,579
+    // taken home, 455 Income Tax, 196 National Insurance, 175 pension and 95 student loan.
     vi.useFakeTimers({ now: new Date("2026-12-03T12:00:00Z"), toFake: ["Date"] });
-    const { container, getByRole, findByRole } = customRender(
+    const { container, getByRole, findByRole, unmount } = customRender(
       <TakeHomeCalculator initialSalary={42_000} />,
       withProfile({ taxRegion: "ENGLAND", studentLoanPlans: ["PLAN_2"] }),
     );
-    const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) => el.textContent);
-    expect(values).toEqual(["£3,500", "£651", "£270"]);
+    expect(barValues(container)).toEqual([2579, 455, 196, 175, 95]);
     expect(hero(container)?.textContent).toContain("£2,579");
-    fireEvent.click(getByRole("button", { name: "How tax and National Insurance is worked out" }));
-    expect((await findByRole("dialog")).textContent).toMatch(
-      /=\s*equals\s*Tax and National Insurance a month £651(?![\d.,])/,
-    );
+    fireEvent.click(getByRole("button", { name: "How take-home pay is worked out" }));
+    expect((await findByRole("dialog")).textContent).toMatch(/£2,579(?![\d.,])/);
+    unmount();
+    const plain = customRender(<TakeHomeCalculator initialSalary={42_000} />, withProfile());
+    expect(
+      plain.getByRole("button", { name: "How monthly pay before tax is worked out" }),
+    ).toBeDefined();
+    fireEvent.click(plain.getByRole("button", { name: "How pension is worked out" }));
+    expect((await plain.findByRole("dialog")).textContent).toMatch(/£175(?![\d.,])/);
   });
 
-  test("pay before tax and the details table read the engine's result, never work it out again (Law 16)", async () => {
+  test("pay before tax and the bar read the engine's result, never work it out again (Law 16)", async () => {
     // Stand-in values the page could only show by reading them from the engine's result.
     const actual =
       await vi.importActual<typeof import("@flump/finance-engine")>("@flump/finance-engine");
@@ -142,34 +131,25 @@ describe("<TakeHomeCalculator /> saved figures", () => {
       };
     });
     try {
-      const { container, getByRole } = customRender(
+      const { container } = customRender(
         <TakeHomeCalculator initialSalary={32_000} />,
         withProfile(),
       );
-      const values = [...container.querySelectorAll("[data-kpi-value]")].map(
-        (el) => el.textContent,
-      );
-      expect(values[0]).toBe("£2,999");
-      fireEvent.click(getByRole("button", { name: "Show details" }));
-      const table = getByRole("table", { name: "Where your pay goes each month" });
-      expect(table.textContent).toContain("£777");
+      expect(container.querySelector("#pay-bar-header")?.textContent).toContain("£2,999");
+      expect(barValues(container)).toContain(777);
     } finally {
       vi.mocked(selectPayPage).mockImplementation(actual.selectPayPage);
     }
   });
 
-  test("includes the saved student loan in the third KPI and as its own row", () => {
-    const { container, getAllByText, getByRole, getByText } = customRender(
+  test("gives the saved student loan its own part of the bar", () => {
+    const { container, getAllByText, getByText } = customRender(
       <TakeHomeCalculator initialSalary={45_000} />,
       withProfile({ studentLoanPlans: ["PLAN_2"] } as Partial<UserProfile>),
     );
-    // Once, as the third KPI: no bar repeats it, and no caption repeats the label.
-    expect(getAllByText("Pension and student loan")).toHaveLength(1);
+    expect(getAllByText("Student loan")).toHaveLength(1);
     expect(getByText("After tax and deductions")).toBeDefined();
-    expect(container.textContent).not.toContain("Comes off your pay each month");
-    expect(container.querySelectorAll("[data-kpi-value]").length).toBe(3);
-    fireEvent.click(getByRole("button", { name: "Show details" }));
-    expect(getByRole("rowheader", { name: "Student loan" })).toBeDefined();
+    expect(container.querySelector('#pay-bar rect[data-part="studentLoan"]')).not.toBeNull();
   });
 
   test("starts from salary sacrifice only when the user saved it", () => {

@@ -190,6 +190,7 @@ const AI_ANSWERS_EFFECTIVE_FROM = "2027-01-05";
  * When terms 0.5 (Flump Plus without a lifetime option) apply: 12 January 2027. The terms promise 14
  * days' notice on the page, so they must be released by 29 December 2026; released later, the date
  * moves to release day plus 14, here and in the terms page's version line. People may agree early.
+ * Privacy 0.19 applies on the same day, so nobody is asked on a third day.
  */
 const NO_LIFETIME_EFFECTIVE_FROM = "2027-01-12";
 
@@ -224,6 +225,14 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.19 (past pay, round 37 of docs/legal/legal-pages-review.md) applies with terms 0.10, so
+    // people are asked once for both. It must be released before 12 January 2027, or it takes its
+    // release day.
+    {
+      version: "0.19",
+      updated: "24 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     // 0.18 (an approved AI app can propose changes, a disconnected one's record goes after 90 days,
     // and the ICO registration: round 36 of docs/legal/legal-pages-review.md) applies with 0.17, on
     // the same condition.

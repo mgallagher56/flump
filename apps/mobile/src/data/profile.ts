@@ -258,12 +258,24 @@ export async function patchProfile(
 ): Promise<AppProfile> {
   const body = UpdateProfileRequest.parse(update);
   const ifMatch = ifMatchFor(updatedAt);
-  return need(api).request("/user-profile", {
-    method: "PATCH",
-    body,
-    schema: AppProfile,
-    ...(ifMatch && { ifMatch }),
-  });
+  const send = (sent: ProfileUpdate) =>
+    need(api).request("/user-profile", {
+      method: "PATCH",
+      body: sent,
+      schema: AppProfile,
+      ...(ifMatch && { ifMatch }),
+    });
+  try {
+    return await send(body);
+  } catch (error) {
+    // The month was checked against a pay history that has changed since, or was never read. The
+    // pay still saves, from this month, and Income shows that month to change.
+    const { payPaidFrom, ...rest } = body;
+    if (payPaidFrom && error instanceof BackendError && error.code === "pay_month_too_early") {
+      return send(rest);
+    }
+    throw error;
+  }
 }
 
 /** The one profile query. `enabled: false` (restored offline) sends nothing. */
@@ -317,6 +329,18 @@ export function useAccountEmail({ enabled = true }: { enabled?: boolean } = {}):
 }
 
 /**
+ * Two changes of pay kept on the phone go as one. When the first said when it began and the second
+ * put right its amount, the month still stands and nothing Flump holds was a mistake; Flump takes
+ * only one of the two. (The other way round they stay two: `apart` in outboxKinds.ts.)
+ */
+function withOnePayNote(body: ProfileUpdate): ProfileUpdate {
+  const { payCorrection, ...rest } = body;
+  return payCorrection === undefined || (payCorrection && rest.payPaidFrom === undefined)
+    ? body
+    : rest;
+}
+
+/**
  * A change as Flump is sent it. How often pay arrives is two fields, kept and compared together, so
  * pay twice a month saved elsewhere is seen; "not twice a month" is left out where it was not twice
  * a month before, since it says nothing new and an older backend knows no such field. A frequency
@@ -324,9 +348,10 @@ export function useAccountEmail({ enabled = true }: { enabled?: boolean } = {}):
  * otherwise keep.
  */
 export function profileBody(
-  body: ProfileUpdate,
+  change: ProfileUpdate,
   replaced: EditFields | null | undefined,
 ): ProfileUpdate {
+  const body = withOnePayNote(change);
   if (replaced?.paidTwiceAMonth === true) {
     return body.payFrequency !== undefined && body.paidTwiceAMonth === undefined
       ? { ...body, paidTwiceAMonth: false }

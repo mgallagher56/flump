@@ -1,6 +1,8 @@
 import type { HomeCardLine, HomeCardLineKey } from "@flump/finance-engine";
 import { formatCompactCurrency, formatCurrency, formatMonthYear } from "@flump/format";
 
+export const FITTED_SCALE = "The scale does not start at zero.";
+
 const SUBJECT: Record<HomeCardLineKey, string> = {
   debt: "Cards and loans",
   mortgage: "Mortgage balance",

@@ -1480,6 +1480,110 @@ describe("pay and profile details (owner, 11 December 2026)", () => {
     expect(api.calls.find((call) => call.method === "PATCH")?.body).toEqual(body);
   });
 
+  it("sends one month for two changes of pay, the second putting right the first", async () => {
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (body: unknown) => ({
+        ...PROFILE,
+        ...fieldValues(body),
+        updatedAt: V2,
+      }),
+    });
+    const change = { kind: "profile.update", target: "profile", version: V1 } as const;
+    await outbox.update({
+      ...change,
+      body: { annualSalary: 54_000, payPaidFrom: "2026-10", payCorrection: false },
+      base: { annualSalary: 42_000 },
+    });
+    await outbox.update({
+      ...change,
+      body: { annualSalary: 45_000, payCorrection: true },
+      base: { annualSalary: 54_000 },
+    });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([
+      { annualSalary: 45_000, payPaidFrom: "2026-10" },
+    ]);
+  });
+
+  it("keeps pay put right and new pay after it as two changes, each a row of the history", async () => {
+    let version = V1;
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (body: unknown) => {
+        version = version === V1 ? V2 : V3;
+        return { ...PROFILE, ...fieldValues(body), updatedAt: version };
+      },
+    });
+    const change = { kind: "profile.update", target: "profile", version: V1 } as const;
+    await outbox.update({
+      ...change,
+      body: { annualSalary: 45_000, payCorrection: true },
+      base: { annualSalary: 42_000 },
+    });
+    await outbox.update({
+      ...change,
+      body: { annualSalary: 50_000, payPaidFrom: "2026-12", payCorrection: false },
+      base: { annualSalary: 45_000 },
+    });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([
+      { annualSalary: 45_000, payCorrection: true },
+      { annualSalary: 50_000, payPaidFrom: "2026-12" },
+    ]);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("still saves new pay whose month Flump refuses, from this month", async () => {
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (body: unknown) =>
+        fieldValues(body)?.payPaidFrom === undefined
+          ? { ...PROFILE, ...fieldValues(body), updatedAt: V2 }
+          : fail("client", 400, "pay_month_too_early"),
+    });
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: { annualSalary: 45_000, payPaidFrom: "2026-10", payCorrection: false },
+      base: { annualSalary: 42_000 },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(api.calls.at(-1)?.body).toEqual({ annualSalary: 45_000 });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("drops the month new pay began with the pay, when the saved pay is kept", async () => {
+    let sends = 0;
+    const saved = { ...PROFILE, annualSalary: 50_000, updatedAt: V2 };
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (body: unknown) => {
+        sends += 1;
+        if (sends === 1) {
+          fail("client", 412, "precondition_failed");
+        }
+        return { ...saved, ...fieldValues(body), updatedAt: V3 };
+      },
+      "GET /user-profile": () => saved,
+    });
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: {
+        annualSalary: 45_000,
+        taxRegion: "SCOTLAND",
+        payPaidFrom: "2026-10",
+        payCorrection: false,
+      },
+      base: { annualSalary: 42_000, taxRegion: null },
+      version: V1,
+    });
+    await outbox.flush();
+    await outbox.resolve(outbox.getState().edits[0]?.id ?? "", "theirs");
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual({
+      taxRegion: "SCOTLAND",
+    });
+  });
+
   it("a clash on something else shows only that, and keeps the pay changes", async () => {
     let sends = 0;
     const saved = { ...PROFILE, taxRegion: "WALES", updatedAt: V2 };

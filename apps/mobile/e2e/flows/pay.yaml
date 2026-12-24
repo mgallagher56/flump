@@ -1,5 +1,5 @@
 # E12 S13: the Pay tab for the renting household of apps/e2e/support/personas.ts (£32,000, a 5%
-# pension by net pay, Plan 2): the hero marked "Estimated", the strip of three, and the
+# pension by net pay, Plan 2): the hero marked "Estimated", the pay split bar, and the
 # hero's working opened, by test id. The what-if opens and takes a £10,000 pay rise; the result
 # shows, the hero is still there and the server has saved nothing. Then "Edit pay details" saves a
 # new salary in the sheet: "Saved" and exactly one profile write. Jest covers the prompts, typed,
@@ -24,12 +24,12 @@ appId: io.flump.app
 # Every check scrolls to what it checks, so none fails a few points under the fold (S11's lesson).
 - scrollUntilVisible:
     element:
-      id: "pay-figures-pay-before-tax"
+      id: "pay-bar-before-tax"
     direction: DOWN
     timeout: 15000
 - scrollUntilVisible:
     element:
-      id: "pay-figures-pension"
+      id: "pay-bar-pension"
     direction: DOWN
     timeout: 15000
 - takeScreenshot: pay-renter-${THEME}

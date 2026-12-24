@@ -96,7 +96,7 @@ describe.skipIf(dbMode === "skip")("authz: workspace controller (real Postgres)"
     expect(workspace.accounts).toEqual({ items: accounts?.body, nextCursor: null });
     expect(workspace.budgetEntries).toEqual({ items: entries?.body, nextCursor: null });
     expect(workspace.taxRecords).toEqual({ items: records?.body, nextCursor: null });
-    expect(workspace.profile).toEqual(profile?.body);
+    expect(profile?.body).toEqual({ ...workspace.profile, hasPayLine: false });
 
     // Names come back decrypted, and every row is A's.
     expect(workspace.accounts.items.map((a) => a.name)).toEqual(["A Saver"]);

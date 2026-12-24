@@ -14,6 +14,8 @@ const draw = (props: PayDetailsFormProps) =>
 
 const user = () => userEvent.setup();
 const SALARY = "Yearly salary before tax";
+/** Sent with a change of pay: it began this month unless the person says. */
+const BEGAN = { payPaidFrom: "2026-11", payCorrection: false };
 const PENSION = "Your pension contribution (% of salary)";
 
 describe("PayDetailsForm", () => {
@@ -39,7 +41,50 @@ describe("PayDetailsForm", () => {
     await user().type(screen.getByLabelText(SALARY), "36000");
     await user().press(screen.getByRole("button", { name: "Save details" }));
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect(onSave).toHaveBeenCalledWith({ annualSalary: 36_000 });
+    expect(onSave).toHaveBeenCalledWith({ annualSalary: 36_000, ...BEGAN });
+  });
+
+  it("asks when new pay began, and refuses a month before the pay it follows", async () => {
+    const onSave = jest.fn();
+    await draw({
+      ...payDetailsFormStates.saved,
+      payHistory: [{ id: "a", startMonth: "2026-04", current: true }],
+      onSave,
+    });
+    const u = user();
+    expect(screen.queryByText("When did this pay start?")).toBeNull();
+    await u.clear(screen.getByLabelText(SALARY));
+    await u.type(screen.getByLabelText(SALARY), "36000");
+    expect(screen.getByText("When did this pay start?")).toBeOnTheScreen();
+    await u.press(screen.getByTestId("pay-details-paid-from-month"));
+    await u.press(screen.getByRole("radio", { name: "March" }));
+    await u.press(screen.getByRole("button", { name: "Save details" }));
+    expect(screen.getByText("Choose a month after your earlier pay began.")).toBeOnTheScreen();
+    expect(onSave).not.toHaveBeenCalled();
+    await u.press(screen.getByTestId("pay-details-paid-from-month"));
+    await u.press(screen.getByRole("radio", { name: "September" }));
+    await u.press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({
+      annualSalary: 36_000,
+      payPaidFrom: "2026-09",
+      payCorrection: false,
+    });
+  });
+
+  it("sends a mistake put right with no month, and offers that only over saved pay", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave });
+    await user().clear(screen.getByLabelText(SALARY));
+    await user().type(screen.getByLabelText(SALARY), "36000");
+    await user().press(screen.getByTestId("pay-details-mistake"));
+    expect(screen.queryByText("When did this pay start?")).toBeNull();
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({ annualSalary: 36_000, payCorrection: true });
+    await screen.unmount();
+    await draw(payDetailsFormStates.notSet);
+    await user().type(screen.getByLabelText(SALARY), "36000");
+    expect(screen.getByText("When did this pay start?")).toBeOnTheScreen();
+    expect(screen.queryByTestId("pay-details-mistake")).toBeNull();
   });
 
   it("sends how often pay arrives and shows the salary per pay day", async () => {
@@ -76,6 +121,7 @@ describe("PayDetailsForm", () => {
       hourlyRate: 12.5,
       usualHoursAWeek: 30,
       annualSalary: 19_500,
+      ...BEGAN,
     });
   });
 
@@ -101,6 +147,7 @@ describe("PayDetailsForm", () => {
       hourlyRate: 12.5,
       usualHoursAWeek: 30,
       annualSalary: 16_250,
+      ...BEGAN,
     });
   });
 
@@ -139,6 +186,7 @@ describe("PayDetailsForm", () => {
       payDayAmount: 1100,
       // £1,100 x 26 = £28,600.
       annualSalary: 28_600,
+      ...BEGAN,
     });
   });
 
@@ -160,6 +208,7 @@ describe("PayDetailsForm", () => {
       paidTwiceAMonth: false,
       payDayAmount: 520,
       annualSalary: 6760,
+      ...BEGAN,
     });
   });
 
@@ -175,6 +224,7 @@ describe("PayDetailsForm", () => {
       payDayAmount: 520,
       // £520 x 24 = £12,480.
       annualSalary: 12_480,
+      ...BEGAN,
     });
   });
 
@@ -215,7 +265,7 @@ describe("PayDetailsForm", () => {
     await user().press(screen.getByRole("radio", { name: /^Year/ }));
     expect(screen.getByLabelText(SALARY)).toHaveDisplayValue("19,500");
     await user().press(screen.getByRole("button", { name: "Save details" }));
-    expect(onSave).toHaveBeenCalledWith({ payBasis: "salary" });
+    expect(onSave).toHaveBeenCalledWith({ payBasis: "salary", ...BEGAN });
   });
 
   it("each choice in the contract's words: region, plan, employment and the method", async () => {
@@ -329,7 +379,7 @@ describe("PayDetailsForm", () => {
     await user().type(screen.getByTestId("pay-details-salary"), "48000");
     await user().press(screen.getByTestId("pay-details-save"));
     // £2,400 a year is 5% of £48,000.
-    expect(onSave).toHaveBeenCalledWith({ annualSalary: 48_000, pensionPercent: 5 });
+    expect(onSave).toHaveBeenCalledWith({ ...BEGAN, annualSalary: 48_000, pensionPercent: 5 });
   });
 
   it("pounds past a month's pay say what to fix and send nothing", async () => {
@@ -395,7 +445,7 @@ describe("PayDetailsForm", () => {
     await user().clear(salary);
     await user().type(salary, "33000");
     await user().press(screen.getByRole("button", { name: "Save details" }));
-    expect(onSave).toHaveBeenCalledWith({ annualSalary: 33_000 });
+    expect(onSave).toHaveBeenCalledWith({ annualSalary: 33_000, ...BEGAN });
   });
 
   it("says where the year of birth and the employer's contribution are, with the links", async () => {
@@ -427,6 +477,6 @@ describe("PayDetailsForm outside the UK", () => {
     }
     await user().type(screen.getByLabelText("Monthly take-home pay"), "2700");
     await user().press(screen.getByRole("button", { name: "Save details" }));
-    expect(onSave).toHaveBeenCalledWith({ monthlyTakeHome: 2700 });
+    expect(onSave).toHaveBeenCalledWith({ monthlyTakeHome: 2700, ...BEGAN });
   });
 });

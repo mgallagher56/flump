@@ -265,6 +265,8 @@ import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyH
 import { moneyHelperGuidanceStates } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance.states";
 import { MonthPanels } from "../../components/MonthPanels/MonthPanels";
 import { monthPanelsStates } from "../../components/MonthPanels/MonthPanels.states";
+import { MonthYearField } from "../../components/MonthYearField/MonthYearField";
+import { monthYearFieldStates } from "../../components/MonthYearField/MonthYearField.states";
 import { MortgageBesidePension } from "../../components/MortgageBesidePension/MortgageBesidePension";
 import { mortgageBesidePensionStates } from "../../components/MortgageBesidePension/MortgageBesidePension.states";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
@@ -319,16 +321,24 @@ import { ParentalLeavePlanner } from "../../components/ParentalLeavePlanner/Pare
 import { parentalLeavePlannerStates } from "../../components/ParentalLeavePlanner/ParentalLeavePlanner.states";
 import { PauseMotionButton } from "../../components/PauseMotionButton/PauseMotionButton";
 import { pauseMotionButtonStates } from "../../components/PauseMotionButton/PauseMotionButton.states";
+import { PayBar } from "../../components/PayBar/PayBar";
+import { payBarStates } from "../../components/PayBar/PayBar.states";
 import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
 import { payChangeToolStates } from "../../components/PayChangeTool/PayChangeTool.states";
 import { PayDetailsForm } from "../../components/PayDetailsForm/PayDetailsForm";
 import { payDetailsFormStates } from "../../components/PayDetailsForm/PayDetailsForm.states";
 import { PayExtraTool } from "../../components/PayExtraTool/PayExtraTool";
 import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
+import { PayHistoryForm } from "../../components/PayHistoryForm/PayHistoryForm";
+import { payHistoryFormStates } from "../../components/PayHistoryForm/PayHistoryForm.states";
+import { PayLineChart } from "../../components/PayLineChart/PayLineChart";
+import { payLineChartStates } from "../../components/PayLineChart/PayLineChart.states";
 import { PaymentDates } from "../../components/PaymentDates/PaymentDates";
 import { paymentDatesStates } from "../../components/PaymentDates/PaymentDates.states";
 import { PayoffGoal } from "../../components/PayoffGoal/PayoffGoal";
 import { payoffGoalStates } from "../../components/PayoffGoal/PayoffGoal.states";
+import { PayOverTime } from "../../components/PayOverTime/PayOverTime";
+import { payOverTimeStates } from "../../components/PayOverTime/PayOverTime.states";
 import { PensionDetails } from "../../components/PensionDetails/PensionDetails";
 import { pensionDetailsStates } from "../../components/PensionDetails/PensionDetails.states";
 import { PensionRules } from "../../components/PensionRules/PensionRules";
@@ -1026,6 +1036,11 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ChartScale", ChartScale, chartScaleStates),
   entry("MonthPanels", MonthPanels, monthPanelsStates),
   entry("AccountLineChart", AccountLineChart, accountLineChartStates),
+  entry("MonthYearField", MonthYearField, monthYearFieldStates),
+  entry("PayBar", PayBar, payBarStates),
+  entry("PayHistoryForm", PayHistoryForm, payHistoryFormStates),
+  entry("PayLineChart", PayLineChart, payLineChartStates),
+  entry("PayOverTime", PayOverTime, payOverTimeStates),
   entry("MortgageEquityBar", MortgageEquityBar, mortgageEquityBarStates),
   entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
   entry("ValueBars", ValueBars, valueBarsStates),

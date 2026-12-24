@@ -15,13 +15,26 @@ const SAVED_PROFILE = {
   studentLoanPlans: ["PLAN_2"],
 };
 
+const paid = (startMonth: string, amount: number, current = false) => ({
+  id: startMonth,
+  startMonth,
+  kind: "salary",
+  amount,
+  current,
+  createdAt: "2026-04-01T09:00:00.000Z",
+  updatedAt: "2026-04-01T09:00:00.000Z",
+});
+const CHANGES = [paid("2022-04", 36_000), paid("2024-04", 41_000), paid("2026-04", 45_000, true)];
+const payHistory = { entries: CHANGES };
+
 const household: { higherIncome: string | null } = { higherIncome: null };
 const askedHousehold = vi.fn();
 const updateProfile = vi.fn(async (_updates: object) => undefined);
 
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router")>()),
-  useLoaderData: () => ({ userProfile: profileState.profile }),
+  useLoaderData: () => ({ userProfile: profileState.profile, payHistory: payHistory.entries }),
+  useRevalidator: () => ({ revalidate: async () => undefined, state: "idle" }),
 }));
 vi.mock("~/features/take-home/useHouseholdHigherIncome", () => ({
   useHouseholdHigherIncome: (ask: boolean) => {
@@ -48,18 +61,19 @@ const openZone = () =>
 
 describe("<TakeHomeContainer /> with saved figures", () => {
   beforeEach(() => {
+    payHistory.entries = CHANGES;
     profileState.profile = { ...SAVED_PROFILE };
     storeState.profile = null;
   });
 
   it("draws the full page on its first render, before the profile store is filled (P61)", () => {
     // The root profile is still DEFAULT_PROFILE; the page reads its own loader row, so the first
-    // render already shows what the saved row gives and nothing changes size later: the strip of
-    // three, with the pension and student loan card (5% pension and Plan 2).
+    // render already shows what the saved row gives and nothing changes size later: the bar
+    // with its pension and student loan (5% pension and Plan 2).
     storeState.profile = DEFAULT_PROFILE;
     const { container } = render(<TakeHomeContainer />);
-    expect(container.querySelectorAll("[data-kpi-value]")).toHaveLength(3);
-    expect(screen.getByText("Pension and student loan")).toBeDefined();
+    expect(container.querySelectorAll("#pay-bar-track rect")).toHaveLength(5);
+    expect(screen.getByText("Student loan")).toBeDefined();
     expect(screen.queryByRole("link", { name: "Add your details" })).toBeNull();
   });
 
@@ -85,11 +99,7 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     const { container } = render(<TakeHomeContainer />);
     // The page's one notice sits after the scenario zone, so it shows while the zone is closed:
     // the hero's "Estimated" tag needs the full unverified sentence on the page (R6, 20 Dec).
-    expectPageRules(container, { maxFigures: 9, maxNotSet: 0, projectionNotices: 1 });
-    openZone();
-    expectPageRules(container, { maxFigures: 9, maxNotSet: 0, projectionNotices: 1 });
-    // A strip of three, never one (RESCORE take-home).
-    expect(container.querySelectorAll("[data-kpi-value]")).toHaveLength(3);
+    expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
     expect(container.querySelectorAll('[data-tone="hero"]')).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "Income" })).toBeDefined();
   });
@@ -104,26 +114,23 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(container.textContent).not.toMatch(/£[\d,]+\.\d{2}\b/);
   });
 
-  it("names each pay part once, in the table behind Show details, and the estimate once up front", () => {
-    const { container } = render(<TakeHomeContainer />);
-    const text = container.textContent ?? "";
-    expect(text).not.toMatch(/You take home/);
-    // The table repeats the strip, so it waits behind the disclosure.
-    expect(screen.queryByRole("table", { name: "Where your pay goes each month" })).toBeNull();
-    let card: HTMLElement | null = screen.getByText("Monthly take-home pay");
-    while (card && !/£/.test(card.textContent ?? "")) {
-      card = card.parentElement;
-    }
-    const amount = /£[\d,]+/.exec(card?.textContent ?? "")?.[0];
-    expect(amount).toBeDefined();
-    expect(findFigures(container).filter((f) => f.text === amount)).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    const table = screen.getByRole("table", { name: "Where your pay goes each month" });
-    const counts = PAY_PARTS.map((label) => [
-      label,
-      within(table).getAllByText(new RegExp(`^${label}$`)).length,
-    ]);
+  it("names each pay part once, in the bar's key", () => {
+    render(<TakeHomeContainer />);
+    const key = within(screen.getByTestId("pay-bar"));
+    const counts = PAY_PARTS.map((label) => [label, key.getAllByText(label).length]);
     expect(counts).toEqual(PAY_PARTS.map((label) => [label, 1]));
+  });
+
+  it("shows the pay history between what the pay is made of and the what-if", () => {
+    render(<TakeHomeContainer />);
+    expect(screen.getByRole("heading", { name: "£45,000 a year since April 2026" })).toBeDefined();
+    const order = ["pay-bar", "pay-over-time", "scenario-zone"].map((id) => screen.getByTestId(id));
+    expect(order[0]?.compareDocumentPosition(order[1] ?? document)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(order[1]?.compareDocumentPosition(order[2] ?? document)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it("the hero is the take-home estimate, tagged Estimated inside the hero", () => {
@@ -134,8 +141,8 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(hero?.textContent).not.toContain("£45,000");
     // Owner, 20 December 2026: the tag reads "Estimated"; the full sentence stays in the notice.
     expect(hero?.querySelector("[data-estimate-label]")?.textContent).toBe("Estimated");
-    expect(screen.getByText("Monthly pay before tax")).toBeDefined();
-    // The strip's pay before tax card has no "Your saved salary, a month" caption (T3).
+    expect(screen.getByText("£3,750 a month before tax")).toBeDefined();
+    // The pay before tax has no "Your saved salary, a month" caption (T3).
     expect(container.textContent).not.toContain("Your saved salary, a month");
   });
 
@@ -143,7 +150,7 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     render(<TakeHomeContainer />);
     openZone();
     const zone = screen.getByTestId("scenario-zone");
-    const breakdown = screen.getByTestId("take-home-breakdown");
+    const breakdown = screen.getByTestId("pay-bar");
     expect(zone.contains(breakdown)).toBe(false);
     expect(zone.contains(screen.getByTestId("hero-figure"))).toBe(false);
     expect(within(zone).queryAllByRole("tab")).toEqual([]);
@@ -168,10 +175,8 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(text).not.toMatch(/gross|Qualifying/i);
   });
 
-  it("keeps Show details to the table: no share, pay after pension or estimate lines (T5)", () => {
+  it("has no line on the share of pay not taken home, pay after pension or the estimate (T5)", () => {
     const { container } = render(<TakeHomeContainer />);
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    expect(screen.getByRole("table", { name: "Where your pay goes each month" })).toBeDefined();
     const text = container.textContent ?? "";
     expect(text).not.toContain("Share of pay not taken home");
     expect(text).not.toContain("Pay after pension, before tax");
@@ -192,6 +197,7 @@ describe("<TakeHomeContainer /> with saved figures", () => {
 describe("<TakeHomeContainer /> without a saved salary", () => {
   beforeEach(() => {
     profileState.profile = { ...SAVED_PROFILE, annualSalary: null };
+    payHistory.entries = [];
   });
 
   // Slice 8: there is no browser baseline to fall back to; with no saved salary the page asks for it.
@@ -240,7 +246,7 @@ describe("<TakeHomeContainer /> and Child Benefit", () => {
   it("starts the charge from the saved pay after pension contributions, within the page rules", () => {
     const { container } = render(<TakeHomeContainer />);
     // Closed, the section adds no figure to the page.
-    expectPageRules(container, { maxFigures: 9, maxNotSet: 0, projectionNotices: 1 });
+    expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
     openChildBenefit();
     expect(screen.getByLabelText<HTMLInputElement>("Higher income a year, before tax").value).toBe(
       "66,500",

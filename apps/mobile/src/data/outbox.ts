@@ -343,6 +343,11 @@ export interface EditKindSpec {
    */
   unread?(field: string): boolean;
   /**
+   * Whether a change made after `waiting` must go as its own, since folded in, what `waiting` says
+   * would be lost.
+   */
+  apart?(waiting: EditFields, next: EditFields): boolean;
+  /**
    * The body's fields that make one answer, which Flump works out together: when one of them
    * clashes and the person keeps what is saved, none of them is sent.
    */
@@ -949,7 +954,8 @@ export function createOutbox(deps: {
     const waiting = edits
       .filter((e) => open(e) && e.kind === edit.kind && deps.kinds[e.kind].mode === "update")
       .at(-1);
-    if (waiting && !overtakes(edits, waiting, newEdit)) {
+    const apart = waiting && deps.kinds[edit.kind].apart?.(waiting.body, edit.body) === true;
+    if (waiting && !apart && !overtakes(edits, waiting, newEdit)) {
       // One change per row: later values win, each field keeps the value first replaced.
       const merged: QueuedEdit = {
         ...waiting,

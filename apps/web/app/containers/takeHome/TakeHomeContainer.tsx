@@ -4,17 +4,19 @@ import {
   childBenefitStartingIncome,
   getUkCalendarDate,
   getUkTaxYearContext,
+  heldPay,
   savedChildBenefitChildren,
   selectPayPage,
 } from "@flump/finance-engine";
 import { PageBody, PageHeader } from "@repo/ui";
 import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
-import { useLoaderData } from "react-router";
+import { useLoaderData, useRevalidator } from "react-router";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { ChildBenefit } from "~/features/take-home/components/ChildBenefit/ChildBenefit";
 import type { ChildBenefitProps } from "~/features/take-home/components/ChildBenefit/ChildBenefit";
 import { HoursLog } from "~/features/take-home/components/HoursLog/HoursLog";
+import { PayOverTime } from "~/features/take-home/components/PayOverTime/PayOverTime";
 import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator";
 import { useHouseholdHigherIncome } from "~/features/take-home/useHouseholdHigherIncome";
 import { usePayHours } from "~/features/take-home/usePayHours";
@@ -36,6 +38,9 @@ const TakeHomeContainer: FC = () => {
   );
   const effectiveSalary = salaryProfileFirst(profile);
   const ukRules = usesUkRules(profile?.country);
+  const held = useMemo(() => (profile ? heldPay(profile, ukRules) : null), [profile, ukRules]);
+  const [thisMonth] = useState(() => getUkCalendarDate(new Date()).slice(0, 7));
+  const { revalidate } = useRevalidator();
 
   return (
     <PageBody className={pageRoot()} data-testid="take-home-page" id="take-home-page">
@@ -48,7 +53,15 @@ const TakeHomeContainer: FC = () => {
         initialSalary={effectiveSalary}
         // The saved row from the first render.
         profile={profile}
-      />
+      >
+        <PayOverTime
+          entries={loaderData?.payHistory ?? null}
+          held={held}
+          thisMonth={thisMonth}
+          ukRules={ukRules}
+          onChanged={revalidate}
+        />
+      </TakeHomeCalculator>
       {ukRules && profile?.payBasis === "hourly" ? (
         <HoursLogSection usualHoursAWeek={profile.usualHoursAWeek ?? null} />
       ) : null}

@@ -153,6 +153,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   billingCustomer: "bookkeeping",
   entitlementGrants: "bookkeeping",
   payHours: "data",
+  payHistory: "data",
   workTimers: "data",
   businessCosts: "data",
   businessPayments: "data",

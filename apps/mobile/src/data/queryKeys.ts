@@ -35,6 +35,10 @@ export const queryKeys = {
   invoices: () => [...all, "invoices"] as const,
   /** Not in the offline cache: the hours log is read and changed online only. */
   payHours: () => [...all, "pay-hours"] as const,
+  /** Not in the offline cache: past pay is read and changed online only. Read again with each version of the profile. */
+  payHistory: (profileVersion: string | null) => [...all, "pay-history", profileVersion] as const,
+  /** Every version of it. */
+  payHistories: () => [...all, "pay-history"] as const,
   /** Not in the offline cache: the work timer is read, started and stopped online only. */
   workTimer: () => [...all, "work-timer"] as const,
   /**

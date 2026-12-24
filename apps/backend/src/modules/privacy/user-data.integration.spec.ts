@@ -44,6 +44,7 @@ import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { NewsSubscription } from "../../entities/news-subscription.entity";
+import { PayHistoryEntry } from "../../entities/pay-history-entry.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -346,6 +347,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         periodStart: "2026-05-04",
         periodEnd: "2026-05-10",
         hours: 30,
+      }),
+    );
+    await m.save(
+      m.create(PayHistoryEntry, {
+        userId,
+        startMonth: "2026-04-01",
+        kind: "salary",
+        amount: 30_000,
       }),
     );
     await m.save(
@@ -1847,6 +1856,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       business_payments: 0,
       businesses: 0,
       pay_hours: 0,
+      pay_history: 0,
       // A note sent about the app is not financial data: a reset keeps it.
       feedback_reports: 1,
     });

@@ -1,6 +1,7 @@
 import { goingOutShare } from "./budget-page.js";
 import type { BudgetCategoryRank, GoingOutShare } from "./budget-page.js";
 import { SAVINGS_CATEGORY } from "./picture/selectors/budget-totals.js";
+import { drawnParts } from "./share-of-total.js";
 
 export const BUDGET_GROUP_KEYS = ["housing", "debt", "bills", "expenses", "other"] as const;
 export type BudgetGroupKey = (typeof BUDGET_GROUP_KEYS)[number];
@@ -47,8 +48,6 @@ export interface BudgetRingSlice {
   end: number;
 }
 
-const SMALLEST_SLICE = 0.015;
-
 /** The ring's slices, or null when going out is unknown or fewer than two groups have an amount. */
 export function budgetRingSlices(
   spending: ReadonlyArray<Pick<BudgetCategoryGroup, "key" | "total" | "notSet">>,
@@ -64,16 +63,6 @@ export function budgetRingSlices(
   if (drawn.length < 2) {
     return null;
   }
-  const sum = drawn.reduce((s, { monthly }) => s + monthly, 0);
-  const sized = drawn.map((slice) => ({
-    slice,
-    size: Math.max(SMALLEST_SLICE, slice.monthly / sum),
-  }));
-  const whole = sized.reduce((s, { size }) => s + size, 0);
-  let start = 0;
-  return sized.map(({ slice, size }, i) => {
-    const from = start;
-    start = i === sized.length - 1 ? 1 : from + size / whole;
-    return { ...slice, start: from, end: start };
-  });
+  const ends = drawnParts(drawn.map(({ monthly }) => monthly));
+  return drawn.map((slice, i) => ({ ...slice, start: ends[i - 1] ?? 0, end: ends[i] ?? 1 }));
 }

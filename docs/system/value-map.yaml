@@ -1223,6 +1223,26 @@ facts:
     verdict: holds
     findings: []
 
+  - id: pay-history
+    name: Pay over time (each change of pay and the month it was paid from)
+    area: pay
+    source_of_truth:
+      {
+        ref: "pay_history.start_month, kind, amount",
+        path: apps/backend/src/entities/pay-history-entry.entity.ts,
+      }
+    writers:
+      - {
+          surface: profile,
+          path: apps/backend/src/modules/profile/profile-writes.ts,
+          note: "a profile save that changes the pay adds or replaces the newest row in the same transaction (planPayChange); the newest row equals the pay on the profile, which stays the figure every page reads",
+        }
+    readers:
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    links: []
+    verdict: holds
+    findings: []
+
   - id: typed-take-home
     name: Monthly take-home pay as typed in onboarding
     area: pay

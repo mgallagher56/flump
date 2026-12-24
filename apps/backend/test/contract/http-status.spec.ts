@@ -99,6 +99,7 @@ describe("HTTP success status", () => {
         "invoicing.startWorkTimer",
         "mcpTokens.create",
         "plusSharing.createInvitation",
+        "profile.createPayHistory",
         "profile.createPayHours",
         "splitCosts.addCost",
         "splitCosts.addPayment",

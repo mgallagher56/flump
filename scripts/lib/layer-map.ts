@@ -269,6 +269,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "import-batch.entity.ts",
       "invoice.entity.ts",
       "invoicing-settings.entity.ts",
+      "pay-history-entry.entity.ts",
       "pay-hours-entry.entity.ts",
       "receipt-read.entity.ts",
       "retirement-plan.entity.ts",

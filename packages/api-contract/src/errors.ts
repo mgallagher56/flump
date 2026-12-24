@@ -56,6 +56,7 @@ export const ERROR_CODES = [
   "email_change_code_refused",
   "link_invalid",
   "ai_data_access_required",
+  "pay_month_too_early",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

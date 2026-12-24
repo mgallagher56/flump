@@ -29,6 +29,7 @@ import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
+import { PayHistoryService } from "../profile/pay-history.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
 import { AccountExportService } from "./account-export.service";
@@ -392,6 +393,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await expect(asRequest(USER_A, () => deletion.deleteAccount(USER_A))).resolves.toEqual({
         status: "deleted",
       });
+    });
+
+    it("lets a signed-in person read their pay history", async () => {
+      const answer = await asRequest(USER_A, () => new PayHistoryService(ds).list(USER_A));
+      expect(answer.entries).toEqual([]);
     });
 
     it("refuses withoutWriteFence inside an open fenced transaction of the same request", async () => {

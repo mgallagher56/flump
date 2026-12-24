@@ -1,6 +1,6 @@
 /**
  * The Income page's words, read by web (`TakeHomeContainer`, `TakeHomeCalculator`,
- * `TakeHomeBreakdown`, `PayChangeTool`, `PayDayFigures`, `HoursLog` and, for the pay details
+ * `PayBar`, `PayChangeTool`, `PayDayFigures`, `HoursLog` and, for the pay details
  * fields, Profile's `AgeAndPaySection` and `ProfileSections`) and the phone's Pay tab and pay
  * details sheet, so one edit here changes both. Words only one app shows say so on their line.
  *
@@ -10,7 +10,7 @@
  * into words.
  */
 import type { HousingStatus } from "@flump/finance-engine/onboarding";
-import type { PayDayFigures, PayFrequency, PayThirdCard } from "@flump/finance-engine/pay";
+import type { PayDayFigures, PayFrequency } from "@flump/finance-engine/pay";
 import { currencySymbol, currencyWords, formatCurrency } from "@flump/format";
 import { DETAILS as PENSION_DETAILS, DETAILS_FORM, NOT_SET } from "./pension.js";
 
@@ -20,9 +20,9 @@ const pounds = (value: number) => formatCurrency(value);
 /** The page header (owner, 20 December 2026: was Take-home pay). */
 export const PAY = {
   title: "Income",
-  description: "What you take home each month, and what a change in pay would do to it.",
+  description: "What you take home, and how your pay has changed.",
   /** Web outside the UK, where take-home pay is typed and there is no what-if. */
-  descriptionOutsideUk: "What you take home each month.",
+  descriptionOutsideUk: "What you take home each month, and how it has changed.",
   /** Phone: opens the pay details sheet. Web edits these on Profile and Pension. */
   editDetails: "Edit pay details",
   /** Read out while the figures load. Phone. */
@@ -58,7 +58,6 @@ export const missingFactsPrompt = (missingWords: string) =>
 export const STRIP = {
   salary: "Salary before tax",
   salaryCaption: "A year",
-  payBeforeTax: "Monthly pay before tax",
   taxAndNi: "Tax and National Insurance",
   incomeTax: "Income Tax",
   nationalInsurance: "National Insurance",
@@ -70,20 +69,12 @@ export const STRIP = {
   typedPromptDescription: "Income Tax, National Insurance and pension are worked out from it.",
 } as const;
 
-/** The strip's third card, by the deductions it holds. */
-export const THIRD_CARD_LABELS: Record<PayThirdCard, string> = {
-  pensionAndStudentLoan: "Pension and student loan",
-  pension: "Pension",
-  studentLoan: "Student loan",
-};
+/** The bar that splits a month's pay before tax into its parts. */
+export const PAY_BAR = { title: "Where your pay goes" } as const;
+export const payBeforeTaxLine = (monthly: number): string =>
+  `${pounds(monthly)} a month before tax`;
 
-/** The breakdown table. */
-export const DETAILS = {
-  show: "Show details",
-  tableCaption: "Where your pay goes each month",
-} as const;
-
-/** Each pay part, named once on the page, in the table. */
+/** Each pay part, named once on the page, in the bar's key. */
 export const PAY_PART_LABELS = {
   incomeTax: "Income Tax",
   nationalInsurance: "National Insurance",

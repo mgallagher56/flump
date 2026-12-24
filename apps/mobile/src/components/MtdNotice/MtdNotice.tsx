@@ -1,5 +1,5 @@
-import { MTD_NOTICE_DETAILS_LABEL } from "@flump/copy/selfAssessment";
-import type { MtdNoticeCopy, MtdNoticeLink } from "@flump/copy/selfAssessment";
+import { MTD_NOTICE_DETAILS_LABEL } from "@flump/copy/mtdNotice";
+import type { MtdNoticeCopy, MtdNoticeLink } from "@flump/copy/mtdNotice";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

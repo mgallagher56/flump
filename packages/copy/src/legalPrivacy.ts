@@ -60,6 +60,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "your name, country, tax region, birth year and employment type",
           "the number of children you get Child Benefit for, if you choose to save it. We never ask for their names or ages",
           "your pay, housing costs, mortgage, pension and savings details",
+          "your past pay. When your pay changes, we keep the amount you had before. We also keep the month the new amount began. If you do not give a month, we use the month you made the change. If you change your pay again in the same month, or say that a change fixes a mistake, we replace the amount and do not keep the old one. We do this so that you can see your pay over time. You can add, correct or remove past amounts. We never show them to an AI app or to someone you share a household with",
           "your accounts and debts, their balances and their monthly history",
           "the months in which you started or finished a monthly check-in",
           "budget entries, goals and your retirement plan",
@@ -372,6 +373,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "When this notice changes, we put the new version and its date at the top of this page. If a change affects how we use data you have already given us, we will tell you before it takes effect.",
         ),
         history(
+          "Version 0.19, 24 December 2026: adds past pay. When your pay changes, we keep the amount you had before and the month the new amount began. We do this so that you can see your pay over time. We keep these from the day this version is published. You can add, correct or remove past amounts.",
           "Version 0.18, 24 December 2026: adds that any AI app you approve can propose changes, with no separate switch for it, and that we delete the record of an AI app 90 days after you disconnect it. Adds our registration number with the ICO, the UK's data protection regulator.",
           "Version 0.17, 24 December 2026: removes AI answers, which Flump does not offer. Version 0.10 had added them. Anthropic now only reads receipts, if you turn that on.",
           "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published. Removes the part about invites, which Flump no longer uses. We have deleted the invite records we held.",
