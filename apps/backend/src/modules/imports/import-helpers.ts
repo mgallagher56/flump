@@ -384,6 +384,7 @@ export function toView(
     changeErrors,
     skippedManual: batch.revertData?.skippedManual ?? [],
     revert: batch.revertData?.result ?? null,
+    backToDraft: [],
     createdAt: batch.createdAt.toISOString(),
     expiresAt: batch.expiresAt.toISOString(),
     committedAt: batch.committedAt?.toISOString() ?? null,

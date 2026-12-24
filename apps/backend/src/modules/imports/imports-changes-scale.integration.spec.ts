@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import type { StagedChange, UndoEntry } from "../../entities/import-batch.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -914,7 +915,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
                 version: etagFor(row.updatedAt),
               },
         );
-        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const svc = new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          ALL_AREAS_ON,
+          allowAllPlanService(),
+        );
         counter.count = 0;
         counter.counting = true;
         const started = performance.now();

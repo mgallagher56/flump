@@ -217,6 +217,9 @@ import { InvoiceEditForm } from "../../components/InvoiceEditForm/InvoiceEditFor
 import { invoiceEditFormStates } from "../../components/InvoiceEditForm/InvoiceEditForm.states";
 import { InvoicePreview } from "../../components/InvoicePreview/InvoicePreview";
 import { invoicePreviewStates } from "../../components/InvoicePreview/InvoicePreview.states";
+import { InvoiceStatusSheet } from "../../components/InvoiceStatusSheet/InvoiceStatusSheet";
+import type { InvoiceStatusSheetProps } from "../../components/InvoiceStatusSheet/InvoiceStatusSheet";
+import { invoiceStatusSheetStates } from "../../components/InvoiceStatusSheet/InvoiceStatusSheet.states";
 import { InvoiceWorkPicker } from "../../components/InvoiceWorkPicker/InvoiceWorkPicker";
 import { invoiceWorkPickerStates } from "../../components/InvoiceWorkPicker/InvoiceWorkPicker.states";
 import { InvoicingSettingsForm } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
@@ -812,6 +815,25 @@ function BusinessDetailsSheetPreview(props: BusinessDetailsSheetProps) {
   );
 }
 
+function InvoiceStatusSheetPreview(props: InvoiceStatusSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open the invoice warning",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(InvoiceStatusSheet, {
+      ...props,
+      visible: open,
+      onConfirm: () => setOpen(false),
+      onCancel: () => setOpen(false),
+    }),
+  );
+}
+
 /** The grain fills its parent, so the gallery gives it a card-sized box on the card surface. */
 function GrainLayerPreview(props: GrainLayerProps) {
   const theme = useTheme();
@@ -1160,4 +1182,5 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("WarningSheet", WarningSheetPreview, warningSheetStates),
   entry("DeleteChangesSheet", DeleteChangesSheetPreview, deleteChangesSheetStates),
   entry("BusinessDetailsSheet", BusinessDetailsSheetPreview, businessDetailsSheetStates),
+  entry("InvoiceStatusSheet", InvoiceStatusSheetPreview, invoiceStatusSheetStates),
 ];

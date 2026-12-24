@@ -1,4 +1,5 @@
 import { ARRIVED, changePlanSentence, NOTHING_TO_REVIEW } from "@flump/copy/importReview";
+import { INVOICE_STATUS_WARNING } from "@flump/copy/imports";
 import {
   changedSince,
   changesAfterArrival,
@@ -6,8 +7,10 @@ import {
   daysLeft,
   initialChangeSelection,
   keepReadyTicks,
+  savesTaxRecords,
   tickedBusinessDetails,
   tickedDeletes,
+  tickedInvoiceStatus,
   tickedRefs,
   toggleAll,
   toggleChange,
@@ -41,6 +44,7 @@ import { ClosedImport } from "../ClosedImport/ClosedImport";
 import { DeleteChangesDialog } from "../DeleteChangesDialog/DeleteChangesDialog";
 import { DiscardImport } from "../DiscardImport/DiscardImport";
 import { ImportStatusBadge } from "../ImportStatusBadge/ImportStatusBadge";
+import { InvoiceStatusDialog } from "../InvoiceStatusDialog/InvoiceStatusDialog";
 import { ReviewSaveArea } from "../ReviewSaveArea/ReviewSaveArea";
 import { SavedImport } from "../SavedImport/SavedImport";
 import { StillArriving } from "../StillArriving/StillArriving";
@@ -56,23 +60,29 @@ export interface ChangeSetReviewProps {
   now?: Date;
 }
 
+/** A plan limit refused the save: nothing was written, and unticking some lets the rest save. */
+const isPlanLimit = (error: unknown) =>
+  error instanceof BackendError && error.code === "plan_limit_reached";
+
 const isImportConflict = (error: unknown) =>
   error instanceof BackendError && error.status === 409 && error.code === "import_conflict";
 
 /**
- * The save button, where focus returns when a warning closes. The delete warning can open from
- * the business details warning, which is gone by the time the delete warning closes, so its own
- * opener cannot take focus back (WCAG 2.4.3).
+ * The save button, where focus returns when a warning closes. A warning can open from the one
+ * before it, which is gone by the time this one closes, so its own opener cannot take focus back
+ * (WCAG 2.4.3).
  */
 const commitButton = () => document.getElementById("import-commit");
 
+type Warning = keyof CommitConfirmations;
+
 /**
  * The review, commit and undo flow for a change set (adds, edits and deletes prepared by an AI
- * connection). Nothing is written until the user confirms. A ticked change to the business
- * details goes through the business details warning first, whose confirm alone sends
- * `confirmBusinessDetails`; any ticked delete then goes through the delete warning, whose confirm
- * alone sends `confirmDeletes`. A commit refused because a record changed writes nothing: the
- * page checks the changes again and marks the ones that changed.
+ * connection). Nothing is written until the user confirms. The ticked changes that need a warning
+ * go through each one in turn: the business details, the invoices to issue or mark as paid, then
+ * the deletes. The commit sends a warning's flag only once that warning was confirmed. A commit
+ * refused because a record changed writes nothing: the page checks the changes again and marks the
+ * ones that changed.
  */
 export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   batch: loadedBatch,
@@ -91,12 +101,8 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   const noticeInView = useAlertInView("change-conflict");
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [businessOpen, setBusinessOpen] = useState(false);
-  const [businessError, setBusinessError] = useState<string | null>(null);
-  // The business details warning was confirmed on the way to the delete warning.
-  const [businessConfirmed, setBusinessConfirmed] = useState(false);
+  const [warning, setWarning] = useState<Warning | null>(null);
+  const [warningError, setWarningError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const resultRef = useRef<HTMLParagraphElement>(null);
   const movedByAction = useRef(false);
@@ -120,6 +126,12 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   const plan = useMemo(() => changePlan(changes, ticked), [changes, ticked]);
   const deletes = useMemo(() => tickedDeletes(changes, ticked), [changes, ticked]);
   const business = useMemo(() => tickedBusinessDetails(changes, ticked), [changes, ticked]);
+  const invoices = useMemo(() => tickedInvoiceStatus(changes, ticked), [changes, ticked]);
+  const warnings: Array<Warning> = [
+    ...(business.length > 0 ? (["businessDetails"] as const) : []),
+    ...(invoices.length > 0 ? (["invoiceStatus"] as const) : []),
+    ...(deletes.length > 0 ? (["deletes"] as const) : []),
+  ];
 
   /** Says what arrived or changed, above the rows, and takes the focus and the page there. */
   const say = (words: string) => {
@@ -144,8 +156,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   const commit = async (confirm: CommitConfirmations) => {
     setCommitting(true);
     setError(null);
-    setDeleteError(null);
-    setBusinessError(null);
+    setWarningError(null);
     setNotice(null);
     try {
       const done = await actions.commitChanges(
@@ -154,27 +165,29 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         preview?.version,
       );
       movedByAction.current = true;
-      setDeleteOpen(false);
-      setBusinessOpen(false);
+      setWarning(null);
       setBatch(done);
     } catch (error_) {
       const refusal = arrivalRefusal(error_);
       if (!isImportConflict(error_) && refusal !== "import_changed") {
+        // Unticking some is the way on, and the last warning may be about the deletes: say it on the page.
+        if (isPlanLimit(error_)) {
+          setWarning(null);
+          setError(INVOICE_STATUS_WARNING.limit);
+          return;
+        }
         const message =
           refusal === "import_still_arriving" ? CHANGES_STILL_ARRIVING : CHANGES_COMMIT_ERROR;
-        // The error shows in the warning the user confirmed, which stays open.
-        if (confirm.deletes) {
-          setDeleteError(message);
-        } else if (confirm.businessDetails) {
-          setBusinessError(message);
+        // The error shows in the warning the user confirmed last, which stays open.
+        if (warnings.length > 0) {
+          setWarningError(message);
         } else {
           setError(message);
         }
         return;
       }
       // Nothing was written. Check every change again and show which ones changed.
-      setDeleteOpen(false);
-      setBusinessOpen(false);
+      setWarning(null);
       try {
         const next = await actions.previewChanges();
         const nextChanges = next.changes ?? [];
@@ -209,35 +222,24 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
     }
   };
 
-  const openDeleteWarning = () => {
-    setDeleteError(null);
-    setDeleteOpen(true);
-  };
-
-  const onSave = () => {
-    setBusinessConfirmed(false);
-    if (business.length > 0) {
-      setBusinessError(null);
-      setBusinessOpen(true);
+  /** Goes on past `confirmed`: to the next warning the ticked changes need, or to the save. */
+  const goOn = async (confirmed: Warning | null) => {
+    const next = warnings[confirmed === null ? 0 : warnings.indexOf(confirmed) + 1];
+    if (next !== undefined) {
+      setWarningError(null);
+      setWarning(next);
       return;
     }
-    if (deletes.length > 0) {
-      openDeleteWarning();
-      return;
-    }
-    void commit({});
+    await commit(Object.fromEntries(warnings.map((one) => [one, true])));
   };
-
-  // The business details warning comes first; with deletes ticked too, their warning follows.
-  const onBusinessConfirm = async () => {
-    if (deletes.length > 0) {
-      setBusinessOpen(false);
-      setBusinessConfirmed(true);
-      openDeleteWarning();
-      return;
-    }
-    await commit({ businessDetails: true });
-  };
+  const warningProps = (one: Warning) => ({
+    error: warningError,
+    onConfirm: () => goOn(one),
+    onOpenChange: (open: boolean) => setWarning(open ? one : null),
+    open: warning === one,
+    pending: committing,
+    returnFocusTo: commitButton,
+  });
 
   // While the app is still sending: read what is here now, keeping the person's ticks.
   const checkAgain = async () => {
@@ -330,10 +332,10 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
             data-testid="import-commit"
             id="import-commit"
             disabled={isBusy || writes === 0 || isArriving}
-            onClick={onSave}
+            onClick={() => void goOn(null)}
             type="button"
           >
-            {committing && !deleteOpen && !businessOpen ? "Saving…" : changesCommitLabel(writes)}
+            {committing && warning === null ? "Saving…" : changesCommitLabel(writes)}
           </Button>
         }
         error={error}
@@ -353,25 +355,13 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         />
       </ReviewSaveArea>
 
-      <BusinessDetailsDialog
-        changes={business}
-        error={businessError}
-        onConfirm={onBusinessConfirm}
-        onOpenChange={setBusinessOpen}
-        open={businessOpen}
-        pending={committing}
-        returnFocusTo={commitButton}
+      <BusinessDetailsDialog changes={business} {...warningProps("businessDetails")} />
+      <InvoiceStatusDialog
+        changes={invoices}
+        taxRecordsToo={savesTaxRecords(changes, ticked)}
+        {...warningProps("invoiceStatus")}
       />
-
-      <DeleteChangesDialog
-        deletes={deletes}
-        error={deleteError}
-        onConfirm={() => commit({ deletes: true, businessDetails: businessConfirmed })}
-        onOpenChange={setDeleteOpen}
-        open={deleteOpen}
-        pending={committing}
-        returnFocusTo={commitButton}
-      />
+      <DeleteChangesDialog deletes={deletes} {...warningProps("deletes")} />
     </PageBody>
   );
 };

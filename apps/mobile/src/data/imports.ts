@@ -251,6 +251,7 @@ export function useImportReviewQuery(
 export interface CommitConfirmations {
   deletes?: boolean;
   businessDetails?: boolean;
+  invoiceStatus?: boolean;
 }
 
 /** The `version` of the preview on screen; none from an older backend, whose commit refuses one. */
@@ -258,6 +259,10 @@ type SeenVersion = ImportPreview["version"];
 const seen = (version: SeenVersion) => (version == null ? {} : { version });
 
 const REFUSALS = ["import_changed", "import_still_arriving"] as const;
+
+/** A plan limit refused the save: nothing was written, and unticking some lets the rest save. */
+export const isPlanLimit = (error: unknown) =>
+  error instanceof BackendError && error.code === "plan_limit_reached";
 
 /** Why a commit was refused because of what the import held, or null for any other failure. */
 export const arrivalRefusal = (error: unknown) =>
@@ -277,7 +282,7 @@ export interface ImportActions {
   previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
   /**
    * Commits the ticked changes of a change set. `confirm.deletes` is set only from the delete
-   * warning and `confirm.businessDetails` only from the business details warning; a 409
+   * warning, and `confirm.businessDetails` and `confirm.invoiceStatus` only from theirs; a 409
    * `import_conflict` writes nothing and is thrown.
    */
   commitChanges: (
@@ -379,6 +384,7 @@ export function useImportActions(batchId: string): ImportActions {
             rows,
             ...(confirm.deletes === true && { confirmDeletes: true }),
             ...(confirm.businessDetails === true && { confirmBusinessDetails: true }),
+            ...(confirm.invoiceStatus === true && { confirmInvoiceStatus: true }),
           }),
         ),
       revert: async () => send("revert", RevertImportRequest.parse({})),

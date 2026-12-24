@@ -2996,7 +2996,7 @@ facts:
       - {
           surface: imports,
           path: apps/backend/src/modules/invoicing/invoice-change.handler.ts,
-          note: "a change set the user ticked and saved on /app/imports: draft invoices only, through the same invoice writes as the form; never issued, paid, voided or synced",
+          note: "a change set the user ticked and saved on /app/imports: draft invoices, and issuing one or marking it as paid once its own warning is confirmed, through the same invoice writes as the form; never voided or synced",
         }
     readers:
       - { surface: invoicing, path: packages/finance-engine/src/invoicing/index.ts }

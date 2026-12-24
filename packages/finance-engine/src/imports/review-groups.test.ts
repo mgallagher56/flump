@@ -7,6 +7,7 @@ import {
   INVOICE_ENTRY_SWAP,
   PREVIEW_ACCOUNTS,
   PREVIEW_ROWS,
+  INVOICE_STATUS_ROWS,
 } from "./fixtures.js";
 import {
   balancesByAccount,
@@ -136,6 +137,16 @@ describe("reviewSections", () => {
 });
 
 describe("reviewCells", () => {
+  it("shows an invoice to mark as paid by its status and paid date, not the fields it keeps", () => {
+    const { date, amount, details } = reviewCells(byRef(INVOICE_STATUS_ROWS, "p2"));
+    expect([date?.name, amount?.name, ...details.map((f) => f.name)]).toEqual([
+      "issueDate",
+      "total",
+      "status",
+      "paidDate",
+    ]);
+  });
+
   it("leaves out what an edit does not change", () => {
     const cells = reviewCells(INVOICE_ENTRY_SWAP);
     expect(cells.amount?.name).toBe("total");
@@ -176,10 +187,10 @@ describe("ticking all", () => {
   });
 
   it("never ticks a possible duplicate or a change with a warning, and always unticks them", () => {
-    const rows = [...CHANGE_ROWS, BUSINESS_DETAILS_ROW];
+    const rows = [...CHANGE_ROWS, BUSINESS_DETAILS_ROW, ...INVOICE_STATUS_ROWS];
     const all = toggleAll(rows, new Set(), rows, true);
     expect([...all].sort()).toEqual(["c1", "c3", "c5", "c6"]);
-    expect(toggleAll(rows, new Set([...all, "c2", "s1"]), rows, false).size).toBe(0);
+    expect(toggleAll(rows, new Set([...all, "c2", "s1", "p1"]), rows, false).size).toBe(0);
   });
 
   it("ticks what a ticked change needs, and unticks what used an unticked one", () => {

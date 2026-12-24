@@ -48,6 +48,7 @@ const view = (overrides: Partial<ImportBatchView> = {}): ImportBatchView => ({
       conflicts: null,
     },
   },
+  backToDraft: [],
   rows: 3,
   stillArriving: false,
   validationErrors: [],

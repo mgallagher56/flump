@@ -177,7 +177,7 @@ export class PlanService {
   async assertWithinLimit(
     userId: string,
     limit: PlanLimitKind,
-    options: { manager?: EntityManager; receiptOn?: string; now?: Date } = {},
+    options: { manager?: EntityManager; receiptOn?: string; now?: Date; adding?: number } = {},
   ): Promise<void> {
     if (!(await this.isPlusEnforcedFor(userId))) {
       return;
@@ -205,7 +205,7 @@ export class PlanService {
           [userId, window.startUtc, window.endUtc, window.startDate, window.endDate],
         ),
       );
-      if ((row?.n ?? 0) >= FREE_INVOICES_PER_MONTH) {
+      if ((row?.n ?? 0) + (options.adding ?? 1) > FREE_INVOICES_PER_MONTH) {
         throw planLimitReachedException(
           "invoices_per_month",
           `Free plan limit reached: you can issue up to ${FREE_INVOICES_PER_MONTH} invoices each month.`,

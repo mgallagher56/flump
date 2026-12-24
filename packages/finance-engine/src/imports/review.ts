@@ -46,6 +46,8 @@ export interface ImportBatch {
   stillArriving?: boolean;
   skippedManual: Array<string>;
   revert?: { restored: number; removed: number; kept: number } | null;
+  /** The invoices an undo of these saved changes would put back to draft. */
+  backToDraft?: Array<string>;
   /** The list only: the accounts and months it is about, while they are known. */
   holds?: { accounts: Array<string>; accountCount: number; from: string; to: string } | null;
   /** The list only: an open change set's kinds, in staged order. Absent from an older backend. */
@@ -429,6 +431,26 @@ export function tickedBusinessDetails(
 ): Array<ChangeRow> {
   return changes.filter(
     (c) => c.confirm === "business_details" && c.status === "ready" && ticked.has(c.ref),
+  );
+}
+
+/** Whether saving also adds or edits a Self Assessment record, which the invoice warning says. */
+export const savesTaxRecords = (
+  changes: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): boolean =>
+  changes.some(
+    (c) =>
+      c.kind === "tax_record" && c.action !== "delete" && c.status === "ready" && ticked.has(c.ref),
+  );
+
+/** Ticked, ready invoices to issue or mark as paid: the ones their warning lists. */
+export function tickedInvoiceStatus(
+  changes: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): Array<ChangeRow> {
+  return changes.filter(
+    (c) => c.confirm === "invoice_status" && c.status === "ready" && ticked.has(c.ref),
   );
 }
 

@@ -1,4 +1,5 @@
 import { ARRIVED, changePlanSentence, REVIEW_TABLE } from "@flump/copy/importReview";
+import { INVOICE_STATUS_WARNING } from "@flump/copy/imports";
 import {
   changedSince,
   changesAfterArrival,
@@ -7,8 +8,10 @@ import {
   initialChangeSelection,
   keepReadyTicks,
   reviewSections,
+  savesTaxRecords,
   tickedBusinessDetails,
   tickedDeletes,
+  tickedInvoiceStatus,
   tickedRefs,
   tickState,
   toggleAll,
@@ -26,6 +29,7 @@ import { CommitBar } from "../../components/CommitBar/CommitBar";
 import { DeleteChangesSheet } from "../../components/DeleteChangesSheet/DeleteChangesSheet";
 import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { InvoiceStatusSheet } from "../../components/InvoiceStatusSheet/InvoiceStatusSheet";
 import { Screen } from "../../components/Screen/Screen";
 import { StillArriving } from "../../components/StillArriving/StillArriving";
 import { Text } from "../../components/Text/Text";
@@ -45,7 +49,8 @@ import {
   refusedCommitNotice,
   REVIEW,
 } from "../../copy/imports";
-import { arrivalRefusal, isImportConflict } from "../../data/imports";
+import { isFeatureOn, useFeatures } from "../../data/features";
+import { arrivalRefusal, isImportConflict, isPlanLimit } from "../../data/imports";
 import type { CommitConfirmations } from "../../data/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import type { ReviewProps } from "./BalancesReview";
@@ -60,6 +65,8 @@ import {
 } from "./ReviewParts";
 import { SavedImport } from "./SavedImport";
 
+type Warning = keyof CommitConfirmations;
+
 type Item =
   | { kind: "intro" | "arriving" | "notice" | "everything" }
   | { kind: "section"; changeKind: string; rows: ReadonlyArray<ChangeRow>; tickAll: boolean }
@@ -69,11 +76,11 @@ type Item =
 /**
  * The review, commit and undo flow for a change set (adds, edits and deletes an AI connection
  * prepared), as web's `ChangeSetReview`: plain new records summed up with every row a press away, any
- * other change a row of its own. Nothing is written until the person confirms. A ticked
- * change to the business details goes through the business details warning first, whose confirm
- * alone sends `confirmBusinessDetails`; any ticked delete then goes through the delete warning,
- * whose confirm alone sends `confirmDeletes`. A commit refused because a record changed writes
- * nothing: the review checks the changes again and marks the ones that changed.
+ * other change a row of its own. Nothing is written until the person confirms. The ticked
+ * changes that need a warning go through each one in turn: the business details, the invoices to
+ * issue or mark as paid, then the deletes. The commit sends a warning's flag only once that warning
+ * was confirmed. A commit refused because a record changed writes nothing: the review checks the
+ * changes again and marks the ones that changed.
  */
 export function ChangeSetReview({
   batch,
@@ -85,6 +92,7 @@ export function ChangeSetReview({
 }: ReviewProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const selfAssessmentAreaOn = isFeatureOn(useFeatures(), "selfAssessment");
   const [preview, setPreview] = useState<ImportPreview | null>(initialPreview);
   const [ticked, setTicked] = useState<Set<string>>(() =>
     initialChangeSelection(initialPreview?.changes ?? []),
@@ -93,14 +101,10 @@ export function ChangeSetReview({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [businessOpen, setBusinessOpen] = useState(false);
-  const [businessError, setBusinessError] = useState<string | null>(null);
-  // The business details warning was confirmed on the way to the delete warning.
-  const [businessConfirmed, setBusinessConfirmed] = useState(false);
-  // iOS drops a sheet presented while another is closing: the delete warning waits for it.
-  const [deleteQueued, setDeleteQueued] = useState(false);
+  const [warning, setWarning] = useState<Warning | null>(null);
+  const [warningError, setWarningError] = useState<string | null>(null);
+  // iOS drops a sheet presented while another is closing: the next warning waits for it.
+  const [queued, setQueued] = useState<Warning | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [checking, setChecking] = useState(false);
   const [acted, setActed] = useState(false);
@@ -116,6 +120,12 @@ export function ChangeSetReview({
   const plan = useMemo(() => changePlan(changes, ticked), [changes, ticked]);
   const deletes = useMemo(() => tickedDeletes(changes, ticked), [changes, ticked]);
   const business = useMemo(() => tickedBusinessDetails(changes, ticked), [changes, ticked]);
+  const invoices = useMemo(() => tickedInvoiceStatus(changes, ticked), [changes, ticked]);
+  const warnings: Array<Warning> = [
+    ...(business.length > 0 ? (["businessDetails"] as const) : []),
+    ...(invoices.length > 0 ? (["invoiceStatus"] as const) : []),
+    ...(deletes.length > 0 ? (["deletes"] as const) : []),
+  ];
   const users = useMemo(() => usedBy(changes), [changes]);
 
   const sections = useMemo(() => reviewSections(changes), [changes]);
@@ -168,32 +178,33 @@ export function ChangeSetReview({
   const commit = async (confirm: CommitConfirmations) => {
     setCommitting(true);
     setError(null);
-    setDeleteError(null);
-    setBusinessError(null);
+    setWarningError(null);
     setNotice(null);
     try {
       await actions.commitChanges(tickedRefs(changes, ticked), confirm, preview?.version);
       setActed(true);
-      setDeleteOpen(false);
-      setBusinessOpen(false);
+      setWarning(null);
     } catch (error_) {
       const refusal = arrivalRefusal(error_);
       if (!isImportConflict(error_) && refusal !== "import_changed") {
+        // Unticking some is the way on, and the last warning may be about the deletes: say it on the page.
+        if (isPlanLimit(error_)) {
+          setWarning(null);
+          setError(INVOICE_STATUS_WARNING.limit);
+          return;
+        }
         const message =
           refusal === "import_still_arriving" ? CHANGES_STILL_ARRIVING : CHANGES_COMMIT_ERROR;
-        // The error shows in the warning that was confirmed, which stays open.
-        if (confirm.deletes) {
-          setDeleteError(message);
-        } else if (confirm.businessDetails) {
-          setBusinessError(message);
+        // The error shows in the warning that was confirmed last, which stays open.
+        if (warnings.length > 0) {
+          setWarningError(message);
         } else {
           setError(message);
         }
         return;
       }
       // Nothing was written. Check every change again and show which ones changed.
-      setDeleteOpen(false);
-      setBusinessOpen(false);
+      setWarning(null);
       try {
         const next = await actions.previewChanges();
         const nextChanges = next.changes ?? [];
@@ -228,46 +239,34 @@ export function ChangeSetReview({
     }
   };
 
-  const openDeleteWarning = () => {
-    setDeleteError(null);
-    setDeleteOpen(true);
-  };
-
-  const onSave = () => {
-    setBusinessConfirmed(false);
-    if (business.length > 0) {
-      setBusinessError(null);
-      setBusinessOpen(true);
+  /** Goes on past `confirmed`: to the next warning the ticked changes need, or to the save. */
+  const goOn = (confirmed: Warning | null) => {
+    const next = warnings[confirmed === null ? 0 : warnings.indexOf(confirmed) + 1];
+    if (next === undefined) {
+      void commit(Object.fromEntries(warnings.map((one) => [one, true])));
       return;
     }
-    if (deletes.length > 0) {
-      openDeleteWarning();
-      return;
-    }
-    void commit({});
-  };
-
-  // The business details warning comes first; with deletes ticked too, their warning follows.
-  const onBusinessConfirm = () => {
-    if (deletes.length === 0) {
-      void commit({ businessDetails: true });
-      return;
-    }
-    setBusinessOpen(false);
-    setBusinessConfirmed(true);
-    if (Platform.OS === "ios") {
-      setDeleteQueued(true);
+    setWarningError(null);
+    if (confirmed !== null && Platform.OS === "ios") {
+      setWarning(null);
+      setQueued(next);
     } else {
-      openDeleteWarning();
+      setWarning(next);
     }
   };
-
-  const onBusinessDismissed = () => {
-    if (deleteQueued) {
-      setDeleteQueued(false);
-      openDeleteWarning();
-    }
-  };
+  const warningProps = (one: Warning) => ({
+    visible: warning === one,
+    pending: committing,
+    error: warningError,
+    onConfirm: () => goOn(one),
+    onCancel: () => setWarning(null),
+    onDismiss: () => {
+      if (queued !== null) {
+        setQueued(null);
+        setWarning(queued);
+      }
+    },
+  });
 
   // While the app is still sending: read what is here now, keeping the person's ticks.
   const checkAgain = async () => {
@@ -441,28 +440,19 @@ export function ChangeSetReview({
         summary={changePlanSentence(plan)}
         label={changesCommitLabel(writes)}
         pendingLabel={REVIEW.saving}
-        pending={committing && !deleteOpen && !businessOpen}
+        pending={committing && warning === null}
         disabled={isBusy || writes === 0 || isArriving}
-        onCommit={onSave}
+        onCommit={() => goOn(null)}
         secondary={<DiscardImport disabled={isBusy} onDiscard={discard} />}
       />
-      <BusinessDetailsSheet
-        visible={businessOpen}
-        changes={business}
-        pending={committing}
-        error={businessError}
-        onConfirm={onBusinessConfirm}
-        onCancel={() => setBusinessOpen(false)}
-        onDismiss={onBusinessDismissed}
+      <BusinessDetailsSheet changes={business} {...warningProps("businessDetails")} />
+      <InvoiceStatusSheet
+        changes={invoices}
+        selfAssessmentAreaOn={selfAssessmentAreaOn}
+        taxRecordsToo={savesTaxRecords(changes, ticked)}
+        {...warningProps("invoiceStatus")}
       />
-      <DeleteChangesSheet
-        visible={deleteOpen}
-        deletes={deletes}
-        pending={committing}
-        error={deleteError}
-        onConfirm={() => void commit({ deletes: true, businessDetails: businessConfirmed })}
-        onCancel={() => setDeleteOpen(false)}
-      />
+      <DeleteChangesSheet deletes={deletes} {...warningProps("deletes")} />
     </Screen>
   );
 }

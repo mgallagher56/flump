@@ -170,14 +170,21 @@ export const CommitImportRequest = z.strictObject({
    * it is refused with 400 `business_details_confirmation_required` before anything is written.
    */
   confirmBusinessDetails: z.literal(true).optional(),
+  /**
+   * Change sets only: sent by the invoice warning dialog alone. A commit that ticks an invoice to
+   * be issued or marked as paid without it is refused with 400
+   * `invoice_status_confirmation_required` before anything is written.
+   */
+  confirmInvoiceStatus: z.literal(true).optional(),
 });
 
 /**
  * Why a staged change needs the user to confirm a warning before it is saved, on top of ticking
  * it: `business_details` is an edit of the invoicing settings' business name, email, address or
- * VAT number, which every invoice prints. Such a row starts unticked on the review page.
+ * VAT number, which every invoice prints; `invoice_status` issues an invoice or marks it as paid.
+ * Such a row starts unticked on the review page.
  */
-export const CHANGE_CONFIRMATIONS = ["business_details"] as const;
+export const CHANGE_CONFIRMATIONS = ["business_details", "invoice_status"] as const;
 export const ChangeConfirmation = z.enum(CHANGE_CONFIRMATIONS);
 export type ChangeConfirmation = z.infer<typeof ChangeConfirmation>;
 
@@ -425,6 +432,11 @@ export const ImportBatchResponse = z.strictObject({
   skippedManual: z.array(ImportRowKey),
   /** Set once reverted: rows restored, rows removed, rows left alone (changed since commit). */
   revert: z.strictObject({ restored: Count, removed: Count, kept: Count }).nullable(),
+  /**
+   * The numbers of the invoices an undo of this saved change set would put back to draft. Only
+   * GET /imports/:id and the commit send them; empty elsewhere, and never sent to an AI app.
+   */
+  backToDraft: z.array(z.string()).default([]),
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,
   committedAt: IsoDateTime.nullable(),

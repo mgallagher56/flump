@@ -9,7 +9,7 @@ purpose: |-
   Balances that would replace a value already saved are listed on their own and stay out unless ticked.
   A bar at the foot says what will be saved, with Save and Discard.
   A saved import says what it saved, links to net worth history and the next import waiting, and can be undone.
-  For a change set an AI connection proposed with stage_changes (work log entries, Self Assessment records, budget entries, draft invoices, invoicing settings, accounts, month-end balances, savings goals, the retirement plan and the profile's financial details), review the proposed adds, edits and deletes (plain new records of one kind are summed up in one row that opens to a tick for each; everything else is listed one by one), tick and save rows (any delete needs the delete warning confirmed; a change to the business name, email, address or VAT number starts unticked and needs the business details warning confirmed), or undo the saved set within 30 days, which puts back only the records not changed since and keeps later changes.
+  For a change set an AI connection proposed with stage_changes (work log entries, Self Assessment records, budget entries, invoices, invoicing settings, accounts, month-end balances, savings goals, the retirement plan and the profile's financial details), review the proposed adds, edits and deletes (plain new records of one kind are summed up in one row that opens to a tick for each; everything else is listed one by one), tick and save rows (any delete needs the delete warning confirmed; a change to the business name, email, address or VAT number starts unticked and needs the business details warning confirmed; an invoice to issue or mark as paid starts unticked and needs the invoice warning confirmed), or undo the saved set within 30 days, which puts back only the records not changed since and keeps later changes.
   A change set holds up to 5,000 changes of any kind, at most 100 of them account edits and deletes.
   Its account type changes and deletes may cover 12,000 months of balance history at most.
   Anything not saved within 7 days shows as expired.
@@ -48,6 +48,9 @@ sections:
 
   - id: business-details-warning
     component: apps/web/app/features/imports/components/BusinessDetailsDialog/BusinessDetailsDialog.tsx
+
+  - id: invoice-status-warning
+    component: apps/web/app/features/imports/components/InvoiceStatusDialog/InvoiceStatusDialog.tsx
 
   - id: commit-bar
     component: apps/web/app/features/imports/components/ReviewSaveArea/ReviewSaveArea.tsx

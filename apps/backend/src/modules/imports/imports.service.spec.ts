@@ -3,6 +3,7 @@ import type { DataSource, EntityManager } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
 import type { ImportBatch } from "../../entities/import-batch.entity";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { writeSnapshotRows } from "../snapshots/snapshot-write";
@@ -142,7 +143,12 @@ describe("ImportsService", () => {
         },
       });
       const { ds, saved } = managerWith(() => []);
-      const err = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON)
+      const err = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      )
         .commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW)
         .then(
           () => null,
@@ -172,12 +178,12 @@ describe("ImportsService", () => {
         },
       });
       const { ds, saved } = managerWith(() => []);
-      await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
-        OWNER_ID,
-        BATCH_ID,
-        { version: 1 },
-        NOW,
-      );
+      await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW);
 
       expect(saved).toHaveLength(1);
       // The form's rules: a Mortgage is stored negative (150,000 owed is -150,000), held solely
@@ -213,12 +219,12 @@ describe("ImportsService", () => {
         },
       });
       const { ds, saved } = managerWith(() => []);
-      await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
-        OWNER_ID,
-        BATCH_ID,
-        { version: 1 },
-        NOW,
-      );
+      await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW);
 
       // The sign rule: 500 owed on a card is stored as -500; 1,000 saved stays 1,000. The stage
       // schema carries no ownership, so every imported account is sole with no share.
@@ -241,12 +247,12 @@ describe("ImportsService", () => {
     it("stores a new account in the person's own currency", async () => {
       batchRef.current = stagedWithGhost();
       const { ds, saved } = managerWith(() => [], "EUR");
-      await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
-        OWNER_ID,
-        BATCH_ID,
-        { version: 1 },
-        NOW,
-      );
+      await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW);
       expect(saved[0]).toMatchObject({ name: "Imported saver", currency: "EUR" });
     });
   });
@@ -259,12 +265,12 @@ describe("ImportsService", () => {
         { accountId: uuid(1), year: 2026, month: 10 },
       ] as never);
       const { ds } = managerWith(() => []);
-      const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
-        OWNER_ID,
-        BATCH_ID,
-        { version: 1 },
-        NOW,
-      );
+      const view = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW);
       // The batch had 0 errors when staged; the ghost row adds 1. The good row is new.
       expect(view.counts).toMatchObject({ errors: 1, new: 1, overwrite: 0, skipped: 0 });
       expect(view.skippedManual).toEqual([]);
@@ -275,12 +281,12 @@ describe("ImportsService", () => {
       // The conditional upsert wrote nothing: someone saved a value for that month meanwhile.
       vi.mocked(writeSnapshotRows).mockResolvedValueOnce([]);
       const { ds } = managerWith(() => []);
-      const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
-        OWNER_ID,
-        BATCH_ID,
-        { version: 1 },
-        NOW,
-      );
+      const view = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW);
       expect(view.counts).toMatchObject({ new: 0, overwrite: 0, skipped: 1 });
       expect(view.skippedManual).toEqual(["a:2026-10"]);
     });
@@ -290,7 +296,12 @@ describe("ImportsService", () => {
       batchRef.current = baseBatch({ expiresAt: new Date("2026-11-14T11:00:00Z") });
       vi.mocked(expireStale).mockClear();
       const { ds, saved } = managerWith(() => []);
-      const err = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON)
+      const err = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      )
         .commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW)
         .then(
           () => null,
@@ -310,12 +321,12 @@ describe("ImportsService", () => {
       });
       const { ds } = managerWith(() => []);
       await expect(
-        new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
-          OWNER_ID,
-          BATCH_ID,
-          { version: 1 },
-          NOW,
-        ),
+        new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          ALL_AREAS_ON,
+          allowAllPlanService(),
+        ).commit(OWNER_ID, BATCH_ID, { version: 1 }, NOW),
       ).rejects.toBe(failure);
     });
   });
@@ -323,7 +334,12 @@ describe("ImportsService", () => {
   describe("stage", () => {
     it("records a value with more than two decimal places as a bad_value error, not a row", async () => {
       const { ds } = managerWith(() => []);
-      const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stage(
+      const view = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).stage(
         OWNER_ID,
         {
           idempotencyKey: "stage-key-1",
@@ -353,7 +369,12 @@ describe("ImportsService", () => {
       });
       batchRef.current = batch;
       const { ds } = managerWith(() => []);
-      await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stage(
+      await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).stage(
         OWNER_ID,
         {
           batchId: BATCH_ID,
@@ -384,12 +405,12 @@ describe("ImportsService", () => {
         },
       });
       const { ds } = managerWith(() => []);
-      const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).preview(
-        OWNER_ID,
-        BATCH_ID,
-        {},
-        NOW,
-      );
+      const view = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).preview(OWNER_ID, BATCH_ID, {}, NOW);
       expect(view.totals).toEqual({ new: 1, overwrite: 0, unchanged: 0, needsTick: 0, errors: 1 });
       expect(view.rows.map((r) => r.ref)).toEqual(["a"]);
     });
@@ -398,7 +419,12 @@ describe("ImportsService", () => {
   it("a commit and an undo keep the household open before they touch anything else", async () => {
     // Deleting shared rows while the other member leaves would leave each waiting for the other.
     const { ds, m } = managerWith(() => []);
-    const service = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+    const service = new ImportsService(
+      ds,
+      CHANGE_HANDLERS_FOR_TESTS,
+      ALL_AREAS_ON,
+      allowAllPlanService(),
+    );
     for (const run of ["commit", "revert"] as const) {
       m.query.mockClear();
       await service[run](OWNER_ID, BATCH_ID).catch(() => undefined);
@@ -411,10 +437,12 @@ describe("ImportsService", () => {
       vi.mocked(expireStale).mockClear();
       const { ds, m } = managerWith(() => []);
       m.find.mockResolvedValueOnce([baseBatch({})]);
-      const views = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).list(
-        OWNER_ID,
-        NOW,
-      );
+      const views = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).list(OWNER_ID, NOW);
       expect(expireStale).toHaveBeenCalledWith(m, OWNER_ID, NOW);
       expect(m.find).toHaveBeenCalledWith(expect.anything(), {
         where: { userId: OWNER_ID },
@@ -432,11 +460,12 @@ describe("ImportsService", () => {
 
       // A cursor as the list hands it out: the creation instant and the batch id.
       const cursor = encodeCursor(["2026-11-14T11:00:00.000000", BATCH_ID]);
-      const page = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).listPage(
-        OWNER_ID,
-        { limit: 10, cursor },
-        NOW,
-      );
+      const page = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).listPage(OWNER_ID, { limit: 10, cursor }, NOW);
 
       expect(calls).toContainEqual(["where", ["b.userId = :userId", { userId: OWNER_ID }]]);
       expect(calls).toContainEqual(["orderBy", ['"b"."created_at"', "DESC"]]);
@@ -456,11 +485,12 @@ describe("ImportsService", () => {
       const { ds, m } = managerWith(() => []);
       const find = vi.fn(async (..._args: Array<unknown>) => [{ id: uuid(1), name: "House ISA" }]);
       Object.assign(m, { createQueryBuilder: () => qb, find });
-      const page = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).listPage(
-        OWNER_ID,
-        { limit: 10 },
-        NOW,
-      );
+      const page = await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).listPage(OWNER_ID, { limit: 10 }, NOW);
       expect(page.items[0]?.holds).toEqual({
         accounts: ["House ISA"],
         accountCount: 1,
@@ -487,10 +517,12 @@ describe("ImportsService", () => {
       const { ds, m } = managerWith((sql) =>
         /DELETE FROM "accounts"/.test(sql) ? [{ id: uuid(1) }, { id: uuid(2) }] : [],
       );
-      await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).revert(
-        OWNER_ID,
-        BATCH_ID,
-      );
+      await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).revert(OWNER_ID, BATCH_ID);
 
       expect(recordAuditEvent).toHaveBeenCalledTimes(2);
       for (const id of [uuid(1), uuid(2)]) {
@@ -508,10 +540,12 @@ describe("ImportsService", () => {
         revertData: { rows: [], createdAccountIds: [], balances: [], skippedManual: [] },
       });
       const { ds } = managerWith(() => []);
-      await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).revert(
-        OWNER_ID,
-        BATCH_ID,
-      );
+      await new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).revert(OWNER_ID, BATCH_ID);
       expect(recordAuditEvent).not.toHaveBeenCalled();
     });
   });

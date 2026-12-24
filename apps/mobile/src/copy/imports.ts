@@ -1,4 +1,5 @@
 import { FREQUENCY_OPTIONS as BUDGET_FREQUENCY_OPTIONS, categoryLabel } from "@flump/copy/budget";
+import { INVOICE_STATUS_LABELS } from "@flump/copy/invoicing";
 import { PAY_FREQUENCY_OPTIONS } from "@flump/copy/pay";
 /**
  * The Imports screens' words (E12 Imports PR 2b), restated from web's `importCopy.ts` so the phone
@@ -10,7 +11,7 @@ import { PAY_FREQUENCY_OPTIONS } from "@flump/copy/pay";
  * Facts and estimates, never advice: what a save will do, never whether to save.
  */
 import { TYPE_LABEL } from "@flump/copy/accounts";
-import { KIND_NOUN, REVIEW_TABLE, reviewAmount } from "@flump/copy/importReview";
+import { deletedNoun, REVIEW_TABLE, reviewAmount } from "@flump/copy/importReview";
 import {
   categoryShortLabel,
   FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,
@@ -169,7 +170,7 @@ const KIND_LABEL = new Map([
   ["work_log", "Work log"],
   ["tax_record", "Self Assessment records"],
   ["budget_entry", "Budget"],
-  ["invoice", "Draft invoices"],
+  ["invoice", "Invoices"],
   ["invoicing_settings", "Invoicing settings"],
   ["account", "Accounts"],
   ["balance", "Month-end balances"],
@@ -223,6 +224,8 @@ const FIELD_LABEL = new Map([
   ["invoiceNumber", "Invoice number"],
   ["clientEmail", "Client email"],
   ["clientAddress", "Client address"],
+  ["status", "Status"],
+  ["paidDate", "Paid date"],
   ["issueDate", "Issue date"],
   ["dueDate", "Due date"],
   ["vatRatePct", "VAT rate (%)"],
@@ -402,6 +405,7 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
       ["ownership", fromOptions(OWNERSHIP_OPTIONS)],
     ]),
   ],
+  ["invoice", new Map([["status", fromRecord(INVOICE_STATUS_LABELS)]])],
   [
     "retirement_plan",
     new Map([["targetFrom", fromRecord({ typed: "Typed figure", budget: "From budget lines" })]]),
@@ -646,7 +650,7 @@ export const CHANGES_REVERT_ERROR =
   "The changes could not be undone, so your records are as they are now. Try again in a moment.";
 
 export function deleteDialogTitle(n: number, kinds: ReadonlyArray<string>): string {
-  const noun = kinds.length === 1 ? (KIND_NOUN.get(kinds[0] ?? "") ?? RECORD_NOUN) : RECORD_NOUN;
+  const noun = kinds.length === 1 ? deletedNoun(kinds[0] ?? "") : RECORD_NOUN;
   return `Delete ${formatCount(n)} ${n === 1 ? noun.one : noun.other}?`;
 }
 

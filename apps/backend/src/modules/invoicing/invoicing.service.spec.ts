@@ -128,6 +128,7 @@ function createInMemoryHarness(planService: PlanService = allowAllPlanService())
           cb: (em: {
             getRepository: (t: unknown) => unknown;
             createQueryBuilder: () => unknown;
+            query: () => Promise<Array<unknown>>;
           }) => Promise<R>,
         ) => {
           // Models Postgres row locks: a findOne with pessimistic_write waits until any other
@@ -188,6 +189,7 @@ function createInMemoryHarness(planService: PlanService = allowAllPlanService())
                   }),
                 }),
               }),
+              query: async () => [],
               getRepository: (t: unknown) => {
                 if (t === InvoicingSettings) {
                   return lockAware(settingsRepo);

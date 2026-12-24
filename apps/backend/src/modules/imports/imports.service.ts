@@ -12,6 +12,7 @@ import { DataSource, In, IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { PlanService } from "../../billing/plan.service";
 import { confirmationOf } from "../../changes/change-handler";
 import { CHANGE_HANDLERS, handlerFor } from "../../changes/change-registry";
 import type { ChangeHandlers } from "../../changes/change-registry";
@@ -106,7 +107,7 @@ import {
 /** How a staged change's confirmation is given at commit, and the refusal without it. */
 interface ConfirmationRule {
   /** The commit input flag the warning's confirm sends. */
-  flag: "confirmBusinessDetails";
+  flag: "confirmBusinessDetails" | "confirmInvoiceStatus";
   code: ErrorCode;
   message: string;
 }
@@ -121,6 +122,11 @@ const CONFIRMATION_FLAGS: Record<ChangeConfirmation, ConfirmationRule> = {
     flag: "confirmBusinessDetails",
     code: "business_details_confirmation_required",
     message: "Confirm the new business details in Flump before saving them.",
+  },
+  invoice_status: {
+    flag: "confirmInvoiceStatus",
+    code: "invoice_status_confirmation_required",
+    message: "Confirm the invoices to issue or mark as paid before saving them.",
   },
 };
 
@@ -161,6 +167,7 @@ export class ImportsService {
     @InjectDataSource() private readonly dataSource: DataSource,
     @Inject(CHANGE_HANDLERS) private readonly handlers: ChangeHandlers,
     private readonly features: FeatureStatesService,
+    private readonly plan: PlanService,
   ) {}
 
   async stage(
@@ -507,7 +514,26 @@ export class ImportsService {
       await expireStale(this.dataSource.manager, userId, now);
       batch = (await findOwned(this.dataSource.manager, userId, id)) as ImportBatch;
     }
-    return toView(batch, now);
+    return this.withUndoWarning(this.dataSource.manager, userId, batch, toView(batch, now));
+  }
+
+  private async withUndoWarning(
+    m: EntityManager,
+    userId: string,
+    batch: ImportBatch,
+    view: ImportBatchView,
+  ): Promise<ImportBatchView> {
+    if (batch.status !== "committed") {
+      return view;
+    }
+    const entries = batch.revertData?.changes ?? [];
+    const backToDraft: Array<string> = [];
+    for (const handler of Object.values(this.handlers)) {
+      if (handler.backToDraft && entries.some((entry) => entry.kind === handler.kind)) {
+        backToDraft.push(...(await handler.backToDraft(m, userId, entries)));
+      }
+    }
+    return { ...view, backToDraft };
   }
 
   /** The caller's batches, newest first (at most 50). Expired ones are marked as such first. */
@@ -695,6 +721,9 @@ export class ImportsService {
       }
       if (input?.confirmBusinessDetails !== undefined) {
         throw new BadRequestException("confirmBusinessDetails is for change sets");
+      }
+      if (input?.confirmInvoiceStatus !== undefined) {
+        throw new BadRequestException("confirmInvoiceStatus is for change sets");
       }
 
       const chosen = parseChoices(batch, input, accountMap);
@@ -886,7 +915,12 @@ export class ImportsService {
       await expireStale(this.dataSource.manager, userId, now);
       throw new ConflictException("Import has expired");
     }
-    return toView(result.batch, now);
+    return this.withUndoWarning(
+      this.dataSource.manager,
+      userId,
+      result.batch,
+      toView(result.batch, now),
+    );
   }
 
   /**
@@ -1150,7 +1184,19 @@ export class ImportsService {
       }
     }
 
-    const undo = await applyChanges(this.handlers, m, userId, ticked, changes);
+    const limits = Object.values(this.handlers).flatMap(({ planLimit }) => {
+      const adding = planLimit ? ticked.filter((c) => planLimit.counts(c)).length : 0;
+      return planLimit && adding > 0 ? [{ planLimit, adding }] : [];
+    });
+    for (const { planLimit } of limits) {
+      await planLimit.lock(m, userId);
+    }
+
+    const undo = await applyChanges(this.handlers, m, userId, ticked, changes, async () => {
+      for (const { planLimit, adding } of limits) {
+        await this.plan.assertWithinLimit(userId, planLimit.limit, { manager: m, adding });
+      }
+    });
     if (ticked.some((c) => c.action === "add")) {
       await finishSetUpIn(m, userId);
     }

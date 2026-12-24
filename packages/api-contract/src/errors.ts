@@ -29,6 +29,7 @@ export const ERROR_CODES = [
   "account_deletion_unavailable",
   "delete_confirmation_required",
   "business_details_confirmation_required",
+  "invoice_status_confirmation_required",
   "import_conflict",
   "import_changed",
   "import_still_arriving",

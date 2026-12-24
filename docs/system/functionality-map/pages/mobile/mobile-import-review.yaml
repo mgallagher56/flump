@@ -5,7 +5,7 @@ title: Imports
 auth: required
 purpose: |-
   One import (E12 Imports PR 2b), also opened by flump://imports/<id>, as web's /app/imports/:id, to review, save and undo on the phone.
-  An accounts and balances import has one row an account that opens to its months (match it to an account in Flump, rename a new one, leave out an account or a month), flagged balances (a value already saved) on their own and skipped unless ticked, the plan sentence, a Save button with the count and Discard; a change set an AI connection proposed has its adds, edits and deletes by kind, with plain new records of one kind summed up in a row that opens to a tick box each and everything else listed one by one, the changed since you opened this page notice after a refused save, the delete warning and the business details warning in sheets before a save (same words as web), and the save.
+  An accounts and balances import has one row an account that opens to its months (match it to an account in Flump, rename a new one, leave out an account or a month), flagged balances (a value already saved) on their own and skipped unless ticked, the plan sentence, a Save button with the count and Discard; a change set an AI connection proposed has its adds, edits and deletes by kind, with plain new records of one kind summed up in a row that opens to a tick box each and everything else listed one by one, the changed since you opened this page notice after a refused save, the delete warning, the business details warning and the warning for invoices to issue or mark as paid in sheets before a save (same words as web), and the save.
   A saved import says what was saved, links to net worth history and the next import waiting, and can be undone (a change set within 30 days, with the date shown) after a confirm; an undone or expired one says so.
   Nothing is written until the person saves; the save and the undo run under their own session and read again every kind of record they can touch.
   Read once and held while open; never kept on the phone, so offline it shows Offline.
@@ -49,6 +49,9 @@ sections:
 
   - id: business-details-warning
     component: apps/mobile/src/components/BusinessDetailsSheet/BusinessDetailsSheet.tsx
+
+  - id: invoice-status-warning
+    component: apps/mobile/src/components/InvoiceStatusSheet/InvoiceStatusSheet.tsx
 
   - id: commit-bar
     component: apps/mobile/src/components/CommitBar/CommitBar.tsx

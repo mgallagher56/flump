@@ -99,7 +99,7 @@ export const KIND_NOUN: ReadonlyMap<string, { one: string; other: string }> = ne
   ["work_log", { one: "work log entry", other: "work log entries" }],
   ["tax_record", { one: "Self Assessment record", other: "Self Assessment records" }],
   ["budget_entry", { one: "budget entry", other: "budget entries" }],
-  ["invoice", { one: "draft invoice", other: "draft invoices" }],
+  ["invoice", { one: "invoice", other: "invoices" }],
   ["invoicing_settings", { one: "invoicing setting", other: "invoicing settings" }],
   ["account", { one: "account", other: "accounts" }],
   ["balance", { one: "month-end balance", other: "month-end balances" }],
@@ -115,7 +115,13 @@ export const KIND_NOUN: ReadonlyMap<string, { one: string; other: string }> = ne
 
 const RECORD_NOUN = { one: "record", other: "records" };
 
-/** "10 draft invoices and 4 work log entries", for a waiting change set in the list. */
+/** What a delete warning calls the records of one kind. Only a draft invoice can be deleted. */
+export const deletedNoun = (kind: string) =>
+  kind === "invoice"
+    ? { one: "draft invoice", other: "draft invoices" }
+    : (KIND_NOUN.get(kind) ?? RECORD_NOUN);
+
+/** "10 invoices and 4 work log entries", for a waiting change set in the list. */
 export function changeKindsLine(kinds: ImportBatch["changeKinds"]): string | null {
   const items = (kinds ?? []).map(({ kind, count: n }) => {
     const noun = KIND_NOUN.get(kind) ?? RECORD_NOUN;

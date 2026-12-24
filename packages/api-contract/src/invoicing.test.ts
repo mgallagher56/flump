@@ -8,6 +8,9 @@ import {
   INVOICING_BUSINESS_DETAIL_FIELDS,
   InvoicingSettingsDto,
   MarkInvoicePaidRequest,
+  plainLine,
+  ProposedInvoice,
+  ProposedInvoiceEdit,
   UpdateInvoiceRequest,
   UpdateInvoicingSettingsRequest,
   UpdateWorkLogEntryRequest,
@@ -246,5 +249,37 @@ describe("invoicing contract schemas (E37 S1)", () => {
       updatedAt: "2026-11-21T10:00:00.000Z",
     };
     expect(InvoiceDto.safeParse(dto).success).toBe(true);
+  });
+});
+
+describe("what an AI app can propose for an invoice", () => {
+  const HIDDEN = "Harbour\u200bLtd";
+
+  it.each([
+    [{ status: "issued" }, true],
+    [{ status: "paid", paidDate: "2026-04-05" }, true],
+    [{ clientName: "Harbour Ltd" }, true],
+    [{ status: "paid" }, false],
+    [{ paidDate: "2026-04-05" }, false],
+    [{ status: "issued", paidDate: "2026-04-05" }, false],
+    [{ status: "void" }, false],
+    [{ status: "draft" }, false],
+    [{ clientName: HIDDEN }, false],
+  ])("takes the edit %j: %s", (edit, isTaken) => {
+    expect(ProposedInvoiceEdit.safeParse(edit).success).toBe(isTaken);
+  });
+
+  it("refuses a new draft whose client name hides a character", () => {
+    const draft = {
+      workLogEntryIds: ["123e4567-e89b-12d3-a456-426614174000"],
+      clientName: "Harbour Ltd",
+      issueDate: "2026-04-05",
+    };
+    expect(ProposedInvoice.safeParse(draft).success).toBe(true);
+    expect(ProposedInvoice.safeParse({ ...draft, clientName: HIDDEN }).success).toBe(false);
+  });
+
+  it("quotes saved text on one line, with each hidden character read as a space", () => {
+    expect(plainLine(` ${HIDDEN}\n  Quay\tRoad `)).toBe("Harbour Ltd Quay Road");
   });
 });

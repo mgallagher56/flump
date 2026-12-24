@@ -98,6 +98,13 @@ function hasHiddenCharacter(text: string, lineBreaks: boolean): boolean {
   return false;
 }
 
+/** Saved text on one line with nothing hidden in it, for a warning that quotes it. */
+export const plainLine = (text: string): string =>
+  Array.from(text, (ch) => (hasHiddenCharacter(ch, false) ? " " : ch))
+    .join("")
+    .replaceAll(/\s+/gu, " ")
+    .trim();
+
 /** The form's rule for a business detail, refusing hidden characters first (on the raw text). */
 const agentText = <T extends z.ZodType<string, string>>(rule: T, lineBreaks = false) =>
   z
@@ -263,6 +270,15 @@ export const CreateInvoiceRequest = z.strictObject({
 });
 export type CreateInvoiceRequest = z.infer<typeof CreateInvoiceRequest>;
 
+/** A client name an agent proposes: shown again in the warning before an invoice is issued. */
+const ProposedClientName = TrimmedName200.refine(
+  (text) => !hasHiddenCharacter(text, false),
+  "must not contain hidden characters",
+);
+
+/** A draft an agent proposes: the form's own rules, with nothing hidden in the client name. */
+export const ProposedInvoice = CreateInvoiceRequest.extend({ clientName: ProposedClientName });
+
 export const UpdateInvoiceRequest = z.strictObject({
   workLogEntryIds: z.array(Uuid).min(1).max(200).optional(),
   clientName: TrimmedName200.optional(),
@@ -275,6 +291,25 @@ export const UpdateInvoiceRequest = z.strictObject({
   invoiceNumber: OwnInvoiceNumber.optional(),
 });
 export type UpdateInvoiceRequest = z.infer<typeof UpdateInvoiceRequest>;
+
+/**
+ * What a connected AI app can propose for a saved invoice: a draft's fields, or that it is issued or
+ * paid. No route takes `status`; the person confirms it in the review (owner, 24 December 2026).
+ */
+export const ProposedInvoiceEdit = UpdateInvoiceRequest.extend({
+  clientName: ProposedClientName.optional(),
+  status: z.enum(["issued", "paid"]).optional(),
+  paidDate: IsoDate.optional(),
+}).superRefine(({ status, paidDate }, ctx) => {
+  if ((status === "paid") !== (paidDate !== undefined)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["paidDate"],
+      message: "Send paidDate with status paid, and only then.",
+    });
+  }
+});
+export type ProposedInvoiceEdit = z.infer<typeof ProposedInvoiceEdit>;
 
 export const IssueInvoiceRequest = z.strictObject({});
 export type IssueInvoiceRequest = z.infer<typeof IssueInvoiceRequest>;

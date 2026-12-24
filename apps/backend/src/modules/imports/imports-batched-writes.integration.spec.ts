@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Account } from "../../entities/account.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
@@ -138,7 +139,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     };
 
     it("gives each new account its own id and history, then reverts them all", async () => {
-      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      const svc = new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      );
       const staged = await svc.stage(
         OWNER_ID,
         {
@@ -187,7 +193,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe("an import that adds figures finishes set-up", () => {
       it("when it is saved, for that person only, leaving the profile's version alone", async () => {
-        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const svc = new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          ALL_AREAS_ON,
+          allowAllPlanService(),
+        );
         await insertProfile(OWNER_ID);
         await insertProfile("someone-else");
         const before = await profileOf(OWNER_ID);
@@ -199,7 +210,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("not when it saved nothing", async () => {
-        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const svc = new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          ALL_AREAS_ON,
+          allowAllPlanService(),
+        );
         await insertProfile(OWNER_ID);
         const accountId = await insertAccount("Rainy day", "Saving", 40);
         await insertManual(accountId, 10, 40);
@@ -218,7 +234,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     it("adds no mortgage while that area is off, but still updates a saved one", async () => {
       await ds.query(`INSERT INTO feature_states (key, state) VALUES ('mortgage', 'off')`);
       const saved = await insertAccount("Home loan", "Mortgage", -1000);
-      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      const svc = new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      );
       const staged = await svc.stage(
         OWNER_ID,
         {
@@ -253,7 +274,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("fills only the months before an account closed, and reverting leaves it closed at £0", async () => {
-      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      const svc = new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      );
       const saver = await insertAccount("Old saver", "Saving", 0);
       await insertManual(saver, 9, 300);
       await insertManual(saver, 11, 0);
@@ -295,7 +321,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("restores every overwritten row, and today's balance follows the newest month left", async () => {
-      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      const svc = new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      );
       const current = await insertAccount("Current account", "Current", 500);
       const saving = await insertAccount("Saver", "Saving", 2000);
       await insertManual(current, 9, 300);
@@ -363,7 +394,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe("what the person leaves out or renames", () => {
       it("makes no account for one left out, and saves the other under its new name", async () => {
-        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const svc = new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          ALL_AREAS_ON,
+          allowAllPlanService(),
+        );
         const staged = await stageAccounts(svc);
         const done = await svc.commit(
           OWNER_ID,
@@ -390,7 +426,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ["a balance the import does not hold", { leaveOutRows: ["pot:2020-01"] }],
         ["a name for a ref the import does not hold", { accountNames: { other: "Mine" } }],
       ])("refuses %s and saves nothing", async (_, choice) => {
-        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const svc = new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          ALL_AREAS_ON,
+          allowAllPlanService(),
+        );
         const staged = await stageAccounts(svc);
         await expect(
           svc.commit(OWNER_ID, staged.batchId, { version: 1, ...choice }, NOW),
@@ -399,7 +440,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("counts a left out balance that could not be saved as an error, as the review does", async () => {
-        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const svc = new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          ALL_AREAS_ON,
+          allowAllPlanService(),
+        );
         const staged = await stageAccounts(svc);
         const closed = await insertAccount("Old saver", "Saving", 0);
         await ds.query(`UPDATE "accounts" SET "closed_on" = '2026-10-05' WHERE "id" = $1`, [
@@ -418,7 +464,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("refuses a new name for an account matched to one already in Flump", async () => {
-        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const svc = new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          ALL_AREAS_ON,
+          allowAllPlanService(),
+        );
         const staged = await stageAccounts(svc);
         const mine = await insertAccount("My saver", "Saving", 5);
         await expect(

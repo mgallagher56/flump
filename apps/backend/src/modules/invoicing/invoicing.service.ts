@@ -13,19 +13,13 @@ import type {
   WorkLogEntryDto,
   WorkLogListQuery,
 } from "@flump/api-contract";
-import {
-  getUkCalendarDate,
-  getUkTaxYearForDate,
-  SELF_EMPLOYED_INCOME_CATEGORY,
-} from "@flump/finance-engine";
+import { getUkTaxYearForDate, SELF_EMPLOYED_INCOME_CATEGORY } from "@flump/finance-engine";
 import {
   calculateInvoiceTotals,
-  checkPaidDate,
   INVOICE_REFUSALS,
   INVOICE_RESTORE_REFUSALS,
 } from "@flump/finance-engine/invoicing";
-import type { PaidDateProblem } from "@flump/finance-engine/invoicing";
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In } from "typeorm";
 import type { EntityManager, Repository } from "typeorm";
@@ -39,6 +33,7 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { isInvoicePayment, taxRecordHasReceipt } from "../tax/tax-writes";
 import {
+  assertPaidDate,
   createInvoiceIn,
   DEFAULT_INVOICE_PREFIX,
   DEFAULT_NEXT_SEQUENCE,
@@ -47,8 +42,11 @@ import {
   findInvoiceForUpdate,
   invoiceNotFound,
   invoiceStateConflict,
+  issueInvoiceIn,
   lockInvoiceAt,
+  lockInvoiceIssuing,
   lockWorkLogEntries,
+  markInvoicePaidIn,
   updateInvoiceIn,
   updateSettingsIn,
 } from "./invoice-writes";
@@ -68,12 +66,6 @@ interface InvoiceView {
   invoice: InvoiceDto;
   updatedAt: Date;
 }
-
-const PAID_DATE_REFUSALS: Record<PaidDateProblem, string> = {
-  invalid: "The paid date is not a valid date.",
-  beforeIssue: "The paid date cannot be before the issue date.",
-  afterToday: "The paid date cannot be after today.",
-};
 
 function toInvoicingSettingsDto(row: InvoicingSettings | null): InvoicingSettingsDto {
   if (!row) {
@@ -175,20 +167,6 @@ const toVoidedLine = (entry: WorkLogEntry): InvoiceLineDto => ({
   amount: Number(entry.amount),
   notes: entry.notes ?? null,
 });
-
-/**
- * Refuses a paid date that is not real, is before the issue date or is after today in the UK
- * (S23 follow-ups ruling 1). Clients show their own lines; this one is for logs and API callers.
- */
-function assertPaidDate(paidDate: string, issueDate: string): void {
-  const problem = checkPaidDate(paidDate, issueDate, getUkCalendarDate(new Date()));
-  if (problem) {
-    throw new BadRequestException({
-      code: "validation_failed",
-      message: PAID_DATE_REFUSALS[problem],
-    });
-  }
-}
 
 function assertStillMatchesInvoice(record: TaxRecord): void {
   if (!isInvoicePayment(record)) {
@@ -470,59 +448,11 @@ export class InvoicingService {
 
   async issueInvoice(userId: string, id: string, expected?: Date): Promise<InvoiceView> {
     return this.invoiceRepository.manager.transaction(async (em) => {
-      // Serialize concurrent invoice issues per user so the soft monthly limit reads committed state.
-      if (typeof em.query === "function") {
-        await em.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`invoice_issue:${userId}`]);
-      }
-      const workLogRepo = em.getRepository(WorkLogEntry);
-      const invoiceRepo = em.getRepository(Invoice);
-
-      if (expected) {
-        const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-        if (claim === "missing") {
-          throw invoiceNotFound();
-        }
-        if (claim === "stale") {
-          throw preconditionFailed();
-        }
-      }
-
-      const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) {
-        throw invoiceNotFound();
-      }
-
-      if (invoice.status !== "draft") {
-        throw invoiceStateConflict("Only draft invoices can be issued.");
-      }
-
-      const entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
-      if (entries.length === 0) {
-        throw invoiceStateConflict("Cannot issue an invoice with no work log entries.");
-      }
-
-      const totals = calculateInvoiceTotals(
-        entries.map((entry) => ({
-          hoursWorked: Number(entry.hoursWorked),
-          amount: Number(entry.amount),
-        })),
-        invoice.vatRatePct === null ? null : Number(invoice.vatRatePct),
+      await lockInvoiceIssuing(em, userId);
+      const { invoice, entries } = await issueInvoiceIn(em, userId, id, expected, () =>
+        this.planService.assertWithinLimit(userId, "invoices_per_month", { manager: em }),
       );
-
-      await this.planService.assertWithinLimit(userId, "invoices_per_month", { manager: em });
-
-      invoice.status = "issued";
-      invoice.issuedAt = new Date();
-      invoice.subtotal = totals.subtotal;
-      invoice.vatRatePct = totals.vatRatePct;
-      invoice.vatAmount = totals.vatAmount;
-      invoice.total = totals.total;
-
-      const saved = await invoiceRepo.save(invoice);
-      return {
-        invoice: toInvoiceDto(saved, entries),
-        updatedAt: saved.updatedAt,
-      };
+      return { invoice: toInvoiceDto(invoice, entries), updatedAt: invoice.updatedAt };
     });
   }
 
@@ -533,48 +463,28 @@ export class InvoicingService {
     expected?: Date,
   ): Promise<InvoiceView> {
     return this.invoiceRepository.manager.transaction(async (em) => {
-      const workLogRepo = em.getRepository(WorkLogEntry);
-      const invoiceRepo = em.getRepository(Invoice);
-
-      if (expected) {
-        const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-        if (claim === "missing") {
-          throw invoiceNotFound();
-        }
-        if (claim === "stale") {
-          throw preconditionFailed();
-        }
-      }
-
-      const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) {
-        throw invoiceNotFound();
-      }
-
-      if (invoice.status !== "issued") {
-        throw invoiceStateConflict("Only issued invoices can be marked as paid.");
-      }
-
-      assertPaidDate(input.paidDate, invoice.issueDate);
-
-      invoice.status = "paid";
-      invoice.paidDate = input.paidDate;
-      // Added to Self Assessment in the same transaction, so a payment is never recorded with
-      // its income half added.
-      if (input.addToSelfAssessment === true) {
-        invoice.taxRecordId = await addInvoiceToSelfAssessment(
-          em.getRepository(TaxRecord),
-          userId,
-          invoice,
-        );
-      }
-
-      const saved = await invoiceRepo.save(invoice);
-      const entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
-      return {
-        invoice: toInvoiceDto(saved, entries),
-        updatedAt: saved.updatedAt,
-      };
+      const saved = await markInvoicePaidIn(
+        em,
+        userId,
+        id,
+        input.paidDate,
+        expected,
+        // Added to Self Assessment in the same transaction, so a payment is never recorded with
+        // its income half added.
+        async (invoice) => {
+          if (input.addToSelfAssessment === true) {
+            invoice.taxRecordId = await addInvoiceToSelfAssessment(
+              em.getRepository(TaxRecord),
+              userId,
+              invoice,
+            );
+          }
+        },
+      );
+      const entries = await em
+        .getRepository(WorkLogEntry)
+        .find({ where: { userId, invoiceId: saved.id } });
+      return { invoice: toInvoiceDto(saved, entries), updatedAt: saved.updatedAt };
     });
   }
 

@@ -1,5 +1,5 @@
 import { REVIEW_TABLE } from "@flump/copy/importReview";
-import { ownNumberNote } from "@flump/copy/imports";
+import { invoiceStatusNote, ownNumberNote } from "@flump/copy/imports";
 import { isPlainField, paymentDetailFields, reviewCells } from "@flump/finance-engine/imports";
 import type { ChangeAction, ChangeRow } from "@flump/finance-engine/imports";
 import { useMemo } from "react";
@@ -49,7 +49,8 @@ const ACTION_TONE: Record<ChangeAction, StatusBadgeTone> = {
 
 /**
  * One staged change of a change set, as a row of web's review: a tick box named by the action and
- * the title ("Delete: Gym"), the notes that apply to it (a possible duplicate, the business
+ * the title ("Delete: Gym"), the notes that apply to it (a possible duplicate, an invoice's
+ * own number, an invoice to issue or mark as paid, the business
  * details warning, what looks like bank details, what it needs or what needs it), its date and
  * amount, whatever else it holds, and what will happen to it. An edit says what each value was. A
  * change that cannot be saved (a conflict or a blocked one) is off, with the plain reason as its
@@ -76,6 +77,7 @@ export function ChangeReviewRow({
   const notes = [
     row.possibleDuplicate ? duplicateNote(row.kind) : null,
     ownNumberNote(row),
+    invoiceStatusNote(row),
     row.confirm === "business_details" ? BUSINESS_DETAILS_NOTE : null,
     payment.length > 0 ? paymentDetailsNote(payment) : null,
     (row.requires ?? []).length > 0 ? requiresNote(row.kind) : null,

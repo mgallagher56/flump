@@ -15,7 +15,7 @@ export const importListRowStates = {
   },
   changesToReview: {
     received: "18 Dec 2026",
-    title: "4 work log entries and 1 draft invoice",
+    title: "4 work log entries and 1 invoice",
     batch: { status: "staged" },
     outcome: "5 changes to review",
     expiry: "These changes expire today.",

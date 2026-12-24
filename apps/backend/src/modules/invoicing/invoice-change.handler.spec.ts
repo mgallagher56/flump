@@ -19,6 +19,8 @@ import { invoicingSettingsHandler } from "./invoicing-settings-change.handler";
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const OWNER = ["user", "inv"].join("-");
 
+const takes = (fields: JsonObject) => invoiceHandler.editSchema?.safeParse(fields).success;
+
 const validAdd = {
   workLogEntryIds: [uuid(1)],
   clientName: "Acme Ltd",
@@ -42,10 +44,18 @@ describe("draft invoice change schemas (the app's own strict request schemas)", 
     },
   );
 
-  it.each(["status", "paidDate"])("refuses %s on an edit", (key) => {
-    const parsed = invoiceHandler.editSchema?.safeParse({ notes: "x", [key]: "paid" });
-    expect(parsed?.success).toBe(false);
-    expect(parsed?.error?.issues[0]?.code).toBe("unrecognized_keys");
+  it("takes issued, or paid with a date, on an edit, and never void, draft or a tax record", () => {
+    expect(takes({ status: "issued" })).toBe(true);
+    expect(takes({ status: "paid", paidDate: "2026-02-10" })).toBe(true);
+    expect(takes({ status: "paid" })).toBe(false);
+    expect(takes({ status: "issued", paidDate: "2026-02-10" })).toBe(false);
+    expect(takes({ paidDate: "2026-02-10" })).toBe(false);
+    expect(takes({ status: "void" })).toBe(false);
+    expect(takes({ status: "draft" })).toBe(false);
+    expect(takes({ status: "paid", paidDate: "2026-02-10", addToSelfAssessment: true })).toBe(
+      false,
+    );
+    expect(takes({ status: "issued", taxRecordId: uuid(1) })).toBe(false);
   });
 
   it("refuses a draft with no work log entries, as the form does", () => {

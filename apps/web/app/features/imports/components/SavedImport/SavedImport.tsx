@@ -1,8 +1,9 @@
 import { changesSavedSentence, importSavedSentence, SAVED_IMPORT } from "@flump/copy/importReview";
+import { backToDraftLines } from "@flump/copy/imports";
 import { canUndoChanges, undoDeadline } from "@flump/finance-engine/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { Button, Card, ConfirmDialog, DataList, PageBody, PageHeader } from "@repo/ui";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { FC, Ref } from "react";
 import { Link } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
@@ -165,7 +166,18 @@ export const SavedImport: FC<SavedImportProps> = ({ batch, onUndo, nextId, resul
         tone="danger"
         cancelLabel="Cancel"
         confirmLabel={words.undo}
-        description={words.undoBody}
+        description={
+          <>
+            {words.undoBody}
+            {backToDraftLines(batch.backToDraft ?? []).map((text) => (
+              <Fragment key={text}>
+                <br />
+                <br />
+                {text}
+              </Fragment>
+            ))}
+          </>
+        }
         error={error}
         id="import-undo-dialog"
         onConfirm={undo}

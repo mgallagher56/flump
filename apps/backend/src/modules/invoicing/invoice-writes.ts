@@ -3,12 +3,15 @@ import type {
   UpdateInvoiceRequest,
   UpdateInvoicingSettingsRequest,
 } from "@flump/api-contract";
+import { getUkCalendarDate } from "@flump/finance-engine";
 import {
   calculateInvoiceTotals,
+  checkPaidDate,
   INVOICE_REFUSALS,
   isInvoiceNumberTaken,
   nextInvoiceNumberInSequence,
 } from "@flump/finance-engine/invoicing";
+import type { PaidDateProblem } from "@flump/finance-engine/invoicing";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager, Repository } from "typeorm";
@@ -471,6 +474,106 @@ export async function deleteInvoiceIn(
 
   await invoiceRepo.delete({ id, userId });
   return { invoice, entryIds: entries.map((entry) => entry.id), moved };
+}
+
+/** Held by every issue until its transaction ends, so two issues cannot both pass the monthly limit. */
+export async function lockInvoiceIssuing(em: EntityManager, userId: string): Promise<void> {
+  await em.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`invoice_issue:${userId}`]);
+}
+
+/** Issues a draft with its totals worked out again. The caller checks the plan's monthly limit. */
+export async function issueInvoiceIn(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  expected?: Date,
+  checkLimit?: () => Promise<void>,
+): Promise<{ invoice: Invoice; entries: Array<WorkLogEntry> }> {
+  const invoiceRepo = em.getRepository(Invoice);
+  const invoice = await lockInvoiceAt(invoiceRepo, id, userId, expected);
+  if (invoice.status !== "draft") {
+    throw invoiceStateConflict("Only draft invoices can be issued.");
+  }
+  const entries = await em
+    .getRepository(WorkLogEntry)
+    .find({ where: { userId, invoiceId: invoice.id } });
+  if (entries.length === 0) {
+    throw invoiceStateConflict("Cannot issue an invoice with no work log entries.");
+  }
+  await checkLimit?.();
+  const totals = totalsOf(entries, invoice.vatRatePct === null ? null : Number(invoice.vatRatePct));
+  invoice.status = "issued";
+  invoice.issuedAt = new Date();
+  invoice.subtotal = totals.subtotal;
+  invoice.vatRatePct = totals.vatRatePct;
+  invoice.vatAmount = totals.vatAmount;
+  invoice.total = totals.total;
+  return { invoice: await invoiceRepo.save(invoice), entries };
+}
+
+const PAID_DATE_REFUSALS: Record<PaidDateProblem, string> = {
+  invalid: "The paid date is not a valid date.",
+  beforeIssue: "The paid date cannot be before the issue date.",
+  afterToday: "The paid date cannot be after today.",
+};
+
+/**
+ * Refuses a paid date that is not real, is before the issue date or is after today in the UK
+ * (S23 follow-ups ruling 1). Clients show their own lines; this one is for logs and API callers.
+ */
+export function assertPaidDate(paidDate: string, issueDate: string): void {
+  const problem = checkPaidDate(paidDate, issueDate, getUkCalendarDate(new Date()));
+  if (problem) {
+    throw new BadRequestException({
+      code: "validation_failed",
+      message: PAID_DATE_REFUSALS[problem],
+    });
+  }
+}
+
+/** Marks an issued invoice as paid. `beforeSave` runs once the rules pass, before the one save. */
+export async function markInvoicePaidIn(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  paidDate: string,
+  expected?: Date,
+  beforeSave?: (invoice: Invoice) => Promise<void>,
+): Promise<Invoice> {
+  const invoiceRepo = em.getRepository(Invoice);
+  const invoice = await lockInvoiceAt(invoiceRepo, id, userId, expected);
+  if (invoice.status !== "issued") {
+    throw invoiceStateConflict("Only issued invoices can be marked as paid.");
+  }
+  assertPaidDate(paidDate, invoice.issueDate);
+  invoice.status = "paid";
+  invoice.paidDate = paidDate;
+  await beforeSave?.(invoice);
+  return invoiceRepo.save(invoice);
+}
+
+/**
+ * Undoes a proposed issue or payment at the version it left: back to issued, or to draft, where it
+ * leaves the monthly count. Refused once the payment is in Self Assessment.
+ */
+export async function undoInvoiceStatusIn(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  before: "draft" | "issued",
+  expected: Date,
+): Promise<Invoice> {
+  const invoiceRepo = em.getRepository(Invoice);
+  const invoice = await lockInvoiceAt(invoiceRepo, id, userId, expected);
+  if (invoice.taxRecordId !== null || (invoice.status !== "issued" && invoice.status !== "paid")) {
+    throw invoiceStateConflict("This invoice has changed since.");
+  }
+  invoice.status = before;
+  invoice.paidDate = null;
+  if (before === "draft") {
+    invoice.issuedAt = null;
+  }
+  return invoiceRepo.save(invoice);
 }
 
 export async function updateSettingsIn(
