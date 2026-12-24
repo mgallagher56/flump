@@ -577,14 +577,18 @@ describe("E15 chart series CVD distinguishability", () => {
     });
   }
 
-  // The Budget ring's slices in their fixed order; a category with no amount leaves its slice out.
+  // Any two slices can meet, as a category with no amount leaves the ring. Expenses (5) beside
+  // housing (1) or debt (3) falls short in light: docs/audit/plans/decisions/2026-12-24-budget-ring.md.
   it.each([
     ["chart.series1", "chart.series3"],
+    ["chart.series1", "chart.series4"],
+    ["chart.series1", "chart.other"],
     ["chart.series3", "chart.series4"],
+    ["chart.series3", "chart.other"],
     ["chart.series4", "chart.series5"],
+    ["chart.series4", "chart.other"],
     ["chart.series5", "chart.other"],
-    ["chart.other", "chart.series1"],
-  ])("ring neighbours %s and %s stay apart in both themes, colour blindness included", (a, b) => {
+  ])("ring slices %s and %s stay apart in both themes, colour blindness included", (a, b) => {
     for (const theme of BOTH) {
       const [ra, rb] = [toRgb(resolveColor(a, theme)), toRgb(resolveColor(b, theme))];
       for (const kind of Object.keys(CVD)) {
