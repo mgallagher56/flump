@@ -164,6 +164,18 @@ describe("ChartFigure", () => {
     ["comes up from a low turn under a long figure", [0.6, 0, 0.5], "~£429,000", 26.56],
     // The same upside down: under the end, 60 + 6.
     ["comes down from a high turn over a long figure", [0.4, 1, 0.5], "~£429,000", 66],
+    // Points every 50, so the figure spans x 106 (y 6), x 156 (y 114) and the end at y 33: 27 from the
+    // highest and 81 from the lowest, so over it, 6 - 6 - 27.44.
+    ["ends between two turns, nearer the high one", [0.5, 0.5, 1, 0, 0.75], "~£429,000", -27.44],
+    // The same upside down: under the low turn, 114 + 6.
+    ["ends between two turns, nearer the low one", [0.5, 0.5, 0, 1, 0.25], "~£429,000", 120],
+    // 33 months, the last at £0 (y 114) and the lowest: 114 + 6.
+    [
+      "falls to £0 in its last month",
+      chartFigureStates.closed.points.map((p) => p.fraction),
+      "£0",
+      120,
+    ],
   ] as const)("a line that %s", async (_name, fractions, endLabel, top) => {
     const points = fractions.map((fraction) => ({ fraction, carried: false }));
     await draw({ title: "t", summary: "s", endLabel, points });

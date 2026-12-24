@@ -75,6 +75,46 @@ describe("selectChartScale", () => {
     expect(ticks.length).toBeGreaterThan(1);
   });
 
+  it("draws a change of pence near £0 as flat, each tick at its own amount", () => {
+    // Widened by 5: 0 to 5.50. A quarter is 1.375, so steps of 2 and a pad of 0.5: 0 to 5.50.
+    // 50p is 0.5 / 5.5 = 0.0909 up; £2 and £4 are 0.3636 and 0.7273.
+    expect(selectChartScale([0, 0.5])).toEqual({
+      fractions: [0, 0.0909],
+      ticks: [
+        { fraction: 0, label: "£0" },
+        { fraction: 0.3636, label: "£2" },
+        { fraction: 0.7273, label: "£4" },
+      ],
+    });
+    // Widened to -5.40 and 5.40. A quarter is 2.7, so steps of 5 and a pad of 1.25: -6.25 to 6.25.
+    // -40p is 5.85 / 12.5 = 0.468 up, 40p is 6.65 / 12.5 = 0.532.
+    expect(selectChartScale([-0.4, 0.4])).toEqual({
+      fractions: [0.468, 0.532],
+      ticks: [
+        { fraction: 0.1, label: "-£5" },
+        { fraction: 0.5, label: "£0" },
+        { fraction: 0.9, label: "£5" },
+      ],
+    });
+  });
+
+  it("never steps by £2.50, whose ticks would round unevenly", () => {
+    // Span 9: a quarter is 2.25, which goes up to 5. A pad of 1.25 gives 338.75 to 348.75.
+    expect(selectChartScale([339, 348]).ticks.map((t) => t.label)).toEqual(["£340", "£345"]);
+    // The same step from £0.
+    expect(selectChartScale([9], { fromZero: true }).ticks.map((t) => t.label)).toEqual([
+      "£0",
+      "£5",
+      "£10",
+    ]);
+  });
+
+  it("puts a single value near the middle of its scale", () => {
+    // 42 / 4 = 10.5 rounds up to 20: 22 to 62. Steps of 10 give five ticks, so a third, 13.3, rounds
+    // up to 20 with a pad of 5: 20 to 65. 42 is 22 / 45 = 0.4889 up.
+    expect(selectChartScale([42]).fractions).toEqual([0.4889]);
+  });
+
   it("has no ticks with no values, or none that are finite", () => {
     expect(selectChartScale([Number.NaN])).toEqual({ fractions: [0.5], ticks: [] });
     expect(selectChartScale([])).toEqual({ fractions: [], ticks: [] });
