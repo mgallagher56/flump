@@ -1,6 +1,6 @@
 import { AI_DATA_SET_NAME, FEATURE_NAME, offeredAiDataSets } from "@flump/api-contract";
 import { AI_APP_SETUP } from "@flump/copy/aiAppSetup";
-import { IMPORTS_SECTION } from "@flump/copy/connectAi";
+import { CONNECTED_APPS, IMPORTS_SECTION } from "@flump/copy/connectAi";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { Inbox } from "@flump/icons/web";
 import { Button, Card, CollapsibleSection, StatusBadge } from "@repo/ui";
@@ -73,7 +73,7 @@ const Step: FC<{ n: 1 | 2 | 3 }> = ({ n }) => (
 /** The open tab: the Imports link, the three set-up steps, then saved tokens and the summary. */
 const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const mcp = useMcpTokens();
-  const connected = useMcpConnections();
+  const connected = useMcpConnections({ messages: CONNECTED_APPS });
   const dataAccess = useAiDataAccess();
   const features = useRolloutFeatures();
   // A set whose area is not open to this person is not offered, as a closed area's pages are hidden.

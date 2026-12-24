@@ -7,7 +7,6 @@ import type { McpConnectionDto } from "@flump/api-contract";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
-import { CONNECTED_APPS_COPY } from "./components/McpConnectedAppsCard/McpConnectedAppsCard";
 import type { McpConnectedApp } from "./components/McpConnectedAppsCard/McpConnectedAppsCard";
 
 export interface McpConnectionsApi {
@@ -18,6 +17,11 @@ export interface McpConnectionsApi {
   reload: () => void;
   approve: (id: string) => Promise<void>;
   disconnect: (id: string) => Promise<void>;
+}
+
+interface McpConnectionsOptions {
+  enabled?: boolean;
+  messages: { needsData: string; approveFailed: string; disconnectFailed: string };
 }
 
 const toApp = (c: McpConnectionDto): McpConnectedApp => ({
@@ -40,7 +44,10 @@ const isCode = (error: unknown, status: number, code?: string) =>
  * app's side, so no polling), approve and disconnect. Failures throw an Error whose message is
  * safe to show.
  */
-export function useMcpConnections({ enabled = true } = {}): McpConnectionsApi {
+export function useMcpConnections({
+  enabled = true,
+  messages,
+}: McpConnectionsOptions): McpConnectionsApi {
   const [apps, setApps] = useState<Array<McpConnectedApp> | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   // The last list read, so a failed read knows whether one is held; kept in step after each render.
@@ -101,14 +108,14 @@ export function useMcpConnections({ enabled = true } = {}): McpConnectionsApi {
         setApps((prev) => prev?.map((a) => (a.id === id ? toApp(updated) : a)) ?? prev);
       } catch (error) {
         if (isCode(error, 409, "ai_data_access_required")) {
-          throw new Error(CONNECTED_APPS_COPY.needsData, { cause: error });
+          throw new Error(messages.needsData, { cause: error });
         }
         // The answer may be lost after the app was approved, so the list is read again.
         refresh();
-        throw new Error(CONNECTED_APPS_COPY.approveFailed, { cause: error });
+        throw new Error(messages.approveFailed, { cause: error });
       }
     },
-    [refresh],
+    [refresh, messages],
   );
 
   const disconnect = useCallback<McpConnectionsApi["disconnect"]>(
@@ -120,7 +127,7 @@ export function useMcpConnections({ enabled = true } = {}): McpConnectionsApi {
           allowEmpty: true,
         });
       } catch (error) {
-        throw new Error(CONNECTED_APPS_COPY.disconnectFailed, { cause: error });
+        throw new Error(messages.disconnectFailed, { cause: error });
       }
       // Disconnecting ends every sign-in of that app, so its other rows change too.
       setApps((prev) => {
@@ -135,7 +142,7 @@ export function useMcpConnections({ enabled = true } = {}): McpConnectionsApi {
       });
       refresh();
     },
-    [refresh],
+    [refresh, messages],
   );
 
   return { apps, loadFailed, reload: refresh, approve, disconnect };

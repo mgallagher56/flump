@@ -8,6 +8,7 @@ import {
   toggleHomeSection,
   usesUkRules,
 } from "@flump/api-contract";
+import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { CHECKLIST, HOME } from "@flump/copy/home";
 import { HOME_SECTIONS } from "@flump/copy/homeCards";
 import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
@@ -248,6 +249,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const features = useRolloutFeatures();
   const connected = useMcpConnections({
     enabled: persistVisibility && isFeatureOn(features, "connectAi"),
+    messages: CONNECTED_APPS,
   });
   const waitingApps = (connected.apps ?? []).filter((app) => app.status === "pending");
   const ukRules = usesUkRules(profile?.country);
