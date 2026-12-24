@@ -1,30 +1,6 @@
-import { callBackend } from "@flump/api-client";
-import { PublicFeatureListResponse } from "@flump/api-contract";
-import { apiConfig } from "~/config.server";
-import { withRequestIdHeader } from "~/security/request-id.server";
-import { withClientIpHeaders } from "~/services/client-ip.server";
+import { loadPublicFeatures } from "~/services/public-features.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { isFeatureOn } from "~/utils/rollout";
-
-const PUBLIC_LIST_TIMEOUT_MS = 3000;
-
-/** The areas on for everyone, read with no sign-in; none when they cannot be read. */
-async function publicFeatures(signal?: AbortSignal) {
-  try {
-    const { data } = await callBackend(
-      {
-        baseUrl: apiConfig.apiBaseUrl,
-        fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
-        headers: () => withClientIpHeaders(withRequestIdHeader({})),
-      },
-      "/features/public",
-      { schema: PublicFeatureListResponse, signal, timeoutMs: PUBLIC_LIST_TIMEOUT_MS },
-    );
-    return data.features;
-  } catch {
-    return [];
-  }
-}
 
 /**
  * Whether the plan for two is open to whoever opens a link: to this person when signed in, else to
@@ -37,6 +13,6 @@ export async function isPlusForTwoOpen(
 ): Promise<boolean> {
   const features = accessToken
     ? await loadRootFeatures(accessToken, signal)
-    : await publicFeatures(signal);
+    : await loadPublicFeatures(signal);
   return features !== null && isFeatureOn(features, "plusForTwo");
 }

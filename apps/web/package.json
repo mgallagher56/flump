@@ -27,6 +27,7 @@
     "@flump/api-contract": "workspace:*",
     "@flump/business-details": "workspace:*",
     "@flump/copy": "workspace:*",
+    "@flump/example": "workspace:*",
     "@flump/finance-engine": "workspace:*",
     "@flump/format": "workspace:*",
     "@flump/icons": "workspace:*",

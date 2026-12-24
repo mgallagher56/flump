@@ -1,6 +1,8 @@
 import { authkitLoader, refreshSession } from "@workos-inc/authkit-react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
+import { clearExampleCookie, readExampleCookie } from "~/features/example/exampleCookie.server";
+import { exampleSession } from "~/features/example/exampleSession.server";
 import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
 import {
   cookieName,
@@ -124,6 +126,10 @@ export async function getAuthSession(
     if (hasDevSessionCookie(args.request)) {
       return { user: DEV_SESSION_USER, accessToken: DEV_ACCESS_TOKEN, headers: undefined };
     }
+    const example = await exampleSession(args.request);
+    if (example) {
+      return example;
+    }
     if (options.ensureSignedIn) {
       throw redirect("/login");
     }
@@ -131,6 +137,14 @@ export async function getAuthSession(
   }
   try {
     const session = await loadSessionOnce(args);
+    if (session.user && readExampleCookie(args.request)) {
+      // Signed in now: the example must not come back in place of the sign-in page later.
+      recordRefreshedCookies(args.context, { "Set-Cookie": clearExampleCookie(args.request) });
+    }
+    const example = session.user ? null : await exampleSession(args.request);
+    if (example) {
+      return example;
+    }
     if (session.user || !options.ensureSignedIn) {
       return { ...session };
     }

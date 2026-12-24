@@ -2,6 +2,7 @@ import { DeleteUserResponse as DeleteUserResponseSchema } from "@flump/api-contr
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data, redirectDocument } from "react-router";
 import { apiConfig } from "~/config.server";
+import { fetchForSession } from "~/features/example/exampleSession.server";
 import { clearDevice } from "~/features/sign-in/signInCookies.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { appendSessionClearCookies } from "~/security/session-cookies.server";
@@ -156,12 +157,17 @@ export async function exportAccountData(
 
   let res: Response;
   try {
-    res = await (deps.fetchImpl ?? fetch)(`${apiConfig.apiBaseUrl}${file.path}`, {
-      method: "GET",
-      headers: withClientIpHeaders(withRequestIdHeader({ Authorization: `Bearer ${accessToken}` })),
-      signal: controller.signal,
-      redirect: "manual",
-    });
+    res = await fetchForSession(accessToken, deps.fetchImpl)(
+      `${apiConfig.apiBaseUrl}${file.path}`,
+      {
+        method: "GET",
+        headers: withClientIpHeaders(
+          withRequestIdHeader({ Authorization: `Bearer ${accessToken}` }),
+        ),
+        signal: controller.signal,
+        redirect: "manual",
+      },
+    );
   } catch {
     return exportFailure(503);
   } finally {

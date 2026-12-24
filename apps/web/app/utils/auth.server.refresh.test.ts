@@ -60,7 +60,7 @@ describe("refreshed session cookie hand-off (E20-N2)", () => {
   test("records the refresh Set-Cookie against the request context", async () => {
     const context = {};
     mockAuthkitLoader.mockImplementationOnce(refreshed("wos-session=new; Path=/"));
-    await getAuthSession({ context } as any);
+    await getAuthSession(argsWith(context as Readonly<RouterContext>));
     const res = applyRefreshedCookies(context, new Response("ok"));
     expect(res.headers.getSetCookie()).toEqual(["wos-session=new; Path=/"]);
   });
@@ -92,7 +92,7 @@ describe("refreshed session cookie hand-off (E20-N2)", () => {
       data: { user: { id: "u1" }, accessToken: "tok" },
       init: { headers: new Headers() },
     });
-    await getAuthSession({ context } as any);
+    await getAuthSession(argsWith(context as Readonly<RouterContext>));
     const original = new Response("ok");
     expect(applyRefreshedCookies(context, original)).toBe(original);
   });

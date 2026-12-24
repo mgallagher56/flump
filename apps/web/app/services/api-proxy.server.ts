@@ -15,6 +15,7 @@ import {
 } from "@flump/api-contract";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { apiConfig } from "~/config.server";
+import { fetchForSession } from "~/features/example/exampleSession.server";
 import { expectedOrigin } from "~/security/csrf.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { readSetCookies } from "~/security/session-cookies.server";
@@ -419,13 +420,16 @@ export async function handleApiProxy(
   try {
     let res: Response;
     try {
-      res = await doFetch(`${deps.baseUrl ?? apiConfig.apiBaseUrl}/v1${endpoint}${query}`, {
-        method,
-        headers,
-        body: sent.kind === "send" ? sent.body : undefined,
-        signal: controller.signal,
-        redirect: "manual",
-      });
+      res = await fetchForSession(session.accessToken, doFetch)(
+        `${deps.baseUrl ?? apiConfig.apiBaseUrl}/v1${endpoint}${query}`,
+        {
+          method,
+          headers,
+          body: sent.kind === "send" ? sent.body : undefined,
+          signal: controller.signal,
+          redirect: "manual",
+        },
+      );
     } catch (error) {
       const failure = new BackendError("unavailable", endpoint, undefined, { cause: error });
       return json(503, { kind: failure.kind }, cookieHeaders);
