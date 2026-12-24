@@ -1,7 +1,7 @@
 # E12 S3: the monthly check-in walk-through against the fixture's six accounts. Update the first
 # card, "No change" on the second, keep the next three, keep the mortgage's calculated figure, then
 # the summary. The fixture's stats prove the month was finished and every save sent checkIn: true.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

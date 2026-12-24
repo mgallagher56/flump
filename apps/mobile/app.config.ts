@@ -125,7 +125,7 @@ export const BACKUP_RULE_FILES: Readonly<Record<string, string>> = {
  * docs/legal/legal-pages-review.md, "Follow-ups for engineering". A phone lists every widget a build holds in its
  * own picker, where the rollout flag cannot hide one, so a build has them only when this is set.
  * src/auth/authDeps.ts reads the same switch. On iPhone they also need an App Group on the
- * app's identifier, which the owner adds with the signing values (OS2, OS3).
+ * app's identifier, which the owner adds with the signing values (OS3).
  */
 export const homeWidgetsOn = (env: Readonly<Record<string, string | undefined>>) =>
   env.EXPO_PUBLIC_HOME_WIDGETS === "on";
@@ -249,10 +249,15 @@ ${paths.join("\n")}
 const HOME_WIDGETS_ON = homeWidgetsOn(process.env);
 
 /**
- * Flump mobile app config (E12 S1a). No signing or store values yet: those are owner steps OS2 and
- * OS3 in docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The EAS project is linked below
- * (`eas init` cannot write to a dynamic config, so the ID is set here by hand). The bundle
- * identifiers below are placeholders until the owner picks the app identifier (OS2).
+ * The app's id in both stores (owner, 24 December 2026). Neither store lets it change once the app
+ * is listed: a different id is a different app, with no way for people to update to it.
+ */
+const APP_ID = "io.flump.app";
+
+/**
+ * Flump mobile app config (E12 S1a). No signing values yet: those are owner step OS3 in
+ * docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The EAS project is linked below
+ * (`eas init` cannot write to a dynamic config, so the ID is set here by hand).
  */
 const baseConfig: ExpoConfig = {
   name: "Flump",
@@ -275,14 +280,14 @@ const baseConfig: ExpoConfig = {
     // One universal app (tablet plan, owner pick 11 Dec 2026): pages keep one centred column on an
     // iPad (`PAGE_COLUMN_MAX`, src/theme/pageColumn.ts) until the tablet layouts land.
     supportsTablet: true,
-    bundleIdentifier: "app.flump.mobile",
+    bundleIdentifier: APP_ID,
     // Only the system's own encryption (HTTPS, the secure store, the sealed cache), which Apple
     // exempts, so App Store Connect does not ask again for every build (E12 round 3, OS16).
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
     privacyManifests: { NSPrivacyAccessedAPITypes: PRIVACY_ACCESSED_API_TYPES },
   },
   android: {
-    package: "app.flump.mobile",
+    package: APP_ID,
     // Drawing over other apps comes from Expo's template. Flump never does it, and Google asks why.
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
     // The logo inside Android's safe zone, on the Midnight canvas, for every launcher mask.

@@ -1,6 +1,6 @@
 # Starts the app with nothing on the device (clearState wipes the secure store) and waits for the
 # sign-in screen. The first launch of a debug build waits for Metro to bundle the app.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - launchApp:
     clearState: true

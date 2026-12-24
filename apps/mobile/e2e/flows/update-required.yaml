@@ -1,6 +1,6 @@
 # E12 S2b: a build below the server's minimum version shows only "Update Flump to carry on", signed
 # in or not. Once the server allows this version, Check again lets the person carry on.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

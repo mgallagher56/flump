@@ -3,7 +3,7 @@
 # month, the trend bars and the pencil that changes what counts. Then
 # an account with no balance (`malformed`): the out-of-step words with Try again.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

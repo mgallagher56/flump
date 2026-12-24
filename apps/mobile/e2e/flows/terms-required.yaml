@@ -1,6 +1,6 @@
 # E12 S3 (PR #939): a person who has not agreed to the terms in force sees the terms screen after
 # sign-in, not an error, and agrees there: the app carries on to Home.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

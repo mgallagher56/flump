@@ -6,7 +6,7 @@
 # page (S21), not the website. Jest covers the empty, prompt, error, terms, out of step and offline
 # states, the £100,000 line and the details form (Pension.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

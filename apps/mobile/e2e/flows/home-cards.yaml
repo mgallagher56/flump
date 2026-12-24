@@ -3,7 +3,7 @@
 # here" hides Savings and the choice is saved. Then the renter with no budget (`no-budget`): no
 # Budget card and never £0. What each card says is Jest's (Home.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

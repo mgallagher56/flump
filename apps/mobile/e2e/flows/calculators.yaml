@@ -2,7 +2,7 @@
 # eleven tools are listed in web's order, types a balance into the overdraft tool and sees the
 # estimate change, then opens the pay rise tool and its "More details" drawer. Nothing is read,
 # saved or sent. THEME comes from the runner.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

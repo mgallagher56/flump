@@ -1,6 +1,6 @@
 # E12 S2b: signing in again after a sign-out works, and asks WorkOS for a fresh sign-in
 # (max_age=0), so a WorkOS session left in the browser never signs anyone in without asking.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

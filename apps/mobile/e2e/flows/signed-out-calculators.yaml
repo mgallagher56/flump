@@ -1,7 +1,7 @@
 # E12 S17: signed-out calculators from the sign-in screen (no sandbox, no sample households, no
 # saved figures or network requests). Opens the list from SignIn, computes an overdraft estimate,
 # and returns to SignIn by Android's Back and by "Go to sign in". THEME comes from the runner.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

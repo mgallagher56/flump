@@ -7,7 +7,7 @@
 # the thank-you never shows. `scripts/assert-account-data.js` with `FEEDBACK_SENT` fails the flow
 # unless exactly one note reached the fixture server. The failures, offline and the retry keys stay
 # in Jest (`SendFeedback.test.tsx`, `SendFeedbackForm.test.tsx`). No retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js
@@ -70,7 +70,7 @@ appId: app.flump.mobile
     visible:
       id: "send-feedback-form-sent-text"
     timeout: 15000
-- assertVisible: "Feedback sent. Thank you for taking the time."
+- assertVisible: "Feedback sent. Thank you for taking the time. We read every note. We may email you if we need to know more, but we cannot reply to them all."
 - runScript:
     file: ../scripts/assert-account-data.js
     env:

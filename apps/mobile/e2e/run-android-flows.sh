@@ -113,7 +113,7 @@ for scale in "${animation_scales[@]}"; do
 done
 
 mkdir -p "$out"
-app_id=app.flump.mobile
+app_id=io.flump.app
 failed=0
 
 # Stops the app and waits until Android has destroyed its screens. Every flow starts with

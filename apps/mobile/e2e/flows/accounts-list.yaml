@@ -3,7 +3,7 @@
 # what you owe); no accounts; and an account with no balance (`malformed`): the out-of-step words
 # with Try again, never "No accounts yet".
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

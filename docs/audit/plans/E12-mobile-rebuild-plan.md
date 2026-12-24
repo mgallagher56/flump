@@ -356,7 +356,7 @@ The fixture server serves canned `/v1` responses built and checked with the cont
 - **Apple.** Apps that let people create an account must let them delete it in the app (Guideline 5.1.1(v), CONFIRMED). The Developer Program costs US$99 a year; organisation enrolment needs a D-U-N-S number (CONFIRMED, developer.apple.com). A login needs a reviewer account with sample data. Money management apps are expected to come from the organisation that provides the service, which is why an organisation account is on record (round 3).
 - **Google.** US$25 once. Every app completes the Financial features declaration, even with none; budgeting and net worth trackers are not named in its categories, so "no financial features" looks likely [U] (CONFIRMED that the form is required, Play Console help 13849271).
 - **Signing.** EAS can hold the iOS certificates and the Android upload key. Who holds the keys is an owner step (OS6). The Play app signing key is held by Google after enrolment [U].
-- **Identifier.** `io.github.mgallagher56.flump` unless the owner has a domain by then. It cannot change after a listing exists (OS2).
+- **Identifier.** `io.flump.app` in both stores (owner, 24 December 2026, [decision](./decisions/2026-12-24-app-id.md)). It cannot change after a listing exists (OS2).
 - **Versioning.** `apps/mobile` joins `release-please-config.json`. A release PR does not publish a build; a tag or a manual run does.
 - **Gates before any store submission.** The privacy notice and terms are hosted (E19, 25 November); before submission the privacy notice, the cookies page and `docs/legal/data-map.md` gain the app: the sign-in tokens in the secure store, the encrypted 7-day cache, and what the stores and Expo collect [U: whether PECR treats the cache as strictly necessary]; in-app deletion working end to end; privacy labels and the Play data safety form matching what the app collects, and saying the data is stored on Flump's servers (O5); no bank or encryption claims beyond the O5 marketing list; the S18 audits passed.
 
@@ -1954,7 +1954,7 @@ Agents never do these. Each is listed with when it is needed.
 | # | Step | Needed by | Cost |
 | --- | --- | --- | --- |
 | OS1 | WorkOS dashboard: register the redirect `flump://auth/callback` for the existing client in the test environment, and create a test user for the S2a spike and the hand checks (CI uses the stand-in, not a real user). During the S2a spike, sign in once with that test user in the browser sheet the spike opens: agents never type a password into WorkOS. Best done now | S2a | None expected; whether native sign-in changes the WorkOS bill [U] |
-| OS2 | Choose the app identifier (`io.github.mgallagher56.flump` or a domain-based one). Permanent once a listing exists | S19 | None, or a domain |
+| OS2 | Done 24 December 2026: the app identifier is `io.flump.app` ([decision](./decisions/2026-12-24-app-id.md)). Permanent once a listing exists | S19 | None, or a domain |
 | OS3 | Create an Expo account and an EAS project for the app; decide whether to move to the $19 a month plan if 15 builds a platform a month run out | First EAS build (S19, or earlier for internal test builds) | Free; $19 a month if needed |
 | OS4 | Apple Developer Program enrolment, as an organisation after incorporation (round 3), with a D-U-N-S number | S19 | US$99 a year; D-U-N-S free [U] |
 | OS5 | Google Play developer registration, as an organisation; if personal, recruit 12 testers for a 14-day closed test | S19 | US$25 once |

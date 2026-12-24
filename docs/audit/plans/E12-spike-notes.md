@@ -159,7 +159,7 @@ On iOS a Keychain item survives an uninstall, so a reinstalled app would find th
 ### Two development-build findings (coordinator, Android 17 emulator, 26 November 2026)
 
 - The "Open debugger to view warnings" banner the owner saw after sign-out and sign-in is the development client's own "Cannot connect to Expo CLI ... 10.0.2.2:8081" warning: the dev tooling lost its link to Metro around the browser sheet. Not app code; it cannot appear in a release build. The flows do not assert on it.
-- Android 17 asks a development build for the local network permission (`android.permission.ACCESS_LOCAL_NETWORK`) to reach Metro; denied, the app shows a red "loadJSBundleFromAssets" screen, and `adb shell pm grant app.flump.mobile android.permission.ACCESS_LOCAL_NETWORK` fixes it (README). The e2e runner needs nothing: Maestro's `launchApp` already tries to grant every permission (CI's maestro.log shows it trying `ACCESS_LOCAL_NETWORK`, refused as unknown on the API 34 image), so a newer image gets it granted the same way.
+- Android 17 asks a development build for the local network permission (`android.permission.ACCESS_LOCAL_NETWORK`) to reach Metro; denied, the app shows a red "loadJSBundleFromAssets" screen, and `adb shell pm grant io.flump.app android.permission.ACCESS_LOCAL_NETWORK` fixes it (README). The e2e runner needs nothing: Maestro's `launchApp` already tries to grant every permission (CI's maestro.log shows it trying `ACCESS_LOCAL_NETWORK`, refused as unknown on the API 34 image), so a newer image gets it granted the same way.
 
 ### Coordinator's device check of #951 (Android 17 emulator, staging, 26 November 2026)
 

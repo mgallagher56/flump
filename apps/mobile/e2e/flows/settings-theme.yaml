@@ -2,7 +2,7 @@
 # set to, and stays chosen after the app is stopped and opened again; choosing System follows the
 # phone again. The rows are radio buttons, checked by test id. The runner runs it in light and in
 # dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

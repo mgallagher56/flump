@@ -18,23 +18,19 @@ function setUp(cacheDirectory: string | null, names: Array<string> | Error) {
 it.each([`${CONTAINER}/Library/Caches/`, `${CONTAINER}/Library/Caches`])(
   "removes only the Inbox folder from tmp beside %s",
   async (cache) => {
-    const files = setUp(cache, [
-      "app.flump.mobile-Inbox",
-      "ReactNativeDevBundle.js",
-      "Inbox-notes",
-    ]);
+    const files = setUp(cache, ["io.flump.app-Inbox", "ReactNativeDevBundle.js", "Inbox-notes"]);
     await sweepPickerInbox(files);
     expect(files.list.mock.calls).toEqual([[`${CONTAINER}/tmp/`]]);
-    expect(files.remove.mock.calls).toEqual([[`${CONTAINER}/tmp/app.flump.mobile-Inbox`]]);
+    expect(files.remove.mock.calls).toEqual([[`${CONTAINER}/tmp/io.flump.app-Inbox`]]);
   },
 );
 
 it.each([
-  ["Android", "file:///data/user/0/app.flump.mobile/cache/"],
+  ["Android", "file:///data/user/0/io.flump.app/cache/"],
   ["off a phone", null],
   ["a folder below the cache", `${CONTAINER}/Library/Caches/receipts/`],
 ])("touches nothing on %s", async (_name, cache) => {
-  const files = setUp(cache, ["app.flump.mobile-Inbox"]);
+  const files = setUp(cache, ["io.flump.app-Inbox"]);
   await sweepPickerInbox(files);
   expect(files.list).not.toHaveBeenCalled();
   expect(files.remove).not.toHaveBeenCalled();

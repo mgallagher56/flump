@@ -7,7 +7,7 @@
 # hero updated). Jest covers loading, error, terms, out of step, 412 conflict, ruling 7, offline
 # read-only fallback and the prompts (Retirement.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

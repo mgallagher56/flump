@@ -55,25 +55,25 @@ describe("the HTTP cache sweep", () => {
 
   it("iOS: removes the URL cache in the bundle-named folder, and nothing else there", async () => {
     const files = tree([
-      "app.flump.mobile/",
-      "app.flump.mobile/Cache.db",
-      "app.flump.mobile/Cache.db-wal",
-      "app.flump.mobile/Cache.db-shm",
-      "app.flump.mobile/fsCachedData/",
-      "app.flump.mobile/fsCachedData/ABC",
-      "app.flump.mobile/other.plist",
+      "io.flump.app/",
+      "io.flump.app/Cache.db",
+      "io.flump.app/Cache.db-wal",
+      "io.flump.app/Cache.db-shm",
+      "io.flump.app/fsCachedData/",
+      "io.flump.app/fsCachedData/ABC",
+      "io.flump.app/other.plist",
       "exports/",
     ]);
     await sweepHttpCache(files);
     expect(files.removed.sort()).toEqual(
       [
-        `${ROOT}app.flump.mobile/Cache.db`,
-        `${ROOT}app.flump.mobile/Cache.db-wal`,
-        `${ROOT}app.flump.mobile/Cache.db-shm`,
-        `${ROOT}app.flump.mobile/fsCachedData`,
+        `${ROOT}io.flump.app/Cache.db`,
+        `${ROOT}io.flump.app/Cache.db-wal`,
+        `${ROOT}io.flump.app/Cache.db-shm`,
+        `${ROOT}io.flump.app/fsCachedData`,
       ].sort(),
     );
-    expect(files.entries.has(`${ROOT}app.flump.mobile/other.plist`)).toBe(true);
+    expect(files.entries.has(`${ROOT}io.flump.app/other.plist`)).toBe(true);
   });
 
   it("iOS: a URL cache right in the cache folder goes too", async () => {

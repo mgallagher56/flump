@@ -325,8 +325,8 @@ describe("UTF-8 by hand", () => {
 
 describe("where the file goes", () => {
   it("under the app's cache directory (out of iOS and Android backups), with no name or id in it", () => {
-    expect(cacheFileUri("file:///data/user/0/app.flump.mobile/cache/")).toBe(
-      `file:///data/user/0/app.flump.mobile/cache/${CACHE_FOLDER}${CACHE_FILE}`,
+    expect(cacheFileUri("file:///data/user/0/io.flump.app/cache/")).toBe(
+      `file:///data/user/0/io.flump.app/cache/${CACHE_FOLDER}${CACHE_FILE}`,
     );
     expect(cacheFileUri("file:///var/Library/Caches")).toBe(
       `file:///var/Library/Caches/${CACHE_FOLDER}${CACHE_FILE}`,

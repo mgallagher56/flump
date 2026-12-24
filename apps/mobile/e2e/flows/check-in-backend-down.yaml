@@ -1,7 +1,7 @@
 # E12 S3: the check-in routes answer 503. The row still shows (unknown shows it, as on web), the
 # check-in says it could not load the accounts, never "no accounts", and Try again recovers once
 # the backend is back.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

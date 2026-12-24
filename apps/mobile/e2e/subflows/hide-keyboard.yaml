@@ -22,7 +22,7 @@
 # (keyboardShouldPersistTaps="handled"), and leaves the keyboard up. Run the iOS flows with the
 # simulator's I/O > Keyboard > "Connect Hardware Keyboard" off: with it on, no software keyboard
 # shows (8 December 2026).
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     when:

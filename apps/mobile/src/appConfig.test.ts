@@ -125,6 +125,28 @@ describe("app.config (E12 S9)", () => {
   });
 });
 
+describe("app.config store id (owner, 24 December 2026)", () => {
+  // Written out here: once listed it can never change, so an edit must fail a test.
+  const STORE_ID = "io.flump.app";
+
+  it("is the same in both stores", () => {
+    expect(config.android?.package).toBe(STORE_ID);
+    expect(config.ios?.bundleIdentifier).toBe(STORE_ID);
+  });
+
+  it("is the app every end-to-end flow opens", () => {
+    const e2e = resolve(__dirname, "../e2e");
+    const flows = ["flows", "flows-tablet", "subflows"].flatMap((folder) =>
+      readdirSync(join(e2e, folder)).map((file) => join(e2e, folder, file)),
+    );
+    expect(flows.length).toBeGreaterThan(0);
+    const others = flows.filter(
+      (file) => !readFileSync(file, "utf8").includes(`\nappId: ${STORE_ID}\n`),
+    );
+    expect(others).toEqual([]);
+  });
+});
+
 describe("app.config Android backup rules", () => {
   it("replaces both of expo-secure-store's rule files, by the names its plugin gives the manifest", () => {
     const library = resolve(
@@ -429,7 +451,7 @@ describe("app.config home screen widgets (F4)", () => {
 
 describe("app.config MainActivity (links open once)", () => {
   // The parts of Expo's template that the change stands on.
-  const TEMPLATE = `package app.flump.mobile
+  const TEMPLATE = `package io.flump.app
 
 import android.os.Build
 import android.os.Bundle

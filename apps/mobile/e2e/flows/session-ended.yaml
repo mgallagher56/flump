@@ -1,6 +1,6 @@
 # E12 S2a: WorkOS rejects the refresh token on the next launch. The app clears the device and says
 # the sign-in ended; the launch after that shows the sign-in screen.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

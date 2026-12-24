@@ -3,7 +3,7 @@
 # tab bar on screen, Sign out is in the More list (E12 S4); a screen without it (Terms) has
 # its own Sign out button, so the More tab is tapped only with the bar on screen (through
 # tap-tab.yaml, which swipes the bar first at large text).
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     when:

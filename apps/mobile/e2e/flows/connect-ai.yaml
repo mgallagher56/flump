@@ -3,7 +3,7 @@
 # token (shown once), disconnects it through the platform confirmation dialog, and opens How to
 # connect. Checked by test id and exact UI copy.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

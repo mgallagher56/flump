@@ -1,7 +1,7 @@
 # Closes a section's first-visit intro (SectionIntro; Marc, 16 December 2026), the sheet over a
 # section's page until the profile has seen it. SECTION is its switch key: mortgage, landlord, tax
 # or invoicing. The intro must show, and must be gone after Close. Closing it is one profile save.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - extendedWaitUntil:
     visible:

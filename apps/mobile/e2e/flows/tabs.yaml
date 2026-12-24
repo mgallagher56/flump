@@ -2,7 +2,7 @@
 # More), opens More from the header's menu button and one More page, then a link the app does not
 # know, with a screenshot of each.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

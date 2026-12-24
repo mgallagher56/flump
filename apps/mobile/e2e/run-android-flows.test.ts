@@ -17,7 +17,7 @@ describe("run-android-flows.sh", () => {
     expect(result.status).toBe(0);
     for (const mode of ["no", "yes"]) {
       const switchAt = calls.indexOf(`shell cmd uimode night ${mode}`);
-      const stopAt = calls.lastIndexOf("shell am force-stop app.flump.mobile", switchAt);
+      const stopAt = calls.lastIndexOf("shell am force-stop io.flump.app", switchAt);
       expect(stopAt).toBeGreaterThan(-1);
       expect(calls.slice(stopAt, switchAt)).toContain("shell dumpsys activity activities");
     }
@@ -28,7 +28,7 @@ describe("run-android-flows.sh", () => {
     expect(result.status).toBe(0);
     const install = calls.findIndex((c) => c.startsWith("install "));
     const before = calls.slice(0, install);
-    const stop = before.indexOf("shell am force-stop app.flump.mobile");
+    const stop = before.indexOf("shell am force-stop io.flump.app");
     expect(stop).toBeGreaterThan(-1);
     expect(before.slice(stop)).toContain("shell dumpsys activity activities");
   });
@@ -48,7 +48,7 @@ describe("run-android-flows.sh", () => {
     for (const flow of flows) {
       const at = calls.indexOf(flow);
       const before = calls.slice(0, at);
-      const lastStop = before.lastIndexOf("shell am force-stop app.flump.mobile");
+      const lastStop = before.lastIndexOf("shell am force-stop io.flump.app");
       const lastFlow = before.map((c) => c.startsWith("maestro ")).lastIndexOf(true);
       expect(lastStop).toBeGreaterThan(lastFlow);
       expect(calls.slice(lastStop, at)).toContain("shell dumpsys activity activities");

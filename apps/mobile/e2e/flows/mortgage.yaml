@@ -4,7 +4,7 @@
 # change, then Your details. Jest covers the empty, partial, error, terms, out of step and offline
 # states, the tabs and the picker (Mortgage.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

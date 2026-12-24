@@ -3,7 +3,7 @@
 # with no pull to refresh. Then a student loan with no plan is refused in web's words and nothing
 # is sent. Checked by test id. The runner runs it in light and in dark, stopping and settling the
 # app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js

@@ -2,7 +2,7 @@
 # quick update, then Edit renames it; the page, the list and the header follow with no pull to
 # refresh. Checked by test id. The runner runs it in light and in dark, stopping and settling the
 # app first; no retries.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runScript:
     file: ../scripts/fixture.js
