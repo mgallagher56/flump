@@ -485,6 +485,7 @@ function BirthYearField({ saved, saves }: { saved: number | null; saves: Profile
       return;
     }
     if (year === "invalid") {
+      saves.clearToast();
       setError(BIRTH_YEAR.outOfRange(EARLIEST_BIRTH_YEAR, currentYear));
       return;
     }

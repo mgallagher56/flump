@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import type { TextInputProps } from "react-native";
+import type { TextInputInstance, TextInputProps } from "react-native";
+import { useBlurWhenKeyboardCloses } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -63,6 +64,8 @@ export function TextField({
   const textScale = useTextScale();
   const styles = useMemo(() => createStyles(theme, textScale), [theme, textScale]);
   const [focused, setFocused] = useState(false);
+  const input = useRef<TextInputInstance>(null);
+  useBlurWhenKeyboardCloses(input, focused);
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
   const preview = theme.textScale !== 1;
   return (
@@ -76,6 +79,7 @@ export function TextField({
       testID={testID ? `${testID}-box` : undefined}
     >
       <NamedTextInput
+        ref={input}
         value={value}
         onChangeText={(text) => {
           markEdited();

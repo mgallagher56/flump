@@ -406,6 +406,18 @@ describe("SettingsProfile", () => {
       expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
     });
 
+    it("a year it cannot be takes the last Saved away", async () => {
+      await profilePage(profileWithYear(1986));
+      await settle();
+      await fireEvent.changeText(yearField(), "1990");
+      await fireEvent(yearField(), "blur");
+      await settle();
+      expect(screen.getByTestId("settings-saved")).toBeOnTheScreen();
+      await fireEvent.changeText(yearField(), "3000");
+      await fireEvent(yearField(), "blur");
+      expect(screen.queryByTestId("settings-saved")).toBeNull();
+    });
+
     it("typed back to the saved year sends nothing", async () => {
       const api = profileWithYear(1986);
       await profilePage(api);
