@@ -19,6 +19,7 @@ import { AuditEvent } from "../../entities/audit-event.entity";
 import { HouseholdInvitation } from "../../entities/household-invitation.entity";
 import { HouseholdMember } from "../../entities/household-member.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
@@ -105,7 +106,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         isErasedForWrite: (userId: string, m: DataSource["manager"]) => isErasedIn(m, userId),
       });
       const rates: ExchangeRatesService = Object.create(null);
-      service = new HouseholdService(ds, deletion, rates);
+      service = new HouseholdService(ds, deletion, rates, new FeatureStatesService(ds));
     });
 
     beforeEach(async () => {

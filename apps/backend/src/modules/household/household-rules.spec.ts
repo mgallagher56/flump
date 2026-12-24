@@ -1,6 +1,7 @@
 import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hashInviteToken, newInviteToken } from "../../common/invite-token";
+import type { FeatureStatesService } from "../../features/feature-states.service";
 import type { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
 import { HouseholdService } from "./household.service";
@@ -46,9 +47,10 @@ const serviceWith = (answers: Record<string, Answer>, erased: ReadonlyArray<stri
   const isErasedForWrite = vi.fn(async (userId: string) => erased.includes(userId));
   const deletion: AccountDeletionService = Object.assign(Object.create(null), { isErasedForWrite });
   const rates: ExchangeRatesService = Object.create(null);
+  const features: FeatureStatesService = Object.create(null);
   const ran = (part: string) => query.mock.calls.filter(([sql]) => sql.includes(part));
   return {
-    service: new HouseholdService(dataSource, deletion, rates),
+    service: new HouseholdService(dataSource, deletion, rates, features),
     query,
     isErasedForWrite,
     ran,
