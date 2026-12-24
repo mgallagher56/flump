@@ -1,4 +1,4 @@
-import { niceStep } from "@flump/finance-engine";
+import { niceStep } from "@flump/format";
 import { CHART_RULES } from "./chartRules";
 
 /**

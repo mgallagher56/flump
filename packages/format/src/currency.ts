@@ -55,7 +55,8 @@ function cached(key: string, make: () => Intl.NumberFormat): Intl.NumberFormat {
   return f;
 }
 
-function plainNumber(abs: number, minFraction: number, maxFraction: number): string {
+/** Digits alone, grouped, with no sign or symbol, for figures built from their parts. */
+export function plainNumber(abs: number, minFraction: number, maxFraction: number): string {
   return cached(
     `n:${minFraction}:${maxFraction}`,
     () =>

@@ -91,7 +91,6 @@
   "packages/ui/src/analytics/umami.ts": 2,
   "packages/ui/src/calculators/Section24Calculator/Section24Calculator.tsx": 1,
   "packages/ui/src/charts/axisDefaults.ts": 1,
-  "packages/ui/src/charts/formatAxisCurrency.ts": 1,
   "packages/ui/src/hooks/motionScript.ts": 1,
   "packages/ui/src/hooks/optionalStorage.ts": 6,
   "packages/ui/src/hooks/themeScript.ts": 1,

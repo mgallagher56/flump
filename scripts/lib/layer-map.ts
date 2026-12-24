@@ -217,7 +217,6 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "sessionCookie.server.ts",
       "sessionPolicy.server.ts",
       "utils.ts",
-      "yAxisTicks.ts",
     ]),
     "packages/api-client",
     "packages/api-contract",
