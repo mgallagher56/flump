@@ -44,7 +44,7 @@ import {
 } from "./AddAiDataAccess1797930000000";
 import { AddBreathingRoomChoices1797960000000 } from "./AddBreathingRoomChoices1797960000000";
 import { AddBreathingRoomTarget1798472000000 } from "./AddBreathingRoomTarget1798472000000";
-import { AddBudgetEntryBills1798580000000 } from "./AddBudgetEntryBills1798580000000";
+import { AddBudgetEntryBills1798600000000 } from "./AddBudgetEntryBills1798600000000";
 import { AddBudgetEntryDates1798100000000 } from "./AddBudgetEntryDates1798100000000";
 import {
   AddBudgetEntryJointShare1795350000000,
@@ -2428,15 +2428,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddBudgetEntryBills1798580000000 (yearly and one-off bills)", () => {
+  describe("AddBudgetEntryBills1798600000000 (yearly and one-off bills)", () => {
     const bills = `SELECT due_months, one_off FROM budget_entries ORDER BY name`;
 
     it("gives every line, existing and new, no months and no one-off mark, and up runs again", async () => {
       await ds.runMigrations();
-      await runMigrationDown(new AddBudgetEntryBills1798580000000());
+      await runMigrationDown(new AddBudgetEntryBills1798600000000());
       await insertBudgetLine("", "");
-      await runUpInTransaction(new AddBudgetEntryBills1798580000000());
-      await runUpInTransaction(new AddBudgetEntryBills1798580000000());
+      await runUpInTransaction(new AddBudgetEntryBills1798600000000());
+      await runUpInTransaction(new AddBudgetEntryBills1798600000000());
       await insertBudgetLine("", "");
       const none = { due_months: [], one_off: false };
       expect(await ds.query(bills)).toEqual([none, none]);
@@ -2473,7 +2473,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     it("down drops the columns", async () => {
       await ds.runMigrations();
-      await runMigrationDown(new AddBudgetEntryBills1798580000000());
+      await runMigrationDown(new AddBudgetEntryBills1798600000000());
       await expect(ds.query(bills)).rejects.toThrow(/due_months/);
     });
   });

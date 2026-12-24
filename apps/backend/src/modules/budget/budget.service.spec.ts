@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   DUE_MONTHS_YEARLY_CHECK,
   ONE_OFF_CHECK,
-} from "../../migrations/AddBudgetEntryBills1798580000000";
+} from "../../migrations/AddBudgetEntryBills1798600000000";
 import {
   BUDGET_MONTHS_CHECK,
   LINKED_NO_CHANGES_CHECK,
