@@ -7,6 +7,7 @@ import {
   PAGE,
   RECORDS,
   sourceRecordsFor,
+  TAX_FORM_OPENING,
 } from "@flump/copy/selfAssessment";
 import {
   calculatedInterestOffers,
@@ -37,6 +38,7 @@ import {
   Icon,
   IconButton,
   IconTile,
+  InlineAlert,
   Menu,
   PageBody,
   PageHeader,
@@ -516,6 +518,10 @@ const SelfAssessmentPage: FC<{
         <p className={errorText()} role="alert">
           {saveOutcome.error}
         </p>
+      ) : null}
+
+      {editor.openingSlowly || rateDates.openingSlowly ? (
+        <InlineAlert tone="info">{TAX_FORM_OPENING}</InlineAlert>
       ) : null}
 
       {editor.receiptPlusPrompt && !editor.isRecordDialogOpen ? (

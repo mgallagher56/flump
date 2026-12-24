@@ -1,5 +1,5 @@
 import { recordFromCalculatedFigure } from "@flump/copy/calculatedFigures";
-import { deleteTitle, RECORD_FORM } from "@flump/copy/selfAssessment";
+import { deleteTitle, RECORD_FORM, TAX_FORM_NOT_OPENED } from "@flump/copy/selfAssessment";
 import { rememberedAddKey } from "@flump/finance-engine";
 import type {
   AddKey,
@@ -8,23 +8,24 @@ import type {
   TaxRecord,
   TaxSource,
 } from "@flump/finance-engine";
-import { ConfirmDialog } from "@repo/ui";
+import { ConfirmDialog, useOptionalToast } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { plusPromptOf } from "~/features/plus/plusPrompt";
+import { useLateComponent } from "~/hooks/useLateComponent";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { versionField } from "~/services/conflict";
 import { isNotSaved, isSavedEarlier } from "~/services/not-saved";
 import { newRequestId } from "~/utils/newRequestId";
 import { TaxReceiptDialog } from "../components/TaxReceiptDialog/TaxReceiptDialog";
-import { TaxRecordDialog } from "../components/TaxRecordDialog/TaxRecordDialog";
 import type { TaxRecordDraft } from "../components/TaxRecordDialog/TaxRecordDialog";
 import { driveReceiptsFor, isDriveFileId } from "../driveReceipts";
 import type { DriveReceiptsConfig } from "../driveReceipts";
 import { isReceiptReadingOn, receiptReadingClient } from "../receiptReading";
 import { recordAmount, selectableCategories } from "../tax-labels";
+import { taxRecordDialogFile } from "../taxFormFiles";
 
 const emptyTaxRecordDraft = (
   source: TaxSource,
@@ -135,6 +136,17 @@ export function useTaxRecordEditor({
   const features = useRolloutFeatures();
   const drive = driveReceiptsFor(features, driveReceipts);
   const [isRecordDialogOpen, setIsRecordDialogOpen] = useState(false);
+  const toast = useOptionalToast()?.toast;
+  const {
+    Late: TaxRecordDialog,
+    open: openLate,
+    isSlow: openingSlowly,
+  } = useLateComponent(taxRecordDialogFile.fetched, taxRecordDialogFile.fetch);
+  const openRecordDialog = () =>
+    openLate(
+      () => setIsRecordDialogOpen(true),
+      () => toast?.({ ...TAX_FORM_NOT_OPENED, tone: "danger" }),
+    );
   const [editingRecord, setEditingRecord] = useState<TaxRecord | null>(null);
   const [draft, setDraft] = useState<TaxRecordDraft>(() =>
     emptyTaxRecordDraft("self-employed", "income", firstDayOf(taxYear)),
@@ -212,7 +224,7 @@ export function useTaxRecordEditor({
     // A new dialog never opens with the alert from an earlier failed save.
     saveOutcome.dismiss();
     setSavedName(null);
-    setIsRecordDialogOpen(true);
+    openRecordDialog();
   };
 
   const openEdit = (record: TaxRecord) => {
@@ -220,7 +232,7 @@ export function useTaxRecordEditor({
     setDraft(draftFromTaxRecord(record));
     saveOutcome.dismiss();
     setSavedName(null);
-    setIsRecordDialogOpen(true);
+    openRecordDialog();
   };
 
   const requestDelete = (id: string) => setRecordToDelete(records.find((r) => r.id === id) ?? null);
@@ -329,28 +341,30 @@ export function useTaxRecordEditor({
 
   const dialogs: ReactElement = (
     <>
-      <TaxRecordDialog
-        open={isRecordDialogOpen}
-        onOpenChange={(open) => {
-          setIsRecordDialogOpen(open);
-          if (!open) {
-            saveOutcome.dismiss();
-            another.current = null;
-          }
-        }}
-        mode={editingRecord ? "edit" : "add"}
-        initial={draft}
-        accounts={accounts}
-        onSave={save}
-        onSaveAndAddAnother={saveAndAddAnother}
-        savedName={savedName}
-        savedCount={savedCount}
-        pending={saveOutcome.pending}
-        saveError={saveOutcome.error}
-        saveBlocked={saveOutcome.status === "failed" && isSavedEarlier(fetcher.data)}
-        driveReceipts={drive}
-        receiptReading={isReceiptReadingOn(features) ? receiptReadingClient : null}
-      />
+      {TaxRecordDialog ? (
+        <TaxRecordDialog
+          open={isRecordDialogOpen}
+          onOpenChange={(open) => {
+            setIsRecordDialogOpen(open);
+            if (!open) {
+              saveOutcome.dismiss();
+              another.current = null;
+            }
+          }}
+          mode={editingRecord ? "edit" : "add"}
+          initial={draft}
+          accounts={accounts}
+          onSave={save}
+          onSaveAndAddAnother={saveAndAddAnother}
+          savedName={savedName}
+          savedCount={savedCount}
+          pending={saveOutcome.pending}
+          saveError={saveOutcome.error}
+          saveBlocked={saveOutcome.status === "failed" && isSavedEarlier(fetcher.data)}
+          driveReceipts={drive}
+          receiptReading={isReceiptReadingOn(features) ? receiptReadingClient : null}
+        />
+      ) : null}
       <TaxReceiptDialog record={receiptRecord} onClose={() => setReceiptRecord(null)} />
       <ConfirmDialog
         scope="single"
@@ -376,6 +390,7 @@ export function useTaxRecordEditor({
     fetcher,
     saveOutcome,
     isRecordDialogOpen,
+    openingSlowly,
     openAdd,
     openEdit,
     requestDelete,

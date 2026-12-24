@@ -108,9 +108,9 @@ const show = (records: Array<TaxRecord>, more: object = {}) => {
   return render(<TaxContainer />);
 };
 const answer = (data: object) => act(async () => router.sent.at(-1)?.answer(data));
-const openRent = () => {
+const openRent = async () => {
   fireEvent.click(screen.getByRole("button", { name: "Flat rent" }));
-  return screen.getByRole("dialog", { name: "Edit record" });
+  return await screen.findByRole("dialog", { name: "Edit record" });
 };
 const openRecords = () => fireEvent.click(screen.getByRole("button", { name: /^Records$/ }));
 /** Alerts outside any dialog: the page's own. */
@@ -146,7 +146,7 @@ describe("TaxContainer: where a save that went wrong is said", () => {
   it("says a failed edit once, in the dialog that is still open", async () => {
     show([rent]);
     openRecords();
-    const dialog = openRent();
+    const dialog = await openRent();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
     await answer({ success: false, error: "We could not save that." });
     expect(within(dialog).getByText("We could not save that.")).toBeDefined();
@@ -156,11 +156,11 @@ describe("TaxContainer: where a save that went wrong is said", () => {
   it("says on the page that a receipt did not save, until a dialog opens over it", async () => {
     show([rent]);
     openRecords();
-    fireEvent.click(within(openRent()).getByRole("button", { name: "Save changes" }));
+    fireEvent.click(within(await openRent()).getByRole("button", { name: "Save changes" }));
     await answer({ success: true, receiptError: "The receipt did not save." });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(pageAlerts()).toEqual(["The receipt did not save."]);
-    openRent();
+    await openRent();
     expect(pageAlerts()).toEqual([]);
   });
 
@@ -168,11 +168,11 @@ describe("TaxContainer: where a save that went wrong is said", () => {
     show([rent]);
     expect(screen.queryByTestId("plus-prompt")).toBeNull();
     openRecords();
-    fireEvent.click(within(openRent()).getByRole("button", { name: "Save changes" }));
+    fireEvent.click(within(await openRent()).getByRole("button", { name: "Save changes" }));
     await answer({ success: true, plusPrompt: "receipts" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByTestId("plus-prompt")).toBeDefined();
-    openRent();
+    await openRent();
     expect(screen.queryByTestId("plus-prompt")).toBeNull();
   });
 });
@@ -222,7 +222,7 @@ describe("TaxContainer: this year and other years", () => {
     expect(shared()).toBe(0);
   });
 
-  it("offers a receipt from Google Drive when the loader sends its config and the area is on", () => {
+  it("offers a receipt from Google Drive when the loader sends its config and the area is on", async () => {
     load([rent], { driveReceipts: { clientId: "client", apiKey: "key", projectNumber: "1" } });
     render(
       <RolloutFeaturesContext.Provider value={["driveReceipts"]}>
@@ -231,7 +231,7 @@ describe("TaxContainer: this year and other years", () => {
     );
     openRecords();
     expect(
-      within(openRent()).getByRole("button", { name: "Choose from Google Drive" }),
+      within(await openRent()).getByRole("button", { name: "Choose from Google Drive" }),
     ).toBeDefined();
   });
 });

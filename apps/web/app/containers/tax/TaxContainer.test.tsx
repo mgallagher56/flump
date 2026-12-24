@@ -1,5 +1,6 @@
 import type { FeatureKey } from "@flump/api-contract";
 import { PAGE_HELP_BUTTON } from "@flump/copy/intro";
+import { TAX_FORM_OPENING } from "@flump/copy/selfAssessment";
 import {
   buildCopiedRecordForTaxYear,
   calculateUKTax,
@@ -195,6 +196,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
 
 import { expectPageRules } from "@repo/ui/testing";
 import { SCOTTISH_BANDS_NOTE } from "~/features/tax/tax-labels";
+import { taxRecordDialogFile } from "~/features/tax/taxFormFiles";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import TaxContainer from "./TaxContainer";
 
@@ -427,7 +429,7 @@ describe("TaxContainer, opted in", () => {
     await user.click(screen.getByRole("button", { name: "Add income or expense" }));
     await user.click(await screen.findByRole("menuitem", { name: "Rental income" }));
 
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     fireEvent.change(within(dialog).getByLabelText(/^Name/), {
       target: { value: "New flat" },
     });
@@ -639,16 +641,17 @@ describe("TaxContainer, opted in", () => {
       hasReceipt: true,
     };
 
-    const openEdit = () => {
+    const openEdit = async () => {
       mockLoaderRecords = [withReceipt];
       mockSubmit.mockClear();
       render(<TaxContainer />);
       openRecords();
       fireEvent.click(screen.getByRole("button", { name: "Flat repairs (2024/25)" }));
+      await screen.findByRole("dialog", { name: "Edit record" });
     };
 
-    it("saves an edit without sending receipt bytes or a clear flag", () => {
-      openEdit();
+    it("saves an edit without sending receipt bytes or a clear flag", async () => {
+      await openEdit();
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       const payload = lastPayload();
       expect(payload.intent).toBe("update-transaction");
@@ -660,8 +663,8 @@ describe("TaxContainer, opted in", () => {
       mockLoaderRecords = mockRecords;
     });
 
-    it("never sends a missing field as the text 'undefined'", () => {
-      openEdit();
+    it("never sends a missing field as the text 'undefined'", async () => {
+      await openEdit();
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       const payload = lastPayload();
       for (const value of Object.values(payload)) {
@@ -671,14 +674,14 @@ describe("TaxContainer, opted in", () => {
       mockLoaderRecords = mockRecords;
     });
 
-    it("keeps the dialog open and says why when a save fails, and closes it on success", () => {
+    it("keeps the dialog open and says why when a save fails, and closes it on success", async () => {
       fetcherData.current = null;
       mockLoaderRecords = [withReceipt];
       mockSubmit.mockClear();
       const { rerender } = render(<TaxContainer />);
       openRecords();
       fireEvent.click(screen.getByRole("button", { name: "Flat repairs (2024/25)" }));
-      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
       expect(mockSubmit).toHaveBeenCalledTimes(1);
       fetcherData.current = {
         success: false,
@@ -708,7 +711,7 @@ describe("TaxContainer, opted in", () => {
       const { rerender } = render(<TaxContainer />);
       openRecords();
       fireEvent.click(screen.getByRole("button", { name: "Flat repairs (2024/25)" }));
-      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
       fetcherData.current = { success: false, error: "We could not save that." };
       rerender(<TaxContainer />);
       const edit = screen.getByRole("dialog", { name: "Edit record" });
@@ -717,15 +720,15 @@ describe("TaxContainer, opted in", () => {
       expect(screen.queryByText("We could not save that.")).toBeNull();
       await user.click(screen.getByRole("button", { name: "Add income or expense" }));
       await user.click(await screen.findByRole("menuitem", { name: "Rental income" }));
-      const add = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+      const add = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
       expect(within(add).queryByRole("alert")).toBeNull();
       expect(screen.queryByText("We could not save that.")).toBeNull();
       fetcherData.current = null;
       mockLoaderRecords = mockRecords;
     });
 
-    it("says so explicitly when the receipt is removed", () => {
-      openEdit();
+    it("says so explicitly when the receipt is removed", async () => {
+      await openEdit();
       fireEvent.click(screen.getByRole("button", { name: "Remove receipt" }));
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       const payload = lastPayload();
@@ -1465,7 +1468,25 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     });
   });
 
-  it("starts Add an expense on the source of the year's first income outside PAYE", () => {
+  it("says the form is on its way when its file is slow, and only then", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(taxRecordDialogFile, "fetched").mockReturnValue(null);
+    vi.spyOn(taxRecordDialogFile, "fetch").mockReturnValue(new Promise(() => {}));
+    try {
+      mockLoaderRecords = [record({ id: "rent", amount: 10_000, date: `${start}-05-01` })];
+      render(<TaxContainer />);
+      expect(screen.queryByText(TAX_FORM_OPENING)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Add an expense" }));
+      expect(screen.queryByText(TAX_FORM_OPENING)).toBeNull();
+      await act(async () => vi.advanceTimersByTime(2000));
+      expect(screen.getByText(TAX_FORM_OPENING)).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("starts Add an expense on the source of the year's first income outside PAYE", async () => {
     mockLoaderRecords = [
       record({
         id: "paye-bonus",
@@ -1496,19 +1517,19 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     ];
     render(<TaxContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add an expense" }));
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "rental",
     );
     expect((within(dialog).getByLabelText("Type") as HTMLSelectElement).value).toBe("expense");
   });
 
-  it("opens a self-employed income record from the unknown estimate's button", () => {
+  it("opens a self-employed income record from the unknown estimate's button", async () => {
     mockLoaderRecords = [record({ id: "rent", amount: 10_000, date: `${start}-05-01` })];
     mockEmploymentType = "self-employed";
     render(<TaxContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add self-employed income" }));
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "self-employed",
     );
@@ -1554,13 +1575,13 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       expect(screen.queryByRole("button", { name: /^Records$/ })).toBeNull();
     });
 
-    it("still lists records on other dates, with an add button in the year's empty table", () => {
+    it("still lists records on other dates, with an add button in the year's empty table", async () => {
       mockLoaderRecords = [record({ id: "rec-old", name: "Old invoice", date: "2019-05-01" })];
       render(<TaxContainer />);
       openDrawer(/^Records$/);
       expect(screen.getByRole("heading", { name: "Other dates (1)" })).toBeDefined();
       fireEvent.click(screen.getByRole("button", { name: /^Add (income|expense)$/ }));
-      const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+      const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
       expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
         "self-employed",
       );

@@ -1,6 +1,7 @@
+import { TAX_FORM_OPENING } from "@flump/copy/selfAssessment";
 import { getCurrentUKTaxYear, getNextTaxYear, getPreviousTaxYear } from "@flump/finance-engine";
 import type { TaxRecord } from "@flump/finance-engine";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -89,6 +90,7 @@ vi.mock("react-router", () => ({
 }));
 
 import { SCOTTISH_BANDS_NOTE } from "~/features/tax/tax-labels";
+import { taxRecordDialogFile } from "~/features/tax/taxFormFiles";
 import TaxSourceContainer from "./TaxSourceContainer";
 
 /**
@@ -203,10 +205,27 @@ describe("TaxSourceContainer", () => {
     expect(notices()).toHaveLength(0);
   });
 
-  it("adds an expense to this source", () => {
+  it("says the form is on its way when its file is slow, and only then", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(taxRecordDialogFile, "fetched").mockReturnValue(null);
+    vi.spyOn(taxRecordDialogFile, "fetch").mockReturnValue(new Promise(() => {}));
+    try {
+      render(<TaxSourceContainer />);
+      expect(screen.queryByText(TAX_FORM_OPENING)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+      expect(screen.queryByText(TAX_FORM_OPENING)).toBeNull();
+      await act(async () => vi.advanceTimersByTime(2000));
+      expect(screen.getByText(TAX_FORM_OPENING)).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("adds an expense to this source", async () => {
     render(<TaxSourceContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "self-employed",
     );
@@ -327,10 +346,10 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
     expect(container.querySelector("[data-testid^='calculated-figure']")).toBeNull();
   });
 
-  it("opens an income record for this source from Add income", () => {
+  it("opens an income record for this source from Add income", async () => {
     render(<TaxSourceContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add income" }));
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     expect((within(dialog).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "self-employed",
     );

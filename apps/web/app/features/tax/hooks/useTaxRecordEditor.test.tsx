@@ -60,7 +60,7 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
   it("keeps the dialog open on a blank record with the same source after the save lands", async () => {
     const { rerender } = render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add and start another" }));
@@ -95,7 +95,7 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
   it("sends a chosen receipt as a file part of a multipart form", async () => {
     render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
     const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
@@ -124,7 +124,7 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
     async (button) => {
       const { rerender } = render(<Page />);
       await userEvent.click(screen.getByRole("button", { name: "Open" }));
-      const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+      const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
       await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
       await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
       const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
@@ -148,7 +148,7 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
   it("a record that saved over the free plan's receipts closes the dialog and flags the Plus note, not an error", async () => {
     const { rerender } = render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
     const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
@@ -169,7 +169,7 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
   it("closes the dialog after Add record, as before", async () => {
     const { rerender } = render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+    const dialog = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800{Enter}");
     expect(fetcherState.submit).toHaveBeenCalledTimes(1);
@@ -203,7 +203,7 @@ const openWith = async (features: RolloutFeatures, config: typeof DRIVE_CONFIG |
     </RolloutFeaturesContext.Provider>,
   );
   await userEvent.click(screen.getByRole("button", { name: "Open" }));
-  return screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
+  return await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
 };
 
 const DRIVE_BUTTON = { name: "Choose from Google Drive" };

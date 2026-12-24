@@ -141,7 +141,7 @@ const press = async (name: string) => {
   await waitFor(() => expect(screen.getByTestId("saving").textContent).toBe("still"));
 };
 const type = async (label: RegExp, text: string) => {
-  const field = within(screen.getByRole("dialog")).getByLabelText(label);
+  const field = within(await screen.findByRole("dialog")).getByLabelText(label);
   await userEvent.clear(field);
   await userEvent.type(field, text);
 };

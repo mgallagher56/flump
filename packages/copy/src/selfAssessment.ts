@@ -747,6 +747,14 @@ export const RECEIPT = {
   openFailed: "We could not open this file. Try again.",
 } as const;
 
+export const TAX_FORM_OPENING = "Opening. This can take a moment on a slow connection.";
+
+/** Web. A form's own code did not arrive, so the press opened nothing. */
+export const TAX_FORM_NOT_OPENED = {
+  title: "We could not open this form",
+  description: "Check your connection and try again.",
+} as const;
+
 /** The viewer title: "Receipt for Flat rent". */
 export const receiptTitle = (name: string) => `Receipt for ${name}`;
 
