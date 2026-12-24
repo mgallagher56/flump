@@ -94,10 +94,10 @@ function TaskPage({ held }: { held: boolean }) {
   return <Room />;
 }
 
-const taskHost = (held: boolean) => (
+const taskHost = (held: boolean, under: number | null = 80) => (
   <ThemeProvider scheme="light">
     <ShellContext.Provider value={shellWith(false)}>
-      <QuickActionsHost under={80}>
+      <QuickActionsHost under={under}>
         <TaskPage held={held} />
       </QuickActionsHost>
     </ShellContext.Provider>
@@ -137,6 +137,16 @@ describe("QuickActionsHost", () => {
     expect(pages()).toHaveProp("accessibilityElementsHidden", false);
     await view.rerender(taskHost(false));
     expect(shownPlus().props.accessibilityState).toMatchObject({ expanded: false });
+  });
+
+  it("waits to draw the plus until what it sits on is measured, with its room already kept", async () => {
+    fakeKeyboard();
+    const view = await render(taskHost(false, null));
+    expect(plus()).toBeNull();
+    expect(screen.getByTestId("room")).toHaveTextContent("68");
+    await view.rerender(taskHost(false, 80));
+    expect(plus()).toHaveStyle({ bottom: 92 });
+    expect(screen.getByTestId("room")).toHaveTextContent("68");
   });
 
   it("draws the plus 12 points above what it sits on, as web's 12px gap", async () => {
