@@ -2,7 +2,8 @@
 # verify-flump: launch, check, drive and tear down a disposable local Flump stack
 # (Postgres container + built backend, web and marketing) for verification runs.
 #
-#   verify-flump up [--persona <name>] [--skip-build] [--no-seed]   start a new run, print its id
+#   verify-flump up [--persona <name>] [--skip-build] [--no-seed] [--admin]
+#                                                       start a new run, print its id
 #   verify-flump doctor [run-id]                        read-only health check
 #   verify-flump drive <journey> [run-id]               run a Playwright journey script
 #   verify-flump seed <persona> [run-id]                switch the run's user to another persona
@@ -89,12 +90,13 @@ journey_env() {
 }
 
 cmd_up() {
-  local persona="homeowner" skip_build=0 seed=1
+  local persona="homeowner" skip_build=0 seed=1 admins=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --persona) persona="$2"; shift 2 ;;
       --skip-build) skip_build=1; shift ;;
       --no-seed) seed=0; shift ;; # journeys that sign in themselves
+      --admin) admins="dev_user_123"; shift ;; # DEV_USER in apps/backend/src/auth/dev-bypass.verifier.ts
       *) die "unknown option $1" ;;
     esac
   done
@@ -172,7 +174,7 @@ cmd_up() {
   # output goes only to its log (no inherited stdout keeps a caller's pipe open).
   log "starting backend on $BACKEND_URL"
   (cd "$REPO/apps/backend" && exec env "${common[@]}" PORT="$BACKEND_PORT" DATABASE_URL="$DATABASE_URL" DB_SSL=false \
-    CORS_ALLOWED_ORIGINS="$WEB_URL" FRONTEND_URL="$WEB_URL" OPEN_COUNTRIES=IE nohup bun dist/main.js) \
+    CORS_ALLOWED_ORIGINS="$WEB_URL" FRONTEND_URL="$WEB_URL" OPEN_COUNTRIES=IE BETA_ADMIN_USER_IDS="$admins" nohup bun dist/main.js) \
     >"$EVIDENCE_DIR/logs/backend.log" 2>&1 </dev/null &
   echo "BACKEND_PID=$!" >>"$STATE_DIR/run.env"
   log "starting web on $WEB_URL"

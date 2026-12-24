@@ -1,7 +1,7 @@
 /**
- * A verify skill records the commit where its model was last confirmed. PRs are rebase-merged, so
- * a hash written on a branch never exists on main: name the commit by its title instead
- * (.claude/skills/verify-bank-sync/SKILL.md, "Coverage record", shows the form).
+ * A verify skill records the commit where its model was last confirmed. A PR is squashed as it
+ * merges, so a hash written on a branch never exists on main: name a commit already on main by its
+ * title instead (.claude/skills/verify-bank-sync/SKILL.md, "Coverage record", shows the form).
  */
 
 /** A line that records or uses the sync commit. */

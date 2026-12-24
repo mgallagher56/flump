@@ -1296,14 +1296,15 @@ async function seedExtras(extras: PersonaExtras): Promise<void> {
             accounts: [{ ref: "acc1", name: s.extras.importAccountName, type: "Investment" }],
             balances: [{ accountRef: "acc1", month, value: 29_800 }],
           })
-        ).json as { id?: string; batch?: { id?: string } } | null;
+        ).json as { batchId?: string } | null;
       const committed = await stage("phone-audit-commit", s.commitMonth);
-      const id = committed?.id ?? committed?.batch?.id;
-      if (id && target?.id) {
-        await call(`/imports/${id}/commit`, "POST", {
+      if (committed?.batchId && target?.id) {
+        await call(`/imports/${committed.batchId}/commit`, "POST", {
           version: 1,
           accountMap: { acc1: target.id },
         });
+      } else {
+        failures.push("the import to save, or the account it is for, was not found");
       }
       await stage("phone-audit-staged", s.stageMonth);
     }

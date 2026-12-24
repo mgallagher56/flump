@@ -27,6 +27,7 @@ V up                         # builds, starts, seeds the homeowner persona; prin
 V up --persona renter        # another persona from apps/e2e/support/personas.ts
 V up --no-seed              # no persona and no saved session (journeys that sign in themselves)
 V up --skip-build            # reuse the current build output (only if nothing changed since)
+V up --admin                 # the run's user is an owner, so it can use the Rollout page
 ```
 
 What `up` does, in order: builds `backend`, `@flump/web` and `marketing` with turbo (cached, so a repeat build takes seconds; one automatic retry for the fresh-worktree `Could not load styled-system/css` race); starts `postgres:18-alpine` as container `flump-verify-<run-id>-pg`, labelled `flump.purpose=test-db` and `flump.worktree=<this worktree>` (AGENTS.md section 18), on a free `127.0.0.1` port with database `flump_e2e`, and waits until a TCP query answers and the image's init has finished; runs the TypeORM migrations; starts the built backend, web server and marketing site on free ports with the same test-only auth settings as the e2e suite (`AUTH_DEV_BYPASS=true`, `NODE_ENV=development`, `E2E_DEV_SESSION=true`, no `WORKOS_API_KEY`, no `RAILWAY_ENVIRONMENT`); waits for `GET /health/ready`, `GET /healthz` and the marketing root to return 200; then signs in through the real `/login` route and writes the persona through the web app's `/api` proxy.
@@ -79,6 +80,8 @@ await journey("budget-add-entry", async ({ page, step, api, save }) => {
 
 Journey API (`scripts/lib.ts`): `journey(name, body, { signedIn })` launches Chromium at 1280x900 with the run's signed-in session (`signedIn: false` starts signed out) and `baseURL` set to the run's web URL, so `page.goto("/app/accounts")` works. `step(label, fn)` runs one user action and then saves a screenshot and ARIA snapshot. `api(path)` is a read-only `GET /api<path>` through the web app's proxy, sending the CSRF header the proxy needs. `save(file, data)` writes proof. `open(page, path)` goes to a path and waits for hydration; `hydrated(page)` waits for `html[data-hydrated]`. `expect` is Playwright's.
 
+Areas still behind the rollout are closed on a new run. Start it with `V up --admin`, then call `openArea(j, name, path)` first in the journey, with the area's name on the Rollout page and one of its pages. It switches the area on as an owner would, then waits for the page to open, which can take 30 seconds because each server reuses its last read of the open areas. Until then `problems.jsonl` holds a 404 for that page from each try; those are expected.
+
 Handles, in order of preference: roles with accessible names (`getByRole("dialog", { name: "Add account" })`), `getByLabel`, then the stable data attributes the app already uses (`[data-figure="netWorth"]`, `[data-tone="hero"]`, `getByTestId("hero-figure")`, `#monthly-check-in-card`). The e2e specs in `apps/e2e/tests/` are the best source of current handles for a page. Never use coordinates or tab order.
 
 Rules that cost a run when ignored:
@@ -129,4 +132,4 @@ Several runs can live at once (one per agent, each with its own database and use
 
 ## Feature map
 
-`features/README.md` indexes the user-facing features with a recipe for each. Read it before driving, and keep it current with `/pstack:maintain-verification-skill`.
+`features/README.md` indexes the user-facing features with a recipe for each. Read it before driving, and keep it current with the `maintain-web-checks` skill.

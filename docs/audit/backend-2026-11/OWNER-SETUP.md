@@ -100,20 +100,20 @@ BE-01 changed the workflows in the repository. The GitHub settings below are the
 
 Apply them after the BE-01 PR has merged and its checks have run at least once on a pull request. GitHub only offers a check name in the picker after it has reported in the last 7 days. The Semgrep check is renamed in BE-01, so its new name appears after the first run.
 
-### 1. Branch protection on `main`
+### 1. The ruleset on `main`
 
-Settings → Branches → the rule for `main` (or Settings → Rules → Rulesets, if you use rulesets).
+Settings → Rules → Rulesets → `main`. It replaced the old branch protection rule on 23 December 2026, so `branches/main/protection` now answers 404.
 
-| Setting | Value | Why |
+| Setting | Value on 23 December 2026 | Why |
 |---|---|---|
 | Require a pull request before merging | On | All changes go through CI |
 | Required approving reviews | 0 | A solo owner cannot review their own PR. CI is the gate (D13) |
-| Require status checks to pass before merging | On | |
-| Require branches to be up to date before merging (`strict`) | **On** | A PR behind `main` must re-run CI on the merged result. AGENTS.md section 5 assumes this |
-| Required status checks | The names below, exactly | |
-| Do not allow bypassing the above settings (`enforce_admins`) | **On** | Admins are exempt today, so the gate can be skipped by accident |
-| Allow force pushes | Off | |
-| Allow deletions | Off | |
+| Require status checks to pass before merging | On | The names below, exactly. `📐 Repo rules` was not in the ruleset yet on 24 December 2026 |
+| Require branches to be up to date before merging (`strict`) | **Off** | BE-01 asked for On (`.github/required-checks.json` still records that), so that a PR behind `main` runs CI again on the merged result. Turn it on only if that is worth the extra CI runs |
+| Require linear history | On | One line of commits, from squash or rebase merges |
+| Bypass list | Empty | Nobody can skip the gate by accident |
+| Block force pushes | On | |
+| Restrict deletions | On | |
 
 Required status checks. These names are copied from `.github/required-checks.json`, and `scripts/ci-config.test.ts` fails if that file and the workflows drift apart. The emoji are part of each name.
 
@@ -147,38 +147,9 @@ Not required, on purpose:
 - `🕷️ DAST (ZAP baseline, passive)`: scheduled only.
 - `🏋️ Backend load smoke`: weekly, on demand and on pull requests that change the load smoke (BE-17). Shared runners are too noisy for it to block a merge.
 
-The same settings with the GitHub CLI, if you prefer it to the web page (run it yourself). It replaces the whole protection rule for `main`:
+Do not also add a branch protection rule: GitHub applies both, and the stricter of the two wins.
 
-```bash
-gh api -X PUT repos/mgallagher56/flump/branches/main/protection --input - <<'JSON'
-{
-  "required_status_checks": {
-    "strict": true,
-    "checks": [
-      { "context": "⬣ Lint & Type Check" },
-      { "context": "⚡ Vitest Tests" },
-      { "context": "🏗️ Build" },
-      { "context": "🧰 Ops script tests" },
-      { "context": "♿ Storybook a11y (light)" },
-      { "context": "♿ Storybook a11y (dark)" },
-      { "context": "🎭 E2E smoke" },
-      { "context": "🐳 Docker images" },
-      { "context": "🛡️ Dependency audit" },
-      { "context": "🔑 Secret scan (gitleaks)" },
-      { "context": "🔎 SAST (Semgrep CE)" },
-      { "context": "💾 Backup and restore roundtrip" }
-    ]
-  },
-  "enforce_admins": true,
-  "required_pull_request_reviews": { "required_approving_review_count": 0 },
-  "restrictions": null,
-  "allow_force_pushes": false,
-  "allow_deletions": false
-}
-JSON
-```
-
-To check it afterwards: `gh api repos/mgallagher56/flump/branches/main/protection -q '{strict: .required_status_checks.strict, admins: .enforce_admins.enabled, checks: [.required_status_checks.checks[].context]}'`.
+To read what applies to `main`: `gh api repos/mgallagher56/flump/rules/branches/main`.
 
 ### 2. Secret scanning and push protection
 

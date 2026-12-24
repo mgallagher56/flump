@@ -55,7 +55,7 @@ The `broken-` configs show that the rules can fail. If any of them passes, the m
 
 Before L1, `current.cfg` with the old code (`StatusChecksLease = FALSE`) passed every rule, `StatusNeverGoesBack` included: the old bound that no lease lapses hid the bug.
 
-Read every result, pass or fail, with the pstack `/statechart` skill on `model/BankSync.tla` and the config. For a violation it gives the shortest path in plain words. Tell that path in this repo's words (`runSync`, `claim`, the CAS, `connectBank`). For a pass it draws how the syncs, the reconnect and the bank move between states. Use one sync (`Syncs = {s1}`) in a scratch copy of the config so the chart stays readable.
+Read every result, pass or fail. For a violation, take the shortest path from TLC's error trace and tell it step by step in this repo's words (`runSync`, `claim`, the CAS, `connectBank`). A person can also type `/pstack:statechart` on `model/BankSync.tla` and the config, which Claude cannot start: for a pass it draws how the syncs, the reconnect and the bank move between states. Use one sync (`Syncs = {s1}`) in a scratch copy of the config so the chart stays readable.
 
 ## Real bug or modelling error?
 
@@ -76,7 +76,7 @@ Sync commit: the commit on `main` titled `fix(banking): a sync that outlived its
 sync=$(git log -1 --format=%H --fixed-strings --grep="fix(banking): a sync that outlived its lease never replaces a newer sync's status (L1)")
 ```
 
-Name the sync commit by its title, not its hash: PRs are rebase-merged, which gives every commit a new hash on `main`. At that commit, the model was confirmed to describe this code:
+Name the sync commit by its title, not its hash, and pick one that is already on `main`: a PR is squashed as it merges, so neither the hashes nor the commit titles on its branch reach `main`. At that commit, the model was confirmed to describe this code:
 
 | Model action                                    | Code                                                                                                                                                                                                                                                                                                                          |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

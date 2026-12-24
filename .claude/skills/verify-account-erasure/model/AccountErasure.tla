@@ -12,27 +12,38 @@
 \*            recheck at the start of every transaction of a signed-in request
 \*   Reset    apps/backend/src/modules/profile/user-profile.service.ts
 \*            UserProfileService.resetFinancialData
-\*   Partner  apps/backend/src/modules/household/household.service.ts accept:
-\*            the OTHER person accepting this user's invitation writes this
-\*            user's household_members row (E34 C3)
+\*   Partner  the OTHER person accepting this user's invitation, whose request
+\*            writes a row that names this user:
+\*            apps/backend/src/modules/household/household.service.ts accept
+\*            (household_members, E34 C3) and
+\*            apps/backend/src/modules/billing/plus-sharing.service.ts
+\*            acceptInvitation (plus_members.payer_user_id)
+\*   Job      a write about this user with no signed-in request, so no AuthGuard
+\*            and no write fence: the Stripe and RevenueCat webhooks
+\*            (modules/billing), the check-in reminder and legal notice senders
+\*            and the news list's site sign-up claim
 \*
 \* Abstraction: one user. The registry tables (user-data-registry.ts) are two
-\* tables swept in order; each DELETE statement is one step. A request is any
+\* tables swept in order, between household_members and the linked tables; each DELETE statement is one step. A request is any
 \* authenticated write that inserts a row of the user's in its own transaction;
 \* only its commit matters, because a DELETE under READ COMMITTED never sees an
 \* uncommitted insert. Erasure deletes take effect at the statement: nothing in
 \* the model reads rows, so that is the same as at commit. Failures, rollbacks
 \* and the WorkOS step (c), (d) are out of scope.
 \*
-\* Households (E34 C3): the first table is household_members. Steps (b) and (b2)
-\* both clear it (leaveHousehold, before sweep), so like every
-\* table a row committed there after (b2) would survive. The user's own
+\* Households (E34 C3): the first table is household_members (leaveHousehold,
+\* before sweep). The last stands for USER_LINKED_TABLES: plus_members,
+\* plus_invitations and split_people (forgetSplitCosts, then sweepLinked, after
+\* sweep). Steps (b) and (b2) both clear every table, so a row committed
+\* anywhere after (b2) passed would survive. The user's own
 \* join, leave and share are ordinary fenced requests (leave deletes and share
 \* updates the user's existing row, so neither can add one; join inserts and is
-\* RequestLockedWrite on table 1). The one new writer is a partner: another
-\* person's request, which passes its own AuthGuard and fence, so this user's
+\* RequestLockedWrite on table 1), and so are their Split costs joins (table 4:
+\* no other member's request ever sets split_people.member_user_id to them).
+\* A partner's request passes its own AuthGuard and fence, so this user's
 \* tombstone is checked only by accept's own lockUserDataShared on this user and
-\* its isErasedForWrite(inviter) inside that lock.
+\* its isErasedForWrite(inviter) or isErasedIn(payer) inside that lock. A job has
+\* neither, so it takes the same lock and asks isErasedIn itself.
 
 EXTENDS Naturals, Sequences, FiniteSets
 
@@ -42,26 +53,33 @@ CONSTANTS
     SecondSweep,      \* deleteAccount runs the straggler sweep (b2) (code: TRUE)
     RequestsLock,     \* writes take the shared lockUserData and recheck (code: TRUE)
     Partners,         \* the other person's in-flight accepts (model values)
-    PartnerLocksUser  \* accept locks this user (shared) and rechecks their tombstone (code: TRUE)
+    PartnerLocksUser, \* accept locks this user (shared) and rechecks their tombstone (code: TRUE)
+    Jobs,             \* webhooks and background senders writing this user's rows (model values)
+    JobsLockUser      \* they lock this user (shared) and recheck the tombstone (code: TRUE)
 
-Tables == <<"household_members", "accounts", "profile">>   \* leaveHousehold, then USER_DATA_REGISTRY order
+Tables == <<"household_members", "accounts", "profile", "linked">>   \* leaveHousehold, USER_DATA_REGISTRY order, sweepLinked
 TableIds == 1..Len(Tables)
-StragglerTables == TableIds   \* (b2) runs leaveHousehold, sweep and sweepLinked again
+StragglerTables == TableIds   \* (b2) runs leaveHousehold, sweep, forgetSplitCosts and sweepLinked again
 HouseholdTable == 1
 ProfileTable == 3
-Writers == Requests \cup Partners \cup {"existing", "reset"}
+LinkedTable == 4
+Outsiders == Partners \cup Jobs   \* writers whose own AuthGuard and fence, if any, are not this user's
+Writers == Requests \cup Outsiders \cup {"existing", "reset"}
+LocksUser(w) == IF w \in Partners THEN PartnerLocksUser ELSE JobsLockUser
+\* A partner writes a membership (household or Plus); a job a registry row.
+OutsiderTables(w) == IF w \in Partners THEN {HouseholdTable, LinkedTable} ELSE TableIds \ {HouseholdTable, LinkedTable}
 
 VARIABLES
     ePc,        \* erasure: "idle" | "sweep1" | "sweep2" | "done"
     eIdx,       \* next table the current sweep deletes from
     tombstone,  \* the tombstone has committed, so isErased answers true
     lock,       \* exclusive pg_advisory_xact_lock on user-data:<id>: "none" | "erasure" | "reset"
-    shared,     \* requests holding pg_advisory_xact_lock_shared on the same key
+    shared,     \* requests, partners and jobs holding pg_advisory_xact_lock_shared on the same key
     rows,       \* committed rows of the user's, by table and writer
     late,       \* rows committed after the straggler sweep passed their table
     rPc,        \* request: "start" | "passed" | "locked" | "checked" | "done" | "refused"
     sPc,        \* reset: "start" | "prechecked" | "locked" | "checked" | "done" | "refused"
-    pPc         \* partner accept: "start" | "locked" | "checked" | "done" | "refused"
+    pPc         \* partner or job: "start" | "locked" | "checked" | "done" | "refused"
 
 vars == <<ePc, eIdx, tombstone, lock, shared, rows, late, rPc, sPc, pPc>>
 
@@ -70,13 +88,13 @@ TypeOK ==
     /\ eIdx \in 1..(Len(Tables) + 1)
     /\ tombstone \in BOOLEAN
     /\ lock \in {"none", "erasure", "reset"}
-    /\ shared \subseteq (Requests \cup Partners)
+    /\ shared \subseteq (Requests \cup Outsiders)
     /\ (lock # "none" => shared = {})
     /\ rows \in [TableIds -> SUBSET Writers]
     /\ late \in [TableIds -> SUBSET Writers]
     /\ rPc \in [Requests -> {"start", "passed", "locked", "checked", "done", "refused"}]
     /\ sPc \in {"start", "prechecked", "locked", "checked", "done", "refused"}
-    /\ pPc \in [Partners -> {"start", "locked", "checked", "done", "refused"}]
+    /\ pPc \in [Outsiders -> {"start", "locked", "checked", "done", "refused"}]
 
 Init ==
     /\ ePc = "idle"
@@ -88,7 +106,7 @@ Init ==
     /\ late = [t \in TableIds |-> {}]
     /\ rPc = [r \in Requests |-> "start"]
     /\ sPc = "start"
-    /\ pPc = [p \in Partners |-> "start"]
+    /\ pPc = [p \in Outsiders |-> "start"]
 
 \* The straggler sweep (b2) has already deleted from table t.
 SweptLate(t) == t \in StragglerTables /\ (ePc = "done" \/ (ePc = "sweep2" /\ t < eIdx))
@@ -228,41 +246,51 @@ ResetWrite ==
 
 -----------------------------------------------------------------------------
 \* Partner: the other person accepts this user's invitation (household.service.ts
-\* accept). Its transaction runs under the partner's own fence; for this user it
-\* takes lockUserDataShared (both ids, sorted) and then isErasedForWrite(inviter).
+\* accept, plus-sharing.service.ts acceptInvitation). Its transaction runs under
+\* the partner's own fence; for this user it takes lockUserDataShared (both ids,
+\* sorted), then isErasedForWrite(inviter) or isErasedIn(payer).
+\*
+\* Job: stripe-webhook.service.ts checkUserFence, revenuecat-webhook.service.ts
+\* fenceUser, check-in-reminder.sender.ts claim, legal-notices.service.ts claim,
+\* news-store.ts claimSiteRow. Each takes the shared lock and then asks
+\* isErasedIn, in the transaction of its write. The steps are a partner's.
 
-\* lockUserDataShared(m, inviter): waits until no erasure or reset holds the lock.
-PartnerLock(p) ==
-    /\ PartnerLocksUser /\ pPc[p] = "start" /\ lock = "none"
+\* lockUserDataShared (a sender tries it instead: tryLockUserDataShared): granted
+\* only while no erasure or reset holds the lock.
+OutsiderLock(p) ==
+    /\ LocksUser(p) /\ pPc[p] = "start" /\ lock = "none"
     /\ shared' = shared \cup {p} /\ pPc' = [pPc EXCEPT ![p] = "locked"]
     /\ UNCHANGED <<ePc, eIdx, tombstone, lock, rows, late, rPc, sPc>>
 
-\* Its lock_timeout ends in a refusal (or the partner's own fence refuses): nothing written.
-PartnerBusy(p) ==
+\* Its lock_timeout ends in a refusal, the sender's try fails, or the partner's
+\* own fence refuses: nothing written.
+OutsiderBusy(p) ==
     /\ pPc[p] = "start"
     /\ pPc' = [pPc EXCEPT ![p] = "refused"]
     /\ UNCHANGED <<ePc, eIdx, tombstone, lock, shared, rows, late, rPc, sPc>>
 
-\* isErasedForWrite(inviter) inside the lock: 410 invite_unusable, rolled back.
-PartnerRecheck(p) ==
+\* The tombstone read inside the lock: 410 for a partner (rolled back), an event
+\* or a send that writes nothing about the user for a job.
+OutsiderRecheck(p) ==
     /\ pPc[p] = "locked"
     /\ IF tombstone
          THEN pPc' = [pPc EXCEPT ![p] = "refused"] /\ shared' = shared \ {p}
          ELSE pPc' = [pPc EXCEPT ![p] = "checked"] /\ UNCHANGED shared
     /\ UNCHANGED <<ePc, eIdx, tombstone, lock, rows, late, rPc, sPc>>
 
-\* INSERT household_members for both people, and commit (frees the lock).
-PartnerWrite(p) ==
+\* The insert (or the update that gives a row to this user: a RevenueCat transfer,
+\* the news claim), and commit (frees the lock).
+OutsiderWrite(p, t) ==
     /\ pPc[p] = "checked"
-    /\ Commit(p, HouseholdTable)
+    /\ Commit(p, t)
     /\ shared' = shared \ {p} /\ pPc' = [pPc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<ePc, eIdx, tombstone, lock, rPc, sPc>>
 
-\* Broken variant only (PartnerLocksUser = FALSE): accept writes this user's
-\* membership with no lock on them and no tombstone recheck.
-PartnerWriteNoLock(p) ==
-    /\ ~PartnerLocksUser /\ pPc[p] = "start"
-    /\ Commit(p, HouseholdTable)
+\* Broken variants only (PartnerLocksUser or JobsLockUser = FALSE): the write
+\* commits with no lock on this user and no tombstone recheck.
+OutsiderWriteNoLock(p, t) ==
+    /\ ~LocksUser(p) /\ pPc[p] = "start"
+    /\ Commit(p, t)
     /\ pPc' = [pPc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<ePc, eIdx, tombstone, lock, shared, rPc, sPc>>
 
@@ -272,7 +300,7 @@ Finished ==
     /\ ePc = "done"
     /\ \A r \in Requests : rPc[r] \in {"done", "refused"}
     /\ sPc \in {"done", "refused"}
-    /\ \A p \in Partners : pPc[p] \in {"done", "refused"}
+    /\ \A p \in Outsiders : pPc[p] \in {"done", "refused"}
     /\ UNCHANGED vars
 
 Next ==
@@ -284,8 +312,8 @@ Next ==
     \/ \E r \in Requests : RequestRecheck(r)
     \/ \E r \in Requests, t \in TableIds : RequestLockedWrite(r, t)
     \/ ResetPrecheck \/ ResetLock \/ ResetCheck \/ ResetWrite
-    \/ \E p \in Partners : PartnerLock(p) \/ PartnerBusy(p) \/ PartnerRecheck(p)
-    \/ \E p \in Partners : PartnerWrite(p) \/ PartnerWriteNoLock(p)
+    \/ \E p \in Outsiders : OutsiderLock(p) \/ OutsiderBusy(p) \/ OutsiderRecheck(p)
+    \/ \E p \in Outsiders : \E t \in OutsiderTables(p) : OutsiderWrite(p, t) \/ OutsiderWriteNoLock(p, t)
     \/ Finished
 
 Spec == Init /\ [][Next]_vars

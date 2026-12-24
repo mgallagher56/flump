@@ -233,7 +233,7 @@ These are in `AGENTS.md` sections 1 to 4, in full in [`docs/agents/ui-laws.md`](
 ### 2. Git and Commit Conventions
 
 - **Conventional Commits**: This project uses `release-please` for automated versioning and changelog generation.
-- **Commit Format**: All commit messages must follow the Conventional Commits specification:
+- **Commit Format**: All commit messages and pull request titles must follow the Conventional Commits specification:
   - `feat: <description>` (for new features)
   - `fix: <description>` (for bug fixes)
   - `chore: <description>` (for configuration, chores)

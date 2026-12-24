@@ -158,7 +158,7 @@ Leftover test databases filled the owner's disk once (23 containers and 24 GB of
 
 ## 19. RULE TABLE
 
-Each rule and what enforces it. "None" means only the reader enforces it: when a mistake under a "None" rule happens again, give it an enforcer in the same change (the pstack `correct` skill). Drop a row once its mistake cannot happen.
+Each rule and what enforces it. "None" means only the reader enforces it: when a mistake under a "None" rule happens again, give it an enforcer in the same change (the `stop-repeats` skill). Drop a row once its mistake cannot happen.
 
 The table is in [`docs/agents/rule-table.md`](./docs/agents/rule-table.md). New rows go in that file, not here. Read it when you add, change or remove a rule or a check, or when a rule's enforcer is in question.
 

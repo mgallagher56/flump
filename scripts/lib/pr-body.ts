@@ -68,7 +68,7 @@ function guardChangesText(body: string): string {
   return [lines[start], ...after.slice(0, end === -1 ? undefined : end)].join("\n");
 }
 
-function isExempt({ author, headRef }: PrBodyInput): boolean {
+export function isExempt({ author, headRef }: Pick<PrBodyInput, "author" | "headRef">): boolean {
   return (
     (author !== undefined && EXEMPT_AUTHORS.has(author)) ||
     (headRef !== undefined && RELEASE_PLEASE_BRANCH.test(headRef))

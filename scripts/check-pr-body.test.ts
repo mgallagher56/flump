@@ -197,7 +197,7 @@ describe("check-pr-body CLI", () => {
       diff,
       ["--- a/x.ts", "+++ b/x.ts", "@@ -0,0 +1 @@", `+// ${SCANNER_IGNORE}: rule.x`].join("\n"),
     );
-    const view = JSON.stringify({ title: "t", body: GOOD });
+    const view = JSON.stringify({ title: "fix: t", body: GOOD });
     expect(run(["-"], view).status).toBe(0);
     const res = run(["-"], view, diff);
     expect(res.status).toBe(1);
@@ -206,7 +206,7 @@ describe("check-pr-body CLI", () => {
 
   test("an event whose diff cannot be read fails, never passes unchecked", () => {
     const path = join(dir, "good.json");
-    writeFileSync(path, JSON.stringify({ pull_request: { title: "t", body: GOOD } }));
+    writeFileSync(path, JSON.stringify({ pull_request: { title: "fix: t", body: GOOD } }));
     expect(run(["--event", path], "").status).toBe(0);
     const res = run(["--event", path], "", join(dir, "missing.diff"));
     expect(res.status).toBe(2);

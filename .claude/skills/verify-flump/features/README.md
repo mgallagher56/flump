@@ -52,4 +52,9 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Self Assessment](./self-assessment.md) covers the year's bill and adding an expense. Shipped journey: `self-assessment`.
 - [Work log and invoicing](./invoicing.md) covers logging work, a draft invoice, issuing it and marking it paid. Shipped journey: `invoicing`.
 - [Terms acceptance](./terms-acceptance.md) covers agreeing to the terms before setup, an existing user asked on their next visit, and a changed privacy notice. Shipped journeys: `terms-new-user`, `terms-existing-user`, `terms-version-change`.
+- [Group expenses](./group-expenses.md) covers a group's costs, who owes what, a payment, putting a cost back and the share link. Needs `V up --admin`. Shipped journey: `group-expenses`.
+- [Business and receipts](./business.md) covers a business's regular costs, a payment with its receipt and what is owed back. Needs `V up --admin`. Shipped journey: `business`.
+- [Imports](./imports.md) covers reviewing, saving, undoing and discarding an import. Needs the `everything` persona. Shipped journeys: `imports` and `imports-discard`.
+- [Your year](./your-year.md) covers the year's change, its sum by account and choosing what shows. Needs `V up --admin`. Shipped journey: `your-year`.
+- [Flump Plus](./plus.md) covers choosing a plan, agreeing to its terms and an account with Plus. Needs `V up --admin`. Shipped journey: `plus`.
 - [Main pages at phone width](./phone-pass.md) covers each main page at 375 wide: no sideways scroll, the bottom bar and the h1. Shipped journey: `phone-pass`.

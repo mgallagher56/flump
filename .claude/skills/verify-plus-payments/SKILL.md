@@ -86,7 +86,7 @@ Sync commit: the commit on `main` titled `fix(billing): an old store message nev
 sync=$(git log -1 --format=%H --fixed-strings --grep="fix(billing): an old store message never undoes a newer one")
 ```
 
-Name the sync commit by its title, not its hash: PRs are rebase-merged, which gives every commit a new hash on `main`. At that commit, the models were confirmed to describe this code:
+Name the sync commit by its title, not its hash, and pick one that is already on `main`: a PR is squashed as it merges, so neither the hashes nor the commit titles on its branch reach `main`. At that commit, the models were confirmed to describe this code:
 
 | Model action                                               | Code                                                                                                                                                                                                             |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
