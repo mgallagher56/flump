@@ -779,7 +779,7 @@ describe("SelfAssessment", () => {
           routesFor({
             records: [taxRecord({ id: IDS.rent, date: "2025-05-01" }), ...TRADING],
             overrides: {
-              [`DELETE /tax-records/${IDS.trading}`]: async () => {
+              "POST /tax-records/bulk-delete": async () => {
                 await refused;
                 return fail("unavailable", 503);
               },
@@ -808,13 +808,13 @@ describe("SelfAssessment", () => {
       let records = [early, ...TRADING];
       const removed = jest.fn(() => {
         records = [early];
-        return { success: true };
+        return { deleted: 1 };
       });
       const api = fakeApi(
         routesFor({
           overrides: {
             "GET /tax-records": () => records,
-            [`DELETE /tax-records/${IDS.trading}`]: removed,
+            "POST /tax-records/bulk-delete": removed,
           },
         }),
       );

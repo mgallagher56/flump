@@ -118,6 +118,8 @@ import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { CopyYearSheet } from "./CopyYearSheet";
 import { FiguresToCheck } from "./FiguresToCheck";
 import { createStyles } from "./SelfAssessment.styles";
+import { useFiguresInProgress } from "./useFiguresInProgress";
+import type { FiguresInProgress } from "./useFiguresInProgress";
 
 /** A pushed page from More: the header pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
@@ -159,13 +161,13 @@ export function SelfAssessment({
   // Held above the offline gate so an open sheet keeps what was typed when the connection drops.
   const [sheet, setSheet] = useState<RecordSheetState>(null);
   const [copying, setCopying] = useState(false);
-  const [rateDatesOpen, setRateDatesOpen] = useState(false);
+  const figures = useFiguresInProgress();
   const [yearDelete, setYearDelete] = useState<YearDelete | null>(null);
   const data = useSelfAssessmentData(chosenYear, { online: !offline, now });
   const skeleton = useDelayedLoading(data.status === "loading");
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
-  const inUse = sheet !== null || copying || rateDatesOpen || yearDelete !== null;
+  const inUse = sheet !== null || copying || figures.inUse || yearDelete !== null;
   if (offline && !inUse) {
     return (
       <Offline
@@ -199,7 +201,7 @@ export function SelfAssessment({
         onSheetChange={setSheet}
         copying={copying}
         onCopyingChange={setCopying}
-        onRateDatesOpen={setRateDatesOpen}
+        figures={figures}
         yearDelete={yearDelete}
         onYearDeleteChange={setYearDelete}
         onChooseYear={setChosenYear}
@@ -220,7 +222,7 @@ interface YearDelete {
 interface PageControls {
   copying: boolean;
   onCopyingChange: (copying: boolean) => void;
-  onRateDatesOpen: (open: boolean) => void;
+  figures: FiguresInProgress;
   yearDelete: YearDelete | null;
   onYearDeleteChange: (next: YearDelete | null) => void;
   onChooseYear: (year: string) => void;
@@ -364,7 +366,7 @@ function Ready({
   onSheetChange: setSheet,
   copying,
   onCopyingChange: setCopying,
-  onRateDatesOpen,
+  figures,
   yearDelete,
   onYearDeleteChange,
   onChooseYear,
@@ -542,6 +544,7 @@ function Ready({
         value={taxYear}
         variant="segmented"
         onChange={(year) => {
+          figures.setAddError(null);
           if (yearDelete?.error) {
             onYearDeleteChange(null);
           }
@@ -589,7 +592,7 @@ function Ready({
         taxYear={taxYear}
         offline={offline}
         onDone={showToast}
-        onRateDatesOpen={onRateDatesOpen}
+        progress={figures}
         testID="self-assessment-figures"
       />
       {page.hasRecordsInYear || page.otherDateRecords.length > 0 ? (

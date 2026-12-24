@@ -6,6 +6,7 @@ import { queryKeys } from "./queryKeys";
 import type { ReadyReceipt, ReceiptDevice } from "./receiptFiles";
 import { useTaxRecordWrites } from "./taxRecords";
 import type { AppTaxRecord, TaxRecordValues, TaxRecordWrites } from "./taxRecords";
+import { forgetUnansweredTaxWrites } from "./unansweredTaxWrites";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const VERSION = "2026-12-01T09:00:00.000Z";
@@ -89,7 +90,7 @@ async function setUp(routes: Parameters<typeof fakeApi>[0]) {
     throw new Error("no writes");
   }
   const rows = () => queryClient.getQueryData<Array<AppTaxRecord>>(queryKeys.taxRecords());
-  return { api, uploadApi, device, writes, rows };
+  return { api, uploadApi, device, writes, rows, queryClient };
 }
 
 const copyOf = (name: string) => ({
@@ -175,30 +176,77 @@ describe("copyYear", () => {
 describe("removeAll", () => {
   const OTHER = "00000000-0000-4000-8000-0000000000ff";
 
-  it("counts a record already gone as deleted", async () => {
-    const { writes, rows } = await setUp({
-      [`DELETE /tax-records/${ID}`]: () => fail("bad-response", 404),
-    });
+  const DELETE_ALL = "POST /tax-records/bulk-delete";
+
+  it("deletes them all in one request", async () => {
+    const { api, writes, rows } = await setUp({ [DELETE_ALL]: () => ({ deleted: 2 }) });
     let result: unknown;
     await act(async () => {
-      result = await writes.removeAll([ID]);
+      result = await writes.removeAll([OTHER, ID]);
     });
-    expect(result).toEqual({ result: "saved", done: 1 });
+    expect(result).toEqual({ result: "saved", done: 2 });
+    expect(api.calls.map((c) => c.body)).toEqual([{ ids: [OTHER, ID] }]);
     expect(rows()).toEqual([]);
   });
 
-  it("stops at the first that fails and keeps the rest", async () => {
+  it("stops at the part that fails, and keeps the records it cannot check", async () => {
+    const early = Array.from(
+      { length: MAX_BULK_TAX_RECORDS },
+      (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    );
+    let sent = 0;
     const { api, writes, rows } = await setUp({
-      [`DELETE /tax-records/${OTHER}`]: () => ({ success: true }),
-      [`DELETE /tax-records/${ID}`]: () => fail("unavailable", 503),
+      [DELETE_ALL]: () => {
+        sent += 1;
+        return sent === 1 ? { deleted: MAX_BULK_TAX_RECORDS } : fail("unavailable", 503);
+      },
     });
     let result: unknown;
     await act(async () => {
-      result = await writes.removeAll([OTHER, ID, OTHER]);
+      result = await writes.removeAll([...early, ID]);
     });
-    expect(result).toEqual({ result: "failed", done: 1 });
-    expect(api.calls).toHaveLength(2);
+    expect(result).toEqual({ result: "failed", done: MAX_BULK_TAX_RECORDS });
+    expect(api.calls.map((c) => c.body)).toEqual([{ ids: early }, { ids: [ID] }]);
     expect(rows()?.map((r) => r.id)).toEqual([ID]);
+  });
+});
+
+const keysOf = (api: ReturnType<typeof fakeApi>) =>
+  api.calls.filter((c) => c.path === "/tax-records").map((c) => c.idempotencyKey);
+
+describe("an add whose answer was lost", () => {
+  const OTHER = "00000000-0000-4000-8000-0000000000fe";
+  it("keeps its key when another record is deleted before the retry", async () => {
+    const { api, writes } = await setUp({
+      "POST /tax-records": () => fail("unavailable", 504),
+      [`DELETE /tax-records/${ID}`]: () => ({ success: true }),
+    });
+    await act(async () => {
+      await writes.add(VALUES);
+      await writes.remove(ID);
+      await writes.add(VALUES);
+    });
+    const [first, second] = keysOf(api);
+    expect(first).toEqual(expect.any(String));
+    expect(second).toBe(first);
+  });
+
+  it("writes nothing for the next person when it answers after sign-out", async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const { writes, rows, queryClient } = await setUp({
+      "POST /tax-records": async () => {
+        await promise;
+        return { ...RECORD, id: OTHER };
+      },
+    });
+    await act(async () => {
+      const adding = writes.add(VALUES);
+      queryClient.clear();
+      forgetUnansweredTaxWrites(queryClient);
+      resolve();
+      await adding;
+    });
+    expect(rows()).toBeUndefined();
   });
 });
 

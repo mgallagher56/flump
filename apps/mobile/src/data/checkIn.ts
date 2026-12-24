@@ -127,6 +127,11 @@ export function useAccountsWithClosed({ enabled = true }: { enabled?: boolean } 
   return useQuery({ ...accountsQuery(useApi()), enabled, select: openThenClosed });
 }
 
+export function useReadAccounts() {
+  const queryClient = useQueryClient();
+  return () => queryClient.getQueryData<Accounts>(queryKeys.accounts()) ?? NO_ACCOUNTS;
+}
+
 export function useAccountDetails({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({ ...accountDetailsQuery(useApi()), enabled });
 }

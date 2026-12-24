@@ -43,6 +43,8 @@ import { Offline } from "../Offline/Offline";
 import { FiguresToCheck } from "../SelfAssessment/FiguresToCheck";
 import { RecordSheet, SelfAssessmentOff } from "../SelfAssessment/SelfAssessment";
 import type { RecordSheetState } from "../SelfAssessment/SelfAssessment";
+import { useFiguresInProgress } from "../SelfAssessment/useFiguresInProgress";
+import type { FiguresInProgress } from "../SelfAssessment/useFiguresInProgress";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./SelfAssessmentSource.styles";
 
@@ -90,12 +92,12 @@ export function SelfAssessmentSource({
   const [chosenParam, setChosenParam] = useState(yearParam);
   // Held above the offline gate so an open sheet keeps what was typed when the connection drops.
   const [sheet, setSheet] = useState<RecordSheetState>(null);
-  const [rateDatesOpen, setRateDatesOpen] = useState(false);
+  const figures = useFiguresInProgress();
   const data = useSelfAssessmentSourceData(source, chosenParam, { online: !offline, now });
   const skeleton = useDelayedLoading(data.status === "loading");
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
-  if (offline && sheet === null && !rateDatesOpen) {
+  if (offline && sheet === null && !figures.inUse) {
     return (
       <Offline
         onRetry={shell?.retry ?? (() => undefined)}
@@ -151,7 +153,7 @@ export function SelfAssessmentSource({
           offline={offline}
           sheet={sheet}
           onSheetChange={setSheet}
-          onRateDatesOpen={setRateDatesOpen}
+          figures={figures}
           onChooseYear={(year) => setChosenParam(taxYearToParam(year))}
           onOpenSource={onOpenSource}
           onOpenPay={onOpenPay}
@@ -172,7 +174,7 @@ function Ready({
   offline,
   sheet,
   onSheetChange: setSheet,
-  onRateDatesOpen,
+  figures,
   onChooseYear,
   onOpenSource,
   onOpenPay,
@@ -185,7 +187,7 @@ function Ready({
   offline: boolean;
   sheet: RecordSheetState;
   onSheetChange: (sheet: RecordSheetState) => void;
-  onRateDatesOpen: (open: boolean) => void;
+  figures: FiguresInProgress;
   onChooseYear: (year: string) => void;
   onOpenSource: SelfAssessmentSourceProps["onOpenSource"];
   onOpenPay: () => void;
@@ -267,7 +269,10 @@ function Ready({
         options={page.years.map((year) => ({ value: year, label: year }))}
         value={taxYear}
         variant="segmented"
-        onChange={onChooseYear}
+        onChange={(year) => {
+          figures.setAddError(null);
+          onChooseYear(year);
+        }}
         testID="self-assessment-source-year"
       />
       {source === "self-employed" ? (
@@ -361,7 +366,7 @@ function Ready({
         source={source}
         offline={offline}
         onDone={showToast}
-        onRateDatesOpen={onRateDatesOpen}
+        progress={figures}
         testID="self-assessment-source-figures"
       />
       <View style={styles.section} testID="self-assessment-source-records">

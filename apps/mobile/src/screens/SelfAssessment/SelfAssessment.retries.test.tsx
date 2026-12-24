@@ -1,0 +1,368 @@
+import { BulkCreateTaxRecordsRequest, CreateTaxRecordRequest } from "@flump/api-contract";
+import type { TaxRecordDto } from "@flump/api-contract";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { Alert } from "react-native";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
+import { NOW } from "../../features/check-in/checkInTestData";
+import { IDS, SELF_EMPLOYED, taxRecord, TRADING } from "../../features/tax/selfAssessmentTestData";
+import { ShellContext } from "../../navigation/shell";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { SelfAssessment } from "./SelfAssessment";
+
+const FLAT_A = "00000000-0000-4000-8000-0000000000c1";
+const FLAT_B = "00000000-0000-4000-8000-0000000000c2";
+const mortgage = (id: string, name: string) => ({
+  id,
+  name,
+  type: "Mortgage",
+  accountSubtype: "btl_mortgage",
+  balance: 120_000,
+  interestRate: 5,
+  updatedAt: "2026-10-01T09:00:00.000Z",
+});
+const monthsOf = (accountId: string) =>
+  Array.from({ length: 12 }, (_, i) => ({
+    id: i + 1,
+    accountId,
+    year: i < 9 ? 2026 : 2027,
+    month: ((i + 3) % 12) + 1,
+    value: -120_000,
+  }));
+
+function flump(start: ReadonlyArray<TaxRecordDto>, overrides: Record<string, FakeRoute> = {}) {
+  const server = { rows: [...start], losing: 0, listDown: false };
+  const answered = new Map<string, TaxRecordDto | Array<TaxRecordDto>>();
+  const once = (work: () => TaxRecordDto | Array<TaxRecordDto>) => {
+    const key = String(api.calls.at(-1)?.idempotencyKey);
+    if (!answered.has(key)) {
+      answered.set(key, work());
+    }
+    if (server.losing > 0) {
+      server.losing -= 1;
+      return fail("unavailable", 504);
+    }
+    return answered.get(key);
+  };
+  const create = (record: CreateTaxRecordRequest) => {
+    const n = String(server.rows.length + answered.size + 900).padStart(12, "0");
+    const row = taxRecord({ ...record, id: `00000000-0000-4000-8000-${n}` });
+    server.rows.push(row);
+    return row;
+  };
+  const api: ReturnType<typeof fakeApi> = fakeApi({
+    "GET /user-profile": () => SELF_EMPLOYED,
+    "GET /accounts": () => [mortgage(FLAT_A, "Flat A"), mortgage(FLAT_B, "Flat B")],
+    "GET /account-details": () => [...monthsOf(FLAT_A), ...monthsOf(FLAT_B)],
+    "GET /tax-records": () => (server.listDown ? fail("unavailable", 503) : [...server.rows]),
+    "POST /tax-records": (body) => once(() => create(CreateTaxRecordRequest.parse(body))),
+    "POST /tax-records/bulk": (body) =>
+      once(() => {
+        const { records, capPreviousRecordIds = [] } = BulkCreateTaxRecordsRequest.parse(body);
+        const ends = new Map(capPreviousRecordIds.map((c) => [c.id, c.endDate]));
+        server.rows = server.rows.map((r) => ({ ...r, endDate: ends.get(r.id) ?? r.endDate }));
+        return records.map(create);
+      }),
+    ...overrides,
+  });
+  return { api, server };
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+const press = async (testID: string) => {
+  await user().press(await screen.findByTestId(testID));
+  await settle();
+};
+const listGivesUp = () => act(async () => jest.advanceTimersByTimeAsync(10_000));
+const addOf = (id: string) => `self-assessment-figures-${id}-add`;
+
+async function open(api: ReturnType<typeof fakeApi>) {
+  const queryClient = testQueryClient();
+  const build = (offline: boolean) =>
+    withApi(
+      <ThemeProvider scheme="light">
+        <ShellContext.Provider
+          value={{
+            offline,
+            signOut: jest.fn(),
+            retry: jest.fn(),
+            marketingOrigin: "https://m.test.invalid",
+            webAppOrigin: "https://app.test.invalid",
+          }}
+        >
+          <SelfAssessment
+            onSignOut={jest.fn()}
+            marketingOrigin="https://m.test.invalid"
+            now={NOW}
+            onOpenSource={jest.fn()}
+            onOpenPay={jest.fn()}
+            onOpenAccounts={jest.fn()}
+          />
+        </ShellContext.Provider>
+      </ThemeProvider>,
+      api.client,
+      queryClient,
+    ).ui;
+  const view = await render(build(false));
+  return {
+    readEverything: () =>
+      act(async () => {
+        await queryClient.refetchQueries({ type: "active" });
+      }),
+    setOffline: async (offline: boolean) => {
+      await view.rerender(build(offline));
+      await settle();
+    },
+  };
+}
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+const openCopy = async () => {
+  await user().press(await screen.findByRole("button", { name: "Add income or expense" }));
+  await user().press(screen.getByRole("button", { name: "Copy from last year" }));
+};
+
+const added = (rows: ReadonlyArray<TaxRecordDto>, id: string) =>
+  rows.filter((r) => r.accountId === id).length;
+
+const typeRate = async (text: string) => {
+  await user().clear(screen.getByTestId("rate-dates-rate-1"));
+  await user().type(screen.getByTestId("rate-dates-rate-1"), text);
+};
+
+const deleteYear = async () => {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  await press("self-assessment-records-toggle");
+  await press("self-assessment-delete-year");
+  await act(async () => {
+    alert.mock.calls
+      .at(-1)?.[2]
+      ?.find((b) => b.text === "Delete records")
+      ?.onPress?.();
+  });
+  await settle();
+};
+
+const endsIn = (body: unknown) => BulkCreateTaxRecordsRequest.parse(body).capPreviousRecordIds;
+
+describe("a copy whose answer was lost", () => {
+  const LAST_YEAR = taxRecord({ id: IDS.trading, name: "Client", date: "2025-04-06" });
+  it("adds nothing twice when Copy is pressed again", async () => {
+    const { api, server } = flump([LAST_YEAR]);
+    await open(api);
+    await openCopy();
+    server.losing = 1;
+    server.listDown = true;
+    await press("copy-tax-year-copy");
+    await listGivesUp();
+    expect(screen.getByTestId("copy-tax-year-error")).toBeOnTheScreen();
+    server.listDown = false;
+    await press("copy-tax-year-copy");
+    expect(server.rows.map((r) => [r.name, r.date, r.endDate])).toEqual([
+      ["Client", "2025-04-06", "2026-03-31"],
+      ["Client", "2026-04-06", null],
+    ]);
+    expect(screen.getByText("1 record copied into 2026/27")).toBeOnTheScreen();
+  });
+
+  it("adds nothing twice when the sheet is closed and opened again first", async () => {
+    const { api, server } = flump([LAST_YEAR]);
+    const { readEverything } = await open(api);
+    await openCopy();
+    server.losing = 1;
+    server.listDown = true;
+    await press("copy-tax-year-copy");
+    await listGivesUp();
+    expect(screen.getByTestId("copy-tax-year-error")).toBeOnTheScreen();
+    await press("copy-tax-year-cancel");
+    server.listDown = false;
+    await readEverything();
+    await openCopy();
+    await press("copy-tax-year-copy");
+    expect(server.rows.map((r) => r.date)).toEqual(["2025-04-06", "2026-04-06"]);
+    expect(screen.getByText("1 record copied into 2026/27")).toBeOnTheScreen();
+  });
+
+  it("copies again when the first copies were deleted on the website since", async () => {
+    const { api, server } = flump([LAST_YEAR]);
+    await open(api);
+    await openCopy();
+    server.losing = 1;
+    server.listDown = true;
+    await press("copy-tax-year-copy");
+    await listGivesUp();
+    server.listDown = false;
+    server.rows = server.rows.filter((r) => r.id === IDS.trading);
+    await press("copy-tax-year-copy");
+    expect(server.rows.map((r) => r.date)).toEqual(["2025-04-06", "2026-04-06"]);
+    expect(screen.getByText("1 record copied into 2026/27")).toBeOnTheScreen();
+  });
+
+  it("sends the choices as they are now when they changed before the retry", async () => {
+    const { api } = flump([LAST_YEAR], {
+      "POST /tax-records/bulk": () => fail("unavailable", 503),
+    });
+    await open(api);
+    await openCopy();
+    await press("copy-tax-year-copy");
+    await press("copy-tax-year-end-earlier");
+    await press("copy-tax-year-copy");
+    const [first, second] = api.calls.filter((c) => c.method === "POST");
+    expect(endsIn(first?.body)).toHaveLength(1);
+    expect(endsIn(second?.body)).toEqual([]);
+    expect(second?.idempotencyKey).not.toBe(first?.idempotencyKey);
+  });
+});
+
+describe("a figure whose answer was lost", () => {
+  it("is added once, though another figure was added in between", async () => {
+    const { api, server } = flump(TRADING);
+    await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.losing = 2;
+    server.listDown = true;
+    await press(addOf(FLAT_A));
+    await press(addOf(FLAT_B));
+    server.listDown = false;
+    await press(addOf(FLAT_A));
+    expect(added(server.rows, FLAT_A)).toBe(1);
+    expect(added(server.rows, FLAT_B)).toBe(1);
+  });
+
+  it("is added once, and still says it failed, after the connection drops and comes back", async () => {
+    const { api, server } = flump(TRADING);
+    const { setOffline } = await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.losing = 1;
+    server.listDown = true;
+    await press(addOf(FLAT_A));
+    await setOffline(true);
+    await setOffline(false);
+    expect(screen.getByTestId("self-assessment-figures-add-error")).toBeOnTheScreen();
+    server.listDown = false;
+    await press(addOf(FLAT_A));
+    expect(added(server.rows, FLAT_A)).toBe(1);
+  });
+
+  it("is added again when the first one was deleted on the website since", async () => {
+    const { api, server } = flump(TRADING);
+    const { readEverything } = await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.losing = 1;
+    await press(addOf(FLAT_A));
+    expect(screen.queryByTestId(addOf(FLAT_A))).toBeNull();
+    server.rows = [...TRADING];
+    await readEverything();
+    await press(addOf(FLAT_A));
+    expect(added(server.rows, FLAT_A)).toBe(1);
+    expect(screen.queryByTestId(addOf(FLAT_A))).toBeNull();
+  });
+});
+
+describe("rate dates after a clash", () => {
+  const RATED = [{ startDate: "2026-04-01", endDate: "2027-03-31", ratePct: 3 }];
+  const rated = { ...mortgage(FLAT_A, "Flat A"), ratePeriods: RATED };
+  it("saves what was typed when only the balance changed elsewhere", async () => {
+    const elsewhere = { ...rated, balance: 119_000, updatedAt: "2026-11-01T09:00:00.000Z" };
+    let saved = rated;
+    const { api } = flump(TRADING, {
+      "GET /accounts": () => [saved],
+      [`PATCH /accounts/${FLAT_A}`]: () => {
+        if (saved === elsewhere) {
+          return elsewhere;
+        }
+        saved = elsewhere;
+        return fail("client", 412);
+      },
+    });
+    await open(api);
+    await press(`self-assessment-figures-${FLAT_A}-rate-dates`);
+    await typeRate("4.75");
+    await press("rate-dates-save");
+    const sent = api.calls.filter((c) => c.method === "PATCH");
+    expect(sent.map((c) => [c.ifMatch, c.body])).toEqual([
+      [`"${rated.updatedAt}"`, { ratePeriods: [{ ...RATED[0], ratePct: 4.75 }] }],
+      [`"${elsewhere.updatedAt}"`, { ratePeriods: [{ ...RATED[0], ratePct: 4.75 }] }],
+    ]);
+    expect(screen.queryByTestId("rate-dates-sheet")).toBeNull();
+  });
+
+  it("keeps what is typed after the clash when the account is read again", async () => {
+    let saved = rated;
+    const { api } = flump(TRADING, {
+      "GET /accounts": () => [saved],
+      [`PATCH /accounts/${FLAT_A}`]: () => {
+        saved = {
+          ...rated,
+          updatedAt: "2026-11-01T09:00:00.000Z",
+          ratePeriods: [{ startDate: "2026-04-01", endDate: "2027-03-31", ratePct: 4 }],
+        };
+        return fail("client", 412);
+      },
+    });
+    const { readEverything } = await open(api);
+    await press(`self-assessment-figures-${FLAT_A}-rate-dates`);
+    await typeRate("5");
+    await press("rate-dates-save");
+    expect(screen.getByTestId("rate-dates-error")).toBeOnTheScreen();
+    expect(screen.getByTestId("rate-dates-rate-1")).toHaveDisplayValue("4");
+    await typeRate("4.75");
+    saved = { ...saved, balance: 118_000, updatedAt: "2026-11-02T09:00:00.000Z" };
+    await readEverything();
+    expect(screen.getByTestId("rate-dates-rate-1")).toHaveDisplayValue("4.75");
+  });
+});
+
+describe("deleting a year", () => {
+  const ROWS = Array.from({ length: 24 }, (_, i) =>
+    taxRecord({
+      id: `00000000-0000-4000-8000-${String(100 + i).padStart(12, "0")}`,
+      name: `Record ${i}`,
+      date: "2026-05-01",
+    }),
+  );
+  it("sends every record in one request", async () => {
+    const { api, server } = flump(ROWS, {
+      "POST /tax-records/bulk-delete": () => {
+        server.rows = [];
+        return { deleted: ROWS.length };
+      },
+    });
+    await open(api);
+    await deleteYear();
+    const sent = api.calls.filter((c) => c.method !== "GET");
+    expect(sent.map((c) => c.body)).toEqual([{ ids: ROWS.map((r) => r.id) }]);
+    expect(screen.getByText("Records for 2026/27 deleted")).toBeOnTheScreen();
+  });
+
+  it("says it is done when the records went but the answer was lost", async () => {
+    const { api, server } = flump(ROWS, {
+      "POST /tax-records/bulk-delete": () => {
+        server.rows = [];
+        return fail("unavailable", 504);
+      },
+    });
+    await open(api);
+    await deleteYear();
+    expect(screen.getByText("Records for 2026/27 deleted")).toBeOnTheScreen();
+    expect(screen.queryByTestId("self-assessment-hero")).toBeNull();
+  });
+
+  it("does not take a closed area's 404 for records already gone", async () => {
+    const { api } = flump(ROWS, {
+      "POST /tax-records/bulk-delete": () => fail("client", 404, "feature_disabled"),
+    });
+    await open(api);
+    await deleteYear();
+    expect(screen.getByTestId("self-assessment-delete-year-error")).toHaveTextContent(
+      "We could not delete those records. Try again.",
+    );
+    expect(screen.getByTestId("self-assessment-hero")).toBeOnTheScreen();
+  });
+});

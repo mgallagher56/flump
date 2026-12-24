@@ -7,7 +7,7 @@
  * of the list. Rows are a loose pick of the contract's `TaxRecordDto` (older and newer backends, as
  * S5's account reads): unknown fields ignored, and only what the engine reads a record by required.
  *
- * Writes: `POST` with an idempotency key, `PATCH /tax-records/:id` with `If-Match` and `DELETE`,
+ * Writes: `POST` with an idempotency key, `PATCH /tax-records/:id` with `If-Match`, `DELETE` and bulk-delete,
  * and `POST /tax-records/bulk` for a year's copies. Each body is parsed by the contract's strict
  * request schema before it is sent. The linked account is always named: an id links it and null
  * clears it. Each answer updates the one cached list; a 412 reads the list again.
@@ -21,6 +21,8 @@ import { BackendError, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
   BulkCreateTaxRecordsRequest,
+  BulkDeleteTaxRecordsRequest,
+  BulkDeleteTaxRecordsResponse,
   CreateTaxRecordRequest,
   DeleteTaxRecordResponse,
   MAX_BULK_TAX_RECORDS,
@@ -30,6 +32,7 @@ import {
 import { bulkTaxRecordRequests } from "@flump/finance-engine/self-assessment";
 import type { CopyTaxYearRequest } from "@flump/finance-engine/self-assessment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import * as Crypto from "expo-crypto";
 import { useCallback } from "react";
 import { useApi, useReceiptDevice } from "./ApiProvider";
 import { ifMatchFor } from "./profile";
@@ -38,6 +41,14 @@ import { taxReceiptPath } from "./receiptFiles";
 import type { ReadyReceipt } from "./receiptFiles";
 import { uploadReceiptTo } from "./receiptUpload";
 import type { ReceiptUploadProblem } from "./receiptUpload";
+import {
+  copyLanded,
+  endsStillToSend,
+  keyOfPart,
+  sameAddAgain,
+  sameCopyAgain,
+  samePersonSignedIn,
+} from "./unansweredTaxWrites";
 import { writeAnswer } from "./writeAnswer";
 
 /**
@@ -250,11 +261,24 @@ async function deleteTaxRecord(api: ApiClient | null, id: string): Promise<void>
   });
 }
 
-async function bulkCreateTaxRecords(api: ApiClient | null, body: unknown): Promise<void> {
+async function bulkCreateTaxRecords(
+  api: ApiClient | null,
+  body: unknown,
+  idempotencyKey: string,
+): Promise<void> {
   await need(api).request("/tax-records/bulk", {
     method: "POST",
     body: BulkCreateTaxRecordsRequest.parse(body),
     schema: AppTaxRecordPage,
+    idempotencyKey,
+  });
+}
+
+async function bulkDeleteTaxRecords(api: ApiClient | null, body: unknown): Promise<void> {
+  await need(api).request("/tax-records/bulk-delete", {
+    method: "POST",
+    body: BulkDeleteTaxRecordsRequest.parse(body),
+    schema: BulkDeleteTaxRecordsResponse.loose(),
   });
 }
 
@@ -282,9 +306,11 @@ const key = queryKeys.taxRecords();
 
 const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
 
+class SignedOutError extends Error {}
+
 export interface TaxRecordWrites {
-  /** `idempotencyKey`: one per add the person makes, the same on its retries. */
-  add(values: TaxRecordValues, idempotencyKey: string): Promise<TaxRecordSaved>;
+  /** `idempotencyKey`: one per add the person makes, the same on its retries. Left out, the same record is the same add until one is answered. */
+  add(values: TaxRecordValues, idempotencyKey?: string): Promise<TaxRecordSaved>;
   /** `clearReceipt`: removes the stored receipt in the same write (web's `receiptClear`). */
   update(
     id: string,
@@ -308,16 +334,41 @@ export function useTaxRecordWrites(): TaxRecordWrites {
   const receipts = useReceiptDevice();
   const queryClient = useQueryClient();
   const setRows = useCallback(
-    (change: (rows: Array<AppTaxRecord>) => Array<AppTaxRecord>) =>
-      writeAnswer<Array<AppTaxRecord>>(queryClient, key, (rows) => change(rows ?? [])),
+    async (
+      stillSignedIn: () => boolean,
+      change: (rows: Array<AppTaxRecord>) => Array<AppTaxRecord>,
+    ) => {
+      if (stillSignedIn()) {
+        await writeAnswer<Array<AppTaxRecord>>(queryClient, key, (rows) => change(rows ?? []));
+      }
+    },
     [queryClient],
   );
+  const readAgain = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+    return queryClient.getQueryState(key)?.isInvalidated === false
+      ? (queryClient.getQueryData<Array<AppTaxRecord>>(key) ?? null)
+      : null;
+  }, [queryClient]);
   const add = useCallback(
-    async (values: TaxRecordValues, idempotencyKey: string): Promise<TaxRecordSaved> => {
+    async (values: TaxRecordValues, idempotencyKey?: string): Promise<TaxRecordSaved> => {
+      const stillSignedIn = samePersonSignedIn(queryClient);
+      const same = idempotencyKey === undefined ? sameAddAgain(queryClient, values) : null;
       try {
-        const created = await createTaxRecord(api, values, idempotencyKey);
+        const firstKey = idempotencyKey ?? same?.key ?? Crypto.randomUUID();
+        let created = await createTaxRecord(api, values, firstKey);
+        if (same?.again) {
+          const rows = await readAgain();
+          if (stillSignedIn() && rows && !rows.some((row) => row.id === created.id)) {
+            created = await createTaxRecord(api, values, same.newKey());
+          }
+        }
+        same?.answered();
         // A retry of an add that landed answers with the same record: it replaces, never doubles.
-        await setRows((rows) => [...rows.filter((row) => row.id !== created.id), created]);
+        await setRows(stillSignedIn, (rows) => [
+          ...rows.filter((row) => row.id !== created.id),
+          created,
+        ]);
         return { result: "saved", id: created.id };
       } catch {
         // A POST that timed out or lost its answer may still have landed: read the list again so
@@ -326,7 +377,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         return { result: "failed" };
       }
     },
-    [api, queryClient, setRows],
+    [api, queryClient, readAgain, setRows],
   );
   const update = useCallback(
     async (
@@ -334,6 +385,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       values: TaxRecordValues,
       options?: { clearReceipt?: boolean },
     ): Promise<TaxRecordSaved> => {
+      const stillSignedIn = samePersonSignedIn(queryClient);
       const current = queryClient
         .getQueryData<Array<AppTaxRecord>>(key)
         ?.find((row) => row.id === id);
@@ -345,7 +397,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           current,
           options?.clearReceipt ?? false,
         );
-        await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
+        await setRows(stillSignedIn, (rows) => rows.map((row) => (row.id === id ? saved : row)));
         return { result: "saved", id };
       } catch (error) {
         if (!isConflict(error)) {
@@ -359,13 +411,14 @@ export function useTaxRecordWrites(): TaxRecordWrites {
   );
   const remove = useCallback(
     async (id: string): Promise<TaxRecordWriteResult> => {
+      const stillSignedIn = samePersonSignedIn(queryClient);
       try {
         await deleteTaxRecord(api, id);
       } catch {
-        // The record stays: the server still has it.
+        void queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
         return "failed";
       }
-      await setRows((rows) => rows.filter((row) => row.id !== id));
+      await setRows(stillSignedIn, (rows) => rows.filter((row) => row.id !== id));
       // A record made from an invoice clears that invoice's link on the server; reading the
       // invoices again brings "Add to Self Assessment" back on its card.
       void queryClient.invalidateQueries({ queryKey: queryKeys.invoices() }).catch(() => undefined);
@@ -375,44 +428,105 @@ export function useTaxRecordWrites(): TaxRecordWrites {
   );
   const copyYear = useCallback(
     async (request: CopyTaxYearRequest): Promise<TaxRecordsWritten> => {
+      const stillSignedIn = samePersonSignedIn(queryClient);
+      const total = request.records.length;
+      const send = async (copy: ReturnType<typeof tries.start>, body: CopyTaxYearRequest) => {
+        for (const [i, part] of bulkTaxRecordRequests(body, MAX_BULK_TAX_RECORDS).entries()) {
+          if (!stillSignedIn()) {
+            throw new SignedOutError();
+          }
+          await bulkCreateTaxRecords(api, part, keyOfPart(copy, i));
+          done += part.records.length;
+        }
+      };
+      const finish = async (
+        copy: ReturnType<typeof tries.start>,
+        rows: ReadonlyArray<AppTaxRecord>,
+      ) => {
+        done = total;
+        const capPreviousRecordIds = endsStillToSend(copy, rows);
+        if (capPreviousRecordIds.length > 0) {
+          copy.partKeys = [];
+          await send(copy, { records: [], capPreviousRecordIds });
+        }
+      };
+      const listed = queryClient.getQueryData<Array<AppTaxRecord>>(key) ?? [];
+      const tries = sameCopyAgain(queryClient, request, listed);
+      const { before } = tries;
       let done = 0;
       let result: TaxRecordsWritten["result"] = "saved";
       try {
-        for (const body of bulkTaxRecordRequests(request, MAX_BULK_TAX_RECORDS)) {
-          await bulkCreateTaxRecords(api, body);
-          done += body.records.length;
+        const rows = before ? await readAgain() : null;
+        const sameChoices = JSON.stringify(before?.request) === JSON.stringify(request);
+        if (before && rows && copyLanded(before, rows)) {
+          await finish(before, rows);
+        } else if (before && !rows && !sameChoices) {
+          result = "failed";
+        } else if (before && sameChoices) {
+          await send(before, request);
+          const after = await readAgain();
+          if (after && !copyLanded(before, after)) {
+            done = 0;
+            await send(tries.start(), request);
+          }
+        } else {
+          await send(tries.start(), request);
         }
       } catch {
         result = "failed";
       }
-      await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+      const now = await readAgain();
+      const held = result === "failed" ? tries.held() : null;
+      if (held && now && copyLanded(held, now)) {
+        done = total;
+        result = endsStillToSend(held, now).length === 0 ? "saved" : "failed";
+      }
+      if (result === "saved") {
+        tries.answered();
+      }
       return { result, done };
     },
-    [api, queryClient],
+    [api, queryClient, readAgain],
   );
   const removeAll = useCallback(
     async (ids: ReadonlyArray<string>): Promise<TaxRecordsWritten> => {
+      const stillSignedIn = samePersonSignedIn(queryClient);
       const gone = new Set<string>();
-      let result: TaxRecordsWritten["result"] = "saved";
-      for (const id of ids) {
-        try {
-          await deleteTaxRecord(api, id);
-        } catch (error) {
-          if (!(error instanceof BackendError && error.status === 404)) {
-            result = "failed";
-            break;
+      try {
+        for (let from = 0; from < ids.length; from += MAX_BULK_TAX_RECORDS) {
+          if (!stillSignedIn()) {
+            throw new SignedOutError();
+          }
+          const part = ids.slice(from, from + MAX_BULK_TAX_RECORDS);
+          await bulkDeleteTaxRecords(api, { ids: part });
+          for (const id of part) {
+            gone.add(id);
           }
         }
-        gone.add(id);
+      } catch {
+        const rows = await readAgain();
+        if (rows) {
+          const left = new Set(rows.map((row) => row.id));
+          for (const id of ids) {
+            if (!left.has(id)) {
+              gone.add(id);
+            }
+          }
+        }
       }
-      await setRows((rows) => rows.filter((row) => !gone.has(row.id)));
-      void queryClient.invalidateQueries({ queryKey: queryKeys.invoices() }).catch(() => undefined);
-      return { result, done: gone.size };
+      if (gone.size > 0) {
+        await setRows(stillSignedIn, (rows) => rows.filter((row) => !gone.has(row.id)));
+        void queryClient
+          .invalidateQueries({ queryKey: queryKeys.invoices() })
+          .catch(() => undefined);
+      }
+      return { result: gone.size === ids.length ? "saved" : "failed", done: gone.size };
     },
-    [api, queryClient, setRows],
+    [api, queryClient, readAgain, setRows],
   );
   const uploadReceipt = useCallback(
     async (id: string, file: ReadyReceipt): Promise<ReceiptUploadResult> => {
+      const stillSignedIn = samePersonSignedIn(queryClient);
       // The version the record's own write just put in the cache.
       const current = queryClient
         .getQueryData<Array<AppTaxRecord>>(key)
@@ -427,7 +541,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         return result;
       }
       const saved = asRecord(result.answer);
-      await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
+      await setRows(stillSignedIn, (rows) => rows.map((row) => (row.id === id ? saved : row)));
       return { kind: "saved" };
     },
     [queryClient, receipts, setRows],
