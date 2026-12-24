@@ -150,7 +150,7 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
       {
         heading: "How the yearly amount is worked out",
         body: [
-          "Child Benefit has 2 weekly rates: one for the eldest or only child, and a lower one for each other child. The calculator adds the rates for the number of children entered and multiplies them by the weeks in the tax year.",
+          "Child Benefit has 2 weekly rates: one for the eldest or only child and a lower one for each other child. The calculator adds the rates for the number of children entered and multiplies them by the weeks in the tax year.",
           "A week counts in the tax year its Monday falls in, so a tax year has 52 or 53 weeks.",
         ],
       },
@@ -158,7 +158,7 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
         heading: "The charge on higher incomes",
         body: [
           'The High Income Child Benefit Charge starts above an income limit. It is 1% of Child Benefit for each full step of income over the limit, up to all of it. The limit and the step for the tax year are in the calculator, under "How this is worked out".',
-          "Income here means adjusted net income: taxable income before the Personal Allowance, less pension contributions and Gift Aid donations.",
+          "Income here means adjusted net income. That is taxable income before the Personal Allowance, with pension contributions and Gift Aid donations taken off.",
         ],
       },
     ],

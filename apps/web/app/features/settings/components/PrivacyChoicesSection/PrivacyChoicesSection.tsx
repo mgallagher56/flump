@@ -20,7 +20,7 @@ export const PrivacyChoicesSection: FC = () => {
   const marketingOrigin = useMarketingOrigin();
   return (
     <PageSection
-      description="What Flump keeps in this browser, and the pages that explain how your data is used."
+      description="See what Flump keeps in this browser and read how your data is used."
       headingId="privacy-choices-heading"
       icon={FileText}
       id="settings-privacy-choices"

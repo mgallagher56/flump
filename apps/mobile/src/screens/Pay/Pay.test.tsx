@@ -509,7 +509,7 @@ describe("Pay", () => {
       // (£37,000 - £1,850 - £4,516 - £1,954.40) / 12 = £2,389.97, so £2,390: £2,390 - £2,107 =
       // +£283 a month.
       expect(
-        screen.getByLabelText("Increase or decrease in pay a year, before tax"),
+        screen.getByLabelText("Increase or decrease in pay a year before tax"),
       ).toHaveDisplayValue("5,000");
       expect(screen.getByLabelText("Change in take-home pay, plus £283 a month")).toBeOnTheScreen();
       expect(screen.queryByTestId("pay-what-if-reset")).toBeNull();
@@ -517,9 +517,9 @@ describe("Pay", () => {
       expect(screen.getByTestId("pay-notice")).toHaveTextContent(
         /^Unverified estimate\. These tax figures have not yet been checked and signed off\. Check them with HMRC before you rely on them\. Guidance, not advice\./,
       );
-      await user().clear(screen.getByLabelText("Increase or decrease in pay a year, before tax"));
+      await user().clear(screen.getByLabelText("Increase or decrease in pay a year before tax"));
       await user().type(
-        screen.getByLabelText("Increase or decrease in pay a year, before tax"),
+        screen.getByLabelText("Increase or decrease in pay a year before tax"),
         "10000",
       );
       // £42,000: pension £2,100; tax (£42,000 - £2,100 - £12,570) x 20% = £5,466; NI
@@ -537,7 +537,7 @@ describe("Pay", () => {
       await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
       await user().press(screen.getByTestId("pay-what-if-reset"));
       expect(
-        screen.getByLabelText("Increase or decrease in pay a year, before tax"),
+        screen.getByLabelText("Increase or decrease in pay a year before tax"),
       ).toHaveDisplayValue("5,000");
       expect(api.calls.length).toBe(before);
     });
@@ -546,9 +546,9 @@ describe("Pay", () => {
       await pay(fakeApi(routes(payHousehold())));
       await screen.findByLabelText(HERO);
       await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
-      await user().clear(screen.getByLabelText("Increase or decrease in pay a year, before tax"));
+      await user().clear(screen.getByLabelText("Increase or decrease in pay a year before tax"));
       await user().type(
-        screen.getByLabelText("Increase or decrease in pay a year, before tax"),
+        screen.getByLabelText("Increase or decrease in pay a year before tax"),
         "-5000",
       );
       // £27,000: pension £1,350; tax (£27,000 - £1,350 - £12,570) x 20% = £2,616; NI (£27,000 -
@@ -566,7 +566,7 @@ describe("Pay", () => {
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {
-    const FIELD = "Increase or decrease in pay a year, before tax";
+    const FIELD = "Increase or decrease in pay a year before tax";
 
     it("from 840 the what-if's input sits beside its outcome; the hero and bar span", async () => {
       await pay(fakeApi(routes(payHousehold())));
@@ -1072,7 +1072,7 @@ describe("outside the UK", () => {
     await pay(fakeApi(routes(payHousehold({ ...EMPLOYEE, country: "IE", monthlyTakeHome: 2700 }))));
     expect(await screen.findByText("£2,700")).toBeOnTheScreen();
     expect(
-      screen.getByText("What you take home each month, and how it has changed."),
+      screen.getByText("See what you take home each month and how it has changed."),
     ).toBeOnTheScreen();
     expect(treeText()).not.toMatch(
       /National Insurance|£2,107|Estimated|Unverified estimate|pension/i,

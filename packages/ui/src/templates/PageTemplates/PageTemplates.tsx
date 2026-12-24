@@ -351,7 +351,7 @@ export const DashboardTemplate: FC = () => {
       <PageHeader
         actions={<Button>Add account</Button>}
         badge="Sample data"
-        description="Everything you own and owe, in one place."
+        description="See everything you own and owe in one place."
         title="Home"
       />
       <HeroFigure
@@ -553,7 +553,7 @@ export const SimulatorTemplate: FC = () => {
       <PageHeader
         actions={<Button>Add a debt</Button>}
         badge="Sample data"
-        description="See how your debts come down, and try a change."
+        description="See how your debts come down and try a change."
         title="Debt payoff"
       />
       <HeroFigure label="Debt total" subline="Across your three debts" value={total} />
@@ -715,7 +715,7 @@ export const SimulatorTemplate: FC = () => {
       </ScenarioZone>
       <CollapsibleDrawer title="How this is worked out" variant="quiet">
         <p className={proseText}>
-          Each month we add interest to every debt, pay the minimums, and put your extra payment
+          Each month we add interest to every debt, pay the minimums and put your extra payment
           towards one debt. When a debt is paid off, its payment moves to the next one.
         </p>
       </CollapsibleDrawer>

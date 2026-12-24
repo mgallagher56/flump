@@ -32,7 +32,7 @@ describe("the Mortgage estimates page's words", () => {
     );
     // 235 months is 19.58 years.
     expect(paymentNote(235 / 12)).toBe(
-      "Repayment mortgage over 19.58 years, one rate for the whole term, no fees.",
+      "This assumes a repayment mortgage over 19.58 years with no fees and one rate for the whole term.",
     );
   });
 

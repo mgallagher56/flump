@@ -568,7 +568,7 @@ describe("BudgetEditor", () => {
       });
       expect(screen.queryByLabelText("Amount for Mortgage payment")).toBeNull();
       expect(screen.getByTestId("budget-editor-source-linked-housing").textContent).toBe(
-        "Your own cost, from your mortgage details.",
+        "Your own cost comes from your mortgage details.",
       );
     });
   });
@@ -633,7 +633,7 @@ describe("BudgetEditor", () => {
       housingStatus: "living_with_family",
     });
     expect(screen.getByTestId("budget-editor-source-linked-housing").textContent).toContain(
-      "Your household contribution, from your housing details.",
+      "Your household contribution comes from your housing details.",
     );
     expect(screen.queryByLabelText("Ownership of Household contribution")).toBeNull();
   });
@@ -696,7 +696,7 @@ describe("BudgetEditor", () => {
         "£200",
       );
       expect(screen.getByTestId("budget-editor-source-linked-savings-save").textContent).toContain(
-        "The monthly saving on Easy saver, your share if it is joint, from the Savings page.",
+        "The monthly saving on Easy saver comes from the Savings page and is your share if the account is joint.",
       );
     });
 
@@ -906,7 +906,7 @@ describe("BudgetEditor", () => {
         ],
       });
       expect(screen.getByTestId("budget-editor-source-linked-housing").textContent).toContain(
-        "The whole rent, from your housing details",
+        "The whole rent comes from your housing details",
       );
       fireEvent.click(screen.getByRole("button", { name: "Type my own figure" }));
       await waitFor(() =>

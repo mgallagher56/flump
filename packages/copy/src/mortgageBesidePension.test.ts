@@ -73,7 +73,7 @@ describe("besidePensionSides", () => {
       withdrawalTaxPct: 40,
     });
     expect(pension.rows[2]?.label).toBe("Projected growth at 3.5% a year");
-    expect(pension.rows[3]?.label).toBe("Tax when taken out, at 40%");
+    expect(pension.rows[3]?.label).toBe("Tax at 40% when taken out");
   });
 
   it("keeps its words and order when the mortgage side is the larger", () => {
@@ -86,7 +86,7 @@ describe("besidePensionSides", () => {
       ...PENSION_ACCESS_LINES,
       "At 2% growth a year the total is £28,177. At 8% it is £38,276.",
       "£250.00 a month goes in for £200 less take-home pay.",
-      "Not counted: extra relief that people who pay tax above the basic rate can claim, and the Child Benefit charge.",
+      "Not counted: the Child Benefit charge and extra relief that people who pay tax above the basic rate can claim.",
       "A lower annual allowance applies to some people. This uses the standard one.",
     ]);
   });
@@ -158,7 +158,7 @@ describe("besidePensionSides", () => {
 
   it("no tax row reads as minus nothing", () => {
     const [, pension] = besidePensionSides(result({ tax: 0 }), { ...chosen, withdrawalTaxPct: 0 });
-    expect(pension.rows[3]).toMatchObject({ label: "Tax when taken out, at 0%", value: "£0" });
+    expect(pension.rows[3]).toMatchObject({ label: "Tax at 0% when taken out", value: "£0" });
   });
 
   it("never ranks the sides or tells anyone what to do", () => {

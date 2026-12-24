@@ -127,7 +127,9 @@ describe("<AllowanceComparison />", () => {
     const { container } = render(
       <AllowanceComparison allowanceUsedInEstimate={600} comparison={selfEmployed(600, 0)} />,
     );
-    expect(container.textContent).toContain("Up to your income, from an allowance of");
+    expect(container.textContent).toContain(
+      "Limited to your income because it is below the allowance of",
+    );
     expect(container.textContent).toContain(
       "Income of £1,000 or less is covered in full by the allowance. You usually do not need to report it. HMRC still asks you to keep records.",
     );

@@ -360,7 +360,7 @@ describe("SavingsContainer", () => {
       const { container } = render(<SavingsContainer />);
       expect(container.querySelector("#investment-returns")).toBeNull();
       expect(container.textContent).not.toContain("Estimated return from your recorded balances");
-      expect(screen.queryByText("Overall, over 2 months")).toBeNull();
+      expect(screen.queryByText("Over all 2 months")).toBeNull();
     });
 
     it("says Budget's breathing room under the figures and links to it (owner answer 2C)", () => {

@@ -51,7 +51,7 @@ describe("<StateChangeDialog />", () => {
     expect(screen.getByText("Everyone who uses Flump will be able to use Budget.")).toBeTruthy();
     expect(
       screen.getByText(
-        "Not recorded yet: Offline use and updates checked on a real phone; Two testers for a week, no blocking bugs.",
+        "Not recorded yet: Offline use and updates checked on a real phone; Two testers for a week and no blocking bugs.",
       ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Set to On" }));

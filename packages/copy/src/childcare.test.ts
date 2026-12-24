@@ -40,7 +40,7 @@ describe("childcare calculator words", () => {
       "Up to 1,140 for children aged 3 to 5 who have not started school.",
     );
     expect(childcareFundedHint("wales", rules)).toBe(
-      "Up to 1,440 for working parents of children aged 3 and 4, counting nursery education.",
+      "Up to 1,440 for working parents of children aged 3 and 4. This includes nursery education.",
     );
     expect(childcareFundedHint("northernIreland", rules)).toBe(
       "About 855 for a full-time pre-school place, or 475 for part-time.",

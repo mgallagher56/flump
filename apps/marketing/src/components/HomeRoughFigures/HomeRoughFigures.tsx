@@ -56,7 +56,7 @@ const START_STEPS: ReadonlyArray<{
   {
     id: "detail",
     title: "Add detail when you're ready",
-    body: "Swap a ballpark figure for the one on your statement, one account at a time, when it suits you. The more you add, the sharper your picture.",
+    body: "When it suits you, swap each ballpark figure for the one on your statement. The more you add, the sharper your picture.",
   },
   {
     id: "check-in",

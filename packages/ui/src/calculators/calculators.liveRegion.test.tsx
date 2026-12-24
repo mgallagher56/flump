@@ -36,7 +36,7 @@ const CASES: Array<{
     control: () => screen.getByLabelText("Mortgage balance"),
     value: "300000",
     expected:
-      /^Illustration: overpaying, estimated interest saved £38,670\. ISA, estimated growth £99,388\.$/,
+      /^Illustration: overpaying would save an estimated £38,670 in interest\. The ISA would grow by an estimated £99,388\.$/,
   },
   {
     name: "OverdraftCostCalculator",
@@ -55,7 +55,7 @@ const CASES: Array<{
   {
     name: "Section24Calculator",
     element: <Section24Calculator />,
-    control: () => screen.getByLabelText("Rental income a year, before costs"),
+    control: () => screen.getByLabelText("Rental income a year before costs"),
     value: "25000",
     expected:
       /^Illustration: estimated tax on rental income £7,600 a year\. Estimated cash left £7,400 a year\.$/,
@@ -80,7 +80,7 @@ const CASES: Array<{
     name: "ChildBenefitCalculator",
     // A date the rates held cover, so the figure does not move with the calendar.
     element: <ChildBenefitCalculator now={new Date("2026-12-22T12:00:00Z")} />,
-    control: () => screen.getByRole("slider", { name: "Higher income a year, before tax" }),
+    control: () => screen.getByRole("slider", { name: "Higher income a year before tax" }),
     value: "80000",
     expected: /^Child Benefit for 2 children: £2,382 a year\. Charge: £2,382 a year\.$/,
   },

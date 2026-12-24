@@ -29,9 +29,7 @@ describe("TaxSourcesPanel", () => {
     expect(heading.className).toContain("w_1px");
     expect(heading.className).toContain("pos_absolute");
     expect(screen.getByRole("region", { name: "Income sources" })).not.toBeNull();
-    expect(container.textContent).not.toContain(
-      "Your income in this tax year, by where it comes from.",
-    );
+    expect(container.textContent).not.toContain("Where your income in this tax year comes from.");
   });
 
   it("puts the add action under the list, not in the heading row (P25)", () => {

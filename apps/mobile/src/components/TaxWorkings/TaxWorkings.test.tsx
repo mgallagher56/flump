@@ -33,7 +33,7 @@ describe("TaxWorkings", () => {
     expect(rows()).toEqual([
       "Salary through PAYE, Not set",
       "Self-employed profit, £23,000",
-      "Your share of rental profit, before mortgage interest, £0",
+      "Your share of rental profit before mortgage interest, £0",
       "Savings interest and dividends, £0",
       "Total income, £23,000",
       "Personal Allowance, £12,570",
@@ -54,7 +54,7 @@ describe("TaxWorkings", () => {
     expect(rows()).toEqual([
       "Salary through PAYE, £60,000",
       "Self-employed profit, £0",
-      "Your share of rental profit, before mortgage interest, £21,000",
+      "Your share of rental profit before mortgage interest, £21,000",
       "Savings interest and dividends, £0",
       "Total income, £81,000",
       "Personal Allowance, £12,570",

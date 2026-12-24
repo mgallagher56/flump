@@ -18,7 +18,7 @@ export const BREATHING_ROOM_DESCRIPTION = "How long your savings would cover the
  * What "Left over each month" means, for the info tip beside that label on a preview (owner
  * feedback, 16 December 2026). It sits with the breathing room wording so the two tips read alike.
  */
-export const LEFT_OVER_DESCRIPTION = "What comes in each month, less what goes out.";
+export const LEFT_OVER_DESCRIPTION = "What comes in each month minus what goes out.";
 
 /** "4.5 months", "1 month", "1 year 1 month", "10+ years". Plain wording: no target is implied. */
 export const formatBreathingRoomMonths = (months: number): string =>

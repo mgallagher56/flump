@@ -46,7 +46,7 @@ describe("PayExtraTool", () => {
     expect(screen.getByText("Type an amount to see what changes")).toBeOnTheScreen();
     // Observed from the engine for the same debts (debt-page.test.ts pins the sums): £822.
     expect(
-      screen.getByText("Interest over the next 12 months, at minimum payments: £822"),
+      screen.getByText("Interest over the next 12 months at minimum payments: £822"),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("pay-extra-note")).toBeNull();
   });
@@ -60,7 +60,7 @@ describe("PayExtraTool", () => {
       screen.getByText("Interest compared with minimum payments only: £658 less."),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText("Interest over the next 12 months, with the extra payment: £692"),
+      screen.getByText("Interest over the next 12 months with the extra payment: £692"),
     ).toBeOnTheScreen();
   });
 

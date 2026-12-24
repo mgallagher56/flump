@@ -414,7 +414,7 @@ describe("Savings", () => {
       await savings(api);
       await screen.findByLabelText(OWNER_HERO);
       // Open, with web's line on what it starts from.
-      expect(screen.getByText("Starting from your total savings, shown above.")).toBeOnTheScreen();
+      expect(screen.getByText("Starting from your total savings above.")).toBeOnTheScreen();
       const sent = api.calls.length;
       const u = user();
       // Seeded from the saved figures: £300 a month and the balance-weighted rate to one place,

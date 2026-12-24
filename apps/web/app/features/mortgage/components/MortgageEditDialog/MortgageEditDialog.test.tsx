@@ -114,7 +114,7 @@ describe("<MortgageEditDialog />", () => {
     // The note is behind an info button; the field names its hidden copy in aria-describedby.
     const noteIds = (input.getAttribute("aria-describedby") ?? "").split(" ");
     expect(noteIds.map((id) => document.getElementById(id)?.textContent)).toContain(
-      "The amount you pay your lender each month, without any overpayment",
+      "The amount you pay your lender each month before any overpayment",
     );
     expect(screen.getByRole("button", { name: "About the monthly payment" })).toBeDefined();
     fireEvent.change(input, { target: { value: "1300" } });

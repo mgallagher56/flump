@@ -42,7 +42,7 @@ await journey("setup-new-user", async ({ page, step, api, save }) => {
 
     await step("the tour shows Budget", async () => {
       await expect(
-        page.getByRole("heading", { level: 1, name: "Your month, added up" }),
+        page.getByRole("heading", { level: 1, name: "What your month adds up to" }),
       ).toBeVisible();
       await page.getByTestId("intro-tour-next").click();
     });

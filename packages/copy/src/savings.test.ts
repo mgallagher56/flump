@@ -67,8 +67,8 @@ describe("the Savings page's words", () => {
     expect(yearLabel(2025, 12)).toBe("2025");
     expect(yearLabel(2024, 1)).toBe("2024 (1 month)");
     expect(yearLabel(2024, 5)).toBe("2024 (5 months)");
-    expect(overallLabel(14, true)).toBe("Overall, a year on average");
-    expect(overallLabel(7, false)).toBe("Overall, over 7 months");
+    expect(overallLabel(14, true)).toBe("Overall average a year");
+    expect(overallLabel(7, false)).toBe("Over all 7 months");
     expect(RETURNS.notEnough).toBe(
       "Not enough history yet: this needs at least 3 months of balances in a row.",
     );
@@ -168,7 +168,7 @@ describe("the Savings page's words", () => {
   });
 
   it("adds what today's money allows for, and where growth only matches inflation", () => {
-    const allows = `Shown in today's money, allowing for ${TODAYS_MONEY_INFLATION}% a year inflation.`;
+    const allows = `Figures are in today's money and allow for ${TODAYS_MONEY_INFLATION}% a year inflation.`;
     expect(
       inTodaysMoney(TODAYS_MONEY_INFLATION + 3).endsWith(`${NOT_BEST_OR_WORST} ${allows}`),
     ).toBe(true);

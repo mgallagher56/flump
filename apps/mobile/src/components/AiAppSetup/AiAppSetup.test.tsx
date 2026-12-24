@@ -28,7 +28,7 @@ describe("AiAppSetup", () => {
       screen.getByRole("button", { name: "Step 2: Add Flump to your AI app", expanded: true }),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText("Choose Add, then Add custom connector, and fill in the boxes as below."),
+      screen.getByText("Choose Add, then Add custom connector. Fill in the boxes as below."),
     ).toBeOnTheScreen();
     expect(screen.getByText("5.")).toBeOnTheScreen();
     expect(

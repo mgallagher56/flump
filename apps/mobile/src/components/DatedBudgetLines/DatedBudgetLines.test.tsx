@@ -17,7 +17,7 @@ describe("DatedBudgetLines", () => {
     expect(screen.getByRole("header", { name: "April 2027" })).toBeOnTheScreen();
     expect(screen.getByLabelText("Phone, £20 to £25 a month")).toBeOnTheScreen();
     expect(screen.getByLabelText("Left over that month, £1,025")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Nursery, No longer counted, £650 a month")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Nursery, £650 a month is no longer counted")).toBeOnTheScreen();
     expect(screen.getByLabelText("Short that month, £40")).toBeOnTheScreen();
   });
 

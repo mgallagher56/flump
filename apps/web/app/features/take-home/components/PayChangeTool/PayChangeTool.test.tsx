@@ -91,7 +91,7 @@ describe("<PayChangeTool />", () => {
     expect(slider.getAttribute("step")).toBe("500");
     fireEvent.change(slider, { target: { value: "-7500" } });
     expect(props.onChangeChange).toHaveBeenLastCalledWith(-7500);
-    const pill = screen.getByLabelText("Increase or decrease in pay a year, before tax input");
+    const pill = screen.getByLabelText("Increase or decrease in pay a year before tax input");
     expect(pill.getAttribute("type")).not.toBe("number");
     expect(pill).toHaveProperty("value", "£5,000");
   });
@@ -100,7 +100,7 @@ describe("<PayChangeTool />", () => {
     const props = renderTool();
     // The slider runs below £0 (min -£31,500, above) and the label says so: no minus hint.
     expect(screen.queryByText(/use a minus/)).toBeNull();
-    const pill = screen.getByLabelText("Increase or decrease in pay a year, before tax input");
+    const pill = screen.getByLabelText("Increase or decrease in pay a year before tax input");
     // Text, not numeric, input mode so a phone keyboard offers the minus sign.
     expect(pill.getAttribute("inputmode")).toBe("text");
     fireEvent.focus(pill);

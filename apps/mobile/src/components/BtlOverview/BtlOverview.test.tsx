@@ -14,13 +14,13 @@ const draw = (props: BtlOverviewProps, scheme: "light" | "dark" = "light") =>
     </ThemeProvider>,
   );
 
-const PROMPT = "Add rent in Self Assessment, linked to a property, to see that property's yield.";
+const PROMPT = "To see a property's yield, add its rent in Self Assessment and link the two.";
 
 describe("BtlOverview", () => {
   it("web's heading and description, the count and each property with its yield", async () => {
     await draw(btlOverviewStates.withYield);
     expect(screen.getByRole("header", { name: "Your buy to let properties" })).toBeOnTheScreen();
-    expect(screen.getByText("The properties you let, as saved on Accounts.")).toBeOnTheScreen();
+    expect(screen.getByText("The properties you let are saved on Accounts.")).toBeOnTheScreen();
     expect(screen.getByText("1 property")).toBeOnTheScreen();
     expect(screen.getByLabelText("Rental properties")).toBeOnTheScreen();
     // The engine's 6 to one decimal place, as web's yieldFormat.

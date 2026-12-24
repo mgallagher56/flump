@@ -89,7 +89,7 @@ export const AmountPerPayDay: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const amount = canvas.getByLabelText<HTMLInputElement>("Pay each week, before tax");
+    const amount = canvas.getByLabelText<HTMLInputElement>("Pay each week before tax");
     await expect(amount.value).toBe("520");
     await expect(canvas.getByText(/£27,040 a year before tax, from 52 pay days\.$/)).toBeDefined();
     await userEvent.clear(amount);

@@ -15,7 +15,7 @@ import type {
 export const MORTGAGE_HISTORY_COPY = {
   title: "Your recorded balances",
   description:
-    "Your mortgage balance as recorded each month, beside the schedule, your equity and your savings.",
+    "See your recorded mortgage balance each month beside the schedule, your equity and your savings.",
   scheduleTitle: "Against the repayment schedule",
   interestOnlyScheduleTitle: "Against the interest-only schedule",
   jointSchedule:

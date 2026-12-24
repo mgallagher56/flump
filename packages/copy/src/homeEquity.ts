@@ -8,7 +8,7 @@ export const HOME_EQUITY = { label: "Your equity" } as const;
 export const HOME_EQUITY_BAR = {
   title: "Your home and your mortgage",
   propertyTitle: "Your property and your mortgage",
-  description: "What you owe on it, and what is yours",
+  description: "What you owe on it and what is yours",
   owed: "Owed on the mortgage",
 } as const;
 

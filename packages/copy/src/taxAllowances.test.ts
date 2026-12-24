@@ -68,7 +68,7 @@ describe("the rows", () => {
     // 700 x 9 = 6,300. 2,500 x 9 = 22,500.
     expect(row(worked(null, [], { accounts: isa(700) }), "isa")).toEqual([
       "£6,300 of £20,000",
-      "Paid in since 6 April, from your monthly saving.",
+      "Paid in from your monthly saving since 6 April.",
     ]);
     expect(row(worked(null, [], { accounts: isa(2500) }), "isa")).toEqual([
       "£20,000 of £20,000",
@@ -87,7 +87,7 @@ describe("the rows", () => {
 
   it("states interest under, over and outside the allowance", () => {
     const estimate =
-      "Estimate for the whole tax year, from the interest in your Self Assessment records.";
+      "Estimate for the whole tax year based on the interest in your Self Assessment records.";
     expect(row(worked(30_000, [interest(600)]), "savings-interest")).toEqual([
       "£600 of £1,000",
       estimate,
@@ -108,7 +108,7 @@ describe("the rows", () => {
 
   it("states dividends under, over and outside the allowance", () => {
     const estimate =
-      "Estimate for the whole tax year, from the dividends in your Self Assessment records.";
+      "Estimate for the whole tax year based on the dividends in your Self Assessment records.";
     expect(row(worked(10_000, [dividends(3000)]), "dividends")).toEqual(["£430 of £500", estimate]);
     expect(row(worked(40_000, [dividends(2000)]), "dividends")).toEqual([
       "£500 of £500",

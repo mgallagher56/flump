@@ -20,9 +20,9 @@ const pounds = (value: number) => formatCurrency(value);
 /** The page header (owner, 20 December 2026: was Take-home pay). */
 export const PAY = {
   title: "Income",
-  description: "What you take home, and how your pay has changed.",
+  description: "See your take-home pay and how it has changed.",
   /** Web outside the UK, where take-home pay is typed and there is no what-if. */
-  descriptionOutsideUk: "What you take home each month, and how it has changed.",
+  descriptionOutsideUk: "See what you take home each month and how it has changed.",
   /** Phone: opens the pay details sheet. Web edits these on Profile and Pension. */
   editDetails: "Edit pay details",
   /** Read out while the figures load. Phone. */
@@ -85,7 +85,7 @@ export const PAY_PART_LABELS = {
 
 /** Web's note under a tax estimate. */
 export const taxEstimateNote = (taxYear: string) =>
-  `Estimate for ${taxYear}, based on the figures you entered`;
+  `Estimate for ${taxYear} based on the figures you entered`;
 
 /** The what-if zone around "Change your pay". */
 export const ZONE = {
@@ -122,7 +122,7 @@ export const zoneAnnouncement = (monthly: number) =>
 /** "Change your pay": a slider on web, a typed amount on the phone. */
 export const PAY_CHANGE = {
   /** Names both directions, so a decrease is found without a hint. */
-  label: "Increase or decrease in pay a year, before tax",
+  label: "Increase or decrease in pay a year before tax",
   result: "Change in take-home pay",
   /** After the signed figure: "+£283 a month". */
   unit: "a month",
@@ -186,7 +186,7 @@ export const PAY_DETAILS = {
   /** Phone: the percentage check (as the account forms' rate). */
   pensionProblem: "Enter a percentage from 0 to 100.",
   /** Phone: pounds a month that come to more than the salary. */
-  pensionMonthlyProblem: "Enter an amount up to your pay for a month, before tax.",
+  pensionMonthlyProblem: "Enter an amount up to your pay for a month before tax.",
   /** Phone: the rest of the profile, split between Your pension and Profile. */
   elsewhere:
     "Your employer's pension contribution is on Your pension. Your year of birth is on Profile.",
@@ -194,7 +194,7 @@ export const PAY_DETAILS = {
   openPension: "Open Your pension",
   /** Web's `AgeAndPaySection` outside the UK: the one pay figure, typed. */
   takeHome: "Monthly take-home pay",
-  takeHomeHint: "What reaches your bank account each month, after tax.",
+  takeHomeHint: "What reaches your bank account each month after tax.",
   elsewhereOutsideUk: "Your year of birth is on Profile.",
 } as const;
 
@@ -227,11 +227,11 @@ export type PayEntry = (typeof PAY_ENTRY_OPTIONS)[number]["value"];
 
 /** The amount's label by how often pay arrives, so it says the period and that it is before tax. */
 const PAY_DAY_AMOUNT_LABELS: Record<PayFrequency, string> = {
-  monthly: "Pay each month, before tax",
-  "twice-monthly": "Pay each pay day, before tax",
-  "four-weekly": "Pay every 4 weeks, before tax",
-  fortnightly: "Pay every 2 weeks, before tax",
-  weekly: "Pay each week, before tax",
+  monthly: "Pay each month before tax",
+  "twice-monthly": "Pay each pay day before tax",
+  "four-weekly": "Pay every 4 weeks before tax",
+  fortnightly: "Pay every 2 weeks before tax",
+  weekly: "Pay each week before tax",
 };
 export const payDayAmountLabel = (frequency: PayFrequency) => PAY_DAY_AMOUNT_LABELS[frequency];
 

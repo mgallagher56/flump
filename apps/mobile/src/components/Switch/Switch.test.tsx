@@ -743,7 +743,7 @@ describe("Switch", () => {
     async (os) => {
       jest.replaceProperty(Platform, "OS", os);
       jest.useFakeTimers();
-      const label = "Count property you own, less the mortgage on it";
+      const label = "Count property you own minus its mortgage";
       const view = await render(
         <ThemeProvider scheme="light">
           <Switch label={label} value={true} busy={false} onValueChange={jest.fn()} />

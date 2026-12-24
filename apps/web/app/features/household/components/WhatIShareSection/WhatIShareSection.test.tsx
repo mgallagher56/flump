@@ -207,7 +207,9 @@ describe("<WhatIShareSection />", () => {
     });
     expect(currentToggle.checked).toBe(false);
     expect(pensionToggle.checked).toBe(false);
-    expect(screen.getByText(/side by side in the household view, never merged/i)).toBeDefined();
+    expect(
+      screen.getByText(/side by side in the household view and are never merged/i),
+    ).toBeDefined();
 
     fireEvent.click(pensionToggle);
     expect(onAccountShareChange).toHaveBeenCalledWith("a2", true);

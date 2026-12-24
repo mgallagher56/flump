@@ -31,7 +31,7 @@ export const STEP_LABEL: Readonly<Record<FeatureReviewStep, string>> = {
   copy: "Copy check",
   signOff: "Tax or legal wording signed off (where it applies)",
   phoneOffline: "Offline use and updates checked on a real phone",
-  testerWeek: "Two testers for a week, no blocking bugs",
+  testerWeek: "Two testers for a week and no blocking bugs",
 };
 
 export const STEP_OPTIONS: ReadonlyArray<{ value: FeatureReviewStep; label: string }> =

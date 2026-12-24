@@ -165,7 +165,7 @@ export const workingsTitle = (taxYear: string) => `Workings for ${taxYear}`;
 export const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
   salary: "Salary through PAYE",
   selfEmployedProfit: "Self-employed profit",
-  rentalProfitShare: "Your share of rental profit, before mortgage interest",
+  rentalProfitShare: "Your share of rental profit before mortgage interest",
   savingsAndDividends: "Savings interest and dividends",
   totalIncome: "Total income",
   personalAllowance: "Personal Allowance",
@@ -215,7 +215,7 @@ export const taperSentence = (note: TaperNote | null): string | null =>
 export const PAYMENT_DATES = {
   title: "Payment dates",
   januaryWithPayment: "This year's bill plus the first payment towards next year",
-  januaryOnlyNothingAhead: "One payment for this year's bill, with nothing towards next year",
+  januaryOnlyNothingAhead: "One payment for this year's bill and nothing towards next year",
   julyPayment: "Second payment on account",
   /** Names the choice between the two plans for a screen reader. */
   choice: "How the bill is paid",
@@ -313,7 +313,7 @@ export const SOURCE_LABEL: Record<TaxSource, string> = {
 export const SOURCES = {
   title: "Income sources",
   /** Phone. */
-  description: "Your income in this tax year, by where it comes from.",
+  description: "Where your income in this tax year comes from.",
   amountCaption: "a year, after expenses",
 } as const;
 
@@ -458,10 +458,10 @@ export const deleteAllRecordsFor = (taxYear: string) => `Delete all records for 
 
 /** What each source page says under its title. */
 export const SOURCE_DESCRIPTION: Record<TaxSource, string> = {
-  "self-employed": "Income and expenses from working for yourself, for one tax year.",
+  "self-employed": "Income and expenses from working for yourself in one tax year.",
   rental:
-    "Rent and expenses for the whole property, for one tax year. Flump counts your share, set on the property or mortgage account in Accounts.",
-  savings: "Interest, dividends and fees, for one tax year. Fees are not taken off for tax.",
+    "Rent and expenses for the whole property in one tax year. Flump counts your share, set on the property or mortgage account in Accounts.",
+  savings: "Interest, dividends and fees in one tax year. Fees are not taken off for tax.",
   paye: "Bonuses, taxable benefits and pension contributions on top of your salary.",
 };
 

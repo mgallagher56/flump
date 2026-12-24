@@ -28,7 +28,7 @@ const choose = (value: string) =>
 const chosen = () =>
   screen.getByLabelText<HTMLSelectElement>("Children you get Child Benefit for").value;
 const incomeField = () =>
-  screen.getByLabelText<HTMLInputElement>("Higher income a year, before tax");
+  screen.getByLabelText<HTMLInputElement>("Higher income a year before tax");
 const rows = () =>
   within(screen.getByRole("list", { name: "Child Benefit estimate" }))
     .getAllByRole("listitem")
@@ -48,7 +48,7 @@ describe("<ChildBenefit />", () => {
     ).toBe("false");
     open();
     expect(screen.queryByRole("list", { name: "Child Benefit estimate" })).toBeNull();
-    expect(screen.queryByLabelText("Higher income a year, before tax")).toBeNull();
+    expect(screen.queryByLabelText("Higher income a year before tax")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save number" })).toBeNull();
   });
 
@@ -63,7 +63,7 @@ describe("<ChildBenefit />", () => {
     expect(rows()).toEqual([
       "Child Benefit a year£44.95 a week for 53 weeks£2,382",
       "Child Benefit charge a year50% of Child Benefit, about £99 a month£1,191",
-      "Left after the charge, a year£1,191",
+      "Left after the charge each year£1,191",
     ]);
     expect(incomeField().value).toBe("70,000");
     // In view beside the figures, with "How this is worked out" closed (advice policy R3).

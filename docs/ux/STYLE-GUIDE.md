@@ -457,7 +457,7 @@ The built set, each picture named by the flat scene it replaces:
 | `empty-debt` | The credit card with a "Paying off" slip |
 | `empty-pension` | A pension statement |
 | `check-in` | A calendar page, 26 November, with a "Check-in day" tab (a date, no tag) |
-| `check-in-done` | The monthly check-in slip, ticked, "Updated 26 November" |
+| `check-in-done` | The ticked monthly check-in slip, "Updated 26 November" |
 | `onboarding` | The "Getting started" ticket in three parts |
 | `not-found` / `not-found-app` | A "Where next?" card with two direction tabs (marketing: Home page and Flump features; app: Home and Accounts; no figure, no tag) |
 | `feature-accounts` to `feature-ai-connection` | The features tiles: a savings card, a budget slip, a payslip, one savings and pension statement (option B), a credit card, a question and its answer |

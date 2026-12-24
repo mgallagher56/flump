@@ -192,8 +192,8 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
                 <p className={debtBorrowingSummaryFigure()}>{debtFreeDateText(debtSummary)}</p>
               </div>
               <p className={debtBorrowingNote()}>
-                An estimate, paying each minimum and moving a cleared debt&apos;s payment to the
-                next.
+                This estimate assumes you pay each minimum and move a cleared debt&apos;s payment to
+                the next.
               </p>
             </>
           )}

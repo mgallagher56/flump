@@ -82,7 +82,7 @@ export default function CallbackRoute() {
         }
         // The error replaces the whole page, so its heading is the page's h1.
         headingLevel="h1"
-        description="You are not signed in. Try again, and tell us if it keeps happening."
+        description="You are not signed in. Try again and tell us if it keeps happening."
         id="callback-error"
         illustration={<DocumentIllustration scene="not-found-app" />}
         orbs={false}

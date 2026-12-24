@@ -235,7 +235,7 @@ describe("Debt", () => {
       expect(screen.queryByRole("header", { name: "Cards and loans" })).toBeNull();
       expect(
         screen.getByText(
-          "What you owe, and an estimate of when it would be paid off at minimum payments.",
+          "See what you owe and an estimate of when it would be paid off at minimum payments.",
         ),
       ).toBeOnTheScreen();
     });

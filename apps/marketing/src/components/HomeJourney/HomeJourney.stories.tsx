@@ -32,7 +32,7 @@ const assertJourney: Story["play"] = async ({ canvasElement }) => {
     canvas.getByRole("heading", { level: 2, name: "From ballpark figures to one clear picture" }),
   ).toBeVisible();
   await expect(canvas.getAllByRole("heading", { level: 2 })).toHaveLength(7);
-  const path = canvas.getByRole("list", { name: "The five areas, in order" });
+  const path = canvas.getByRole("list", { name: "The five areas in order" });
   await expect(within(path).getAllByRole("listitem")).toHaveLength(5);
   await expect(canvas.getByText("6 of 6")).toBeVisible();
   await expect(canvas.getByRole("link", { name: "Get started" })).toBeVisible();

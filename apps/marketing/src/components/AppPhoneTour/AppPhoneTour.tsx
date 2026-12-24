@@ -24,7 +24,7 @@ export const TOUR_SCREENS: ReadonlyArray<{ key: ScreenKey; label: string; shot: 
       key: "budget",
       label: "Budget",
       shot: {
-        alt: "The Flump app's Your budget screen on an Android phone, with example figures: £307 left over each month, from £2,277 in and £1,820 going out, with £150 saved.",
+        alt: "The Flump app's Your budget screen on an Android phone. It shows example figures: £307 left over each month, from £2,277 in and £1,820 going out, with £150 saved.",
         light: budgetLight,
         dark: budgetDark,
         loading: "lazy",
@@ -34,7 +34,7 @@ export const TOUR_SCREENS: ReadonlyArray<{ key: ScreenKey; label: string; shot: 
       key: "check-in",
       label: "Check-in",
       shot: {
-        alt: "The Flump app's monthly check-in on an Android phone, with example figures: account 3 of 6, a personal loan of £4,800, with a box for the amount owed now and buttons for Update and No change.",
+        alt: "The Flump app's monthly check-in on an Android phone. It shows example figures: account 3 of 6, a personal loan of £4,800, with a box for the amount owed now and buttons for Update and No change.",
         light: checkInLight,
         dark: checkInDark,
         loading: "lazy",

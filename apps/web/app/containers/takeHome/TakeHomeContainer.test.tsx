@@ -155,7 +155,7 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(zone.contains(screen.getByTestId("hero-figure"))).toBe(false);
     expect(within(zone).queryAllByRole("tab")).toEqual([]);
     expect(
-      within(zone).getByLabelText("Increase or decrease in pay a year, before tax"),
+      within(zone).getByLabelText("Increase or decrease in pay a year before tax"),
     ).toBeDefined();
     expect(zone.textContent).toContain(
       "See how your take-home pay would change with an increase or decrease.",
@@ -248,7 +248,7 @@ describe("<TakeHomeContainer /> and Child Benefit", () => {
     // Closed, the section adds no figure to the page.
     expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
     openChildBenefit();
-    expect(screen.getByLabelText<HTMLInputElement>("Higher income a year, before tax").value).toBe(
+    expect(screen.getByLabelText<HTMLInputElement>("Higher income a year before tax").value).toBe(
       "66,500",
     );
     // £6,500 over is 32 full steps of £200: 32% of £2,382 is £762.24, down to £762.

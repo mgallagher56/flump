@@ -287,7 +287,7 @@ const landscapePlay: Story["play"] = async ({ canvasElement }) => {
   // compact header on a touch phone and the full header on a short desktop window or in
   // Storybook's Chromium, which has a fine pointer. The recipe test covers the rule itself.
   const short = window.matchMedia(SHORT_VIEWPORT.replace(/^@media\s+/, "")).matches;
-  const description = canvas.getByText("Everything you own and owe, in one place.");
+  const description = canvas.getByText("See everything you own and owe in one place.");
   // The description is visually hidden, never display none, so screen readers still hear it.
   await expect(getComputedStyle(description).display).not.toBe("none");
   await expect(getComputedStyle(description).position === "absolute").toBe(short);
@@ -298,7 +298,7 @@ export const PhoneLandscape: Story = {
   globals: { viewport: { value: "phoneLandscape" } },
   args: {
     title: "Your accounts",
-    description: "Everything you own and owe, in one place.",
+    description: "See everything you own and owe in one place.",
     actions: <Button size="sm">Add account</Button>,
   },
   parameters: {

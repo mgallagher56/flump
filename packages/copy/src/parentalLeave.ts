@@ -87,7 +87,7 @@ export const leaveMonthName = (month: string) => formatMonthYear(`${month}-01`, 
 
 export const weeksHint = (paid: number, most: number) =>
   paid === most
-    ? `Up to ${count(most, "week")}, all paid.`
+    ? `Up to ${count(most, "week")}. All are paid.`
     : `Up to ${most}. Up to ${paid} are paid.`;
 
 /** What the weeks field says when it cannot use what was typed. */

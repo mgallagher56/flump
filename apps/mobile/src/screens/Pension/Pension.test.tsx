@@ -183,7 +183,7 @@ describe("Pension", () => {
         screen.getByText("At your saved figures, £7,540 a year is paid in."),
       ).toBeOnTheScreen();
       expect(
-        screen.getByText("Not paid by salary sacrifice, from your details."),
+        screen.getByText("Your details say this is not paid by salary sacrifice."),
       ).toBeOnTheScreen();
       // The zone starts closed with web's line from the saved figures.
       expect(
@@ -230,7 +230,7 @@ describe("Pension", () => {
       ).toBeOnTheScreen();
       expect(screen.getByLabelText("Workplace pot, £200 a month, £150,000")).toBeOnTheScreen();
       expect(
-        screen.getByLabelText("Old pot, Past pot, nothing going in, £40,000"),
+        screen.getByLabelText("Old pot, Past pot with nothing going in, £40,000"),
       ).toBeOnTheScreen();
       // Adjusted net income 112,000 - 4,480 = 107,520: 7,520 above the taper start.
       expect(
@@ -324,13 +324,13 @@ describe("Pension", () => {
       await typeContribution("10");
       await typeContribution("10.3");
       expect(
-        screen.getByText("Enter a percentage from 0 to 40, in steps of 0.5."),
+        screen.getByText("Enter a percentage from 0 to 40 in steps of 0.5."),
       ).toBeOnTheScreen();
       // The outcome stays at 10%.
       expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
       await typeContribution("41");
       expect(
-        screen.getByText("Enter a percentage from 0 to 40, in steps of 0.5."),
+        screen.getByText("Enter a percentage from 0 to 40 in steps of 0.5."),
       ).toBeOnTheScreen();
       // 40 itself is the ceiling, and 10.5 a half step.
       await typeContribution("40");

@@ -235,7 +235,7 @@ describe("the name on each control and question", () => {
   it("speaks to someone who opened the link", () => {
     expect(lookingAsLine("Priya")).toBe("You are looking at this as Priya.");
     expect(guestJoinLine("Priya")).toBe(
-      "Join as Priya with a free Flump account, and add or change costs yourself.",
+      "Join as Priya with a free Flump account to add or change costs yourself.",
     );
     expect(splitShareText("Lisbon")).toBe("Our shared costs for Lisbon");
   });

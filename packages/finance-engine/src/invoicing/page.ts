@@ -782,9 +782,9 @@ export const INVOICING_FIELD_MESSAGES = {
   workDate: "Enter a valid date worked.",
   descriptionMissing: "Enter a work description.",
   descriptionTooLong: "Keep the work description to 500 characters or fewer.",
-  hours: "Enter hours worked as a number from 0 to 10,000, with up to two decimal places.",
+  hours: "Enter hours worked as a number from 0 to 10,000 with up to two decimal places.",
   get rate() {
-    return `Enter an hourly rate of 0 or more, below ${currencySymbol()}10 billion, with up to two decimal places.`;
+    return `Enter an hourly rate of 0 or more and below ${currencySymbol()}10 billion. It can have up to two decimal places.`;
   },
   clientNameMissing: "Enter a client name.",
   clientNameTooLong: "Keep the client name to 200 characters or fewer.",
@@ -797,7 +797,7 @@ export const INVOICING_FIELD_MESSAGES = {
   notesTooLong: "Keep the payment notes to 2,000 characters or fewer.",
   workNotesTooLong: "Keep the extra detail to 2,000 characters or fewer.",
   get defaultHourlyRate() {
-    return `Enter a default hourly rate of 0 or more, below ${currencySymbol()}10 billion, with up to two decimal places, or leave it empty.`;
+    return `Enter a default hourly rate of 0 or more and below ${currencySymbol()}10 billion. It can have up to two decimal places. You can also leave it empty.`;
   },
   businessNameTooLong: "Keep the business name to 200 characters or fewer.",
   businessAddressTooLong: "Keep the business address to 500 characters or fewer.",

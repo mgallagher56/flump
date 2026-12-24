@@ -98,17 +98,17 @@ describe("a joint account's page says the whole beside the share", () => {
     );
     const { getByText, queryByText } = view;
     expect(
-      getByText("The whole balance each month, as recorded. Your share is 50% of it.").textContent,
-    ).toBe("The whole balance each month, as recorded. Your share is 50% of it.");
-    expect(queryByText("This account's balance each month, as recorded.")).toBeNull();
+      getByText("This is the whole balance for each month. Your share is 50% of it.").textContent,
+    ).toBe("This is the whole balance for each month. Your share is 50% of it.");
+    expect(queryByText("This account's recorded balance each month.")).toBeNull();
   });
 
   test("an account held alone shows neither line", async () => {
     const view = renderAccount({ name: "Saver", type: "Saving", balance: 1000 }, OCTOBER);
     const { getByTestId, getByText } = view;
     expect(getByTestId("hero-figure").textContent).not.toContain("share");
-    expect(getByText("This account's balance each month, as recorded.").textContent).toBe(
-      "This account's balance each month, as recorded.",
+    expect(getByText("This account's recorded balance each month.").textContent).toBe(
+      "This account's recorded balance each month.",
     );
   });
 });

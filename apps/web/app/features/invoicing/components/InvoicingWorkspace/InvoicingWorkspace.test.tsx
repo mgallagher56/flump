@@ -1036,7 +1036,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.keyDown(invoicesTab, { key: "Enter", code: "Enter" });
 
     expect(
-      screen.getByText("Manage draft invoices, issue finalised bills, and record client payments."),
+      screen.getByText("Edit and issue your invoices here. Record a payment when a client pays."),
     ).toBeTruthy();
     expect(screen.queryByText(/finalized/i)).toBeNull();
 
@@ -1088,7 +1088,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(onUpdateSettings).not.toHaveBeenCalled();
     expect(
       screen.getByText(
-        "Enter a default hourly rate of 0 or more, below £10 billion, with up to two decimal places, or leave it empty.",
+        "Enter a default hourly rate of 0 or more and below £10 billion. It can have up to two decimal places. You can also leave it empty.",
       ),
     ).toBeTruthy();
 
@@ -1097,7 +1097,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     });
     expect(
       screen.queryByText(
-        "Enter a default hourly rate of 0 or more, below £10 billion, with up to two decimal places, or leave it empty.",
+        "Enter a default hourly rate of 0 or more and below £10 billion. It can have up to two decimal places. You can also leave it empty.",
       ),
     ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save invoicing settings" }));

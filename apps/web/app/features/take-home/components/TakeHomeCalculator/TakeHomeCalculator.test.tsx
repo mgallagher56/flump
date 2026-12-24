@@ -213,7 +213,7 @@ const ZONE_SHOW = "Show estimate: change your pay";
 const openZone = (getByRole: (role: string, opts: { name: string }) => HTMLElement) =>
   fireEvent.click(getByRole("button", { name: ZONE_SHOW }));
 
-const CHANGE_LABEL = "Increase or decrease in pay a year, before tax";
+const CHANGE_LABEL = "Increase or decrease in pay a year before tax";
 
 describe("<TakeHomeCalculator /> the scenario zone", () => {
   test("starts closed with the saved salary and take-home, then the last illustration", () => {

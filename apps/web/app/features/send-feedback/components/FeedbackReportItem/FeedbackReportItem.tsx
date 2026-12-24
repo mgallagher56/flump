@@ -65,7 +65,7 @@ export const SAVE_ERROR = "We could not save the status and links. Nothing has c
 export const DELETE_ERROR = "We could not delete this feedback. It is still here. Try again.";
 
 export const PUBLIC_SUMMARY_HINT =
-  "Write it in your own words. Make GitHub issue uses only this and the kind, never the note or who sent it.";
+  "Write it in your own words. The GitHub issue holds only this and the kind. It never holds the note or who sent it.";
 
 export const DELETE_DESCRIPTION =
   "It is removed from the inbox for good. Notes are also deleted 12 months after they are sent. A linked GitHub issue or Trello card stays.";

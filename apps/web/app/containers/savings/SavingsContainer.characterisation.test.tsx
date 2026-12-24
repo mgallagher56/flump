@@ -201,7 +201,7 @@ describe("the first view", () => {
       prompt: false,
       rows: ["Easy access savingsSavings£7,600", "Cash ISASavings£10,000"],
       returns: null,
-      zoneSummary: "Starting from your total savings, shown above.",
+      zoneSummary: "Starting from your total savings above.",
       empty: false,
     });
   });
@@ -214,7 +214,7 @@ describe("the first view", () => {
       prompt: false,
       rows: ["Easy access savingsSavings£3,200"],
       returns: null,
-      zoneSummary: "Starting from your total savings, shown above.",
+      zoneSummary: "Starting from your total savings above.",
       empty: false,
     });
   });
@@ -237,7 +237,7 @@ describe("the first view", () => {
       ],
       // No recorded returns section, even with the investment's recorded months (S6).
       returns: null,
-      zoneSummary: "Starting from your total savings, shown above.",
+      zoneSummary: "Starting from your total savings above.",
       empty: false,
     });
   });
@@ -249,7 +249,7 @@ describe("the first view", () => {
       prompt: true,
       rows: ["Savings£2,500"],
       returns: null,
-      zoneSummary: "Starting from your total savings, shown above.",
+      zoneSummary: "Starting from your total savings above.",
       empty: false,
     });
   });

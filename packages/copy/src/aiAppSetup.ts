@@ -52,7 +52,7 @@ export function aiAppGuides(address: string): ReadonlyArray<AiAppGuide> {
         "Works on every plan. The free plan allows one added connector. On a Team or Enterprise plan, an owner adds it first.",
       steps: [
         { text: "On claude.ai or in the Claude desktop app, open Customize, then Connectors." },
-        { text: "Choose Add, then Add custom connector, and fill in the boxes as below." },
+        { text: "Choose Add, then Add custom connector. Fill in the boxes as below." },
         { text: "Sign in with your Flump account when Claude asks." },
         { text: "Once it is added here, you can use it in Claude on your phone too." },
       ],
@@ -90,7 +90,7 @@ export function aiAppGuides(address: string): ReadonlyArray<AiAppGuide> {
         },
         { text: "Fill in the boxes as below." },
         { text: "Tick the box to say you understand, then choose Create as a plugin." },
-        { text: "Install it, and sign in with your Flump account." },
+        { text: "Install it and sign in with your Flump account." },
         { text: "Start a new chat and type @ to choose Flump." },
       ],
       form: true,
@@ -138,9 +138,9 @@ export function aiAppGuides(address: string): ReadonlyArray<AiAppGuide> {
       steps: [
         { text: "Open Plugins, press Installed, then find MCP Servers in the list." },
         { text: "Press Add MCP Server and pick the custom kind." },
-        { text: "Fill in the boxes as below, and leave the OAuth client on Automatic." },
+        { text: "Fill in the boxes as below. Leave the OAuth client on Automatic." },
         {
-          text: "Choose Add, then Authenticate, and sign in with your Flump account. If you are given a code, paste it back into Antigravity.",
+          text: "Choose Add, then choose Authenticate and sign in with your Flump account. If you are given a code, paste it back into Antigravity.",
         },
       ],
       form: true,

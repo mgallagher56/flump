@@ -142,7 +142,7 @@ describe("ContributionWhatIf", () => {
   it("the input passes what is typed up, with its helper and error", async () => {
     const onPercentChange = jest.fn();
     await draw({ ...contributionWhatIfStates.invalid, onPercentChange });
-    expect(screen.getByText("Enter a percentage from 0 to 40, in steps of 0.5.")).toBeOnTheScreen();
+    expect(screen.getByText("Enter a percentage from 0 to 40 in steps of 0.5.")).toBeOnTheScreen();
     expect(
       screen.getByText("Type a percentage of your salary. A ballpark figure is fine."),
     ).toBeOnTheScreen();

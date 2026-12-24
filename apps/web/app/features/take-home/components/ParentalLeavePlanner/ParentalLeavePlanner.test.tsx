@@ -105,7 +105,7 @@ describe("<ParentalLeavePlanner />", () => {
     open();
     fireEvent.change(screen.getByLabelText("Type of leave"), { target: { value: "paternity" } });
     expect(screen.getByLabelText<HTMLInputElement>("Weeks off").value).toBe("2");
-    expect(screen.getByText("Up to 2 weeks, all paid.")).toBeDefined();
+    expect(screen.getByText("Up to 2 weeks. All are paid.")).toBeDefined();
     expect(screen.getByRole("link", { name: /Paternity leave on GOV.UK/ })).toBeDefined();
   });
 

@@ -182,7 +182,7 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["payFrequency", "How often you are paid"],
   ["paidTwiceAMonth", "Paid twice a month"],
   ["payBasis", "Your pay is set by"],
-  ["payDayAmount", "Pay each pay day, before tax"],
+  ["payDayAmount", "Pay each pay day before tax"],
   ["usualHoursAWeek", "Usual hours a week"],
   ["employmentType", "Employment type"],
   ["taxRegion", "Where you pay tax"],

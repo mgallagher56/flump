@@ -243,7 +243,7 @@ export const PlusPage: FC<PlusPageProps> = ({
     <PageBody>
       <BackLink to={PLAN_SETTINGS_PATH}>Back to settings</BackLink>
       <PageHeader
-        description="What Flump Plus adds, and the ways to pay for it."
+        description="See what Flump Plus adds and how to pay for it."
         title="Flump Plus"
       />
 

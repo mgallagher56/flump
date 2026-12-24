@@ -70,7 +70,7 @@ await journey("mortgage-estimates", async ({ page, step, save }) => {
   await step("open the stamp duty estimate and choose England", async () => {
     await page.getByRole("button", { name: "Stamp duty estimate" }).click();
     await expect(stampDuty()).toContainText(
-      "Worked out on the property price in your estimate above",
+      "Stamp duty is worked out on the property price in your estimate above",
     );
     await stampDuty()
       .getByRole("group", { name: "Where is the property?" })

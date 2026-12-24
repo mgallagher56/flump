@@ -97,6 +97,7 @@ The documents in `docs/ux/` (UX-GUIDELINES, STYLE-GUIDE, CROSS-PLATFORM) are the
 Before writing or changing any string a user or a model reads, read [`docs/copy/COPY-GUIDE.md`](./docs/copy/COPY-GUIDE.md).
 
 - Plain en-GB, sentence case, 25 words a sentence at most, no exclamation marks, em dashes or ampersands, one approved word per concept.
+- No clipped pairs: never two or three short phrases joined by commas in place of a sentence ("Every account in one clear view, added up into your net worth"). Write a plain sentence with a verb (guide 5.4; guard rule `clipped-pair`).
 - Never judge anyone's finances.
 - Facts, not recommendations: `docs/compliance/advice-boundary-policy.md` (R1 to R8) and the claims rule outrank everything. Fixed wording is never reworded without the owner.
 - `bun scripts/check-copy.ts` (in `check:laws`) is a ratchet; an `ALLOWED_PHRASES` entry needs sign-off first (section 15).

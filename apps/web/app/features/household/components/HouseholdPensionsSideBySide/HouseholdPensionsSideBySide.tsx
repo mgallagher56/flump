@@ -47,7 +47,7 @@ export const HouseholdPensionsSideBySide: FC<HouseholdPensionsSideBySideProps> =
 
   return (
     <PageSection
-      description="Pensions are individual and shown per person, never merged."
+      description="Pensions are individual. They are shown per person and never merged."
       icon={ShieldCheck}
       id="household-pensions"
       title="Shared pensions"

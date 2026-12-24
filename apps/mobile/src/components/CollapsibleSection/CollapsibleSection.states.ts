@@ -8,7 +8,7 @@ const body = (words: string) => createElement(Text, null, words);
 export const collapsibleSectionStates = {
   closed: {
     title: "Balance history",
-    description: "This account's balance each month, as recorded.",
+    description: "This account's recorded balance each month.",
     summary: "4 months recorded",
     tile: { name: "history", tone: "accent" },
     children: body("The chart and each month's balance."),

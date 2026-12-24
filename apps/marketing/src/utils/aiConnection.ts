@@ -21,13 +21,13 @@ export const AI_USES: readonly [AiUse, AiUse, AiUse] = [
   {
     id: "ask",
     title: "Ask about your figures",
-    text: "Ask questions about the figures you have saved, in your own words.",
+    text: "Use your own words to ask about the figures you have saved.",
     example: "When does the fixed rate on my mortgage end?",
   },
   {
     id: "spreadsheet",
     title: "Set up from your spreadsheet",
-    text: "Keep the figures from the spreadsheet you already use, without typing them in. Your AI assistant reads it and proposes everything, then you check and save it in Flump.",
+    text: "Bring in the figures from the spreadsheet you already use. There is no need to type them in. Your AI assistant reads it and proposes everything, then you check and save it in Flump.",
     example:
       "Here is the spreadsheet I keep for my money. Set up my accounts, balances and budget in Flump from it.",
   },
@@ -71,7 +71,7 @@ export const AI_SETUP_WAYS: ReadonlyArray<AiSetupWay> = [
     id: "connector",
     title: "Connect your AI app",
     steps: [
-      "Choose your AI app in Flump to see its own steps, and add Flump to it.",
+      "Choose your AI app in Flump and follow its steps to add Flump to it.",
       "Sign in with your Flump account when the app asks.",
       "Approve it in Flump. It reads nothing until you do.",
     ],

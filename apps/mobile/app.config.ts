@@ -176,7 +176,7 @@ export const WIDGETS_PLUGIN = {
     {
       name: "FlumpQuickAdd",
       displayName: "Quick add",
-      description: "Your quick actions, one tap from your home screen.",
+      description: "Open your quick actions from your home screen.",
       ios: {
         supportedFamilies: ["systemSmall", "systemMedium"],
         initialLayout: "./src/widgets/quickAddApple.tsx",

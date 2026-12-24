@@ -100,7 +100,7 @@ const ENTRIES: Record<ToolSlug, Omit<ToolCatalogueEntry, "slug">> = {
   "split-a-bill-calculator": {
     ...SPLIT_BILL_ENTRY,
     shortTitle: "Split a bill",
-    metaTitle: "Split a bill calculator: what each person pays, with a tip",
+    metaTitle: "Split a bill calculator: what each person pays including a tip",
     domain: "budget",
     icon: "receipt",
   },
@@ -183,7 +183,7 @@ export const TOOLS_INDEX_TITLE = "Calculators";
 
 /** The line under that h1, and the index meta description, in both apps. */
 export const TOOLS_INDEX_DESCRIPTION =
-  "Free during the beta, for UK debt, mortgages, student loans and tax. No account needed.";
+  "Free during the beta for UK debt, mortgages, student loans and tax. No account needed.";
 
 /** Every tool in display order: the one source for both apps' indexes, tool pages and footers. */
 export const TOOL_CATALOGUE: ReadonlyArray<ToolCatalogueEntry> = TOOL_SLUGS.map((slug) => ({

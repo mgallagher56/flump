@@ -21,7 +21,7 @@ describe("RecordedReturn", () => {
     // 0.0123 is 1.2%, 0.0612 is 6.1%, 0.0581 is 5.8%.
     expect(screen.getByLabelText("2025 (2 months), 1.2%")).toBeOnTheScreen();
     expect(screen.getByLabelText("2026 (11 months), 6.1%")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Overall, a year on average, 5.8%")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Overall average a year, 5.8%")).toBeOnTheScreen();
     expect(screen.getByTestId("recorded-return-assumed").props.children).toBe(
       "The estimated annual return you set for this account is 5%.",
     );

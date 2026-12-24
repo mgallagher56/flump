@@ -146,12 +146,12 @@ describe("SectionHeader", () => {
         <SectionHeader {...sectionHeaderStates.accounts} testID="a" />
       </ThemeProvider>,
     );
-    const joint = "The whole balance each month, as recorded. Your share is 50% of it.";
+    const joint = "This is the whole balance for each month. Your share is 50% of it.";
     expect(screen.queryByText(joint)).toBeNull();
     expect(screen.getByTestId("h-description", HIDDEN)).toHaveTextContent(joint);
     expect(screen.getByRole("header", { name: "Balance history" })).toBeOnTheScreen();
     expect(screen.getByTestId("a-description")).toHaveTextContent(
-      "Money and property you own, from your saved balances.",
+      "Your saved balances for the money and property you own.",
     );
   });
 
@@ -162,7 +162,7 @@ describe("SectionHeader", () => {
       </ThemeProvider>,
     );
     const words = textStyle(
-      screen.getByText("Money and property you own, from your saved balances.").props.style,
+      screen.getByText("Your saved balances for the money and property you own.").props.style,
     );
     expect(words.color).toBe("#cdd1d7");
   });

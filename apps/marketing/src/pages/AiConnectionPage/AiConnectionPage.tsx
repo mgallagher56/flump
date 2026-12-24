@@ -234,7 +234,7 @@ export const AiConnectionPage: FC = () => {
             className={techCard}
             closedLabel="Show"
             openLabel="Hide"
-            subtitle="The open standard it uses, how apps sign in, and the limits."
+            subtitle="Read about the open standard it uses, how apps sign in and the limits."
             title="Technical details"
           >
             <TechnicalDetails />

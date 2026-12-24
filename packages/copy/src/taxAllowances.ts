@@ -62,7 +62,7 @@ function isaRow({ isa }: TaxAllowances): AllowanceRow {
     note:
       isa.paidIn > isa.allowance
         ? `Your monthly saving since 6 April comes to ${pounds(isa.paidIn)}. The allowance is ${pounds(isa.allowance)}.`
-        : "Paid in since 6 April, from your monthly saving.",
+        : "Paid in from your monthly saving since 6 April.",
   };
 }
 
@@ -78,7 +78,8 @@ interface IncomeWords {
 const INTEREST: IncomeWords = {
   noRecords: "No taxable interest is recorded for this tax year.",
   salary: "Flump needs your salary to know which tax band your interest falls in.",
-  estimate: "Estimate for the whole tax year, from the interest in your Self Assessment records.",
+  estimate:
+    "Estimate for the whole tax year based on the interest in your Self Assessment records.",
   covered: (recorded) =>
     `Your recorded interest of ${pounds(recorded)} falls within your Personal Allowance or the starting rate for savings.`,
   above: (amount) => `${pounds(amount)} more interest is above the allowance in this estimate.`,
@@ -88,7 +89,8 @@ const DIVIDENDS: IncomeWords = {
   noRecords: "No taxable dividends are recorded for this tax year.",
   salary:
     "Flump needs your salary to work out how much of your dividends the Personal Allowance covers.",
-  estimate: "Estimate for the whole tax year, from the dividends in your Self Assessment records.",
+  estimate:
+    "Estimate for the whole tax year based on the dividends in your Self Assessment records.",
   covered: (recorded) =>
     `Your recorded dividends of ${pounds(recorded)} fall within your Personal Allowance.`,
   above: (amount) => `${pounds(amount)} more in dividends is above the allowance in this estimate.`,

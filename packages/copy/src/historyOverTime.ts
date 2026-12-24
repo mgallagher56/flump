@@ -24,7 +24,7 @@ export const OVER_TIME = {
 
 export const HOLDINGS = {
   title: "Where your money is held over time",
-  description: "What you own each month, split by the kind of account it is in.",
+  description: "What you own each month by kind of account.",
   chartTitle: "What you own by month",
   tableCaption: "What you own by month and group",
   /** Web. Read after "Show data", so the button names its chart. */
@@ -35,7 +35,7 @@ export const HOLDINGS = {
 
 export const DEBTS = {
   title: "Debts over time",
-  description: "What you owe each month, split by the kind of debt.",
+  description: "What you owe each month by kind of debt.",
   chartTitle: "What you owe by month",
   tableCaption: "What you owe by month",
   /** Web. Read after "Show data", so the button names its chart. */
@@ -106,7 +106,7 @@ export function holdingsSummary(holdings: HoldingsOverTime, currentMonth: string
   const lead =
     largest && share !== null
       ? `The largest share is in ${HELD_GROUP_WORDS[largest]} (${formatShare(share)}).`
-      : "What you own by group, month by month.";
+      : "What you own each month by kind of account.";
   return [lead, ...carriedSentences(holdings.months, currentMonth)].join(" ");
 }
 
@@ -118,7 +118,7 @@ export function debtsSummary(debts: DebtsOverTime, currentMonth: string): string
   }
   const lead =
     change === null
-      ? "What you owe by kind, month by month."
+      ? "What you owe each month by kind of debt."
       : change === 0
         ? `What you owe is the same as in ${formatMonth(first.month)}.`
         : `What you owe went ${change < 0 ? "down" : "up"} by ${pounds(Math.abs(change))} since ${formatMonth(first.month)}.`;

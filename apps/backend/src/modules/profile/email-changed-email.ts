@@ -17,7 +17,7 @@ export function emailChangedEmail(changedAt: Date) {
       },
       { text: "If you made this change, there is nothing you need to do." },
       {
-        text: "If you did not make this change, someone else may have access to your account. Forward this email to us straight away, or write to us with the date and time above, at",
+        text: "If you did not make this change, someone else may have access to your account. Forward this email to us straight away. You can also write to us with the date and time above, at",
         mailto: BUSINESS_DETAILS.supportEmail.value,
       },
       { text: "We never ask for a password or a code by email." },

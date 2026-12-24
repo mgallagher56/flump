@@ -450,14 +450,14 @@ describe("<HouseholdRetirementView />", () => {
 
     expect(screen.getByText("No shared retirement estimates yet")).toBeDefined();
     expect(screen.queryByTestId("household-retirement-combined-table")).toBeNull();
-    expect(screen.getByLabelText("Yearly target after tax, in pounds")).toBeDefined();
+    expect(screen.getByLabelText("Yearly target after tax in pounds")).toBeDefined();
   });
 
   it("submits a new target and clears an existing target", () => {
     const onSaveTarget = vi.fn();
     render(<HouseholdRetirementView data={BOTH_SHARING} onSaveTarget={onSaveTarget} />);
 
-    const input = screen.getByLabelText<HTMLInputElement>("Yearly target after tax, in pounds");
+    const input = screen.getByLabelText<HTMLInputElement>("Yearly target after tax in pounds");
     fireEvent.change(input, { target: { value: "45000" } });
     fireEvent.click(screen.getByRole("button", { name: "Save target" }));
     expect(onSaveTarget).toHaveBeenCalledWith(45_000);
@@ -470,7 +470,7 @@ describe("<HouseholdRetirementView />", () => {
     const onSaveTarget = vi.fn();
     render(<HouseholdRetirementView data={BOTH_SHARING} onSaveTarget={onSaveTarget} />);
 
-    const input = screen.getByLabelText<HTMLInputElement>("Yearly target after tax, in pounds");
+    const input = screen.getByLabelText<HTMLInputElement>("Yearly target after tax in pounds");
     fireEvent.change(input, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save target" }));
     expect(onSaveTarget).toHaveBeenCalledWith(null);

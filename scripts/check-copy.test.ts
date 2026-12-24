@@ -100,8 +100,53 @@ describe("copy rules", () => {
     ["<p>People like you save £200 a month</p>", "no-shaming"],
     ["<p>You are ahead of peers this year</p>", "no-shaming"],
     ["<p>Your savings are behind peers</p>", "no-shaming"],
+    ["<p>Choose the costs you share, and see them together</p>", "clipped-pair"],
+    ["<p>Every account in one clear view, added up into your net worth</p>", "clipped-pair"],
+    ["<p>Self Assessment, with an estimate of the bill</p>", "clipped-pair"],
+    ["<p>Your own figures, typed in. No bank login is needed</p>", "clipped-pair"],
+    ["<p>What you owe each month, split by the kind of debt.</p>", "clipped-pair"],
+    ["<p>Your take-home pay, ready to plan with</p>", "clipped-pair"],
+    ["<p>See your balances, compare rates, and track your goals.</p>", "clipped-pair"],
+    ["<p>Choose the costs you share, see them together</p>", "clipped-pair"],
+    ["<p>What you earn, what you owe</p>", "clipped-pair"],
+    ["<p>Your tax bill, estimated from your figures.</p>", "clipped-pair"],
+    ["<p>Pay each month, after tax</p>", "clipped-pair"],
+    ["<p>Every pound, every account, every month</p>", "clipped-pair"],
   ])("%s -> %s", (jsx, rule) => {
     expect(rules(`export const A = () => ${jsx};`)).toContain(rule);
+  });
+
+  test.each([
+    "Choose the costs you share to see them together",
+    "If you have a mortgage, add its balance and rate.",
+    "Add a credit card, loan or overdraft to see when it would be paid off.",
+    "Accounts, budget, income, savings and retirement, and debt and borrowing",
+    "The assumptions are listed, and you can change them.",
+    "This invoice is no longer a draft, so it cannot be changed here.",
+    "Check your connection, then try again.",
+    "Enter an email address, such as name@example.com.",
+    "Illustration: paid off in {…}, {…} interest, paying the smallest first.",
+    "Less fog, wherever you go.",
+    "Compare fixed, capped and tracker rates",
+    "Add savings, pensions, lending and cards",
+    "Enter your salary, not your take-home pay.",
+    "Your lender decides the rate, not Flump.",
+    "Interest builds up daily, not monthly.",
+    "The calculator rounds down, as HMRC does.",
+    "Open Settings, then Security, and turn on two-step sign-in.",
+    "Your balance fell, leaving £200.",
+    "Save your work, as this page will close.",
+    "Your retirement target, estimated yearly income in today's prices and housing",
+  ])("a full sentence, a list or the owner's line is not a clipped pair: %s", (text) => {
+    expect(rules(`export const A = { text: ${JSON.stringify(text)} };`, "x.ts")).not.toContain(
+      "clipped-pair",
+    );
+  });
+
+  test("the clipped pair rule leaves the legal pages alone", () => {
+    const source = `export const A = { text: "Session storage, on this site" };`;
+    expect(rules(source, "packages/copy/src/pay.ts")).toContain("clipped-pair");
+    expect(rules(source, "packages/copy/src/legalTerms.ts")).not.toContain("clipped-pair");
   });
 
   test("allows E35 Set 1 warm confirmations that acknowledge the action without grading amounts", () => {

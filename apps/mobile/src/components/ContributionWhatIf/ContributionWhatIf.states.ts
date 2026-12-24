@@ -71,7 +71,7 @@ export const contributionWhatIfStates = {
   invalid: {
     ...base,
     percent: 10.3,
-    inputError: "Enter a percentage from 0 to 40, in steps of 0.5.",
+    inputError: "Enter a percentage from 0 to 40 in steps of 0.5.",
     change: changeFor(OWNER, 8),
   },
 } satisfies Record<string, ContributionWhatIfProps>;

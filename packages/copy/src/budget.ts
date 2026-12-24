@@ -37,7 +37,7 @@ const pounds = (value: number) => formatCurrency(value);
 
 export const BUDGET = {
   title: "Your budget",
-  subtitle: "Monthly income and spending, and how long your savings last.",
+  subtitle: "See your monthly income and spending and how long your savings last.",
   loading: "Loading your budget",
   /** When the page's facts cannot be read (the app and Flump out of step). Phone. */
   loadErrorHeading: "We could not show your budget",
@@ -683,7 +683,7 @@ export const DATED_LINES = {
 export const entryCount = (count: number): string =>
   `${count} ${count === 1 ? DATED_LINES.entry.one : DATED_LINES.entry.other}`;
 
-/** What happens to a line in a month: "Starts, £850 a month", "£900 to £950 a month". */
+/** What happens to a line in a month: "Starts at £850 a month", "£900 to £950 a month". */
 export function budgetChangeText(change: BudgetLineChange): string {
   if (change.oneOff) {
     return oneOffChangeText(change, change.oneOff);
@@ -691,12 +691,13 @@ export function budgetChangeText(change: BudgetLineChange): string {
   if (change.kind === "changes") {
     return `${exactMoney(change.monthlyBefore)} to ${exactMoney(change.monthlyAfter)} a month`;
   }
-  const word = change.kind === "starts" ? "Starts" : "No longer counted";
+  const starts = change.kind === "starts";
   if (change.notSet) {
-    return word;
+    return starts ? "Starts" : "No longer counted";
   }
-  const monthly = change.kind === "starts" ? change.monthlyAfter : change.monthlyBefore;
-  return `${word}, ${exactMoney(monthly)} a month`;
+  return starts
+    ? `Starts at ${exactMoney(change.monthlyAfter)} a month`
+    : `${exactMoney(change.monthlyBefore)} a month is no longer counted`;
 }
 
 function oneOffChangeText(

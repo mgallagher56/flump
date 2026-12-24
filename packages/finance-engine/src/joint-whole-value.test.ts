@@ -76,9 +76,9 @@ describe("describeJointWholeHistory", () => {
         { type: "Saving", ownership: "joint", sharePercent: 50 },
         "balance",
       ),
-    ).toBe("The whole balance each month, as recorded. Your share is 50% of it.");
+    ).toBe("This is the whole balance for each month. Your share is 50% of it.");
     expect(describeJointWholeHistory({ type: "Loan", ownership: "joint" }, "amount owed")).toBe(
-      "The whole amount owed each month, as recorded. Your share is 50% of it.",
+      "This is the whole amount owed for each month. Your share is 50% of it.",
     );
   });
 

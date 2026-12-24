@@ -54,7 +54,7 @@ export const SaveFails: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole("switch", {
-        name: "Count property you own, less the mortgage on it",
+        name: "Count property you own minus its mortgage",
       }),
     );
     await expect(await canvas.findByRole("alert")).toBeDefined();
@@ -68,7 +68,7 @@ export const PropertyOnly: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("switch")).toHaveLength(1);
     await expect(
-      canvas.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+      canvas.getByRole("switch", { name: "Count property you own minus its mortgage" }),
     ).toBeInTheDocument();
   },
 };

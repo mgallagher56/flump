@@ -79,7 +79,7 @@ describe("ChildcareCostCalculator", () => {
     expect(slider(CHILDCARE.fundedHours).value).toBe("1440");
     expect(
       screen.getByText(
-        "Up to 1,440 for working parents of children aged 3 and 4, counting nursery education.",
+        "Up to 1,440 for working parents of children aged 3 and 4. This includes nursery education.",
       ),
     ).toBeDefined();
     open(CHILDCARE.conditionsTitle);

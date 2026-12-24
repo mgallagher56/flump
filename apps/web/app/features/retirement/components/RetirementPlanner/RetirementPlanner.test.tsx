@@ -1195,8 +1195,8 @@ describe("RetirementPlanner", () => {
     it("shows the hero and the subtitle after income tax", () => {
       renderPlanner({ planArgs: taxedArgs });
       expect(within(hero()).getByText("~£19,500")).toBeTruthy();
-      expect(screen.getByText("Estimates in today's prices, after income tax.")).toBeTruthy();
-      expect(screen.queryByText("Estimates in today's prices, before tax.")).toBeNull();
+      expect(screen.getByText("Estimates after income tax in today's prices.")).toBeTruthy();
+      expect(screen.queryByText("Estimates before tax in today's prices.")).toBeNull();
     });
 
     it("shows pensions after income tax in the KPI strip", () => {
@@ -1307,7 +1307,7 @@ describe("RetirementPlanner", () => {
       expect(screen.getByTestId("retirement-tax-refusal").textContent).toBe(
         "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year. The figures here are before income tax.",
       );
-      expect(screen.getByText("Estimates in today's prices, before tax.")).toBeTruthy();
+      expect(screen.getByText("Estimates before tax in today's prices.")).toBeTruthy();
       expect(screen.queryByText(/cannot be worked out/)).toBeNull();
       expect(screen.queryByText(/Estimated income tax:/)).toBeNull();
       expect(screen.getByText("A year before tax, if investments grow 2% a year")).toBeTruthy();
@@ -1322,7 +1322,7 @@ describe("RetirementPlanner", () => {
         screen.getByText("Your yearly target: spending after tax (today's prices)"),
       ).toBeTruthy();
       expect(
-        screen.getByRole("textbox", { name: "Yearly target, spending after tax, in pounds" }),
+        screen.getByRole("textbox", { name: "Yearly spending target after tax in pounds" }),
       ).toBeTruthy();
       expect(
         screen.getAllByText(

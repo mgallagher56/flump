@@ -48,10 +48,10 @@ describe("Home's cards", () => {
 
   it("debt: says what the date assumes, or what is missing for one", () => {
     expect(debtCardWords(DEBT).line).toBe(
-      "An estimate, paying each minimum and moving a cleared debt's payment to the next.",
+      "This estimate assumes you pay each minimum and move a cleared debt's payment to the next.",
     );
     expect(debtCardWords({ ...DEBT, assumesRevertRate: true }).line).toBe(
-      "An estimate, paying each minimum and moving a cleared debt's payment to the next, with an assumed APR once a 0% deal ends.",
+      "This estimate assumes you pay each minimum and move a cleared debt's payment to the next, with an assumed APR once a 0% deal ends.",
     );
     expect(debtCardWords({ ...DEBT, hasDate: false }).line).toBe(
       "Not paid off at the minimum payments you have added.",

@@ -49,7 +49,7 @@ export const HomePage: FC = () => {
     <MarketingPageShell>
       <PageMeta
         title={SITE_TAGLINE}
-        description={`${SITE_TAGLINE}. Accounts, budget, income, savings, pension and debts in one place, under UK rules, from figures you type in.`}
+        description={`${SITE_TAGLINE}. Keep your accounts, budget, income, savings, pension and debts in one place. Flump works from figures you type in and follows UK rules.`}
       />
 
       <Header />

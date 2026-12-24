@@ -66,7 +66,7 @@ export function budgetCardWords(card: {
 }
 
 const DEBT_ESTIMATE =
-  "An estimate, paying each minimum and moving a cleared debt's payment to the next";
+  "This estimate assumes you pay each minimum and move a cleared debt's payment to the next";
 
 /** The Cards and loans card's words. */
 export function debtCardWords(card: {

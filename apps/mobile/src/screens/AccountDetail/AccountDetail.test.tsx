@@ -93,7 +93,7 @@ describe("AccountDetail", () => {
     // The latest month is October, not this month: "As of October".
     expect(await screen.findByLabelText("Amount owed, £186,000, As of October")).toBeOnTheScreen();
     expect(screen.getByTestId("header-title")).toHaveTextContent("Residential mortgage");
-    expect(screen.getByText("This account's balance each month, as recorded.")).toBeOnTheScreen();
+    expect(screen.getByText("This account's recorded balance each month.")).toBeOnTheScreen();
     // May 189,300 to November's saved 186,000: down 3,300.
     expect(
       screen.getByTestId("account-chart-summary", { includeHiddenElements: true }),
@@ -204,12 +204,12 @@ describe("AccountDetail", () => {
     ).toBeOnTheScreen();
     // Shown on screen, but a screen reader hears it once, in the chart's name below.
     expect(
-      screen.getByText("The whole amount owed each month, as recorded. Your share is 50% of it.", {
+      screen.getByText("This is the whole amount owed for each month. Your share is 50% of it.", {
         includeHiddenElements: true,
       }),
     ).toBeOnTheScreen();
     expect(
-      screen.queryByText("The whole amount owed each month, as recorded. Your share is 50% of it."),
+      screen.queryByText("This is the whole amount owed for each month. Your share is 50% of it."),
     ).toBeNull();
     expect(screen.queryByTestId("account-chart-summary")).toBeNull();
     // October 200,400 to November 200,000.
@@ -218,7 +218,7 @@ describe("AccountDetail", () => {
     ).toHaveTextContent("Down £400 since October 2026.");
     // The chart's text alternative says it is the whole, as the description does.
     expect(screen.getByTestId("account-chart").props.accessibilityLabel).toBe(
-      "Residential mortgage balance history. The whole amount owed each month, as recorded. Your share is 50% of it. Down £400 since October 2026.",
+      "Residential mortgage balance history. This is the whole amount owed for each month. Your share is 50% of it. Down £400 since October 2026.",
     );
     expect(
       screen.getByTestId("account-chart-end-label", { includeHiddenElements: true }),
@@ -267,7 +267,7 @@ describe("AccountDetail", () => {
     expect(screen.getByRole("header", { name: "Balance history" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Balance history" })).toBeNull();
     expect(screen.getByTestId("account-history-description")).toHaveTextContent(
-      "This account's balance each month, as recorded.",
+      "This account's recorded balance each month.",
     );
   });
 
@@ -339,7 +339,7 @@ describe("AccountDetail", () => {
     await detail(fakeApi(routes(h)), h.idOf("GIA"));
     expect(await screen.findByRole("header", { name: RETURN_HEADING })).toBeOnTheScreen();
     // 1% then 1%: 10,201 / 10,000 - 1 = 2.01%.
-    expect(screen.getByLabelText("Overall, over 2 months, 2.0%")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Over all 2 months, 2.0%")).toBeOnTheScreen();
   });
 
   it("a closed investment account leaves the £0 it closed at out of the return", async () => {
@@ -357,7 +357,7 @@ describe("AccountDetail", () => {
     ]);
     await detail(fakeApi(routes(h)), h.idOf("GIA"));
     // August to October as above, so 2.0%; November's £0 would be a month of -100%.
-    expect(await screen.findByLabelText("Overall, over 2 months, 2.0%")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Over all 2 months, 2.0%")).toBeOnTheScreen();
   });
 
   it.each(["Mortgage", "Easy access savings"])(

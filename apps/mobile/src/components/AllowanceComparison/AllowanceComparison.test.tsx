@@ -28,7 +28,7 @@ describe("AllowanceComparison", () => {
     await open();
     expect(
       screen.getByLabelText(
-        "Trading allowance, £700, Up to your income, from an allowance of £1,000",
+        "Trading allowance, £700, Limited to your income because it is below the allowance of £1,000",
       ),
     ).toBeOnTheScreen();
   });

@@ -32,21 +32,21 @@ export const mainContent = cva({
     "@media print": { "& > :not(:first-child)": { contentVisibility: "visible" } },
     // The five areas: the clearer area leads (owner, 20 Dec 2026) wrap to one more line at 1440,
     // +27.0 on main's 965.2 there (no change at 390, 768, 960 or 1280). 24 Dec 2026: the tiles lost
-    // their "Coming soon" tags and some words, measured at 639.7, 616, 882 and 961.
+    // their "Coming soon" tags and some words, measured at 640.4, 616, 930 and 988.2.
     "& > :nth-child(2)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 640px" },
       "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 616px" },
-      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 882px" },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 961px" },
+      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 930px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 988px" },
     },
     // The journey: +48px at every width (+49.8 at 390, +47.6 from 768) for the accounts stop's
     // two group panels (owner feedback, 20 Dec 2026), measured against main with reduced motion.
     // Then the shorter area facts (same day): -101.4 at 390, -74.3 at 768, 0 at 1000, -5.7 at
     // 1280 and 1440 (the 60rem range keeps its reserve, between the two).
     "& > :nth-child(3)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 4625px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 4673px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
-        containIntrinsicSize: "auto 4570px",
+        containIntrinsicSize: "auto 4597px",
       },
       "@media (min-width: 60rem) and (max-width: 89.99rem)": {
         containIntrinsicSize: "auto 3325px",

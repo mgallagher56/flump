@@ -43,7 +43,7 @@ describe("<PensionRules />", () => {
     expect(list.textContent).toContain(
       `The full new State Pension is ${gbp(rules.statePension.fullNewAnnual)} a year.`,
     );
-    expect(list.textContent).toContain("Not paid by salary sacrifice, from your details.");
+    expect(list.textContent).toContain("Your details say this is not paid by salary sacrifice.");
     expect(list.textContent).not.toMatch(/growth|inflation|4%|estimate|only when you include/i);
   });
 

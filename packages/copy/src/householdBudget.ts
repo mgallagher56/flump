@@ -18,7 +18,7 @@ export const HOUSEHOLD_BUDGET = {
   /** Web. */
   emptyDescriptionWeb: "Each person chooses which of their costs to share in Settings.",
   linesTitle: "Shared costs",
-  linesDescription: "What counts this month, from the lines each person chose to share. Read only.",
+  linesDescription: "This month's costs from the lines each person chose to share. Read only.",
   joint: "joint",
   /** Phone. Under a category's lines. */
   categoryTotal: "Total a month",

@@ -31,7 +31,7 @@ describe("PotList", () => {
       screen.getByRole("link", { name: "Workplace pot, £250 a month, £150,000" }),
     ).toBeOnTheScreen();
     expect(
-      screen.getByRole("link", { name: "Old pot, Past pot, nothing going in, £40,000" }),
+      screen.getByRole("link", { name: "Old pot, Past pot with nothing going in, £40,000" }),
     ).toBeOnTheScreen();
     expect(textStyle(screen.getByText("£40,000").props.style).fontVariant).toEqual([
       "tabular-nums",
@@ -56,7 +56,9 @@ describe("PotList", () => {
   it("a row opens that pot's edit form, named as web's Edit button", async () => {
     const onEdit = jest.fn();
     await draw({ ...potListStates.twoPots, onEdit });
-    const row = screen.getByRole("link", { name: "Old pot, Past pot, nothing going in, £40,000" });
+    const row = screen.getByRole("link", {
+      name: "Old pot, Past pot with nothing going in, £40,000",
+    });
     expect(row.props.accessibilityHint).toBe("Edit Old pot");
     await userEvent.setup().press(row);
     expect(onEdit).toHaveBeenCalledWith("old");
@@ -65,7 +67,9 @@ describe("PotList", () => {
   it("offline the rows are read-only: no link", async () => {
     await draw(potListStates.offline);
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    expect(screen.getByLabelText("Old pot, Past pot, nothing going in, £40,000")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Old pot, Past pot with nothing going in, £40,000"),
+    ).toBeOnTheScreen();
   });
 
   it("past eight pots, the rest wait behind Show all pots", async () => {

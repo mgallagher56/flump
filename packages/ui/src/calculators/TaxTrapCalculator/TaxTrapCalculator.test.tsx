@@ -367,7 +367,7 @@ describe("TaxTrapCalculator inputs and figures", () => {
       (li) => li.textContent,
     );
     expect(items).toEqual([
-      "Worked out on a full year's pay, not pay period by pay period.",
+      "Worked out on a full year's pay rather than each pay period.",
       "The pension contribution is modelled as salary sacrifice.",
     ]);
   });

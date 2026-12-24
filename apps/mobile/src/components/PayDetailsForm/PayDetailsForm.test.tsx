@@ -177,7 +177,7 @@ describe("PayDetailsForm", () => {
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText("Enter your pay before tax for one pay day.")).toBeOnTheScreen();
     // The field names its error too while it shows.
-    await user().type(screen.getByLabelText(/^Pay every 2 weeks, before tax/), "1100");
+    await user().type(screen.getByLabelText(/^Pay every 2 weeks before tax/), "1100");
     await user().press(screen.getByRole("button", { name: "Save details" }));
     expect(onSave).toHaveBeenCalledWith({
       payBasis: "salary",
@@ -193,7 +193,7 @@ describe("PayDetailsForm", () => {
   it("a saved amount moves its yearly pay with the frequency", async () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.perPayDay, onSave });
-    expect(screen.getByLabelText("Pay each week, before tax")).toHaveDisplayValue("520");
+    expect(screen.getByLabelText("Pay each week before tax")).toHaveDisplayValue("520");
     await user().press(screen.getByRole("radio", { name: /^Every 4 weeks/ }));
     // £520 x 13 = £6,760.
     expect(
@@ -253,8 +253,8 @@ describe("PayDetailsForm", () => {
   it("an amount below zero sends nothing", async () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.perPayDay, onSave });
-    await user().clear(screen.getByLabelText("Pay each week, before tax"));
-    await user().type(screen.getByLabelText("Pay each week, before tax"), "-5");
+    await user().clear(screen.getByLabelText("Pay each week before tax"));
+    await user().type(screen.getByLabelText("Pay each week before tax"), "-5");
     await user().press(screen.getByRole("button", { name: "Save details" }));
     expect(onSave).not.toHaveBeenCalled();
   });
@@ -391,7 +391,7 @@ describe("PayDetailsForm", () => {
     await user().type(screen.getByTestId("pay-details-pension-monthly"), "2700");
     await user().press(screen.getByTestId("pay-details-save"));
     expect(
-      screen.getByText("Enter an amount up to your pay for a month, before tax."),
+      screen.getByText("Enter an amount up to your pay for a month before tax."),
     ).toBeOnTheScreen();
     expect(onSave).not.toHaveBeenCalled();
   });

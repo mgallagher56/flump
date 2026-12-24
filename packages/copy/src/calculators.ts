@@ -207,7 +207,7 @@ export const MORTGAGE_ISA = {
   /** One fixed label in every case, so neither option reads as the winner. */
   kpiDifference: "Estimated difference between interest saved and ISA growth",
   kpiDifferenceSubtext:
-    "The same amount each month, either overpaid or paid into an ISA, over the years left. ISA growth is not fixed and can be negative.",
+    "The same amount each month is either overpaid or paid into an ISA over the years left. ISA growth is not fixed and can be negative.",
   kpiInterestSaved: "Overpaying: estimated interest saved",
   kpiInterestSavedSubtext: "Paid off sooner, if the rate stays the same.",
   kpiInterestSavedNoBalance: "No mortgage balance entered.",
@@ -224,7 +224,7 @@ export const mortgageIsaSooner = (sooner: string) =>
   `Overpaying pays the mortgage off ${sooner} sooner, if the rate stays the same.`;
 /** The same as `mortgageIsaAnnouncement`. */
 export const mortgageIsaAnnouncement = (interestSaved: number, isaGrowth: number) =>
-  `Illustration: overpaying, estimated interest saved ${money(interestSaved)}. ISA, estimated growth ${money(isaGrowth)}.`;
+  `Illustration: overpaying would save an estimated ${money(interestSaved)} in interest. The ISA would grow by an estimated ${money(isaGrowth)}.`;
 
 /**
  * The same words as `DELTA_PANEL_COPY.unverifiedBanner` in `@repo/ui`: the projection notice's lead on Section 24, and on
@@ -239,7 +239,7 @@ export const STUDENT_LOAN = {
   salary: "Yearly salary before tax",
   balance: "Student loan balance",
   kpiMonth: "Estimated repayment a month",
-  kpiMonthSubtext: "A share of pay above the plan's threshold, taken from your salary.",
+  kpiMonthSubtext: "A share of pay above the plan's threshold is taken from your salary.",
   kpiOutcome: "Estimated outcome",
   outcomeRepaid: "Paid off before write-off",
   outcomeNothingOwed: "No balance to repay",
@@ -273,7 +273,7 @@ export const studentLoanAnnouncement = (monthly: number, annual: number) =>
 
 /** The same as `SECTION24_COPY`, the words the tool shows. */
 export const SECTION24 = {
-  rentalIncome: "Rental income a year, before costs",
+  rentalIncome: "Rental income a year before costs",
   mortgageInterest: "Mortgage interest a year",
   otherIncome: "Other taxable income a year",
   otherIncomeHelper: "Salary or profits.",
@@ -284,7 +284,7 @@ export const SECTION24 = {
   kpiCash: "Estimated cash left a year",
   kpiCashSubtext: "After costs, interest and tax.",
   kpiRate: "Tax share of taxable profit",
-  kpiRateSubtext: "Rent less costs, before interest.",
+  kpiRateSubtext: "Rent minus costs. Interest is not taken off.",
   broughtForwardDrawer: "Unused interest from earlier years",
   broughtForward: "Mortgage interest not yet used from earlier years",
   broughtForwardHelper: "Shown on your last tax return, if you have any.",
@@ -345,8 +345,8 @@ export const TAX_TRAP_MORE = {
   giftAidHelp: "The amount you paid.",
   factShare: "Contribution as a share of pay",
   reachContribution: "Pension contribution a year",
-  reachShare: "The same, as a share of pay before tax, rounded up",
-  reachTakeHome: "Reduction in take-home pay, compared with no contribution",
+  reachShare: "That contribution as a rounded-up share of pay before tax",
+  reachTakeHome: "Reduction in take-home pay compared with no contribution",
   benefitsWorking:
     "Taxable benefits are taxed with your pay and count towards adjusted net income. They are not cash, so take-home pay leaves them out. No National Insurance is worked out on them, though a few benefits do carry it.",
 } as const;
@@ -408,7 +408,7 @@ export const taxTrapAnnouncement = (
 
 /** The same as `ASSUMPTION_COPY`: each assumption the engine names under "How this is worked out". */
 export const TAX_ASSUMPTIONS = {
-  annualMethod: "Worked out on a full year's pay, not pay period by pay period.",
+  annualMethod: "Worked out on a full year's pay rather than each pay period.",
   regionAssumed: "Uses England, Wales and Northern Ireland rates because no region is set.",
   childBenefitExcluded: "Take-home does not include the Child Benefit you receive.",
   hicbcIndividualBasis:

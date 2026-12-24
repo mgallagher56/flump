@@ -72,10 +72,10 @@ export const YEAR_BY_YEAR_GROUPS: ReadonlyArray<YearByYearGroup> = [
 export const YEAR_BY_YEAR = {
   title: "Year by year",
   description:
-    "Each tax year side by side, from the records you have entered. The highlighted column is the year selected above.",
+    "Compare tax years side by side using the records you have entered. The highlighted column is the year selected above.",
   /** Phone, where the years wrap under each line. */
   descriptionPhone:
-    "Each tax year side by side, from the records you have entered. The highlighted year is the one selected above.",
+    "Compare tax years side by side using the records you have entered. The highlighted year is the one selected above.",
   caption: "Income and tax by tax year",
   section: "Section",
   allSections: "All sections",

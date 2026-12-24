@@ -9,7 +9,7 @@ import { PayChangeTool } from "./PayChangeTool";
 import type { PayChangeToolProps } from "./PayChangeTool";
 import { payChangeToolStates } from "./PayChangeTool.states";
 
-const LABEL = "Increase or decrease in pay a year, before tax";
+const LABEL = "Increase or decrease in pay a year before tax";
 
 const draw = (props: PayChangeToolProps) =>
   render(

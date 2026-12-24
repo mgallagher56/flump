@@ -33,7 +33,7 @@ export const BESIDE_PENSION = {
   monthlyHint: "The same amount on both sides.",
   payIn: "How you would pay into the pension",
   growth: "Pension growth each year",
-  growthHint: "An assumption you choose, after charges.",
+  growthHint: "An assumption you choose. It is the growth after charges.",
   withdrawalTax: "Tax when you take it out",
   withdrawalTaxHint: "An assumption you choose. It is charged on the part that is not tax-free.",
   years: "Years to compare",
@@ -49,7 +49,7 @@ export const BESIDE_PENSION = {
 
 export const PAY_IN_OPTIONS: Readonly<Record<PensionPayIn, string>> = {
   work: "Through work, the way you pay now",
-  own: "Your own pension, with basic rate tax relief added",
+  own: "Your own pension with basic rate tax relief added",
 };
 
 export const withdrawalTaxOption = (ratePct: number) =>
@@ -107,7 +107,7 @@ export function besidePensionSides(
   const after = `After ${formatDuration(result.months)}`;
   const reliefLabel =
     chosen.payIn === "work" ? "Added by lower deductions from pay" : "Added by tax relief";
-  const taxLabel = `Tax when taken out, at ${formatRate(chosen.withdrawalTaxPct)}`;
+  const taxLabel = `Tax at ${formatRate(chosen.withdrawalTaxPct)} when taken out`;
   return [
     {
       id: "overpay",
@@ -172,7 +172,7 @@ function payInLines(
   if (payIn === "own") {
     return [
       goesIn,
-      "Not counted: extra relief that people who pay tax above the basic rate can claim, and the Child Benefit charge.",
+      "Not counted: the Child Benefit charge and extra relief that people who pay tax above the basic rate can claim.",
     ];
   }
   const countsLoan = salarySacrifice

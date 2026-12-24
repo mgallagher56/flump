@@ -104,14 +104,14 @@ describe("PayExtraTool", () => {
     const { unmount } = renderTool();
     const saved = screen.getByTestId("interest-this-year");
     expect(saved.textContent).toMatch(
-      /^Interest over the next 12 months, at minimum payments£[\d,]+$/,
+      /^Interest over the next 12 months at minimum payments£[\d,]+$/,
     );
     const minimum = /£[\d,]+/.exec(saved.textContent ?? "")?.[0];
     unmount();
     renderTool({ extraPayment: 200 });
     const changed = screen.getByTestId("interest-this-year").textContent ?? "";
     // One figure only; it is lower than at the minimum payments.
-    expect(changed).toMatch(/^Interest over the next 12 months, with the extra payment£[\d,]+$/);
+    expect(changed).toMatch(/^Interest over the next 12 months with the extra payment£[\d,]+$/);
     expect(pounds(/£[\d,]+/.exec(changed)?.[0])).toBeLessThan(pounds(minimum));
     expect(changed).not.toMatch(/\.\d{2}/);
   });

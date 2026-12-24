@@ -28,7 +28,7 @@ const upToTwo = (value: number) => UP_TO_TWO.format(value);
 export const ESTIMATES = {
   title: "Mortgage estimates",
   description:
-    "Estimates of a loan size and monthly payment, from your figures and the assumptions you set.",
+    "Estimate a loan size and monthly payment from your figures and the assumptions you set.",
   /** Read out while the figures load. Phone. */
   loading: "Loading your mortgage estimates",
   /** When the page's reads fail. Phone. */
@@ -41,7 +41,7 @@ export const ESTIMATES = {
 export const SAVED = {
   hero: "Left each month before housing",
   heroExplain:
-    "Your take-home pay, less your essentials and debt payments. Housing is not counted.",
+    "Your take-home pay minus your essentials and debt payments. Housing is not counted.",
   /** Phone, where salary is saved on Income. */
   heroEmptyPrompt:
     "Add your salary in Income and your essentials in Budget to see what your figures leave.",
@@ -125,7 +125,7 @@ export const staleNotice = (month: string) =>
 
 /** Under the estimated loan. */
 export const paymentNote = (termYears: number) =>
-  `Repayment mortgage over ${upToTwo(termYears)} years, one rate for the whole term, no fees.`;
+  `This assumes a repayment mortgage over ${upToTwo(termYears)} years with no fees and one rate for the whole term.`;
 
 /** The deposit drawer, the same in both tools. */
 export const DEPOSIT = {
@@ -133,7 +133,7 @@ export const DEPOSIT = {
   deposit: "Deposit",
   buyingCosts: "Other buying costs",
   buyingCostsHint:
-    "Taken off your deposit, with any stamp duty estimate, before working out property price and loan to value.",
+    "These costs and any stamp duty estimate come off your deposit before property price and loan to value are worked out.",
 } as const;
 
 /** "~£180,000" or "~£180,000 to ~£203,000", in whole pounds. */
@@ -171,7 +171,7 @@ export const resultAnnouncement = (label: string, figure: string) => `${label}, 
 export const STAMP_DUTY = {
   drawer: "Stamp duty estimate",
   basis:
-    "Worked out on the property price in your estimate above, and taken off your deposit with other buying costs.",
+    "Stamp duty is worked out on the property price in your estimate above and comes off your deposit with other buying costs.",
   price: "Property price",
   place: "Where is the property?",
   englandNi: "England or Northern Ireland",

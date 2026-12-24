@@ -21,7 +21,7 @@ const childrenWords = (children: number) => (children === 1 ? "1 child" : `${chi
 
 export const CHILD_BENEFIT = {
   title: "Child Benefit",
-  description: "An estimate of what it pays, and of the charge on higher incomes.",
+  description: "Estimate what it pays and the charge on higher incomes.",
   children: "Children you get Child Benefit for",
   /** What Flump keeps, said before anything is saved. */
   childrenHint: "Flump saves this number only when you choose Save, and never names or ages.",
@@ -31,9 +31,9 @@ export const CHILD_BENEFIT = {
   remove: "Remove saved number",
   saved: "Number saved",
   removed: "Number removed",
-  income: "Higher income a year, before tax",
+  income: "Higher income a year before tax",
   incomeHint:
-    "The higher of yours and your partner's, after pension contributions. Flump does not save it.",
+    "Use the higher of yours and your partner's after pension contributions. Flump does not save it.",
   /** Under the income while it still holds the figure Flump started it with. */
   incomeFromPay:
     "This starts from your saved salary, after pension contributions. Add other taxable income, such as interest or rent.",
@@ -139,7 +139,7 @@ export function childBenefitRows(
     },
     {
       id: "left",
-      label: "Left after the charge, a year",
+      label: "Left after the charge each year",
       figure: pounds(charge.left),
       amount: charge.left,
       total: true,
@@ -180,7 +180,7 @@ export function childBenefitWorking(
     `Each week that starts on a Monday in the tax year counts: ${estimate.weeks} this tax year.`,
     `The High Income Child Benefit Charge is 1% of Child Benefit for each full ${pounds(rules.chargeStep)} of income over ${pounds(rules.chargeStartsAbove)}. From ${pounds(rules.fullChargeFrom)} it is all of it.`,
     "The partner with the higher income pays the charge, whoever claims. If both incomes are the same, the partner who claims pays it.",
-    "Income here means adjusted net income: taxable income before the Personal Allowance, less pension contributions and Gift Aid donations.",
+    "Income here means adjusted net income. That is taxable income before the Personal Allowance, with pension contributions and Gift Aid donations taken off.",
     place === "income"
       ? `${paid} Flump does not take it off your take-home pay or add it to your Self Assessment estimate.`
       : paid,

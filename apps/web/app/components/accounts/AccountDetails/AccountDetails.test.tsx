@@ -236,7 +236,7 @@ describe("estimated return from recorded balances", () => {
         name: "Estimated return from your recorded balances",
       });
       // Every recorded month is £1,000 with nothing paid in: 0% each month, 0.0% overall.
-      expect(region.textContent).toContain("Overall, a year on average");
+      expect(region.textContent).toContain("Overall average a year");
       expect(region.textContent).toContain("0.0%");
       expect(region.textContent).toContain("Investment returns can go down as well as up.");
       // The assumption is outside the recorded block, never in its list.

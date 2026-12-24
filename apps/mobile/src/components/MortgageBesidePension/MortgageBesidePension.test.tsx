@@ -111,7 +111,7 @@ describe("MortgageBesidePension", () => {
     expect(
       screen.getByLabelText("After 5 years, in the pension after tax (estimate), £15,000"),
     ).toBeOnTheScreen();
-    expect(pension().getByText("Tax when taken out, at 0%")).toBeOnTheScreen();
+    expect(pension().getByText("Tax at 0% when taken out")).toBeOnTheScreen();
   });
 
   it("a blank growth shows blank, and the side names the rate it used", async () => {
@@ -187,7 +187,7 @@ describe("MortgageBesidePension", () => {
   it("says when the overpaid mortgage ends the comparison", async () => {
     await render(ui(mortgageBesidePensionStates.endsWithMortgage));
     expect(screen.getByTestId(`${ID}-ends`)).toHaveTextContent(
-      /up to when the overpaid mortgage would end\.$/,
+      /because the overpaid mortgage would end then\.$/,
     );
   });
 

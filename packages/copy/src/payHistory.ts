@@ -36,9 +36,9 @@ export const PAY_KIND_OPTIONS = [
 
 /** Under the section's title: what its amounts are. */
 export const PAY_HISTORY_UNIT: Record<PayKind, string> = {
-  salary: "Pay before tax, a year",
-  hourly: "Pay before tax, an hour",
-  take_home: "Take-home pay, a month",
+  salary: "Pay before tax a year",
+  hourly: "Pay before tax an hour",
+  take_home: "Monthly take-home pay",
 };
 
 const PER: Record<PayKind, string> = { salary: "a year", hourly: "an hour", take_home: "a month" };
@@ -189,9 +189,9 @@ export const PAY_HISTORY_FORM = {
   monthTitle: "When this pay began",
   kind: "Paid by",
   amount: {
-    salary: "Pay before tax, a year",
-    hourly: "Pay before tax, an hour",
-    take_home: "Take-home pay, a month",
+    salary: "Pay before tax a year",
+    hourly: "Pay before tax an hour",
+    take_home: "Monthly take-home pay",
   } satisfies Record<PayKind, string>,
   paidFrom: "Paid from",
   chooseMonth: "Choose a month",

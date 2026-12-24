@@ -121,7 +121,7 @@ describe("the mobile Calculators say what web's tools say", () => {
     // compare CALCULATORS.title, description and signedOutDescription with web's again.
     expect([TOOLS_INDEX_TITLE, TOOLS_INDEX_DESCRIPTION]).toEqual([
       "Calculators",
-      "Free during the beta, for UK debt, mortgages, student loans and tax. No account needed.",
+      "Free during the beta for UK debt, mortgages, student loans and tax. No account needed.",
     ]);
     expect(CALCULATORS.title).toBe("UK money calculators, free during the beta");
     expect(`${CALCULATORS.description} No account needed.`).toBe(

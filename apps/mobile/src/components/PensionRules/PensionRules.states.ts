@@ -13,7 +13,7 @@ export const pensionRulesStates = {
       "The tax-free lump sum allowance is £268,275.",
       "The full new State Pension is £12,547.60 a year.",
       "The auto-enrolment minimum is 8% of the pay that counts for your pension. At least 3% of that comes from your employer.",
-      "Not paid by salary sacrifice, from your details.",
+      "Your details say this is not paid by salary sacrifice.",
     ],
   },
   /** Nothing answered: no paid-in line, the method not set. */

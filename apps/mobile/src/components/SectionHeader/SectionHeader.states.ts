@@ -9,13 +9,13 @@ export const sectionHeaderStates = {
   },
   accounts: {
     title: "What you own",
-    description: "Money and property you own, from your saved balances.",
+    description: "Your saved balances for the money and property you own.",
     tile: { name: "wallet", tone: "accent" },
   },
   noDescription: { title: "Net worth over time", tile: { name: "scale", tone: "accent" } },
   saidElsewhere: {
     title: "Balance history",
-    description: "The whole balance each month, as recorded. Your share is 50% of it.",
+    description: "This is the whole balance for each month. Your share is 50% of it.",
     tile: { name: "history", tone: "accent" },
     descriptionSaidElsewhere: true,
   },

@@ -38,7 +38,7 @@ describe("what you own over time", () => {
       "The largest share is in pensions (60%). Filled dots mark recorded months. The open dot is this month's saved balances, not yet recorded.",
     );
     expect(holdingsSummary(holdings([month("2026-11", false, true)], null), "2026-11")).toBe(
-      "What you own by group, month by month. This month includes saved balances, not yet recorded.",
+      "What you own each month by kind of account. This month includes saved balances, not yet recorded.",
     );
   });
 
@@ -72,7 +72,7 @@ describe("what you owe over time", () => {
       "What you owe is the same as in May 2026.",
     );
     expect(debtsSummary({ ...debts, change: null }, "2026-12")).toBe(
-      "What you owe by kind, month by month.",
+      "What you owe each month by kind of debt.",
     );
     expect(debtsSummary({ ...debts, first: null, change: null }, "2026-12")).toBe("");
   });

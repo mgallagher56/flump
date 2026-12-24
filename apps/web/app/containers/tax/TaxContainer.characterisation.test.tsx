@@ -236,7 +236,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£40,800"],
-        ["Your share of rental profit, before mortgage interest", "£13,800"],
+        ["Your share of rental profit before mortgage interest", "£13,800"],
         ["Savings interest and dividends", "£1,560"],
         ["Total income", "£116,160"],
         ["Personal Allowance", "£4,490"],
@@ -285,7 +285,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£1,000"],
-        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Your share of rental profit before mortgage interest", "£0"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£61,000"],
         ["Personal Allowance", "£12,570"],
@@ -302,7 +302,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       ],
       lines: [],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2026£400One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2024/25.",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2026£400One payment for this year's bill and nothing towards next yearAssumes you made no payments on account for 2024/25.",
     });
   });
 });
@@ -365,7 +365,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
-        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Your share of rental profit before mortgage interest", "£0"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£60,000"],
         ["Personal Allowance", "£12,570"],
@@ -460,7 +460,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       rows: [
         ["Salary through PAYE", "£88,000"],
         ["Self-employed profit", "£5,000"],
-        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Your share of rental profit before mortgage interest", "£0"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£93,000"],
         ["Personal Allowance", "£12,570"],
@@ -480,7 +480,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         "Total income in this estimate is £93,000. The Personal Allowance reduces above £100,000.",
       ],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,000One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2026/27.",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,000One payment for this year's bill and nothing towards next yearAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -510,7 +510,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       rows: [
         ["Salary through PAYE", "£110,000"],
         ["Self-employed profit", "£0"],
-        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Your share of rental profit before mortgage interest", "£0"],
         ["Savings interest and dividends", "£14,000"],
         ["Total income", "£124,000"],
         ["Personal Allowance", "£570"],
@@ -533,7 +533,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         "Total income in this estimate is £124,000, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
       ],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£7,681One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2026/27.",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£7,681One payment for this year's bill and nothing towards next yearAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -546,7 +546,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       rows: [
         ["Salary through PAYE", "£124,500"],
         ["Self-employed profit", "£0"],
-        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Your share of rental profit before mortgage interest", "£0"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£124,500"],
         ["Personal Allowance", "£320"],
@@ -587,7 +587,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       rows: [
         ["Salary through PAYE", "£0"],
         ["Self-employed profit", "£47,000"],
-        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Your share of rental profit before mortgage interest", "£0"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£47,000"],
         ["Personal Allowance", "£12,570"],
@@ -650,7 +650,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
-        ["Your share of rental profit, before mortgage interest", "£18,000"],
+        ["Your share of rental profit before mortgage interest", "£18,000"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£78,000"],
         ["Personal Allowance", "£12,570"],
@@ -681,7 +681,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
-        ["Your share of rental profit, before mortgage interest", "£9,000"],
+        ["Your share of rental profit before mortgage interest", "£9,000"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£69,000"],
         ["Personal Allowance", "£12,570"],
@@ -698,7 +698,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       ],
       lines: [],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,520One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2026/27.",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,520One payment for this year's bill and nothing towards next yearAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -732,7 +732,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
-        ["Your share of rental profit, before mortgage interest", "£21,000"],
+        ["Your share of rental profit before mortgage interest", "£21,000"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£81,000"],
         ["Personal Allowance", "£12,570"],
@@ -780,7 +780,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
-        ["Your share of rental profit, before mortgage interest", "£3,000"],
+        ["Your share of rental profit before mortgage interest", "£3,000"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£63,000"],
         ["Personal Allowance", "£12,570"],
@@ -799,7 +799,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         "£1,800 of mortgage interest could not be used this year. It carries forward to next year.",
       ],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2028£600One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2026/27.",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2028£600One payment for this year's bill and nothing towards next yearAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -831,7 +831,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       rows: [
         ["Salary through PAYE", "£20,000"],
         ["Self-employed profit", "£0"],
-        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Your share of rental profit before mortgage interest", "£0"],
         ["Savings interest and dividends", "£0"],
         ["Total income", "£20,000"],
         ["Personal Allowance", "£12,570"],

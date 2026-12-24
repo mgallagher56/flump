@@ -93,7 +93,7 @@ const checkInBaseShapes: ReadonlyArray<SceneShape> = [
 ];
 
 export const sceneDefinitions: Record<IllustrationScene, ReadonlyArray<SceneShape>> = {
-  /** Stacked cards, nothing linked yet. */
+  /** Stacked cards with nothing linked yet. */
   "empty-accounts": [
     groundShape,
     { kind: "circle", role: "apricot", cx: 196, cy: 38, r: 30, opacity: 0.4, part: "sun" },

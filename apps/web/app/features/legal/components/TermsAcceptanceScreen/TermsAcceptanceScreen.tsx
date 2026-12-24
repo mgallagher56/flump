@@ -221,7 +221,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             </span>
             <p className={welcomeKicker()}>Welcome to Flump</p>
             <p className={welcomeLead()}>
-              Your money, in one clear picture. First the agreement, then four short steps.
+              See all your money in one place. First the agreement, then four short steps.
             </p>
             <span aria-hidden="true" className={welcomePicture()}>
               <DocumentIllustration scene="onboarding" size="md" />

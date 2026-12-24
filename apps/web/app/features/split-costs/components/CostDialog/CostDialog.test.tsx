@@ -372,7 +372,7 @@ describe("CostDialog", () => {
     await answer(TODAY, null);
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe(
-      "Enter a rate above zero, with up to 6 decimal places.",
+      "Enter a rate above zero with up to 6 decimal places.",
     );
   });
 

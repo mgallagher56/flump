@@ -74,7 +74,9 @@ describe("ToolOutcome", () => {
     expect(loss).toHaveStyle({ color: light.colors["text.primary"] });
     expect(screen.getByTestId("tool-outcome-supporting-1-figure")).toHaveTextContent("20%");
     expect(
-      screen.getByLabelText("Tax share of taxable profit, 20%, Rent less costs, before interest."),
+      screen.getByLabelText(
+        "Tax share of taxable profit, 20%, Rent minus costs. Interest is not taken off.",
+      ),
     ).toBeOnTheScreen();
   });
 

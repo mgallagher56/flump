@@ -373,9 +373,9 @@ export function pensionRulesLines(input: {
       ? "Contribution method: not set in your details."
       : input.isSalarySacrifice
         ? input.passEmployerNi
-          ? "Paid by salary sacrifice, and your employer adds its National Insurance, from your details."
-          : "Paid by salary sacrifice, from your details."
-        : "Not paid by salary sacrifice, from your details.",
+          ? "Your details say this is paid by salary sacrifice and your employer adds its National Insurance."
+          : "Your details say this is paid by salary sacrifice."
+        : "Your details say this is not paid by salary sacrifice.",
   );
   return lines;
 }

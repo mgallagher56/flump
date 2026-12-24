@@ -142,7 +142,7 @@ export const yearLabel = (year: number, months: number): string =>
   months >= 12 ? String(year) : `${year} (${months} ${months === 1 ? "month" : "months"})`;
 
 export const overallLabel = (months: number, annualised: boolean): string =>
-  annualised ? "Overall, a year on average" : `Overall, over ${months} months`;
+  annualised ? "Overall average a year" : `Over all ${months} months`;
 
 const monthYearLabel = (m: { year: number; month: number }) =>
   formatMonthYear(`${m.year}-${String(m.month).padStart(2, "0")}-01`, { month: "long" });
@@ -185,7 +185,7 @@ export const ZONE = {
 } as const;
 
 /** What the estimate starts from: the page's own total, already in its hero (UX H5). */
-export const ZONE_BASIS = "Starting from your total savings, shown above.";
+export const ZONE_BASIS = "Starting from your total savings above.";
 
 /** "Balance over time". */
 export const FORECAST = {
@@ -245,7 +245,7 @@ export function forecastAssumption(
 ): string {
   const paidIn =
     monthly !== null && monthly > 0 ? "the monthly amount set here" : "nothing paid in";
-  const inflation = `Shown in today's money, allowing for ${TODAYS_MONEY_INFLATION}% a year inflation.`;
+  const inflation = `Figures are in today's money and allow for ${TODAYS_MONEY_INFLATION}% a year inflation.`;
   if (rate === null) {
     return todaysMoney
       ? `Assumes ${paidIn} and growth that only matches inflation. ${inflation}`
@@ -321,7 +321,7 @@ export const DEPOSIT = {
   outcomeLabel: "Time to your target",
   /** Behind the result's info button. */
   explain:
-    "How long your savings could take to reach the target, starting from today's total and adding the monthly saving. Interest is added each month at your accounts' average rate.",
+    "This shows how long your savings could take to reach the target. It starts from today's total and adds the monthly saving. Interest is added each month at your accounts' average rate.",
   reached: "Your starting amount already meets this target.",
   notReachable: "With no monthly saving, this target is not reached in this estimate.",
   target: "Target amount",

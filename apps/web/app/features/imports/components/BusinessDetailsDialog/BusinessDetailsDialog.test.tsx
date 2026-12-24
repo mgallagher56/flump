@@ -74,7 +74,9 @@ describe("BusinessDetailsDialog", () => {
         { name: "invoicePrefix", before: "INV-", after: "NS-", format: "text" },
       ],
     });
-    const list = within(screen.getByRole("list", { name: "Business details, now and after" }));
+    const list = within(
+      screen.getByRole("list", { name: "Business details now and after the change" }),
+    );
     const items = list.getAllByRole("listitem");
     expect(items.map((item) => item.querySelector("p")?.textContent)).toEqual([
       "Business name",

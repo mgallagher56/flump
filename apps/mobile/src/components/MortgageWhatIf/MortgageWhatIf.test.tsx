@@ -88,12 +88,12 @@ describe("MortgageWhatIf", () => {
     await draw(mortgageWhatIfStates.overpaying);
     await userEvent.setup().press(screen.getByText("Show data"));
     expect(
-      screen.getByText("Mortgage balance by year, no overpayment and with overpayment"),
+      screen.getByText("Mortgage balance by year with and without overpayment"),
     ).toBeOnTheScreen();
     // The first row is this year at the whole balance on both lines.
     expect(
       screen.getByLabelText(
-        "2026, Balance owed, no overpayment £186,000, Balance owed, with overpayment £186,000",
+        "2026, Balance owed without overpayment £186,000, Balance owed with overpayment £186,000",
       ),
     ).toBeOnTheScreen();
   });

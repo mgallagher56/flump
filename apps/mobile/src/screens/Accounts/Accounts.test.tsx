@@ -182,7 +182,7 @@ describe("Accounts", () => {
   it("opens as the prototype: web's line and Add account, then the hero; each group and row has its stamp tile", async () => {
     const props = await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("accounts-hero");
-    expect(screen.getByText("Everything you own and owe, in one place.")).toBeOnTheScreen();
+    expect(screen.getByText("See everything you own and owe in one place.")).toBeOnTheScreen();
     const ids: Array<string> = [];
     const walk = (node: unknown) => {
       if (!node || typeof node !== "object") {
@@ -248,7 +248,7 @@ describe("Accounts", () => {
   it("with no accounts: web's line over the empty state, whose button is the one way to add", async () => {
     await accounts(fakeApi(routes(household([]))));
     expect(await screen.findByTestId("accounts-empty")).toBeOnTheScreen();
-    expect(screen.getByText("Everything you own and owe, in one place.")).toBeOnTheScreen();
+    expect(screen.getByText("See everything you own and owe in one place.")).toBeOnTheScreen();
     expect(screen.getAllByTestId("accounts-add-account")).toHaveLength(1);
     expect(screen.queryByTestId("accounts-intro")).toBeNull();
     // Web's empty Accounts picture above the words (A11), hidden from screen readers.

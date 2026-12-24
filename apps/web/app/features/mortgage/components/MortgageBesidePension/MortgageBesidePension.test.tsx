@@ -80,7 +80,7 @@ describe("<MortgageBesidePension />", () => {
       "Less take-home pay£24,000",
       "Added by tax relief£6,000",
       "Projected growth at 5% a year£8,591",
-      "Tax when taken out, at 20%−£5,789",
+      "Tax at 20% when taken out−£5,789",
     ]);
   });
 
@@ -105,7 +105,7 @@ describe("<MortgageBesidePension />", () => {
     // £250 a month for 60 months with no growth and no tax.
     expect(side("Paying into a pension").textContent).toContain("(estimate) £15,000");
     expect(rows("Paying into a pension")).toContain("Projected growth at 0% a year£0");
-    expect(rows("Paying into a pension")).toContain("Tax when taken out, at 0%£0");
+    expect(rows("Paying into a pension")).toContain("Tax at 0% when taken out£0");
   });
 
   test("offers paying in through work only when the saved pay and contribution allow it", () => {
@@ -131,7 +131,9 @@ describe("<MortgageBesidePension />", () => {
     expect(screen.getByText(/usually cannot be taken back out/)).toBeDefined();
     expect(screen.getByText(/until 55, or 57 from 6 April 2028/)).toBeDefined();
     expect(screen.getByText(/go down as well as up/)).toBeDefined();
-    expect(screen.getByText(/^Not counted: extra relief that people/)).toBeDefined();
+    expect(
+      screen.getByText(/^Not counted: the Child Benefit charge and extra relief/),
+    ).toBeDefined();
     expect(screen.getByText(/Real ones change/)).toBeDefined();
   });
 

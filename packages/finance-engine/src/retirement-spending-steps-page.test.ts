@@ -245,7 +245,7 @@ describe("the form's spending changes", () => {
     }
     for (const bad of [row("", "20000"), row("7.5", "20000")]) {
       expect(errorOf({ spendingSteps: [bad] })).toBe(
-        "Change 1: enter the age this change starts from, as a whole number.",
+        "Change 1: enter the age this change starts from as a whole number.",
       );
     }
     const noTarget = "Enter a yearly target above £0 to use spending that changes with age.";

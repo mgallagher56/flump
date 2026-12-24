@@ -72,7 +72,7 @@ describe("PayHistoryForm", () => {
   it("asks only for take-home pay outside the UK", async () => {
     await draw({ ...payHistoryFormStates.earlier, ukRules: false });
     expect(screen.queryByTestId("pay-history-form-kind")).toBeNull();
-    expect(screen.getByLabelText("Take-home pay, a month")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Monthly take-home pay")).toBeOnTheScreen();
   });
 
   it("holds at 200% text", async () => {

@@ -48,7 +48,7 @@ describe("PaymentDates", () => {
     await userEvent.press(screen.getByRole("radio", { name: "All at once" }));
     expect(
       screen.getByLabelText(
-        "Due 31 January 2028, £2,712, One payment for this year's bill, with nothing towards next year",
+        "Due 31 January 2028, £2,712, One payment for this year's bill and nothing towards next year",
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("payment-dates-july")).toBeNull();

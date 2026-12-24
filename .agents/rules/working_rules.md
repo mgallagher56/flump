@@ -67,6 +67,7 @@ Never work around a refused permission, and never ask another agent to do what w
 ## 8. Words and screens
 
 - Follow the copy guide. Plain en-GB, sentence case, no exclamation marks, em dashes or ampersands.
+- No clipped pairs: never two or three short phrases joined by commas in place of a sentence ("Self Assessment, with an estimate of the bill"). Write one plain sentence with a verb, or two sentences.
 - Never judge anyone's finances. No scoring, ranking or comparing people's money, no "only" or "just" about an amount, renting is not lesser than owning.
 - Facts and estimates, never recommendations: guidance, not advice.
 - Labels say what the control does. Small wording choices are yours; say what you chose in the PR.

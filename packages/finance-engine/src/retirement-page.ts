@@ -675,7 +675,7 @@ export interface RetirementPage {
   inflationRate: number;
   /** "5% a year": the growth each case assumes, before inflation. */
   caseLabels: Record<RetirementGrowthCase, string>;
-  /** "Estimates in today's prices, after income tax." (or "before tax."). */
+  /** "Estimates after income tax in today's prices." (or "before tax."). */
   subtitle: string;
   period: RetirementPeriod;
   hero: RetirementHero;
@@ -970,8 +970,8 @@ export function selectRetirementPage({
     inflationRate,
     caseLabels,
     subtitle: refusal
-      ? "Estimates in today's prices, before tax."
-      : "Estimates in today's prices, after income tax.",
+      ? "Estimates before tax in today's prices."
+      : "Estimates after income tax in today's prices.",
     period,
     hero: heroOf(saved, caseLabels, targetIsTyped(plan, planArgs), per),
     periodNote: plan && period === "month" ? MONTH_NOTE : null,
@@ -1205,7 +1205,7 @@ export function incomeTaxNotes(
   const allowance = retirementWholePounds(tax.lumpSumAllowanceGbp);
   const method =
     tax.withdrawalMethod === "lumpSum"
-      ? `This illustration takes a tax-free lump sum at ${laterLumpSumAge === null ? "retirement" : `age ${laterLumpSumAge}`}: 25% of your pensions, up to the lump sum allowance of ${allowance}. The rest is ${followsSpending ? "taken in line with your spending" : "taken evenly"} and taxed.`
+      ? `This illustration takes a tax-free lump sum at ${laterLumpSumAge === null ? "retirement" : `age ${laterLumpSumAge}`}: 25% of your pensions up to the lump sum allowance of ${allowance}. The rest is ${followsSpending ? "taken in line with your spending" : "taken evenly"} and taxed.`
       : `25% of each pension withdrawal is tax-free until the lump sum allowance of ${allowance} is reached. The rest is taxed.`;
   return [
     `Income tax on pension withdrawals and the State Pension uses the ${taxYearInSentence(tax.taxYear)} tax year's allowances and bands for every year, in today's prices. ${region}`,
@@ -1229,7 +1229,7 @@ const drawerOf = (
   const headline = retirementHeadlineIncome(plan);
   const sp = plan.statePension;
   return {
-    growthBandLine: `Growth band: ${retirementRatePercent(growthRates.lower)}, ${retirementRatePercent(growthRates.middle)} and ${retirementRatePercent(growthRates.higher)} a year before inflation, with ${retirementRatePercent(inflationRate)} inflation. These are a reference for three cases, not a prediction. Figures are in today's prices, ${plan.tax.refusal ? "before tax" : "after income tax"}.`,
+    growthBandLine: `Growth band: ${retirementRatePercent(growthRates.lower)}, ${retirementRatePercent(growthRates.middle)} and ${retirementRatePercent(growthRates.higher)} a year before inflation, with ${retirementRatePercent(inflationRate)} inflation. These are a reference for three cases, not a prediction. Figures are in today's prices ${plan.tax.refusal ? "before tax" : "after income tax"}.`,
     incomeTaxNotes: incomeTaxNotes(
       plan.tax,
       pensionsJoinLater(plan)
@@ -1599,7 +1599,7 @@ export const RETIREMENT_POT_CHART_COPY = {
   growth: "Growth",
   ageColumn: "Age",
   potColumn: "Estimated pot",
-  caption: "Estimated pots by age, in today's prices",
+  caption: "Estimated pots by age in today's prices",
 } as const;
 
 export interface PotChartRow {
@@ -1642,7 +1642,7 @@ export const potChartSummary = (
   const last = rows.at(-1);
   return last
     ? `Reaches ${formatEstimate(last.pot, formatPounds)} at retirement, in today's prices.`
-    : "Your estimated pots each year to retirement, in today's prices.";
+    : "Your estimated pots in today's prices for each year to retirement.";
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1996,7 +1996,7 @@ function spendingStepsOf(
       continue;
     }
     if (fromAge === null || !(fromAge > 0)) {
-      return failed("fromAge", "Enter the age this change starts from, as a whole number.");
+      return failed("fromAge", "Enter the age this change starts from as a whole number.");
     }
     if (yearlyAmount === null || !(yearlyAmount > 0)) {
       return failed("yearlyAmount", `Enter a yearly amount above ${rulePounds(0)}.`);

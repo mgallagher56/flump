@@ -18,7 +18,7 @@ const SUBJECT = "Accessibility";
 export const AccessibilityPage: FC = () => (
   <LegalPage
     description="How accessible Flump aims to be, how it is tested, what has not been tested, and how to report a problem."
-    intro="What we aim for, what we test, what we have not tested, and how to tell us about a problem."
+    intro="What we aim for, what we test, what we have not tested and how to tell us about a problem."
     page="accessibility"
   >
     <LegalSection id="aim" title="What we aim for">

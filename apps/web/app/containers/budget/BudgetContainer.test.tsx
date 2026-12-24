@@ -2704,7 +2704,7 @@ describe("BudgetContainer behaviour around saved data", () => {
         "Groceries£300 to £350 a monthLeft over that month£1,650",
       );
       expect(screen.getByRole("list", { name: budgetMonthLabel(later(3)) }).textContent).toContain(
-        "NurseryStarts, £800 a monthLeft over that month£850",
+        "NurseryStarts at £800 a monthLeft over that month£850",
       );
       expect(screen.getByTestId("budget-upcoming").textContent).toContain("Coming up");
       expect(screen.getByTestId("budget-ended").textContent).toContain("Ended");

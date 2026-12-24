@@ -15,7 +15,7 @@ import { carriedSentences, DEBTS, HOLDINGS } from "./historyOverTime.js";
 
 export const YOUR_YEAR = {
   title: "Your year",
-  description: "Your recorded balances, one calendar year at a time.",
+  description: "See your balances for one calendar year at a time.",
   /** The link on Net worth history. */
   link: "See your history year by year",
   back: "Back to net worth history",
@@ -54,8 +54,8 @@ export const YOUR_YEAR_PART_COPY: Readonly<
   Record<YourYearPart, { label: string; description: string }>
 > = {
   netWorth: { label: YOUR_YEAR.chartTitle, description: "A line through the year" },
-  own: { label: HOLDINGS.title, description: "What you own each month, by kind of account" },
-  owe: { label: DEBTS.title, description: "What you owe each month, by kind of debt" },
+  own: { label: HOLDINGS.title, description: "What you own each month by kind of account" },
+  owe: { label: DEBTS.title, description: "What you owe each month by kind of debt" },
   accounts: { label: "Each account", description: "At the start and end of the year" },
   years: { label: YOUR_YEAR.yearsTitle, description: "Net worth and its change, every year" },
 };

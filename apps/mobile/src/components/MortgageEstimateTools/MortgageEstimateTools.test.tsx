@@ -82,7 +82,7 @@ describe("MortgageEstimateTools", () => {
     // loan is 1,000 x (1 - 1 / 3.48125) / r = 171,059, shown to three figures: ~£171,000.
     expect(headline("payment")).toHaveProp(
       "accessibilityLabel",
-      "Estimated loan for this payment, ~£171,000, Repayment mortgage over 25 years, one rate for the whole term, no fees.",
+      "Estimated loan for this payment, ~£171,000, This assumes a repayment mortgage over 25 years with no fees and one rate for the whole term.",
     );
     expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1,000");
     expect(screen.getByLabelText("Interest rate")).toHaveDisplayValue("5");

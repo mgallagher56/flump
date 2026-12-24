@@ -295,7 +295,7 @@ describe("build then calculate", () => {
 describe("the saved figures", () => {
   it("the hero, header line and strip, after income tax", () => {
     const page = pageOf();
-    expect(page.subtitle).toBe("Estimates in today's prices, after income tax.");
+    expect(page.subtitle).toBe("Estimates after income tax in today's prices.");
     expect(page.refusalLine).toBeNull();
     // £5,000 a year from 60: 25% tax-free leaves £3,750 taxed, under the £12,570 allowance.
     expect(page.hero).toEqual({
@@ -350,7 +350,7 @@ describe("the saved figures", () => {
       birthYear: 1967,
       taxRegion: "SCOTLAND",
     });
-    expect(page.subtitle).toBe("Estimates in today's prices, before tax.");
+    expect(page.subtitle).toBe("Estimates before tax in today's prices.");
     expect(page.hero.label).toBe("Estimated yearly income before tax from age 60");
     expect(page.hero.explain).toContain("before tax and before housing costs, in today's prices");
     expect(page.refusalLine).toBe(
@@ -791,7 +791,7 @@ describe("the drawer", () => {
       },
     }).drawer;
     expect(drawer?.growthBandLine).toBe(
-      "Growth band: 2%, 4.5% and 6% a year before inflation, with 2.5% inflation. These are a reference for three cases, not a prediction. Figures are in today's prices, after income tax.",
+      "Growth band: 2%, 4.5% and 6% a year before inflation, with 2.5% inflation. These are a reference for three cases, not a prediction. Figures are in today's prices after income tax.",
     );
     expect(drawer?.statePensionLine).toBe(
       "State Pension: £11,000 a year from age 67, at 2026/27 rates.",
@@ -836,7 +836,7 @@ describe("the drawer", () => {
       afterTaxGbp: 0,
       afterHousingGbp: 5000,
     });
-    expect(refused?.growthBandLine).toContain("Figures are in today's prices, before tax.");
+    expect(refused?.growthBandLine).toContain("Figures are in today's prices before tax.");
   });
 
   it("the workplace pension line and its link", () => {
@@ -899,7 +899,7 @@ describe("the drawer", () => {
       "Scottish income tax bands are used, from your saved tax region.",
     );
     expect(incomeTaxNotes({ ...tax, withdrawalMethod: "lumpSum" })[1]).toBe(
-      "This illustration takes a tax-free lump sum at retirement: 25% of your pensions, up to the lump sum allowance of £268,275. The rest is taken evenly and taxed.",
+      "This illustration takes a tax-free lump sum at retirement: 25% of your pensions up to the lump sum allowance of £268,275. The rest is taken evenly and taxed.",
     );
     expect(incomeTaxNotes(taxOf(REFUSED))).toEqual([
       "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year. The figures here are before income tax.",
@@ -942,7 +942,7 @@ describe("pot each year", () => {
       ),
     ).toBe("Reaches ~£121,000 at retirement, in today's prices.");
     expect(potChartSummary([], pounds)).toBe(
-      "Your estimated pots each year to retirement, in today's prices.",
+      "Your estimated pots in today's prices for each year to retirement.",
     );
   });
 });

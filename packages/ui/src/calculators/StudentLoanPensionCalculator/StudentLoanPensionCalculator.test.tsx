@@ -35,13 +35,13 @@ describe("StudentLoanPensionCalculator", () => {
       ["Extra paid to the loan", "£1,200"],
       ["Loan repaid from pay", "£775"],
       ["Paid into a pension", "£0"],
-      ["Loan left after the year, before interest", "£43,025"],
+      ["Loan left after the year without interest added", "£43,025"],
     ]);
     expect(rows(STUDENT_LOAN_PENSION.pension)).toEqual([
       ["Extra paid to the loan", "£0"],
       ["Loan repaid from pay", "£604"],
       ["Paid into a pension", "£1,905"],
-      ["Loan left after the year, before interest", "£44,396"],
+      ["Loan left after the year without interest added", "£44,396"],
     ]);
   });
 
@@ -149,7 +149,7 @@ describe("StudentLoanPensionCalculator inputs and sign-up", () => {
     slide(STUDENT_LOAN_PENSION.balance, 20_000);
     // 20,000 - 1,200 - 955.35 = 17,844.65.
     expect(rows(STUDENT_LOAN_PENSION.loan)[3]).toEqual([
-      "Loan left after the year, before interest",
+      "Loan left after the year without interest added",
       "£17,845",
     ]);
   });

@@ -21,7 +21,7 @@ describe("TaxAllowances", () => {
     expect(screen.getByRole("button", { name: "Your tax allowances" })).toBeExpanded();
     // 700 x 9 months from April to December.
     expect(row("isa")).toHaveAccessibleName(
-      "ISA allowance, £6,300 of £20,000, Paid in since 6 April, from your monthly saving.",
+      "ISA allowance, £6,300 of £20,000, Paid in from your monthly saving since 6 April.",
     );
     expect(row("savings-interest")).toHaveAccessibleName(
       /^Personal Savings Allowance, £600 of £1,000, /,

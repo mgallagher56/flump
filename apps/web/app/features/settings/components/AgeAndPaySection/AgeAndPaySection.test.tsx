@@ -462,7 +462,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
         "Your pay before tax, pension and salary sacrifice are taken off, not what reaches your bank account.",
       ),
     ).toBeDefined();
-    const amount = screen.getByLabelText<HTMLInputElement>("Pay each week, before tax");
+    const amount = screen.getByLabelText<HTMLInputElement>("Pay each week before tax");
     fireEvent.blur(amount);
     expect(onSave).not.toHaveBeenCalled();
     fireEvent.change(amount, { target: { value: "520.50" } });
@@ -499,7 +499,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
         payDayAmount: 1000,
       }),
     );
-    const amount = screen.getByLabelText<HTMLInputElement>("Pay every 4 weeks, before tax");
+    const amount = screen.getByLabelText<HTMLInputElement>("Pay every 4 weeks before tax");
     expect(amount.value).toBe("1,000");
     // £1,000 x 13 = £13,000.
     expect(screen.getByText(/£13,000 a year before tax, from 13 pay days\.$/)).toBeDefined();
@@ -518,7 +518,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
         payDayAmount: 1000,
       }),
     );
-    expect(screen.getByLabelText<HTMLInputElement>("Pay each pay day, before tax").value).toBe(
+    expect(screen.getByLabelText<HTMLInputElement>("Pay each pay day before tax").value).toBe(
       "1,000",
     );
     // £1,000 x 24 = £24,000.
@@ -546,7 +546,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     const { onSave } = setup({ ...SAVED, payFrequency: "weekly", payDayAmount: 1000 });
     const [first, second] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
     onSave.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const amount = screen.getByLabelText<HTMLInputElement>("Pay each week, before tax");
+    const amount = screen.getByLabelText<HTMLInputElement>("Pay each week before tax");
     fireEvent.change(amount, { target: { value: "600" } });
     fireEvent.blur(amount);
     fireEvent.change(screen.getByLabelText("How often you are paid"), {
@@ -555,7 +555,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     expect(onSave).toHaveBeenCalledTimes(2);
     await act(async () => first.reject(new Error("no")));
     await act(async () => second.reject(new Error("no")));
-    const shown = screen.getByLabelText<HTMLInputElement>("Pay each week, before tax");
+    const shown = screen.getByLabelText<HTMLInputElement>("Pay each week before tax");
     expect(shown.value).toBe("1,000");
     // 600 was never saved, so typing it again saves it.
     fireEvent.change(shown, { target: { value: "600" } });
@@ -576,7 +576,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     fireEvent.change(screen.getByLabelText("How often you are paid"), {
       target: { value: "monthly" },
     });
-    const amount = screen.getByLabelText<HTMLInputElement>("Pay each month, before tax");
+    const amount = screen.getByLabelText<HTMLInputElement>("Pay each month before tax");
     fireEvent.change(amount, { target: { value: "2000" } });
     await act(async () => {
       fireEvent.blur(amount);
@@ -606,7 +606,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     const first = Promise.withResolvers<void>();
     onSave.mockReturnValueOnce(first.promise);
     pickTab("Pay day");
-    const amount = screen.getByLabelText<HTMLInputElement>("Pay each week, before tax");
+    const amount = screen.getByLabelText<HTMLInputElement>("Pay each week before tax");
     fireEvent.change(amount, { target: { value: "600" } });
     fireEvent.blur(amount);
     await act(async () => {
@@ -615,7 +615,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
       });
     });
     await act(async () => first.reject(new Error("no")));
-    expect(screen.getByLabelText<HTMLInputElement>("Pay each month, before tax").value).toBe("600");
+    expect(screen.getByLabelText<HTMLInputElement>("Pay each month before tax").value).toBe("600");
   });
 
   it("a switch and a frequency that both fail go back to the saved amount", async () => {
@@ -632,9 +632,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
       "monthly",
     );
     await act(async () => second.reject(new Error("no")));
-    expect(screen.getByLabelText<HTMLInputElement>("Pay each week, before tax").value).toBe(
-      "1,000",
-    );
+    expect(screen.getByLabelText<HTMLInputElement>("Pay each week before tax").value).toBe("1,000");
   });
 
   it("a frequency that fails leaves a pay day tab not yet filled in open", async () => {
@@ -647,7 +645,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
       });
     });
     expect(screen.getByText(AGE_AND_PAY_SAVE_FAILED)).toBeDefined();
-    expect(screen.getByLabelText("Pay each week, before tax")).toBeDefined();
+    expect(screen.getByLabelText("Pay each week before tax")).toBeDefined();
   });
 
   it("a salary saved after a switch that failed keeps the yearly salary", async () => {
@@ -675,7 +673,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     const { onSave } = setup({ ...SAVED, payFrequency: "weekly", payDayAmount: 1000 });
     const first = Promise.withResolvers<void>();
     onSave.mockReturnValueOnce(first.promise);
-    const amount = screen.getByLabelText<HTMLInputElement>("Pay each week, before tax");
+    const amount = screen.getByLabelText<HTMLInputElement>("Pay each week before tax");
     fireEvent.change(amount, { target: { value: "600" } });
     fireEvent.blur(amount);
     await act(async () => {
@@ -685,7 +683,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     });
     await act(async () => first.reject(new Error("no")));
     // The second save sent £600 with the frequency, so Flump holds it.
-    expect(screen.getByLabelText<HTMLInputElement>("Pay each month, before tax").value).toBe("600");
+    expect(screen.getByLabelText<HTMLInputElement>("Pay each month before tax").value).toBe("600");
   });
 
   it("goes back to a yearly salary from an amount per pay day, clearing the amount", async () => {
@@ -704,7 +702,7 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     onSave.mockRejectedValueOnce(new Error("no"));
     pickTab("Year");
     await waitFor(() =>
-      expect(screen.getByLabelText<HTMLInputElement>("Pay each week, before tax").value).toBe(
+      expect(screen.getByLabelText<HTMLInputElement>("Pay each week before tax").value).toBe(
         "1,000",
       ),
     );

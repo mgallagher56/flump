@@ -55,7 +55,8 @@ export const SECTION_SWITCH_COPY: Readonly<Record<FeatureSwitchKey, SectionSwitc
   },
   business: {
     label: "Business",
-    description: "What your company pays for and what it owes you, kept apart from your own money.",
+    description:
+      "See what your company pays for and what it owes you. Flump keeps it apart from your own money.",
   },
 };
 
@@ -84,10 +85,10 @@ export const TOUR_AREA_COPY: Readonly<Record<TourAreaKey, TourAreaCopy>> = {
     area: "Budget",
     tip: "Yours to save, spend or clear debt",
     tipKind: "arrow",
-    heading: "Your month, added up",
+    heading: "What your month adds up to",
     points: [
       "Breathing room: how long savings would cover essentials",
-      "Rent or mortgage, it works the same",
+      "Rent and mortgages work the same way",
     ],
   },
   debt: {
@@ -102,7 +103,7 @@ export const TOUR_AREA_COPY: Readonly<Record<TourAreaKey, TourAreaCopy>> = {
     tip: "Flump estimates how this could grow",
     tipKind: "arrow",
     heading: "Check retirement against your own target",
-    points: ["Add every pension pot you have", "Contributions included, salary sacrifice too"],
+    points: ["Add every pension pot you have", "Contributions and salary sacrifice are included"],
   },
   accounts: {
     area: "Accounts",
@@ -122,7 +123,7 @@ const TOUR_AREA_COPY_OUTSIDE_UK: Partial<Readonly<Record<TourAreaKey, TourAreaCo
     area: "Income",
     tip: "The figure your budget starts from",
     tipKind: "arrow",
-    heading: "Your take-home pay, ready to plan with",
+    heading: "Plan with your take-home pay",
     points: ["Type in what reaches your bank each month", "Your budget uses the same figure"],
   },
   savings: {
@@ -178,7 +179,7 @@ export const SECTION_INTRO_COPY: Readonly<Record<SectionSwitchKey, SectionIntroC
   landlord: {
     title: "New to you: Landlord and buy to let",
     heading: "Your buy to let properties",
-    points: ["Gross yield for each property", "Add rent once, in Self Assessment"],
+    points: ["Gross yield for each property", "Add rent once in Self Assessment"],
     action: "Add a buy to let mortgage",
   },
   invoicing: {
@@ -229,7 +230,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
   debt: {
     heading: "How Cards and loans works",
     points: [
-      "See what you owe on each card and loan, and when it could be paid off",
+      "See what you owe on each card or loan and when it could be paid off",
       "Compare paying the highest rate or smallest balance first",
       "See when each 0% deal ends",
     ],
@@ -239,7 +240,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     points: [
       "See your balances, what you save each month and the interest you could earn",
       "Set goals for things you're saving for",
-      "See how your savings could grow, with interest included",
+      "See how your savings could grow with interest",
     ],
   },
   pension: {
@@ -255,13 +256,13 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     points: [
       "Set how much you'd like to spend each year in retirement",
       "See whether your pots and State Pension could cover it",
-      "Compare lower, middle and higher growth, and change the rates",
+      "Change the rates and compare lower, middle and higher growth",
     ],
   },
   accounts: {
     heading: "How Accounts works",
     points: [
-      "See everything you have and owe, and your net worth",
+      "See your net worth and everything you have and owe",
       "Update your balances at each monthly check-in",
       "See how your net worth changes over time",
     ],
@@ -277,7 +278,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
   tax: {
     heading: "How Self Assessment works",
     points: [
-      "Add income and costs as records, by tax year, with receipts",
+      "Add income, costs and receipts for each tax year",
       "See an estimate of your tax bill and when it's due",
       "Use your saved figures to fill in your return with HMRC yourself",
     ],
@@ -287,7 +288,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     points: [
       "Log the hours you work for each client",
       "Turn logged work into an invoice",
-      "Print it or save it as a PDF, ready to send to your client",
+      "Print it or save it as a PDF to send to your client",
     ],
   },
 };

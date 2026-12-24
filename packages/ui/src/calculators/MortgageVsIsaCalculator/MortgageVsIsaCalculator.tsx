@@ -49,7 +49,7 @@ export const MORTGAGE_ISA_COPY = {
   /** Headline label: one fixed label in every case, so neither option reads as the winner. */
   kpiDifference: "Estimated difference between interest saved and ISA growth",
   kpiDifferenceSubtext:
-    "The same amount each month, either overpaid or paid into an ISA, over the years left. ISA growth is not fixed and can be negative.",
+    "The same amount each month is either overpaid or paid into an ISA over the years left. ISA growth is not fixed and can be negative.",
   kpiInterestSaved: "Overpaying: estimated interest saved",
   kpiInterestSavedSubtext: "Paid off sooner, if the rate stays the same.",
   kpiInterestSavedNoBalance: "No mortgage balance entered.",
@@ -75,7 +75,7 @@ const money = (n: number) => formatMoney(n).text;
 
 /** Spoken after inputs settle (COPY-AUDIT row for the live region). */
 export const mortgageIsaAnnouncement = (interestSaved: string, isaGrowth: string) =>
-  `Illustration: overpaying, estimated interest saved ${interestSaved}. ISA, estimated growth ${isaGrowth}.`;
+  `Illustration: overpaying would save an estimated ${interestSaved} in interest. The ISA would grow by an estimated ${isaGrowth}.`;
 
 /** What the button pre-fills for sign-up (shape unchanged from earlier versions). */
 export type MortgageVsIsaSeedPayload = OnboardingSeedPayload & {

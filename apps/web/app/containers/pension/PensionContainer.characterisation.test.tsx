@@ -234,7 +234,7 @@ describe("the first view", () => {
       rows: ["Workplace pensionNothing besides what goes in from your salary"],
       details:
         "Your potsWhat is paid straight into each pot, then what goes in from your salary.Workplace pensionNothing besides what goes in from your salarySalary and contributionsEditSalary£58,000 a yearYou pay8% of salary, about £387 a monthEmployer pays5% of salary, about £242 a monthMethodNo salary sacrifice",
-      rules: rulesFor("£7,540", "Not paid by salary sacrifice, from your details."),
+      rules: rulesFor("£7,540", "Your details say this is not paid by salary sacrifice."),
       zoneSummary:
         "Starting from your contribution of 8% of your £58,000 salary, about £387 a month.",
       trap: null,
@@ -250,7 +250,7 @@ describe("the first view", () => {
       rows: ["Workplace pensionNothing besides what goes in from your salary"],
       details:
         "Your potsWhat is paid straight into each pot, then what goes in from your salary.Workplace pensionNothing besides what goes in from your salarySalary and contributionsEditSalary£32,000 a yearYou pay5% of salary, about £133 a monthEmployer pays4% of salary, about £107 a monthMethodNo salary sacrifice",
-      rules: rulesFor("£2,880", "Not paid by salary sacrifice, from your details."),
+      rules: rulesFor("£2,880", "Your details say this is not paid by salary sacrifice."),
       zoneSummary:
         "Starting from your contribution of 5% of your £32,000 salary, about £133 a month.",
       trap: null,
@@ -267,12 +267,12 @@ describe("the first view", () => {
     expect(firstView(TAPER)).toEqual({
       hero: "Total in your pots£190,000In 2 pension pots",
       strip: ["Going in each month£1,189You, your employer and payments into your pots"],
-      rows: ["Workplace pot£200 a month£150,000", "Old potPast pot, nothing going in£40,000"],
+      rows: ["Workplace pot£200 a month£150,000", "Old potPast pot with nothing going in£40,000"],
       details:
-        "Your potsWhat is paid straight into each pot, then what goes in from your salary.Workplace pot£200 a month£150,000Old potPast pot, nothing going in£40,000Salary and contributionsEditSalary£112,000 a yearYou pay4% of salary, about £373 a monthEmployer pays6% of salary, about £560 a monthMethodSalary sacrifice, employer adds its National Insurance",
+        "Your potsWhat is paid straight into each pot, then what goes in from your salary.Workplace pot£200 a month£150,000Old potPast pot with nothing going in£40,000Salary and contributionsEditSalary£112,000 a yearYou pay4% of salary, about £373 a monthEmployer pays6% of salary, about £560 a monthMethodSalary sacrifice with your employer's National Insurance added",
       rules: rulesFor(
         "£14,272",
-        "Paid by salary sacrifice, and your employer adds its National Insurance, from your details.",
+        "Your details say this is paid by salary sacrifice and your employer adds its National Insurance.",
       ),
       zoneSummary:
         "Starting from your contribution of 4% of your £112,000 salary, about £373 a month.",
@@ -286,7 +286,7 @@ describe("the first view", () => {
     // 95,000 x 3% / 12 = 237.50, shown £238; a year 2,850.
     expect(firstView(NEAR)).toMatchObject({
       strip: ["Going in each month£238You and your employer"],
-      rules: rulesFor("£2,850", "Not paid by salary sacrifice, from your details."),
+      rules: rulesFor("£2,850", "Your details say this is not paid by salary sacrifice."),
       zoneSummary:
         "Starting from your contribution of 0% of your £95,000 salary, about £0 a month.",
       trap: "The Personal Allowance reduces when adjusted net income is above £100,000. ",
@@ -320,7 +320,7 @@ describe("the first view", () => {
       rows: ["Pot£50 a month"],
       details:
         "Your potsWhat is paid straight into each pot, then what goes in from your salary.Pot£50 a monthSalary and contributionsEditSalaryNot setYou pay5% of salaryEmployer pays3% of salaryMethodSalary sacrifice",
-      rules: rulesFor("£600", "Paid by salary sacrifice, from your details."),
+      rules: rulesFor("£600", "Your details say this is paid by salary sacrifice."),
       zoneSummary: null,
       trap: null,
       empty: false,

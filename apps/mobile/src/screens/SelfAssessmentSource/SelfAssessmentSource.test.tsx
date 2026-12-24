@@ -126,7 +126,7 @@ describe("SelfAssessmentSource", () => {
     expect(await screen.findByLabelText("Income, £24,000, This tax year")).toBeOnTheScreen();
     expect(screen.getByText("No expenses recorded")).toBeOnTheScreen();
     expect(
-      screen.getByText("Income and expenses from working for yourself, for one tax year."),
+      screen.getByText("Income and expenses from working for yourself in one tax year."),
     ).toBeOnTheScreen();
     await user().press(screen.getByRole("link", { name: "Work log and invoicing" }));
     expect(onOpenInvoicing).toHaveBeenCalledTimes(1);

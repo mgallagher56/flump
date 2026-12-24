@@ -115,7 +115,7 @@ describe("holdingsSummary", () => {
       ACCOUNTS,
     );
     expect(holdingsSummary(holdings, "2026-11")).toBe(
-      "What you own by group, month by month. The open dot is this month's saved balances, not yet recorded.",
+      "What you own each month by kind of account. The open dot is this month's saved balances, not yet recorded.",
     );
   });
 
@@ -144,7 +144,7 @@ describe("debtsSummary", () => {
 
   it("states one month on its own, and is empty with none", () => {
     const one = selectDebtsOverTime([point("2026-11", [value("k", 300, true)])], ACCOUNTS);
-    expect(debtsSummary(one, "2026-11")).toBe("What you owe by kind, month by month.");
+    expect(debtsSummary(one, "2026-11")).toBe("What you owe each month by kind of debt.");
     expect(debtsSummary(selectDebtsOverTime([], ACCOUNTS), "2026-11")).toBe("");
   });
 });

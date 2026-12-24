@@ -123,7 +123,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
 
       {isBetaAdmin ? (
         <PageSection
-          description="Only you see this. Read the feedback people send, and switch areas on in stages."
+          description="Only you see this. Read the feedback people send and switch areas on in stages."
           icon={ListChecks}
           id="settings-feedback-rollout"
           title="Feedback and rollout"
