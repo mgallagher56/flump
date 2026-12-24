@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { SpaceSwitch } from "../SpaceSwitch/SpaceSwitch";
+import { spaceSwitchStates } from "../SpaceSwitch/SpaceSwitch.states";
 import type { AppHeaderProps } from "./AppHeader";
 
 const noop = () => {};
@@ -13,6 +16,12 @@ export const appHeaderStates = {
   helpOnly: { title: "Home", help: "home" },
   settingsNoOrbs: { title: "Settings", onBack: noop, orbArea: "settings" },
   more: { title: "More" },
+  /** The switch with a long business name, cut short so the menu button keeps its room. */
+  spaceSwitch: {
+    title: "Payments",
+    onOpenMenu: noop,
+    spaceSwitch: createElement(SpaceSwitch, spaceSwitchStates.longName),
+  },
   longTitle: { title: "Savings and retirement", onOpenMenu: noop },
   stacked: { title: "Pension", onBack: noop },
   /**

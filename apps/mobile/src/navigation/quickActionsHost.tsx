@@ -46,6 +46,11 @@ export interface QuickActionsHostProps {
    * that much more room below to scroll clear of the plus. Under the tabs the page ends at the bar.
    */
   pageReachesBottom?: boolean;
+  /**
+   * A business's pages: the menu holds only what they add to the business, never the person's own
+   * quick actions. A page with nothing to add has no plus.
+   */
+  business?: boolean;
   children: ReactNode;
 }
 
@@ -76,6 +81,7 @@ function HostSwitch(props: ExampleSwitchProps) {
 export function QuickActionsHost({
   under,
   pageReachesBottom = false,
+  business = false,
   children,
 }: QuickActionsHostProps) {
   const theme = useTheme();
@@ -91,7 +97,9 @@ export function QuickActionsHost({
   const { down, onScroll } = useScrollingDown();
   const sidebar = useSidebarNav();
   // Whether a plus would show here; with the sidebar, whether its Add is offered for this page.
-  const offered = !example && !shell.offline && !waiting && !keyboardShown && !held;
+  const nothingToAdd = business && actions.length === 0;
+  const offered =
+    !example && !shell.offline && !waiting && !keyboardShown && !held && !nothingToAdd;
   const shown = offered && !sidebar;
   // The open state cannot outlive the plus: set back as the plus goes, not when it comes back.
   if (!shown && menuOpen) {
@@ -99,9 +107,12 @@ export function QuickActionsHost({
   }
   const open = shown && menuOpen;
   const quickActions = useMemo(() => {
+    if (business) {
+      return [];
+    }
     const repeated = new Set(actions.flatMap((action) => (action.sameAs ? [action.sameAs] : [])));
     return resolveMobileQuickActions(profile.data, features).filter((key) => !repeated.has(key));
-  }, [actions, profile.data, features]);
+  }, [business, actions, profile.data, features]);
   const sidebarMenu = useMemo<SidebarMenu | null>(
     () => (sidebar && offered ? { pageActions: actions, quickActions } : null),
     [sidebar, offered, actions, quickActions],
@@ -142,7 +153,7 @@ export function QuickActionsHost({
             away={down}
             bottom={under + quickActionsGap(theme)}
             onQuickAction={openQuickAction}
-            onChoose={openQuickActionsSettings}
+            onChoose={business ? undefined : openQuickActionsSettings}
             onOpenChange={setMenuOpen}
           />
         ) : null}

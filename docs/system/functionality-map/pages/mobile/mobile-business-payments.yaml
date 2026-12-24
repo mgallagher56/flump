@@ -1,0 +1,23 @@
+id: mobile-business-payments
+app: mobile
+route: /business/payments
+title: Payments
+auth: required
+purpose: |-
+  List each payment with its receipt, see what the company owes you for what you paid yourself, and mark it as paid back.
+  See what was paid each month as bars, up to the last twelve, once two months hold a payment.
+  Closed until the business rollout flag is on. Needs a connection.
+route_file: apps/mobile/app/(app)/business/payments.tsx
+
+sections:
+  - id: payments
+    component: apps/mobile/src/screens/Business/Business.tsx
+
+  - id: paid-each-month
+    component: apps/mobile/src/components/HistoryBars/HistoryBars.tsx
+
+  - id: payment-form
+    component: apps/mobile/src/components/BusinessPaymentForm/BusinessPaymentForm.tsx
+
+  - id: repay-form
+    component: apps/mobile/src/components/BusinessRepayForm/BusinessRepayForm.tsx

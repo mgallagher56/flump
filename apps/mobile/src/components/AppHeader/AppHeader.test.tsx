@@ -314,6 +314,26 @@ describe("AppHeader", () => {
     },
   );
 
+  it.each([
+    [1, "in the bar"],
+    [2, "over the title on the page, where its name has the whole width"],
+  ])("at text scale %s the switch to the business is %s", async (textScale) => {
+    phone(textScale);
+    await render(
+      <ThemeProvider scheme="light">
+        <AppHeader {...appHeaderStates.spaceSwitch} routeKey="accounts-1" />
+        <Screen edges={[]} testID="page">
+          <Text>First line of the page</Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+    const inTheBar = within(screen.getByTestId("header-bar")).queryByTestId("space-switch");
+    const onThePage = within(screen.getByTestId("page")).queryByTestId("space-switch");
+    expect([inTheBar !== null, onThePage !== null]).toEqual(
+      textScale === 1 ? [true, false] : [false, true],
+    );
+  });
+
   it("the gallery's title-always-scrolls state: the bar keeps its back button and hands its title to the page", async () => {
     await render(
       <ThemeProvider scheme="light">

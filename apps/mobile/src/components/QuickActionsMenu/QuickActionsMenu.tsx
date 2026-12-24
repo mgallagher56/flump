@@ -29,8 +29,11 @@ export interface QuickActionsMenuProps {
   quickActions: ReadonlyArray<QuickActionKey>;
   onPageAction: (id: string) => void;
   onQuickAction: (key: QuickActionKey) => void;
-  /** "Choose quick actions": Settings at the picker. */
-  onChoose: () => void;
+  /**
+   * "Choose quick actions": Settings at the picker. Left out inside a business, whose menu holds
+   * its own adds alone.
+   */
+  onChoose?: () => void;
   onClose: () => void;
   /** The title, so the plus can move a screen reader's focus into the menu when it opens. */
   titleRef?: Ref<ComponentRef<typeof View>>;
@@ -75,14 +78,16 @@ export function QuickActionsMenu({
       <ScrollView contentContainerStyle={styles.list}>
         {pageActions.length > 0 ? (
           <View style={styles.section} testID="quick-actions-on-page">
-            <Text
-              accessibilityRole="header"
-              textStyle="label.sm"
-              color="secondary"
-              style={styles.sectionHeading}
-            >
-              {QUICK_ACTIONS_MENU.onThisPage}
-            </Text>
+            {onChoose ? (
+              <Text
+                accessibilityRole="header"
+                textStyle="label.sm"
+                color="secondary"
+                style={styles.sectionHeading}
+              >
+                {QUICK_ACTIONS_MENU.onThisPage}
+              </Text>
+            ) : null}
             {pageActions.map((action) => (
               <ListRow
                 key={action.id}
@@ -117,14 +122,16 @@ export function QuickActionsMenu({
             ))}
           </View>
         ) : null}
-        <View style={styles.choose}>
-          <ListRow
-            label={QUICK_ACTIONS_MENU.choose}
-            icon="settings"
-            testID="quick-actions-choose"
-            onPress={onChoose}
-          />
-        </View>
+        {onChoose ? (
+          <View style={styles.choose}>
+            <ListRow
+              label={QUICK_ACTIONS_MENU.choose}
+              icon="settings"
+              testID="quick-actions-choose"
+              onPress={onChoose}
+            />
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );

@@ -98,8 +98,10 @@ export interface SidebarProps {
    */
   menu: SidebarMenuContents | null;
   onQuickAction: (key: QuickActionKey) => void;
-  /** "Choose quick actions": Settings at the picker. */
-  onChooseQuickActions: () => void;
+  /** "Choose quick actions": Settings at the picker. Left out inside a business. */
+  onChooseQuickActions?: () => void;
+  /** Personal or business, in place of the app's name, for a person with a business. */
+  spaceSwitch?: ReactNode;
   /** Starts with the menu open (the dev gallery). */
   initiallyMenuOpen?: boolean;
 }
@@ -269,6 +271,7 @@ export function Sidebar({
   menu,
   onQuickAction,
   onChooseQuickActions,
+  spaceSwitch,
   initiallyMenuOpen = false,
 }: SidebarProps) {
   const example = useExample();
@@ -561,7 +564,7 @@ export function Sidebar({
                     testID="sidebar-brand"
                   >
                     <FlumpLogo size="sm" />
-                    <Text textStyle="heading.sm">{APP_NAME}</Text>
+                    {spaceSwitch ?? <Text textStyle="heading.sm">{APP_NAME}</Text>}
                   </View>
                   {offered ? (
                     <View onLayout={(event) => measured("add", event)} testID="sidebar-add-place">
@@ -680,7 +683,7 @@ export function Sidebar({
                     choose(() => menu.pageActions.find((action) => action.id === id)?.onPress())
                   }
                   onQuickAction={(key) => choose(() => onQuickAction(key))}
-                  onChoose={() => choose(onChooseQuickActions)}
+                  onChoose={onChooseQuickActions ? () => choose(onChooseQuickActions) : undefined}
                   onClose={dismiss}
                 />
               ) : null}

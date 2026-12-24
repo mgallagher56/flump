@@ -1,6 +1,6 @@
 import type { PageHelpKey } from "@flump/api-contract";
 import { durations } from "@flump/tokens/native";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useContext, useLayoutEffect, useMemo, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { Animated, useWindowDimensions, View } from "react-native";
 import type { LayoutChangeEvent, ViewStyle } from "react-native";
@@ -58,6 +58,12 @@ export interface AppHeaderProps {
    * It goes wherever the title goes, so it scrolls away with it. The same element between renders.
    */
   areaPages?: ReactElement;
+  /**
+   * Personal or business, at the start of the bar, for a person with a business. At large text the
+   * bar's buttons leave no room for the name, so it takes the row over `areaPages` and scrolls with
+   * it. The same element between renders.
+   */
+  spaceSwitch?: ReactElement;
 }
 
 /**
@@ -92,10 +98,22 @@ function ShownWhenFolded({
   );
 }
 
+/** The switch between Personal and the business in a row of its own, as wide as its name needs. */
+function SwitchRow({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  const side = useContext(PageSideContext);
+  const styles = useMemo(() => createStyles(theme, side), [theme, side]);
+  return (
+    <View style={styles.switchRow} testID="header-switch-row">
+      {children}
+    </View>
+  );
+}
+
 /**
  * The top of each tab and each page stacked on them (E12 S4, plan 9.7): one band on the canvas
  * with a line under it. Its buttons sit at the top of the band, with no line of their own: Back on
- * a stacked page, Pause motion where orbs drift (A4, G6) and, on a phone's tabs, a menu button that
+ * a stacked page, the switch between Personal and the business on the tabs of a person with one, Pause motion where orbs drift (A4, G6) and, on a phone's tabs, a menu button that
  * opens More. Under them, the screen's name as the page title at web's `pageTitle` size (W1
  * spec 4), with the area's orbs at its end; at large text the title takes their room, as on web.
  * Where there is no button (More itself, a tab beside the tablet sidebar) there is no button row,
@@ -106,7 +124,8 @@ function ShownWhenFolded({
  * page's scroll content (`Screen`), right under the buttons, and scroll away under the bar, as web's
  * page title and iOS's large title do; once they have, the name fades in between the buttons, with
  * the line under the bar (STYLE-GUIDE 11.1). At large text there is no room for the name beside the
- * buttons, so it only scrolls away. With no button there would be no bar left to say where you are,
+ * buttons, so it only scrolls away, and nor is there beside the switch between Personal and the
+ * business. With no button there would be no bar left to say where you are,
  * so the header keeps its title, as it does where the page asks (`useKeepTitleInHeader`: a list, panes
  * side by side, the offline notice), unless the text is large, it would take more than a quarter of the
  * screen, or it is a `largeTitle`, which the page always draws. A screen reader meets the bar's buttons, then the title as a header, then the page; the
@@ -121,7 +140,8 @@ export function AppHeader({
   titleAlwaysScrolls = false,
   largeTitle = false,
   help,
-  areaPages,
+  areaPages: areaPagesRow,
+  spaceSwitch,
 }: AppHeaderProps) {
   const theme = useTheme();
   const motion = useMotionPreference();
@@ -144,15 +164,33 @@ export function AppHeader({
       : undefined;
   // The large title's orbs are still, so there is nothing to pause.
   const showPause = !largeTitle && orbs !== undefined && !motion.system && !plainSurfaces;
+  const largeText = textScale >= LARGE_TEXT_SCALE;
+  const barSwitch = largeText ? undefined : spaceSwitch;
+  // One element between renders, as the page follows it (`setScrollingTitle`).
+  const areaPages = useMemo(
+    () =>
+      largeText && spaceSwitch ? (
+        <>
+          <SwitchRow>{spaceSwitch}</SwitchRow>
+          {areaPagesRow}
+        </>
+      ) : (
+        areaPagesRow
+      ),
+    [largeText, spaceSwitch, areaPagesRow],
+  );
   // The row is drawn only for a button: an empty row was the strip above the title on More and
   // beside the tablet sidebar, once the theme button that filled it moved to the menu.
   const hasButtons =
-    onBack !== undefined || onOpenMenu !== undefined || showPause || help !== undefined;
+    onBack !== undefined ||
+    onOpenMenu !== undefined ||
+    barSwitch !== undefined ||
+    showPause ||
+    help !== undefined;
   // A header measured too tall for this title, text size and window keeps its title out until one
   // of them changes (without the title it is shorter, so measuring again would bring it back).
   const fitKey = `${textScale}\0${width}\0${height}\0${title}`;
   const [tooTallFor, setTooTallFor] = useState<string | null>(null);
-  const largeText = textScale >= LARGE_TEXT_SCALE;
   const mayFold = !useTitleKept(routeKey) && hasButtons;
   const titleScrolls =
     routeKey !== undefined &&
@@ -209,6 +247,7 @@ export function AppHeader({
           style={[
             styles.row,
             onBack ? styles.rowWithBack : null,
+            barSwitch ? styles.rowWithSwitch : null,
             { marginLeft: windowControls.left },
           ]}
         >
@@ -223,7 +262,8 @@ export function AppHeader({
               <Icon name="chevron-left" color="primary" />
             </Pressable>
           ) : null}
-          {folds && !largeText ? (
+          {barSwitch ? <View style={styles.switch}>{barSwitch}</View> : null}
+          {folds && !largeText && !barSwitch ? (
             <ShownWhenFolded folded={folded} style={styles.barTitle} testID="header-bar-title">
               <Text textStyle="heading.sm" truncate>
                 {title}

@@ -6,6 +6,7 @@ import { useOpenPage } from "../../../src/navigation/openPage";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { useShell } from "../../../src/navigation/shell";
 import { useSidebarNav } from "../../../src/navigation/sidebarMode";
+import { useSpaces } from "../../../src/navigation/spaces";
 import { More } from "../../../src/screens/More/More";
 
 export default function MoreTab() {
@@ -25,6 +26,7 @@ export default function MoreTab() {
   // Settings has its own list (E12 S9); a page with a tab route opens that tab; the rest push
   // `/page/[key]`.
   const openPage = useOpenPage();
+  const { hasBusiness } = useSpaces();
   if (sidebar) {
     return null;
   }
@@ -48,6 +50,7 @@ export default function MoreTab() {
       features={features}
       country={profile.data?.country}
       waitingImports={waiting}
+      hasBusiness={hasBusiness}
     />
   );
 }

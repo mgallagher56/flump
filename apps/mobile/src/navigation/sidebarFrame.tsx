@@ -14,6 +14,7 @@ import { useWaitingImports } from "../data/imports";
 import { profileEmploymentType, profileFullName } from "../data/profile";
 import { PageAreaWidthContext } from "../theme/pageColumn";
 import { exampleMenuPages, isPlusTagged, useExample } from "./exampleMode";
+import { BUSINESS_TABS, MORE_FOOTER } from "./navItems";
 import { moreEntries, moreFooterEntries } from "./pageSwitches";
 import type { MoreEntry } from "./pageSwitches";
 import { usePhoneTabs } from "./phoneTabs";
@@ -23,10 +24,41 @@ import { SidebarMenuContext, useSidebarMenuRegistry } from "./sidebarMenu";
 import type { SidebarMenu } from "./sidebarMenu";
 import { SidebarModeContext, useSidebarWidth } from "./sidebarMode";
 import { isSidebarHiddenOn, OPENER_PARAM, sidebarPlace, useOpenFromSidebar } from "./sidebarNav";
+import { SpaceSwitchHere, useInBusiness, useSpaces } from "./spaces";
 
 const styles = StyleSheet.create({ area: { flex: 1 } });
 
 const NONE: ReadonlyArray<MoreEntry> = [];
+
+/** A business's pages in the sidebar, Home aside, which has its own row. */
+const BUSINESS_ENTRIES: ReadonlyArray<MoreEntry> = BUSINESS_TABS.flatMap((tab) =>
+  tab.key === "costs" || tab.key === "payments" ? [{ ...tab, kind: "row", pageKey: tab.key }] : [],
+);
+const BUSINESS_FOOTER = MORE_FOOTER.filter((page) => page.key === "settings");
+
+/** The business's page a path is on, by its tab's key. */
+const businessKeyFor = (pathname: string): string =>
+  BUSINESS_TABS.find((tab) => tab.routeName === pathname.split("/")[2])?.key ?? "home";
+
+/** Opens a row of the business's sidebar: a tab beside the others, or a page with Back to them. */
+function openFromBusiness(key: string): void {
+  switch (key) {
+    case "costs":
+      router.navigate("/business/costs");
+      return;
+    case "payments":
+      router.navigate("/business/payments");
+      return;
+    case "profile":
+      router.push("/profile");
+      return;
+    case "settings":
+      router.push("/settings");
+      return;
+    default:
+      router.navigate("/business");
+  }
+}
 const ZERO = { top: 0, right: 0, bottom: 0, left: 0 } as const;
 
 /** The sidebar with the person's pages and More's handlers, beside the pages. */
@@ -47,14 +79,17 @@ function SidebarNav({
   const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
+  const { hasBusiness } = useSpaces();
+  const inBusiness = useInBusiness();
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";
   const enabledPages = data?.enabledPages;
   const country = data?.country;
   // As the tab bar, no pages until the profile says which are on, so the defaults never flash.
   const entries = useMemo(
-    () => (waiting ? NONE : moreEntries(enabledPages, { selfEmployed, features, country })),
-    [waiting, enabledPages, selfEmployed, features, country],
+    () =>
+      waiting ? NONE : moreEntries(enabledPages, { selfEmployed, features, country, hasBusiness }),
+    [waiting, enabledPages, selfEmployed, features, country, hasBusiness],
   );
   const footerPages = useMemo(
     () => [
@@ -65,24 +100,29 @@ function SidebarNav({
   );
   // A shared account page is marked as the page that opened it, named by its own `opener` param.
   const opener = useGlobalSearchParams()[OPENER_PARAM];
-  const place = sidebarPlace(pathname, opener);
+  const place = inBusiness
+    ? { key: businessKeyFor(pathname), atRoot: true }
+    : sidebarPlace(pathname, opener);
   return (
     <Sidebar
       shown={shown}
-      entries={entries}
-      footerPages={footerPages}
+      entries={inBusiness ? BUSINESS_ENTRIES : entries}
+      footerPages={inBusiness ? BUSINESS_FOOTER : footerPages}
       waitingImports={imports.waiting}
       plusTagged={isPlusTagged(example, features)}
       currentKey={place?.key ?? null}
       currentAtRoot={place?.atRoot ?? false}
-      onOpen={openFromSidebar}
+      onOpen={inBusiness ? openFromBusiness : openFromSidebar}
       profileName={profileFullName(data)}
       // The in-app Send feedback form, as More opens it; the note's source is `mobile.sidebar`.
       onSendFeedback={() => router.push("/feedback?from=sidebar")}
       onSignOut={shell.signOut}
       menu={menu}
       onQuickAction={openQuickAction}
-      onChooseQuickActions={openQuickActionsSettings}
+      onChooseQuickActions={inBusiness ? undefined : openQuickActionsSettings}
+      spaceSwitch={
+        hasBusiness ? <SpaceSwitchHere current={inBusiness ? "business" : "personal"} /> : undefined
+      }
     >
       {children}
     </Sidebar>

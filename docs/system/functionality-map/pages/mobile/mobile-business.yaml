@@ -4,17 +4,18 @@ route: /business
 title: Business
 auth: required
 purpose: |-
-  Name your company, list what it pays for, and see what its regular costs come to in a year and a month.
-  Planned and ended costs are kept apart and left out of the totals.
-  List each payment with its receipt, see what the company owes you for what you paid yourself, and mark it as paid back.
-  See what was paid each month as bars, up to the last twelve, once two months hold a payment.
+  The business's Home: name your company, and see what its regular costs come to in a year and a month, what it owes you and which costs are due next.
+  Until the company has a name this is one of the Income pages in More, with Back, and offers to name it.
+  After that a switch at the start of the header of each tab, and of the tablet's side menu, goes between Personal and the company, which has its own bar of Home, Costs, Payments and More. Its add button adds a cost or a payment.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
-  Needs a connection.
-  Listed under Income in More once the business rollout flag is on and the person switches Business on in Settings; its link opens it either way.
-route_file: apps/mobile/app/(app)/business.tsx
+  Listed once the business rollout flag is on and the person switches Business on in Settings; its link opens it either way. Needs a connection.
+route_file: apps/mobile/app/(app)/business/index.tsx
 
 sections:
-  - id: costs
+  - id: switch
+    component: apps/mobile/src/components/SpaceSwitch/SpaceSwitch.tsx
+
+  - id: overview
     component: apps/mobile/src/screens/Business/Business.tsx
 
   - id: name
@@ -22,12 +23,6 @@ sections:
 
   - id: cost-form
     component: apps/mobile/src/components/BusinessCostForm/BusinessCostForm.tsx
-
-  - id: payments
-    component: apps/mobile/src/screens/Business/Business.tsx
-
-  - id: paid-each-month
-    component: apps/mobile/src/components/HistoryBars/HistoryBars.tsx
 
   - id: payment-form
     component: apps/mobile/src/components/BusinessPaymentForm/BusinessPaymentForm.tsx

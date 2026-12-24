@@ -44,9 +44,11 @@ const TITLE_ALWAYS_SCROLLS: ReadonlySet<string> = new Set(["/page/mortgage-estim
 const TITLE_SCROLLS_IN_LANDSCAPE: ReadonlySet<string> = new Set(["/feedback"]);
 
 /** Whether the page was opened straight from the tabs, as the sidebar opens it, not from another page. */
-function isRightOverTabs({ navigation, route }: StackHeaderProps): boolean {
-  const { routes } = navigation.getState();
-  return routes[routes.findIndex(({ key }) => key === route.key) - 1]?.name === "(tabs)";
+export function isRightOverTabs(
+  routes: ReadonlyArray<{ readonly key: string; readonly name: string }>,
+  routeKey: string,
+): boolean {
+  return routes[routes.findIndex(({ key }) => key === routeKey) - 1]?.name === "(tabs)";
 }
 
 /**
@@ -83,7 +85,7 @@ export function useSignedInStackOptions(
         const isSidebarPlace =
           place?.atRoot === true &&
           isMoreRowListed(place.key, enabledPages, { features, country }) &&
-          isRightOverTabs(props);
+          isRightOverTabs(navigation.getState().routes, route.key);
         return (
           <AppHeader
             title={typeof options.title === "string" ? options.title : ""}

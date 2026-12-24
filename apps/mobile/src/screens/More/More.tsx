@@ -17,6 +17,7 @@ import { appVersionLine, SEND_FEEDBACK } from "../../copy/navigation";
 import { appVersion } from "../../device/appVersion";
 import { exampleMenuPages, isPlusTagged, useExample } from "../../navigation/exampleMode";
 import { featureGroups } from "../../navigation/pageSwitches";
+import type { FeatureGroup } from "../../navigation/pageSwitches";
 import { useWindowPageSides } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
@@ -45,6 +46,10 @@ export interface MoreProps {
   waitingImports?: number;
   /** The profile's country: pages it does not have are left out. */
   country?: string | null;
+  /** The person has set up a business, which has its own menu. */
+  hasBusiness?: boolean;
+  /** In place of the person's own pages: a business's More (`BUSINESS_MORE`). */
+  groups?: ReadonlyArray<FeatureGroup>;
 }
 
 /** Each tile's stamp, in points. */
@@ -68,6 +73,8 @@ export function More({
   features = null,
   country,
   waitingImports = 0,
+  hasBusiness,
+  groups = featureGroups(enabledPages, { features, country, hasBusiness }),
 }: MoreProps) {
   const example = useExample();
   const theme = useTheme();
@@ -78,7 +85,7 @@ export function More({
   return (
     <Screen edges={["right", "left"]}>
       <View style={styles.page}>
-        {featureGroups(enabledPages, { features, country }).map((group) => (
+        {groups.map((group) => (
           <View key={group.key} style={styles.group} testID={`more-group-${group.key}`}>
             <Text
               accessibilityRole="header"

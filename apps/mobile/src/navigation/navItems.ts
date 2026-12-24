@@ -424,6 +424,32 @@ export const MORTGAGE_ESTIMATES_PAGE: MorePage = {
   alwaysOn: true,
 };
 
+/** A business's own bar, in place of the person's (owner, 24 Dec 2026): web's `BUSINESS_BAR_TABS`, then More. */
+export const BUSINESS_TABS = [
+  {
+    key: "home",
+    label: "Home",
+    icon: "house",
+    routeName: "index",
+    webRoute: "/app/business",
+  },
+  {
+    key: "costs",
+    label: "Costs",
+    icon: "briefcase",
+    routeName: "costs",
+    webRoute: "/app/business/costs",
+  },
+  {
+    key: "payments",
+    label: "Payments",
+    icon: "receipt",
+    routeName: "payments",
+    webRoute: "/app/business/payments",
+  },
+  { key: "more", label: "More", icon: "ellipsis", routeName: "more" },
+] as const satisfies ReadonlyArray<TabItem>;
+
 /** Every page the More grid and Settings open. */
 const MORE_PAGES: ReadonlyArray<MorePage> = [
   ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),

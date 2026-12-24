@@ -55,6 +55,8 @@ export interface MoreNavFacts {
   readonly features?: ReadonlyArray<FeatureKey> | null;
   /** The profile's country: an area it does not have is left out. */
   readonly country?: string | null;
+  /** The person has set up a business, so the switch leads to it and their own menus leave it out. */
+  readonly hasBusiness?: boolean;
 }
 
 /** Whether an area is open to this person. With the flags unknown, every area counts as open. */
@@ -147,6 +149,9 @@ export function isMoreRowListed(
   ].find((item) => item.key === key);
   if (page === undefined) {
     return isFooterPageListed(key, facts);
+  }
+  if (key === "business" && facts.hasBusiness === true) {
+    return false;
   }
   const area = pageArea(key);
   if (area !== undefined && !isAreaOpen(facts, area)) {
@@ -371,3 +376,11 @@ export function featureGroups(
     },
   ].filter((group) => group.pages.length > 0);
 }
+
+/** The business's own More: only what is the person's, not either space's. */
+export const BUSINESS_MORE: ReadonlyArray<FeatureGroup> = [
+  {
+    ...FEATURE_GROUP_LABELS.yourAccount,
+    pages: [PROFILE_PAGE, ...MORE_FOOTER.filter((page) => page.key === "settings")],
+  },
+];

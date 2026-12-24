@@ -150,7 +150,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
               <li>All features, a button in the wide top bar and More on a phone, on the website and in the app, opens every page as an icon tile over its name, grouped by area. It fills the screen, and on a very large screen it is a window of its own. On the website each area has a solid card, a few still bubbles of different sizes sit in the background on both sides, and a one-line footer closes the page.</li>
               <li>In the web app the menu is on the left at every width that has one: the side menu on a tablet, and the menu button before the logo on a phone.</li>
               <li>A page header is as tall as its words, and at least 72 pixels beside bubbles, so nothing is left empty under a short title. The first card starts 36 pixels below it, or 56 on a phone.</li>
-              <li>Someone with a business has a switch at the start of the top bar that names where they are, Personal or the business, and each has its own menu. On a phone it takes the logo's place.</li>
+              <li>Someone with a business has a switch at the start of the top bar that names where they are, Personal or the business, and each has its own menu. On a phone it takes the logo's place. In the phone app it is at the top left of each tab, and a tablet has it in the side menu.</li>
               <li>Interactive buttons and links preserve a 44 by 44 pixel minimum tap target even in tighter desktop layouts.</li>
               <li>What-if areas use a dashed border with no background fill so estimates never look like saved balances.</li>
               <li>Decorative orbs never sit behind words. On a phone, a title beside them is given enough height that the line below starts underneath.</li>

@@ -33,7 +33,6 @@ import {
 import type { BusinessCostRow } from "@flump/finance-engine/business-costs";
 import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 import { displayCurrency, formatDate } from "@flump/format";
-import * as Crypto from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -70,15 +69,21 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useReceiptNoticeShown } from "../../features/receipts/useReceiptNotice";
 import type { ReceiptNotice } from "../../features/receipts/useReceiptNotice";
 import { useReceiptPick } from "../../features/receipts/useReceiptPick";
+import { usePageActions } from "../../navigation/pageActions";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
+import { addKey, forgetAddKey } from "./addKeys";
 import { createStyles } from "./Business.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
+/** The business's own pages: its Home, what it pays for, and what has been paid. */
+export type BusinessPageName = "home" | "costs" | "payments";
+
 export interface BusinessProps {
+  page: BusinessPageName;
   /** Nothing here is held on the phone, so with no connection the page says so. */
   offline: boolean;
   onRetry: () => void;
@@ -101,8 +106,20 @@ type Open =
   /** `owed` is what it said it would mark when it opened. */
   | { kind: "repay"; owed: string };
 
-type Add = "add-cost" | "add-payment";
-const newKeys = () => ({ "add-cost": Crypto.randomUUID(), "add-payment": Crypto.randomUUID() });
+const DESCRIPTION: Readonly<Record<BusinessPageName, string>> = {
+  home: COPY.description,
+  costs: COPY.costsDescription,
+  payments: COPY.paymentsDescription,
+};
+
+/** Home is headed by the company's own name. */
+const TITLE: Readonly<Partial<Record<BusinessPageName, string>>> = {
+  costs: COPY.costsTitle,
+  payments: COPY.paymentsTitle,
+};
+
+/** Home shows the next few only: Costs has them all. */
+const COMING_UP = 5;
 
 /** A list of more keeps the rest behind a control. */
 const VISIBLE_PAYMENTS = 8;
@@ -113,8 +130,12 @@ const REPAY = "repay";
 const recordIn = (open: Open | null) =>
   open?.kind === "cost" ? open.cost : open?.kind === "payment" ? open.payment : null;
 
-/** `/app/business` on the phone: what the company pays for, and what that comes to. */
+/**
+ * The pages under `/app/business` on the phone. One screen, as a cost or a payment opens over any of
+ * them and is saved, refused and closed in the same way.
+ */
 export function Business({
+  page,
   offline,
   onRetry,
   onSignOut,
@@ -139,15 +160,9 @@ export function Business({
   const [toast, setToast] = useState<{ text: string; count: number } | null>(null);
   /** The cost or payment whose delete had no clear answer, or `REPAY` for marking as paid back. */
   const [unsureOf, setUnsureOf] = useState<string | null>(null);
-  /**
-   * The key the next new cost, and the next new payment, is sent with. It is kept, even from one
-   * form to the next, until an answer says what became of it, so one whose answer was lost is never
-   * added twice.
-   */
-  const [addKeys, setAddKeys] = useState<Record<Add, string>>(newKeys);
   const receiptPick = useReceiptPick();
-  const page = useRef<ScreenHandle>(null);
-  const showTop = useCallback(() => page.current?.scrollToTop(), []);
+  const pageRef = useRef<ScreenHandle>(null);
+  const showTop = useCallback(() => pageRef.current?.scrollToTop(), []);
   useReceiptNoticeShown(receiptNotice, showTop);
   // This is said at the top, and the lists are long.
   useEffect(() => {
@@ -183,6 +198,21 @@ export function Business({
     setOpen(next);
   };
 
+  const addCost = {
+    id: "business-cost",
+    label: COPY.addCost,
+    onPress: () => start({ kind: "new-cost" }),
+  };
+  const addPayment = {
+    id: "business-payment",
+    label: COPY.addPayment,
+    onPress: () => start({ kind: "new-payment" }),
+  };
+  // Both on every page, as web's add button has, with the page's own first. A cost needs a business.
+  usePageActions(
+    !data?.business ? [] : page === "costs" ? [addCost, addPayment] : [addPayment, addCost],
+  );
+
   // Deleted somewhere else, or here with the answer lost: there is nothing left to change.
   const openRecord = recordIn(open);
   if (openRecord && !saving && data && !holds(data, openRecord.id)) {
@@ -213,16 +243,16 @@ export function Business({
     setReceiptNotice(null);
     const { outcome, latest } = await change(request);
     sending.current = false;
-    if (!mounted.current) {
-      return;
-    }
-    setSaving(false);
     if (
       (request.intent === "add-cost" || request.intent === "add-payment") &&
       (outcome.status === "saved" || (outcome.status === "refused" && outcome.keyUsed))
     ) {
-      setAddKeys((keys) => ({ ...keys, [request.intent]: Crypto.randomUUID() }));
+      forgetAddKey(request.intent);
     }
+    if (!mounted.current) {
+      return;
+    }
+    setSaving(false);
     const deleting = request.intent === "delete-cost" || request.intent === "delete-payment";
     // A delete that finds nothing to delete has done its job.
     if (outcome.status === "saved" || (deleting && latest && !holds(latest, request.id))) {
@@ -312,7 +342,7 @@ export function Business({
               void send(
                 open.kind === "cost"
                   ? { intent: "update-cost", id: open.cost.id, body, version: open.version }
-                  : { intent: "add-cost", body, key: addKeys["add-cost"] },
+                  : { intent: "add-cost", body, key: addKey("add-cost") },
               )
             }
             onDelete={() => setAsking(true)}
@@ -356,7 +386,7 @@ export function Business({
                           version: open.version,
                           receipt,
                         }
-                      : { intent: "add-payment", body, key: addKeys["add-payment"], receipt },
+                      : { intent: "add-payment", body, key: addKey("add-payment"), receipt },
                   )
                 }
                 onDelete={() => setAsking(true)}
@@ -433,6 +463,39 @@ export function Business({
   );
   const olderPayments = payments.slice(VISIBLE_PAYMENTS);
 
+  const noActiveCosts = (
+    <EmptyState
+      title={COPY.noActiveTitle}
+      description={COPY.noActiveDescription}
+      testID="business-no-costs"
+    />
+  );
+  const owedBack =
+    paid.owedCount > 0 ? (
+      <View style={styles.section}>
+        <SectionHeader
+          title={COPY.owedTitle}
+          description={COPY.owedDescription}
+          tile={{ name: "hand-coins", tone: "rose" }}
+          testID="business-owed"
+        />
+        <Card padding="none">
+          <SplitRow
+            label={businessOwedLabel(paid.owedCount)}
+            figure={money(paid.owedBack)}
+            testID="business-owed-total"
+          />
+        </Card>
+        <Button
+          label={COPY.repay}
+          variant="secondary"
+          testID="business-repay"
+          onPress={() => start({ kind: "repay", owed: owedLine })}
+        />
+      </View>
+    ) : null;
+  const comingUp = groups.active.filter((row) => row.nextDate !== null).slice(0, COMING_UP);
+
   const body = () => {
     if (data === undefined) {
       return query.error !== null ? (
@@ -466,7 +529,7 @@ export function Business({
     }
     return (
       <>
-        <Text color="secondary">{COPY.description}</Text>
+        <Text color="secondary">{DESCRIPTION[page]}</Text>
         {query.error === null ? null : (
           <View style={styles.section}>
             <InlineAlert
@@ -483,132 +546,126 @@ export function Business({
             />
           </View>
         )}
-        {totals.regular > 0 ? (
-          <HeroFigure
-            label={COPY.yearTitle}
-            value={totals.aYear}
-            text={money(totals.aYear)}
-            caption={businessMonthLine(money(totals.aMonth), totals.regular)}
-            explain={`${COPY.yearExplain} ${COPY.record}`}
-            testID="business-year"
-          />
-        ) : null}
-        <Button
-          label={COPY.addCost}
-          icon="plus"
-          testID="business-add-cost"
-          onPress={() => start({ kind: "new-cost" })}
-        />
-        <View style={styles.section}>
-          <SectionHeader
-            title={COPY.activeTitle}
-            tile={{ name: "briefcase", tone: "rose" }}
-            testID="business-costs"
-          />
-          {groups.active.length > 0 ? (
-            rows(groups.active)
-          ) : (
-            <EmptyState
-              title={COPY.noActiveTitle}
-              description={COPY.noActiveDescription}
-              testID="business-no-costs"
-            />
-          )}
-        </View>
-        {groups.planned.length > 0 ? (
-          <View style={styles.section}>
-            <SectionHeader
-              title={COPY.plannedTitle}
-              description={COPY.plannedDescription}
-              tile={{ name: "calendar-check", tone: "rose" }}
-              testID="business-planned"
-            />
-            {rows(groups.planned)}
-          </View>
-        ) : null}
-        {groups.ended.length > 0 ? (
-          <CollapsibleSection title={COPY.endedTitle} testID="business-ended">
-            {rows(groups.ended)}
-          </CollapsibleSection>
-        ) : null}
-        {paid.owedCount > 0 ? (
-          <View style={styles.section}>
-            <SectionHeader
-              title={COPY.owedTitle}
-              description={COPY.owedDescription}
-              tile={{ name: "hand-coins", tone: "rose" }}
-              testID="business-owed"
-            />
-            <Card padding="none">
-              <SplitRow
-                label={businessOwedLabel(paid.owedCount)}
-                figure={money(paid.owedBack)}
-                testID="business-owed-total"
+        {page === "home" ? (
+          <>
+            {totals.regular > 0 ? (
+              <HeroFigure
+                label={COPY.yearTitle}
+                value={totals.aYear}
+                text={money(totals.aYear)}
+                caption={businessMonthLine(money(totals.aMonth), totals.regular)}
+                explain={`${COPY.yearExplain} ${COPY.record}`}
+                testID="business-year"
               />
-            </Card>
+            ) : null}
+            {owedBack}
+            {comingUp.length > 0 ? (
+              <View style={styles.section}>
+                <SectionHeader
+                  title={COPY.comingUpTitle}
+                  tile={{ name: "calendar-check", tone: "rose" }}
+                  testID="business-coming-up"
+                />
+                {rows(comingUp)}
+              </View>
+            ) : null}
+            {groups.active.length === 0 ? noActiveCosts : null}
             <Button
-              label={COPY.repay}
+              label={COPY.editName}
               variant="secondary"
-              testID="business-repay"
-              onPress={() => start({ kind: "repay", owed: owedLine })}
+              testID="business-edit-name"
+              onPress={() => start({ kind: "name", version: business.updatedAt })}
             />
-          </View>
+          </>
         ) : null}
-        <View style={styles.section}>
-          <SectionHeader
-            title={COPY.paymentsTitle}
-            tile={{ name: "receipt", tone: "rose" }}
-            testID="business-payments"
-            action={
-              <Button
-                label={COPY.addPayment}
-                icon="plus"
-                variant="secondary"
-                size="sm"
-                testID="business-add-payment"
-                onPress={() => start({ kind: "new-payment" })}
-              />
-            }
-          />
-          {payments.length > 0 ? (
-            <Text color="secondary" tabular>
-              {businessPaidLine(money(paid.paid), payments.length)}
-            </Text>
-          ) : null}
-          <HistoryBars
-            bars={selectMonthBars(businessPaidAmounts(payments), today)}
-            of="businessPayments"
-            currency={currency}
-            testID="business-paid-each-month"
-          />
-          {payments.length > 0 ? (
-            <Card padding="none">
-              {payments.slice(0, VISIBLE_PAYMENTS).map(paymentRow)}
-              {olderPayments.length > 0 ? (
-                <CollapsibleDrawer
-                  inset
-                  label={BUSINESS_PHONE.allPayments}
-                  openLabel={BUSINESS_PHONE.fewerPayments}
-                  testID="business-older-payments"
-                >
-                  {olderPayments.map(paymentRow)}
-                </CollapsibleDrawer>
-              ) : null}
-            </Card>
-          ) : (
-            <EmptyState
-              title={COPY.noPaymentsTitle}
-              description={COPY.noPaymentsDescription}
-              testID="business-no-payments"
+        {page === "costs" ? (
+          <>
+            <Button
+              label={COPY.addCost}
+              icon="plus"
+              testID="business-add-cost"
+              onPress={addCost.onPress}
             />
-          )}
-        </View>
-        <Button
-          label={COPY.editName}
-          variant="secondary"
-          testID="business-edit-name"
-          onPress={() => start({ kind: "name", version: business.updatedAt })}
-        />
+            <View style={styles.section}>
+              <SectionHeader
+                title={COPY.activeTitle}
+                tile={{ name: "briefcase", tone: "rose" }}
+                testID="business-costs"
+              />
+              {groups.active.length > 0 ? rows(groups.active) : noActiveCosts}
+            </View>
+            {groups.planned.length > 0 ? (
+              <View style={styles.section}>
+                <SectionHeader
+                  title={COPY.plannedTitle}
+                  description={COPY.plannedDescription}
+                  tile={{ name: "calendar-check", tone: "rose" }}
+                  testID="business-planned"
+                />
+                {rows(groups.planned)}
+              </View>
+            ) : null}
+            {groups.ended.length > 0 ? (
+              <CollapsibleSection title={COPY.endedTitle} testID="business-ended">
+                {rows(groups.ended)}
+              </CollapsibleSection>
+            ) : null}
+          </>
+        ) : null}
+        {page === "payments" ? (
+          <>
+            {owedBack}
+            <View style={styles.section}>
+              <SectionHeader
+                title={COPY.allPaymentsTitle}
+                tile={{ name: "receipt", tone: "rose" }}
+                testID="business-payments"
+                action={
+                  <Button
+                    label={COPY.addPayment}
+                    icon="plus"
+                    variant="secondary"
+                    size="sm"
+                    testID="business-add-payment"
+                    onPress={addPayment.onPress}
+                  />
+                }
+              />
+              {payments.length > 0 ? (
+                <Text color="secondary" tabular>
+                  {businessPaidLine(money(paid.paid), payments.length)}
+                </Text>
+              ) : null}
+              <HistoryBars
+                bars={selectMonthBars(businessPaidAmounts(payments), today)}
+                of="businessPayments"
+                currency={currency}
+                testID="business-paid-each-month"
+              />
+              {payments.length > 0 ? (
+                <Card padding="none">
+                  {payments.slice(0, VISIBLE_PAYMENTS).map(paymentRow)}
+                  {olderPayments.length > 0 ? (
+                    <CollapsibleDrawer
+                      inset
+                      label={BUSINESS_PHONE.allPayments}
+                      openLabel={BUSINESS_PHONE.fewerPayments}
+                      testID="business-older-payments"
+                    >
+                      {olderPayments.map(paymentRow)}
+                    </CollapsibleDrawer>
+                  ) : null}
+                </Card>
+              ) : (
+                <EmptyState
+                  title={COPY.noPaymentsTitle}
+                  description={COPY.noPaymentsDescription}
+                  testID="business-no-payments"
+                />
+              )}
+            </View>
+          </>
+        ) : null}
       </>
     );
   };
@@ -617,10 +674,10 @@ export function Business({
     <Screen
       edges={EDGES}
       testID="business"
-      ref={page}
+      ref={pageRef}
       onRefresh={data === undefined || offline ? undefined : () => query.refetch()}
     >
-      {header(data?.business?.name ?? COPY.title)}
+      {header(data?.business ? (TITLE[page] ?? data.business.name) : COPY.title)}
       {toast && open === null ? (
         <Toast key={toast.count} message={toast.text} onInPage={showTop} testID="business-toast" />
       ) : null}

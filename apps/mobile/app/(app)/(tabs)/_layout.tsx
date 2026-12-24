@@ -10,9 +10,11 @@ import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { ALL_TAB_ROUTES, barPlaceFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
 import { useSidebarNav } from "../../../src/navigation/sidebarMode";
+import { SpaceSwitchHere, useSpaces } from "../../../src/navigation/spaces";
 import { useTheme } from "../../../src/theme/ThemeProvider/ThemeProvider";
 
 const MORE_ROUTE = "more";
+const PERSONAL_SWITCH = <SpaceSwitchHere current="personal" />;
 
 /**
  * The tab bar (E12 S4, plan 9.7): Home, the three resolved middle tabs from the person's profile
@@ -33,6 +35,7 @@ export default function TabsLayout() {
   const theme = useTheme();
   const { items, waiting } = usePhoneTabs();
   const sidebar = useSidebarNav();
+  const { hasBusiness } = useSpaces();
   const [barHeight, setBarHeight] = useState<number | null>(null);
 
   return (
@@ -50,6 +53,8 @@ export default function TabsLayout() {
               help={pageHelpFor(route.name)}
               areaPages={areaPagesRowFor(route.name)}
               routeKey={route.key}
+              // Beside the sidebar, the switch is in the sidebar.
+              spaceSwitch={hasBusiness && !sidebar ? PERSONAL_SWITCH : undefined}
               onOpenMenu={
                 sidebar || route.name === MORE_ROUTE
                   ? undefined

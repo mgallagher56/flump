@@ -5,6 +5,7 @@ import { moreFooterEntries } from "../../navigation/pageSwitches";
 import { stringProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { isStyle, viewStyle } from "../../testing/styles";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { Sidebar } from "./Sidebar";
@@ -121,6 +122,10 @@ describe("Sidebar", () => {
     ]);
     expect(screen.getByTestId("sidebar-row-takeHome")).toHaveTextContent("Income");
     expect(screen.getByTestId("sidebar-group-borrowing")).toHaveTextContent("Debt and borrowing");
+  });
+
+  it("with the switch and a long business name, holds at 200% text", async () => {
+    await expectHoldsAtDoubleText(<Sidebar {...sidebarStates.spaceSwitch} />);
   });
 
   it("is 264 wide at the default text size", async () => {

@@ -26,8 +26,8 @@ export interface QuickActionsButtonProps {
   /** "Your quick actions", already resolved (switched-off pages and repeats left out). */
   quickActions: ReadonlyArray<QuickActionKey>;
   onQuickAction: (key: QuickActionKey) => void;
-  /** "Choose quick actions": Settings at the picker. */
-  onChoose: () => void;
+  /** "Choose quick actions": Settings at the picker. Left out inside a business. */
+  onChoose?: () => void;
   /** How far the plus's bottom edge sits above the layer's bottom (clear of the tab bar). */
   bottom: number;
   /** The page is being scrolled down: the plus fades out of the way until it stops or turns. */
@@ -164,7 +164,7 @@ export function QuickActionsButton({
                   choose(() => pageActions.find((action) => action.id === id)?.onPress())
                 }
                 onQuickAction={(key) => choose(() => onQuickAction(key))}
-                onChoose={() => choose(onChoose)}
+                onChoose={onChoose ? () => choose(onChoose) : undefined}
                 onClose={dismiss}
               />
             </View>
