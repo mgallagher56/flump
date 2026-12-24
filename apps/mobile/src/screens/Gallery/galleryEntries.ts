@@ -323,6 +323,8 @@ import type { ReceiptSourceSheetProps } from "../../components/ReceiptSourceShee
 import { receiptSourceSheetStates } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet.states";
 import { ReceiptViewerSheet } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet";
 import { receiptViewerSheetStates } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet.states";
+import { RecordedReturn } from "../../components/RecordedReturn/RecordedReturn";
+import { recordedReturnStates } from "../../components/RecordedReturn/RecordedReturn.states";
 import { RecordedReturns } from "../../components/RecordedReturns/RecordedReturns";
 import { recordedReturnsStates } from "../../components/RecordedReturns/RecordedReturns.states";
 import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
@@ -980,6 +982,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("GoalCard", GoalCard, goalCardStates),
   entry("GoalForm", GoalForm, goalFormStates),
   entry("PayoffGoal", PayoffGoal, payoffGoalStates),
+  entry("RecordedReturn", RecordedReturn, recordedReturnStates),
   entry("RecordedReturns", RecordedReturns, recordedReturnsStates),
   entry("SavingsWhatIf", SavingsWhatIf, savingsWhatIfStates),
   entry("PotList", PotList, potListStates),

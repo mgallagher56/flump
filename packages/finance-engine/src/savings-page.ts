@@ -7,6 +7,7 @@
  */
 
 import { accountCategory } from "./account-category.js";
+import { closedMonthOf } from "./closed-accounts.js";
 import { monthsToTarget } from "./deposit-timeline.js";
 import type { FigureWorking } from "./figure-working.js";
 import { calculateMonthsToSavingsGoal, projectCompoundSavings } from "./forecast.js";
@@ -604,11 +605,13 @@ function isAfterMonth(month: number, year: number, currentMonth: string): boolea
  * The recorded months of an investment account for its estimated return: months up to
  * `currentMonth` ("YYYY-MM", the Europe/London month) only, never the carried saved balance. A
  * "No change" month (`source` "confirmed") repeats the last balance rather than recording one, so
- * it is left out: counted, it would read as a month of 0% growth.
+ * it is left out: counted, it would read as a month of 0% growth. So are the month a closed account
+ * closed and any after it: the £0 is money moved out, not a fall in value.
  */
 export function recordedReturnBalances(
   details: ReadonlyArray<{ month?: unknown; year?: unknown; value?: unknown; source?: unknown }>,
   currentMonth: string,
+  closedMonth: string | null = null,
 ): Array<RecordedBalance> {
   const balances: Array<RecordedBalance> = [];
   for (const d of details) {
@@ -620,7 +623,8 @@ export function recordedReturnBalances(
       Number.isInteger(row.month) &&
       Number.isInteger(row.year) &&
       Number.isFinite(row.value) &&
-      !isAfterMonth(row.month, row.year, currentMonth)
+      !isAfterMonth(row.month, row.year, currentMonth) &&
+      (closedMonth === null || `${row.year}-${String(row.month).padStart(2, "0")}` < closedMonth)
     ) {
       balances.push(row);
     }
@@ -637,6 +641,8 @@ export interface RecordedReturnAccount {
   /** For an investment account, the person's own "Estimated annual return" (5 means 5%). */
   interestRate?: number | string | null;
   monthlyContribution?: number | string | null;
+  /** The day it was closed, "YYYY-MM-DD"; null or absent while it is open. */
+  closedOn?: string | null;
 }
 
 /** A monthly balance row, as the API returns it. */
@@ -678,6 +684,7 @@ export function selectRecordedReturns(
     const balances = recordedReturnBalances(
       details.filter((d) => String(d.accountId ?? d.account_id ?? "") === id),
       currentMonth,
+      closedMonthOf(a),
     );
     const row = {
       id,

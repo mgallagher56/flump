@@ -544,6 +544,33 @@ describe("recorded months up to the current month", () => {
   });
 });
 
+describe("a closed investment account", () => {
+  const months = [
+    { accountId: "gia", month: 9, year: 2026, value: 10_000 },
+    { accountId: "gia", month: 10, year: 2026, value: 10_100 },
+    { accountId: "gia", month: 11, year: 2026, value: 10_201 },
+    { accountId: "gia", month: 12, year: 2026, value: 0 },
+  ];
+  const account = { id: "gia", name: "GIA", type: "Investment" };
+
+  it("leaves out the month it closed and later, so £0 never reads as a loss", () => {
+    const [closed] = selectRecordedReturns(
+      [{ ...account, closedOn: "2026-12-20" }],
+      [...months, { accountId: "gia", month: 1, year: 2027, value: 0 }],
+      "2027-01",
+    );
+    expect(closed?.balances.map((b) => b.value)).toEqual([10_000, 10_100, 10_201]);
+    // 1% then 1%: 10,201 / 10,000 - 1 = 2.01% over two months.
+    expect(closed?.result).toMatchObject({ status: "ok", overall: { months: 2 } });
+    expect(closed?.result.status === "ok" && closed.result.overall.return).toBeCloseTo(0.0201, 10);
+  });
+
+  it("keeps every month while the account is open", () => {
+    const [open] = selectRecordedReturns([{ ...account, closedOn: null }], months, "2026-12");
+    expect(open?.balances.map((b) => b.value)).toEqual([10_000, 10_100, 10_201, 0]);
+  });
+});
+
 describe("edges the mutation run found untested", () => {
   it("a joint savings balance is the person's share", () => {
     // 1,000 held jointly at 50% = 500.

@@ -19,7 +19,7 @@ import { refreshControl } from "../../testing/refresh";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { AccountDetail } from "./AccountDetail";
 
-const ON_WEBSITE = "The estimated return is on the Flump website for now.";
+const RETURN_HEADING = "Estimated return from your recorded balances";
 
 async function detail(
   api: ReturnType<typeof fakeApi>,
@@ -329,12 +329,44 @@ describe("AccountDetail", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it("says what is still on the website for now", async () => {
-    const h = household();
-    await detail(fakeApi(routes(h)), h.idOf("Mortgage"));
-    expect(await screen.findByText(ON_WEBSITE)).toBeOnTheScreen();
-    expect(screen.queryByText(/Edit this account on the website/)).toBeNull();
+  it("an investment account shows the return worked out from its recorded months", async () => {
+    const h = household([
+      { name: "GIA", type: "Investment", balance: 10_201, sep: 10_000, oct: 10_100, nov: 10_201 },
+    ]);
+    await detail(fakeApi(routes(h)), h.idOf("GIA"));
+    expect(await screen.findByRole("header", { name: RETURN_HEADING })).toBeOnTheScreen();
+    // 1% then 1%: 10,201 / 10,000 - 1 = 2.01%.
+    expect(screen.getByLabelText("Overall, over 2 months, 2.0%")).toBeOnTheScreen();
   });
+
+  it("a closed investment account leaves the £0 it closed at out of the return", async () => {
+    const h = household([
+      {
+        name: "GIA",
+        type: "Investment",
+        balance: 0,
+        months: { 8: 10_000 },
+        sep: 10_100,
+        oct: 10_201,
+        nov: 0,
+        closedOn: "2026-11-10",
+      },
+    ]);
+    await detail(fakeApi(routes(h)), h.idOf("GIA"));
+    // August to October as above, so 2.0%; November's £0 would be a month of -100%.
+    expect(await screen.findByLabelText("Overall, over 2 months, 2.0%")).toBeOnTheScreen();
+  });
+
+  it.each(["Mortgage", "Easy access savings"])(
+    "%s has no estimated return and sends nobody to the website",
+    async (name) => {
+      const h = household();
+      await detail(fakeApi(routes(h)), h.idOf(name));
+      await screen.findByTestId("account-detail-hero");
+      expect(screen.queryByText(RETURN_HEADING)).toBeNull();
+      expect(screen.queryByText(/website/)).toBeNull();
+    },
+  );
 
   it("the quick update saves a debt's amount owed as minus it, with If-Match (S8)", async () => {
     const h = household();
@@ -607,7 +639,6 @@ describe("AccountDetail", () => {
       ).toBeOnTheScreen();
       expect(screen.queryByText("Elsewhere")).toBeNull();
       expect(screen.getByRole("button", { name: "Add a goal" })).toBeOnTheScreen();
-      expect(screen.getByText(ON_WEBSITE)).toBeOnTheScreen();
     });
 
     it("a failed read of the goals on a savings account says so", async () => {

@@ -1,23 +1,7 @@
-import {
-  assumedReturnLine,
-  assumesPaidIn,
-  formatReturn,
-  investmentReturnsSummary,
-  overallLabel,
-  RETURNS,
-  unreliableSentence,
-  yearLabel,
-} from "@flump/copy/savings";
-import { INVESTMENT_RISK_NOTICE } from "@flump/finance-engine/disclaimers";
+import { investmentReturnsSummary, RETURNS } from "@flump/copy/savings";
 import type { RecordedReturnRow } from "@flump/finance-engine/savings";
-import { useMemo } from "react";
-import { View } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { Card } from "../Card/Card";
 import { CollapsibleSection } from "../CollapsibleSection/CollapsibleSection";
-import { DataList } from "../DataList/DataList";
-import { Text } from "../Text/Text";
-import { createStyles } from "./RecordedReturns.styles";
+import { RecordedReturn } from "../RecordedReturn/RecordedReturn";
 
 export interface RecordedReturnsProps {
   /** The engine's `selectRecordedReturns` rows, one per saved investment account. */
@@ -37,8 +21,6 @@ export interface RecordedReturnsProps {
  * accounts it covers, remembered on this phone.
  */
 export function RecordedReturns({ rows, testID = "recorded-returns" }: RecordedReturnsProps) {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
   if (rows.length === 0) {
     return null;
   }
@@ -51,68 +33,8 @@ export function RecordedReturns({ rows, testID = "recorded-returns" }: RecordedR
       testID={testID}
     >
       {rows.map((row) => (
-        <View key={row.id} style={styles.account} testID={`${testID}-${row.id}`}>
-          <Card padding="md" style={styles.card}>
-            <Text accessibilityRole="header" textStyle="heading.sm">
-              {row.name}
-            </Text>
-            <Result row={row} testID={`${testID}-${row.id}`} />
-          </Card>
-          {row.assumed !== null ? (
-            <Text
-              textStyle="body.sm"
-              color="secondary"
-              tabular
-              testID={`${testID}-${row.id}-assumed`}
-            >
-              {assumedReturnLine(row.assumed)}
-            </Text>
-          ) : null}
-        </View>
+        <RecordedReturn key={row.id} heading={row.name} row={row} testID={`${testID}-${row.id}`} />
       ))}
     </CollapsibleSection>
-  );
-}
-
-function Result({ row, testID }: { row: RecordedReturnRow; testID: string }) {
-  const { result } = row;
-  if (result.status === "not-enough-history") {
-    return (
-      <Text color="secondary" testID={`${testID}-note`}>
-        {RETURNS.notEnough}
-      </Text>
-    );
-  }
-  if (result.status === "unreliable") {
-    return (
-      <Text color="secondary" tabular testID={`${testID}-note`}>
-        {unreliableSentence(result)}
-      </Text>
-    );
-  }
-  return (
-    <>
-      <DataList
-        rows={[
-          ...result.years.map((y) => ({
-            id: String(y.year),
-            label: yearLabel(y.year, y.months),
-            figure: formatReturn(y.return),
-          })),
-          {
-            id: "overall",
-            label: overallLabel(result.overall.months, result.overall.annualised),
-            figure: formatReturn(result.overall.return),
-          },
-        ]}
-        testID={`${testID}-figures`}
-      />
-      <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-paid-in`}>
-        {assumesPaidIn(result.monthlyContribution)}
-      </Text>
-      <Text textStyle="body.sm" color="secondary">
-        {INVESTMENT_RISK_NOTICE}
-      </Text>
-    </>
   );
 }

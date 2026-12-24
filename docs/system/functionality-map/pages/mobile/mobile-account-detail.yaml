@@ -6,7 +6,7 @@ auth: required
 purpose: |-
   One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name.
   The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place (already open when a swipe on the Accounts list brought the person here), its balance history with the chart, its summary and every month (one with no balance recorded holds the last one before it, with no dot), then a savings or investment account's goals (progress, an estimated time to reach each, savings with it spent; add, change and remove), or on a card, loan or mortgage its paid-off-by month (set, change, remove; the monthly payment that clears it by then against the saved payment, from the engine, with the lender note on a mortgage; 18 December 2026), and goals saved earlier on another type (change and remove only), then a mortgage's or debt's link to the app's Mortgage or Cards and loans page.
-  The estimated return stays on the website and the page says so.
+  An investment account also shows the return estimated from its recorded months, leaving out the month it closed and later.
   An unknown id says so with Back to accounts.
   Restored offline it shows the saved figures with their age; the quick update and Edit keep a change sealed on the phone, marked "Not sent yet" until Flump has it (11 December 2026); a kept new balance shows as this London month's figure, as Flump records it, so the date line and the check-in read it as this month's; goals need a connection.
   Close an account you no longer have: it asks first, then the balance, monthly amount and any linked budget line go to £0, and its past months stay in net worth. A closed account shows when it closed and its history, takes no change, and can be reopened. Closing and reopening need a connection.
@@ -63,6 +63,13 @@ sections:
     figures_shown:
       - account-balance-series
       - series-change
+
+  - id: recorded-return
+    component: apps/mobile/src/components/RecordedReturn/RecordedReturn.tsx
+    facts_read:
+      - account-monthly-amount
+      - account-rate
+      - balance-history
 
   - id: close-account
     component: apps/mobile/src/components/CloseAccount/CloseAccount.tsx

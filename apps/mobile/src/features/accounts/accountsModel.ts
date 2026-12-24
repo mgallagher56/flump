@@ -53,6 +53,8 @@ import type {
   HoldingsOverTime,
   SnapshotForecastInput,
 } from "@flump/finance-engine/net-worth";
+import { selectRecordedReturns } from "@flump/finance-engine/savings";
+import type { RecordedReturnRow } from "@flump/finance-engine/savings";
 
 /** An account as the app's loose read holds it: only `id`, `type` and `balance` are certain. */
 export interface AppAccount {
@@ -287,6 +289,7 @@ export interface AccountDetail {
   endCarried: boolean;
   /** A month before the last has no balance recorded: it holds the one before it, with no dot. */
   missedMonths: boolean;
+  recordedReturn: RecordedReturnRow | null;
   /** The Europe/London month, as numbers: the date line names a month of another year in full. */
   current: { month: number; year: number };
 }
@@ -332,6 +335,7 @@ export function buildAccountDetail(
     firstMonth: first ? monthKey(first) : null,
     endCarried: series.at(-1)?.carried === true,
     missedMonths: series.some((p) => p.filled === true),
+    recordedReturn: selectRecordedReturns([account], months, currentMonth)[0] ?? null,
     current: { month: Number(currentMonth.slice(5, 7)), year: Number(currentMonth.slice(0, 4)) },
   };
 }
