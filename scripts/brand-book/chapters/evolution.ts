@@ -417,6 +417,17 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             </p>
             ${renderProvenanceComment("apps/mobile/src/components/DisclosurePill, Switch, SelectField, ProjectionNotice, PageHelp; E12-mobile-parity-log.md")}
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">24 December 2026</span>
+              <h3 class="card-title">Feature pages drawn as charts</h3>
+            </div>
+            <p class="prose">
+              Feature pages can explain themselves with pictures of one example: bars either side of a line for who owes and who is owed, ribbons as thick as each payment, and one bar cut into named parts. Each person keeps one colour, with their name and amount beside it.
+            </p>
+            ${renderProvenanceComment("data-viz.md, Example pictures on the marketing feature pages; BalanceBars, SettleRibbons, SplitBar")}
+          </article>
         </div>
       </div>
     </div>

@@ -1,51 +1,20 @@
-import { use } from "react";
-import type { ComponentType } from "react";
 import type { PageName, PageSet } from "./pageSet";
+import { hasTryIt } from "./utils/featureLinks";
 import type { MoneyAreaKey } from "./utils/featureLinks";
-
-interface PageChunk<P> {
-  /** The page component once its chunk has loaded. */
-  loaded?: ComponentType<P>;
-  /** Starts loading the chunk (once) and resolves with the component. */
-  preload: () => Promise<ComponentType<P>>;
-}
-
-/** One page as its own chunk: loaded once, then kept. */
-function pageChunk<P>(load: () => Promise<ComponentType<P>>): PageChunk<P> {
-  let pending: Promise<ComponentType<P>> | undefined;
-  const chunk: PageChunk<P> = {
-    preload: () => {
-      pending ??= load().then((component) => {
-        chunk.loaded = component;
-        return component;
-      });
-      return pending;
-    },
-  };
-  return chunk;
-}
-
-/**
- * Renders a page from its chunk. Unlike `React.lazy`, a page whose chunk has already loaded renders
- * at once, so the client entry can load the current page and then hydrate with no suspense and no
- * mismatch. A page reached by a link suspends once while its chunk loads; the router's transition
- * keeps the old page on screen meanwhile.
- */
-function ChunkPage<P extends object>({ chunk, props }: { chunk: PageChunk<P>; props: P }) {
-  const Component = chunk.loaded ?? use(chunk.preload());
-  return <Component {...props} />;
-}
+import { ChunkPage, pageChunk } from "./utils/pageChunk";
 
 const chunks = {
   HomePage: pageChunk(() => import("./pages/HomePage/HomePage").then((m) => m.HomePage)),
   FeaturesIndexPage: pageChunk(() =>
     import("./pages/FeaturesIndexPage/FeaturesIndexPage").then((m) => m.FeaturesIndexPage),
   ),
-  AreaPage: pageChunk<{ area: MoneyAreaKey }>(() =>
-    import("./pages/AreaPage/AreaPage").then((m) => m.AreaPage),
+  AreaPage: pageChunk<{ area: MoneyAreaKey }>(
+    () => import("./pages/AreaPage/AreaPage").then((m) => m.AreaPage),
+    ({ area }) => (hasTryIt(area) ? ["charts", "try-it"] : ["charts"]),
   ),
-  AiConnectionPage: pageChunk(() =>
-    import("./pages/AiConnectionPage/AiConnectionPage").then((m) => m.AiConnectionPage),
+  AiConnectionPage: pageChunk(
+    () => import("./pages/AiConnectionPage/AiConnectionPage").then((m) => m.AiConnectionPage),
+    () => ["charts"],
   ),
   PricingPage: pageChunk(() =>
     import("./pages/PricingPage/PricingPage").then((m) => m.PricingPage),
@@ -56,6 +25,13 @@ const chunks = {
   FiguresPage: pageChunk(() =>
     import("./pages/FiguresPage/FiguresPage").then((m) => m.FiguresPage),
   ),
+  GroupExpensesPage: pageChunk(() =>
+    import("./pages/GroupExpensesPage/GroupExpensesPage").then((m) => m.GroupExpensesPage),
+  ),
+  SelfEmployedPage: pageChunk(() =>
+    import("./pages/SelfEmployedPage/SelfEmployedPage").then((m) => m.SelfEmployedPage),
+  ),
+  ForTwoPage: pageChunk(() => import("./pages/ForTwoPage/ForTwoPage").then((m) => m.ForTwoPage)),
   MobileAppPage: pageChunk(() =>
     import("./pages/MobileAppPage/MobileAppPage").then((m) => m.MobileAppPage),
   ),
@@ -86,6 +62,9 @@ export const lazyPages: PageSet = {
   PricingPage: () => <ChunkPage chunk={chunks.PricingPage} props={{}} />,
   SecurityPage: () => <ChunkPage chunk={chunks.SecurityPage} props={{}} />,
   FiguresPage: () => <ChunkPage chunk={chunks.FiguresPage} props={{}} />,
+  GroupExpensesPage: () => <ChunkPage chunk={chunks.GroupExpensesPage} props={{}} />,
+  SelfEmployedPage: () => <ChunkPage chunk={chunks.SelfEmployedPage} props={{}} />,
+  ForTwoPage: () => <ChunkPage chunk={chunks.ForTwoPage} props={{}} />,
   MobileAppPage: () => <ChunkPage chunk={chunks.MobileAppPage} props={{}} />,
   ContactPage: () => <ChunkPage chunk={chunks.ContactPage} props={{}} />,
   PrivacyPage: () => <ChunkPage chunk={chunks.PrivacyPage} props={{}} />,

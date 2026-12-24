@@ -13,6 +13,7 @@ import {
 import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { LateAreaCharts } from "../../components/AreaCharts/LateAreaCharts";
 import { AreaPills } from "../../components/AreaPills/AreaPills";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
@@ -153,7 +154,14 @@ const Trust: FC = () => {
 const SetupWays: FC = () => (
   <ul className={ways} data-testid="mcp-setup-ways">
     {AI_SETUP_WAYS.map((way) => (
-      <SoftCard as="li" className={wayCard} data-way={way.id} key={way.id} radius="tray">
+      <SoftCard
+        as="li"
+        band="canvas"
+        className={wayCard}
+        data-way={way.id}
+        key={way.id}
+        radius="tray"
+      >
         <div className={wayHead}>
           <IconTile colouredIcon icon={WAY_ICONS[way.id]} tone="teal" />
           <h3 className={wayTitle}>{way.title}</h3>
@@ -179,7 +187,7 @@ const TechnicalDetails: FC = () => (
 /**
  * The AI connection page (E42 S2b; rewritten for people, not developers, by the owner's decisions of
  * 21 December 2026): the hero with the live orbs (scene level S1); "What you
- * can do" with the three uses; "You stay in control"; "How to get it" as two cards of
+ * can do" with the three uses; "You stay in control"; how a change is proposed, checked and saved; "How to get it" as two cards of
  * numbered steps, the last for people without an AI app that connects; a collapsed "Technical details" drawer
  * with no tool list; the five areas; the close. Nothing moves near the setup steps or the technical
  * details (MK15). At `/features/ai-connection` (`/mcp` answers 301 here). It is worded as launched, with
@@ -212,7 +220,8 @@ export const AiConnectionPage: FC = () => {
         />
         <Uses />
         <Trust />
-        <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
+        <LateAreaCharts area="ai-connection" tone="card" />
+        <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="canvas">
           {plusWithAi && (
             <p className={access} data-testid="mcp-how-to-get-it">
               Connect AI is part of Flump Plus.
@@ -230,7 +239,7 @@ export const AiConnectionPage: FC = () => {
           </p>
           <SetupWays />
         </MarketingBand>
-        <MarketingBand id="more-detail" title="More detail when you want it" tone="canvas">
+        <MarketingBand id="more-detail" title="More detail when you want it" tone="card">
           <CollapsibleDrawer
             className={techCard}
             closedLabel="Show"
@@ -241,8 +250,8 @@ export const AiConnectionPage: FC = () => {
             <TechnicalDetails />
           </CollapsibleDrawer>
         </MarketingBand>
-        <AreaPills tone="card" />
-        <TicketClose tone="canvas" />
+        <AreaPills tone="canvas" />
+        <TicketClose tone="card" />
       </main>
 
       <Footer />

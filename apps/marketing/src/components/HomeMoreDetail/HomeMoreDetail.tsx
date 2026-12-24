@@ -5,28 +5,38 @@ import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { MoneyAreaKey } from "../../utils/featureLinks";
+import { DepthPicture } from "../DepthPicture/DepthPicture";
+import type { DepthPictureKind } from "../DepthPicture/DepthPicture";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import { SoftCard } from "../SoftCard/SoftCard";
 import { TiltLight } from "../TiltLight/TiltLight";
 import { detailItem, detailLink, detailList, detailText } from "./HomeMoreDetail.styles";
 
 /** "More detail when you want it": one deeper tool from four areas, each linked to its page. */
-const HOME_DEPTH: ReadonlyArray<{ area: MoneyAreaKey; text: string }> = [
+const HOME_DEPTH: ReadonlyArray<{
+  area: MoneyAreaKey;
+  picture: DepthPictureKind;
+  text: string;
+}> = [
   {
     area: "pay",
-    text: "Self Assessment: record income and costs for each tax year and estimate your tax bill",
+    picture: "tax-years",
+    text: "The Self Assessment page shows your income and costs for each tax year and an estimate of your tax bill.",
   },
   {
     area: "savings-and-pension",
-    text: "A retirement plan: an estimate of your yearly income against a target you set",
+    picture: "retirement",
+    text: "A retirement plan compares an estimate of your yearly income with a target you set.",
   },
   {
     area: "debt-and-borrowing",
-    text: "Compare overpaying with saving and estimate your payment when a fixed rate ends",
+    picture: "overpayment",
+    text: "See an estimate of what an overpayment would do to your mortgage.",
   },
   {
     area: "accounts",
-    text: "Enter your share of a joint account and choose what counts towards net worth",
+    picture: "joint-share",
+    text: "Only your share of a joint account counts towards your net worth.",
   },
 ];
 
@@ -43,7 +53,7 @@ export const moreDetailMoment = unstackMoment("[data-deal-item]", ":scope > *");
 /**
  * "More detail when you want it" (ROLLOUT-PLAN M1, from prototype 11): beside the questions from
  * 75rem (`pairBands` on the home page), the four deeper tools dealt in, in order, each a sheet with
- * the tilt-and-light hover.
+ * a small picture of the tool and the tilt-and-light hover.
  */
 export const HomeMoreDetail: FC = () => {
   const listRef = useRef<HTMLUListElement>(null);
@@ -65,6 +75,7 @@ export const HomeMoreDetail: FC = () => {
           return (
             <TiltLight as="li" data-deal-item="" key={item.area}>
               <SoftCard className={detailItem} edge="strong" radius="panel">
+                <DepthPicture kind={item.picture} />
                 <span className={detailText}>{item.text}</span>
                 {area && (
                   <Link className={detailLink} to={area.path}>

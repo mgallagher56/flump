@@ -10,6 +10,7 @@ import rateLimit from "express-rate-limit";
 import type { ViteDevServer } from "vite";
 import { brandBookRouter } from "./server/brandBook";
 import { applyServerHardening } from "./server/hardening";
+import { provideOpenAreas } from "./server/openAreas";
 import { registerOps } from "./server/ops";
 import { fontPreloadLinks, pagePreloadLinks } from "./server/pageChunks";
 import type { BuildManifest } from "./server/pageChunks";
@@ -35,6 +36,10 @@ async function createServer() {
   const app = express();
   applyServerHardening(app);
   const isProd = process.env.NODE_ENV === "production";
+  // The areas the bundles were built with. Development serves the source with none read.
+  if (isProd) {
+    provideOpenAreas();
+  }
   // Railway terminates TLS one hop in front; needed so req.ip is the client, not the proxy.
   if (isProd) {
     app.set("trust proxy", 1);

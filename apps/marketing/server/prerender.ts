@@ -3,8 +3,9 @@ import path from "node:path";
 import { assertLaunchReady, BUSINESS_DETAILS } from "@flump/business-details";
 import type { BusinessDetails } from "@flump/business-details";
 import { pageForPath, pageSource } from "../src/pageSet";
-import { STATIC_PATHS } from "../src/utils/toolSlugs";
+import { realPaths } from "../src/utils/toolSlugs";
 import { BRAND_BOOK_FILE } from "./brandBook";
+import { provideOpenAreas } from "./openAreas";
 import { HEALTH_BODY, robotsTxt, securityTxtBody } from "./ops";
 import { fontPreloadLinks, pagePreloadLinks } from "./pageChunks";
 import type { BuildManifest } from "./pageChunks";
@@ -124,7 +125,10 @@ export async function prerender(
     return html;
   };
 
-  const documents = STATIC_PATHS.map((page) => writePage(page, pageOutputFile(page), 200));
+  // The same list both bundles were built with, so a page has a file only if it has a route.
+  provideOpenAreas(path.join(dist, "open-areas.json"));
+  const pagePaths = realPaths();
+  const documents = pagePaths.map((page) => writePage(page, pageOutputFile(page), 200));
   documents.push(writePage(`/${NOT_FOUND_FILE}`, NOT_FOUND_FILE, 404));
 
   // The brand book (copied by server/copyBrandBook.ts) at its folder address, unchanged.
@@ -159,14 +163,11 @@ export async function prerender(
     path.join(out, "_headers"),
     headersFile({ csp, indexingAllowed: isIndexingAllowed(env) }),
   );
-  fs.writeFileSync(
-    path.join(out, "_redirects"),
-    redirectsFile({ appUrl, pagePaths: STATIC_PATHS }),
-  );
+  fs.writeFileSync(path.join(out, "_redirects"), redirectsFile({ appUrl, pagePaths }));
 
   // oxlint-disable-next-line eslint/no-console -- build log: what the static build wrote.
   console.log(
-    `Static site: ${STATIC_PATHS.length} pages, the not-found page and the brand book in ${path.relative(process.cwd(), out)}, ${scriptHashes.length} inline script hashes in the CSP, counting visits ${umami ? "on" : "off"}.`,
+    `Static site: ${pagePaths.length} pages, the not-found page and the brand book in ${path.relative(process.cwd(), out)}, ${scriptHashes.length} inline script hashes in the CSP, counting visits ${umami ? "on" : "off"}.`,
   );
 }
 

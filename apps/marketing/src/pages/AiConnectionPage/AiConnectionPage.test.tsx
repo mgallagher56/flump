@@ -2,8 +2,9 @@ import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { AI_TRUST_POINTS, AI_USES } from "../../utils/aiConnection";
+import { loadLateParts } from "../../utils/pageChunk";
 import { AiConnectionPage } from "./AiConnectionPage";
 
 /** The HTML element a query found, or a clear failure when it found none. */
@@ -13,6 +14,11 @@ function htmlElement(found: EventTarget | null | undefined): HTMLElement {
   }
   return found;
 }
+
+// The page shows its late parts once they have loaded; the server loads them before it renders.
+beforeAll(async () => {
+  await loadLateParts();
+});
 
 const renderPage = (path = "/features/ai-connection") =>
   render(
@@ -135,18 +141,19 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     expect(within(strip).queryByRole("link", { current: "page" })).toBeNull();
   });
 
-  it("alternates the band tones after the canvas hero, as its approved prototype", () => {
+  it("alternates the band tones after the canvas hero, with the charts band among them", () => {
     renderPage();
-    // By hand: what-you-can-do card, your-control canvas, setup card, more-detail canvas,
-    // one-picture card, then the close on canvas.
+    // By hand: what-you-can-do card, your-control canvas, charts card, setup canvas, more-detail
+    // card, one-picture canvas, then the close on card.
     const bands = [...screen.getByRole("main").querySelectorAll(":scope > [data-tone-band]")];
     expect(bands.map((band) => [band.id, band.getAttribute("data-tone-band")])).toEqual([
       ["what-you-can-do", "card"],
       ["your-control", "canvas"],
-      ["setup", "card"],
-      ["more-detail", "canvas"],
-      ["one-picture", "card"],
-      ["get-started", "canvas"],
+      ["charts", "card"],
+      ["setup", "canvas"],
+      ["more-detail", "card"],
+      ["one-picture", "canvas"],
+      ["get-started", "card"],
     ]);
   });
 

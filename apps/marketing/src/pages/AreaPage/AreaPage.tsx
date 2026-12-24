@@ -10,6 +10,7 @@ import {
 import type { SampleHouseholdKey } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
+import { LateAreaCharts } from "../../components/AreaCharts/LateAreaCharts";
 import { AreaPills } from "../../components/AreaPills/AreaPills";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
@@ -23,14 +24,17 @@ import { PageMeta } from "../../components/PageMeta/PageMeta";
 import { SoftCard } from "../../components/SoftCard/SoftCard";
 import { TicketClose } from "../../components/TicketClose/TicketClose";
 import { TiltLight } from "../../components/TiltLight/TiltLight";
-import { TryItSection } from "../../components/TryItSection/TryItSection";
+import { LateTryItSection } from "../../components/TryItSection/LateTryItSection";
 import { SAMPLE_MOMENTS } from "../../motion/journey/sampleMoments";
 import { arriveMoment, dealInMoment, setPieceMoment } from "../../motion/moments/bandMoments";
 import type { BandMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { hasAreaCharts } from "../../utils/areaCharts";
 import { AREA_HERO_TONES } from "../../utils/areaOrbTones";
-import { moneyArea, RETIREMENT_SECTION } from "../../utils/featureAreas";
+import { RETIREMENT_SECTION } from "../../utils/areaPageCopy";
+import { moneyArea } from "../../utils/featureAreas";
 import type { MoneyArea } from "../../utils/featureAreas";
+import { hasTryIt } from "../../utils/featureLinks";
 import type { MoneyAreaKey } from "../../utils/featureLinks";
 import {
   depthCard,
@@ -240,24 +244,23 @@ const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ fe
  * and borrowing prototypes at `prototypes/others`), rendered from `utils/featureAreas.ts` so the
  * pages cannot drift apart: the hero with the live orbs (scene level S1); "What you see" as cards
  * beside the area's set piece from the home journey, played once on arrival; the working sample
- * where the area has one, kept still; "More detail when you
+ * where the area has one, kept still; its charts, which load after the page; "More detail when you
  * want it" dealt in; "Part of one picture" as five tiles; the kept calculators on Pay and Debt and
- * borrowing (D9), still; and the close with the getting started ticket. Bands alternate after the
+ * borrowing (D9), still, which load after the page too; and the close with the getting started ticket. Bands alternate after the
  * canvas hero. Savings and retirement and Debt and borrowing carry the app's fixed MoneyHelper and
  * debt help lines word for word (D10). The server render is the finished, still page.
  */
 export const AreaPage: FC<AreaPageProps> = ({ area }) => {
   const feature = moneyArea(area);
   const hasSample = feature.sample !== "none";
-  const tryItArea =
-    feature.key === "pay" || feature.key === "debt-and-borrowing" ? feature.key : null;
-  const hasTryIt = tryItArea !== null;
+  const tryItArea = hasTryIt(feature.key) ? feature.key : null;
   // The hero is canvas and "What you see" card; each band after takes the other tone.
   const afterSample: MarketingSectionTone = hasSample ? "canvas" : "card";
-  const moreTone = next(afterSample);
+  const chartsTone = next(afterSample);
+  const moreTone = hasAreaCharts(feature.key) ? next(chartsTone) : chartsTone;
   const pictureTone = next(moreTone);
   // "Try it" is production's canvas band, so the close after it is card.
-  const closeTone: MarketingSectionTone = hasTryIt ? "card" : next(pictureTone);
+  const closeTone: MarketingSectionTone = tryItArea ? "card" : next(pictureTone);
 
   return (
     <MarketingPageShell>
@@ -280,9 +283,10 @@ export const AreaPage: FC<AreaPageProps> = ({ area }) => {
         />
         <WhatYouSee feature={feature} />
         <SampleBand sample={feature.sample} />
+        <LateAreaCharts area={feature.key} tone={chartsTone} />
         <MoreDetail feature={feature} tone={moreTone} />
         <AreaPills current={feature.key} tone={pictureTone} />
-        {tryItArea !== null && <TryItSection area={tryItArea} />}
+        {tryItArea !== null && <LateTryItSection area={tryItArea} />}
         <TicketClose tone={closeTone} />
       </main>
 

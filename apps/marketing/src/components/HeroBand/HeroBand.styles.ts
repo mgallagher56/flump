@@ -63,6 +63,21 @@ export const heroLead = css({
   maxWidth: "34ch",
 });
 
+/** Centred in the room the copy leaves; under the copy on phones, standing on the orbs' shelf. */
+export const heroPicture = css({
+  mt: "8",
+  mb: "-4.5rem",
+  display: "grid",
+  justifyItems: "center",
+  "@media (min-width: 48rem)": {
+    position: "absolute",
+    right: "0",
+    top: "50%",
+    transform: "translateY(-50%)",
+    my: "0",
+  },
+});
+
 /** One more line under the lead (the features page's hint). */
 export const heroNote = css({ margin: 0, maxWidth: "44ch", color: "text.secondary" });
 

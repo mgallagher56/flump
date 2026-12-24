@@ -1,9 +1,10 @@
 import { LEGAL_PAGES } from "@flump/business-details";
 import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "./featureLinks";
 import { FIGURES_PAGE } from "./figuresPage";
+import { openPages } from "./switchedPages";
 
 /**
- * Every real page. Pure data (no React) so the Express server can read it for the sitemap, the 404
+ * Every page that always shows. Pure data (no React) so the Express server can read it for the sitemap, the 404
  * status and the page key of a counted visit. `/mcp`, `/tools` and the former calculator pages are not
  * here: they answer 301 (`server/redirects.ts`).
  */
@@ -17,6 +18,12 @@ export const STATIC_PATHS: ReadonlyArray<string> = [
   MOBILE_APP_LINK.path,
   "/contact",
   ...LEGAL_PAGES.map((page) => page.path),
+];
+
+/** Every real page now: those that always show, then those whose rollout switch is on. */
+export const realPaths = (): ReadonlyArray<string> => [
+  ...STATIC_PATHS,
+  ...openPages().map((page) => page.path),
 ];
 
 /**
@@ -33,5 +40,5 @@ export function canonicalPath(requestUrl: string): string | undefined {
   }
   const lower = raw.toLowerCase().replaceAll(/\/{2,}/g, "/");
   const path = lower.length > 1 ? lower.replace(/\/+$/, "") || "/" : lower;
-  return STATIC_PATHS.includes(path) ? path : undefined;
+  return realPaths().includes(path) ? path : undefined;
 }

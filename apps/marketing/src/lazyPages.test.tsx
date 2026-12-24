@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { lazyPages, preloadPage } from "./lazyPages";
 import type { PageName } from "./pageSet";
+import type { MoneyAreaKey } from "./utils/featureLinks";
+import { lateChunk } from "./utils/latePart";
 
 // Each page module stands in for the real page: a heading with its name, so a render shows which
 // chunk it came from, without loading every page's tree.
@@ -28,6 +30,9 @@ vi.mock("./pages/PricingPage/PricingPage", async () => {
 });
 vi.mock("./pages/SecurityPage/SecurityPage", stub("SecurityPage"));
 vi.mock("./pages/FiguresPage/FiguresPage", stub("FiguresPage"));
+vi.mock("./pages/GroupExpensesPage/GroupExpensesPage", stub("GroupExpensesPage"));
+vi.mock("./pages/SelfEmployedPage/SelfEmployedPage", stub("SelfEmployedPage"));
+vi.mock("./pages/ForTwoPage/ForTwoPage", stub("ForTwoPage"));
 vi.mock("./pages/MobileAppPage/MobileAppPage", stub("MobileAppPage"));
 vi.mock("./pages/ContactPage/ContactPage", stub("ContactPage"));
 vi.mock("./pages/PrivacyPage/PrivacyPage", stub("PrivacyPage"));
@@ -44,6 +49,9 @@ const NAMES: Array<PageName> = [
   "PricingPage",
   "SecurityPage",
   "FiguresPage",
+  "GroupExpensesPage",
+  "SelfEmployedPage",
+  "ForTwoPage",
   "MobileAppPage",
   "ContactPage",
   "PrivacyPage",
@@ -52,6 +60,14 @@ const NAMES: Array<PageName> = [
   "AccessibilityPage",
   "NotFoundPage",
 ];
+
+const NoPart = () => null;
+
+const areaPage = (area: MoneyAreaKey) => (
+  <Suspense fallback={<p>Loading</p>}>
+    <lazyPages.AreaPage area={area} />
+  </Suspense>
+);
 
 describe("lazyPages", () => {
   it("has a chunk for every page", () => {
@@ -102,6 +118,18 @@ describe("lazyPages", () => {
     const Page = lazyPages.AreaPage;
     render(<Page area="accounts" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("AreaPage: accounts");
+  });
+
+  it("waits for the calculators only on the way to an area that has one", async () => {
+    lateChunk("charts", () => Promise.resolve(NoPart));
+    lateChunk("try-it", () => new Promise<typeof NoPart>(() => {}));
+    const { rerender } = render(areaPage("accounts"));
+    await act(async () => rerender(areaPage("savings-and-pension")));
+    expect(screen.queryByText("Loading")).toBeNull();
+    for (const key of ["pay", "debt-and-borrowing"] as const) {
+      await act(async () => rerender(areaPage(key)));
+      expect(screen.getByText("Loading")).toBeDefined();
+    }
   });
 
   it.each(NAMES.filter((name) => name !== "AreaPage"))(

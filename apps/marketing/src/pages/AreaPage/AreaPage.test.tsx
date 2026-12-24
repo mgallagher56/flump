@@ -2,11 +2,17 @@ import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { MoneyArea } from "../../utils/featureAreas";
+import { loadLateParts } from "../../utils/pageChunk";
 import { AreaPage } from "./AreaPage";
+
+// The page shows its late parts once they have loaded; the server loads them before it renders.
+beforeAll(async () => {
+  await loadLateParts();
+});
 
 const renderArea = (area: MoneyArea) =>
   render(
@@ -87,6 +93,8 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
 const byKey = (key: MoneyArea["key"]) => MONEY_AREAS.find((a) => a.key === key) as MoneyArea;
 
 describe("AreaPage samples (D6)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it("shows the sample dashboard on Accounts and breathing room on Budget", () => {
     const { unmount } = renderArea(byKey("accounts"));
     expect(document.getElementById("feature-dashboard-preview")).not.toBeNull();
@@ -178,16 +186,16 @@ describe("AreaPage samples (D6)", () => {
   // canvas hero, a band with figures (the sample, the calculators) stays on the canvas, and the
   // close is a card band (after "Try it", or the other tone from the band before it). Worked by
   // hand from each page's band order:
-  //   Accounts, Budget: what-you-see card, see-it canvas, more-detail card, one-picture canvas, close card
-  //   Pay (no sample): what-you-see card, more-detail canvas, one-picture card, try-it canvas, close card
-  //   Savings and retirement: card, see-it canvas, more-detail card, one-picture canvas, close card
-  //   Debt and borrowing: card, see-it canvas, more-detail card, one-picture canvas, try-it canvas, close card
+  //   Accounts, Budget: what-you-see card, see-it canvas, charts card, more-detail canvas, one-picture card, close canvas
+  //   Pay (no sample): what-you-see card, charts canvas, more-detail card, one-picture canvas, try-it canvas, close card
+  //   Savings and retirement (charts switched off): card, see-it canvas, more-detail card, one-picture canvas, close card
+  //   Debt and borrowing: card, see-it canvas, charts card, more-detail canvas, one-picture card, try-it canvas, close card
   it.each([
-    ["accounts", ["card", "canvas", "card", "canvas", "card"]],
-    ["budget", ["card", "canvas", "card", "canvas", "card"]],
-    ["pay", ["card", "canvas", "card", "canvas", "card"]],
+    ["accounts", ["card", "canvas", "card", "canvas", "card", "canvas"]],
+    ["budget", ["card", "canvas", "card", "canvas", "card", "canvas"]],
+    ["pay", ["card", "canvas", "card", "canvas", "canvas", "card"]],
     ["savings-and-pension", ["card", "canvas", "card", "canvas", "card"]],
-    ["debt-and-borrowing", ["card", "canvas", "card", "canvas", "canvas", "card"]],
+    ["debt-and-borrowing", ["card", "canvas", "card", "canvas", "card", "canvas", "card"]],
   ])("alternates the band tones on %s", (key, tones) => {
     const area = MONEY_AREAS.find((a) => a.key === key) as MoneyArea;
     const { container } = renderArea(area);
@@ -199,6 +207,26 @@ describe("AreaPage samples (D6)", () => {
         expect(band.getAttribute("data-tone-band")).toBe("canvas");
       }
     }
+  });
+
+  it.each([
+    [["allowances"]],
+    [["retirementSpendingByAge"]],
+    [["allowances", "retirementSpendingByAge"]],
+  ])("alternates the band tones on Savings and retirement with charts for %s", (open) => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", open);
+    const { container } = renderArea(byKey("savings-and-pension"));
+    const bands = [...container.querySelectorAll("main > [data-tone-band]")];
+    expect(bands.map((band) => band.getAttribute("data-tone-band"))).toEqual([
+      "card",
+      "canvas",
+      "card",
+      "canvas",
+      "card",
+      "canvas",
+    ]);
+    expect(bands[2]?.id).toBe("charts");
+    expect(bands[2]?.querySelectorAll("h3")).toHaveLength(open.length);
   });
 
   it("shows a sample on every area page, so no page needs a stand-in scene", () => {

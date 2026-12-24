@@ -18,6 +18,7 @@ import type { FC } from "react";
 import { Link, useLocation } from "react-router";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "../../utils/featureLinks";
+import { openPages } from "../../utils/switchedPages";
 import { getAppUrl } from "../../utils/url";
 import { MotionToggle } from "../MotionToggle/MotionToggle";
 import { StoreBadges } from "../StoreBadges/StoreBadges";
@@ -54,7 +55,7 @@ const FEATURES_INDEX_KEY = "features-index";
 
 /**
  * The Features menu (E42 S4; order from the approved features prototype, 27 Nov 2026): the five
- * areas in the app's order, the AI connection, then "All features"; a divider; then Security and
+ * areas in the app's order, the AI connection, any open switched pages, then "All features"; a divider; then Security and
  * privacy, so it stays one press from every page.
  */
 const featureLinks = (): Array<AppNavChild> => [
@@ -63,6 +64,12 @@ const featureLinks = (): Array<AppNavChild> => [
     label: feature.name,
     href: feature.path,
     description: feature.menuDescription,
+  })),
+  ...openPages().map((page) => ({
+    key: page.path,
+    label: page.name,
+    href: page.path,
+    description: page.menuDescription,
   })),
   {
     key: FEATURES_INDEX_KEY,
@@ -115,7 +122,9 @@ const MENU_KEYS: Readonly<Record<string, string>> = {
 const activeKeyFor = (pathname: string): string | undefined => {
   const lower = pathname.toLowerCase();
   const path = lower.length > 1 ? lower.replace(/\/+$/, "") : lower;
-  return Object.hasOwn(MENU_KEYS, path) ? MENU_KEYS[path] : undefined;
+  return Object.hasOwn(MENU_KEYS, path)
+    ? MENU_KEYS[path]
+    : openPages().find((page) => page.path === path)?.path;
 };
 
 /**
