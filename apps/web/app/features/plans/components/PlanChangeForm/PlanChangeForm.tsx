@@ -6,9 +6,8 @@ import {
   PLAN_FORM_PROBLEM,
   PLAN_HAVE_CHILD,
   PLAN_MOVE_HOME,
-  PLAN_STARTER_DETAIL,
-  PLAN_STARTER_NAME,
 } from "@flump/copy/planAChange";
+import { planFormWords, THINGS_TO_TRY, tryResultWords } from "@flump/copy/thingsToTry";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import {
   bigCostTotal,
@@ -18,11 +17,11 @@ import {
   isJointPlanLine,
 } from "@flump/finance-engine/plans";
 import type {
+  TryResult,
   PayPage,
   PickedLine,
   PlanChange,
   PlanDraftField,
-  PlanFrequency,
   PlanStarterDraft,
   YearPlanFacts,
 } from "@flump/finance-engine/plans";
@@ -46,51 +45,38 @@ import { useEffect, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { BUDGET_FREQUENCY_OPTIONS } from "~/features/budget/budgetLabels";
 import { defaultEssential } from "~/features/budget/defaultEssential";
-import { oneOf, optionValue } from "~/utils/optionValue";
+import { oneOf } from "~/utils/optionValue";
 import {
   isOneOffLine,
   lineFrequency,
   lineKey,
   linesForStarter,
+  linesForTry,
   planFieldId,
   planFocusId,
   planMonthOptions,
 } from "../../planDrafts";
+import { PlanFrequencyField } from "../PlanField/PlanField";
 import { PlanHaveChild } from "../PlanHaveChild/PlanHaveChild";
 import { PlanLineChoices } from "../PlanLineChoices/PlanLineChoices";
 import { PlanMoveHome } from "../PlanMoveHome/PlanMoveHome";
 import { PlanNewPay } from "../PlanNewPay/PlanNewPay";
+import { PlanTryOne } from "../PlanTryOne/PlanTryOne";
 import { changeForm, totalHint, totalLine } from "./PlanChangeForm.styles";
 
 const MAX_PAYMENTS = 999;
 const FREQUENCIES = [...BUDGET_FREQUENCY_OPTIONS.map(({ value }) => value), "once" as const];
 
-const FrequencyField: FC<{ value: PlanFrequency; onChange: (value: PlanFrequency) => void }> = ({
-  value,
-  onChange,
-}) => (
-  <FormField id="plan-change-frequency" label={COPY.frequency}>
-    {(field) => (
-      <Select
-        {...controlProps(field)}
-        options={BUDGET_FREQUENCY_OPTIONS}
-        value={value}
-        onChange={(event) =>
-          onChange(optionValue(BUDGET_FREQUENCY_OPTIONS, event.target.value) ?? value)
-        }
-      />
-    )}
-  </FormField>
-);
-
 export interface PlanChangeFormProps {
   draft: PlanStarterDraft;
   editing: PlanChange | null;
   facts: YearPlanFacts;
+  accounts: Parameters<typeof linesForTry>[1];
   categories: ReadonlyArray<string>;
   pay: PayPage;
   hasRoom: boolean;
   hasNotice: boolean;
+  tried: TryResult | null;
   onDraft: (draft: PlanStarterDraft) => void;
   onSubmit: () => void;
   onCancel: () => void;
@@ -100,10 +86,12 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   draft,
   editing,
   facts,
+  accounts,
   categories,
   pay,
   hasRoom,
   hasNotice,
+  tried,
   onDraft,
   onSubmit,
   onCancel,
@@ -120,6 +108,10 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
       draft.starter === "newPay" ||
       draft.starter === "incomeStopped") &&
     linesForStarter(facts, draft.starter).length === 0;
+
+  const tryLines = draft.starter === "tryOne" ? linesForTry(facts, accounts, draft.option) : null;
+  const nothingToTry =
+    draft.starter === "tryOne" && draft.option !== "extraMoney" && tryLines?.length === 0;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -192,7 +184,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   );
 
   const months = (
-    shown: Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" | "haveChild" }>,
+    shown: Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" | "haveChild" | "tryOne" }>,
     hasEnd = true,
   ): ReactNode => (
     <>
@@ -364,6 +356,19 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
             onDraft={onDraft}
           />
         );
+      case "tryOne":
+        return nothingToTry ? (
+          <p className={totalHint()}>{THINGS_TO_TRY.noLine}</p>
+        ) : (
+          <PlanTryOne
+            draft={draft}
+            facts={facts}
+            offered={tryLines ?? []}
+            words={tried ? tryResultWords(tried) : []}
+            wrong={wrong}
+            onDraft={onDraft}
+          />
+        );
       case "incomeStopped":
         return (
           <>
@@ -414,7 +419,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
                   { hint: COPY.wholeAmount },
                 )}
                 {isOneOffLine(facts, draft.line?.ref) ? null : (
-                  <FrequencyField
+                  <PlanFrequencyField
                     value={draft.frequency}
                     onChange={(next) => onDraft({ ...draft, frequency: next })}
                   />
@@ -459,7 +464,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
               { hint: COPY.wholeAmount },
             )}
             {isOneOffLine(facts, draft.line?.ref) ? null : (
-              <FrequencyField
+              <PlanFrequencyField
                 value={draft.frequency}
                 onChange={(next) => onDraft({ ...draft, frequency: next })}
               />
@@ -543,6 +548,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
     }
   };
 
+  const title = planFormWords(draft);
   return (
     <form
       noValidate
@@ -553,9 +559,9 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
       onSubmit={submit}
     >
       <Heading as="h3" id="plan-change-heading" size="sm" tabIndex={-1}>
-        {PLAN_STARTER_NAME[draft.starter]}
+        {title.name}
       </Heading>
-      <p className={totalHint()}>{PLAN_STARTER_DETAIL[draft.starter]}</p>
+      <p className={totalHint()}>{title.detail}</p>
       {needsIncome ? <InlineAlert tone="info">{COPY.noIncomeLines}</InlineAlert> : null}
       {fields()}
       {sent && problems.length === 0 && !hasRoom ? (
@@ -567,9 +573,11 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
         <Button type="button" variant="ghost" onClick={onCancel}>
           {COPY.cancel}
         </Button>
-        <Button type="submit" variant="secondary">
-          {editing === null ? COPY.add : COPY.update}
-        </Button>
+        {nothingToTry ? null : (
+          <Button type="submit" variant="secondary">
+            {editing === null ? COPY.add : COPY.update}
+          </Button>
+        )}
       </FormActions>
     </form>
   );

@@ -530,6 +530,7 @@ Component: `YearPlanPage`. Closed until the `yearPlan` rollout flag is on; the w
 - **Where the year could end**: what the savings entries would set aside from next month, marked as an estimate. What would be left over is a separate figure beside it.
 - **Month by month**: money in, going out, saved and left over, twelve columns on a wide page and a row a month on a narrow one. A month opens to its entries; a short one says where the difference could come from.
 - **Money in and out** (`MoneyInOutSection`, behind the `moneyInOut` flag): the same twelve months added up by budget group, each opening to its entries, largest first.
+- **Things you could try** (`ThingsToTry`, last on the page while the `plans` flag is on): the same five rows for everyone, with no figure on a row. Each opens a new plan with one empty form. Part of Flump Plus.
 - A month with an entry that is not set reads "Not set", never £0. A past month shows the budget as it is now, and is left out of the estimate.
 
 #### `/app/plan-a-change`
@@ -538,6 +539,7 @@ Component: `PlanList`. Closed until the `plans` rollout flag is on; the way in i
 
 - **Your plans**: each plan's name, its changes in words and when it was last edited. A plan can be renamed, copied and deleted.
 - **A plan** (`PlanEditor`, at `/new` and `/:plan`): up to 20 changes, from ten starters: a big cost, a spell of lower pay, new hours or a new job, if my income stopped, if a cost went up, moving home, having a child, and add, change or stop a line. "New hours or a new job" works take-home pay out from the saved pay. "Moving home" works out the tax on buying and a repayment mortgage. "Having a child" works out leave pay for one or both parents and Child Benefit, and takes childcare and one-off costs as typed. None of the three keeps what was typed, only the lines it adds.
+- **One of the "Things you could try"** (`?try=` on a new plan, from the Year plan): the form is open with nothing picked, and says what the change does to the next 12 months. Without Flump Plus one note says so and the rest of the plan works as before.
 - **The result**, worked out as the person types: "Your figures" beside "With this plan" for the next 12 months, then month by month for two years.
 - **Use in my budget** opens the normal Budget form, filled in and unsaved. Once it is saved, that change leaves the plan.
 - Trying a plan is free. The free plan keeps one saved plan, while the `plus` area is on.
@@ -973,7 +975,7 @@ Your year, as web's `/app/accounts/your-year` and closed by the same flag: **Cho
 
 Screen: `YearPlan`.
 
-Year plan and Money in and out, as web's `/app/year-plan` and closed by the same flags: the estimate, the start month, how yearly bills count, a row a month that opens to its entries, then the year by group. Opened from a row on the Budget tab, or from More. Offline it shows the saved figures and the start month cannot be changed. **Hide amounts** covers every figure and bar here.
+Year plan and Money in and out, as web's `/app/year-plan` and closed by the same flags: the estimate, the start month, how yearly bills count, a row a month that opens to its entries, then the year by group. Opened from a row on the Budget tab, or from More. "Things you could try" is last, as on web, while the `plans` flag is on. Offline it shows the saved figures and the start month cannot be changed. **Hide amounts** covers every figure and bar here.
 
 #### `/plan-a-change`
 

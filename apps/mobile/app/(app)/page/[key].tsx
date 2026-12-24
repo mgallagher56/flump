@@ -183,6 +183,12 @@ function MorePageBody({
             marketingOrigin={shell.marketingOrigin}
             offline={shell.offline}
             onOpenBudget={() => openTab("/budget")}
+            onOpenTry={(option) =>
+              router.push({
+                pathname: "/plan-a-change/[id]",
+                params: { id: "new", try: option },
+              })
+            }
           />
         </OfflineReading>
       ) : page?.key === "tools" ? (

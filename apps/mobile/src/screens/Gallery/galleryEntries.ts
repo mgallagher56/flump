@@ -397,6 +397,8 @@ import { PlanNewPay } from "../../components/PlanNewPay/PlanNewPay";
 import { planNewPayStates } from "../../components/PlanNewPay/PlanNewPay.states";
 import { PlanSection } from "../../components/PlanSection/PlanSection";
 import { planSectionStates } from "../../components/PlanSection/PlanSection.states";
+import { PlanTryResult } from "../../components/PlanTryResult/PlanTryResult";
+import { planTryResultStates } from "../../components/PlanTryResult/PlanTryResult.states";
 import { PlusForTwoSection } from "../../components/PlusForTwoSection/PlusForTwoSection";
 import { plusForTwoSectionStates } from "../../components/PlusForTwoSection/PlusForTwoSection.states";
 import { PotList } from "../../components/PotList/PotList";
@@ -544,6 +546,8 @@ import { TextField } from "../../components/TextField/TextField";
 import { textFieldStates } from "../../components/TextField/TextField.states";
 import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import { themeSwitchStates } from "../../components/ThemeSwitch/ThemeSwitch.states";
+import { ThingsToTry } from "../../components/ThingsToTry/ThingsToTry";
+import { thingsToTryStates } from "../../components/ThingsToTry/ThingsToTry.states";
 import { TickBox } from "../../components/TickBox/TickBox";
 import { tickBoxStates } from "../../components/TickBox/TickBox.states";
 import { Toast } from "../../components/Toast/Toast";
@@ -1148,6 +1152,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PlanLineChoices", PlanLineChoices, planLineChoicesStates),
   entry("PlanMoneyField", PlanMoneyField, planMoneyFieldStates),
   entry("PlanMoveHome", PlanMoveHome, planMoveHomeStates),
+  entry("PlanTryResult", PlanTryResult, planTryResultStates),
+  entry("ThingsToTry", ThingsToTry, thingsToTryStates),
   entry("PlanNewPay", PlanNewPay, planNewPayStates),
   entry("PlanNameForm", PlanNameForm, planNameFormStates),
   entry("PlusForTwoSection", PlusForTwoSection, plusForTwoSectionStates),

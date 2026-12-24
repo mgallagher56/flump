@@ -11,6 +11,8 @@ import { moveHomeChanges, moveHomeProblems } from "./plan-move-home.js";
 import type { MoveHomeDraft, MoveHomeField, MoveHomeWords } from "./plan-move-home.js";
 import { newPayProblems } from "./plan-new-pay.js";
 import type { NewPayDraft, NewPayField } from "./plan-new-pay.js";
+import { tryChanges, tryProblems } from "./plan-try.js";
+import type { TryDraft, TryField, TryWords } from "./plan-try.js";
 
 export const PLAN_STARTERS = [
   "bigCost",
@@ -30,6 +32,7 @@ export type PlanStarterDraft =
   | NewPayDraft
   | MoveHomeDraft
   | HaveChildDraft
+  | TryDraft
   | {
       starter: "bigCost";
       name: string;
@@ -77,6 +80,7 @@ export type PlanDraftField =
   | NewPayField
   | MoveHomeField
   | HaveChildField
+  | TryField
   | "name"
   | "way"
   | "monthly"
@@ -84,7 +88,7 @@ export type PlanDraftField =
   | "value"
   | "to";
 
-export interface PlanDraftWords extends MoveHomeWords, HaveChildWords {
+export interface PlanDraftWords extends MoveHomeWords, HaveChildWords, TryWords {
   /** The names of lines a starter adds: the plan and the budget show them. */
   firstPayment: (name: string) => string;
   monthlyPayments: (name: string) => string;
@@ -117,6 +121,9 @@ export function planDraftProblems(
   }
   if (draft.starter === "haveChild") {
     return haveChildProblems(draft, inPlan);
+  }
+  if (draft.starter === "tryOne") {
+    return tryProblems(draft, inPlan);
   }
   if (draft.starter === "bigCost") {
     check("name", draft.name.trim() !== "");
@@ -182,6 +189,9 @@ export function planDraftChanges(
   }
   if (draft.starter === "haveChild") {
     return haveChildChanges(draft, lastPlanMonth(thisMonth), newId, words);
+  }
+  if (draft.starter === "tryOne") {
+    return tryChanges(draft, thisMonth, newId, words);
   }
   if (draft.starter === "bigCost") {
     const { month, amount, monthly, payments } = draft;

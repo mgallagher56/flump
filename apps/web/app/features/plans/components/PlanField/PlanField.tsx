@@ -1,8 +1,10 @@
 import { DATES } from "@flump/copy/budget";
-import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
-import type { PlanDraftField } from "@flump/finance-engine/plans";
+import { PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import type { PlanDraftField, PlanFrequency } from "@flump/finance-engine/plans";
 import { controlProps, CurrencyInput, FormField, Select } from "@repo/ui";
 import type { FC, ReactNode } from "react";
+import { BUDGET_FREQUENCY_OPTIONS } from "~/features/budget/budgetLabels";
+import { optionValue } from "~/utils/optionValue";
 import { planFieldId, planMonthOptions } from "../../planDrafts";
 
 export interface PlanFieldProps {
@@ -70,4 +72,24 @@ export const PlanMonthField: FC<PlanMonthFieldProps> = ({
       />
     )}
   </PlanField>
+);
+
+export interface PlanFrequencyFieldProps {
+  value: PlanFrequency;
+  onChange: (value: PlanFrequency) => void;
+}
+
+export const PlanFrequencyField: FC<PlanFrequencyFieldProps> = ({ value, onChange }) => (
+  <FormField id="plan-change-frequency" label={PLAN_FORM.frequency}>
+    {(field) => (
+      <Select
+        {...controlProps(field)}
+        options={BUDGET_FREQUENCY_OPTIONS}
+        value={value}
+        onChange={(event) =>
+          onChange(optionValue(BUDGET_FREQUENCY_OPTIONS, event.target.value) ?? value)
+        }
+      />
+    )}
+  </FormField>
 );

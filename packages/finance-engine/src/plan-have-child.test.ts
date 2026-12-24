@@ -61,7 +61,7 @@ const lines = (joint: ReadonlyArray<string> = []) =>
       isEssential: true,
       ownership: joint.includes(id) ? "joint" : "sole",
     };
-    return id === "take_home" ? { ...line, linked: id } : line;
+    return id === "take_home" ? { ...line, linked: "take_home" as const } : line;
   });
 
 const isChild = (draft: { starter: string }): draft is HaveChildDraft =>
@@ -103,6 +103,7 @@ const WORDS: PlanDraftWords = {
   stillIn: "",
   ...MOVE_WORDS,
   ...CHILD_WORDS,
+  extraMoney: "Extra money",
 };
 const problems = (draft: HaveChildDraft) => planDraftProblems(draft, NOW);
 const changesOf = (draft: HaveChildDraft): Array<PlanChange> => {

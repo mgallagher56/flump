@@ -72,6 +72,7 @@ describe("new hours or a new job", () => {
           stillIn: "",
           ...MOVE_WORDS,
           ...CHILD_WORDS,
+          extraMoney: "Extra money",
         },
       }),
     ).toEqual([
@@ -120,7 +121,7 @@ describe("new hours or a new job", () => {
   it("notices a line that becomes joint while the form is open", () => {
     const pay = {
       id: "1",
-      linked: "take_home",
+      linked: "take_home" as const,
       name: "Pay",
       category: "income",
       amount: 5000,

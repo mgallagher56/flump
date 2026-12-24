@@ -1,5 +1,6 @@
 import type { PlanChange, PlanDto } from "@flump/api-contract";
 import { ZONE } from "@flump/copy/pay";
+import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import {
   PLAN_A_CHANGE,
   PLAN_FORM_PROBLEM,
@@ -7,7 +8,9 @@ import {
   PLAN_STARTER_NAME,
   PLAN_USE,
 } from "@flump/copy/planAChange";
+import { THINGS_TO_TRY } from "@flump/copy/thingsToTry";
 import { PLAN_STARTERS } from "@flump/finance-engine/plans";
+import type { PlanTry } from "@flump/finance-engine/plans";
 import { act, cleanup, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { PLANS_PHONE } from "../../copy/plans";
@@ -70,7 +73,7 @@ function apiWith(
   return fakeApi(routes(h, { "GET /plans": () => ({ plans }), ...over }));
 }
 
-function page(id: string | null, offline = false) {
+function page(id: string | null, offline = false, tryOption: PlanTry | null = null) {
   const links = {
     onSignOut: jest.fn(),
     onOpenBudget: jest.fn(),
@@ -86,6 +89,7 @@ function page(id: string | null, offline = false) {
     <PlanEditor
       {...links}
       id={id}
+      tryOption={tryOption}
       offline={offline}
       marketingOrigin="https://m.test.invalid"
       now={NOW}
@@ -140,6 +144,54 @@ afterEach(async () => {
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
   jest.restoreAllMocks();
+});
+
+const openTry = async (option: PlanTry, plus: boolean | null, h = renterHousehold()) => {
+  const api = apiWith(h, [], {
+    "GET /features": () => ({ features: ["plans", "plus"] }),
+    "GET /me/entitlements": () =>
+      plus === null ? fail("server", 500) : { plus, until: null, source: null },
+  });
+  await render(withApi(page(null, false, option).element, api.client).ui);
+  await settle();
+  await settle();
+  return api;
+};
+
+describe("a new plan opened from things you could try", () => {
+  it("opens the one form empty, and says what the finished form does", async () => {
+    const h = renterHousehold();
+    await openTry("newAmount", true, h);
+    expect(screen.getByLabelText(new RegExp(THINGS_TO_TRY.cost))).toBeOnTheScreen();
+    expect(valueOf("plan-change-form-amount")).toBe("");
+    await pick("line", rowId(h, "Eating out"));
+    await type("plan-change-form-amount", "0");
+    expect(screen.queryByTestId("plan-try-result")).toBeNull();
+    await pick("from-month", "03");
+    expect(
+      within(screen.getByTestId("plan-try-result")).getByText(
+        /^With this change, £[\d,]+ is left over in the next 12 months\. That is £[\d,]+ more than your figures\.$/,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the one Flump Plus note without Plus, beside every other change", async () => {
+    await openTry("pause", false);
+    expect(screen.getByText(TRY_PLUS_NOTE)).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    expect(screen.getByTestId("plan-add")).toBeOnTheScreen();
+  });
+
+  it("opens the form when Flump Plus could not be read", async () => {
+    await openTry("pause", null);
+    expect(screen.getByTestId("plan-change-form")).toBeOnTheScreen();
+  });
+
+  it("says plainly that no line fits, with nothing to add", async () => {
+    await openTry("moveOneOff", true);
+    expect(screen.getByText(THINGS_TO_TRY.noLine)).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-change-form-submit")).toBeNull();
+  });
 });
 
 describe("a new plan", () => {

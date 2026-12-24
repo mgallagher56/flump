@@ -1,5 +1,6 @@
 import type { PlanDto } from "@flump/api-contract";
 import { SavePlanRequest } from "@flump/api-contract";
+import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import {
   PLAN_A_CHANGE,
   PLAN_FORM,
@@ -7,6 +8,7 @@ import {
   PLAN_RESULT,
   PLAN_USE,
 } from "@flump/copy/planAChange";
+import { THINGS_TO_TRY, TRY_NAME } from "@flump/copy/thingsToTry";
 import type { PlanChange } from "@flump/finance-engine/plans";
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -29,14 +31,17 @@ const server = vi.hoisted(() => ({
   plans: vi.fn<() => Array<{ id: string }>>(),
   rows: vi.fn<() => object>(),
   act: vi.fn<(sent: Sent) => object>(),
+  hasPlus: vi.fn<() => boolean>(),
 }));
 vi.mock("./plans.server", () => ({
   loadPlans: async () => ({ plans: server.plans(), rows: server.rows() }),
-  loadPlan: async ({ params }: LoaderFunctionArgs) => {
+  loadPlan: async ({ params, request }: LoaderFunctionArgs) => {
     const plans = server.plans();
     return {
       plan: plans.find(({ id }) => id === params.plan) ?? null,
       planCount: plans.length,
+      tryOption: new URL(request.url).searchParams.get("try"),
+      hasPlus: server.hasPlus(),
       rows: server.rows(),
     };
   },
@@ -102,6 +107,7 @@ beforeEach(() => {
   plans = [CAR_PLAN, PAY_PLAN];
   server.plans.mockImplementation(() => plans);
   server.rows.mockReturnValue(PLAN_ROWS);
+  server.hasPlus.mockReturnValue(true);
   server.act.mockReset();
   server.act.mockImplementation(answers);
 });
@@ -153,6 +159,8 @@ const SavedPayChanges = () => {
       <PlanEditor
         plan={null}
         planCount={0}
+        hasPlus
+        tryOption={null}
         rows={{ ...PLAN_ROWS, userProfile: { ...PROFILE, annualSalary } }}
       />
     </>
@@ -182,6 +190,52 @@ const saveIt = async (user: User, name: string) => {
   await user.click(press("Add to plan"));
   await nameIt(user, name);
 };
+
+const openTry = (option: string) => open(`/app/plan-a-change/new?try=${option}`, "New plan");
+
+describe("a new plan opened from things you could try", () => {
+  it("opens the one form empty, and says what the finished form does", async () => {
+    const user = await openTry("newAmount");
+    const form = within(await screen.findByTestId("plan-change-form"));
+    expect(form.getByRole("heading", { name: TRY_NAME.newAmount })).toBeDefined();
+    const line = form.getByRole<HTMLSelectElement>("combobox", { name: THINGS_TO_TRY.cost });
+    expect(line.value).toBe("");
+    expect([...line.options].map(({ text }) => text)).toEqual(["Choose a line", "Gym"]);
+    await user.selectOptions(line, "Gym");
+    await user.type(form.getByRole("textbox", { name: PLAN_FORM.newAmount }), "20");
+    expect(screen.getByTestId("plan-try-result").textContent).toBe("");
+    await user.selectOptions(form.getByRole("combobox", { name: /^From/ }), "2027-03");
+    // 300 left over x 12 = 3,600. 30 less for the 10 months from March = 300 more.
+    expect(screen.getByTestId("plan-try-result").textContent).toBe(
+      "IllustrationWith this change, £3,900 is left over in the next 12 months. That is £300 more than your figures.",
+    );
+    expect(server.act).not.toHaveBeenCalled();
+    await user.click(press("Add to plan"));
+    expect(screen.queryByTestId("plan-try-result")).toBeNull();
+    expect(screen.getByText(/£20 a month from March 2027/)).toBeDefined();
+  });
+
+  it("says plainly that no line fits, with nothing to add", async () => {
+    await openTry("moveOneOff");
+    expect(await screen.findByText(THINGS_TO_TRY.noLine)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Add to plan" })).toBeNull();
+    expect(press("Cancel")).toBeDefined();
+  });
+
+  it("shows the one Flump Plus note without Plus, beside every other change", async () => {
+    server.hasPlus.mockReturnValue(false);
+    await openTry("pause");
+    expect(screen.getByTestId("plus-prompt").textContent).toContain(TRY_PLUS_NOTE);
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    expect(screen.getByTestId("plan-starter-stopLine")).toBeDefined();
+  });
+
+  it("shows no Flump Plus note on a plain new plan", async () => {
+    server.hasPlus.mockReturnValue(false);
+    await openNew();
+    expect(screen.queryByTestId("plus-prompt")).toBeNull();
+  });
+});
 
 describe("a new plan", () => {
   it("works new pay out again when the saved pay changes while the form is open", async () => {

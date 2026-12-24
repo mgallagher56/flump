@@ -1,8 +1,10 @@
-import type { PlanChange } from "@flump/finance-engine/plans";
+import type { PlanChange, PlanTry } from "@flump/finance-engine/plans";
 
 export const PLANS_ROUTE = "/app/plan-a-change";
 export const NEW_PLAN = "new";
 export const NEW_PLAN_ROUTE = `${PLANS_ROUTE}/${NEW_PLAN}`;
+export const TRY_PARAM = "try";
+export const planTryPath = (option: PlanTry): string => `${NEW_PLAN_ROUTE}?${TRY_PARAM}=${option}`;
 export const planPath = (id: string): string => `${PLANS_ROUTE}/${encodeURIComponent(id)}`;
 
 export const PLAN_INTENTS = ["create-plan", "save-plan", "delete-plan"] as const;

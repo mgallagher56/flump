@@ -433,6 +433,7 @@ export const PLAN_LINE_WORDS: PlanDraftWords = {
   childSupport: "Money for children",
   childcare: "Childcare",
   childCosts: "One-off costs",
+  extraMoney: "Extra money",
 };
 
 export const PLAN_USE = {

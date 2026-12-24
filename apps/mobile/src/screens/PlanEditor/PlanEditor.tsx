@@ -1,4 +1,5 @@
 import type { PlanDto } from "@flump/api-contract";
+import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import {
   PLAN_A_CHANGE,
   PLAN_FORM,
@@ -6,8 +7,10 @@ import {
   PLAN_STARTER_NAME,
   PLAN_USE,
 } from "@flump/copy/planAChange";
+import { planFormWords, tryResultWords } from "@flump/copy/thingsToTry";
 import {
   emptyPlanDraft,
+  emptyTryDraft,
   MAX_PLAN_CHANGES,
   PLAN_STARTERS,
   hasEarlierLineChange,
@@ -16,8 +19,14 @@ import {
   planDraftOnSaved,
   planHasRoomFor,
   planPay,
+  tryResult,
 } from "@flump/finance-engine/plans";
-import type { PlanChange, PlanChangeStatus, PlanStarterDraft } from "@flump/finance-engine/plans";
+import type {
+  PlanChange,
+  PlanChangeStatus,
+  PlanStarterDraft,
+  PlanTry,
+} from "@flump/finance-engine/plans";
 import * as Crypto from "expo-crypto";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
@@ -39,7 +48,8 @@ import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { PLANS_PHONE } from "../../copy/plans";
-import { useFeatures } from "../../data/features";
+import { useEntitlements } from "../../data/entitlements";
+import { useFeatures, useFeaturesRead } from "../../data/features";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { categoryChoices } from "../../features/budget/budgetModel";
 import { planEntryValues, savedBudgetLines } from "../../features/budget/plans/planBudgetForm";
@@ -71,12 +81,14 @@ interface PlanEditorLinks {
 
 export interface PlanEditorProps extends PlanPageProps, PlanEditorLinks {
   id: string | null;
+  tryOption?: PlanTry | null;
   onOpenPlans: () => void;
   onUnsaved: (unsaved: boolean) => void;
 }
 
 export function PlanEditor({
   id,
+  tryOption = null,
   onOpenPlans,
   onUnsaved,
   onOpenIncome,
@@ -88,6 +100,7 @@ export function PlanEditor({
 }: PlanEditorProps) {
   const screen = useRef<ScreenHandle>(null);
   const [opened, setOpened] = useState<PlanDto | null>(null);
+  const plus = usePlusForTry(tryOption !== null && !page.offline);
   return (
     <PlanPage {...page} needsPlans={id !== null} screenRef={screen} testID="plan-editor">
       {(budget, plans) => {
@@ -104,9 +117,11 @@ export function PlanEditor({
             />
           );
         }
-        return hasNoBudget(budget) ? null : (
+        return hasNoBudget(budget) || plus === "waiting" ? null : (
           <Editor
             opened={plan}
+            tryOption={tryOption}
+            needsPlus={plus === "needed"}
             onOpened={setOpened}
             plans={plans}
             budget={budget}
@@ -126,6 +141,16 @@ export function PlanEditor({
       }}
     </PlanPage>
   );
+}
+
+function usePlusForTry(enabled: boolean): "waiting" | "needed" | "open" {
+  const { features, waiting } = useFeaturesRead({ enabled });
+  const plusOn = features?.includes("plus") === true;
+  const { data, isLoading, failureCount } = useEntitlements({ enabled: enabled && plusOn });
+  if (waiting || (isLoading && failureCount === 0)) {
+    return "waiting";
+  }
+  return plusOn && data?.plus === false ? "needed" : "open";
 }
 
 type ElsewhereLink = keyof typeof PLAN_USE.elsewhere;
@@ -162,6 +187,8 @@ function previewIds() {
 
 function Editor({
   opened,
+  tryOption,
+  needsPlus,
   onOpened,
   plans,
   budget,
@@ -171,6 +198,8 @@ function Editor({
   links,
 }: {
   opened: PlanDto | null;
+  tryOption: PlanTry | null;
+  needsPlus: boolean;
   onOpened: (plan: PlanDto) => void;
   plans: ReadonlyArray<PlanDto> | undefined;
   budget: ReadyBudget;
@@ -183,9 +212,15 @@ function Editor({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const plan = usePlanDraft(opened, plans);
   const facts = usePlanFacts(budget);
-  const lines = useMemo(() => planLineChoices(facts), [facts]);
+  const lines = useMemo(
+    () => planLineChoices(facts, budget.rows.accounts ?? []),
+    [facts, budget.rows.accounts],
+  );
   const changesHeading = useRef<TextRef>(null);
-  const [typedStep, setStep] = useState<Step | null>(null);
+  const [typedStep, setStep] = useState<Step | null>(() => {
+    const draft = tryOption === null || needsPlus ? null : emptyTryDraft(tryOption);
+    return draft && { kind: "form", draft, started: draft, editing: null };
+  });
   const [noRoom, setNoRoom] = useState(false);
   const [naming, setNaming] = useState(false);
   const [using, setUsing] = useState<UsedChange | null>(null);
@@ -222,6 +257,11 @@ function Editor({
   }, [plan.changes, step, thisMonth]);
   const workings = usePlanWorkings(budget, facts, shown);
 
+  const tryWords =
+    step?.kind === "form" && step.draft.starter === "tryOne" && shown.length > plan.changes.length
+      ? tryResultWords(tryResult(step.draft.option, workings.comparison.periods[0]))
+      : [];
+
   const typing =
     step?.kind === "form" && JSON.stringify(step.draft) !== JSON.stringify(step.started);
   const unsaved = plan.unsaved || typing;
@@ -248,7 +288,7 @@ function Editor({
     AccessibilityInfo.announceForAccessibility(title);
   };
   const openForm = (draft: PlanStarterDraft, editing: PlanChange | null) =>
-    goTo({ kind: "form", draft, started: draft, editing }, PLAN_STARTER_NAME[draft.starter]);
+    goTo({ kind: "form", draft, started: draft, editing }, planFormWords(draft).name);
   const closeStep = () => goTo(null, PLAN_A_CHANGE.changes);
   const submit = () => {
     if (step?.kind !== "form") {
@@ -371,6 +411,7 @@ function Editor({
         thisMonth={thisMonth}
         pay={pay}
         hasNotice={shown.length > 0}
+        tryWords={tryWords}
         onOpenRetirement={offersLowerPay ? links.onOpenRetirement : undefined}
         onOpenChildcare={links.onOpenChildcare}
         editing={step.editing}
@@ -381,6 +422,9 @@ function Editor({
       />
     ) : (
       <View style={styles.section}>
+        {needsPlus && plan.changes.length === 0 ? (
+          <InlineAlert tone="info" haptic={false} message={TRY_PLUS_NOTE} testID="plan-try-plus" />
+        ) : null}
         {done ? <Toast key={done.count} message={done.message} testID="plan-done" /> : null}
         <Text accessibilityRole="header" ref={changesHeading} textStyle="heading.md">
           {PLAN_A_CHANGE.changes}

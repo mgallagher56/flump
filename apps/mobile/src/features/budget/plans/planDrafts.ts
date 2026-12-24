@@ -1,12 +1,19 @@
 import { categoryLabel } from "@flump/copy/budget";
 import { PLAN_LINE_WORDS } from "@flump/copy/planAChange";
-import { isHomeLine, planFormChanges, planLineRef } from "@flump/finance-engine/plans";
+import {
+  fitsTry,
+  isHomeLine,
+  PLAN_TRIES,
+  planFormChanges,
+  planLineRef,
+} from "@flump/finance-engine/plans";
 import type {
   PickedLine,
   PlanChange,
   PlanFrequency,
   PlanLineRef,
   PlanStarterDraft,
+  PlanTry,
   YearPlanFacts,
 } from "@flump/finance-engine/plans";
 import { isLocalRow } from "../../../data/outbox";
@@ -25,6 +32,7 @@ export interface PlanLineChoices {
   spending: ReadonlyArray<PlanLineChoice>;
   home: ReadonlyArray<PlanLineChoice>;
   all: ReadonlyArray<PlanLineChoice>;
+  tries: Readonly<Partial<Record<PlanTry, ReadonlyArray<PlanLineChoice>>>>;
 }
 
 export const planLineKey = (ref: PlanLineRef): string => ref.link ?? ref.entryId;
@@ -32,7 +40,10 @@ export const planLineKey = (ref: PlanLineRef): string => ref.link ?? ref.entryId
 const frequencyOf = (frequency: string): PlanFrequency =>
   frequency === "weekly" || frequency === "annual" ? frequency : "monthly";
 
-export function planLineChoices({ lines, thisMonth }: YearPlanFacts): PlanLineChoices {
+export function planLineChoices(
+  { lines, thisMonth }: YearPlanFacts,
+  accounts: Parameters<typeof fitsTry>[2] = [],
+): PlanLineChoices {
   const choices = lines.flatMap((line) => {
     const ref = planLineRef(line);
     const ended = line.endMonth != null && line.endMonth < thisMonth;
@@ -53,6 +64,7 @@ export function planLineChoices({ lines, thisMonth }: YearPlanFacts): PlanLineCh
         isIncome: line.isIncome,
         isSaving: line.category === "savings",
         isHome: isHomeLine(line),
+        tries: PLAN_TRIES.filter((option) => fitsTry(line, option, accounts)),
       },
     ];
   });
@@ -61,6 +73,12 @@ export function planLineChoices({ lines, thisMonth }: YearPlanFacts): PlanLineCh
     spending: choices.filter((c) => !c.isIncome && !c.isSaving).map((c) => c.choice),
     home: choices.filter((c) => c.isHome).map((c) => c.choice),
     all: choices.map((c) => c.choice),
+    tries: Object.fromEntries(
+      PLAN_TRIES.map((option) => [
+        option,
+        choices.filter((c) => c.tries.includes(option)).map((c) => c.choice),
+      ]),
+    ),
   };
 }
 

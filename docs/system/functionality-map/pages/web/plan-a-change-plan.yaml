@@ -8,6 +8,7 @@ purpose: |-
   Saving a new plan asks for a name; over the free number of plans the refusal shows by Save and what was typed stays.
   Seven ways to start a change, a form for each, and the next two years with the plan beside the person's own figures, worked out as they type.
   The result shows the next 12 months for both sides in the same order and words (left over, short months, set aside, savings balance, and breathing room, or how far savings go when the plan stops income), then both years month by month.
+  Opened from "Things you could try" on the Year plan, it starts with that one form, empty; without Flump Plus one note takes its place.
   Every figure comes from the engine's comparePlan and planBreathingRoom.
   "Use in my budget" opens the normal Budget entry form filled in and unsaved; its save takes the change out of the plan. A linked figure, a line that is gone and a line that would never count say so, with a link to where it is changed.
   Closed until the plans rollout flag is on.
@@ -26,6 +27,15 @@ sections:
     facts_read:
       - budget-entries
       - custom-budget-categories
+
+  - id: one-to-try
+    component: apps/web/app/features/plans/components/PlanTryOne/PlanTryOne.tsx
+    facts_read:
+      - budget-entries
+      - budget-entry-dates
+      - account-balance
+    figures_shown:
+      - left-over
 
   - id: comparison
     component: apps/web/app/features/plans/components/PlanResult/PlanResult.tsx

@@ -10,14 +10,16 @@ import {
 import { budgetPageCategories, isBudgetEmpty } from "@flump/finance-engine";
 import {
   emptyPlanDraft,
+  emptyTryDraft,
   MAX_PLAN_CHANGES,
   planDraftOf,
   planDraftOnSaved,
   planFormChanges,
   planHasRoomFor,
   hasEarlierLineChange,
+  tryResult,
 } from "@flump/finance-engine/plans";
-import type { PlanChange, PlanStarterDraft } from "@flump/finance-engine/plans";
+import type { PlanChange, PlanStarterDraft, PlanTry } from "@flump/finance-engine/plans";
 import { Plus } from "@flump/icons/web";
 import {
   Button,
@@ -30,11 +32,13 @@ import {
   SimulatorSplitLayout,
   useToast,
 } from "@repo/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useBlocker, useNavigate } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { LeaveBudgetStepsDialog } from "~/features/budget/components/LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
+import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
+import { usePlusOn } from "~/features/plus/usePlusOn";
 import { useLateComponent } from "~/hooks/useLateComponent";
 import { usePlanSave } from "../../hooks/usePlanSave";
 import type { PlanSaveAnswer } from "../../hooks/usePlanSave";
@@ -55,6 +59,8 @@ export interface PlanEditorProps {
   plan: PlanDto | null;
   planCount: number;
   rows: PlanRows;
+  tryOption: PlanTry | null;
+  hasPlus: boolean;
 }
 
 interface OpenForm {
@@ -75,7 +81,7 @@ const withTypedChanges = (
 const CHANGES_HEADING = "plan-changes-heading";
 const ADD_HEADING = "plan-add-heading";
 
-export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows }) => {
+export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOption, hasPlus }) => {
   const classes = planEditor();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -195,6 +201,18 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows }) => {
       () => setFormFailed(true),
     );
   };
+  const needsPlus = usePlusOn() && tryOption !== null && !hasPlus;
+  const openTried = useEffectEvent(() => {
+    if (tryOption === null || needsPlus) {
+      return;
+    }
+    const draft = emptyTryDraft(tryOption);
+    openLateForm(
+      () => setForm({ draft, opened: draft, editing: null }),
+      () => setFormFailed(true),
+    );
+  });
+  useEffect(() => openTried(), []);
   const closeForm = () => {
     setForm(null);
     setPicking(false);
@@ -253,8 +271,14 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows }) => {
     rows.budgetEntries,
   ).filter((category) => category !== "income");
 
+  const tried =
+    draft?.starter === "tryOne" && typedChanges?.length
+      ? tryResult(draft.option, outcome.comparison.periods[0])
+      : null;
+
   const controls = (
     <div className={classes.controls}>
+      {needsPlus && form === null && changes.length === 0 ? <PlusPrompt kind="tryOne" /> : null}
       <Card grain="standard" padding="md">
         <div className={classes.part}>
           <Heading as="h2" id={CHANGES_HEADING} size="sm" tabIndex={-1}>
@@ -322,11 +346,13 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows }) => {
       {form !== null && ChangeForm ? (
         <Card grain="standard" padding="md">
           <ChangeForm
+            accounts={rows.accounts}
             categories={categories}
             draft={draft ?? form.draft}
             facts={facts}
             hasNotice={shown.length > 0}
             hasRoom={hasRoom}
+            tried={tried}
             pay={basis.pay}
             key={`${form.opened.starter}-${editing ?? "new"}`}
             editing={form.editing}

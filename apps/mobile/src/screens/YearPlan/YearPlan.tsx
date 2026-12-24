@@ -16,6 +16,7 @@ import {
   yearPlanFromMonth,
 } from "@flump/finance-engine/budget";
 import type { YearPlan as Plan, YearPlanBills } from "@flump/finance-engine/budget";
+import type { PlanTry } from "@flump/finance-engine/plans";
 import { useMemo, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -33,6 +34,7 @@ import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Text } from "../../components/Text/Text";
+import { ThingsToTry } from "../../components/ThingsToTry/ThingsToTry";
 import { YearPlanMonths } from "../../components/YearPlanMonths/YearPlanMonths";
 import { CHECK_IN } from "../../copy/checkIn";
 import { useUkRules } from "../../country/ukRules";
@@ -63,6 +65,7 @@ export interface YearPlanProps {
   onSignOut: () => void;
   marketingOrigin: string;
   onOpenBudget: () => void;
+  onOpenTry: (option: PlanTry) => void;
   offline?: boolean;
   now?: () => Date;
 }
@@ -71,6 +74,7 @@ export function YearPlan({
   onSignOut,
   marketingOrigin,
   onOpenBudget,
+  onOpenTry,
   offline = false,
   now = () => new Date(),
 }: YearPlanProps) {
@@ -100,7 +104,7 @@ export function YearPlan({
         onRefresh={() => Promise.all([refreshAll(), budget.refetch()]).then(() => undefined)}
       >
         <Text color="secondary">{YEAR_PLAN.description}</Text>
-        <Body data={data} offline={offline} onOpenBudget={onOpenBudget} />
+        <Body data={data} offline={offline} onOpenBudget={onOpenBudget} onOpenTry={onOpenTry} />
       </Screen>
     </HideAmountsContext.Provider>
   );
@@ -110,10 +114,12 @@ function Body({
   data,
   offline,
   onOpenBudget,
+  onOpenTry,
 }: {
   data: Exclude<BudgetDataState, { status: "notSetUp" }>;
   offline: boolean;
   onOpenBudget: () => void;
+  onOpenTry: (option: PlanTry) => void;
 }) {
   const skeleton = useDelayedLoading(data.status === "loading");
   if (data.status === "error") {
@@ -158,12 +164,20 @@ function Body({
       />
     );
   }
-  return <Ready rows={data.rows} offline={offline} />;
+  return <Ready rows={data.rows} offline={offline} onOpenTry={onOpenTry} />;
 }
 
 type Rows = Extract<BudgetDataState, { status: "ready" }>["rows"];
 
-function Ready({ rows, offline }: { rows: Rows; offline: boolean }) {
+function Ready({
+  rows,
+  offline,
+  onOpenTry,
+}: {
+  rows: Rows;
+  offline: boolean;
+  onOpenTry: (option: PlanTry) => void;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const ukRules = useUkRules();
@@ -173,7 +187,8 @@ function Ready({ rows, offline }: { rows: Rows; offline: boolean }) {
   const start = pending === undefined ? saved : pending;
   const [yearsAhead, setYearsAhead] = useState<0 | 1>(0);
   const [bills, setBills] = useState<YearPlanBills>("landing");
-  const showsMoneyInOut = useFeatures({ enabled: !offline })?.includes("moneyInOut") === true;
+  const features = useFeatures({ enabled: !offline });
+  const showsMoneyInOut = features?.includes("moneyInOut") === true;
   const facts = useMemo(() => yearPlanFactsFromRows(rows), [rows]);
   const planOf = (years: 0 | 1) =>
     selectYearPlan({
@@ -244,6 +259,9 @@ function Ready({ rows, offline }: { rows: Rows; offline: boolean }) {
         lead={linked ? `${YEAR_PLAN.endingBills} ${YEAR_PLAN.linked}` : YEAR_PLAN.endingBills}
       />
       {showsMoneyInOut ? <MoneyInOut plan={plan} /> : null}
+      {features?.includes("plans") ? (
+        <ThingsToTry plusOn={features.includes("plus")} onOpen={onOpenTry} />
+      ) : null}
     </>
   );
 }

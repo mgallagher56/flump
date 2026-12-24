@@ -124,3 +124,7 @@ export const storePriceLine = (price: string, plan: StorePlan): string =>
  */
 export const receiptPlusNote = (allowance: number) =>
   `We saved the record without the receipt. You have attached ${allowance} receipts this tax year, the most on the free plan. Flump Plus has no limit.`;
+
+/** In a new plan opened from "Things you could try", for a person without Flump Plus. */
+export const TRY_PLUS_NOTE =
+  "This form is part of Flump Plus. You can add any other change to this plan.";
