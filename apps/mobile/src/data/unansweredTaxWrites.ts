@@ -14,6 +14,7 @@ export interface CopyYearChoice {
 export interface UnansweredCopy {
   idsBefore: Set<string>;
   from: ReadonlyArray<string>;
+  asked: Set<string>;
   endsSent: CopyTaxYearRequest["capPreviousRecordIds"];
   keys: Map<string, string>;
 }
@@ -67,7 +68,10 @@ export function keyFor(keys: Map<string, string>, body: object) {
 
 type Compared = AppTaxRecord | Copied;
 
-const valuesOf = (r: Compared) =>
+export const figureOf = (r: Pick<AppTaxRecord, "accountId" | "category" | "date">) =>
+  JSON.stringify([r.accountId ?? null, r.category, r.date]);
+
+export const valuesOf = (r: Compared) =>
   JSON.stringify([r.source, r.type, r.category, r.name, r.frequency, r.date, Number(r.amount)]);
 
 const endsToSend = (ends: CopyTaxYearRequest["capPreviousRecordIds"], rows: Rows) =>
@@ -77,16 +81,16 @@ const endsToSend = (ends: CopyTaxYearRequest["capPreviousRecordIds"], rows: Rows
 
 export function leftToCopy(
   held: UnansweredCopy,
+  adds: Unanswered["adds"],
   request: CopyTaxYearRequest,
   choice: CopyYearChoice,
   rows: Rows,
 ): { left: CopyTaxYearRequest; unsure: boolean; landedIds: Array<string> } {
   const landed = new Map<string, Array<string>>();
   const landedIds: Array<string> = [];
-  for (const row of rows) {
-    if (!held.idsBefore.has(row.id)) {
-      landed.set(valuesOf(row), [...(landed.get(valuesOf(row)) ?? []), row.id]);
-    }
+  const added = rows.filter((row) => !held.idsBefore.has(row.id) && !adds.has(figureOf(row)));
+  for (const row of added) {
+    landed.set(valuesOf(row), [...(landed.get(valuesOf(row)) ?? []), row.id]);
   }
   const records = request.records.filter((record) => {
     const id = landed.get(valuesOf(record))?.pop();
@@ -105,7 +109,7 @@ export function leftToCopy(
     left: { records, capPreviousRecordIds: endsToSend(request.capPreviousRecordIds, rows) },
     unsure:
       endsUnwanted ||
-      (otherRecords && rows.some((row) => !held.idsBefore.has(row.id))) ||
+      (otherRecords && added.length > 0) ||
       [...landed.values()].some((ids) => ids.length > 0),
     landedIds,
   };

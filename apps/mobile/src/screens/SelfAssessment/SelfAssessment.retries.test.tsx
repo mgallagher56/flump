@@ -355,6 +355,67 @@ describe("a copy that landed unseen, with something changed before the retry", (
   });
 });
 
+const estimatesOf5900 = (rows: ReadonlyArray<TaxRecordDto>) =>
+  rows.flatMap((r) => (r.date === "2026-04-06" && r.amount === 5900 ? [r.name] : []));
+
+describe("a copy and a figure lost while the connection was down", () => {
+  const LAST_ESTIMATE = taxRecord({
+    id: IDS.interest,
+    name: "Flat A interest (estimate)",
+    source: "rental",
+    type: "expense",
+    category: "mortgage_interest",
+    amount: 5900,
+    date: "2025-04-06",
+  });
+
+  it.each(["figure", "copy"])("adds each once, the %s tried first", async (first) => {
+    const { api, server } = flump([LAST_ESTIMATE]);
+    await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.listDown = true;
+    server.refusing = true;
+    await press(addOf(FLAT_A));
+    server.refusing = false;
+    server.losing = 1;
+    await openCopy();
+    await press("copy-tax-year-copy");
+    await listGivesUp();
+    server.listDown = false;
+    if (first === "copy") {
+      await press("copy-tax-year-copy");
+      await press(addOf(FLAT_A));
+    } else {
+      await press("copy-tax-year-cancel");
+      await press(addOf(FLAT_A));
+      await openCopy();
+      await press("copy-tax-year-copy");
+    }
+    expect(screen.queryByText(RECORD_FORM.alreadyAdded)).toBeNull();
+    expect(screen.queryByTestId("copy-tax-year-error")).toBeNull();
+    expect(estimatesOf5900(server.rows)).toEqual(["Flat A interest (estimate)"]);
+    expect(server.rows.filter((r) => r.accountId === FLAT_A)).toHaveLength(1);
+  });
+
+  it("does not take the figure that landed for a copy that did not", async () => {
+    const { api, server } = flump([LAST_YEAR]);
+    await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.listDown = true;
+    server.losing = 1;
+    await press(addOf(FLAT_A));
+    server.refusing = true;
+    await openCopy();
+    await press("copy-tax-year-copy");
+    await listGivesUp();
+    server.refusing = false;
+    server.listDown = false;
+    await press("copy-tax-year-copy");
+    expect(screen.getByText("1 record copied into 2026/27")).toBeOnTheScreen();
+    expect(server.rows.filter((r) => r.name === "Client")).toHaveLength(2);
+  });
+});
+
 describe("a figure whose answer was lost", () => {
   it("is added once, though another figure was added in between", async () => {
     const { api, server } = flump(TRADING);

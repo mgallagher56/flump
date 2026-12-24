@@ -45,9 +45,11 @@ import {
   explainNewRecords,
   idsOf,
   keyFor,
+  figureOf,
   leftToCopy,
   samePersonSignedIn,
   unansweredOf,
+  valuesOf,
 } from "./unansweredTaxWrites";
 import type { CopyYearChoice, UnansweredCopy } from "./unansweredTaxWrites";
 import { writeAnswer } from "./writeAnswer";
@@ -371,8 +373,6 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const stillSignedIn = samePersonSignedIn(queryClient);
       const unanswered = unansweredOf(queryClient);
       const { adds } = unanswered;
-      const figureOf = (r: Pick<AppTaxRecord, "accountId" | "category" | "date">) =>
-        JSON.stringify([r.accountId ?? null, r.category, r.date]);
       const figure = figureOf(values);
       const held = idempotencyKey === undefined ? adds.get(figure) : undefined;
       try {
@@ -381,11 +381,14 @@ export function useTaxRecordWrites(): TaxRecordWrites {
             (row) =>
               !held.idsBefore.has(row.id) &&
               (figureOf(row) === figure || !adds.has(figureOf(row))) &&
-              (row.accountId === values.accountId || row.name === values.name),
+              (row.accountId === values.accountId ||
+                (row.name === values.name && !unanswered.copy?.asked.has(valuesOf(row)))),
           );
           if (landed) {
             adds.delete(figure);
-            explainNewRecords(unanswered, [landed.id]);
+            if (landed.accountId === values.accountId) {
+              explainNewRecords(unanswered, [landed.id]);
+            }
             return figureOf(landed) === figure && Number(landed.amount) === values.amount
               ? { result: "saved", id: landed.id }
               : { result: "failed", alreadyAdded: true };
@@ -484,6 +487,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const copy: UnansweredCopy = before ?? {
         idsBefore: idsOf(queryClient.getQueryData<Rows>(key) ?? []),
         from: choice.from,
+        asked: new Set<string>(),
         endsSent: [],
         keys: new Map<string, string>(),
       };
@@ -494,6 +498,9 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         let sentAny = false;
         if (body.records.length === 0 && body.capPreviousRecordIds.length === 0) {
           return sentAny;
+        }
+        for (const record of body.records) {
+          copy.asked.add(valuesOf(record));
         }
         copy.endsSent = [...copy.endsSent, ...body.capPreviousRecordIds];
         for (const part of bulkTaxRecordRequests(body, MAX_BULK_TAX_RECORDS)) {
@@ -513,6 +520,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         if (before) {
           const { left, unsure, landedIds } = leftToCopy(
             copy,
+            unanswered.adds,
             request,
             choice,
             await readAgainOrFail(),
@@ -527,7 +535,13 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           done = total - left.records.length;
         }
         if (await send(toSend)) {
-          const { left } = leftToCopy(copy, request, choice, await readAgainOrFail());
+          const { left } = leftToCopy(
+            copy,
+            unanswered.adds,
+            request,
+            choice,
+            await readAgainOrFail(),
+          );
           copy.keys.clear();
           done = total - left.records.length;
           await send(left);
@@ -537,7 +551,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       }
       const now = await readAgain();
       if (result === "failed" && now) {
-        const { left, unsure } = leftToCopy(copy, request, choice, now);
+        const { left, unsure } = leftToCopy(copy, unanswered.adds, request, choice, now);
         done = total - left.records.length;
         if (!unsure && done === total && left.capPreviousRecordIds.length === 0) {
           result = "saved";
@@ -546,7 +560,10 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       if (result === "saved") {
         unanswered.copy = null;
         if (now) {
-          explainNewRecords(unanswered, leftToCopy(copy, request, choice, now).landedIds);
+          explainNewRecords(
+            unanswered,
+            leftToCopy(copy, unanswered.adds, request, choice, now).landedIds,
+          );
         }
       }
       return { result, done };
