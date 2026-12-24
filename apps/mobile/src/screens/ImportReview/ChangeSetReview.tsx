@@ -286,7 +286,6 @@ export function ChangeSetReview({
 
   const discard = async () => {
     await actions.discard();
-    setActed(true);
   };
 
   if (batch.status === "committed" || batch.status === "reverted") {
@@ -304,7 +303,7 @@ export function ChangeSetReview({
 
   // Staged and not expired: with no dry run to show, it reads as expired.
   if (batch.status === "expired" || !preview) {
-    return <ClosedImport batch={batch} acted={acted} />;
+    return <ClosedImport batch={batch} />;
   }
   const p = preview;
   const isArriving = p.stillArriving === true;

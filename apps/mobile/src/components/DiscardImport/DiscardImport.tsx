@@ -1,5 +1,6 @@
 import { DISCARD_IMPORT } from "@flump/copy/imports";
 import { useState } from "react";
+import { AccessibilityInfo } from "react-native";
 import { Button } from "../Button/Button";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
@@ -14,7 +15,7 @@ export interface DiscardImportProps {
   testID?: string;
 }
 
-/** Drops a waiting import without saving any of it, once the person confirms. */
+/** Drops a waiting import without saving any of it, once the person confirms, and says so aloud. */
 export function DiscardImport({
   onDiscard,
   disabled = false,
@@ -31,6 +32,9 @@ export function DiscardImport({
     setError(null);
     try {
       await onDiscard();
+      AccessibilityInfo.announceForAccessibility(
+        name ? `${DISCARD_IMPORT.doneTitle}: ${name}` : DISCARD_IMPORT.doneTitle,
+      );
     } catch {
       setError(DISCARD_IMPORT.failed);
     } finally {

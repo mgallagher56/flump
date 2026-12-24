@@ -10,17 +10,16 @@ import {
   EXPIRED_TITLE,
   REVIEW,
 } from "../../copy/imports";
-import { REVIEW_EDGES, ReviewHeading, useAnnounceAfterAction } from "./ReviewParts";
+import { REVIEW_EDGES, ReviewHeading } from "./ReviewParts";
 
 /** An import that can no longer be reviewed: it waited too long, or the person discarded it. */
-export function ClosedImport({ batch, acted }: { batch: ImportBatch; acted: boolean }) {
+export function ClosedImport({ batch }: { batch: ImportBatch }) {
   const isChangeSet = batch.mode === "changes";
   const words = batch.discardedAt
     ? { title: DISCARD_IMPORT.doneTitle, body: DISCARD_IMPORT.doneBody }
     : isChangeSet
       ? { title: CHANGES_EXPIRED_TITLE, body: CHANGES_EXPIRED_BODY }
       : { title: EXPIRED_TITLE, body: EXPIRED_BODY };
-  useAnnounceAfterAction(words.title, acted);
   return (
     <Screen edges={REVIEW_EDGES} testID="import-review">
       <ReviewHeading title={isChangeSet ? CHANGES_TITLE : REVIEW.title} batch={batch} />
