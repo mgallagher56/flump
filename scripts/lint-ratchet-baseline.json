@@ -1524,7 +1524,7 @@
     "apps/web/app/features/snapshot/components/CheckInList/CheckInList.stories.tsx": 1,
     "apps/web/app/features/snapshot/components/CheckInList/CheckInList.test.tsx": 1,
     "apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.stories.tsx": 1,
-    "apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx": 2,
+    "apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx": 1,
     "apps/web/app/features/snapshot/components/CheckInStep/CheckInStep.stories.tsx": 1,
     "apps/web/app/features/snapshot/components/CheckInStep/CheckInStep.test.tsx": 1,
     "apps/web/app/features/snapshot/fixtures.ts": 1,

@@ -64,7 +64,11 @@ import { onTheWire } from "../data/importsTestData";
 import { queryKeys } from "../data/queryKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { ownerHousehold } from "../features/mortgage/mortgageTestData";
-import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
+import {
+  OWNER_PLAN,
+  ownerRetirementHousehold,
+  retirementPlanDto,
+} from "../features/retirement/retirementTestData";
 import { savedFrom } from "../testing/bodies";
 import { fingerOn } from "../testing/drag";
 import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
@@ -640,6 +644,39 @@ describe("the signed-in routes", () => {
     expect(second.router.getPathname()).toBe("/settings/preferences");
     expect(second.router.getSearchParams()).toEqual({ focus: "net-worth" });
     expect(await screen.findByText("What counts in your net worth")).toBeOnTheScreen();
+  });
+
+  it("Retirement's Add your year of birth opens Profile at it; once saved, Back shows the estimate", async () => {
+    const h = ownerRetirementHousehold();
+    const noYear = { ...h, profile: { ...h.profile, birthYear: null } };
+    const { router } = await openApp(
+      "/page/retirement",
+      { status: "signedIn" },
+      noYear,
+      undefined,
+      {
+        "PATCH /user-profile": () => ({ ...noYear.profile, birthYear: 1982 }),
+      },
+    );
+    const user = userEvent.setup();
+    await user.press(await screen.findByText("Add your year of birth"));
+    expect(router.getPathname()).toBe("/profile");
+    expect(router.getSearchParams()).toMatchObject({ focus: "birth-year" });
+    const year = await screen.findByTestId("settings-birthYear");
+    await fireEvent.changeText(year, "1982");
+    await fireEvent(year, "blur");
+    expect(await screen.findByTestId("settings-saved")).toHaveTextContent("Saved");
+    await act(async () => appRouter.back());
+    expect(router.getPathname()).toBe("/page/retirement");
+    expect(screen.queryByText("Add your year of birth")).toBeNull();
+    expect(screen.getByTestId("retirement-strip")).toBeOnTheScreen();
+  });
+
+  it("Edit pay details' Open Profile opens Profile at the year of birth", async () => {
+    const { router } = await openApp("/pay?edit=1");
+    await userEvent.setup().press(await screen.findByRole("link", { name: "Open Profile" }));
+    expect(router.getPathname()).toBe("/profile");
+    expect(router.getSearchParams()).toEqual({ focus: "birth-year" });
   });
 
   it("not set up: Finish setting up opens the app's own setup, never the browser (S15)", async () => {
@@ -2642,13 +2679,13 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
   });
 
-  it("an account's edit form opened from Mortgage keeps Mortgage current, marked by its opener", async () => {
+  it("Edit on Mortgage opens its own form there, with Mortgage still current", async () => {
     data = ownerHousehold();
     const { router } = await openApp("/page/mortgage");
     await screen.findByTestId("mortgage");
     await userEvent.setup().press(await screen.findByRole("button", { name: /^Edit/ }));
-    expect(router.getPathname()).toBe(`/accounts/${data.idOf("Residential mortgage")}/edit`);
-    expect(router.getSearchParams()).toMatchObject({ opener: "mortgage" });
+    expect(screen.getByRole("header", { name: "Edit your mortgage details" })).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/mortgage");
     expect(screen.getByTestId("sidebar-row-mortgage")).toBeSelected();
     expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
   });

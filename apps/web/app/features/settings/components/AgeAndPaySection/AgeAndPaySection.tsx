@@ -13,6 +13,7 @@ import {
 } from "@flump/copy/pay";
 import type { ContributionUnit, PayEntry } from "@flump/copy/pay";
 import { NOT_SET } from "@flump/copy/pension";
+import { BIRTH_YEAR } from "@flump/copy/settings";
 import {
   amountPerPayDay,
   annualFromPayDay,
@@ -20,15 +21,17 @@ import {
   contributionMonthlyHint,
   contributionPercentFromMonthly,
   contributionPercentHint,
-  getUkCalendarDate,
+  EARLIEST_BIRTH_YEAR,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
   MAX_PAY_DAY_AMOUNT,
+  parseBirthYear,
   PAY_DAYS_A_YEAR,
   apiPayFrequency,
   payFrequencyFromApi,
   salaryFromHourlyAnswers,
   savedPensionRate,
+  ukCalendarYear,
 } from "@flump/finance-engine";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine";
 import { CalendarDays } from "@flump/icons/web";
@@ -73,28 +76,10 @@ const AGE_AND_PAY_SECTION_ID = "settings-age-and-pay";
 export const AGE_AND_PAY_SAVED_MESSAGE = "Saved";
 export const AGE_AND_PAY_SAVE_FAILED =
   "We could not save that change. Nothing has changed. Try again.";
-const EARLIEST_BIRTH_YEAR = 1900;
 const PENSION_HREF = "/app/pension";
 const PENSION_FIELD_IDS = new Set(["pension-percent-input", "pension-employer-percent-input"]);
 
 type EmploymentType = NonNullable<UserProfile["employmentType"]>;
-
-/** The year in the UK today, so a birth year is checked against the London calendar. */
-const ukCalendarYear = (now: Date = new Date()): number =>
-  Number(getUkCalendarDate(now).slice(0, 4));
-
-/** The year typed, or null for an empty field, or "invalid" for anything else. */
-export const parseBirthYear = (text: string, currentYear: number): number | null | "invalid" => {
-  const trimmed = text.trim();
-  if (trimmed === "") {
-    return null;
-  }
-  if (!/^\d{4}$/.test(trimmed)) {
-    return "invalid";
-  }
-  const year = Number(trimmed);
-  return year >= EARLIEST_BIRTH_YEAR && year <= currentYear ? year : "invalid";
-};
 
 /** The fields this section edits, as saved. A pension rate never answered is null ("Not set"). */
 interface AgeAndPayValues {
@@ -296,12 +281,10 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   const saveAsTyped = (patch: Partial<Omit<AgeAndPayValues, "payFrequency">>) =>
     saveFields(patch, patch);
 
-  const yearOutOfRange = `Enter a year between ${EARLIEST_BIRTH_YEAR} and ${currentYear}.`;
-
   const commitYear = () => {
     const parsed = parseBirthYear(yearText, currentYear);
     if (parsed === "invalid") {
-      setYearError(yearOutOfRange);
+      setYearError(BIRTH_YEAR.outOfRange(EARLIEST_BIRTH_YEAR, currentYear));
       return;
     }
     setYearError(null);
@@ -509,7 +492,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
 
   const typedYear = parseBirthYear(yearText, currentYear);
   const ageHint =
-    typeof typedYear === "number" ? `You turn ${currentYear - typedYear} this year.` : undefined;
+    typeof typedYear === "number" ? BIRTH_YEAR.turns(currentYear - typedYear) : undefined;
   const ratesNotSet = saved.current.pensionPercent === null && employee === null;
   const employerNotSet = saved.current.pensionEmployerPercent === null && employer === null;
 
@@ -608,7 +591,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
             error={yearError ?? undefined}
             hint={ageHint}
             id="birth-year-input"
-            label="Year of birth"
+            label={BIRTH_YEAR.label}
           >
             {(field) => (
               <WholeNumberInput

@@ -45,14 +45,8 @@ export function useShell(): Shell {
 
 /** The app's own net worth choices: Settings, Preferences, opened at the group (E12 S9). */
 export const NET_WORTH_SETTINGS_ROUTE = "/settings/preferences?focus=net-worth";
-/** Web's Profile settings, where the rest of the profile is changed (E12 S9). */
-export const PROFILE_SETTINGS_WEB_ROUTE = "/app/profile?tab=profile";
-/** Web's salary settings, where the salary behind take-home pay is added (web's "Add your salary"). */
-export const SALARY_WEB_ROUTE = "/app/profile#settings-age-and-pay";
 /** Web's Security settings, where the password is changed: the app never takes one (E12 S9). */
 export const SECURITY_SETTINGS_WEB_ROUTE = "/app/profile?tab=security&app=1";
-/** Web's net worth history, where earlier months are added until the app can (S8). */
-export const NET_WORTH_HISTORY_WEB_ROUTE = "/app/accounts/history";
 /**
  * Web's mortgage page. The app has its own since S11; the website's is linked for what the app
  * does not have yet: the buy to let properties and their yields (S13), and the budget's housing row.

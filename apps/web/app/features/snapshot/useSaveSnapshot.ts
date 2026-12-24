@@ -1,4 +1,5 @@
 import { parseEtag, UpsertSnapshotResponse } from "@flump/api-contract";
+import { BALANCES_NOT_SAVED, MONTH_REFUSED } from "@flump/copy/earlierMonths";
 import { useOptionalToast } from "@repo/ui";
 import { useMemo, useRef } from "react";
 import { useRevalidator } from "react-router";
@@ -6,7 +7,6 @@ import { apiFetchVersioned } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_TOAST, isConflict, versionEtag } from "~/services/conflict";
 import { hasSource, withoutSource } from "./checkInModel";
-import { MONTH_REFUSED_TOAST, SAVE_ERROR_TOAST } from "./snapshotCopy";
 import type { MonthKey, SnapshotPayload } from "./snapshotModel";
 
 export interface SaveSnapshotArgs {
@@ -179,10 +179,10 @@ export function useSaveSnapshot(saved?: ReadonlyArray<SavedSnapshotRow>): SaveSn
           toast?.({ ...CONFLICT_TOAST, tone: "warning" });
           void revalidator.revalidate();
         } else if (isMonthRefused(error)) {
-          toast?.({ ...MONTH_REFUSED_TOAST, tone: "warning" });
+          toast?.({ ...MONTH_REFUSED, tone: "warning" });
           void revalidator.revalidate();
         } else if (!quiet) {
-          toast?.({ ...SAVE_ERROR_TOAST, tone: "danger" });
+          toast?.({ ...BALANCES_NOT_SAVED, tone: "danger" });
         }
         return false;
       }

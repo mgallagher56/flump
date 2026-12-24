@@ -19,16 +19,12 @@ import { SettingsPlan } from "../screens/SettingsPlan/SettingsPlan";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
 import type { SettingsPreferencesProps } from "../screens/SettingsPreferences/SettingsPreferences";
 import { SettingsProfile } from "../screens/SettingsProfile/SettingsProfile";
+import type { SettingsProfileProps } from "../screens/SettingsProfile/SettingsProfile";
 import { SettingsSecurity } from "../screens/SettingsSecurity/SettingsSecurity";
 import { WhatYouUse } from "../screens/WhatYouUse/WhatYouUse";
 import { useWidgetsAvailable } from "../widgets/useWidgetFiguresSync";
 import { useOpenTab } from "./openTab";
-import {
-  PROFILE_SETTINGS_WEB_ROUTE,
-  SECURITY_SETTINGS_WEB_ROUTE,
-  useShell,
-  webLink,
-} from "./shell";
+import { SECURITY_SETTINGS_WEB_ROUTE, useShell, webLink } from "./shell";
 
 /**
  * The Settings pages as the app wires them, shared by their own routes and by Settings' detail
@@ -37,9 +33,12 @@ import {
 
 /**
  * Profile: who you are and your money basics. On its own page it ends with a link to Settings;
- * beside the Settings list (`inPane`) it does not.
+ * beside the Settings list (`inPane`) it does not. Opened at `focus` if given.
  */
-export function ProfileSettingsPage({ inPane = false }: { inPane?: boolean }) {
+export function ProfileSettingsPage({
+  inPane = false,
+  focus,
+}: { inPane?: boolean } & Pick<SettingsProfileProps, "focus">) {
   const shell = useShell();
   const openTab = useOpenTab();
   return (
@@ -48,9 +47,9 @@ export function ProfileSettingsPage({ inPane = false }: { inPane?: boolean }) {
       onRetry={shell.retry}
       onSignOut={shell.signOut}
       marketingOrigin={shell.marketingOrigin}
-      website={webLink(shell, PROFILE_SETTINGS_WEB_ROUTE)}
       onEditPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
       onChangeEmail={() => router.push("/settings/change-email")}
+      focus={focus}
       onOpenSettings={inPane ? undefined : () => router.push("/settings")}
     />
   );

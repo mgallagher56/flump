@@ -62,7 +62,7 @@ export const isSourceField = (field: string) => field.startsWith("source:");
 
 /**
  * The figure as Flump stores it, by the server's own rule (`normalizeStoredBalance`): a debt type
- * (a student loan too, which the check-in asks for as a balance) as minus what is owed, any other
+ * (a student loan too) as minus what is owed, any other
  * account as given. So a kept figure is compared with the saved one in the same sign.
  */
 type StepSign = Pick<CheckInStep, "accountId" | "isLiability"> & Partial<Pick<CheckInStep, "type">>;

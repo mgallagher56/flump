@@ -19,7 +19,6 @@ const type = (id: string, text: string) => fireEvent.changeText(screen.getByTest
 const press = async (id: string) => {
   await fireEvent.press(screen.getByTestId(id));
 };
-const openFacts = () => press("pension-details-facts-toggle");
 
 /** The form on a page this wide, or on a phone (null). */
 const formAt = (width: number | null) => (
@@ -36,19 +35,26 @@ describe("PensionDetails", () => {
     );
   });
 
-  it("web's heading and sentence with the sky tile, the facts behind a closed drawer", async () => {
+  it("web's heading and sentence with the sky tile, the salary and contributions in view with no button", async () => {
     await draw(pensionDetailsStates.owner);
     expect(screen.getByRole("header", { name: "Your pots" })).toBeOnTheScreen();
     expect(
       screen.getByText("What is paid straight into each pot, then what goes in from your salary."),
     ).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Salary and contributions" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Salary, £58,000 a year")).toBeOnTheScreen();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("while editing, the form takes the place of the facts and their heading", async () => {
+    await draw(pensionDetailsStates.editing);
+    expect(screen.getByTestId("pension-details-form")).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Salary and contributions" })).toBeNull();
     expect(screen.queryByTestId("pension-details-salary")).toBeNull();
-    expect(screen.getByText("Salary and contributions")).toBeOnTheScreen();
   });
 
   it("the home owner's facts, each rate with its pounds a month", async () => {
     await draw(pensionDetailsStates.owner);
-    await openFacts();
     expect(screen.getByLabelText("Salary, £58,000 a year")).toBeOnTheScreen();
     // 58,000 x 8% / 12 = 386.67, about £387; 58,000 x 5% / 12 = 241.67, about £242.
     expect(screen.getByLabelText("You pay, 8% of salary, about £387 a month")).toBeOnTheScreen();
@@ -64,7 +70,6 @@ describe("PensionDetails", () => {
 
   it("nothing answered: Not set, never 0 or a stand-in rate, and the rates note", async () => {
     await draw(pensionDetailsStates.unanswered);
-    await openFacts();
     expect(screen.getByLabelText("You pay, Not set")).toBeOnTheScreen();
     expect(screen.getByLabelText("Employer pays, Not set")).toBeOnTheScreen();
     expect(screen.getByLabelText("Method, Not set")).toBeOnTheScreen();
@@ -76,14 +81,12 @@ describe("PensionDetails", () => {
 
   it("no salary: the salary is Not set and the rates have no pounds beside them", async () => {
     await draw({ ...pensionDetailsStates.owner, hasSalary: false, annualSalary: 0 });
-    await openFacts();
     expect(screen.getByLabelText("Salary, Not set")).toBeOnTheScreen();
     expect(screen.getByLabelText("You pay, 8% of salary")).toBeOnTheScreen();
   });
 
   it("salary sacrifice with the employer's National Insurance, in web's words", async () => {
     await draw(pensionDetailsStates.sacrificeNi);
-    await openFacts();
     expect(
       screen.getByLabelText("Method, Salary sacrifice, employer adds its National Insurance"),
     ).toBeOnTheScreen();
@@ -92,7 +95,6 @@ describe("PensionDetails", () => {
   it("Edit, named as web's, asks the screen to open the form", async () => {
     const onEditingChange = jest.fn();
     await draw({ ...pensionDetailsStates.owner, onEditingChange });
-    await openFacts();
     expect(screen.getByRole("button", { name: "Edit salary and contributions" })).toBeOnTheScreen();
     await press("pension-details-edit");
     expect(onEditingChange).toHaveBeenCalledWith(true);
@@ -101,7 +103,6 @@ describe("PensionDetails", () => {
   it("offline there is no Edit, and no form even when asked", async () => {
     await draw({ ...pensionDetailsStates.offline, editing: true });
     expect(screen.queryByTestId("pension-details-form")).toBeNull();
-    await openFacts();
     expect(screen.queryByTestId("pension-details-edit")).toBeNull();
   });
 

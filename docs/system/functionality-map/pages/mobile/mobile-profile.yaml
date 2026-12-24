@@ -5,9 +5,11 @@ title: Profile
 auth: required
 purpose: |-
   Standalone Profile page reached from the top row of More and flump://settings/profile.
-  Holds who you are (editable first and last name saved on leaving the field, and the sign-in email, with Change email to its own page) and your money basics (pay, tax region, year of birth and partner mode).
-  Pay and tax region open the Income tab's Edit pay details sheet; picture and year of birth link to the website; Partner mode is changed in What you use; ends with a link to Settings.
-  Offline, the name and pay details still save on a phone that keeps changes, kept on the phone until Flump answers.
+  Holds who you are (your picture, added or changed from the phone's photos and deleted, or your initials; editable first and last name saved on leaving the field, and the sign-in email, with Change email to its own page) and your money basics (year of birth, saved on leaving the field, then pay, tax region and partner mode).
+  Pay and tax region open the Income tab's Edit pay details sheet; Partner mode is changed in What you use; ends with a link to Settings.
+  ?focus=birth-year opens it at the year of birth, for Retirement's "Add your year of birth" and Edit pay details' "Open Profile".
+  The picture is made small on the phone (512 px, a JPEG or a PNG) and saved online only: offline its buttons are not shown, and it never waits on the phone to be sent.
+  Offline, the name, year of birth and pay details still save on a phone that keeps changes, kept on the phone until Flump answers.
 route_file: apps/mobile/app/(app)/profile.tsx
 
 sections:

@@ -145,6 +145,8 @@ import { draftInvoiceFormStates } from "../../components/DraftInvoiceForm/DraftI
 import { DrawIn } from "../../components/DrawIn/DrawIn";
 import type { DrawInProps } from "../../components/DrawIn/DrawIn";
 import { drawInStates } from "../../components/DrawIn/DrawIn.states";
+import { EarlierMonthForm } from "../../components/EarlierMonthForm/EarlierMonthForm";
+import { earlierMonthFormStates } from "../../components/EarlierMonthForm/EarlierMonthForm.states";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { emptyStateStates } from "../../components/EmptyState/EmptyState.states";
 import { EntryOwnershipField } from "../../components/EntryOwnershipField/EntryOwnershipField";
@@ -267,6 +269,8 @@ import { MortgageBesidePension } from "../../components/MortgageBesidePension/Mo
 import { mortgageBesidePensionStates } from "../../components/MortgageBesidePension/MortgageBesidePension.states";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
+import { MortgageEditForm } from "../../components/MortgageEditForm/MortgageEditForm";
+import { mortgageEditFormStates } from "../../components/MortgageEditForm/MortgageEditForm.states";
 import { MortgageEquityBar } from "../../components/MortgageEquityBar/MortgageEquityBar";
 import { mortgageEquityBarStates } from "../../components/MortgageEquityBar/MortgageEquityBar.states";
 import { MortgageEstimateTools } from "../../components/MortgageEstimateTools/MortgageEstimateTools";
@@ -347,6 +351,8 @@ import { PotList } from "../../components/PotList/PotList";
 import { potListStates } from "../../components/PotList/PotList.states";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { pressableStates } from "../../components/Pressable/Pressable.states";
+import { ProfilePicture } from "../../components/ProfilePicture/ProfilePicture";
+import { profilePictureStates } from "../../components/ProfilePicture/ProfilePicture.states";
 import { ProgressRing } from "../../components/ProgressRing/ProgressRing";
 import { progressRingStates } from "../../components/ProgressRing/ProgressRing.states";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
@@ -1092,6 +1098,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DebtList", DebtList, debtListStates),
   entry("PayExtraTool", PayExtraTool, payExtraToolStates),
   entry("MortgageDetails", MortgageDetails, mortgageDetailsStates),
+  entry("MortgageEditForm", MortgageEditForm, mortgageEditFormStates),
   entry("BtlOverview", BtlOverview, btlOverviewStates),
   entry("MortgageBesidePension", MortgageBesidePension, mortgageBesidePensionStates),
   entry("MortgageWhatIf", MortgageWhatIf, mortgageWhatIfStates),
@@ -1161,6 +1168,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DrawIn", DrawInPreview, drawInStates),
   entry("SwipeRow", SwipeRow, swipeRowStates),
   entry("FillBar", FillBar, fillBarStates),
+  entry("ProfilePicture", ProfilePicture, profilePictureStates),
   entry("ProgressRing", ProgressRing, progressRingStates),
   entry("HomeEquityLine", HomeEquityLine, homeEquityLineStates),
   entry("OnboardingHeading", OnboardingHeading, onboardingHeadingStates),
@@ -1182,6 +1190,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("CurrencyFields", CurrencyFieldsPreview, currencyFieldsStates),
   entry("BusinessCostForm", BusinessCostForm, businessCostFormStates),
   entry("BusinessNameForm", BusinessNameForm, businessNameFormStates),
+  entry("EarlierMonthForm", EarlierMonthForm, earlierMonthFormStates),
   entry("BusinessPaymentForm", BusinessPaymentForm, businessPaymentFormStates),
   entry("BusinessRepayForm", BusinessRepayForm, businessRepayFormStates),
   entry("SplitRow", SplitRow, splitRowStates),

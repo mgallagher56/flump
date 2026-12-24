@@ -3,6 +3,7 @@ import { Keyboard } from "react-native";
 import type { KeyboardEvent } from "react-native";
 import { CurrencyInput } from "../components/CurrencyInput/CurrencyInput";
 import { PercentInput } from "../components/PercentInput/PercentInput";
+import { TextField } from "../components/TextField/TextField";
 import { WholeNumberInput } from "../components/WholeNumberInput/WholeNumberInput";
 import { onPlatform } from "../testing/platformOs";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
@@ -43,6 +44,21 @@ describe("useFocusOnTap", () => {
   });
 });
 
+const LineOfText = ({
+  accessibilityLabel,
+  testID,
+}: {
+  accessibilityLabel: string;
+  testID?: string;
+}) => (
+  <TextField
+    value="Rowe"
+    onChangeText={jest.fn()}
+    accessibilityLabel={accessibilityLabel}
+    testID={testID}
+  />
+);
+
 /** What Android sends as its keyboard closes. */
 const CLOSED: KeyboardEvent = {
   duration: 0,
@@ -52,7 +68,7 @@ const CLOSED: KeyboardEvent = {
 
 /** Closes the keyboard over each number field, after `before`, and counts the blurs. */
 const closeKeyboard = async (
-  Field: typeof CurrencyInput | typeof PercentInput | typeof WholeNumberInput,
+  Field: typeof CurrencyInput | typeof PercentInput | typeof WholeNumberInput | typeof LineOfText,
   before: ReadonlyArray<"focus" | "blur">,
 ) => {
   const listeners = new Set<(e: KeyboardEvent) => void>();
@@ -85,6 +101,7 @@ describe("useBlurWhenKeyboardCloses", () => {
     ["an amount", CurrencyInput],
     ["a percentage", PercentInput],
     ["a whole number", WholeNumberInput],
+    ["a line of text", LineOfText],
   ] as const)("Android: closing the keyboard ends the typing in %s", async (_name, Field) => {
     await onPlatform("android", async () => {
       expect(await closeKeyboard(Field, ["focus"])).toBe(1);

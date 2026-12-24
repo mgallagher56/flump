@@ -20,6 +20,7 @@ async function more(
   barPageKeys?: ReadonlySet<string>,
   employmentType?: string | null,
   waitingImports?: number,
+  profilePicture?: string | null,
 ) {
   const onOpenPage = jest.fn();
   const onOpenProfile = jest.fn();
@@ -33,6 +34,7 @@ async function more(
         onSignOut={onSignOut}
         onSendFeedback={onSendFeedback}
         profileName={profileName}
+        profilePicture={profilePicture}
         enabledPages={enabledPages}
         barPageKeys={barPageKeys}
         employmentType={employmentType}
@@ -64,6 +66,26 @@ describe("More", () => {
     await screen.unmount();
     await more();
     expect(screen.queryByText(/waiting/)).toBeNull();
+  });
+
+  it("shows the person's own picture on the Profile row, or its icon without one the app can draw", async () => {
+    const picture = "data:image/jpeg;base64,c2F2ZWQ=";
+    await more(undefined, "Sam Taylor", undefined, undefined, undefined, picture);
+    expect(screen.getByTestId("more-profile-picture-image", HIDDEN).props.source).toEqual({
+      uri: picture,
+    });
+    expect(screen.queryByTestId("more-row-profile-tile", HIDDEN)).toBeNull();
+    expect(screen.queryByRole("image", { name: "Sam Taylor" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Profile, Sam Taylor" })).toBeOnTheScreen();
+    await more(
+      undefined,
+      "Sam Taylor",
+      undefined,
+      undefined,
+      undefined,
+      "https://example.invalid/me.png",
+    );
+    expect(screen.getByTestId("more-row-profile-tile", HIDDEN)).toBeTruthy();
   });
 
   it("lists web's drawer groups and pages in order, then the footer rows, then Sign out", async () => {

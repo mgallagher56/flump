@@ -43,8 +43,6 @@ import { SessionGate } from "./SessionGate";
 const NOW_MS = NOW().getTime();
 const OWNER = async () => "owner_hash_a";
 const HOUR = 3_600_000;
-/** Any website page: these tests never open one. */
-const SITE = { url: "https://app.test.invalid/app", exact: true };
 // Own 427,000 less owe 195,600 (accountsTestData's home owner).
 const TOTAL = "Net worth, £231,400";
 
@@ -628,9 +626,7 @@ async function payPage(status: "restoredOffline" | "signedIn") {
               <Pay
                 onSignOut={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
-                links={{
-                  ageAndPay: SITE,
-                }}
+                onOpenProfile={jest.fn()}
                 onOpenPension={jest.fn()}
                 onOpenSavings={jest.fn()}
                 now={NOW}
@@ -861,7 +857,7 @@ function RetirementRoute({ clock }: { clock: () => number }) {
       <Retirement
         onSignOut={jest.fn()}
         marketingOrigin="https://m.test.invalid"
-        links={{ profile: SITE }}
+        onAddBirthYear={jest.fn()}
         onOpenPension={jest.fn()}
         now={NOW}
       />

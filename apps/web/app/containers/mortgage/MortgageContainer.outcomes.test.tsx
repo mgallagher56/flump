@@ -1,3 +1,4 @@
+import { EDIT_MORTGAGE } from "@flump/copy/mortgage";
 import type { RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { act, fireEvent, screen, within } from "@testing-library/react";
@@ -11,7 +12,7 @@ import { CountryContext } from "~/hooks/useUkRules";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { accountWithDetailsFixture, contractFetch } from "~/test/fixtures/contractResponses";
 import customRender from "~/testUtils/customRender";
-import MortgageContainer, { HOME_VALUE_NOT_SAVED } from "./MortgageContainer";
+import MortgageContainer from "./MortgageContainer";
 
 /**
  * What a person sees and what is sent, for the cases a mutation run found unchecked. The page's
@@ -499,7 +500,9 @@ describe("<MortgageContainer /> outcomes", () => {
       await openEdit();
       type(/^What your home is worth/, "370000");
       save();
-      expect((await screen.findByRole("alert")).textContent).toContain(HOME_VALUE_NOT_SAVED);
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        EDIT_MORTGAGE.homeValueNotSaved,
+      );
       expect(equity()).toContain(expected);
     });
 

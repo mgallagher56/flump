@@ -3,7 +3,8 @@ import { useCallback, useEffect } from "react";
 import { useOutboxContext } from "../../../src/data/OutboxProvider";
 import { AreaGate, useAreaClosed } from "../../../src/navigation/areaGate";
 import { useOpenPage } from "../../../src/navigation/openPage";
-import { SALARY_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
+import { openBirthYear } from "../../../src/navigation/profileRoute";
+import { useShell } from "../../../src/navigation/shell";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 import { Pay } from "../../../src/screens/Pay/Pay";
 
@@ -41,9 +42,7 @@ export default function PayTab() {
           marketingOrigin={shell.marketingOrigin}
           openDetails={edit === "1"}
           onDetailsOpened={forgetEdit}
-          links={{
-            ageAndPay: webLink(shell, SALARY_WEB_ROUTE),
-          }}
+          onOpenProfile={openBirthYear}
           onOpenPension={() => router.push({ pathname: "/page/[key]", params: { key: "pension" } })}
           onOpenSavings={() => openPage("savings")}
         />

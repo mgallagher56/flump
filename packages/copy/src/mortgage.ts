@@ -96,13 +96,13 @@ export function emptyWords(kind: "btl" | "none" | "noAccount"): EmptyWords {
 const LTV_BANDS_NOTE =
   "Lenders often group mortgage rates into loan to value bands, and each lender sets its own.";
 
-/** The figure labels, in the partial state and the strip. */
 /** The open edit form's mortgage was removed, closed or changed kind somewhere else. */
 export const FORM_CLOSED = {
   title: "We closed the form for this mortgage",
   description: "It was removed or changed somewhere else, so your changes were not saved.",
 } as const;
 
+/** The figure labels, in the partial state and the strip. */
 export const FIGURES = {
   balance: "Remaining balance",
   payment: "Monthly payment",
@@ -207,6 +207,47 @@ export const DETAILS = {
   yearsLeft: "Years left",
   equity: HOME_EQUITY.label,
 } as const;
+
+/** The mortgage page's own edit form. Web shows each note behind an info tip, the phone as a hint. */
+export const EDIT_MORTGAGE = {
+  title: "Edit your mortgage details",
+  titleBtl: "Edit your buy to let mortgage",
+  savedOnAccount: "Saved on your mortgage account",
+  months: "Months",
+  fixedRateEnds: "Fixed rate end date (optional)",
+  paymentNote: "The amount you pay your lender each month, without any overpayment",
+  homeWorth: "What your home is worth",
+  homeWorthNote: "Your own estimate. Saved as your home on Accounts.",
+  propertyWorth: "What the property is worth",
+  propertyWorthNote: "Your own estimate. Saved on the rental property on Accounts.",
+  paymentEstimate: "Monthly payment (estimate)",
+  save: "Save",
+  cancel: "Cancel",
+  /** The mortgage's figures were stored but the property's value was not. */
+  homeValueNotSaved:
+    "We saved your mortgage details but could not save your home value. Try again.",
+} as const;
+
+const SAVED_FIELDS = [
+  ["repaymentType", "repayment type"],
+  ["balance", "balance"],
+  ["interestRate", "interest rate"],
+  ["termMonths", "term"],
+  ["fixedRateEndDate", "fixed rate end date"],
+  ["monthlyContribution", "monthly payment"],
+  ["linkedAccountId", "property"],
+  ["homeValue", "home value"],
+  ["propertyValue", "property value"],
+] as const;
+
+/**
+ * "Saved balance and interest rate" after a save, or "No changes to save". `saved`: the fields by
+ * their names on the account, and "homeValue" or "propertyValue".
+ */
+export function savedFieldsLine(saved: ReadonlyArray<string>): string {
+  const names = SAVED_FIELDS.flatMap(([field, name]) => (saved.includes(field) ? [name] : []));
+  return names.length > 0 ? `Saved ${formatList(names)}` : "No changes to save";
+}
 
 /** "Last updated 2 December 2026", from a date already written out. */
 export const lastUpdatedWords = (when: string) => `Last updated ${when}`;
@@ -475,11 +516,8 @@ export const lowerValue = (payment: number, change: number, same: boolean) =>
 
 /** What the saved mortgage costs over its term. */
 export const COST = {
-  /** Web: the section's heading, and the line under it. */
   title: "What your mortgage costs",
   description: "Estimates to the end of the term, if your rate stays the same.",
-  /** Phone: the button they sit behind. */
-  show: "Show cost details",
   totalInterest: "Total interest (estimate)",
   totalPaid: "Total to pay (estimate)",
   loanAtEnd: "Loan to repay at the end of the term",

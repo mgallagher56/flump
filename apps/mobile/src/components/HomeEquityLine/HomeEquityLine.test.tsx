@@ -30,6 +30,13 @@ describe("HomeEquityLine", () => {
     expect(screen.getByTestId("home-equity-line-value")).toHaveTextContent(/-£15,000|−£15,000/);
   });
 
+  it("owned in part: your share of each, and the line that says so", async () => {
+    await line(homeEquityLineStates.joint);
+    // 50% of 300,000 less 50% of 200,000 = 50,000.
+    expect(screen.getByTestId("home-equity-line-value")).toHaveTextContent("£50,000");
+    expect(screen.getByText("At your 50% share")).toBeOnTheScreen();
+  });
+
   it.each([[null], [0]])("nothing until a home value above 0 (%p)", async (homeValue) => {
     await line({ homeValue, mortgageBalance: 1000 });
     expect(screen.queryByTestId("home-equity-line")).toBeNull();

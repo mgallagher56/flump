@@ -1,4 +1,5 @@
 import { accountCategory, categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import type { AccountCategory } from "./account-category.js";
 import { closedMonthOf, isClosedAccount } from "./closed-accounts.js";
 import type { AccountOwnership } from "./joint-share.js";
 import { CHECK_IN_MONTH_RE, monthsBetween } from "./month-keys.js";
@@ -397,6 +398,13 @@ export function firstBankMonth(
 }
 
 /**
+ * A student loan is stored as a negative amount owed like any other debt, so a check-in and an
+ * earlier month show and send it as the positive amount owed (the backend signs it by type).
+ */
+export const isAskedAsOwed = (category: AccountCategory): boolean =>
+  isLiabilityCategory(category) || category === "studentLoans";
+
+/**
  * One row per account for the check-in of `month`. The prefill is the value already recorded for
  * that month. For the current month only, it falls back to the latest earlier recorded value, then
  * the account's current balance. An earlier month with no record starts empty, so back-filling
@@ -421,7 +429,7 @@ export function buildCheckInRows(
       const accountId = String(a.id).toLowerCase();
       const type = String(a.type ?? "other");
       const category = accountCategory({ type, childMoney: a.childMoney });
-      const isLiability = isLiabilityCategory(category);
+      const isLiability = isAskedAsOwed(category);
       let atMonth: number | null = null;
       let before: { index: number; value: number } | null = null;
       for (const r of rows) {
@@ -646,10 +654,8 @@ export function buildCheckInSteps(
     .map(({ account }) => {
       const accountId = String(account.id).toLowerCase();
       const type = String(account.type ?? "other");
-      // A student loan is stored as a negative amount owed like any other debt, so the check-in
-      // shows and sends it as the positive amount owed (the backend signs it by type).
       const category = categorizeAccountType(type);
-      const isLiability = isLiabilityCategory(category) || category === "studentLoans";
+      const isLiability = isAskedAsOwed(category);
       const rows = checkInHistoryFor(accountId, details);
       // A `backfill` row in the month is the balance an account was added with (system audit
       // slice 4) or one a migration filled in: a figure, not a check-in answer, so the step stays

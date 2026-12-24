@@ -13,7 +13,7 @@ interface EmptyStateAction {
   accessibilityLabel?: string;
   onPress: () => void;
   /** `primary` for the one main action (the default); `link` for one that opens the website. */
-  variant?: "primary" | "link";
+  variant?: "primary" | "secondary" | "link";
   testID?: string;
 }
 

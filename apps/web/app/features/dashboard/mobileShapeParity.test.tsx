@@ -7,7 +7,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { ownerPageFor } from "~/containers/accounts/accountDetailContainer/AccountDetailContainer";
-import { HISTORY_HREF } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 
 /**
  * The phone's arrow shapes and page routes match web's. The mobile files sit outside this project,
@@ -17,9 +16,6 @@ const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
 interface MobileShapes {
   DIRECTION_SHAPES: Record<string, ReadonlyArray<string>>;
-}
-interface MobileShell {
-  NET_WORTH_HISTORY_WEB_ROUTE: string;
 }
 interface MobileNavItems {
   findMorePage: (page: string) => { webRoute: string } | undefined;
@@ -31,10 +27,6 @@ const loadShapes = async () => {
   const loaded: MobileShapes = await import(
     /* @vite-ignore */ pathTo("navigation/directionShapes.ts")
   );
-  return loaded;
-};
-const loadShell = async () => {
-  const loaded: MobileShell = await import(/* @vite-ignore */ pathTo("navigation/shell.ts"));
   return loaded;
 };
 const loadNavItems = async () => {
@@ -58,11 +50,6 @@ describe("the phone's shapes and routes are web's", () => {
       expect(mobile).toBe(inner);
     },
   );
-
-  it("the history route is web's", async () => {
-    const shell = await loadShell();
-    expect(shell.NET_WORTH_HISTORY_WEB_ROUTE).toBe(HISTORY_HREF);
-  });
 
   it.each([
     ["Mortgage", "mortgage"],

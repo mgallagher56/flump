@@ -174,7 +174,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <NetWorthHistory
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ addEarlierMonths: LINK }}
         onOpenCheckIn={noop}
         onAddAccount={noop}
         onOpenYourYear={noop}
@@ -248,7 +247,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenOverpayOrSave={noop}
         onOpenEstimates={noop}
         onAddMortgage={noop}
-        onEditMortgage={noop}
         onOpenAccounts={noop}
         now={NOW}
       />
@@ -317,7 +315,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Retirement
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ profile: LINK }}
+        onAddBirthYear={noop}
         onOpenPension={noop}
         now={NOW}
       />
@@ -332,7 +330,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Pay
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ ageAndPay: LINK }}
+        onOpenProfile={noop}
         onOpenPension={noop}
         onOpenSavings={noop}
         now={NOW}
@@ -415,7 +413,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onRetry={noop}
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        website={LINK}
         onEditPayDetails={noop}
         onChangeEmail={noop}
         onOpenSettings={noop}
@@ -492,7 +489,7 @@ beforeAll(async () => {
         <Pay
           onSignOut={noop}
           marketingOrigin={ORIGIN}
-          links={{ ageAndPay: LINK }}
+          onOpenProfile={noop}
           onOpenPension={noop}
           onOpenSavings={noop}
           now={NOW}

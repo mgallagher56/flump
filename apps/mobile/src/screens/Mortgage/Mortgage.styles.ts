@@ -7,7 +7,7 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
  */
 const PROMPT_MAX = 720;
 
-export const createStyles = (_theme: Theme) =>
+export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     /** "Mortgage estimates" sits at its own width under the page's line, as web's header action. */
     action: { alignSelf: "flex-start" },
@@ -16,4 +16,6 @@ export const createStyles = (_theme: Theme) =>
      * and in the 720 column it is the full width, as before.
      */
     prompt: { maxWidth: PROMPT_MAX },
+    cost: { gap: theme.spacing["3"] },
+    costRows: { gap: theme.spacing["2"] },
   });

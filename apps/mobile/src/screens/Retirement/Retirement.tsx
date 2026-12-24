@@ -49,7 +49,6 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
@@ -76,7 +75,6 @@ import type {
   RetirementReady,
 } from "../../features/retirement/useRetirementData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useRememberedOpen } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -96,16 +94,10 @@ const RETIREMENT_ROWS = [
   { row: PROFILE_ROW, fields: RETIREMENT_PROFILE_FIELDS },
 ];
 
-/** The website pages the Retirement screen links to: what the app does not have yet. */
-export interface RetirementWebLinks {
-  /** Web's Profile, age and pay, where the year of birth is added. */
-  profile: WebLink;
-}
-
 export interface RetirementProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  links: RetirementWebLinks;
+  onAddBirthYear: () => void;
   /** The app's Pension page ("Change them on the Pension page", ruling 8). */
   onOpenPension: () => void;
   /** Injected clock for tests. */
@@ -124,7 +116,7 @@ export interface RetirementProps {
 export function Retirement({
   onSignOut,
   marketingOrigin,
-  links,
+  onAddBirthYear,
   onOpenPension,
   now = () => new Date(),
 }: RetirementProps) {
@@ -241,7 +233,7 @@ export function Retirement({
           offersSpendingSteps={offersSpendingSteps}
           offersFinalSalary={offersFinalSalary}
           offersLowerPay={flags.features?.includes("retirementLowerPay") === true}
-          links={links}
+          onAddBirthYear={onAddBirthYear}
           onOpenPension={onOpenPension}
           onShowDetails={showDetails}
           onDetailsLayout={(y) => {
@@ -324,7 +316,7 @@ interface ReadyProps {
   /** "Spending that changes with age" in the plan details, and its lines (a dark area). */
   offersSpendingSteps: boolean;
   offersFinalSalary: boolean;
-  links: RetirementWebLinks;
+  onAddBirthYear: () => void;
   onOpenPension: () => void;
   /** Scrolls to "Your plan details" ("Add your plan details", "Update your details"). */
   onShowDetails: () => void;
@@ -395,7 +387,7 @@ function Ready({
   offersLowerPay,
   offersSpendingSteps,
   offersFinalSalary,
-  links,
+  onAddBirthYear,
   onOpenPension,
   onShowDetails,
   onDetailsLayout,
@@ -556,12 +548,11 @@ function Ready({
   };
 
   const hero = page.hero;
-  const birthYearLink = links.profile;
   const heroAction =
     hero.emptyAction === "addBirthYear"
       ? {
-          label: birthYearLink.exact ? RETIREMENT_PAGE.addBirthYearOnWebsite : OPEN_FLUMP_WEBSITE,
-          onPress: () => void Linking.openURL(birthYearLink.url),
+          label: RETIREMENT_PAGE.addBirthYear,
+          onPress: onAddBirthYear,
           testID: "retirement-add-birth-year",
         }
       : hero.emptyAction === "addPlanDetails"

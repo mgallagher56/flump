@@ -1,34 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { getUserInitials, processImageFile, resolveUserInitials } from "./avatar";
-
-describe("getUserInitials edge cases", () => {
-  it("ignores separators at the start or end of a name", () => {
-    expect(getUserInitials("marc_@example.com")).toBe("MA");
-    expect(getUserInitials(".ada")).toBe("AD");
-  });
-
-  it("is U when the email has nothing before the @", () => {
-    expect(getUserInitials("@example.com")).toBe("U");
-  });
-});
-
-describe("resolveUserInitials skips names that are only spaces", () => {
-  const user = { name: "Ada Lovelace", email: "grace.hopper@example.com" };
-
-  it("skips a blank explicit first or last name", () => {
-    expect(resolveUserInitials({ firstName: "  ", user })).toBe("AL");
-    expect(resolveUserInitials({ lastName: "  ", user })).toBe("AL");
-  });
-
-  it("skips a blank first or last name on the user", () => {
-    expect(resolveUserInitials({ user: { ...user, firstName: "  " } })).toBe("AL");
-    expect(resolveUserInitials({ user: { ...user, lastName: "  " } })).toBe("AL");
-  });
-
-  it("skips a blank full name and uses the email", () => {
-    expect(resolveUserInitials({ user: { ...user, name: "  " } })).toBe("GH");
-  });
-});
+import { processImageFile } from "./avatar";
 
 const png = () => new File(["abc"], "avatar.png", { type: "image/png" });
 

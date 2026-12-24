@@ -17,4 +17,5 @@ export const createStyles = (theme: Theme) =>
       borderTopWidth: 1,
       borderTopColor: theme.colors["border.subtle"],
     },
+    share: { width: "100%" },
   });

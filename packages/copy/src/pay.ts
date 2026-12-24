@@ -196,15 +196,15 @@ export const PAY_DETAILS = {
   pensionProblem: "Enter a percentage from 0 to 100.",
   /** Phone: pounds a month that come to more than the salary. */
   pensionMonthlyProblem: "Enter an amount up to your pay for a month, before tax.",
-  /** Phone: the rest of the profile, split between Your pension and the website (S12). */
+  /** Phone: the rest of the profile, split between Your pension and Profile. */
   elsewhere:
-    "Your employer's pension contribution is on Your pension. Your year of birth is on the Flump website for now.",
-  ageAndPayOnWebsite: "Your age and pay on the website",
+    "Your employer's pension contribution is on Your pension. Your year of birth is on Profile.",
+  openProfile: "Open Profile",
   openPension: "Open Your pension",
   /** Web's `AgeAndPaySection` outside the UK: the one pay figure, typed. */
   takeHome: "Monthly take-home pay",
   takeHomeHint: "What reaches your bank account each month, after tax.",
-  elsewhereOutsideUk: "Your year of birth is on the Flump website for now.",
+  elsewhereOutsideUk: "Your year of birth is on Profile.",
 } as const;
 
 /** How often pay arrives (finance-engine PAY_FREQUENCIES). */

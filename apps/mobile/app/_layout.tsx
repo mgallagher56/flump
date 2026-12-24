@@ -134,6 +134,7 @@ function DataLayer({
       queryClient={queryClient}
       signedIn={signedIn}
       receipts={app?.receipts ?? null}
+      pictures={app?.pictures ?? null}
     >
       {/* Edits made offline wait here and are sent once Flump answers (11 December 2026). */}
       <OutboxProvider

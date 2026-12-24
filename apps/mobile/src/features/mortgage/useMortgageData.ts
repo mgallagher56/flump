@@ -18,6 +18,7 @@ import type {
   MortgageChoice,
   MortgageHistory,
   MortgagePageFromRows,
+  MortgagePageRows,
 } from "@flump/finance-engine/mortgage";
 import type { MortgageBesidePensionSaved } from "@flump/finance-engine/mortgage-beside-pension";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ import { useCheckInQueries } from "../../data/checkIn";
 import type { ApiProblem } from "../../data/problems";
 import { parsePensionProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
+import type { FormAccount } from "../accounts/useAccountForm";
 import { londonToday, useCheckInData } from "../check-in/useCheckInData";
 
 /** The profile facts the page reads, each optional, other fields ignored. */
@@ -38,6 +40,24 @@ const MortgageProfile = UserProfileResponse.pick({
   .loose();
 type MortgageProfile = ReturnType<typeof MortgageProfile.parse>;
 
+const savedNumber = (value: number | string | null | undefined): number | null =>
+  value === null || value === undefined ? null : Number(value);
+
+function formAccount(rows: MortgagePageRows["accounts"], id: string | null): FormAccount | null {
+  const row = id === null ? undefined : rows?.find((a) => a.id === id);
+  return row?.id
+    ? {
+        ...row,
+        id: row.id,
+        balance: Number(row.balance ?? 0),
+        interestRate: savedNumber(row.interestRate),
+        monthlyContribution: savedNumber(row.monthlyContribution),
+        creditLimit: savedNumber(row.creditLimit),
+        sharePercent: savedNumber(row.sharePercent),
+      }
+    : null;
+}
+
 export type MortgageDataState =
   | { status: "loading" }
   | { status: "notSetUp" }
@@ -45,6 +65,7 @@ export type MortgageDataState =
   | {
       status: "ready";
       page: MortgagePageFromRows;
+      account: FormAccount | null;
       /** The shown kind's mortgages, each with its whole stored balance, for the picker. */
       choices: ReadonlyArray<{ id: string; name: string | null; balance: number }>;
       /** Buy to let's what-if term: the one saved on the only buy-to-let mortgage, else 0 (P40). */
@@ -147,6 +168,7 @@ export function useMortgageData(
   return {
     status: "ready",
     page,
+    account: formAccount(a, page.selectedAccountId),
     choices: page.categoryAccounts.flatMap((row) =>
       row.id
         ? [

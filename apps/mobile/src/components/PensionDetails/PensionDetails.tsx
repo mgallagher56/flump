@@ -17,7 +17,6 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
-import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { IconTile } from "../IconTile/IconTile";
@@ -291,8 +290,8 @@ function DetailsForm({
 
 /**
  * "Your pots", as web's `PensionDetails` (E12 S12): the sky tile and heading, the pots, then the
- * saved salary and contributions behind a quiet drawer with the one Edit button, which the form
- * replaces while editing. A rate never answered reads "Not set", never 0 or a stand-in. Reads saved
+ * saved salary and contributions, always in view, with the one Edit button beside their heading; the
+ * form replaces them while editing. A rate never answered reads "Not set", never 0 or a stand-in. Reads saved
  * data only; the what-if never writes here. Offline there is no Edit. Only the Pension screen uses
  * it: Retirement (S21) has its own read-only "Your plan details".
  */
@@ -316,8 +315,6 @@ export function PensionDetails({
   const styles = useMemo(() => createStyles(theme), [theme]);
   // At large text the stamp keeps its size, so the words have the width (as `ListRow`).
   const largeText = useLargeText();
-  // After an edit (saved or cancelled) the drawer comes back open, where the person left it.
-  const [reopen, setReopen] = useState(false);
   // The last save was kept on this phone (offline, or Flump could not be reached): said under the
   // facts once the form closes, whatever the network.
   const [keptHere, setKeptHere] = useState(false);
@@ -386,61 +383,55 @@ export function PensionDetails({
             testID={testID}
           />
         ) : (
-          <CollapsibleDrawer
-            // Keyed so a return from the form opens it where the person left it.
-            key={reopen ? "reopened" : "first"}
-            label={DETAILS.facts}
-            openLabel={DETAILS.facts}
-            initiallyOpen={reopen}
-            testID={`${testID}-facts`}
-          >
-            <View style={styles.facts}>
-              <Fact
-                label={DETAILS.salary}
-                value={hasSalary ? salaryYearly(annualSalary) : NOT_SET}
-                unset={!hasSalary}
-                testID={`${testID}-salary`}
-              />
-              <Fact
-                label={DETAILS.youPay}
-                value={rateText(employeePercent)}
-                unset={employeePercent === null}
-                testID={`${testID}-you-pay`}
-              />
-              <Fact
-                label={DETAILS.employerPays}
-                value={rateText(employerPercent)}
-                unset={employerPercent === null}
-                testID={`${testID}-employer-pays`}
-              />
-              <Fact
-                label={DETAILS.method}
-                value={method}
-                unset={!methodSet}
-                testID={`${testID}-method`}
-              />
-              {ratesNotSet ? (
-                <Text textStyle="body.sm" color="secondary" testID={`${testID}-rates-note`}>
-                  {DETAILS.ratesNotSetNote}
-                </Text>
-              ) : null}
+          <View style={styles.facts} testID={`${testID}-facts`}>
+            <View style={styles.factsHeader}>
+              <Text accessibilityRole="header" textStyle="heading.sm" style={styles.factsTitle}>
+                {DETAILS.facts}
+              </Text>
               {onSave ? (
                 <Button
                   label={DETAILS.edit}
                   accessibilityLabel={DETAILS.editFacts}
                   variant="secondary"
                   size="sm"
-                  style={styles.edit}
                   testID={`${testID}-edit`}
                   onPress={() => {
-                    setReopen(true);
                     setKeptHere(false);
                     onEditingChange(true);
                   }}
                 />
               ) : null}
             </View>
-          </CollapsibleDrawer>
+            <Fact
+              label={DETAILS.salary}
+              value={hasSalary ? salaryYearly(annualSalary) : NOT_SET}
+              unset={!hasSalary}
+              testID={`${testID}-salary`}
+            />
+            <Fact
+              label={DETAILS.youPay}
+              value={rateText(employeePercent)}
+              unset={employeePercent === null}
+              testID={`${testID}-you-pay`}
+            />
+            <Fact
+              label={DETAILS.employerPays}
+              value={rateText(employerPercent)}
+              unset={employerPercent === null}
+              testID={`${testID}-employer-pays`}
+            />
+            <Fact
+              label={DETAILS.method}
+              value={method}
+              unset={!methodSet}
+              testID={`${testID}-method`}
+            />
+            {ratesNotSet ? (
+              <Text textStyle="body.sm" color="secondary" testID={`${testID}-rates-note`}>
+                {DETAILS.ratesNotSetNote}
+              </Text>
+            ) : null}
+          </View>
         )}
       </Card>
     </View>

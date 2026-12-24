@@ -1,7 +1,7 @@
 import { etagFor, UserProfileResponse } from "@flump/api-contract";
 import { dark, light } from "@flump/tokens/native";
-import { act, render, screen, userEvent, within } from "@testing-library/react-native";
-import { Linking, ScrollView } from "react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { Linking, Platform, ScrollView } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -14,12 +14,6 @@ import { layOutScreen } from "../../testing/pageWidth";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pay } from "./Pay";
-import type { PayWebLinks } from "./Pay";
-
-/** The website's pages (placeholder addresses). */
-const LINKS: PayWebLinks = {
-  ageAndPay: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
-};
 
 type Api = ReturnType<typeof fakeApi>;
 type Facts = Partial<UserProfileResponse>;
@@ -59,6 +53,7 @@ async function pay(
   } = {},
 ) {
   const onSignOut = jest.fn();
+  const onOpenProfile = jest.fn();
   const onOpenPension = jest.fn();
   const onOpenSavings = jest.fn();
   const client = testQueryClient();
@@ -76,7 +71,7 @@ async function pay(
         <Pay
           onSignOut={onSignOut}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
+          onOpenProfile={onOpenProfile}
           onOpenPension={onOpenPension}
           onOpenSavings={onOpenSavings}
           now={now}
@@ -101,7 +96,7 @@ async function pay(
     client,
   );
   await render(ui);
-  return { onSignOut, onOpenPension, onOpenSavings, queryClient };
+  return { onSignOut, onOpenProfile, onOpenPension, onOpenSavings, queryClient };
 }
 
 /** "row" where the node with this test id is side by side (a wide page), else stacked. */
@@ -763,6 +758,28 @@ describe("Pay", () => {
       });
     });
 
+    it("after a 412 loads the latest version, a link leaves without asking", async () => {
+      const h = payHousehold();
+      const { api } = saving(h, () => {
+        h.profile = UserProfileResponse.parse({
+          ...h.profile,
+          annualSalary: 41_000,
+          updatedAt: "2026-11-20T12:10:00.000Z",
+        });
+        return fail("client", 412, "precondition_failed");
+      });
+      const { onOpenProfile } = await pay(api);
+      await screen.findByLabelText(HERO);
+      await user().press(screen.getByRole("button", { name: "Edit pay details" }));
+      await user().press(screen.getByRole("radio", { name: /^Scotland/ }));
+      await user().press(screen.getByRole("button", { name: "Save details" }));
+      await settle();
+      expect(screen.getByLabelText("Yearly salary before tax")).toHaveDisplayValue("41,000");
+      await user().press(screen.getByRole("link", { name: "Open Profile" }));
+      expect(onOpenProfile).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
+    });
+
     it("a failed save says nothing changed; Cancel closes with nothing sent", async () => {
       const h = payHousehold();
       const { api } = saving(h, () => fail("unavailable", 503));
@@ -780,14 +797,39 @@ describe("Pay", () => {
       expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
     });
 
-    it("year of birth opens the website; employer pension details opens Your pension in the app", async () => {
-      const { onOpenPension } = await pay(fakeApi(routes(payHousehold())));
+    it("year of birth opens Profile and employer pension details opens Your pension, each closing the sheet", async () => {
+      const { onOpenProfile, onOpenPension } = await pay(fakeApi(routes(payHousehold())));
       await screen.findByLabelText(HERO);
       await user().press(screen.getByRole("button", { name: "Edit pay details" }));
-      await user().press(screen.getByRole("link", { name: "Your age and pay on the website" }));
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.ageAndPay.url);
+      await user().press(screen.getByRole("link", { name: "Open Profile" }));
+      expect(onOpenProfile).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
+      await user().press(screen.getByRole("button", { name: "Edit pay details" }));
       await user().press(screen.getByRole("link", { name: "Open Your pension" }));
       expect(onOpenPension).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
+    });
+
+    it.each([
+      ["Open Profile", "onOpenProfile"],
+      ["Open Your pension", "onOpenPension"],
+    ] as const)("%s asks before it drops a changed answer", async (name, opened) => {
+      const page = await pay(fakeApi(routes(payHousehold())));
+      await screen.findByLabelText(HERO);
+      await user().press(screen.getByRole("button", { name: "Edit pay details" }));
+      await user().press(screen.getByRole("radio", { name: /^Wales/ }));
+      const os = jest.replaceProperty(Platform, "OS", "android");
+      await fireEvent.press(screen.getByRole("link", { name }));
+      expect(screen.getByText("Discard your changes?")).toBeOnTheScreen();
+      expect(page[opened]).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole("button", { name: "Keep editing" }));
+      expect(screen.getByRole("radio", { name: /^Wales/ })).toBeChecked();
+      expect(page[opened]).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole("link", { name }));
+      await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+      os.restore();
+      expect(page[opened]).toHaveBeenCalledTimes(1);
       expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
     });
 
@@ -809,7 +851,7 @@ describe("Pay", () => {
               <Pay
                 onSignOut={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
-                links={LINKS}
+                onOpenProfile={jest.fn()}
                 onOpenPension={jest.fn()}
                 onOpenSavings={jest.fn()}
                 openDetails={openDetails}
@@ -855,7 +897,7 @@ describe("Pay", () => {
               <Pay
                 onSignOut={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
-                links={LINKS}
+                onOpenProfile={jest.fn()}
                 onOpenPension={jest.fn()}
                 onOpenSavings={jest.fn()}
                 openDetails

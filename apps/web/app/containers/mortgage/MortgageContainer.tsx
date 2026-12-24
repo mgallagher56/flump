@@ -9,12 +9,14 @@ import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import {
   ADD_DETAILS,
   COST,
+  EDIT_MORTGAGE,
   emptyWords,
   FIGURES,
   FORM_CLOSED,
   lastUpdatedWords,
   MORTGAGE,
   partialPrompt,
+  savedFieldsLine,
   ZONE,
   zoneAnnouncement,
   zoneSummaryModified,
@@ -129,13 +131,6 @@ const typedTermMonths = (years: string, months: string): number => {
   const total = Math.round(part(years) * 12 + part(months));
   return Number.isFinite(total) && total > 0 ? Math.min(600, Math.max(1, total)) : 0;
 };
-
-const formatList = (items: Array<string>): string =>
-  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-
-/** Shown when the mortgage figures were stored but the home value was not. */
-export const HOME_VALUE_NOT_SAVED =
-  "We saved your mortgage details but could not save your home value. Try again.";
 
 /** The account row fields this page reads and the saves write. */
 type PropertyRow = MortgagePageRow;
@@ -586,27 +581,7 @@ const MortgageContainer: FC = () => {
             },
           }));
         }
-        if (body.repaymentType !== undefined) {
-          saved.push("repayment type");
-        }
-        if (body.balance !== undefined) {
-          saved.push("balance");
-        }
-        if (body.interestRate !== undefined) {
-          saved.push("interest rate");
-        }
-        if (body.termMonths !== undefined) {
-          saved.push("term");
-        }
-        if (body.fixedRateEndDate !== undefined) {
-          saved.push("fixed rate end date");
-        }
-        if (body.monthlyContribution !== undefined) {
-          saved.push("monthly payment");
-        }
-        if (body.linkedAccountId !== undefined) {
-          saved.push("property");
-        }
+        saved.push(...Object.keys(body));
       }
       mortgageStored = true;
       // The property value is stored on a Property account. With two or more candidates the form
@@ -679,7 +654,7 @@ const MortgageContainer: FC = () => {
         }
         // Two possible homes found at save time: neither is written.
         if (propertySaved) {
-          saved.push(isBtl ? "property value" : "home value");
+          saved.push(isBtl ? "propertyValue" : "homeValue");
         }
       }
       // Reload saved data after any stored change (audit slice 8, L63), so loan to value, equity
@@ -688,7 +663,7 @@ const MortgageContainer: FC = () => {
         void revalidator.revalidate();
       }
       setLastSave({ accountId: selectedAccountId, at: new Date().toISOString() });
-      setSaveMessage(saved.length > 0 ? `Saved ${formatList(saved)}` : "No changes to save");
+      setSaveMessage(savedFieldsLine(saved));
       setIsEditing(false);
       if (saveMessageTimer.current !== null) {
         clearTimeout(saveMessageTimer.current);
@@ -708,7 +683,7 @@ const MortgageContainer: FC = () => {
           });
         }
         void revalidator.revalidate();
-        setSaveError(HOME_VALUE_NOT_SAVED);
+        setSaveError(EDIT_MORTGAGE.homeValueNotSaved);
         return;
       }
       if (isConflict(error)) {

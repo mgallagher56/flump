@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Text } from "../components/Text/Text";
 import { memoryOutboxDevice } from "../testing/outboxDevice";
 import { fail, fakeApi, testQueryClient, withApi } from "./fakeApi";
+import type { FakeRoute } from "./fakeApi";
 import { OutboxProvider } from "./OutboxProvider";
 import {
   AppProfile,
@@ -185,6 +186,24 @@ describe("useSaveProfile", () => {
     });
     await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("false"));
   });
+
+  it.each([
+    ["the year of birth", { birthYear: 1990 }, true],
+    ["the check-in day", { checkInDay: 4 }, false],
+  ])(
+    "saving %s reads the household's retirement figures again: %#",
+    async (_name, update, again) => {
+      const { save, queryClient } = await mounted({
+        "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+        "PATCH /user-profile": () => ({ updatedAt: "2026-11-21T10:00:00.000Z" }),
+      });
+      queryClient.setQueryData(queryKeys.householdRetirement(), {});
+      await act(async () => {
+        await save(update);
+      });
+      expect(queryClient.getQueryState(queryKeys.householdRetirement())?.isInvalidated).toBe(again);
+    },
+  );
 
   it("a second save sends the version the first one returned", async () => {
     let n = 0;
@@ -495,5 +514,80 @@ describe("useSaveProfile when Flump cannot be reached with the network up (devic
     const { phone, result } = await online(answer);
     expect(result).toBe("failed");
     expect(phone.saved()).toEqual([]);
+  });
+});
+
+const kept = (phone: ReturnType<typeof memoryOutboxDevice>) =>
+  JSON.stringify(phone.saved()).includes("data:image");
+
+async function pictureSave(
+  phone: ReturnType<typeof memoryOutboxDevice>,
+  patch: FakeRoute,
+  offline = false,
+) {
+  const api = fakeApi({
+    "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+    "PATCH /user-profile": patch,
+  });
+  const queryClient = testQueryClient();
+  queryClient.setQueryData(queryKeys.userProfile(), {
+    netWorthCountsProperty: true,
+    updatedAt: UPDATED_AT,
+  });
+  let save: SaveProfile | undefined;
+  const { ui } = withApi(
+    <OutboxProvider
+      device={phone.device}
+      api={api.client}
+      queryClient={queryClient}
+      offline={offline}
+    >
+      <Harness onSave={(s) => (save = s)} />
+    </OutboxProvider>,
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("true"));
+  let result: string | undefined;
+  await act(async () => {
+    result = await save?.({ avatarUrl: "data:image/jpeg;base64,YQ==" }, { online: true });
+  });
+  return { api, result };
+}
+
+describe("useSaveProfile online only (a picture)", () => {
+  it("Flump out of reach: fails, and nothing is kept on the phone", async () => {
+    const phone = memoryOutboxDevice();
+    const { result } = await pictureSave(phone, () => fail("unavailable"));
+    expect(result).toBe("failed");
+    expect(kept(phone)).toBe(false);
+  });
+
+  it("offline: fails without a request, and nothing is kept on the phone", async () => {
+    const phone = memoryOutboxDevice();
+    const { api, result } = await pictureSave(phone, () => ({}), true);
+    expect(result).toBe("failed");
+    expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+    expect(kept(phone)).toBe(false);
+  });
+
+  it("behind a change that waits for the person: not sent over it, nor kept", async () => {
+    const phone = memoryOutboxDevice([
+      {
+        id: "waiting",
+        kind: "profile.update",
+        queuedAt: 0,
+        target: "profile",
+        body: { annualSalary: 42_000 },
+        base: { annualSalary: 40_000 },
+        version: UPDATED_AT,
+        check: { reason: "clash", theirs: { annualSalary: 41_000 }, version: UPDATED_AT },
+      },
+    ]);
+    const { api, result } = await pictureSave(phone, () => ({}));
+    expect(result).toBe("failed");
+    expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+    expect(kept(phone)).toBe(false);
   });
 });

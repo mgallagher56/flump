@@ -314,15 +314,7 @@ export const HISTORY = {
   emptyNoCheckIn: "Add balances for earlier months to start your history.",
   emptyNoAccounts:
     "Add your accounts first. Their balances then become your first month of history.",
-  /** Phone. Opens the website until the app has the form. */
-  addEarlierMonths: "Add earlier months on the website",
-  /** Web. */
-  webAddEarlierMonths: "Add earlier months",
-  /**
-   * Phone. No web equivalent (web adds earlier months on the page): shown
-   * whatever the build's configuration, so the page says it even beside "Open the Flump website".
-   */
-  onWebsite: "Adding earlier months is on the Flump website for now.",
+  addEarlierMonths: "Add earlier months",
   /** The one drawer under the chart: the changes by account, then the longer views. */
   showDetails: "Show details",
   /** Phone. */

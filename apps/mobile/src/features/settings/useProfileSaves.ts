@@ -14,6 +14,8 @@ import type { ProfileUpdate } from "../../data/profile";
 type ProfileGroup =
   | "details"
   | "home"
+  | "picture"
+  | "basics"
   | "netWorth"
   | "checkIn"
   | "sections"
@@ -36,9 +38,15 @@ export interface ProfileSaves {
   readonly offline?: boolean;
   /**
    * Saves one change for a group. Resolves true when it was saved. `failedMessage` is the group's
-   * own words for a failure (web's).
+   * own words for a failure (web's); `savedMessage` stands in for "Saved". `online`: never kept on
+   * the phone to send later.
    */
-  save(group: ProfileGroup, update: ProfileUpdate, failedMessage?: string): Promise<boolean>;
+  save(
+    group: ProfileGroup,
+    update: ProfileUpdate,
+    failedMessage?: string,
+    options?: { savedMessage?: string; online?: boolean },
+  ): Promise<boolean>;
 }
 
 /**
@@ -54,13 +62,18 @@ export function useProfileSaves(): ProfileSaves {
   const [toast, setToast] = useState<ProfileSaves["toast"]>(null);
   const saved = useRef(0);
 
-  const save = useCallback(
-    async (group: ProfileGroup, update: ProfileUpdate, failedMessage: string = SAVE.failed) => {
+  const save = useCallback<ProfileSaves["save"]>(
+    async (
+      group,
+      update,
+      failedMessage = SAVE.failed,
+      { savedMessage = SAVE.saved, online = false } = {},
+    ) => {
       const keys = Object.keys(update) as Array<keyof ProfileUpdate>;
       setPending((p) => ({ ...p, ...update }));
       setBusy((b) => new Set(b).add(group));
       setErrors(({ [group]: _cleared, ...rest }) => rest);
-      const result = await saveProfile(update);
+      const result = await saveProfile(update, { online });
       setPending((p) => {
         const next = { ...p };
         for (const key of keys) {
@@ -79,7 +92,7 @@ export function useProfileSaves(): ProfileSaves {
         saved.current += 1;
         setErrors(({ [group]: _mended, ...rest }) => rest);
         setToast({
-          message: result === "kept" ? OFFLINE_EDITS.kept : SAVE.saved,
+          message: result === "kept" ? OFFLINE_EDITS.kept : savedMessage,
           count: saved.current,
         });
         return true;

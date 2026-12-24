@@ -21,7 +21,7 @@ import { PLAN_DETAILS } from "@flump/copy/retirement";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { moneyIn } from "@flump/copy/splitCosts";
 import { isBudgetMonth } from "@flump/finance-engine/budget";
-import { categorizeAccountType, isLiabilityCategory } from "@flump/finance-engine/check-in";
+import { categorizeAccountType, isAskedAsOwed } from "@flump/finance-engine/check-in";
 import { payFrequencyFromApi } from "@flump/finance-engine/pay";
 import { formatCurrency, formatDate, formatMonthYear, formatPercent } from "@flump/format";
 import { QueryClientContext } from "@tanstack/react-query";
@@ -281,23 +281,24 @@ export function accountName(queryClient: QueryClient, id: string): string | null
 
 /**
  * Whether the check-in asks for this account's figure as what is owed (a positive amount), by the
- * check-in's own rule (`buildCheckInSteps`): a debt or a mortgage. False when this phone has no type.
+ * check-in's own rule (`isAskedAsOwed`): a debt, a mortgage or a student loan. False when this phone has no type.
  */
 export function accountAsksOwed(queryClient: QueryClient, id: string): boolean {
   const row = queryClient
     .getQueryData<ReadonlyArray<{ id?: string }>>(queryKeys.accounts())
     ?.find((candidate) => candidate.id === id);
   const type = fieldValues(row)?.type;
-  return typeof type === "string" && isLiabilityCategory(categorizeAccountType(type));
+  return typeof type === "string" && isAskedAsOwed(categorizeAccountType(type));
 }
 
 /** What a change is to: the row's name as this phone has it, else "this budget entry". */
 export function changeName(queryClient: QueryClient, edit: QueuedEdit): string {
   if (edit.kind === "checkIn.save") {
     const month = checkInMonthOf(edit.target);
-    return OFFLINE_EDITS.thisCheckIn(
-      month ? formatMonthYear(`${month}-01`, { month: "long" }) : null,
-    );
+    const name = month ? formatMonthYear(`${month}-01`, { month: "long" }) : null;
+    return name && edit.body.checkIn !== true && edit.body.complete !== true
+      ? OFFLINE_EDITS.thisEarlierMonth(name)
+      : OFFLINE_EDITS.thisCheckIn(name);
   }
   if (edit.kind === "profile.update") {
     return OFFLINE_EDITS.thisProfile;

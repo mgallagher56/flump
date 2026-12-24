@@ -15,6 +15,7 @@ export {
   splitClosedAccounts,
   withClosedAccounts,
 } from "./closed-accounts.js";
+export * from "./earlier-months.js";
 export {
   countsTowardNetWorth,
   type NetWorthBasis,

@@ -60,7 +60,7 @@ import type {
   Sent,
   WrittenValue,
 } from "./outbox";
-import { fetchProfile, patchProfile, profileBody } from "./profile";
+import { fetchProfile, patchProfile, profileBody, profileLanded } from "./profile";
 import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 import { AppRetirementPlan, fetchRetirementPlan, putRetirementPlan } from "./retirementPlan";
@@ -326,11 +326,7 @@ function profileWith(queryClient: QueryClient, fields: EditFields, updatedAt?: n
 
 /** Flump's answer to a profile change, over what was read (an older backend's answer leaves fields out). */
 function profileLands(saved: AppProfile) {
-  return (queryClient: QueryClient) =>
-    writeAnswer<Profile>(queryClient, profileKey, (previous) => ({
-      ...(previous ?? {}),
-      ...saved,
-    }));
+  return (queryClient: QueryClient) => profileLanded(queryClient, saved, true);
 }
 
 /** How pay is set: the salary, the answers Flump works it out from and how often it arrives. */

@@ -8,7 +8,14 @@ export const createStyles = (theme: Theme) =>
     headerText: { flex: 1, gap: theme.spacing["1"] },
     facts: { gap: theme.spacing["3"], paddingTop: theme.spacing["2"] },
     fact: { gap: theme.spacing["1"] },
-    edit: { alignSelf: "flex-start" },
+    factsHeader: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: theme.spacing["3"],
+    },
+    factsTitle: { flexShrink: 1 },
     form: { gap: theme.spacing["4"], paddingTop: theme.spacing["2"] },
     // The fields and the switches one under another, 16 apart: the form's own gap.
     fields: { gap: theme.spacing["4"] },

@@ -170,7 +170,6 @@ describe("Pension", () => {
       expect(
         screen.getByLabelText("Workplace pension, Nothing besides what goes in from your salary"),
       ).toBeOnTheScreen();
-      await press("pension-details-facts-toggle");
       expect(screen.getByLabelText("Salary, £58,000 a year")).toBeOnTheScreen();
       // 58,000 x 8% / 12 = 386.67, about £387; 5% / 12 = 241.67, about £242.
       expect(screen.getByLabelText("You pay, 8% of salary, about £387 a month")).toBeOnTheScreen();
@@ -500,7 +499,6 @@ describe("Pension", () => {
       );
       await pension(api);
       await screen.findByTestId("pension-hero");
-      await press("pension-details-facts-toggle");
       await press("pension-details-edit");
       await fireEvent.changeText(screen.getByTestId("pension-details-form-employee"), "5.555");
       await fireEvent.changeText(screen.getByTestId("pension-details-form-employer"), "");
@@ -525,7 +523,6 @@ describe("Pension", () => {
       const phone = memoryOutboxDevice();
       await pension(api, { phone });
       await screen.findByTestId("pension-hero");
-      await press("pension-details-facts-toggle");
       await press("pension-details-edit");
       await fireEvent.changeText(screen.getByTestId("pension-details-form-employee"), "6");
       await press("pension-details-form-save");
@@ -546,7 +543,6 @@ describe("Pension", () => {
       const phone = memoryOutboxDevice();
       const { queryClient } = await pension(api, { offline: true, phone });
       await screen.findByTestId("pension-hero");
-      await press("pension-details-facts-toggle");
       await press("pension-details-edit");
       expect(screen.getByTestId("pension-details-form-later")).toHaveTextContent(
         OFFLINE_EDITS.formNote,
@@ -663,7 +659,6 @@ describe("Pension", () => {
       expect(screen.queryByTestId("pension-add-pot")).toBeNull();
       expect(probe.actions()).toEqual([]);
       expect(screen.queryAllByRole("link", { name: /Workplace pension/ })).toHaveLength(0);
-      await press("pension-details-facts-toggle");
       expect(screen.queryByTestId("pension-details-edit")).toBeNull();
       expect(screen.getByTestId("pension-what-if-zone-toggle")).toBeOnTheScreen();
     });
@@ -716,7 +711,6 @@ describe("Pension", () => {
     it("the details form's fields sit three across from 840, as web's editGrid, keeping what was typed", async () => {
       await pension(fakeApi(routes(ownerPensionHousehold())));
       await screen.findByLabelText(OWNER_HERO);
-      await press("pension-details-facts-toggle");
       await press("pension-details-edit");
       const salary = screen.getByTestId("pension-details-form-salary");
       await fireEvent.changeText(salary, "41000");

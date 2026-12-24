@@ -126,7 +126,7 @@ export interface PayDetailsFormProps {
   /** Called with the changed fields only; never called when nothing changed or a field is wrong. */
   onSave: (update: PayDetailsUpdate) => void;
   onCancel: () => void;
-  /** Year of birth and the other pension fields, on the website. */
+  /** Where the year of birth and the employer's contribution are changed. */
   elsewhere?: ReadonlyArray<ElsewhereLink>;
   /** Defaults to "pay-details". */
   testID?: string;
@@ -157,7 +157,7 @@ const methodChoice = (value: boolean | null): Method =>
  * paid and the student loan plan (`ProfileTab`), the employee pension contribution and its method
  * (`PensionDetails`). Save sends only what changed; a blank pension rate that was saved keeps its
  * saved value, as web's. It saves nothing itself: the screen sends the change and passes back what
- * went wrong. Year of birth and the other pension fields open the website.
+ * went wrong. Year of birth opens Profile and the other pension fields open Your pension.
  */
 export function PayDetailsForm({
   initial,

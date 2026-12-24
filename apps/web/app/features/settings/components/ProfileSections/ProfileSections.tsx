@@ -1,7 +1,7 @@
 import { usesUkRules } from "@flump/api-contract";
 import { EMAIL_CHANGE } from "@flump/copy/emailChange";
 import { formatPlans, PAY_DETAILS, STUDENT_LOAN_NOT_SET } from "@flump/copy/pay";
-import { PROFILE, SAVE, SECURITY } from "@flump/copy/settings";
+import { PROFILE, PROFILE_PICTURE, SAVE, SECURITY } from "@flump/copy/settings";
 import { Camera, Landmark, Trash2, UserRound } from "@flump/icons/web";
 import {
   Button,
@@ -162,13 +162,11 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
     let dataUrl: string;
     try {
       // The file checks run in the browser, so their messages are ours, never a server's.
-      dataUrl = await processImageFile(file, 512);
+      dataUrl = await processImageFile(file);
     } catch (err) {
       setError(
         "details",
-        err instanceof Error && err.message
-          ? err.message
-          : "We could not process that image. Try another one.",
+        err instanceof Error && err.message ? err.message : PROFILE_PICTURE.unreadable,
       );
       setUploadingImage(false);
       if (fileInputRef.current) {
@@ -184,7 +182,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
     } catch {
       // Show the picture that is still saved, not the one that failed.
       setAvatarUrl(previous);
-      setError("details", "We could not save your picture. Try again.");
+      setError("details", PROFILE_PICTURE.saveFailed);
     } finally {
       setUploadingImage(false);
       if (fileInputRef.current) {
@@ -200,14 +198,11 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
     try {
       setAvatarUrl(null);
       await updateProfile({ avatarUrl: null });
-      toast?.({ title: "Picture deleted", tone: "positive" });
+      toast?.({ title: PROFILE_PICTURE.deleted, tone: "positive" });
     } catch {
       // The picture is still saved, so keep showing it.
       setAvatarUrl(previous);
-      setError(
-        "details",
-        "We could not delete your profile picture. It is still in use. Try again.",
-      );
+      setError("details", PROFILE_PICTURE.deleteFailed);
     } finally {
       setUploadingImage(false);
       if (fileInputRef.current) {
@@ -255,11 +250,9 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
           <div className={avatarRow()}>
             <UserAvatar bordered profile={avatarProfile} size={72} user={user} />
             <div className={avatarText()}>
-              <p className={avatarTitle()}>Profile picture</p>
+              <p className={avatarTitle()}>{PROFILE_PICTURE.title}</p>
               <p className={avatarHelp()}>
-                {avatarUrl
-                  ? "Your picture is shown across Flump."
-                  : "Your initials are shown until you add a picture."}
+                {avatarUrl ? PROFILE_PICTURE.shown : PROFILE_PICTURE.initials}
               </p>
               <div className={avatarActions()}>
                 <input
@@ -282,7 +275,11 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Icon icon={Camera} size="sm" stamp="small" />
-                  {uploadingImage ? "Processing" : avatarUrl ? "Change picture" : "Upload picture"}
+                  {uploadingImage
+                    ? PROFILE_PICTURE.processing
+                    : avatarUrl
+                      ? PROFILE_PICTURE.change
+                      : PROFILE_PICTURE.upload}
                 </Button>
                 {avatarUrl ? (
                   <Button
@@ -295,7 +292,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
                     onClick={() => void handleRemoveImage()}
                   >
                     <Icon icon={Trash2} size="sm" stamp="small" />
-                    Delete picture
+                    {PROFILE_PICTURE.delete}
                   </Button>
                 ) : null}
               </div>

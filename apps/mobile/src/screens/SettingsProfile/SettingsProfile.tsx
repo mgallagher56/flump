@@ -1,10 +1,23 @@
 import { usesUkRules } from "@flump/api-contract";
 import { EMAIL_CHANGE } from "@flump/copy/emailChange";
 import { TAX_REGION_OPTIONS } from "@flump/copy/pay";
-import { PROFILE, PROFILE_BASICS, SECURITY, SETTINGS } from "@flump/copy/settings";
+import {
+  BIRTH_YEAR,
+  PROFILE,
+  PROFILE_BASICS,
+  PROFILE_PICTURE,
+  SECURITY,
+  SETTINGS,
+} from "@flump/copy/settings";
+import {
+  EARLIEST_BIRTH_YEAR,
+  parseBirthYear,
+  ukCalendarYear,
+} from "@flump/finance-engine/birth-year";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { DataList } from "../../components/DataList/DataList";
@@ -13,6 +26,7 @@ import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { formatWholePounds } from "../../components/Money/Money";
+import { ProfilePicture } from "../../components/ProfilePicture/ProfilePicture";
 import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
 import { Screen } from "../../components/Screen/Screen";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
@@ -20,8 +34,8 @@ import { Text } from "../../components/Text/Text";
 import { TextField } from "../../components/TextField/TextField";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { usePictureDevice } from "../../data/ApiProvider";
 import { useOutboxContext } from "../../data/OutboxProvider";
 import { classifyApiError } from "../../data/problems";
 import { parseProfileSummary, useAccountEmail, useProfile } from "../../data/profile";
@@ -31,8 +45,8 @@ import { useNeedsSetup } from "../../features/intro/useNeedsSetup";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -47,30 +61,29 @@ export interface SettingsProfileProps {
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
-  /** Web's settings, where the rest of the profile (picture, birth year) is changed. */
-  website: WebLink;
   /** Opens Pay's Edit pay details sheet for salary and tax region. */
   onEditPayDetails: () => void;
   /** Opens the page that changes the sign-in email. */
   onChangeEmail: () => void;
   /** Opens the Settings list. Left out in Settings' own detail pane, beside the list. */
   onOpenSettings?: () => void;
+  focus?: "birthYear";
 }
 
 /**
  * Profile: who you are and your money basics (name, sign-in email, pay, tax region, year of birth and partner
- * mode). Name saves on leaving the field; pay and tax region open Pay's Edit pay details sheet;
- * what the app cannot edit yet opens the website; ends with a link to Settings.
+ * mode). Name and year of birth save on leaving the field; pay and tax region open Pay's Edit pay details sheet;
+ * a picture is chosen from the phone's photos and saves at once; ends with a link to Settings.
  */
 export function SettingsProfile({
   offline,
   onRetry,
   onSignOut,
   marketingOrigin,
-  website,
   onEditPayDetails,
   onChangeEmail,
   onOpenSettings,
+  focus,
 }: SettingsProfileProps) {
   const profile = useProfile({ enabled: !offline });
   const needsSetup = useNeedsSetup(profile.data);
@@ -125,30 +138,30 @@ export function SettingsProfile({
   return (
     <ProfileForm
       profile={profile.data}
-      website={website}
       offline={offline}
       onEditPayDetails={onEditPayDetails}
       onChangeEmail={onChangeEmail}
       onOpenSettings={onOpenSettings}
+      focus={focus}
     />
   );
 }
 
 function ProfileForm({
   profile,
-  website,
   offline,
   onEditPayDetails,
   onChangeEmail,
   onOpenSettings,
+  focus,
 }: {
   profile: AppProfile;
-  website: WebLink;
   /** The connection dropped while the page was open: nothing is sent, typed names stay. */
   offline: boolean;
   onEditPayDetails: () => void;
   onChangeEmail: () => void;
   onOpenSettings?: () => void;
+  focus?: "birthYear";
 }) {
   // Offline on a phone that keeps changes, a save is kept here and sent on reconnect.
   const keepsEdits = useOutboxContext() !== null;
@@ -158,9 +171,18 @@ function ProfileForm({
   // Offline otherwise every save is held back unsent: a name stays as typed.
   const saves: ProfileSaves =
     offline && !savesLater ? { ...online, offline: true, save: async () => false } : online;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const scrolled = useRef(false);
+  const showBasics = (y: number) => {
+    if (focus === "birthYear" && !scrolled.current) {
+      scrolled.current = true;
+      scroll.current?.scrollTo({ y, animated: false });
+    }
+  };
   return (
     <Screen
       edges={EDGES}
+      scrollRef={scroll}
       testID="settings-profile"
       overlay={
         saves.toast ? (
@@ -186,23 +208,11 @@ function ProfileForm({
       <Details profile={profile} saves={saves} offline={offline} onChangeEmail={onChangeEmail} />
       <MoneyBasics
         profile={profile}
+        saves={saves}
         offline={offline && !savesLater}
+        onLayoutY={showBasics}
         onEditPayDetails={onEditPayDetails}
       />
-      <View>
-        <Text textStyle="body.sm" color="secondary" testID="settings-profile-on-website">
-          {PROFILE.moreOnWebsite}
-        </Text>
-        <Button
-          label={website.exact ? PROFILE.openOnWebsite : OPEN_FLUMP_WEBSITE}
-          accessibilityLabel={websiteButtonName(website, PROFILE.openOnWebsite)}
-          variant="link"
-          size="sm"
-          accessibilityRole="link"
-          testID="settings-profile-website"
-          onPress={() => void Linking.openURL(website.url)}
-        />
-      </View>
       {onOpenSettings ? (
         <Card variant="glass" padding="sm">
           <ListRow
@@ -301,6 +311,98 @@ function NameField({
   );
 }
 
+function PictureRow({
+  profile,
+  email,
+  saves,
+  offline,
+}: {
+  profile: AppProfile;
+  email: string | null;
+  saves: ProfileSaves;
+  offline: boolean;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
+  const pictures = usePictureDevice();
+  const [choosing, setChoosing] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const held = parseProfileSummary(profile)?.avatarUrl ?? null;
+  const picture = saves.pending.avatarUrl === undefined ? held : saves.pending.avatarUrl;
+  const working = choosing || saves.busy.has("picture");
+  const choose = async () => {
+    if (!pictures) {
+      return;
+    }
+    setRefusal(null);
+    setChoosing(true);
+    const chosen = await pictures.choose();
+    setChoosing(false);
+    if (chosen.kind === "refused") {
+      setRefusal(chosen.error);
+    } else if (chosen.kind === "chosen") {
+      await saves.save("picture", { avatarUrl: chosen.dataUrl }, PROFILE_PICTURE.saveFailed, {
+        online: true,
+      });
+    }
+  };
+  const remove = () => {
+    setRefusal(null);
+    void saves.save("picture", { avatarUrl: null }, PROFILE_PICTURE.deleteFailed, {
+      savedMessage: PROFILE_PICTURE.deleted,
+      online: true,
+    });
+  };
+  return (
+    <View style={[styles.picture, stacked ? styles.stacked : null]} testID="settings-picture">
+      <ProfilePicture
+        picture={picture}
+        firstName={profile.firstName ?? null}
+        lastName={profile.lastName ?? null}
+        email={email}
+      />
+      <View style={stacked ? styles.pictureWordsStacked : styles.pictureWords}>
+        <Text textStyle="label.md">{PROFILE_PICTURE.title}</Text>
+        <Text textStyle="body.sm" color="secondary">
+          {picture ? PROFILE_PICTURE.shown : PROFILE_PICTURE.initials}
+        </Text>
+        {offline ? null : (
+          <View style={styles.pictureActions}>
+            {pictures ? (
+              <Button
+                label={
+                  working
+                    ? PROFILE_PICTURE.processing
+                    : picture
+                      ? PROFILE_PICTURE.change
+                      : PROFILE_PICTURE.upload
+                }
+                variant="secondary"
+                size="sm"
+                pending={working}
+                testID="settings-picture-choose"
+                onPress={() => void choose()}
+              />
+            ) : null}
+            {picture ? (
+              <Button
+                label={PROFILE_PICTURE.delete}
+                variant="dangerSubtle"
+                size="sm"
+                disabled={working}
+                testID="settings-picture-delete"
+                onPress={remove}
+              />
+            ) : null}
+          </View>
+        )}
+        <SaveFailure message={refusal ?? saves.errors.picture} testID="settings-picture-error" />
+      </View>
+    </View>
+  );
+}
+
 function Details({
   profile,
   saves,
@@ -315,6 +417,7 @@ function Details({
   const { email, loading } = useAccountEmail({ enabled: !offline });
   return (
     <Group title={PROFILE.detailsTitle} error={saves.errors.details} testID="settings-details">
+      <PictureRow profile={profile} email={email} saves={saves} offline={offline} />
       <NameField
         field="firstName"
         label={PROFILE.firstName}
@@ -369,13 +472,68 @@ function taxRegionText(summary: ReturnType<typeof parseProfileSummary>): string 
   return TAX_REGION_OPTIONS.find((opt) => opt.value === code)?.label ?? PROFILE_BASICS.notSet;
 }
 
+function BirthYearField({ saved, saves }: { saved: number | null; saves: ProfileSaves }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const editing = useRef(false);
+  const currentYear = ukCalendarYear();
+  const held = saves.pending.birthYear === undefined ? saved : saves.pending.birthYear;
+  const text = typed ?? held?.toString() ?? "";
+  const year = parseBirthYear(text, currentYear);
+  const leave = () => {
+    if (!editing.current) {
+      return;
+    }
+    if (year === "invalid") {
+      saves.clearToast();
+      setError(BIRTH_YEAR.outOfRange(EARLIEST_BIRTH_YEAR, currentYear));
+      return;
+    }
+    if (saves.offline) {
+      return;
+    }
+    editing.current = false;
+    setTyped(null);
+    if (year !== held) {
+      void saves.save("basics", { birthYear: year });
+    }
+  };
+  return (
+    <FormField
+      label={BIRTH_YEAR.label}
+      hint={typeof year === "number" ? BIRTH_YEAR.turns(currentYear - year) : undefined}
+      error={error}
+    >
+      <TextField
+        value={text}
+        onChangeText={(next) => {
+          editing.current = true;
+          setTyped(next);
+          setError(null);
+        }}
+        onBlur={leave}
+        onSubmitEditing={leave}
+        autoComplete="birthdate-year"
+        inputMode="numeric"
+        keyboardType="number-pad"
+        accessibilityLabel={BIRTH_YEAR.label}
+        testID="settings-birthYear"
+      />
+    </FormField>
+  );
+}
+
 function MoneyBasics({
   profile,
+  saves,
   offline,
+  onLayoutY,
   onEditPayDetails,
 }: {
   profile: AppProfile;
+  saves: ProfileSaves;
   offline: boolean;
+  onLayoutY: (y: number) => void;
   onEditPayDetails: () => void;
 }) {
   const theme = useTheme();
@@ -389,11 +547,6 @@ function MoneyBasics({
       ? [{ id: "tax-region", label: PROFILE_BASICS.taxRegion, figure: taxRegionText(summary) }]
       : []),
     {
-      id: "birth-year",
-      label: PROFILE_BASICS.birthYear,
-      figure: summary?.birthYear != null ? String(summary.birthYear) : PROFILE_BASICS.notSet,
-    },
-    {
       id: "partner",
       label: PROFILE_BASICS.partner,
       // Unknown (an older backend leaves it out) reads Not set, never Off.
@@ -406,10 +559,18 @@ function MoneyBasics({
     },
   ];
   return (
-    <View style={styles.basics} testID="profile-money-basics">
+    <View
+      style={styles.basics}
+      testID="profile-money-basics"
+      onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)}
+    >
       <Text accessibilityRole="header" textStyle="heading.sm">
         {PROFILE_BASICS.title}
       </Text>
+      <Card>
+        <BirthYearField saved={summary?.birthYear ?? null} saves={saves} />
+        <SaveFailure message={saves.errors.basics} testID="settings-basics-error" />
+      </Card>
       <DataList rows={rows} testID="profile-money-basics-list" />
       {offline ? null : (
         <Button
