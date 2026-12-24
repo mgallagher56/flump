@@ -64,7 +64,7 @@ describe("LearnGuide", () => {
   it("shows the fixed MoneyHelper debt line on the debt guide only", () => {
     const { unmount } = render(<LearnGuide guide={getLearnGuide("understanding-debt")} />);
     expect(screen.getByRole("complementary", { name: "Debt advice" }).textContent).toContain(
-      "Free, impartial debt help is available from",
+      "Free debt help is available from",
     );
     unmount();
     render(<LearnGuide guide={getLearnGuide("money-habits")} />);
@@ -73,9 +73,7 @@ describe("LearnGuide", () => {
 
   it("shows the fixed pension line and the GOV.UK links, each opening in a new tab", () => {
     render(<LearnGuide guide={getLearnGuide("understanding-pensions")} />);
-    expect(
-      screen.getByText(/MoneyHelper offers free, impartial guidance on pensions/),
-    ).toBeTruthy();
+    expect(screen.getByText(/MoneyHelper offers free guidance on pensions/)).toBeTruthy();
     const gov = screen.getByRole("region", { name: "Government services" });
     const anchors = within(gov).getAllByRole("link");
     expect(anchors.map((a) => [a.getAttribute("href"), a.getAttribute("target")])).toEqual([

@@ -16,7 +16,7 @@ export const MONEYHELPER_PENSIONS_URL = "https://www.moneyhelper.org.uk/en/pensi
  */
 export const MoneyHelperGuidance: FC = () => (
   <p className={text()}>
-    MoneyHelper offers free, impartial guidance on pensions, backed by the government.{" "}
+    MoneyHelper offers free guidance on pensions, backed by the government.{" "}
     <a className={link()} href={MONEYHELPER_PENSIONS_URL} rel="noopener noreferrer" target="_blank">
       Pension guidance from MoneyHelper
       <span className={srOnly()}> (opens in a new tab)</span>
