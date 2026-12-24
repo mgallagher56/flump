@@ -368,10 +368,11 @@ export const FLOWS: Array<Flow> = [
       await actor.press(page.getByRole("button", { name: "Finish and open Home" }));
       await expect(page).toHaveURL(/\/$/);
       await expect(page.getByRole("heading", { level: 1, name: "Your money" })).toBeVisible();
-      // The first dashboard figure: the Budget section's spending. Home no longer shows the
-      // budget's income (the owner dropped the left over strip, 21 Dec 2026, answer 7B); the
-      // take-home estimate setup saved is Budget's money in.
-      await expect(page.getByRole("main")).toContainText(/Spending each month\s*£[\d,]+/);
+      // This flow skips spending, so the Budget section asks for it and shows no £0. It does so
+      // only once set-up's take-home line, the budget's one row here, is saved.
+      await expect(page.getByRole("main")).toContainText(
+        "Add your spending to see what you spend each month.",
+      );
     },
   },
 ];
