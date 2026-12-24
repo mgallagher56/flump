@@ -266,6 +266,7 @@ export function AiDataAccessSection({
                 key={saves}
                 message={AI_DATA_ACCESS.saved}
                 placement="overlay"
+                onGone={() => setSaves(0)}
                 testID="ai-access-saved-toast"
               />
             ) : null

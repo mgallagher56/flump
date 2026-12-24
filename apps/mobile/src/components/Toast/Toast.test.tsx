@@ -3,6 +3,7 @@ import { act, render, renderHook, screen } from "@testing-library/react-native";
 import { NotificationFeedbackType, notificationAsync } from "expo-haptics";
 import { AccessibilityInfo } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { ChangesWaitContext } from "../../device/changesWait";
 import { FloatOverPageContext } from "../../device/floatOverPage";
 import { useScreenReaderOn } from "../../device/useScreenReaderOn";
 import { textStyle, viewStyle } from "../../testing/styles";
@@ -19,6 +20,15 @@ const ui = (message: string | null, scheme: "light" | "dark" = "light") => (
 
 /** A page whose floating things are drawn nowhere. */
 const floatNowhere = () => () => {};
+
+/** A kept change, still waiting to be sent or not. */
+const kept = (waiting: boolean) => (
+  <ThemeProvider scheme="light">
+    <ChangesWaitContext.Provider value={waiting}>
+      <Toast message={OFFLINE_EDITS.kept} testID="toast" />
+    </ChangesWaitContext.Provider>
+  </ThemeProvider>
+);
 
 const pass = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
@@ -154,6 +164,29 @@ describe("Toast", () => {
       ["a long message", "Saved. ".repeat(12)],
     ])("%s stays", async (_name, message) => {
       await render(ui(message));
+      await pass(TOAST_MS * 10);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+    });
+
+    it("an edit waiting to be sent goes five seconds after it is sent, a screen reader on or not", async () => {
+      jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+      const view = await render(kept(true));
+      await pass(TOAST_MS * 10);
+      await view.rerender(kept(false));
+      await pass(TOAST_MS - 1);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+      await pass(1);
+      expect(screen.queryByTestId("toast")).toBeNull();
+    });
+
+    it("any other notice stays, whatever has been sent", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <ChangesWaitContext.Provider value={false}>
+            <Toast message="Changed on the website." tone="notice" testID="toast" />
+          </ChangesWaitContext.Provider>
+        </ThemeProvider>,
+      );
       await pass(TOAST_MS * 10);
       expect(screen.getByTestId("toast")).toBeOnTheScreen();
     });

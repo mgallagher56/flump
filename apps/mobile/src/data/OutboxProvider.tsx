@@ -21,6 +21,7 @@ import {
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
 import { OFFLINE_EDITS } from "../copy/offline";
+import { ChangesWaitContext } from "../device/changesWait";
 import { holdReads } from "./holdReads";
 import { changesWatched, createOutbox, waitsToSend } from "./outbox";
 import type { EditsDevice, Outbox, OutboxState, QueuedEdit, WatchedRow } from "./outbox";
@@ -258,7 +259,22 @@ export function OutboxProvider({
     () => (outbox ? { outbox, offline, keptNotices } : null),
     [outbox, offline, keptNotices],
   );
-  return <OutboxContext.Provider value={value}>{children}</OutboxContext.Provider>;
+  return (
+    <OutboxContext.Provider value={value}>
+      <ChangesWait>{children}</ChangesWait>
+    </OutboxContext.Provider>
+  );
+}
+
+/** Tells the messages about kept changes whether any still wait to be sent. */
+function ChangesWait({ children }: { children: ReactNode }) {
+  const kept = useOutboxContext() !== null;
+  const { edits } = useOutboxState();
+  return (
+    <ChangesWaitContext.Provider value={kept ? waitsToSend(edits) : null}>
+      {children}
+    </ChangesWaitContext.Provider>
+  );
 }
 
 /** The outbox, or null where there is none (no folder, or outside the signed-in app). */
@@ -288,6 +304,12 @@ export function useOutboxState(): OutboxState {
 export function useNotSentNote(watched: ReadonlyArray<WatchedRow>): string | null {
   const { edits } = useOutboxState();
   return edits.some((edit) => changesWatched(edit, watched)) ? OFFLINE_EDITS.notSent : null;
+}
+
+/** Whether a change to this row still goes by itself: false once it is sent, or held to check. */
+export function useRowWaitsToSend(row: string): boolean {
+  const { edits } = useOutboxState();
+  return waitsToSend(edits.filter((edit) => edit.target === row));
 }
 
 /** The ids of the rows with an edit waiting to be sent, for the "Not sent yet" marker. */

@@ -59,7 +59,7 @@ import {
   useHouseholdRetirementTarget,
 } from "../../data/household";
 import { PROFILE_ROW, RETIREMENT_PLAN_ROW } from "../../data/outbox";
-import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
+import { useNotSentNote, useOutboxContext, useRowWaitsToSend } from "../../data/OutboxProvider";
 import { RETIREMENT_PROFILE_FIELDS } from "../../data/profile";
 import { useRetirementPlan, useSaveRetirementPlan } from "../../data/retirementPlan";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -406,6 +406,9 @@ function Ready({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  // "It is sent when you reconnect" is true only while the plan waits, whatever else does.
+  const planWaits = useRowWaitsToSend(RETIREMENT_PLAN_ROW);
+  const savedLine = saveSuccess === OFFLINE_EDITS.kept && !planWaits ? null : saveSuccess;
   const [conflictCount, setConflictCount] = useState(0);
   // Open until the saved plan makes an estimate (the form is how to get one), then closed to its
   // summary and remembered on this phone (choice E). Read once, on arrival, as web's. A save does
@@ -675,7 +678,7 @@ function Ready({
               budgetLines={page.budgetLines}
               saving={saving}
               saveError={saveError}
-              saveSuccess={saveSuccess}
+              saveSuccess={savedLine}
               savesLater={savesLater}
               offersSpendingSteps={offersSpendingSteps}
               onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}

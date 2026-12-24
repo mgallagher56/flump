@@ -1,6 +1,7 @@
 import { useContext, useEffect, useEffectEvent, useMemo } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { useAllSent } from "../../device/changesWait";
 import { FloatOverPageContext, useFloatOverPage } from "../../device/floatOverPage";
 import { savedHaptic } from "../../device/haptics";
 import { useScreenReaderOn } from "../../device/useScreenReaderOn";
@@ -22,8 +23,8 @@ export interface ToastProps {
   placement?: "inline" | "overlay";
   /**
    * `done` (default) is green, with the success tap. `notice` for something that was not done or
-   * happened elsewhere. An edit kept until the phone is back online is always a notice. A notice
-   * stays until the caller takes it away.
+   * happened elsewhere. An edit kept until the phone is back online is always a notice, and
+   * goes once it has been sent. Any other notice stays until the caller takes it away.
    */
   tone?: ToastTone;
   /** Something done that is worth keeping on the page ("Kept 3 figures"), as web keeps it. */
@@ -74,7 +75,11 @@ export function Toast({
     !readerOn &&
     message !== null &&
     message.length <= LONG_TEXT_CHARS;
-  const onShow = useShownFor(message, goes ? TOAST_MS : null, onGone);
+  // "It is sent when you reconnect" is wrong once it has been sent, so then it goes too, even with
+  // a screen reader on: that is not a time limit on reading it, it has stopped being true.
+  const allSent = useAllSent();
+  const wasSent = message === OFFLINE_EDITS.kept && allSent;
+  const onShow = useShownFor(message, goes || wasSent ? TOAST_MS : null, onGone);
 
   // What goes by itself floats, or the page would move up under a thumb when it went.
   const page = useContext(FloatOverPageContext);
