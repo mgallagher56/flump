@@ -3,6 +3,7 @@ import type { ChartScaleProps } from "./ChartScale";
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const chartScaleStates = {
   thousands: {
+    gutter: 48,
     height: 120,
     inset: 6,
     ticks: [
@@ -12,5 +13,5 @@ export const chartScaleStates = {
       { fraction: 0.8571, label: "£189k" },
     ],
   },
-  zero: { height: 120, inset: 6, ticks: [{ fraction: 0, label: "£0" }] },
+  zero: { gutter: 48, height: 120, inset: 6, ticks: [{ fraction: 0, label: "£0" }] },
 } satisfies Record<string, ChartScaleProps>;

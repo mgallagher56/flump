@@ -24,8 +24,7 @@ describe("ChartScale", () => {
     // up, 6 + 0.4286 x 108 = 52.3.
     expect(line("£186k").top).toBeCloseTo(114);
     expect(line("£188k").top).toBeCloseTo(52.29, 1);
-    // Five characters at 12 points x 0.65 x 1.4 times text = 54.6, so 55, and 8 clear.
-    expect(line("£186k").left).toBe(63);
+    expect(line("£186k").left).toBe(48);
   });
 
   it("is never read out, as the chart's name and data say the figures", async () => {

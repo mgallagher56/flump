@@ -158,11 +158,7 @@ function place(index: number, count: number, fraction: number, width: number, he
   return { x, y };
 }
 
-/**
- * Where the end figure's top edge goes, beside the last point and clear of the line under or over it:
- * whichever side is nearer the point, above when equal. It may be past the plot's edge, and the
- * drawing makes room there.
- */
+/** The end figure's top edge: beside the last point and clear of the line, on whichever side is nearer. */
 function endLabelTop(
   points: ReadonlyArray<MonthLinePoint>,
   plot: { width: number; height: number },
@@ -234,7 +230,7 @@ export function ChartFigure({
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
   const height = chartHeight(width);
   const textScale = useTextScale();
-  const gutter = useScaleGutter(ticks);
+  const gutter = useScaleGutter(ticks, width);
   const plotWidth = Math.max(0, width - gutter);
   const drawn = plotWidth > 0 && points.length > 1;
   const label = figureSize(theme, "label.md", endLabel ?? "", textScale);
@@ -258,9 +254,10 @@ export function ChartFigure({
         testID={`${testID}-plot`}
       >
         <View style={{ height }} testID={`${testID}-drawing`}>
-          {drawn && ticks.length > 0 ? (
+          {drawn && gutter > 0 ? (
             <ChartScale
               ticks={ticks}
+              gutter={gutter}
               height={height}
               inset={CHART_INSET}
               testID={`${testID}-scale`}

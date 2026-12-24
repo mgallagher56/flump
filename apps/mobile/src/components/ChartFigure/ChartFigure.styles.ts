@@ -23,6 +23,11 @@ export const FORECAST_DASH = "6 4";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     root: { alignSelf: "stretch", gap: theme.spacing["1"] },
-    ends: { flexDirection: "row", justifyContent: "space-between" },
+    ends: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      columnGap: theme.spacing["2"],
+    },
     endLabel: { position: "absolute", right: 0 },
   });

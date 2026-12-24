@@ -443,6 +443,10 @@ describe("NetWorthHistory", () => {
     expect(screen.getByTestId("history-chart-draw", { includeHiddenElements: true })).toBeTruthy();
     // 0.3 of its width, at most 200.
     expect(styleOf("history-chart-drawing").height).toBe(200);
+    // A wide phone's 557 column: 167.1.
+    await layOutScreen("net-worth-history", 597);
+    await chartAt(557);
+    expect(styleOf("history-chart-drawing").height).toBe(167);
     // A 390 point phone's 350 column: 105, held at 120.
     await layOutScreen("net-worth-history", 390);
     await chartAt(350);

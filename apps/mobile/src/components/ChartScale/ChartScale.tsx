@@ -9,21 +9,23 @@ import { createStyles, figureSize } from "./ChartScale.styles";
 export interface ChartScaleProps {
   /** Lowest first, from the engine's `selectChartScale`. */
   ticks: ReadonlyArray<ChartTick>;
+  /** From `useScaleGutter`. */
+  gutter: number;
   /** The plot's height in points, and the room it keeps clear at the top and bottom. */
   height: number;
   inset: number;
   testID?: string;
 }
 
-/** The room the labels take left of the plot, at the person's text size. */
-export function useScaleGutter(ticks: ReadonlyArray<ChartTick>): number {
+const MOST_GUTTER = 0.4;
+
+/** The room the labels take left of the plot, or 0 where they would crowd out the line: no scale then. */
+export function useScaleGutter(ticks: ReadonlyArray<ChartTick>, width: number): number {
   const theme = useTheme();
   const textScale = useTextScale();
-  if (ticks.length === 0) {
-    return 0;
-  }
-  const widths = ticks.map((t) => figureSize(theme, "label.sm", t.label, textScale).width);
-  return Math.ceil(Math.max(...widths)) + theme.spacing["2"];
+  const labels = ticks.map((t) => figureSize(theme, "label.sm", t.label, textScale).width);
+  const gutter = Math.ceil(Math.max(0, ...labels)) + theme.spacing["2"];
+  return ticks.length > 0 && gutter <= width * MOST_GUTTER ? gutter : 0;
 }
 
 /** At large text the labels would touch, so only the lowest and highest stay. */
@@ -38,11 +40,16 @@ function ticksThatFit(ticks: ReadonlyArray<ChartTick>, plotHeight: number, label
  * A chart's value scale: each round amount beside a faint line across the plot, behind the marks.
  * For the eye only: the chart's spoken name and "Show data" carry the figures.
  */
-export function ChartScale({ ticks, height, inset, testID = "chart-scale" }: ChartScaleProps) {
+export function ChartScale({
+  ticks,
+  gutter,
+  height,
+  inset,
+  testID = "chart-scale",
+}: ChartScaleProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const labelHeight = figureSize(theme, "label.sm", "", useTextScale()).height;
-  const gutter = useScaleGutter(ticks);
   const plotHeight = height - inset * 2;
   return (
     <View

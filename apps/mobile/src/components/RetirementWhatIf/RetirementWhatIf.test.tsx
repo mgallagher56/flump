@@ -336,8 +336,8 @@ describe("RetirementWhatIf", () => {
       expect(styleOf("zone-split-results").flexGrow).toBe(7);
       const chart = screen.getByTestId(`${ID}-chart-figure`);
       await fireEvent(chart, "layout", { nativeEvent: { layout: { width: 520, height: 120 } } });
-      // Grown: a quarter of 520 is 130, more than the phone's 120.
-      expect(styleOf(`${ID}-chart-figure-drawing`).height).toBe(130);
+      // 0.3 of 520 is 156, more than the least, 120.
+      expect(styleOf(`${ID}-chart-figure-drawing`).height).toBe(156);
     });
 
     it.each(Object.entries(retirementWhatIfWideStates))(

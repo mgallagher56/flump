@@ -1,11 +1,5 @@
 import { axisTickLabels } from "@flump/format";
 
-/**
- * A line chart's scale: round ticks, and where each value sits between the domain's ends. The website
- * draws from the axes here, and the phone from `selectChartScale`, so the phone does no arithmetic on
- * money.
- */
-
 /** A round step (1, 2, 2.5 or 5 times a power of ten) at least `raw` wide. */
 export const niceStep = (raw: number): number => {
   if (!Number.isFinite(raw) || raw <= 0) {
@@ -40,8 +34,8 @@ export const nearDataAxis = (values: ReadonlyArray<number>): NearDataAxis => {
   }
   let min = Math.min(...finite);
   let max = Math.max(...finite);
-  if (min === max) {
-    // A flat series: widen it by a nice step either side (never below £0 for positive data).
+  if (max - min < 1) {
+    // A flat series, or a change of pence: widen it by a nice step either side (never below £0 for positive data).
     const step = niceStep(Math.abs(max) / 4 || 1);
     min = min >= 0 ? Math.max(0, min - step) : min - step;
     max += step;
@@ -121,11 +115,7 @@ export interface ChartScale {
 
 const round4 = (n: number): number => Math.round(n * 10_000) / 10_000;
 
-/**
- * Each value's height and the ticks beside them, near the data or from £0. A value that is not a
- * finite number sits in the middle, so one bad point never stretches the scale. With no values there
- * are no ticks, and a line at £0 throughout has the one.
- */
+/** Each value's height and the ticks beside them, near the data or from £0, so the phone does no arithmetic on money. */
 export function selectChartScale(
   values: ReadonlyArray<number>,
   { fromZero = false }: { fromZero?: boolean } = {},

@@ -186,6 +186,21 @@ describe("ChartFigure", () => {
     expect(plotStyle().marginBottom).toBeCloseTo(27.44, 1);
   });
 
+  it("drops the scale where its labels would take over the plot", async () => {
+    const ticks = [
+      { fraction: 0, label: "£1,000,000" },
+      { fraction: 1, label: "£1,005,000" },
+    ];
+    // Ten characters at 12 x 2 x 0.65 = 156 and 8 clear: 164, over 0.4 of 280 (112), under 0.4 of 420.
+    await draw({ ...chartFigureStates.withGap, ticks }, 280, 2);
+    expect(dot("c-scale")).toBeNull();
+    expect([segment(0).x1, segment(2).x2]).toEqual([6, 274]);
+    await draw({ ...chartFigureStates.withGap, ticks }, 420, 2);
+    expect(dot("c-scale")).not.toBeNull();
+    // 420 - 164 = 256 of plot, less the 6 point inset.
+    expect(segment(2).x2).toBe(250);
+  });
+
   it("draws the line beside its value scale", async () => {
     await draw({
       title: "t",
