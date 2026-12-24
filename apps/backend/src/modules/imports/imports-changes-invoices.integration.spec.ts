@@ -41,6 +41,32 @@ const add = (ref: string, workLogEntryIds: Array<string>) => ({
   fields: { workLogEntryIds, clientName: "Acme Ltd", issueDate: "2026-02-01" },
 });
 
+/** A work log add, and the ref a draft in the same set names it by. */
+const logged = (ref: string, hoursWorked: number, hourlyRate: number) => ({
+  ref,
+  kind: "work_log",
+  action: "add" as const,
+  fields: { date: "2026-02-02", description: `Logged ${ref}`, hoursWorked, hourlyRate },
+});
+const named = (ref: string) => `${STAGED_REF_PREFIX}${ref}`;
+
+/** A draft add of one entry that carries the number it already went out with. */
+const numbered = (ref: string, entryId: string, invoiceNumber: string) => {
+  const change = add(ref, [entryId]);
+  return { ...change, fields: { ...change.fields, invoiceNumber } };
+};
+
+/** A draft add for the client and date of the seeded INV-0001. */
+const likelyDouble = (ref: string, entryId: string, invoiceNumber?: string) => ({
+  ...add(ref, [entryId]),
+  fields: {
+    workLogEntryIds: [entryId],
+    clientName: " kept ltd ",
+    issueDate: "2026-01-31",
+    ...(invoiceNumber !== undefined && { invoiceNumber }),
+  },
+});
+
 /** An invoicing settings edit (no target: the user's own settings). */
 const edit = (
   ref: string,
@@ -152,6 +178,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         [userId],
       );
       return rows.map((r) => r.n);
+    };
+
+    const entryCount = async (): Promise<number> => {
+      const [row]: Array<{ n: number }> = await ds.query(
+        `SELECT count(*)::int AS n FROM work_log_entries WHERE user_id = $1`,
+        [OWNER_ID],
+      );
+      return must(row).n;
     };
 
     const entry = async (userId: string, hoursWorked: number, hourlyRate: number) =>
@@ -635,7 +669,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(must(await invoice(added.id)).status).toBe("issued");
     });
 
-    it("refuses another user's invoice and work log ids, linked entries and staged work log adds", async () => {
+    it("refuses another user's invoice and work log ids, linked entries and refs of nothing staged", async () => {
       const now = new Date();
       const { w1, w3 } = await seed();
       const theirEntry = await entry(OTHER_ID, 1, 10);
@@ -672,11 +706,327 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         { ref: "d", code: "target_not_found" },
         { ref: "theirs", code: "invalid_fields", field: "workLogEntryIds" },
         { ref: "linked", code: "entry_linked", field: "workLogEntryIds" },
-        { ref: "staged", code: "references_staged_add", field: "workLogEntryIds" },
         { ref: "nothing", code: "invalid_fields", field: "workLogEntryIds" },
       ]);
       expect(await linkOf(theirEntry)).toBe(theirs.id);
       expect(must(await invoice(theirs.id)).status).toBe("draft");
+    });
+
+    describe("a draft of work logged in the same review", () => {
+      it("previews the totals, saves both together and undoes both, with the draft sent first", async () => {
+        const now = new Date();
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "same-review-one-call",
+            changes: [
+              add("inv", [named("wl-1"), named("wl-2")]),
+              logged("wl-1", 2, 45),
+              logged("wl-2", 1.5, 60),
+            ],
+          },
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        const row = must(preview.changes.find((change) => change.ref === "inv"));
+        expect(row.status).toBe("ready");
+        expect([...(row.requires ?? [])].sort()).toEqual(["wl-1", "wl-2"]);
+        // By hand: 2h x £45 = £90.00 and 1.5h x £60 = £90.00, so £180.00.
+        expect(row.fields.find((field) => field.name === "total")?.after).toBe(180);
+        expect(row.fields.find((field) => field.name === "workLogEntries")?.after).toBe(
+          "2026-02-02 Logged wl-1\n2026-02-02 Logged wl-2",
+        );
+
+        const committed = await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, rows: ["inv", "wl-1", "wl-2"] },
+          now,
+        );
+        expect(committed.counts.changes).toMatchObject({ saved: 3, skipped: 0 });
+        const saved = must(await ds.getRepository(Invoice).findOneBy({ userId: OWNER_ID }));
+        expect(must(await invoice(saved.id))).toMatchObject({ total: 180, status: "draft" });
+        const links: Array<{ id: string | null }> = await ds.query(
+          `SELECT invoice_id AS id FROM work_log_entries WHERE user_id = $1`,
+          [OWNER_ID],
+        );
+        expect(links).toEqual([{ id: saved.id }, { id: saved.id }]);
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 3, kept: 0 });
+        expect(await numbersOf()).toEqual([]);
+        expect(await entryCount()).toBe(0);
+      });
+
+      it("takes a ref from an earlier call, and refuses the save without that entry", async () => {
+        const now = new Date();
+        const first = await svc.stageChanges(
+          OWNER_ID,
+          { idempotencyKey: "same-review-call-1", changes: [logged("wl-1", 2, 45)] },
+          now,
+        );
+        const second = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "same-review-call-2",
+            batchId: first.batchId,
+            changes: [add("inv", [named("wl-1")]), add("again", [named("wl-1")])],
+          },
+          now,
+        );
+        // Two drafts cannot hold one entry, as with saved entries.
+        expect(second.changeErrors).toEqual([
+          { ref: "again", code: "entry_linked", field: "workLogEntryIds" },
+        ]);
+        await expect(
+          svc.commit(OWNER_ID, first.batchId, { version: 2, rows: ["inv"] }, now),
+        ).rejects.toMatchObject({
+          status: 409,
+          response: { conflicts: [{ ref: "inv", code: "requires_change" }] },
+        });
+        expect(await numbersOf()).toEqual([]);
+        expect(await entryCount()).toBe(0);
+        await svc.commit(OWNER_ID, first.batchId, { version: 2, rows: ["wl-1", "inv"] }, now);
+        expect(await numbersOf()).toEqual(["INV-0001"]);
+      });
+
+      it("numbers drafts in the order sent, whichever of them names work logged in the review", async () => {
+        const now = new Date();
+        const { w1 } = await seed();
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "same-review-order",
+            changes: [logged("a", 1, 40), add("jan", [named("a")]), add("feb", [w1])],
+          },
+          now,
+        );
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes.map((change) => change.ref)).toEqual(["a", "jan", "feb"]);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a", "jan", "feb"] }, now);
+        expect(await linkOf(w1)).toBe(
+          (await ds.getRepository(Invoice).findOneBy({ invoiceNumber: "INV-0004" }))?.id,
+        );
+      });
+
+      it("bills added work on a saved draft, and undo puts the draft back as it was", async () => {
+        const now = new Date();
+        const { w3, kept } = await seed();
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "same-review-edit",
+            changes: [
+              logged("a", 2, 45),
+              {
+                ref: "past",
+                kind: "invoice",
+                action: "edit",
+                targetId: kept.id,
+                fields: { workLogEntryIds: [w3, named("a")], invoiceNumber: "OLD-9" },
+              },
+            ],
+          },
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a", "past"] }, now);
+        // By hand: the £120.00 it held and 2h x £45 = £90.00, so £210.00.
+        expect(must(await invoice(kept.id))).toMatchObject({ total: 210, invoiceNumber: "OLD-9" });
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 1, kept: 0 });
+        expect(must(await invoice(kept.id))).toMatchObject({
+          total: 120,
+          invoiceNumber: "INV-0001",
+        });
+      });
+
+      it("refuses a draft that names an entry the same call refused", async () => {
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "same-review-refused",
+            changes: [logged("wl-1", -2, 45), logged("wl-2", 1, 45), add("inv", [named("wl-1")])],
+          },
+          new Date(),
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "wl-1", code: "invalid_fields", field: "hoursWorked" },
+          { ref: "inv", code: "references_staged_add", field: "workLogEntryIds" },
+        ]);
+      });
+    });
+
+    describe("a draft with a number of its own", () => {
+      it("keeps several prefixes in one review, and the sequence steps over a number of its own", async () => {
+        const now = new Date();
+        const { w1, w2, kept } = await seed();
+        const w5 = await entry(OWNER_ID, 1, 30);
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "own-numbers",
+            changes: [
+              // Staged first, saved last: it takes the next number after the ones sent.
+              add("next", [w1]),
+              numbered("early", w2, "INV-0003"),
+              numbered("other", w5, "STUDIO-17"),
+              {
+                ref: "past",
+                kind: "invoice",
+                action: "edit",
+                targetId: kept.id,
+                fields: { invoiceNumber: "OLD-1" },
+              },
+            ],
+          },
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes.map((change) => [change.ref, change.status])).toEqual([
+          ["next", "ready"],
+          ["early", "ready"],
+          ["other", "ready"],
+          ["past", "ready"],
+        ]);
+        expect(preview.changes[2]?.title).toMatch(/^STUDIO-17: /);
+        expect(preview.changes[3]?.fields[0]).toEqual({
+          name: "invoiceNumber",
+          before: "INV-0001",
+          after: "OLD-1",
+          format: "text",
+        });
+        await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, rows: ["next", "early", "other", "past"] },
+          now,
+        );
+        expect(await numbersOf()).toEqual([
+          "INV-0002",
+          "INV-0003",
+          "INV-0004",
+          "OLD-1",
+          "STUDIO-17",
+        ]);
+        await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(await numbersOf()).toEqual(["INV-0001", "INV-0002"]);
+      });
+
+      it("refuses a number in the sequence already used and one named twice, whatever its case", async () => {
+        const { w1, w2, doomed, kept } = await seed();
+        await invoicing.issueInvoice(OWNER_ID, doomed.id);
+        await invoicing.voidInvoice(OWNER_ID, doomed.id);
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "own-numbers-taken",
+            changes: [
+              numbered("void", w1, "INV-0002"),
+              numbered("first", w1, "STUDIO-17"),
+              numbered("second", w2, "studio-17"),
+              {
+                ref: "past",
+                kind: "invoice",
+                action: "edit",
+                targetId: kept.id,
+                fields: { invoiceNumber: "Studio-17" },
+              },
+            ],
+          },
+          new Date(),
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "void", code: "number_taken", field: "invoiceNumber" },
+          { ref: "second", code: "number_taken", field: "invoiceNumber" },
+          { ref: "past", code: "number_taken", field: "invoiceNumber" },
+        ]);
+      });
+
+      it("keeps the new number on undo when another invoice has taken the old one", async () => {
+        const now = new Date();
+        const { w1, kept } = await seed();
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "own-number-retaken",
+            changes: [
+              {
+                ref: "past",
+                kind: "invoice",
+                action: "edit",
+                targetId: kept.id,
+                fields: { invoiceNumber: "OLD-1" },
+              },
+            ],
+          },
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["past"] }, now);
+        await invoicing.createInvoice(OWNER_ID, {
+          workLogEntryIds: [w1],
+          clientName: "Retaken",
+          issueDate: "2026-02-01",
+          invoiceNumber: "inv-0001",
+        });
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect(must(await invoice(kept.id)).invoiceNumber).toBe("OLD-1");
+      });
+
+      it("flags a likely double of an issued invoice only for a draft with its own number", async () => {
+        const now = new Date();
+        const { w1, w2, kept } = await seed();
+        await invoicing.issueInvoice(OWNER_ID, kept.id);
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "own-number-double",
+            changes: [likelyDouble("own", w1, "OLD-1"), likelyDouble("next", w2)],
+          },
+          now,
+        );
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes.map((row) => [row.ref, row.status, row.possibleDuplicate])).toEqual([
+          ["own", "ready", true],
+          ["next", "ready", false],
+        ]);
+      });
+
+      it.each([
+        ["HARBOUR-1", "harbour-1"],
+        ["inv-0009", "INV-0009"],
+      ])(
+        "says only in the review that the typed number %s is taken, and never saves it",
+        async (typed, guess) => {
+          const now = new Date();
+          const { w1, w2 } = await seed();
+          await invoicing.createInvoice(OWNER_ID, {
+            workLogEntryIds: [w1],
+            clientName: "Typed",
+            issueDate: "2026-02-01",
+            invoiceNumber: typed,
+          });
+          const staged = await svc.stageChanges(
+            OWNER_ID,
+            { idempotencyKey: "own-number-guess", changes: [numbered("guess", w2, guess)] },
+            now,
+          );
+          // An app without personal details reads only "Own number", so staging confirms no guess.
+          expect(staged.changeErrors).toEqual([]);
+          const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+          expect(preview.changes[0]).toMatchObject({
+            status: "conflict",
+            code: "number_taken",
+          });
+          await expect(
+            svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["guess"] }, now),
+          ).rejects.toMatchObject({ status: 409 });
+          expect(await linkOf(w2)).toBeNull();
+        },
+      );
     });
 
     describe("invoicing settings", () => {

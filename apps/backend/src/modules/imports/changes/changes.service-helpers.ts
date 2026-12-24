@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { ChangeKind, etagFor, parseEtag, StageChangesRequest } from "@flump/api-contract";
 import type { ChangeValidationCode } from "@flump/api-contract";
 import {
@@ -197,9 +198,8 @@ function asPreloaded(incoming: ParsedStageChanges["changes"]): Array<StagedChang
 }
 
 /**
- * Checks each incoming change against its kind's handler and the user's live records, in input
- * order. Accepted changes carry the parsed fields, the target's version and its prior values.
- * Every refusal is a row error; nothing here throws for one bad row.
+ * Checks each incoming change against its kind's handler and the user's live records. Accepted changes carry the parsed fields, the target's version and its prior values.
+ * Every refusal is a row error; nothing here throws for one bad row. Both lists are in the order sent.
  */
 export async function validateChanges(
   handlers: ChangeHandlers,
@@ -212,8 +212,7 @@ export async function validateChanges(
   const targets = new Set(
     existing.flatMap((c) => (c.targetId ? [targetKey(c.kind, c.targetId)] : [])),
   );
-  // Every add in the change set, staged before or in this call: an id field that names one of them
-  // (by its ref) is refused, since the record has no id until the commit.
+  // Every add in the change set, staged before or in this call, which an id field can name by ref.
   const stagedAdds = new Set(
     [...existing, ...incoming].flatMap((c) =>
       c.action === "add" ? [targetKey(c.kind, c.ref)] : [],
@@ -228,8 +227,20 @@ export async function validateChanges(
   }
   const accepted: Array<StagedChange> = [];
   const errors: Array<ChangeError> = [];
-  for (const row of incoming) {
-    const valid = await validateOne(handlers, m, userId, row, refs, targets, stagedAdds, scope);
+  const newIds: NewIds = new Map(existing.flatMap(newIdOf));
+  const naming = new Set(incoming.filter((row) => namesStagedRef(handlers, row)));
+  // A row that names an add of the set is checked after the adds it can name.
+  for (const row of [...incoming.filter((r) => !naming.has(r)), ...naming]) {
+    const valid = await validateOne(
+      handlers,
+      m,
+      userId,
+      naming.has(row) ? withStagedIds(handlers, row, newIds) : row,
+      refs,
+      targets,
+      stagedAdds,
+      naming.has(row) ? newChangeScope([...existing, ...accepted], new Set(), scope.call) : scope,
+    );
     const result =
       "code" in valid
         ? valid
@@ -245,9 +256,26 @@ export async function validateChanges(
       targets.add(targetKey(result.kind, result.targetId));
     }
     noteLinks(handlers, result, links);
+    for (const [key, id] of newIdOf(result)) {
+      newIds.set(key, id);
+    }
     accepted.push(result);
   }
-  return { accepted, errors };
+  // Back in the order sent: drafts take their numbers, and the review lists rows, in that order.
+  return { accepted: inSentOrder(accepted, incoming), errors: inSentOrder(errors, incoming) };
+}
+
+function inSentOrder<T extends { ref: string }>(
+  rows: ReadonlyArray<T>,
+  incoming: ReadonlyArray<{ ref: string }>,
+): Array<T> {
+  const place = new Map<string, number>();
+  incoming.forEach((row, at) => {
+    if (!place.has(row.ref)) {
+      place.set(row.ref, at);
+    }
+  });
+  return [...rows].sort((a, b) => (place.get(a.ref) ?? 0) - (place.get(b.ref) ?? 0));
 }
 
 /**
@@ -371,10 +399,43 @@ const refusalError = (ref: string, refused: FieldsRefusal): ChangeError => ({
   ...(refused.field && { field: refused.field }),
 });
 
+type IncomingRow = ParsedStageChanges["changes"][number];
+
+const isStagedRef = (id: unknown): id is string =>
+  typeof id === "string" && id.startsWith(STAGED_REF_PREFIX);
+
+/** Whether a row's id fields hold a ref (marked by the MCP adapter) in place of a saved id. */
+const namesStagedRef = (handlers: ChangeHandlers, row: IncomingRow): boolean =>
+  Object.keys(handlerFor(handlers, row.kind)?.idFields ?? {}).some((field) => {
+    const value = row.fields?.[field];
+    return Array.isArray(value) && value.some(isStagedRef);
+  });
+
+/** The id each staged add will be saved at, by its targetKey of kind and ref. */
+type NewIds = Map<string, string>;
+
+const newIdOf = (change: StagedChange): Array<[string, string]> =>
+  change.newId === undefined ? [] : [[targetKey(change.kind, change.ref), change.newId]];
+
+/** The row with each ref in its id fields swapped for the id the add it names will be saved at. */
+function withStagedIds(handlers: ChangeHandlers, row: IncomingRow, newIds: NewIds): IncomingRow {
+  const fields = { ...row.fields };
+  for (const [field, kind] of Object.entries(handlerFor(handlers, row.kind)?.idFields ?? {})) {
+    const value: unknown = fields[field];
+    if (Array.isArray(value)) {
+      fields[field] = value.map((id: unknown) =>
+        isStagedRef(id)
+          ? (newIds.get(targetKey(kind, id.slice(STAGED_REF_PREFIX.length))) ?? id)
+          : id,
+      );
+    }
+  }
+  return { ...row, fields };
+}
+
 /**
- * The id field (`workLogEntryIds`) whose list names a record staged as an add in this change set,
- * by its ref (the MCP adapter marks an id it could not resolve that matches a ref with
- * STAGED_REF_PREFIX), or null.
+ * The field that still names a record staged as an add in this change set by its ref, or null: the
+ * add was refused, or was staged before adds had ids, or the field takes saved records only.
  */
 function stagedAddReference(
   handler: ChangeHandler,
@@ -389,9 +450,7 @@ function stagedAddReference(
     }
     const named = value.some(
       (id) =>
-        typeof id === "string" &&
-        id.startsWith(STAGED_REF_PREFIX) &&
-        stagedAdds.has(targetKey(kind, id.slice(STAGED_REF_PREFIX.length))),
+        isStagedRef(id) && stagedAdds.has(targetKey(kind, id.slice(STAGED_REF_PREFIX.length))),
     );
     if (named) {
       return field;
@@ -442,7 +501,13 @@ async function validateOne(
     if (refused) {
       return refusalError(ref, refused);
     }
-    return { ref, kind, action, fields: toJsonObject(parsed.data) };
+    return {
+      ref,
+      kind,
+      action,
+      ...(handler.savesAtNewId && { newId: randomUUID() }),
+      fields: toJsonObject(parsed.data),
+    };
   }
 
   if (handler.singleton && row.targetId !== undefined) {
@@ -717,8 +782,9 @@ const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =
   requireHandler(handlers, record.kind).locksLate ? 1 : 0;
 
 /**
- * The order a commit saves its ticked changes in: lower commitOrder first, then adds, edits and
- * deletes. Within one commitOrder and action, the changes of a kind with a batch hook for that
+ * The order a commit saves its ticked changes in: lower commitOrder first, then the changes that
+ * go first within it (ChangeHandler.commitsFirst: only invoices, alone at theirs), then adds, edits
+ * and deletes. Within one commitOrder and action, the changes of a kind with a batch hook for that
  * action come first and together, so they save in one batch however the agent interleaved them
  * (balance adds alternating with work log adds would otherwise break into one run a row). Every
  * other change keeps the order it was staged in.
@@ -768,11 +834,14 @@ export function orderForCommit(
     }
     return left < right ? -1 : 1;
   };
+  const goesFirst = (change: StagedChange): number =>
+    requireHandler(handlers, change.kind).commitsFirst?.(change) ? 1 : 0;
   // Array.prototype.sort is stable: equal changes keep the order they were staged in.
   return [...ticked].sort(
     (a, b) =>
       locksRows(handlers, a) - locksRows(handlers, b) ||
       commitOrderOf(handlers, a) - commitOrderOf(handlers, b) ||
+      goesFirst(b) - goesFirst(a) ||
       ACTION_ORDER[a.action] - ACTION_ORDER[b.action] ||
       byBatch(a, b),
   );
@@ -1034,7 +1103,7 @@ async function applyPrepared(
     const added = await handler.applyAdds(
       m,
       userId,
-      adds.map((p) => ({ fields: p.fields })),
+      adds.map(({ fields, change: { newId } }) => ({ fields, ...(newId && { id: newId }) })),
       context,
     );
     return adds.map((p, i) => addedEntry(p.change, must(added[i])));
@@ -1195,9 +1264,12 @@ export async function applyChanges(
       conflicts.push({ ref: change.ref, code: check.code });
     }
   }
-  conflicts.push(...(await missingRequired(handlers, m, userId, ticked, staged, scope)));
-  if (conflicts.length > 0) {
-    throw importConflict(conflicts);
+  const missing = await missingRequired(handlers, m, userId, ticked, staged, scope);
+  const lacks = new Set(missing.map(({ ref }) => ref));
+  // An entry the draft names that is left unticked reads as one that is not there: say which it is.
+  const others = conflicts.filter(({ ref, code }) => code !== "invalid_fields" || !lacks.has(ref));
+  if (others.length + missing.length > 0) {
+    throw importConflict([...others, ...missing]);
   }
   const ordered = orderForCommit(handlers, ticked);
   const undo: Array<UndoEntry> = [];

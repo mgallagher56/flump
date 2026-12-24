@@ -162,6 +162,21 @@ describe("change set contract (agent change sets PR A)", () => {
     totals: { new: 0, overwrite: 0, unchanged: 0, needsTick: 0, errors: 0 },
   };
 
+  it("reads a preview row whose code a newer backend added", () => {
+    const row = {
+      ref: "i1",
+      kind: "invoice",
+      action: "add",
+      status: "conflict",
+      code: "a_code_added_later",
+      possibleDuplicate: false,
+      title: "Acme Ltd",
+      fields: [],
+    };
+    const read = ImportPreviewResponse.parse({ ...preview, mode: "changes", changes: [row] });
+    expect(read.changes[0]?.code).toBe("a_code_added_later");
+  });
+
   it("fills the new batch fields with the values that are true of an older backend", () => {
     const parsed = ImportBatchResponse.parse(view);
     expect(parsed.mode).toBe("import");

@@ -222,8 +222,8 @@ export const CHANGE_VALIDATION_CODES = [
   /** A Self Assessment record with a receipt attached: an agent may not delete it (owner, 10 Dec). */
   "has_receipt",
   /**
-   * An id field (an invoice's work log entries) names a record staged as an add in the same change
-   * set, which has no id until the commit: not supported yet.
+   * A field names a record staged as an add in the same change set that cannot be named: its add
+   * was refused, or the field takes saved records only (a balance's account).
    */
   "references_staged_add",
   /**
@@ -231,6 +231,8 @@ export const CHANGE_VALIDATION_CODES = [
    * change set names it too: an entry is on one invoice at most.
    */
   "entry_linked",
+  /** An invoice's own number that another invoice, or another draft in the set, already has. */
+  "number_taken",
   /**
    * An account connected to a bank, or a month-end balance of one: an agent may not delete it
    * (owner, 10 Dec). Its balances come from the bank.
@@ -483,12 +485,13 @@ const ChangePreviewRow = z.strictObject({
   kind: ChangeKind,
   action: ChangeAction,
   status: z.enum(["ready", "conflict", "blocked"]),
-  code: ChangeValidationCode.optional(),
+  /** Any other text is read too, so a code a newer backend adds never fails the whole review. */
+  code: z.union([ChangeValidationCode, z.string().max(64)]).optional(),
   /** An add that matches a record the user already has (same date, hours, rate and text). */
   possibleDuplicate: z.boolean(),
   /**
    * The refs of other ready rows of the set whose staged values this row's figures use (a draft
-   * invoice's totals from a work log edit of an entry it names). The commit refuses this row
+   * invoice's totals from a work log add or edit it names). The commit refuses this row
    * ticked without them (`requires_change` in `import_conflict`). An older backend sends none.
    */
   requires: z.array(ImportRef).default([]),

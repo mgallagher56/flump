@@ -33,7 +33,7 @@ describe("draft invoice commit order", () => {
 });
 
 describe("draft invoice change schemas (the app's own strict request schemas)", () => {
-  it.each(["userId", "status", "invoiceNumber", "paidDate", "taxRecordId", "total"])(
+  it.each(["userId", "status", "paidDate", "taxRecordId", "total"])(
     "refuses %s on an add",
     (key) => {
       const parsed = invoiceHandler.addSchema?.safeParse({ ...validAdd, [key]: "x" });
@@ -42,7 +42,7 @@ describe("draft invoice change schemas (the app's own strict request schemas)", 
     },
   );
 
-  it.each(["status", "paidDate", "invoiceNumber"])("refuses %s on an edit", (key) => {
+  it.each(["status", "paidDate"])("refuses %s on an edit", (key) => {
     const parsed = invoiceHandler.editSchema?.safeParse({ notes: "x", [key]: "paid" });
     expect(parsed?.success).toBe(false);
     expect(parsed?.error?.issues[0]?.code).toBe("unrecognized_keys");
@@ -72,20 +72,24 @@ describe("defaultDueDate (calendar arithmetic, no clock)", () => {
   });
 });
 
-describe("the invoice number an agent may not set", () => {
+describe("the invoice number an agent may set", () => {
   const fields = {
     workLogEntryIds: ["00000000-0000-4000-8000-000000000001"],
     clientName: "Acme Ltd",
     issueDate: "2026-02-01",
   };
 
-  it("refuses a number on a new draft and on an edit, and takes the same change without one", () => {
+  it("takes a number on a new draft and on an edit, by the form's own rule for one", () => {
     expect(invoiceHandler.addSchema?.safeParse(fields).success).toBe(true);
     expect(invoiceHandler.addSchema?.safeParse({ ...fields, invoiceNumber: "A-1" }).success).toBe(
+      true,
+    );
+    expect(invoiceHandler.addSchema?.safeParse({ ...fields, invoiceNumber: " " }).success).toBe(
       false,
     );
     expect(invoiceHandler.editSchema?.safeParse({ clientName: "Acme" }).success).toBe(true);
-    expect(invoiceHandler.editSchema?.safeParse({ invoiceNumber: "A-1" }).success).toBe(false);
+    expect(invoiceHandler.editSchema?.safeParse({ invoiceNumber: "A-1" }).success).toBe(true);
+    expect(invoiceHandler.editSchema?.safeParse({ invoiceNumber: "" }).success).toBe(false);
   });
 });
 
@@ -393,14 +397,19 @@ describe("invoicingSettingsHandler", () => {
     expect(invoicingSettingsHandler.editSchema?.parse(fields)).toEqual(fields);
   });
 
-  it("marks the business details as fields an agent cannot read, and a draft's client email, address and notes", () => {
+  it("marks the business details as fields an agent cannot read, and a draft's own number, client email, address and notes", () => {
     expect(invoicingSettingsHandler.unreadFields).toEqual([
       "businessName",
       "businessEmail",
       "businessAddress",
       "vatNumber",
     ]);
-    expect(invoiceHandler.unreadFields).toEqual(["clientEmail", "clientAddress", "notes"]);
+    expect(invoiceHandler.unreadFields).toEqual([
+      "invoiceNumber",
+      "clientEmail",
+      "clientAddress",
+      "notes",
+    ]);
     expect(namesUnreadField(invoiceHandler, { clientName: "Acme", notes: "x" })).toBe(true);
     expect(namesUnreadField(invoiceHandler, { clientName: "Acme" })).toBe(false);
   });

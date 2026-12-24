@@ -115,8 +115,8 @@ export function logWorkText(): string {
     "1. From what I tell you, list each piece of work as a work log entry: the date (YYYY-MM-DD), the hours worked, the hourly rate and a short description in my words.",
     "2. If a date, the hours or the rate is missing, ask me. If list_invoices shows a default hourly rate in my invoicing settings, ask whether to use it; never assume one.",
     "3. Call list_work_log for those dates. If an entry with the same date, hours, rate and description is already there, leave it out and tell me.",
-    "4. Show me the entries and the amount for each (hours times rate) and wait for me to agree. Then stage them with stage_changes as work_log adds, with a new idempotencyKey.",
-    "5. Only if I ask for an invoice: a draft invoice can name only entries already saved in Flump. Once I have saved the entries, call list_work_log for their ids and list_invoices to check the entries are not on another invoice. Then stage one invoice add with workLogEntryIds, the client name and the dates I give.",
+    "4. Show me the entries and the amount for each (hours times rate) and wait for me to agree. Then stage them with stage_changes as work_log adds, with a new idempotencyKey, and with any invoice from step 5 in the same call.",
+    "5. Only if I ask for an invoice: send one invoice add in the same call as the entries, with the client name and the dates I give. If the entries are already staged, send it with their batchId and a new idempotencyKey. Its workLogEntryIds are the refs of the work_log adds it bills. For entries already saved in Flump, use their ids from list_work_log, and call list_invoices to check they are not on another invoice. Send invoiceNumber only if I say the invoice already went out with that number.",
     "6. Tell me how many changes were staged and list any changeErrors by ref, code and field. Give me the reviewUrl and say that nothing is saved until I review, tick and save the changes in Flump.",
   ].join("\n");
 }

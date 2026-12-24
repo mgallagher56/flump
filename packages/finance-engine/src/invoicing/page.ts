@@ -546,7 +546,8 @@ export function previewDraftInvoiceTotals(
   );
 }
 
-const invoiceNumberKey = (invoiceNumber: string) => invoiceNumber.trim().toLowerCase();
+/** The form two invoice numbers are compared in: trimmed, ignoring case. */
+export const invoiceNumberKey = (invoiceNumber: string) => invoiceNumber.trim().toLowerCase();
 
 /** True when one of these invoice numbers is the same as this one, ignoring case. */
 export function isInvoiceNumberTaken(
@@ -556,6 +557,12 @@ export function isInvoiceNumberTaken(
   const key = invoiceNumberKey(invoiceNumber);
   return takenNumbers.some((taken) => invoiceNumberKey(taken) === key);
 }
+
+/** True for a number the sequence gives: the prefix and digits. False for one typed by hand. */
+export const isSequenceInvoiceNumber = (invoiceNumber: string, prefix: string): boolean =>
+  invoiceNumber.length > prefix.length &&
+  invoiceNumber.startsWith(prefix) &&
+  invoiceNumber.slice(prefix.length).search(/\D/) === -1;
 
 /** The next number in the sequence that no invoice has: numbers typed by hand are stepped over. */
 export function nextInvoiceNumberInSequence(

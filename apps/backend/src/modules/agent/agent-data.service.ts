@@ -15,7 +15,11 @@ import type {
   RawAccount,
   RetirementSavedPlanInput,
 } from "@flump/finance-engine";
-import { calculateInvoiceTotals, DEFAULT_INVOICE_PREFIX } from "@flump/finance-engine/invoicing";
+import {
+  calculateInvoiceTotals,
+  DEFAULT_INVOICE_PREFIX,
+  isSequenceInvoiceNumber,
+} from "@flump/finance-engine/invoicing";
 import { DEFAULT_CURRENCY } from "@flump/format";
 import {
   MAX_BALANCE_ROWS,
@@ -861,10 +865,7 @@ export class AgentDataService implements McpUserDataProvider {
       return {
         id: row.id,
         invoiceNumber: row.invoiceNumber,
-        ownNumber: !(
-          row.invoiceNumber.startsWith(prefix) &&
-          /^\d+$/.test(row.invoiceNumber.slice(prefix.length))
-        ),
+        ownNumber: !isSequenceInvoiceNumber(row.invoiceNumber, prefix),
         status: row.status,
         clientName: row.clientName,
         issueDate: String(row.issueDate).slice(0, 10),

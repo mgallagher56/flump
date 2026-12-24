@@ -298,6 +298,21 @@ export const INVOICE_ENTRY_SWAP: ChangeRow = {
   ],
 };
 
+/** A past invoice proposed under the number it was sent with. Example figures only. */
+export const INVOICE_WITH_OWN_NUMBER: ChangeRow = {
+  ref: "i5",
+  kind: "invoice",
+  action: "add",
+  status: "ready",
+  possibleDuplicate: false,
+  title: "STUDIO-17: Acme Ltd",
+  fields: [
+    { name: "invoiceNumber", before: null, after: "STUDIO-17", format: "text" },
+    { name: "clientName", before: null, after: "Acme Ltd", format: "text" },
+    { name: "total", before: null, after: 180, format: "money" },
+  ],
+};
+
 /**
  * An account, month-end balance and savings goal change set, each with an edit, so three kinds
  * each show their own Edit group. Example figures only.

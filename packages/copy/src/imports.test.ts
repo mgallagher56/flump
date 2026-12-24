@@ -5,6 +5,7 @@ import {
   importStatusName,
   listedInFile,
   newAccountDetailsLine,
+  ownNumberNote,
 } from "./imports.js";
 
 describe("importHoldsLine", () => {
@@ -73,4 +74,26 @@ it("offers every status in the filter by the name its badge gives, a discarded i
   ];
   expect(names).toEqual(["Ready to review", "Saved", "Undone", "Expired", "Discarded"]);
   expect(IMPORT_STATUS_FILTER.options.map((o) => o.value)).toEqual(names);
+});
+
+const number = (before: string | null, after: string) => [
+  { name: "invoiceNumber", before, after, format: "text" as const },
+];
+
+describe("ownNumberNote", () => {
+  it("says a new draft keeps its own number, and an edit both numbers", () => {
+    expect(ownNumberNote({ kind: "invoice", action: "add", fields: number(null, "OLD-1") })).toBe(
+      "This draft keeps its own number, OLD-1. Use this only for an invoice you already sent with that number. New invoices carry on with your usual numbering.",
+    );
+    expect(
+      ownNumberNote({ kind: "invoice", action: "edit", fields: number("INV-1", "OLD-1") }),
+    ).toContain("This changes the draft's number from INV-1 to OLD-1.");
+  });
+
+  it("says nothing without a number, or when it stays the same", () => {
+    expect(ownNumberNote({ kind: "invoice", action: "add", fields: [] })).toBeNull();
+    expect(
+      ownNumberNote({ kind: "invoice", action: "edit", fields: number("INV-1", "INV-1") }),
+    ).toBeNull();
+  });
 });

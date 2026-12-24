@@ -167,7 +167,7 @@ describe("change set copy", () => {
     expect(duplicateNote("tax_record")).toContain("same date, type, category, amount and name");
     expect(duplicateNote("budget_entry")).toContain("same name in the same category");
     expect(duplicateNote("invoice")).toBe(
-      "A draft invoice for the same client with the same issue date is already in Flump. This one is not ticked, so it is skipped unless you tick it.",
+      "An invoice for the same client with the same issue date is already in Flump. This one is not ticked, so it is skipped unless you tick it.",
     );
     expect(duplicateNote("account")).toBe(
       "A matching record is already in Flump. This one is not ticked, so it is skipped unless you tick it.",

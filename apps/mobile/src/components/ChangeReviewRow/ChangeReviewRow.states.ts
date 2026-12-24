@@ -51,6 +51,22 @@ export const changeReviewRowStates = {
     ticked: false,
     onToggle: noop,
   },
+  ownNumber: {
+    row: {
+      ref: "i1",
+      kind: "invoice",
+      action: "add",
+      status: "ready",
+      possibleDuplicate: false,
+      title: "STUDIO-17: Acme Ltd",
+      fields: [
+        { name: "invoiceNumber", before: null, after: "STUDIO-17", format: "text" },
+        { name: "total", before: null, after: 180, format: "money" },
+      ],
+    },
+    ticked: true,
+    onToggle: noop,
+  },
   remove: {
     row: {
       ref: "t1",

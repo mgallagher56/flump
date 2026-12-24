@@ -11,8 +11,8 @@ import type {
 
 /**
  * Marks an id in an id field (see `ChangeHandler.idFields`) that the MCP adapter could not resolve
- * but that matches a ref, so staging can tell a record staged as an add in the same change set
- * from an id that names nothing. It is never a UUID, so the kind's schema refuses it either way.
+ * but that matches a ref, so staging can swap in the id a record staged as an add in the same
+ * change set will be saved at. It is never a UUID, so the kind's schema refuses one left as it is.
  */
 export const STAGED_REF_PREFIX = "ref:";
 
@@ -41,6 +41,7 @@ export interface StageLoad {
 /** The refusal codes a domain write can name itself (see withChangeRefusal). */
 export type DomainRefusalCode =
   | "entry_linked"
+  | "number_taken"
   | "bank_connected"
   | "has_mortgage"
   | "month_recorded"
@@ -167,6 +168,8 @@ export interface BatchContext {
 /** An add as a batch hook takes it. */
 interface BatchAdd<Add> {
   fields: Add;
+  /** The id to save it at (see ChangeHandler.savesAtNewId). */
+  id?: string;
 }
 
 /** An edit as a batch hook takes it: the target, its fields and the version to claim. */
@@ -236,11 +239,21 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   commitOrder?: number;
   /**
    * Fields that hold ids of the user's records of another kind (an invoice's work log entries),
-   * as lists. The MCP adapter resolves the agent's short ids in them over the user's own records;
-   * an id that names a record staged as an add in the same change set is refused
-   * (`references_staged_add`), since it has no id until the commit.
+   * as lists. The MCP adapter resolves the agent's short ids in them over the user's own records.
+   * A ref that names a record staged as an add in the same change set becomes the id that add will
+   * be saved at (`savesAtNewId`); one whose add was refused is refused too (`references_staged_add`).
    */
   idFields?: Readonly<Record<string, ChangeKind>>;
+  /**
+   * True for a kind whose adds get their id at staging (StagedChange.newId) and are saved at it, so
+   * another change of the set can name one before it exists. Its writes take the id.
+   */
+  savesAtNewId?: true;
+  /**
+   * Optional: changes saved before the others of this kind, whatever their action: an invoice with
+   * its own number, so a draft that takes the next number in the sequence steps over it.
+   */
+  commitsFirst?(change: StagedChange): boolean;
   /**
    * Fields that hold ids of the user's records of another kind, one id or a list (a balance's or
    * a goal's account, the accounts a retirement plan leaves out). The MCP adapter resolves the

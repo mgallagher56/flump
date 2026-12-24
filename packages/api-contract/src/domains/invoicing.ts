@@ -263,9 +263,6 @@ export const CreateInvoiceRequest = z.strictObject({
 });
 export type CreateInvoiceRequest = z.infer<typeof CreateInvoiceRequest>;
 
-/** The draft an agent may propose: it always takes the next number in the sequence. */
-export const AgentCreateInvoiceRequest = CreateInvoiceRequest.omit({ invoiceNumber: true });
-
 export const UpdateInvoiceRequest = z.strictObject({
   workLogEntryIds: z.array(Uuid).min(1).max(200).optional(),
   clientName: TrimmedName200.optional(),
@@ -278,9 +275,6 @@ export const UpdateInvoiceRequest = z.strictObject({
   invoiceNumber: OwnInvoiceNumber.optional(),
 });
 export type UpdateInvoiceRequest = z.infer<typeof UpdateInvoiceRequest>;
-
-/** The edit of a draft an agent may propose: never its number. */
-export const AgentUpdateInvoiceRequest = UpdateInvoiceRequest.omit({ invoiceNumber: true });
 
 export const IssueInvoiceRequest = z.strictObject({});
 export type IssueInvoiceRequest = z.infer<typeof IssueInvoiceRequest>;

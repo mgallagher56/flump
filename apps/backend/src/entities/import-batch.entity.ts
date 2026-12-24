@@ -59,6 +59,8 @@ export interface StagedChange {
   kind: ChangeKind;
   action: ChangeAction;
   targetId?: string;
+  /** The id an add will be saved at, set by the server so a change of the same set can name it. */
+  newId?: string;
   /** etagFor(updatedAt) of the target, read by the server at staging (edit, delete). */
   baseEtag?: string;
   /** The parsed output of the kind's strict schema (add, edit); never on a delete. */

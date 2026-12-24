@@ -6,6 +6,7 @@ import {
   FIRST_LOAD_ROWS,
   INVOICE_ENTRY_SWAP,
   INVOICE_NOTES_WITH_IBAN,
+  INVOICE_WITH_OWN_NUMBER,
   PLAN_AND_PROFILE_CHANGE_ROWS,
 } from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
@@ -99,6 +100,15 @@ export const InvoiceEntrySwap: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(/3 February 2026: Build the API/)).toBeDefined();
+  },
+};
+
+/** A past invoice that keeps the number it was sent with: the note says so. */
+export const DraftWithItsOwnNumber: Story = {
+  args: { changes: [INVOICE_WITH_OWN_NUMBER], ticked: new Set(["i5"]) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/keeps its own number, STUDIO-17/)).toBeDefined();
   },
 };
 

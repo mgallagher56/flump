@@ -161,13 +161,13 @@ export interface StagedWorkLogValues {
 }
 
 /**
- * The values a staged work log edit leaves on its entry, as the write would store them (the
- * amount worked out again from the hours and rate when either is edited, as the form does), or
- * null for a change that is not a work log edit. A draft invoice's review totals read these for an
- * entry the same change set edits, since the commit saves work log changes before invoices.
+ * The values a staged work log add or edit leaves on its entry, as the write would store them (the
+ * amount worked out again from the hours and rate when either is set, as the form does), or null
+ * for any other change. A draft invoice's review totals read these for an entry the same change set
+ * adds or edits, since the commit saves work log changes before invoices.
  */
 export function stagedWorkLogValues(change: StagedChange): StagedWorkLogValues | null {
-  if (change.kind !== "work_log" || change.action !== "edit" || !change.targetId) {
+  if (change.kind !== "work_log" || change.action === "delete") {
     return null;
   }
   const fields = change.fields ?? {};
@@ -188,6 +188,7 @@ export function stagedWorkLogValues(change: StagedChange): StagedWorkLogValues |
 export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
   kind: "work_log",
   shortIdKind: "wl",
+  savesAtNewId: true,
   actions: ["add", "edit", "delete"],
   addSchema: CreateWorkLogEntryRequest,
   editSchema: UpdateWorkLogEntryRequest,
@@ -255,11 +256,7 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
 
   async applyAdds(em, userId, adds) {
     // One INSERT a thousand entries rather than one an entry: a change set can hold 5,000.
-    return createWorkLogsIn(
-      em,
-      userId,
-      adds.map((add) => add.fields),
-    );
+    return createWorkLogsIn(em, userId, adds);
   },
 
   // Only adds undo in a batch (deleteAddedWorkLogsIn); edits and deletes one at a time.

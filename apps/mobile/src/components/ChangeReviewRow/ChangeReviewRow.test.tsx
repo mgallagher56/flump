@@ -80,6 +80,13 @@ describe("ChangeReviewRow", () => {
     expect(box.props.accessibilityState).toMatchObject({ checked: false });
   });
 
+  it("says a draft keeps its own number", async () => {
+    await draw(changeReviewRowStates.ownNumber);
+    expect(screen.getByRole("checkbox").props.accessibilityHint).toMatch(
+      /keeps its own number, STUDIO-17/,
+    );
+  });
+
   it("says a business details change is unticked until ticked and warned about", async () => {
     await draw(changeReviewRowStates.businessDetails);
     expect(screen.getByRole("checkbox").props.accessibilityHint).toBe(BUSINESS_DETAILS_NOTE);

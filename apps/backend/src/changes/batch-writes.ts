@@ -34,7 +34,7 @@ export async function insertRowsIn<T extends ObjectLiteral>(
 ): Promise<Array<{ id: string; updatedAt: Date }>> {
   const out: Array<{ id: string; updatedAt: Date }> = [];
   for (let at = 0; at < rows.length; at += INSERT_CHUNK) {
-    const chunk = rows.slice(at, at + INSERT_CHUNK).map((row) => ({ ...row, id: randomUUID() }));
+    const chunk = rows.slice(at, at + INSERT_CHUNK).map((row) => ({ id: randomUUID(), ...row }));
     const result = await em
       .getRepository(entity)
       .createQueryBuilder()
