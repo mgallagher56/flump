@@ -58,6 +58,12 @@ export interface TopBarProps {
    */
   menuBelow?: "inline" | "wide";
   /**
+   * The side the menu button is on, and so the side its menu opens from. `end` (default) is last on
+   * the right, the side a thumb reaches on a phone held in one hand (marketing). `start` is before
+   * the logo, for an app whose tablet menu is on the left (web app; owner, 24 December 2026).
+   */
+  menuSide?: "start" | "end";
+  /**
    * Where the inline links start showing: from `NAV_BREAKPOINT` (`inline`, default) or from
    * `NAV_WIDE_BREAKPOINT` (`wide`). With `menuBelow="wide"` and `linksFrom="wide"` the bar shows
    * the menu button or the links, never both (marketing, P72).
@@ -259,6 +265,7 @@ export const TopBar: FC<TopBarProps> = ({
   renderLink = defaultRenderLink,
   onMenuClick,
   menuBelow = "inline",
+  menuSide = "end",
   linksFrom = "inline",
   menuLabel = "Open menu",
   menuExpanded,
@@ -270,9 +277,25 @@ export const TopBar: FC<TopBarProps> = ({
 }) => {
   const [openKey, setOpenKey] = useState<string | null>(null);
 
+  const menuButton = onMenuClick && (
+    <Button
+      aria-controls={menuExpanded ? menuControls : undefined}
+      aria-expanded={menuExpanded}
+      aria-label={menuLabel}
+      className={topBarMenuButton({ below: menuBelow, side: menuSide })}
+      onClick={onMenuClick}
+      size="icon"
+      type="button"
+      variant="ghost"
+    >
+      <Icon icon={Menu} />
+    </Button>
+  );
+
   return (
     <header className={cx(topBarRoot(), className)} data-sticky-header="" data-top-bar="">
       <div className={topBarInner({ controls })}>
+        {menuSide === "start" && menuButton}
         {logo && <div className={topBarLogo()}>{logo}</div>}
         <nav aria-label={navLabel} className={topBarNav({ from: linksFrom })}>
           <ul className={topBarList()} ref={listRef}>
@@ -310,26 +333,11 @@ export const TopBar: FC<TopBarProps> = ({
             })}
           </ul>
         </nav>
-        {(actions || inlineActions || onMenuClick) && (
+        {(actions || inlineActions || (menuButton && menuSide === "end")) && (
           <div className={topBarActions({ controls })}>
             {inlineActions && <div className={topBarInlineActions()}>{inlineActions}</div>}
             {actions}
-            {/* Last on the right: the drawer it opens slides in from the right edge, and the right
-              is the side a thumb reaches on a phone held in one hand, like the bar's "More". */}
-            {onMenuClick && (
-              <Button
-                aria-controls={menuExpanded ? menuControls : undefined}
-                aria-expanded={menuExpanded}
-                aria-label={menuLabel}
-                className={topBarMenuButton({ below: menuBelow })}
-                onClick={onMenuClick}
-                size="icon"
-                type="button"
-                variant="ghost"
-              >
-                <Icon icon={Menu} />
-              </Button>
-            )}
+            {menuSide === "end" && menuButton}
           </div>
         )}
       </div>

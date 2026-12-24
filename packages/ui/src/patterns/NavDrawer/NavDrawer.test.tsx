@@ -37,6 +37,14 @@ describe("NavDrawer", () => {
     expect(scrim?._closed?.animationDuration).toBe(panel?._closed?.animationDuration);
   });
 
+  it("comes from the left and goes back there, where its menu button is on the left", () => {
+    const panel = navDrawerPanel.raw({ side: "left" });
+    expect(panel.left).toBe(0);
+    expect(panel.right).toBeUndefined();
+    expect(panel._motionSafe?.animationName).toBe("sheetInLeft");
+    expect(panel._motionSafe?._closed?.animationName).toBe("sheetOutLeft");
+  });
+
   it("moves focus to the close button when it opens after the page has loaded", () => {
     const { rerender } = render(
       <NavDrawer isOpen={false} onClose={vi.fn()}>

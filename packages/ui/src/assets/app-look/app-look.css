@@ -485,14 +485,17 @@
   }
 
   /*
-   * ---- PageHeader: 20px under the header, on top of PageBody's section gap (spec 4). PageBody
+   * ---- PageHeader: 20px under the header under 48rem, on top of PageBody's section gap (spec 4).
+   * From 48rem the section gap is the only space below it (owner, 24 Dec 2026). PageBody
    * zeroes the header's own margin with a class and an element (0,1,1), so this weighs two
    * attributes and an element (0,2,1). Not on a short landscape phone, where the header stays
    * compact (P78).
    */
-  @media not screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse) {
-    :where([data-look="app"]) header[data-page-header][data-page-header] {
-      margin-bottom: var(--spacing-5);
+  @media (max-width: 47.99rem) {
+    @media not screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse) {
+      :where([data-look="app"]) header[data-page-header][data-page-header] {
+        margin-bottom: var(--spacing-5);
+      }
     }
   }
 

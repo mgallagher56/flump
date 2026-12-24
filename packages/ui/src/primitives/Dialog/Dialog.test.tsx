@@ -5,7 +5,7 @@ import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";
 import { FormActions } from "../FormActions/FormActions";
 import { Dialog } from "./Dialog";
-import { dialogContentRecipe, dialogOverlayRecipe } from "./Dialog.styles";
+import { dialogContentRecipe, dialogHeaderRecipe, dialogOverlayRecipe } from "./Dialog.styles";
 
 const Harness = () => {
   const [open, setOpen] = useState(true);
@@ -404,6 +404,18 @@ describe("Dialog size screen", () => {
     });
     // No gap round a dialog that fills the window.
     expect(dialogOverlayRecipe.raw({ size: "screen" }).padding).toEqual({ base: "0", md: "0" });
+  });
+
+  it("comes in from the left on a phone, with its close button on that side", () => {
+    const content = dialogContentRecipe.raw({ size: "screen" });
+    expect(content._motionSafe).toMatchObject({
+      animationName: { mdDown: "sheetInLeft", md: "scaleIn" },
+      _closed: { animationName: { mdDown: "sheetOutLeft", md: "scaleOut" } },
+    });
+    expect(dialogHeaderRecipe.raw({ size: "screen" }).flexDirection).toEqual({
+      base: "row-reverse",
+      md: "row",
+    });
   });
 
   it("starts the focus where the caller says, scrolled into view", () => {

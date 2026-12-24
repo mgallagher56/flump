@@ -327,7 +327,7 @@ test.describe("the Debt and borrowing nav label fits", () => {
 });
 
 test.describe("web top bar on a phone, signed out", () => {
-  // Pause motion, the theme button, "Sign in" and the menu button beside the logo: the fullest
+  // Pause motion, the theme button, "Sign in" and the menu button around the logo: the fullest
   // phone bar. It overran 375px when Pause motion joined it.
   test.use({ storageState: { cookies: [], origins: [] } });
   // At large text on a small phone "Sign in" leaves the bar for the menu.
@@ -353,8 +353,14 @@ test.describe("web top bar on a phone, signed out", () => {
       await expect(header.getByTestId("home-logo-name")).toBeVisible({ visible: name });
       const menuButton = header.getByRole("button", { name: "Open navigation menu" });
       await expect(menuButton).toBeVisible();
-      const menu = await menuButton.boundingBox();
-      expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(width - 16 + 0.5);
+      // The menu button is first, its icon on the page's edge; the last control ends at the padding.
+      expect((await menuButton.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(0);
+      const end = await header
+        .locator("a, button")
+        .evaluateAll((controls) =>
+          Math.max(...controls.map((control) => control.getBoundingClientRect().right)),
+        );
+      expect(end).toBeLessThanOrEqual(width - 16 + 0.5);
       await expectNoPageOverflow(page);
     });
   }

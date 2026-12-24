@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
@@ -16,16 +16,19 @@ vi.mock("~/hooks/useUserProfile", () => ({
   useSavedProfile: () => ({ enabledPages: ["budget", "debt", "mortgage"] }),
 }));
 
-const renderAt = (path: string, features: RolloutFeatures = null, waitingImports = 0) =>
+const renderAt = (path: string, features: RolloutFeatures = null, waitingImports = 0) => {
+  const onOpenChange = vi.fn();
   render(
     <RolloutFeaturesContext.Provider value={features}>
       <WaitingImportsContext.Provider value={waitingImports}>
         <MemoryRouter initialEntries={[path]}>
-          <AllFeatures open onOpenChange={() => {}} />
+          <AllFeatures open onOpenChange={onOpenChange} />
         </MemoryRouter>
       </WaitingImportsContext.Provider>
     </RolloutFeaturesContext.Provider>,
   );
+  return { onOpenChange };
+};
 
 const marked = () =>
   screen
@@ -61,6 +64,20 @@ describe("AllFeatures", () => {
     cleanup();
     renderAt("/");
     expect(screen.queryByRole("link", { name: /^Imports/ })).toBeNull();
+  });
+
+  it("ends with a footer whose links close the grid", () => {
+    const { onOpenChange } = renderAt("/");
+    const links = within(screen.getByRole("navigation", { name: "More links" })).getAllByRole(
+      "link",
+    );
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Security", "/app/settings?tab=security"],
+      ["Send feedback", "/app/feedback"],
+      ["Data and export", "/app/settings?tab=data"],
+    ]);
+    fireEvent.click(screen.getByRole("link", { name: "Security" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("says Coming soon in the name of a page that is not open yet", () => {

@@ -101,6 +101,10 @@ export const motionKeyframes = {
     from: { transform: "translateX(100%)" },
     to: { transform: "translateX(0)" },
   },
+  sheetInLeft: {
+    from: { transform: "translateX(-100%)" },
+    to: { transform: "translateX(0)" },
+  },
   // slideUp's 8px with no opacity, for content that must be readable from its first frame (the
   // onboarding step's form).
   settleUp: {
@@ -134,6 +138,10 @@ export const motionKeyframes = {
   sheetOutRight: {
     from: { transform: "translateX(0)" },
     to: { transform: "translateX(100%)" },
+  },
+  sheetOutLeft: {
+    from: { transform: "translateX(0)" },
+    to: { transform: "translateX(-100%)" },
   },
   // A disclosure (DisclosurePanel) growing to its content's height and back: the panel is a one-row
   // grid, so no height is measured. `--disclosure-gap` is the space its parent puts above it, taken

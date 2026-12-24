@@ -29,16 +29,12 @@ export const navDrawerPanel = cva({
   base: {
     position: "fixed",
     top: 0,
-    right: 0,
     bottom: 0,
     height: "100vh",
     maxHeight: "100dvh",
     width: "85%",
     maxWidth: "320px",
     backgroundColor: "surface.card",
-    borderLeftWidth: "1px",
-    borderLeftStyle: "solid",
-    borderLeftColor: "border.subtle",
     zIndex: 100,
     display: "flex",
     flexDirection: "column",
@@ -46,18 +42,40 @@ export const navDrawerPanel = cva({
     padding: "20px 16px",
     // Clear the notch and the home indicator on a phone held sideways (phone audit P15).
     paddingTop: "max(20px, env(safe-area-inset-top))",
-    paddingRight: "max(16px, env(safe-area-inset-right))",
     paddingBottom: "max(20px, env(safe-area-inset-bottom))",
     overscrollBehavior: "contain",
     boxShadow: "overlay",
     overflowY: "auto",
     // Solid from its edge and back, with a sheet's timing (Sheet).
-    _motionSafe: {
-      ...modalEnterTiming,
-      animationName: "sheetInRight",
-      _closed: { ...modalExitTiming, animationName: "sheetOutRight" },
+    _motionSafe: { ...modalEnterTiming, _closed: modalExitTiming },
+  },
+  variants: {
+    side: {
+      left: {
+        left: 0,
+        borderRightWidth: "1px",
+        borderRightStyle: "solid",
+        borderRightColor: "border.subtle",
+        paddingLeft: "max(16px, env(safe-area-inset-left))",
+        _motionSafe: {
+          animationName: "sheetInLeft",
+          _closed: { animationName: "sheetOutLeft" },
+        },
+      },
+      right: {
+        right: 0,
+        borderLeftWidth: "1px",
+        borderLeftStyle: "solid",
+        borderLeftColor: "border.subtle",
+        paddingRight: "max(16px, env(safe-area-inset-right))",
+        _motionSafe: {
+          animationName: "sheetInRight",
+          _closed: { animationName: "sheetOutRight" },
+        },
+      },
     },
   },
+  defaultVariants: { side: "right" },
 });
 
 export const navDrawerHeader = cva({

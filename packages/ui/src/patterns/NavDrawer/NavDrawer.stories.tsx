@@ -5,7 +5,7 @@ import { HomeLogo } from "../HomeLogo/HomeLogo";
 import { NavDrawer } from "./NavDrawer";
 import { navDrawerBody, navDrawerLink } from "./NavDrawer.styles";
 
-const Demo = () => {
+const Demo = ({ side }: { side?: "left" | "right" }) => {
   const [open, setOpen] = useState(true);
   return (
     <>
@@ -16,6 +16,7 @@ const Demo = () => {
         footer={<span>Footer slot</span>}
         isOpen={open}
         logo={<HomeLogo decorative />}
+        side={side}
         onClose={() => setOpen(false)}
       >
         <nav aria-label="Mobile navigation" className={navDrawerBody()}>
@@ -55,3 +56,18 @@ const play: Story["play"] = async ({ canvasElement }) => {
 export const Light: Story = { globals: { theme: "light" }, play };
 
 export const Dark: Story = { globals: { theme: "dark" }, play };
+
+/** From the left, where the web app's menu button is. */
+export const FromTheLeft: Story = {
+  args: { side: "left" },
+  globals: { theme: "light" },
+  play: async (context) => {
+    const dialog = within(context.canvasElement.ownerDocument.body).getByTestId(
+      "mobile-nav-drawer",
+    );
+    await waitFor(() => expect(Math.round(dialog.getBoundingClientRect().left)).toBe(0));
+    await play(context);
+  },
+};
+
+export const FromTheLeftDark: Story = { ...FromTheLeft, globals: { theme: "dark" } };

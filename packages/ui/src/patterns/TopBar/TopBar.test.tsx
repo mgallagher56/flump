@@ -165,6 +165,22 @@ describe("TopBar", () => {
     expect(controls[0]?.textContent).toBe("Logo");
   });
 
+  it("puts the menu button first, before the logo, for a menu on the left", () => {
+    render(
+      <TopBar
+        actions={<button type="button">Account</button>}
+        items={sampleNavItems}
+        logo={<a href="/">Logo</a>}
+        menuSide="start"
+        onMenuClick={() => {}}
+      />,
+    );
+    const controls = [...screen.getByRole("banner").querySelectorAll("a, button")];
+    expect(controls[0]).toBe(screen.getByRole("button", { name: "Open menu" }));
+    expect(controls[1]?.textContent).toBe("Logo");
+    expect(controls.at(-1)?.textContent).toBe("Account");
+  });
+
   it("marks itself as the sticky header popovers keep clear of (P32)", () => {
     render(<TopBar items={sampleNavItems} />);
     expect(screen.getByRole("banner").hasAttribute("data-sticky-header")).toBe(true);

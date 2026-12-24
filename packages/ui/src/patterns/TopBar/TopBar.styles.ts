@@ -86,8 +86,13 @@ export const topBarMenuButton = cva({
       inline: { _navInline: { display: "none" } },
       wide: { _navWide: { display: "none" } },
     },
+    side: {
+      // Its glyph, not its 44px target, lines up with the page's edge.
+      start: { marginInlineStart: "-10px", flexShrink: 0 },
+      end: {},
+    },
   },
-  defaultVariants: { below: "inline" },
+  defaultVariants: { below: "inline", side: "end" },
 });
 
 export const topBarNav = cva({

@@ -131,18 +131,18 @@ test.describe("the drawer opens from the side of its menu button", () => {
   test.describe("web app", () => {
     test.use({ storageState: AUTH_STATE });
 
-    test("the menu button and More are on the right, and open the same grid over the page", async ({
+    test("the menu button is on the left, as the tablet's side menu is, and opens the same grid as More", async ({
       page,
     }) => {
       await page.goto("/app/accounts");
       await waitForHydration(page);
       const grid = page.getByRole("dialog", { name: "All features" });
-      for (const opener of [
-        page.getByRole("button", { name: "Open navigation menu" }),
-        page.locator(BAR).getByRole("button", { name: "More pages" }),
-      ]) {
-        const box = await opener.boundingBox();
-        expect((box?.x ?? 0) + (box?.width ?? 0) / 2).toBeGreaterThan(375 / 2);
+      const close = grid.getByRole("button", { name: "Close" });
+      const menu = page.getByRole("button", { name: "Open navigation menu" });
+      const logo = await page.locator("header").first().getByTestId("home-logo-name").boundingBox();
+      const menuBox = await menu.boundingBox();
+      expect((menuBox?.x ?? 0) + (menuBox?.width ?? 0)).toBeLessThanOrEqual(logo?.x ?? 0);
+      for (const opener of [menu, page.locator(BAR).getByRole("button", { name: "More pages" })]) {
         await opener.tap();
         await expect
           .poll(async () => {
@@ -150,6 +150,8 @@ test.describe("the drawer opens from the side of its menu button", () => {
             return [width, height];
           })
           .toEqual([375, 812]);
+        // The grid closes from the side its menu button is on.
+        await expect.poll(async () => (await close.boundingBox())?.x ?? 375).toBeLessThan(375 / 4);
         // Focus starts on the page the person is on, and goes back to the button on close.
         await expect(grid.getByRole("link", { name: "Accounts", exact: true })).toBeFocused();
         await page.keyboard.press("Escape");
