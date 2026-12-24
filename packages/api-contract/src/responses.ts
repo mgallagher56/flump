@@ -80,6 +80,7 @@ export {
 export { RetirementPlanResponse } from "./domains/retirement.js";
 export { SnapshotCheckInsResponse, UpsertSnapshotResponse } from "./domains/snapshots.js";
 export {
+  BulkDeleteTaxRecordsResponse,
   DeleteTaxRecordResponse,
   TaxRecordListResponse,
   TaxRecordResponse,

@@ -405,6 +405,9 @@ export function contractBody(method: string, path: string) {
   if (p === "/tax-records" || p === "/tax-records/bulk") {
     return m === "GET" || p.endsWith("bulk") ? [taxRecordFixture] : taxRecordFixture;
   }
+  if (p === "/tax-records/bulk-delete") {
+    return { deleted: 1 };
+  }
   if (/^\/tax-records\/[^/]+(\/receipt)?$/.test(p)) {
     return taxRecordFixture;
   }

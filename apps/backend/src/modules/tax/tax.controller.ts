@@ -1,6 +1,8 @@
 import { RECEIPT_DRIVE_FILE_ID_HEADER, RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
 import type {
   BulkCreateTaxRecordsRequest,
+  BulkDeleteTaxRecordsRequest,
+  BulkDeleteTaxRecordsResponse,
   CreateTaxRecordRequest,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
@@ -116,6 +118,16 @@ export class TaxController {
   ): Promise<Array<TaxRecordResponse>> {
     // Validation and the one-transaction write live in TaxService (audit M3).
     return this.taxService.createBulk(req.user.id, body);
+  }
+
+  @Post("bulk-delete")
+  @HttpCode(200)
+  @RateLimit("destructive")
+  async deleteBulkTaxRecords(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: BulkDeleteTaxRecordsRequest,
+  ): Promise<BulkDeleteTaxRecordsResponse> {
+    return this.taxService.deleteBulk(req.user.id, body);
   }
 
   @Post()

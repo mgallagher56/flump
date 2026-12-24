@@ -53,7 +53,11 @@ export function retryWaitMs(
 
 /** Calls that spend the destructive budget are never retried. */
 export function isDestructiveCall(method: string, path: string): boolean {
-  return method.toUpperCase() === "DELETE" || path.startsWith("/user-profile/reset-financial-data");
+  return (
+    method.toUpperCase() === "DELETE" ||
+    path.startsWith("/user-profile/reset-financial-data") ||
+    path.startsWith("/tax-records/bulk-delete")
+  );
 }
 
 /**

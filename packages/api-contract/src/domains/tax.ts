@@ -303,6 +303,18 @@ export const BulkCreateTaxRecordsRequest = z.strictObject({
 });
 export type BulkCreateTaxRecordsRequest = z.infer<typeof BulkCreateTaxRecordsRequest>;
 
+/** `POST tax-records/bulk-delete`: the records the person confirmed, by id. */
+export const BulkDeleteTaxRecordsRequest = z.strictObject({
+  ids: z.array(Uuid).min(1).max(MAX_BULK_TAX_RECORDS),
+});
+export type BulkDeleteTaxRecordsRequest = z.infer<typeof BulkDeleteTaxRecordsRequest>;
+
+/** How many of them were there to delete: one already gone, or not the caller's, is not counted. */
+export const BulkDeleteTaxRecordsResponse = z.strictObject({
+  deleted: z.number().int().nonnegative(),
+});
+export type BulkDeleteTaxRecordsResponse = z.infer<typeof BulkDeleteTaxRecordsResponse>;
+
 /**
  * A tax record as the client receives it. Never carries `receiptData` (the bytes come only from
  * `GET tax-records/:id/receipt`); `hasReceipt` says whether there are any. Nullable columns are

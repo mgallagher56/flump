@@ -1,4 +1,5 @@
 import {
+  BulkDeleteTaxRecordsResponse,
   DeleteTaxRecordResponse,
   DRIVE_FILE_ID_PATTERN,
   MAX_BULK_TAX_RECORDS,
@@ -224,15 +225,15 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         if (!Array.isArray(recordIds)) {
           throw new SyntaxError("recordIds must be an array");
         }
-        await Promise.all(
-          recordIds.map((id) =>
-            backendFetch(`/tax-records/${encodeURIComponent(String(id ?? ""))}`, {
-              schema: DeleteTaxRecordResponse,
-              accessToken: token,
-              method: "DELETE",
-            }),
-          ),
-        );
+        for (let from = 0; from < recordIds.length; from += MAX_BULK_TAX_RECORDS) {
+          const ids: Array<unknown> = recordIds.slice(from, from + MAX_BULK_TAX_RECORDS);
+          await backendFetch("/tax-records/bulk-delete", {
+            schema: BulkDeleteTaxRecordsResponse,
+            accessToken: token,
+            method: "POST",
+            body: { ids },
+          });
+        }
       }
     } else if (intent === RATE_PERIODS_INTENT) {
       // A buy-to-let mortgage's rate dates: the whole list replaces the saved one. The backend

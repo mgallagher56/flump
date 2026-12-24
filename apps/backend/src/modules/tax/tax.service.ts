@@ -1,5 +1,9 @@
-import { MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
+import {
+  BulkDeleteTaxRecordsRequest,
+  MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS,
+} from "@flump/api-contract";
 import type {
+  BulkDeleteTaxRecordsResponse,
   CreateTaxRecordRequest,
   TaxRecordCap,
   UpdateTaxRecordRequest,
@@ -7,7 +11,7 @@ import type {
 import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { PlanService } from "../../billing/plan.service";
 import { withVersionClaim } from "../../contract/etag";
@@ -283,6 +287,23 @@ export class TaxService {
     await this.taxRecordRepository.remove(record);
     this.receiptCleanup.kick();
     return { success: true };
+  }
+
+  async deleteBulk(
+    userId: string,
+    body: BulkDeleteTaxRecordsRequest,
+  ): Promise<BulkDeleteTaxRecordsResponse> {
+    const parsed = BulkDeleteTaxRecordsRequest.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException(
+        `A bulk delete needs 1 to ${MAX_BULK_TAX_RECORDS} tax record ids`,
+      );
+    }
+    const { affected } = await this.inTransaction((records) =>
+      records.delete({ id: In(parsed.data.ids), userId }),
+    );
+    this.receiptCleanup.kick();
+    return { deleted: affected ?? 0 };
   }
 
   private inTransaction<T>(work: (records: Repository<TaxRecord>) => Promise<T>): Promise<T> {

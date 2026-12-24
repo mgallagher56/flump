@@ -9,6 +9,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import { In } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { PlanService } from "../../billing/plan.service";
 import type { Account } from "../../entities/account.entity";
@@ -43,6 +44,12 @@ const withManager = () => {
 /** The account repository with no rows: these tests send no account link, or a refused one. */
 const noAccounts = () => fakeRepository<Account>();
 
+const managedService = () => {
+  const { outside, inside, transaction } = withManager();
+  const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
+  return { service, outside, inside, transaction };
+};
+
 describe("annualRecordEndDate (audit M1)", () => {
   it("ends the UK tax year that contains the date, which starts on 6 April", () => {
     expect(annualRecordEndDate("2026-04-03")).toBe("2026-04-05"); // 2025/26
@@ -55,8 +62,7 @@ describe("annualRecordEndDate (audit M1)", () => {
 
 describe("TaxService.createBulk (audit M3)", () => {
   it("writes caps and records through one transaction's repository", async () => {
-    const { outside, inside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
+    const { outside, inside, service, transaction } = managedService();
 
     const created = await service.createBulk("u1", {
       records: [{ ...base, frequency: "annual", date: "2026-04-03" } as never],
@@ -71,8 +77,7 @@ describe("TaxService.createBulk (audit M3)", () => {
   });
 
   it("refuses a salary record with a 400 even with the contract check off (slice 6)", async () => {
-    const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
+    const { service, transaction } = managedService();
     await expect(
       service.createBulk("u1", {
         records: [{ ...base, source: "paye", category: "paye_salary", date: "2026-05-01" }],
@@ -85,8 +90,7 @@ describe("TaxService.createBulk (audit M3)", () => {
   });
 
   it("rejects a cap id that is not a uuid with a 400 before opening a transaction", async () => {
-    const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
+    const { service, transaction } = managedService();
     await expect(
       service.createBulk("u1", {
         records: [{ ...base, date: "2026-05-01" }],
@@ -97,8 +101,7 @@ describe("TaxService.createBulk (audit M3)", () => {
   });
 
   it("validates everything before opening the transaction", async () => {
-    const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
+    const { service, transaction } = managedService();
 
     await expect(
       service.createBulk("u1", {
@@ -147,6 +150,29 @@ describe("TaxService.createBulk (audit M3)", () => {
       }),
     ).rejects.toThrow("insert failed");
     expect(failing.update).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TaxService.deleteBulk", () => {
+  const ID = "00000000-0000-4000-8000-000000000001";
+
+  it("deletes by id and owner in one transaction, and says how many were there", async () => {
+    const remove = vi.fn().mockResolvedValue({ affected: 1 });
+    const { service, inside, transaction } = managedService();
+    Object.assign(inside, { delete: remove });
+    await expect(service.deleteBulk("u1", { ids: [ID] })).resolves.toEqual({ deleted: 1 });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(remove.mock.calls).toEqual([[{ id: In([ID]), userId: "u1" }]]);
+  });
+
+  it.each([
+    ["no ids", []],
+    ["an id that is not a uuid", ["x"]],
+    ["more than one request takes", Array.from({ length: 501 }, () => ID)],
+  ])("refuses %s even with the contract check off", async (_name, ids) => {
+    const { service, transaction } = managedService();
+    await expect(service.deleteBulk("u1", { ids })).rejects.toBeInstanceOf(BadRequestException);
+    expect(transaction).not.toHaveBeenCalled();
   });
 });
 
@@ -693,8 +719,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
   });
 
   it("refuses a bulk request with one unknown category before opening a transaction", async () => {
-    const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
+    const { service, transaction } = managedService();
     await categoryIssue(
       service.createBulk("u1", { records: [rent, { ...rent, category: "Repairs" }] } as never),
     );
@@ -1073,8 +1098,7 @@ describe("TaxService refuses a receipt inside the JSON body", () => {
   const moved = { response: { code: "receipt_upload_moved" } };
 
   it("on a bulk create, before opening the transaction", async () => {
-    const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
+    const { service, transaction } = managedService();
     await expect(
       service.createBulk("u1", { records: [withReceipt as never] }),
     ).rejects.toMatchObject(moved);

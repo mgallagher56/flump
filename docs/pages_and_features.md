@@ -511,6 +511,7 @@ Features:
 - **Income sources**: the list of sources with records in the year, with no visible heading or intro (owner, 20 December 2026).
 - **Notice**: `TaxEstimateNotice` at the foot, the standard `ProjectionNotice` led by the "Unverified estimate" badge (`UnverifiedEstimateBadge`, shared with the Home tax card), whose popover holds the fixed tax sentence; "Guidance, not advice." and "About these estimates" stay in view, as do a Scottish taxpayer's rates note and the rental share note.
 - **Delete all records for a year**: in the year's "More" menu beside the year select, at every width.
+  The whole year goes in one request, so a year with many records is deleted in full or not at all (past 500 records it takes one request for each 500).
 
 #### `/app/self-assessment/:source`
 
