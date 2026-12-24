@@ -45,6 +45,6 @@ export const MOBILE_APP = {
   meta: {
     title: "Flump mobile app for Android and iOS | Flump",
     description:
-      "The Flump app is coming soon to Android and iOS. It has the same figures as the website, Hide amounts and App lock. Changes you make offline are kept.",
+      "The Flump app is coming soon to Android and iOS. It has the same figures as the website, Hide amounts and App lock. Everyday changes are kept when you are offline.",
   },
 } as const;

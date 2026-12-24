@@ -28,6 +28,7 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | Every token and component a web page uses has its styles in the web app's stylesheet | `scripts/check-web-styles.ts` in the required Build job (lists: `apps/web/panda.kept-tokens.ts`, `apps/web/panda.scope.ts`) |
 | UX guidelines; parity file for shared flows (10) | Partly: `check-input-types`, the advisory Accessibility gate; the parity file: None |
 | Copy rules in app strings (11) | `check:laws`: `check-copy` |
+| Every claim in the copy has proof (11) | `check:laws`: `check-copy-claims`; that the proof covers the sentence: None |
 | No em dashes in Markdown, agent rules or PR descriptions (11) | `check:laws`: `check-doc-dashes`; `check-pr-body` |
 | Facts, not recommendations; fixed wording (11) | Partly: `check-copy` advice rules; the rest None |
 | Independent review by another agent (12) | The Review line only (`check-pr-body`); the review itself: None |

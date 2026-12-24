@@ -1,5 +1,7 @@
 # E7 claims design: claim register
 
+The live record of each claim and its proof is `docs/copy/claims/` (COPY-GUIDE 7.4) since 24 December 2026. This file is the history of the first review.
+
 Status: design input for E7 (marketing and security claims vs reality). Nothing here is approved wording until the owner fills in the "Approved wording (owner)" column.
 
 ## Owner decisions applied

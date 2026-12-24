@@ -109,7 +109,11 @@ const AwayTogether: FC = () => (
           <ExampleLines
             rows={[
               { id: "look", label: "Anyone with the link", value: "Can look" },
-              { id: "join", label: "With a free account", value: "Can join and add costs" },
+              {
+                id: "join",
+                label: "With a free account",
+                value: "Can join under their name and add costs",
+              },
             ]}
             ruleAbove
           />

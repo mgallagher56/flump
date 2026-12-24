@@ -43,22 +43,23 @@ export const AccessibilityPage: FC = () => (
     </LegalSection>
 
     <LegalSection id="tested" title="What we test">
-      <p>Automated checks run on every change to Flump:</p>
+      <p>Automated checks run on Flump as it changes:</p>
       <ul>
         <li>
           <strong>Every building block in our component library,</strong> such as a button, a form
           field or a chart, is checked for accessibility faults. Each is checked in the light and
-          the dark theme. A fault stops the change.
+          the dark theme. A fault stops the change. Two of them skip the colour contrast check for
+          now.
         </li>
         <li>
           <strong>The main pages</strong> of this site and the signed-in app are checked against the
           WCAG 2.2 level A and AA rules that software can test. They are checked at phone and
-          desktop widths, in light, dark and forced colours.
+          desktop widths in light and dark, and at desktop width in forced colours.
         </li>
         <li>
-          <strong>On those pages</strong> a keyboard walk checks that focus is visible and not
-          hidden behind a fixed bar, and that the skip link comes first. A 320 pixel check looks for
-          sideways scrolling.
+          <strong>On those pages</strong> a keyboard walk of the first 25 stops checks that focus is
+          visible and not hidden behind a fixed bar. It checks that the skip link comes first. A 320
+          pixel check looks for sideways scrolling.
         </li>
       </ul>
       <p>
@@ -70,7 +71,10 @@ export const AccessibilityPage: FC = () => (
     <LegalSection id="not-tested" title="What we have not tested">
       <p>Automated checks find only some accessibility problems. We have not yet:</p>
       <ul>
-        <li>tested Flump with screen readers such as VoiceOver, NVDA, JAWS or TalkBack</li>
+        <li>
+          tested Flump with a screen reader, except TalkBack on some screens of the Android phone
+          app
+        </li>
         <li>tested Flump with voice control or switch devices</li>
         <li>tested Flump with disabled people</li>
         <li>checked every chart for a text alternative that gives the same information</li>
@@ -109,6 +113,11 @@ export const AccessibilityPage: FC = () => (
         the testing changes or when we learn of a problem.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.2, 24 December 2026: automated checks run as Flump changes, but not all of them
+          on every change. One screen reader, TalkBack, has been tried on some Android phone app
+          screens, on a simulated phone.
+        </li>
         <li>Version 0.1, 25 November 2026: first version, for the test phase.</li>
       </ul>
     </LegalSection>

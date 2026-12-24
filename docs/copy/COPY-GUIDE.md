@@ -532,7 +532,7 @@ These strings are fixed. A copy change to any of them needs the owner, and for t
 ### 7.4 Claims (E7)
 
 - No claim of a feature, a certification or a regulatory status the product does not have. If a feature is behind an allowlist or not built, the copy does not describe it in the present tense. One exception, on the marketing site only: the five areas and Connect AI are built, and are worded as launched before they open to everyone (5.17).
-- Every regulatory, security, pricing or feature claim needs evidence (a file and line, or a host) and an approver in the E7 claim register (`docs/audit/plans/E7-claims-design.md`).
+- Every claim has its proof in the claims record, `docs/copy/claims/` (owner, 24 December 2026). `bun scripts/check-copy-claims.ts` in `check:laws` fails when a line has none. The record covers every line of three words or more on the marketing site, with the lines it takes from shared packages. It leaves out questions, the legal pages and the workings the calculation code writes. In the apps it covers lines with a phrase that usually makes a promise about privacy, security or price (`APP_PROMISE` in `scripts/lib/copy-claims.ts`). Other app lines need proof too, but the check does not ask for it. How to add to it is at the end of this section.
 - No "bank-level", "military-grade", "secure" as a bare adjective, "trusted by", "award-winning", user counts or testimonials without evidence.
 - On the marketing site, "free" is written as "free to use", or "Free" as the price on the free plan's card (owner, 24 December 2026). In the apps it stays "free during the beta", and only while the code has no payment path. Never "always free" or "free forever", except for Group expenses. Never a bare "free" in a heading or button, apart from that price.
 - Signed-out pages never show sample figures as if they were the visitor's.
@@ -553,6 +553,24 @@ These strings are fixed. A copy change to any of them needs the owner, and for t
 | "Clearing a £1,200 overdraft delivers an immediate guaranteed 39.9% tax-free return" | "Guaranteed", a fixed example shown as theirs, and advice-shaped (R2) | "At {rate}% EAR, a {balance} overdraft costs an estimated {cost} a year."                                                                 |
 | "Save £36,349"                                                                       | A promise of money as a headline (R8)                                 | "Estimate: £36,349 less interest over the term, if the rate stays at 4.5%."                                                               |
 
+**Adding to the claims record.** When you add or change a line, run `bun scripts/check-copy-claims.ts --new`. It prints the lines still to sort, with where each one is.
+
+1. Is it a claim: something about Flump, the law or a price that could be untrue? If not (a heading, a label, an instruction, an example figure), put it in `not-claims.yaml` under the reason that fits.
+2. If it is a claim, find the fact it rests on in the file for its topic, and add the line under it. A line that rests on two facts goes under both. Check that the proof covers the new words, not only the old ones.
+3. If the fact is new, write it with its proof. Use a test when there is one, because a test fails by itself when the fact stops being true. The kinds of proof are in the table below.
+4. If you cannot prove it, change the line. There is no waiting list.
+
+| Proof                     | Holds while                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `test:` and `has:`        | the file has a test or a group of tests with that exact title, and neither it nor its group is skipped |
+| `code:` and `has:`        | the file has that text                                                                                 |
+| `absent:` and `word:`     | no source file at the path has that word                                                               |
+| `legal:` and `has:`       | the legal text says it                                                                                 |
+| `decision:` and `has:`    | the owner's decision says it                                                                           |
+| `outside:` and `checked:` | somebody opened the web page on that date and it said so. The check does not open web pages            |
+
+The check proves that the evidence is still there. Whether the evidence covers the sentence is the reviewer's question (section 9, item 10).
+
 ### 7.5 Benefits and debt help
 
 Flump may estimate Child Benefit, childcare help and statutory leave pay, and never says who qualifies (owner decision, 22 December 2026; conditions in the advice policy, R3). Any other benefit is a signpost only, with no eligibility or amount estimate: the money guide, and the fixed "Help with living costs" note on Budget (7.3). Debt help is the one MoneyHelper line, unchanged for every user, never triggered or moved by balances or arrears (R3, R4). Other bodies that give free help are named only on "Where to get help with money" (7.3).
@@ -569,7 +587,7 @@ Flump may estimate Child Benefit, childcare help and statutory leave pay, and ne
 - A false positive is fixed by adding the phrase to `ALLOWED_PHRASES` in `scripts/lib/copy-rules.ts` with a reason, never by loosening a pattern.
 - The `clipped-pair` rule (5.4) reads each sentence on its own and works from word lists in `scripts/lib/clipped-pairs.ts`. If it flags a full sentence because it does not know the verb, add the verb to `FINITE`. It skips the legal terms, the privacy notice, the cookies page, the fixed "Where to get help with money" page, text a model reads (all of `packages/mcp`), the tax test vectors and the phone's sample states (`.states.ts`). `ALLOWED_PHRASES` does not reach this rule: a sentence that must stay goes in `ALLOWED_SENTENCES` in the same file, with its reason. The word lists, the allowed sentences and the skipped files are part of the guard, so loosening any of them needs sign-off (AGENTS.md section 15). The rule misses many clipped lines: anything under four words or over twenty, where a figure filled in by code does not count as a word (so "Overall, over 7 months" passes), a line with two or more figures, a line that opens with a small letter, a line opening with a word such as "No" or "With" or with "You", "It", "We" or "They", a second phrase opening with a word the rule does not list ("Pay before tax, a year", "Shared borrowing, read only"), a second phrase opening with one of the "-ed" and "-ing" words the rule leaves alone, such as "shared", "including" or "saving" ("Your costs, shared with your household"), a second phrase with a verb in it ("What you take home, and how your pay has changed"), an instruction with "then" in the middle, brackets used in place of the comma, and a sentence split by a link or bold text. Read for those by eye.
 
-The guard does not replace the advice guard (`apps/web/app/copy-guard.test.ts` with `advice-lexicon.ts` and `advice-allowlist.ts`), the claims tests (`claims.test.ts` in both apps) or the MCP policy tests. Those keep R1 to R8 and E7. The copy guard covers the words a reviewer should not have to catch by eye; tone, structure and truth still need a person.
+The guard does not replace the advice guard (`apps/web/app/copy-guard.test.ts` with `advice-lexicon.ts` and `advice-allowlist.ts`), the claims tests (`claims.test.ts` in both apps) or the MCP policy tests. Those keep R1 to R8 and E7. The claims record has its own check (7.4). The copy guard covers the words a reviewer should not have to catch by eye; tone, structure and truth still need a person.
 
 ### 8.1 One home for each string, and the copy map
 
@@ -578,7 +596,7 @@ Words that more than one place shows are written once, in `packages/copy` (`@flu
 - Each area has one file, imported by subpath: `@flump/copy/brand`. A sentence with a figure in it is a small function that takes the figure, so the words around it stay in one place.
 - Words only one place shows may stay beside the component until their page moves in. Pages move in one at a time. Do not copy a string from one app into another: import it from `@flump/copy`, or move it there first.
 - A test that only checks two copies of a string still match is not needed once both read one constant: delete it in the same PR.
-- `bun run copy-map` writes `copy-map/copy-map.html` (with `.csv` and `.json`; not committed): every user-facing string on every page and section of the three apps, from the functionality map, with words written in more than one place marked and linked. Use it to review all the copy at once, and to find the places a change will reach.
+- `bun run copy-map` writes `copy-map/copy-map.html` (with `.csv` and `.json`; not committed): every user-facing string on every page and section of the three apps, from the functionality map, with words written in more than one place marked and linked. Use it to review all the copy at once, and to find the places a change will reach. Each claim shows the fact it rests on and its proof (7.4).
 
 ## 9. Reviewer checklist
 
@@ -593,7 +611,7 @@ Read the screen aloud once, then check:
 7. **Case and marks.** Sentence case. No exclamation marks, em dashes, ampersands, block capitals or clipped pairs (5.4).
 8. **Buttons.** Verb and object, true for this page state. Result buttons say "Model", never "Apply".
 9. **Errors and empty states.** Each says what happened or what will appear, and one next step. No "Something went wrong".
-10. **Notices and claims.** One notice, from the constant, unedited. No claim without evidence in the E7 register. Fixed wording (7.3) untouched.
+10. **Notices and claims.** One notice, from the constant, unedited. No claim without proof in `docs/copy/claims/`, and the proof covers the whole sentence. Fixed wording (7.3) untouched.
 11. **Glossary.** One word per concept, the approved one.
 12. **Guard.** `bun run check:laws` passes, and the baseline shrank or stayed the same.
 

@@ -100,6 +100,7 @@ Before writing or changing any string a user or a model reads, read [`docs/copy/
 - No clipped pairs: never two or three short phrases joined by commas in place of a sentence ("Every account in one clear view, added up into your net worth"). Write a plain sentence with a verb (guide 5.4; guard rule `clipped-pair`).
 - Never judge anyone's finances.
 - Facts, not recommendations: `docs/compliance/advice-boundary-policy.md` (R1 to R8) and the claims rule outrank everything. Fixed wording is never reworded without the owner.
+- Every claim in the copy has its proof in `docs/copy/claims/` (COPY-GUIDE 7.4). If it cannot be proven, change the line.
 - `bun scripts/check-copy.ts` (in `check:laws`) is a ratchet; an `ALLOWED_PHRASES` entry needs sign-off first (section 15).
 
 Detail: [`docs/agents/laws-detail.md`](./docs/agents/laws-detail.md).

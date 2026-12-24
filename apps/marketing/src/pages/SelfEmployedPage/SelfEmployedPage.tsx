@@ -229,7 +229,7 @@ const Company: FC = () => (
           If you run a company
         </h2>
         <p className={text}>
-          Keep track of what it pays for and what it owes you. Each cost can have its receipt.
+          Keep track of what it pays for and what it owes you. Each payment can have its receipt.
         </p>
         <p className={quiet}>This is your own record, not the company&apos;s accounts.</p>
       </div>

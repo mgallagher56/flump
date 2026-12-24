@@ -1,0 +1,269 @@
+# Households, shared plans and group expenses. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: plan-for-two
+  fact: "One person pays for two accounts. Neither sees the other's account or is told who they are."
+  proof:
+    - test: apps/backend/test/authz/authz.plus-sharing.spec.ts
+      has: "gives the second person Plus from the payer's plan, and tells neither who the other is"
+    - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
+      has: "names the plan for two, its prices and its refund, only while it is on sale to everyone"
+  lines:
+    - ". One person pays. Each has their own account, and neither sees the other's."
+    - "You pay for both. You each have your own account, and neither of you sees the other's."
+    - "Move to Flump Plus for two. You pay for both. You each have your own account, and neither of you sees the other's."
+    - "Make a link and give it to the other person yourself. Flump sends nothing. The link works once and for {…} days, and whoever opens it first can take the place. They join with their own account, and neither of you sees the other's."
+    - "Neither of you sees the other's account. Flump does not tell either of you who it is. The person who pays sees that somebody has joined and on what date, and later whether the place is free. They see nothing else."
+- id: plan-for-two-link
+  fact: "A link to a plan for two works once. Flump sends it to nobody."
+  proof:
+    - test: apps/backend/test/authz/authz.plus-sharing.spec.ts
+      has: "a link works once, for one person, and only the newest one"
+    - test: packages/copy/src/plusForTwo.test.ts
+      has: "says how long a link and a removed person's Plus last"
+    - absent: apps/backend/src/modules/billing
+      word: "mailer"
+  lines:
+    - "Make a link and give it to the other person yourself. Flump sends nothing. The link works once and for {…} days, and whoever opens it first can take the place. They join with their own account, and neither of you sees the other's."
+- id: plan-for-two-ending
+  fact: "Leaving or being removed deletes nothing, and Flump sends no message about it. A removed person keeps Plus for the days shown."
+  proof:
+    - test: apps/backend/src/modules/billing/plus-sharing-rules.integration.spec.ts
+      has: "leaving frees only the caller's own place"
+    - test: apps/backend/test/authz/authz.plus-sharing.spec.ts
+      has: "the second person's Plus follows the payer's plan, with nothing to update"
+    - test: packages/copy/src/plusForTwo.test.ts
+      has: "says how long a link and a removed person's Plus last"
+    - absent: apps/backend/src/modules/billing
+      word: "mailer"
+    - legal: packages/copy/src/legalTerms.ts
+      has: "They keep Flump Plus for 14 days after that"
+  lines:
+    - "They keep Flump Plus from your plan for {…} days, or until your plan ends if that is sooner. Nothing of theirs is deleted. Flump does not send them a message, but their Settings show the date. What you pay stays the same. You cannot undo this."
+    - "Their place on your plan ends within {…} days. Nothing of theirs is deleted. Flump does not send them a message. You cannot undo this."
+    - "You can leave at any time. Nothing of yours is deleted. Flump does not send them a message, but their plan shows the place is free."
+    - "Your Flump Plus from them stops on {…}. Nothing of yours is deleted."
+    - "You leave straight away. Unless you also pay for Flump Plus yourself, you go to the free plan. Nothing of yours is deleted. To come back you would need a new link from them."
+    - "Your Flump Plus from their plan stops if they stop paying, change to a plan for one, delete their account or remove you. If they remove you, you keep it for {…} days. You can leave at any time. Nothing of yours is deleted."
+- id: household-leaving
+  fact: "Anybody can stop sharing or leave a household at once. Nothing is deleted, and the other person is not told."
+  proof:
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "leaving: at once and alone, nothing of the other changes, no call out (G4, G5, G7)"
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "an old sign-in cannot start sharing or joining, and can always stop and leave"
+    - absent: apps/backend/src/modules/household
+      word: "mailer"
+  lines:
+    - "Leave now. Nothing of yours is deleted. Flump does not tell the other person."
+    - "You leave straight away. Nothing of yours is deleted, and Flump does not tell the other person."
+    - "You can stop sharing any of these. It takes effect straight away, and Flump does not tell the other person."
+    - "Either of you can stop sharing or leave at any time. Flump does not tell the other person."
+    - "{…} Figures only, never the details you entered. You can stop sharing at any time."
+    - "Nothing is shared until you choose it. Either of you can stop at any time."
+- id: household-invitation
+  fact: "Joining a household shares nothing by itself. The link is given by hand, not sent."
+  proof:
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "accepting binds the household to the accepting account, all sharing off (G2)"
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "withName is the other person's first name, else display name, else null, and nothing else"
+    - absent: apps/backend/src/modules/household
+      word: "mailer"
+  lines:
+    - "The other person will see your name. They see none of your figures until you choose what to share, and you see none of theirs until they do."
+    - "Make a link and give it to the other person yourself. Flump sends nothing."
+- id: household-shared-accounts
+  fact: "A shared account shows from the month it is shared. Closing it stops the sharing for good."
+  proof:
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "sharing starts from the month it is shared: earlier months show only once their owner includes them"
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "closing an account stops its sharing, and it stays private once reopened"
+  lines:
+    - "{…} It also stops being shared with your household, and stays private if you reopen it."
+    - "Sharing an account shares its balance now, and its monthly balances from the month you share it. Earlier months stay private unless you include them."
+- id: household-pensions
+  fact: "Shared pensions are shown for each person and never added together."
+  proof:
+    - test: apps/web/app/features/household/components/HouseholdPensionsSideBySide/HouseholdPensionsSideBySide.test.tsx
+      has: "shows each person's pensions side by side with separate totals and never a merged total"
+  lines:
+    - "Pensions are individual. They are shown per person and never merged."
+    - "Pensions are always individual. Shared pensions appear side by side in the household view and are never merged."
+- id: household-retirement
+  fact: "A shared retirement estimate shows figures only, never the details behind them."
+  proof:
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "GET /household/retirement: only members who share, figures only; a non-sharer is left out (G3)"
+    - test: packages/copy/src/household.test.ts
+      has: "says whose income the years before both have retired show, to each reader"
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "an estimate is worked out at most once every 30 days, and switching off and on keeps it (DPIA 12F)"
+  lines:
+    - "Shows your retirement age while it is ahead, your State Pension and your estimated yearly income after tax, as on your own Retirement page. The income can be shown for two different years. One is the first year of your retirement, or this year if you have already retired. The other is the first year both of you have retired. The second year can move, at most once every 30 days, when the other person changes their own retirement age. Over many months, they may see other years too. From these, they may be able to work out how old you are. They may also work out roughly what income of yours starts, or how your planned spending changes, between those years. Each person's figures are worked out at most once every 30 days. So they can be up to 30 days behind your own Retirement page. Your accounts and budget are never shown."
+    - "{…} Figures only, never the details you entered. You can stop sharing at any time."
+- id: household-income-comparison
+  fact: "Incomes are compared only when both people switch it on, from saved pay, and it can be switched off."
+  proof:
+    - test: apps/backend/src/modules/household/household-income-comparison-rows.spec.ts
+      has: "reads only the member's own profile, and only the take-home columns"
+    - test: packages/copy/src/household.test.ts
+      has: "pins the income comparison switch, with what the other member can learn"
+  lines:
+    - "Compares your income with the other member of your household, using the pay details each of you has saved, never the figures you try in this calculator. Nothing is compared until you have both switched this on. {…} You can switch this off at any time."
+- id: group-expenses
+  fact: "Group expenses keeps a record of who owes what. It is always free, moves no money and sends no message."
+  proof:
+    - test: apps/backend/src/modules/split-costs/split-costs-free.spec.ts
+      has: "no file of its backend knows about Flump Plus or plan limits"
+    - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
+      has: "names Group expenses, always free, only while its area is open to everyone"
+    - absent: apps/backend/src/modules/split-costs
+      word: "mailer"
+    - legal: packages/copy/src/legalTerms.ts
+      has: "Flump never holds or moves money."
+  lines:
+    - "Group expenses: keep track of what a group spends and who owes what. Always free to use"
+    - "Flump keeps a record only. It does not move any money."
+    - "Flump sends nothing itself, so pass the link on however you like."
+    - "Made with Flump, free to use"
+    - "Always free to use."
+    - "Share the costs of a trip or a home. Add what each person paid and Flump works out who owes what. It is always free to use."
+    - "Share the costs of a trip or a home and see who owes what. It is always free to use."
+    - "It is always free to use. To start a group, turn it on under What you use in Settings."
+- id: group-cost-not-sent
+  fact: "A cost still waiting on the phone has been seen by nobody else."
+  proof:
+    - test: apps/mobile/src/data/outbox.test.ts
+      has: "an add is sealed for the person, shown at once under its own id, and nothing is sent"
+  lines:
+    - "It has not been sent, so nobody else has seen it. You cannot put it back."
+- id: household-shared-budget
+  fact: "The shared budget holds only the costs and accounts each person chose to share, added into one total. A joint cost counts at the share of the person who added it."
+  proof:
+    - test: packages/finance-engine/src/picture/household-budget.test.ts
+      has: "adds up to the same totals whichever member is first (G3)"
+    - test: packages/finance-engine/src/picture/household-budget.test.ts
+      has: "marks a line read from a joint account as joint, at the person's share once"
+    - test: apps/backend/src/modules/household/household-budget-rows.spec.ts
+      has: "counts shared items only: an unshared line or account changes no figure"
+    - test: apps/backend/src/modules/household/household-budget-rows.spec.ts
+      has: "never reads the other member's rows when they share nothing"
+    - test: apps/marketing/src/utils/forTwoExample.test.ts
+      has: "shows each cost at the share of the person who added it"
+  lines:
+    - "See the costs you choose to share in one budget"
+    - "See the costs you choose to share in one budget."
+    - "See the costs you choose to share in one budget. Nothing is shared until you choose it."
+    - "See the costs you choose to share"
+    - "You choose what to share"
+    - "Flump adds up your shared costs into one total for the two of you."
+    - "Each joint cost counts at the share of the person who added it."
+    - "Nothing is shared until you choose it. Either of you can stop at any time."
+- id: household-what-is-seen
+  fact: "The other person gets a shared cost's name, category, monthly share and whether it is joint, a shared account's name, type and balances, and the person's first name. A retirement estimate and who has the higher income show only by choice. They never get pay, a figure left over, notes or anything unshared."
+  proof:
+    - test: packages/api-contract/src/domains/household.test.ts
+      has: "has no place for an income, a figure left over, or anything about an unshared line (G3)"
+    - code: packages/api-contract/src/domains/household.ts
+      has: "One shared line that counts this month. Never its notes, dates, frequency, share or link."
+    - test: apps/backend/src/modules/household/household-rules.integration.spec.ts
+      has: "gives every field of a shared account, with my share only of my own joint one"
+    - test: apps/backend/src/modules/household/household-budget-rows.spec.ts
+      has: "reads only the housing facts and currency of a profile, never pay"
+    - test: packages/api-contract/src/domains/household.test.ts
+      has: "G4: the household state gives the other person's name and nothing else of theirs"
+    - test: packages/api-contract/src/domains/household.test.ts
+      has: "minimal reveal: the answer is one of three words or null, and never a figure"
+    - test: apps/backend/test/authz/authz.household.spec.ts
+      has: "GET /household/retirement: only members who share, figures only; a non-sharer is left out (G3)"
+  lines:
+    - "What the other person sees"
+    - "A shared cost's name and category"
+    - "Your share of its monthly amount"
+    - "Whether it is joint"
+    - "A shared account's name, type and monthly balances"
+    - "Your first name"
+    - "A retirement estimate if you share one"
+    - "Who earns more if you both switch that on"
+    - "What stays with you"
+    - "The amount you earn"
+    - "Costs and accounts you have not shared"
+    - "What you have left over"
+- id: group-expenses-balances
+  fact: "Flump works out from the costs and payments who owes what, and one list of payments that settles it."
+  proof:
+    - test: packages/finance-engine/src/split-costs.test.ts
+      has: "works out the Lisbon example"
+    - test: packages/finance-engine/src/split-costs.test.ts
+      has: "settles the Lisbon example in three payments, largest first"
+    - test: apps/marketing/src/utils/groupExpensesExample.test.ts
+      has: "shows the payments the app would suggest, in its order"
+  lines:
+    - "Share costs with other people and see who owes what"
+    - "Add what each person paid and Flump works out who owes what."
+    - "See who owes what"
+    - "One way to settle up"
+    - "Share costs with other people"
+    - "Share the costs of a trip or a home. Add what each person paid and Flump works out who owes what. It is always free to use."
+    - "Share the costs of a trip or a home and see who owes what. It is always free to use."
+- id: group-expenses-splits
+  fact: "A cost can be split equally, by percentage or by exact amounts."
+  proof:
+    - test: apps/web/app/features/split-costs/components/CostDialog/CostDialog.test.tsx
+      has: "needs only an amount and a name: paid by the reader, today, split equally"
+    - test: apps/web/app/features/split-costs/components/CostDialog/CostDialog.test.tsx
+      has: "splits by percentages, sharing what is left between the boxes not changed"
+    - test: apps/web/app/features/split-costs/components/CostDialog/CostDialog.test.tsx
+      has: "holds exact amounts back until they add up"
+  lines:
+    - "Split it your way"
+    - "By exact amounts"
+- id: group-expenses-link
+  fact: "Anyone with a group's link can look at it. Joining needs an account, and any member with an account can turn the link on or off."
+  proof:
+    - test: apps/backend/src/modules/split-costs/split-costs.integration.spec.ts
+      has: "shows a guest the same balances, without what was deleted"
+    - test: apps/backend/src/modules/split-costs/split-costs.integration.spec.ts
+      has: "is off until somebody turns it on, and is then the same for everyone"
+    - test: apps/backend/src/modules/split-costs/split-costs.integration.spec.ts
+      has: "turned off never works again, and a new one is different"
+    - test: apps/backend/src/modules/split-costs/split-costs.integration.spec.ts
+      has: "switches the area on for whoever joins, and leaves their other pages as they were"
+  lines:
+    - "Anyone with the link"
+    - "With a free account"
+    - "Can join under their name and add costs"
+    - "Anyone in the group with an account can turn the link on or off."
+- id: group-expenses-currency
+  fact: "A cost in another currency starts from the rate for its day, which the person can change."
+  proof:
+    - test: apps/web/app/features/split-costs/components/CostDialog/CostDialog.test.tsx
+      has: "fills in the rate for the day of the cost, and says where it came from"
+    - test: apps/web/app/features/split-costs/components/CostDialog/CostDialog.test.tsx
+      has: "keeps a rate that was typed, whatever the date, until the currency changes"
+  lines:
+    - "Spend in another currency"
+    - "Flump starts from that day's exchange rate and you can change it."
+- id: split-a-bill
+  fact: "The bill calculator splits a bill and a tip equally, on a page that needs no account."
+  proof:
+    - test: apps/marketing/src/utils/groupExpensesExample.test.ts
+      has: "the single bill"
+    - test: packages/copy/src/splitBill.test.ts
+      has: "says what it comes to, with and without a tip"
+    - code: apps/web/app/routes/tools.$slug.tsx
+      has: '"split-a-bill-calculator": SplitBillCalculator'
+  lines:
+    - "Split a bill and a tip equally. You do not need an account."
+- id: group-expenses-offline
+  fact: "The phone keeps a group cost added with no signal and sends it when the signal is back."
+  proof:
+    - test: apps/mobile/src/data/outbox.test.ts
+      has: "goes to its group as it was typed, and is in the group before it stops waiting"
+    - test: apps/mobile/src/data/outbox.test.ts
+      has: "still no signal: it waits"
+    - test: apps/mobile/src/screens/SplitCosts/SplitCosts.test.tsx
+      has: "offline on a phone that keeps costs, it lists the groups with what waits counted in"
+  lines:
+    - "Add costs with no signal"
+    - "In the Flump app, a cost you add with no signal is kept on your phone and sent when you are back online."

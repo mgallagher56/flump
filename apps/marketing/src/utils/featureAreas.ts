@@ -209,7 +209,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     facts: [
       {
         title: "Paid-off dates",
-        text: "See an estimate of when each card, loan and overdraft could be paid off. You can also see when a 0% deal ends.",
+        text: "See an estimate of when your cards and loans could be paid off. You can also see when a 0% deal ends.",
       },
       {
         title: "Payment strategies",
@@ -222,7 +222,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     ],
     depth: [
       "Calculators for 0% deals, overdrafts, car finance and student loans",
-      "Choose a month to have each debt paid off by",
+      "Choose a month to have a card or loan paid off by",
       "An estimate of your mortgage payment when its fixed rate ends",
     ],
     sample: "debt-borrowing",

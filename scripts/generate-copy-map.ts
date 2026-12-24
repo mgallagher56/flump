@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { COPY_SCAN_DIRS } from "./check-copy";
+import { loadClaims } from "./check-copy-claims";
+import { withProof } from "./lib/copy-claims";
 import {
   buildCopyMap,
   buildImportGraph,
@@ -90,7 +92,7 @@ function main() {
     }
   }
   const { pages } = loadFunctionalityMap(repoRoot);
-  const map = buildCopyMap({
+  const placed = buildCopyMap({
     commit,
     modules,
     graph: buildImportGraph(modules),
@@ -107,6 +109,7 @@ function main() {
       })),
     ],
   });
+  const map = withProof(placed, loadClaims().record.claims);
 
   mkdirSync(outDir, { recursive: true });
   const html = resolve(outDir, "copy-map.html");
@@ -145,6 +148,7 @@ function renderHtml(map: CopyMap): string {
     <input id="q" type="search" placeholder="Search all copy" aria-label="Search all copy">
     <label><input type="checkbox" id="shared"> Only words written in more than one place</label>
     <label><input type="checkbox" id="across"> Only words shown in more than one app</label>
+    <label><input type="checkbox" id="claims"> Only claims, with their proof</label>
     <button id="csv" type="button">Download spreadsheet</button>
   </div>
 </header>
@@ -191,6 +195,9 @@ main h3 { font-size: 15px; margin: 20px 0 6px; color: var(--accent); }
 .tag.one { cursor: default; }
 .uses { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
 .uses a { color: var(--accent); cursor: pointer; }
+.proof { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid var(--accent); font-size: 13px; overflow-wrap: anywhere; }
+.proof p { margin: 0; }
+.proof ul { margin: 2px 0 0; padding-left: 18px; color: var(--muted); }
 .empty { color: var(--muted); }
 @media (max-width: 800px) { header { position: static; } .layout { grid-template-columns: 1fr; } nav { position: static; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); } }
 `;
@@ -205,6 +212,7 @@ const filesOf = (t) => new Set(D.texts[t].uses.map((u) => D.occurrences[u].file)
 const appsOf = (t) => [...surfacesOf(t)].filter((s) => s !== "shared");
 const isShared = (t) => filesOf(t).size > 1;
 const isAcross = (t) => appsOf(t).length > 1;
+const isClaim = (t) => D.texts[t].claims.length > 0;
 const pretty = (id) => id ? id.charAt(0).toUpperCase() + id.slice(1).replaceAll("-", " ") : id;
 
 // Group occurrences by page key ("p<index>") or by folder for unplaced files.
@@ -224,8 +232,8 @@ const pageLabel = (key) => {
 const pageRoute = (key) => key.startsWith("p") ? D.pages[+key.slice(1)].route : "Strings in files no mapped page imports";
 
 const safeHash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } };
-const state = { key: null, q: "", shared: false, across: false };
-const passes = (i) => { const t = D.occurrences[i].text; if (state.shared && !isShared(t)) return false; if (state.across && !isAcross(t)) return false; return !state.q || D.texts[t].text.toLowerCase().includes(state.q); };
+const state = { key: null, q: "", shared: false, across: false, claims: false };
+const passes = (i) => { const t = D.occurrences[i].text; if (state.shared && !isShared(t)) return false; if (state.across && !isAcross(t)) return false; if (state.claims && !isClaim(t)) return false; return !state.q || D.texts[t].text.toLowerCase().includes(state.q); };
 
 function placeName(o) {
   if (!o.places.length) return D.surfaceLabels[surfaceOfFile(D.files[o.file])] + ": not on a mapped page";
@@ -235,6 +243,10 @@ function row(i) {
   const o = D.occurrences[i], t = D.texts[o.text], file = D.files[o.file];
   const meta = el("div", { className: "meta" }, el("a", { href: REPO + file + "#L" + o.line, target: "_blank", rel: "noopener", textContent: file + ":" + o.line }));
   const r = el("div", { className: "row" }, el("div", { className: "text", textContent: t.text }), meta);
+  for (const c of t.claims) {
+    const { fact, proof } = D.claims[c];
+    r.append(el("div", { className: "proof" }, el("p", { textContent: "Claim: " + fact }), el("ul", {}, ...proof.map((p) => el("li", { textContent: p })))));
+  }
   const others = t.uses.filter((u) => u !== i);
   const apps = appsOf(o.text);
   if (apps.length > 1 && !isShared(o.text)) {
@@ -300,17 +312,18 @@ window.addEventListener("hashchange", () => { const k = safeHash(); if (groups.h
 document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
 document.getElementById("shared").addEventListener("change", (e) => { state.shared = e.target.checked; render(); });
 document.getElementById("across").addEventListener("change", (e) => { state.across = e.target.checked; render(); });
+document.getElementById("claims").addEventListener("change", (e) => { state.claims = e.target.checked; render(); });
 document.getElementById("csv").addEventListener("click", () => {
   const cell = (v) => { let s = String(v); if (/^[=+\\-@\\t\\r]/.test(s)) s = "'" + s; return /[",\\n\\r]/.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s; };
-  const rows = [["Surface", "Page", "Route", "Section", "Text", "Used in places", "File", "Line"]];
-  D.occurrences.forEach((o, i) => { if (!passes(i)) return; const t = D.texts[o.text], f = D.files[o.file]; const places = o.places.length ? o.places : [[-1, ""]];
-    for (const [p, s] of places) { const pg = D.pages[p]; rows.push([D.surfaceLabels[pg ? pg.surface : surfaceOfFile(f)], pg ? pg.title : "Not on a mapped page", pg ? pg.route : "", s, t.text, t.uses.length, f, o.line]); } });
+  const rows = [["Surface", "Page", "Route", "Section", "Text", "Used in places", "File", "Line", "Claim", "Proof"]];
+  D.occurrences.forEach((o, i) => { if (!passes(i)) return; const t = D.texts[o.text], f = D.files[o.file], claims = t.claims.map((c) => D.claims[c]); const places = o.places.length ? o.places : [[-1, ""]];
+    for (const [p, s] of places) { const pg = D.pages[p]; rows.push([D.surfaceLabels[pg ? pg.surface : surfaceOfFile(f)], pg ? pg.title : "Not on a mapped page", pg ? pg.route : "", s, t.text, t.uses.length, f, o.line, claims.map((c) => c.fact).join("\\n"), claims.flatMap((c) => c.proof).join("\\n")]); } });
   const blob = new Blob([rows.map((r) => r.map(cell).join(",")).join("\\n")], { type: "text/csv" });
   const a = el("a", { href: URL.createObjectURL(blob), download: "flump-copy-map-" + D.generatedFrom + ".csv" }); a.click();
 });
 const n = (x) => x.toLocaleString("en-GB");
-const sharedCount = D.texts.filter((_, t) => isShared(t)).length, acrossCount = D.texts.filter((_, t) => isAcross(t)).length;
-document.getElementById("summary").textContent = n(D.texts.length) + " different strings, from commit " + D.generatedFrom + ". " + n(sharedCount) + " are written in more than one place; " + n(acrossCount) + " are shown in more than one app.";
+const sharedCount = D.texts.filter((_, t) => isShared(t)).length, acrossCount = D.texts.filter((_, t) => isAcross(t)).length, claimCount = D.texts.filter((_, t) => isClaim(t)).length;
+document.getElementById("summary").textContent = n(D.texts.length) + " different strings, from commit " + D.generatedFrom + ". " + n(sharedCount) + " are written in more than one place; " + n(acrossCount) + " are shown in more than one app; " + n(claimCount) + " make a claim and show its proof.";
 const first = safeHash();
 state.key = groups.has(first) ? first : [...groups.keys()].find((k) => k.startsWith("p") && D.pages[+k.slice(1)].key === "marketing/home") || [...groups.keys()][0];
 render();
