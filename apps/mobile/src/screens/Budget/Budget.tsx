@@ -104,6 +104,7 @@ import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxR
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { unreadableError, useUnreadable } from "../../components/ToolInputs/ToolInputs";
+import { YearlyBills } from "../../components/YearlyBills/YearlyBills";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
@@ -131,7 +132,13 @@ import {
   defaultEssential,
   editorSections,
 } from "../../features/budget/budgetModel";
-import { addedDates, changedDates, savedDates } from "../../features/budget/entryDates";
+import {
+  addedBill,
+  addedDates,
+  changedBill,
+  changedDates,
+  savedDates,
+} from "../../features/budget/entryDates";
 import {
   linkedEntryView,
   linkedLineChanges,
@@ -498,6 +505,10 @@ function Ready({
   // Never read (null) is off here: the server refuses new dates while the area is closed.
   const flags = useFeaturesRead({ enabled: !shellOffline });
   const canSetDates = flags.features?.includes("budgetDates") === true;
+  const canSetBills = flags.features?.includes("yearlyBills") === true;
+  const showsBills =
+    canSetBills ||
+    [...saved.values()].some((row) => row.oneOff || (row.dueMonths ?? []).length > 0);
   // The person's own Breathing room target is not open yet, so never read hides it. The server still
   // takes one while the area is closed (DECISIONS, 22 Dec 2026).
   const showsTarget = flags.features?.includes("breathingRoomTarget") === true;
@@ -891,6 +902,21 @@ function Ready({
             }
             onEditBudget={offline ? undefined : openEditor}
           />
+          {showsBills ? (
+            <YearlyBills
+              bills={page.bills}
+              onAddMonths={
+                canSetBills && !offline
+                  ? (id) => {
+                      const row = saved.get(id);
+                      if (row) {
+                        setSheet({ mode: "edit", id, row });
+                      }
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
           <DatedBudgetLines
             changes={page.changesAhead}
             upcoming={page.upcoming}
@@ -931,6 +957,7 @@ function Ready({
       {ukRules ? <DebtHelpLink /> : null}
       <BudgetSheets
         data={data}
+        canSetBills={canSetBills}
         canSetDates={canSetDates}
         sheet={sheet}
         offline={offline}
@@ -1159,6 +1186,7 @@ function Editor({
                   ? budgetAmountInMonth(typed, page.month)
                   : row.amount,
               frequency: typed?.frequency ?? row.frequency,
+              oneOff: typed?.oneOff,
               note: rowNote(
                 [
                   row.linked ? linkedSourceText(linkedBudgetSource(row, data.accounts)) : null,
@@ -1274,6 +1302,7 @@ interface SheetFormProps {
   data: ReadyData;
   /** The dates area is open to this person. */
   canSetDates: boolean;
+  canSetBills: boolean;
   saving: boolean;
   error: string | null;
   /** The connection dropped: the form stays with what was typed, and nothing is sent. */
@@ -1291,6 +1320,7 @@ interface SheetFormProps {
 /** The page's forms in one native sheet: an entry, a linked line, the housing payment, a category. */
 function BudgetSheets({
   data,
+  canSetBills,
   canSetDates,
   sheet: openSheet,
   offline,
@@ -1301,6 +1331,7 @@ function BudgetSheets({
   onDone,
 }: {
   data: ReadyData;
+  canSetBills: boolean;
   canSetDates: boolean;
   sheet: OpenSheet | null;
   offline: boolean;
@@ -1355,6 +1386,7 @@ function BudgetSheets({
   };
   const form: SheetFormProps = {
     data,
+    canSetBills,
     canSetDates,
     saving: held !== null,
     error: failure?.sheet === sheetKey ? failure.message : null,
@@ -1436,6 +1468,7 @@ function DeleteEntryDialog({
   name,
   amount,
   frequency,
+  oneOff,
   visible,
   onConfirm,
   onCancel,
@@ -1444,6 +1477,7 @@ function DeleteEntryDialog({
   /** The figure the entry shows, or null while it is not set. */
   amount: number | null;
   frequency: string;
+  oneOff?: boolean;
   visible: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -1452,7 +1486,7 @@ function DeleteEntryDialog({
     <ConfirmDialog
       visible={visible}
       title={deleteTitle(name)}
-      message={deleteMessage(name, amount, frequency)}
+      message={deleteMessage(name, amount, frequency, oneOff)}
       confirmLabel={EDITOR.deleteEntry}
       onConfirm={onConfirm}
       onCancel={onCancel}
@@ -1485,6 +1519,7 @@ function EntrySheet({
       isEssential: isIncome ? true : values.isEssential,
       ...(values.ownership ?? { ownership: "sole" as const }),
       ...addedDates(values.dates),
+      ...addedBill(values),
     };
     return outcomeOf(await addOwnEntry(entry, addKey(entry)), EDITOR.addFailed, EDITOR.saved);
   };
@@ -1517,6 +1552,7 @@ function EntrySheet({
           ownership.sharePercent !== was.sharePercent) &&
         ownership),
       ...changedDates(values.dates, savedDates(row)),
+      ...changedBill(values, row),
     });
     return outcomeOf(result, EDITOR.saveFailed, EDITOR.saved);
   };
@@ -1538,6 +1574,9 @@ function EntrySheet({
           category: sheet.row.category,
           isEssential: sheet.row.isEssential === true,
           dates: savedDates(sheet.row),
+          dueMonths: sheet.row.dueMonths,
+          oneOff: sheet.row.oneOff,
+          isIncome: sheet.row.isIncome,
           ...sheet.unlinked,
           ownership: ownershipAsked(
             sheet.unlinked?.ownership ?? savedOwnership(sheet.row),
@@ -1578,6 +1617,7 @@ function EntrySheet({
             sheet.unlinked ? sheet.unlinked.amount : budgetAmountInMonth(sheet.row, page.month)
           }
           frequency={sheet.unlinked?.frequency ?? sheet.row.frequency}
+          oneOff={sheet.row.oneOff}
           onConfirm={() => {
             setConfirming(false);
             send(async () =>

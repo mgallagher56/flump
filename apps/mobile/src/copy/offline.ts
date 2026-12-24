@@ -1,4 +1,5 @@
 import { DATES } from "@flump/copy/budget";
+import { DUE_MONTHS, ONCE_OPTION } from "@flump/copy/budgetBills";
 import { deviceNoun, thisDevice } from "@flump/copy/device";
 import { TAX_POT } from "@flump/copy/taxPot";
 
@@ -158,6 +159,8 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["startMonth", DATES.starts],
   ["endMonth", DATES.ends],
   ["amountChanges", DATES.changes],
+  ["dueMonths", DUE_MONTHS.label],
+  ["oneOff", ONCE_OPTION.label],
   ["isEssential", "Essential spending"],
   ["isIncome", "Money in"],
   ["notes", "Notes"],

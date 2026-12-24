@@ -814,10 +814,10 @@ describe("Budget", () => {
       const u = user();
       await u.press(screen.getByRole("button", { name: "Edit budget" }));
       await u.press(screen.getByRole("button", { name: "Add to bills" }));
-      const adding = choices().filter((c) => !/Monthly|Weekly|Yearly/.test(c));
+      const adding = choices().filter((c) => !/Monthly|Weekly|Yearly|Once/.test(c));
       await u.press(screen.getByRole("button", { name: "Cancel" }));
       await u.press(screen.getByRole("button", { name: /^Rent, £950 a month/ }));
-      const editing = choices().filter((c) => !/Monthly|Weekly|Yearly/.test(c));
+      const editing = choices().filter((c) => !/Monthly|Weekly|Yearly|Once/.test(c));
       // The page's own order (the engine's budgetPageCategories): the standard ones, then income.
       expect(adding).toEqual(["Housing", "Bills", "Expenses", "Savings", "Income"]);
       expect(editing).toEqual(adding);
@@ -1117,6 +1117,64 @@ describe("Budget", () => {
       // A timed-out add that landed is not made twice; a changed one is never refused as reused.
       expect(keys[1]).toBe(keys[0]);
       expect(keys[2]).not.toBe(keys[0]);
+    });
+
+    describe("yearly and one-off bills", () => {
+      const open = { "GET /features": () => ({ features: ["budget", "yearlyBills"] }) };
+
+      it("lists a yearly bill with no month, opens it, and sends only the months picked", async () => {
+        const h = dated({ Energy: { frequency: "annual", amount: 960 } });
+        const energy = h.budgetEntries.find((r) => r.name === "Energy");
+        const patch = jest.fn((body: unknown) => answered(energy, body));
+        await budget(
+          fakeApi(routes(h, { ...open, [`PATCH /budget-entries/${energy?.id}`]: patch })),
+        );
+        await user().press(await screen.findByRole("button", { name: "Add months, Energy" }));
+        expect(await screen.findByTestId("budget-entry-sheet")).toBeOnTheScreen();
+        await user().press(screen.getByRole("checkbox", { name: "Paid in March" }));
+        await press("Save");
+        await settle();
+        const body = patch.mock.calls[0]?.[0];
+        expect(body).toMatchObject({ dueMonths: [3] });
+        expect(body).not.toHaveProperty("oneOff");
+        expect(body).not.toHaveProperty("amount");
+        expect(await screen.findByLabelText("Energy, £960, March 2027")).toBeOnTheScreen();
+      });
+
+      it("turns a one-off back into a monthly entry", async () => {
+        const h = dated({
+          Energy: {
+            frequency: "annual",
+            amount: 600,
+            oneOff: true,
+            startMonth: "2026-11",
+            endMonth: "2027-04",
+          },
+        });
+        const energy = h.budgetEntries.find((r) => r.name === "Energy");
+        const patch = jest.fn((body: unknown) => answered(energy, body));
+        await budget(
+          fakeApi(routes(h, { ...open, [`PATCH /budget-entries/${energy?.id}`]: patch })),
+        );
+        await screen.findByTestId("budget-hero");
+        await openEntry(/^Energy, £600 once, Set aside from November 2026. Due April 2027./);
+        await user().press(screen.getByRole("radio", { name: "Monthly" }));
+        await press("Save");
+        await settle();
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({
+          frequency: "monthly",
+          oneOff: false,
+          startMonth: null,
+          endMonth: null,
+        });
+      });
+
+      it("with the area closed and nothing saved, shows no card", async () => {
+        const h = dated({ Energy: { frequency: "annual", amount: 960 } });
+        await budget(fakeApi(routes(h, { "GET /features": () => ({ features: ["budget"] }) })));
+        await screen.findByTestId("budget-hero");
+        expect(screen.queryByTestId("budget-bills")).toBeNull();
+      });
     });
 
     describe("entries with dates", () => {

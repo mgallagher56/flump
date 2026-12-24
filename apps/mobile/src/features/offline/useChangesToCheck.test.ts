@@ -46,6 +46,7 @@ describe("shownValue", () => {
       ]),
     ).toBe("£950 from April 2027, £990.50 from April 2028");
     expect(shownValue("amountChanges", [])).toBe(OFFLINE_EDITS.none);
+    expect(shownValue("dueMonths", [3, 9])).toBe("March, September");
   });
 });
 
