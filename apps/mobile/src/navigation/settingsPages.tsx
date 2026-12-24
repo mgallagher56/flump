@@ -7,7 +7,7 @@ import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/Recei
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { loadUmamiConfig } from "../config";
 import { askFlagOn, useAskClient } from "../data/ask";
-import { isPlusForTwoOn, useFeatures, useFeaturesRead } from "../data/features";
+import { isFeatureOn, isPlusForTwoOn, useFeatures, useFeaturesRead } from "../data/features";
 import { useHouseholdMembership } from "../data/household";
 import { useReceiptReadingClient } from "../data/receiptReading";
 import { useVisitCountingState } from "../device/visitCounting";
@@ -15,6 +15,7 @@ import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
 import { SettingsHousehold } from "../screens/SettingsHousehold/SettingsHousehold";
 import { SettingsPhone } from "../screens/SettingsPhone/SettingsPhone";
+import { SettingsPlan } from "../screens/SettingsPlan/SettingsPlan";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
 import type { SettingsPreferencesProps } from "../screens/SettingsPreferences/SettingsPreferences";
 import { SettingsProfile } from "../screens/SettingsProfile/SettingsProfile";
@@ -82,20 +83,32 @@ export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps
   );
 }
 
-/**
- * Security: account email, Change password on website and your plan (with buying or managing Flump
- * Plus in the store). Connect AI is its own Settings page, as on web, not a row here.
- */
+/** Security: account email and Change password on website. Connect AI and Plan are their own pages. */
 export function SecuritySettingsPage() {
   const shell = useShell();
   return (
     <SettingsSecurity
       offline={shell.offline}
       changePassword={webLink(shell, SECURITY_SETTINGS_WEB_ROUTE)}
+    />
+  );
+}
+
+export function PlanSettingsPage() {
+  const shell = useShell();
+  return (
+    <SettingsPlan
+      offline={shell.offline}
       webAppOrigin={shell.webAppOrigin}
       planAction={(entitlements) => <StorePlanAction entitlements={entitlements} />}
     />
   );
+}
+
+export function usePlanArea(): { open: boolean; waiting: boolean } {
+  const { offline } = useShell();
+  const { features, waiting } = useFeaturesRead({ enabled: !offline });
+  return { open: !waiting && isFeatureOn(features, "plus"), waiting };
 }
 
 /** Household: who it is with, and leaving it. */

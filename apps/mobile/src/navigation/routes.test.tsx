@@ -42,6 +42,7 @@ import SettingsChangeEmailRoute from "../../app/(app)/settings/change-email";
 import SettingsDeleteAccountRoute from "../../app/(app)/settings/delete-account";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
+import SettingsPlanRoute from "../../app/(app)/settings/plan";
 import SettingsPreferencesRoute from "../../app/(app)/settings/preferences";
 import SettingsProfileRoute from "../../app/(app)/settings/profile";
 import SettingsSecurityRoute from "../../app/(app)/settings/security";
@@ -121,6 +122,11 @@ function Root() {
 
 /** The household every route test reads unless it passes its own: the check-in fixture's six accounts. */
 let data = household();
+
+const withPlus = (features: Array<string>): Record<string, FakeRoute> => ({
+  "GET /features": () => ({ features }),
+  "GET /me/entitlements": () => ({ plus: false, until: null, source: null, shared: false }),
+});
 
 async function openApp(
   initialUrl: string,
@@ -208,6 +214,7 @@ async function openApp(
       "(app)/settings/profile": SettingsProfileRoute,
       "(app)/settings/phone": SettingsPhoneRoute,
       "(app)/settings/widgets": SettingsWidgetsRoute,
+      "(app)/settings/plan": SettingsPlanRoute,
       "(app)/settings/security": SettingsSecurityRoute,
       "(app)/settings/change-email": SettingsChangeEmailRoute,
       "(app)/settings/delete-account": SettingsDeleteAccountRoute,
@@ -467,6 +474,35 @@ describe("the signed-in routes", () => {
     await openApp("/settings/security");
     expect(await screen.findByTestId("settings-security")).toBeOnTheScreen();
     expect(screen.queryByRole("link", { name: "Connect AI" })).toBeNull();
+  });
+
+  describe("Settings Plan, while the plus area is", () => {
+    it("open: the row opens /settings/plan with the plan on it", async () => {
+      const { router } = await openApp(
+        "/settings",
+        undefined,
+        undefined,
+        undefined,
+        withPlus(["plus"]),
+      );
+      await userEvent.setup().press(await screen.findByRole("link", { name: "Plan" }));
+      expect(router.getPathname()).toBe("/settings/plan");
+      expect(await screen.findByTestId("settings-plan-name")).toHaveTextContent("Flump");
+    });
+
+    it("closed: no row, a link to it opens Settings, and the plan is never read", async () => {
+      const { router, api } = await openApp(
+        "/settings/plan",
+        undefined,
+        undefined,
+        undefined,
+        withPlus([]),
+      );
+      await waitFor(() => expect(router.getPathname()).toBe("/settings"));
+      expect(await screen.findByRole("link", { name: "Security" })).toBeOnTheScreen();
+      expect(screen.queryByRole("link", { name: "Plan" })).toBeNull();
+      expect(api.calls.some((c) => c.path === "/me/entitlements")).toBe(false);
+    });
   });
 
   it("More's Settings row opens the Settings list, whose rows open their pages (S9)", async () => {

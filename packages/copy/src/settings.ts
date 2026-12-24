@@ -31,6 +31,8 @@ export const SETTINGS = {
   whatYouUse: "What you use",
   connectAi: "Connect AI",
   security: "Security",
+  /** Listed only while the `plus` area is open. */
+  plan: "Plan",
   /** Phone. Listed only for someone in a household; web has a Household tab. */
   household: "Household",
   data: "Data",

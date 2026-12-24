@@ -30,7 +30,7 @@ export const settingsTabItems = ({
   { value: "general", label: "General" },
   { value: "what-you-use", label: SETTINGS.whatYouUse },
   { value: "security", label: SETTINGS.security },
-  ...(planAvailable ? [{ value: "plan" as const, label: "Plan" }] : []),
+  ...(planAvailable ? [{ value: "plan" as const, label: SETTINGS.plan }] : []),
   { value: "connect-ai", label: SETTINGS.connectAi },
   { value: "data", label: SETTINGS.data },
   ...(householdAvailable ? [{ value: "household" as const, label: "Household" }] : []),

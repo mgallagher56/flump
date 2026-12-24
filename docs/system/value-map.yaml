@@ -3543,7 +3543,7 @@ facts:
       - {
           surface: settings,
           path: apps/backend/src/modules/billing/plus-sharing.controller.ts,
-          note: "POST /v1/plus-sharing/invitations/accept (the second person joins by the payer's link), /remove (the payer, sets ends_at) and /leave (the second person, deletes the row). Web: Settings (PlusForTwoSection) and /plus/join. Phone: Settings, Security (PlusForTwoSection).",
+          note: "POST /v1/plus-sharing/invitations/accept (the second person joins by the payer's link), /remove (the payer, sets ends_at) and /leave (the second person, deletes the row). Web: Settings (PlusForTwoSection) and /plus/join. Phone: Settings, Plan (PlusForTwoSection).",
         }
     verdict: holds
     note: "One second person a payer and one payer a second person. Holds who pays and until when only; whether the second person has Plus is worked out from the payer's entitlement_grants row (plus-entitlement). Neither person is told who the other is. Behind the plusForTwo rollout flag, off."
