@@ -289,7 +289,7 @@ export function BudgetCategoryList({
             onChoose={(key) => setPressed((was) => (was === key ? null : key))}
           />
         ) : null}
-        <>
+        <View testID={`${testID}-rows`}>
           {spending.map((group) =>
             group === other ? (
               <View key="group-other" style={group === spending[0] ? null : styles.divided}>
@@ -314,7 +314,7 @@ export function BudgetCategoryList({
             ),
           )}
           {savings ? renderRow(savings) : null}
-        </>
+        </View>
       </Card>
     </View>
   );

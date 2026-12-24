@@ -105,6 +105,13 @@ describe("ChartFigure", () => {
     expect(dot("c-latest")?.props.stroke.payload).toBe(processColor(light.colors["chart.primary"]));
   });
 
+  it("keeps the last dot's ring whole where the drawing's edge is rounded", async () => {
+    await draw(labelledLine(1, 0));
+    const { cx, r, strokeWidth } = dot("c-latest")?.props ?? {};
+    // At x 206 of 212, 4.5 and half a ring of 2 reach 211.5.
+    expect(Number(cx) + Number(r) + Number(strokeWidth) / 2).toBe(211.5);
+  });
+
   it("draws a forecast as one dashed line, so its dashes never bunch, and nothing else dashed", async () => {
     await draw(chartFigureStates.growing);
     expect(dot("c-forecast")?.props.strokeDasharray).toEqual(["6", "4"]);

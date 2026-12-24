@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
-import { textStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetCategoryList, categoryIcon } from "./BudgetCategoryList";
@@ -166,6 +166,12 @@ describe("BudgetCategoryList", () => {
       await touch();
       expect(middle()).toBe("Going out, £2,000, a month");
     });
+  });
+
+  it("leaves no gap between rows, so a chosen row's tint reaches the next row's line", async () => {
+    await draw(budgetCategoryListStates.renter);
+    const rows = viewStyle(screen.getByTestId("budget-categories-rows").props.style);
+    expect(rows.gap ?? 0).toBe(0);
   });
 
   it("draws no ring for one category or an unknown total", async () => {
