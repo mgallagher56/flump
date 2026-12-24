@@ -125,6 +125,13 @@ export {
   type RetirementSpendingStep,
   selectRetirementCountedSeries,
 } from "./retirement.js";
+export {
+  acceptSavedPlan,
+  followSavedPlan,
+  isChangedElsewhere,
+  sendPlanDraft,
+  startPlanDraft,
+} from "./retirement-plan-draft.js";
 export { formatEstimate, roundEstimate } from "./round-estimate.js";
 export {
   arePensionInheritanceRulesInForce,

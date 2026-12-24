@@ -526,7 +526,8 @@ function Ready({
 
   const handleSavePlan = async (
     body: RetirementPlanSaveBody,
-    seededUpdatedAt: string | null | undefined,
+    updatedAt: string | null | undefined,
+    changedElsewhere: boolean,
   ) => {
     if (offline && !savesLater) {
       return;
@@ -536,7 +537,7 @@ function Ready({
     setSaveError(null);
     setSaveSuccess(null);
     try {
-      const result = await savePlan(body, seededUpdatedAt);
+      const result = changedElsewhere ? "conflict" : await savePlan(body, updatedAt);
       // What happened to this save (kept here, or sent), whatever the network.
       if (result === "kept") {
         setSaveSuccess(OFFLINE_EDITS.kept);
@@ -702,7 +703,7 @@ function Ready({
             />
           ) : (
             <RetirementPlanForm
-              key={`${data.savedPlan.updatedAt ?? "unsaved"}:${conflictCount}`}
+              key={conflictCount}
               savedPlan={data.savedPlan}
               accounts={page.accounts}
               accountsNotes={accountsNotesOf(page)}
@@ -713,7 +714,9 @@ function Ready({
               savesLater={savesLater}
               offersSpendingSteps={offersSpendingSteps}
               offersFinalSalary={offersFinalSalary}
-              onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
+              onSave={(body, changedElsewhere) =>
+                handleSavePlan(body, data.savedPlan.updatedAt, changedElsewhere)
+              }
               headed={false}
               focusField={focusField}
               testID="retirement-plan-form"

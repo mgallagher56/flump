@@ -154,8 +154,6 @@ export default function RetirementRoute(): ReactElement {
 
   return (
     <RetirementPlanner
-      // Remount with the new saved values after a save.
-      key={loaderData.etag ?? "unsaved"}
       planArgs={planArgs}
       accountDetails={loaderData.accountDetails ?? []}
       etag={loaderData.etag}

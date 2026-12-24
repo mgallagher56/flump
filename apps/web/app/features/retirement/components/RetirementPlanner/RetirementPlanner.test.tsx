@@ -158,7 +158,7 @@ describe("RetirementPlanner", () => {
     expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
   });
 
-  it("keeps the plan details open after a save remounts the page, so its message is seen", () => {
+  it("opens the plan details when the page starts with a save's message, so it is seen", () => {
     // The route remounts the planner with the new version: the saved plan now makes an estimate.
     renderPlanner({ saveSuccess: "Retirement plan saved." }, { openDetails: false });
     expect(screen.getByRole("button", { name: DETAILS }).getAttribute("aria-expanded")).toBe(
@@ -782,6 +782,20 @@ describe("RetirementPlanner", () => {
     });
     await user.clear(planTo);
     await user.type(planTo, "92");
+    expect(screen.queryByText("Retirement plan saved.")).toBeNull();
+  });
+
+  it("does not say the plan is saved when Save plan is pressed on new typing, before it is sent", async () => {
+    const user = userEvent.setup();
+    const onSavePlan = vi.fn();
+    renderPlanner({ saveSuccess: "Retirement plan saved.", onSavePlan });
+    const planTo = screen.getByRole("textbox", {
+      name: "How long should your money last? Until age",
+    });
+    await user.clear(planTo);
+    await user.type(planTo, "92");
+    await user.click(screen.getByRole("button", { name: "Save plan" }));
+    expect(onSavePlan).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Retirement plan saved.")).toBeNull();
   });
 

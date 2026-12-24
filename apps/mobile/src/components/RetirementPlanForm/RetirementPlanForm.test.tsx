@@ -214,6 +214,7 @@ describe("RetirementPlanForm", () => {
         inflationRate: -0.02,
         target: { kind: "typed", yearlyAmount: 30_000 },
       }),
+      false,
     );
   });
 
@@ -269,6 +270,7 @@ describe("RetirementPlanForm", () => {
           ],
         },
       }),
+      false,
     );
   });
 
@@ -303,6 +305,7 @@ describe("RetirementPlanForm", () => {
       expect.objectContaining({
         excludedAccountIds: ["pension"],
       }),
+      false,
     );
   });
 

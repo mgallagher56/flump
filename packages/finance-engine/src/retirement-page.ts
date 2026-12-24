@@ -2133,7 +2133,7 @@ export function retirementPlanSaveBody(
         middle: (rates[1] ?? 0) / 100,
         higher: (rates[2] ?? 0) / 100,
       },
-      inflationRate: inflation / 100,
+      inflationRate: Math.round(inflation * 100) / 10_000 || 0,
       excludedAccountIds: [...form.excludedAccountIds],
       target:
         form.targetMode === "typed"

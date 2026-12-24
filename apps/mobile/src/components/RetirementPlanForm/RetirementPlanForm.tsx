@@ -2,9 +2,12 @@ import { PLAN_DETAILS } from "@flump/copy/retirement";
 import {
   RETIREMENT_FINAL_SALARY_MAX,
   RETIREMENT_SPENDING_STEPS_MAX,
+  followSavedPlan,
+  isChangedElsewhere,
   retirementFinalSalaryName,
+  sendPlanDraft,
+  startPlanDraft,
   retirementFormMessage,
-  retirementPlanFormSeed,
   retirementPlanSaveBody,
   retirementSpendingStepName,
   withFinalSalaryAdded,
@@ -59,7 +62,7 @@ const ONCE_PAID_OPTIONS = [
 
 export interface RetirementPlanFormProps {
   /** The saved plan that seeds every field when the form mounts (or restarts after a 412). */
-  savedPlan: RetirementSavedPlanInput;
+  savedPlan: RetirementSavedPlanInput & { updatedAt?: string | null };
   /** Every pension, investment and savings account that can count towards retirement. */
   accounts: ReadonlyArray<RetirementAccountRow>;
   accountsNotes?: ReadonlyArray<string>;
@@ -79,8 +82,11 @@ export interface RetirementPlanFormProps {
   /** Offers "Spending that changes with age" (`retirementSpendingByAge`). Defaults to off. */
   offersSpendingSteps?: boolean;
   offersFinalSalary?: boolean;
-  /** Called with the engine's validated save body when all four checks pass. */
-  onSave: (body: RetirementPlanSaveBody) => void | Promise<void>;
+  /**
+   * Called with the engine's validated save body when all four checks pass, and whether something
+   * typed here was also changed somewhere else since.
+   */
+  onSave: (body: RetirementPlanSaveBody, changedElsewhere: boolean) => void | Promise<void>;
   /**
    * Draws its own title and description. Off inside a `CollapsibleSection`, whose header says
    * them (the Retirement screen since the collapsible sections spec, choice E). Defaults to on.
@@ -116,14 +122,26 @@ export function RetirementPlanForm({
 }: RetirementPlanFormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [form, setForm] = useState<PlanFormValues>(() => retirementPlanFormSeed(savedPlan));
+  const [draft, setDraft] = useState(() => startPlanDraft(savedPlan));
+  const form = draft.typed;
+  const setForm = (change: (typed: PlanFormValues) => PlanFormValues) =>
+    setDraft((prev) => ({ ...prev, typed: change(prev.typed) }));
   const [formError, setFormError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<(RetirementFormRowError & { attempt: number }) | null>(
     null,
   );
-  const saveKey = `${saving}:${saveSuccess ?? ""}`;
-  const [dirtyForKey, setDirtyForKey] = useState<string | null>(null);
-  const dirtyAfterSave = dirtyForKey === saveKey;
+  if (draft.savedPlan !== savedPlan) {
+    const next = followSavedPlan(draft, savedPlan);
+    setDraft(next);
+    if (
+      next.typed.spendingSteps !== form.spendingSteps ||
+      next.typed.finalSalaryPensions !== form.finalSalaryPensions
+    ) {
+      setRowError(null);
+      setFormError(null);
+    }
+  }
+  const [dirtyAfterSave, setDirtyAfterSave] = useState(false);
   const savingRef = useRef(saving);
 
   useEffect(() => {
@@ -136,7 +154,7 @@ export function RetirementPlanForm({
       setFormError(null);
     }
     setForm((prev) => ({ ...prev, [key]: value }));
-    setDirtyForKey(saveKey);
+    setDirtyAfterSave(true);
   };
 
   const updateNumberField = (
@@ -160,7 +178,7 @@ export function RetirementPlanForm({
       ...prev,
       lineStatuses: { ...prev.lineStatuses, [id]: status },
     }));
-    setDirtyForKey(saveKey);
+    setDirtyAfterSave(true);
   };
 
   const toggleAccount = (id: string, counts: boolean) => {
@@ -173,7 +191,7 @@ export function RetirementPlanForm({
       }
       return { ...prev, excludedAccountIds: [...next] };
     });
-    setDirtyForKey(saveKey);
+    setDirtyAfterSave(true);
   };
 
   const handleSave = () => {
@@ -194,9 +212,10 @@ export function RetirementPlanForm({
     }
     setFormError(null);
     setRowError(null);
-    setDirtyForKey(null);
+    setDirtyAfterSave(false);
     savingRef.current = true;
-    const pending = onSave(result.body);
+    setDraft((prev) => sendPlanDraft(prev, result.body));
+    const pending = onSave(result.body, isChangedElsewhere(draft));
     if (pending instanceof Promise) {
       void pending.finally(() => {
         savingRef.current = false;
