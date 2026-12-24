@@ -62,8 +62,8 @@ async function withPostgres(
   const password = randomUUID();
   let exitCode: number | null = null;
   const stop = new AbortController();
-  // Ctrl+C reaches Stryker by itself, and a stop sent to this process alone is passed on. Either
-  // way Stryker puts the source files back before it ends.
+  // Stryker puts the source files back on a first signal and gives up on a second. So it runs in a
+  // process group of its own, where Ctrl+C does not reach it, and gets the one signal sent here.
   const onSignal = (_signal: NodeJS.Signals, number: number) => {
     exitCode = 128 + number;
     stop.abort();
@@ -162,6 +162,7 @@ async function runDbPass(pkg: string): Promise<boolean> {
       cwd,
       env: { ...process.env, TEST_DATABASE_URL: url },
       stdio: ["inherit", "inherit", "inherit"],
+      detached: true,
       signal,
     });
     return (await child.exited) === 0;
@@ -173,7 +174,7 @@ async function runDbPass(pkg: string): Promise<boolean> {
   writeFileSync(reportPath, JSON.stringify(report));
   if (errors.length > 0) {
     console.log(
-      `\nEnded in an error, so still counted as missed. Check them:\n${errors.join("\n")}`,
+      `\nEnded in an error, so the unit result stands. Check them:\n${errors.join("\n")}`,
     );
   }
   if (doubtful.length > 0) {

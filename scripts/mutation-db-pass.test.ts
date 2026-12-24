@@ -79,7 +79,7 @@ describe("joinReports", () => {
     expect(join(unit, db).status).toBe(status);
   });
 
-  test("lists the faults that ended in an error, which stay missed", () => {
+  test("lists the faults that ended in an error, which keep the unit result", () => {
     expect(join("Survived", "RuntimeError")).toMatchObject({
       status: "Survived",
       errors: ["src/a.ts:7 BlockStatement"],
@@ -94,6 +94,7 @@ describe("joinReports", () => {
     for (const reason of ["Error: Test timed out in 15000ms.", "Error: Hook timed out in 9ms."]) {
       expect(join("Survived", "Killed", reason).doubtful).toHaveLength(1);
     }
+    expect(join("Survived", "Timeout").doubtful).toHaveLength(1);
     expect(join("Survived", "Killed", "expected 1 to be 2").doubtful).toEqual([]);
   });
 

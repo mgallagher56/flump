@@ -25,14 +25,14 @@ How long each package took on the laptop (8 cores; the machine was often busy wi
 | `packages/finance-engine`                               |              56 to 106 min |
 | `apps/web`                                              |               about 85 min |
 | `packages/ui`                                           |               about 55 min |
-| `apps/backend` (two passes, needs Docker)               |              about 3 hours |
+| `apps/backend` (two passes, needs Docker)               |                 2 h 19 min |
 | `packages/mcp`                                          |               about 25 min |
 | `packages/api-contract`                                 |                about 3 min |
 | `packages/api-client`                                   |                about 2 min |
 | `packages/format`                                       |                about 1 min |
 | `packages/banking`, `observability`, `business-details` |           under 1 min each |
 
-`all` takes about seven to eight hours. Run one package at a time if that suits better.
+`all` takes about six to seven hours. Run one package at a time if that suits better.
 
 While a package runs:
 
@@ -51,13 +51,22 @@ Other commands:
 
 Owner decision, 24 December 2026: "Yes, count both kinds", to the question "Count the database tests in the backend's regular fault check from now on?". It replaces decision 11 ("Keep unit only").
 
-`bun run mutation apps/backend` runs the unit specs on every fault, then the database specs on the places where a fault was missed, and joins the two reports. A fault counts as caught when either pass catches it. A fault that ends the second pass in an error stays missed. Docker must be running.
+`bun run mutation apps/backend` runs the unit specs on every fault, then the database specs on the places where a fault was missed, and joins the two reports. A fault counts as caught when either pass catches it. A fault that ends the second pass in an error keeps its unit result. Docker must be running.
 
 - The second pass uses [`vitest.stryker-db.config.ts`](../../apps/backend/vitest.stryker-db.config.ts), the `db` project without the migrations specs, against a Postgres container of its own. The container keeps its data in memory and is removed at the end, after Ctrl+C too.
 - `reports/mutation/mutation.json` holds the joined result, and `mutation:score` reads it. `mutation-unit.json` and `mutation-db.json` hold each pass. `mutation.html` shows the unit pass only.
-- The command lists faults that ended in an error, and faults caught only by a failed lock or a test's time limit, which may not be real catches. Look at both lists before you raise the floor.
+- The command lists faults that ended in an error, and faults caught only by a failed lock or a time limit, which may not be real catches. Look at both lists before you raise the floor.
 - Stryker runs only the tests that reach a fault, so a database test must not need rows that an earlier test left: it would fail whatever the fault does, and count as a catch.
 - Code that runs once when a file loads is not tried in the second pass, so its faults keep the unit result.
+
+The first full measurement, on 24 December 2026 (commit `011165389`):
+
+| Pass                | Faults | Killed / timed out / survived / no coverage | Without timeouts |
+| ------------------- | -----: | ------------------------------------------- | ---------------: |
+| Unit specs          | 12,735 | 8,239 / 8 / 1,551 / 2,937                   |           64.70% |
+| With database specs | 12,735 | 11,520 / 11 / 1,098 / 106                   |           90.46% |
+
+The database pass ran on 4,969 faults. Of these, 4 ended in an error and keep their unit result.
 
 ## Recording a result
 

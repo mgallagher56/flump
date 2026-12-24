@@ -47,7 +47,7 @@ const DOUBTFUL = /deadlock detected|lock timeout|(?:Test|Hook) timed out/i;
 
 export type JoinedReport = {
   report: MutationReport;
-  /** Faults that ended the database run in an error, which proves nothing: they stay missed. */
+  /** Faults that ended the database run in an error, which proves nothing: they keep the unit result. */
   errors: Array<string>;
   /** Faults counted as caught on a deadlock or a time limit, which may be no real catch. */
   doubtful: Array<string>;
@@ -71,7 +71,10 @@ export function joinReports(unit: MutationReport, db: MutationReport): JoinedRep
         errors.push(where);
         return mutant;
       }
-      if (again.status === "Killed" && DOUBTFUL.test(again.statusReason ?? "")) {
+      if (
+        again.status === "Timeout" ||
+        (again.status === "Killed" && DOUBTFUL.test(again.statusReason ?? ""))
+      ) {
         doubtful.push(where);
       }
       return { ...mutant, status: again.status, statusReason: again.statusReason };
