@@ -50,14 +50,14 @@ The E25 engine itself is not gated.
 
 All of these must hold.
 
-| #   | Item                                                                                               | Evidence (fill in) | Ticked |
-| --- | -------------------------------------------------------------------------------------------------- | ------------------ | ------ |
-| E1  | The owner has signed the DPIA draft (`docs/legal/dpia-mcp.md`, E29-T9)                             |                    | `[ ]`  |
-| E2  | Tool descriptions are worded as guidance and pass `assertDescriptionPolicy` (E29-T6; E17-N22 lint) |                    | `[ ]`  |
-| E3  | Every response carries an "unverified" notice (`MCP_NOTICE` in the E17-N8 envelope)                |                    | `[ ]`  |
-| E4  | Evals show no personal product recommendations (E17-N21 graders using the T6 policy function)      |                    | `[ ]`  |
-| E5  | The Hub has replied, or 8 weeks have passed with no adverse signal (dates recorded above)          |                    | `[ ]`  |
-| E6  | An audit log exists (E17-N17)                                                                      |                    | `[ ]`  |
+| #   | Item                                                                                               | Evidence (fill in)                            | Ticked |
+| --- | -------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------ |
+| E1  | The owner has signed the DPIA draft (`docs/legal/dpia-mcp.md`, E29-T9)                             | v0.33, sections 10 and 11.9, 24 December 2026 | `[x]`  |
+| E2  | Tool descriptions are worded as guidance and pass `assertDescriptionPolicy` (E29-T6; E17-N22 lint) |                                               | `[ ]`  |
+| E3  | Every response carries an "unverified" notice (`MCP_NOTICE` in the E17-N8 envelope)                |                                               | `[ ]`  |
+| E4  | Evals show no personal product recommendations (E17-N21 graders using the T6 policy function)      |                                               | `[ ]`  |
+| E5  | The Hub has replied, or 8 weeks have passed with no adverse signal (dates recorded above)          |                                               | `[ ]`  |
+| E6  | An audit log exists (E17-N17)                                                                      |                                               | `[ ]`  |
 
 ## Gate 4: Public launch (E29b)
 
