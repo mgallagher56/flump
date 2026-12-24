@@ -70,7 +70,8 @@ export const WEB_RESET = {
   listIntro: "This deletes the following for good:",
   list: (ukRules: boolean): ReadonlyArray<string> => [
     "All accounts and their balance history",
-    "All budget entries, recurring rules and saved plans",
+    "All budget entries and recurring rules",
+    "All saved plans",
     ukRules ? "All income and cost records by tax year" : "All income and cost records",
     "Your property, salary and savings details",
   ],
