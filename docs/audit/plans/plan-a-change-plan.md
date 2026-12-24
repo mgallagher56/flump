@@ -58,7 +58,7 @@ The owner approved these conditions on 24 December 2026. They are in `docs/compl
 6. "Illustration" is the first label of every "With this plan" part, on reopened plans too. A list that shows a figure carries the guidance line as well.
 7. The free limit line shows only when Save is pressed at the limit, by the Save button and outside the result.
 
-Two things would need a new owner decision, so neither is built: linking a starter to the leave pay estimate, and naming benefits, sick pay or insurance.
+Naming sick pay or insurance would need a new owner decision. The leave pay and Child Benefit estimates have one, for "Having a child" only.
 
 ## New hours or a new job, and moving home
 
@@ -70,7 +70,7 @@ The owner approved both on 24 December 2026 ("Build it"). They write the same th
 
 **Winding down.** It has no form of its own. The Retirement page already shows lower pay from an age the person picks, and "New hours or a new job" links to it.
 
-Conditions, ruled by `fable-decider` on 24 December 2026. They wait for the owner's approval as v1.8 of the advice policy, which must come before the switch opens:
+Conditions, ruled by `fable-decider` on 24 December 2026. The owner approved them the same day. They are in the advice policy as v1.8:
 
 1. Both forms start empty with nothing picked, the lines that stop included.
 2. "Now" and "New pay" show the same lines in the same order, whatever the figures. No threshold, band or charge is pointed out. Nothing says what to do about pension, hours or loans.
@@ -93,7 +93,7 @@ The owner asked for it on 24 December 2026 and chose "Yes, and let people save i
 - **Costs.** Childcare and one-off costs are typed. The childcare calculator is a plain link that carries nothing.
 - **Fitting in 20 changes.** The pay of both parents takes up to 14 changes, which leaves room for the form's other lines. Only when it needs more are months close in amount joined at their average. The total stays the same to the pound.
 
-Conditions, ruled by `fable-decider` on 24 December 2026. They wait for the owner's approval as v1.9 of the advice policy, which must come before the switch opens:
+Conditions, ruled by `fable-decider` on 24 December 2026. The owner approved them the same day. They are in the advice policy as v1.9:
 
 1. The form starts empty with nothing picked. Every sum is worked out on the device.
 2. It reads no saved number of children and no household figure.
@@ -108,7 +108,6 @@ Conditions, ruled by `fable-decider` on 24 December 2026. They wait for the owne
 
 ## Before the switch opens
 
-- The owner approves v1.8 and v1.9 of the advice policy.
 - The pricing page, the Plus page and the terms list saved plans, with the usual sign-off on the terms.
 - The website's feature list names both plan pages. They leave `PAGES_NOT_LISTED` in `apps/marketing/src/utils/featureIndex.ts`, which was signed only while the switch is off.
 - The minimum phone version is raised, with `budgetDates`.
