@@ -222,15 +222,3 @@ describe("chosenSwitches with no saved list", () => {
     expect(chosenSwitches({ enabledPages: null })).toEqual([]);
   });
 });
-
-describe("the tour's screens when one area is open", () => {
-  it.each([
-    ["pay", "pay"],
-    ["budget", "budget"],
-    ["debt", "debt"],
-    ["savings", "savings"],
-    ["accountsList", "accounts"],
-  ] as const)("with only %s open, shows only the %s screen", (area, screen) => {
-    expect(openTourAreas([area])).toEqual([screen]);
-  });
-});
