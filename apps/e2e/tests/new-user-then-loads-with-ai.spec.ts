@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { connectAiApp, rowsOf, textOf } from "../support/mcp";
-import type { CallTool } from "../support/mcp";
+import type { CallTool, ToolResult } from "../support/mcp";
 import { waitForHydration } from "../support/page";
-import { clearToNewUser, monthKey } from "../support/personas";
+import { clearToNewUser, monthKey, taxYearStart } from "../support/personas";
 import { paceReads } from "../support/read-budget";
 
 /**
@@ -25,6 +25,8 @@ const NOW = new Date();
 const MONTHS = [monthKey(NOW, 2), monthKey(NOW, 1), monthKey(NOW, 0)] as const;
 const [, LAST_MONTH] = MONTHS;
 const WORK_DAY = `${LAST_MONTH}-10`;
+const TAX_YEAR_START = Number(taxYearStart(new Date(WORK_DAY)).slice(0, 4));
+const TAX_YEAR = `${TAX_YEAR_START}/${String(TAX_YEAR_START + 1).slice(2)}`;
 const INVOICE_DAY = `${LAST_MONTH}-28`;
 
 const ACCOUNTS = [
@@ -35,7 +37,7 @@ const ACCOUNTS = [
 // By hand, this month: own 1,200 + 5,000 = 6,200, owe 200, so 6,000.
 const NET_WORTH = 6000;
 
-const add = (kind: string, ref: string, fields: Record<string, unknown>) => ({
+const add = (kind: string, ref: string, fields: ToolResult) => ({
   ref,
   kind,
   action: "add",
@@ -46,7 +48,7 @@ const add = (kind: string, ref: string, fields: Record<string, unknown>) => ({
 async function stage(
   call: CallTool,
   tool: "stage_import" | "stage_changes",
-  parts: ReadonlyArray<Record<string, unknown>>,
+  parts: ReadonlyArray<ToolResult>,
 ): Promise<string> {
   let batchId: string | undefined;
   for (const [at, part] of parts.entries()) {
@@ -163,10 +165,17 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
     ]);
     await reviewAndSave(page, batchId, "Save 7 changes");
     const budget = rowsOf(await call("list_budget_entries"), "rows");
-    expect(budget.map((row) => [row.name, row.amountGbp, row.isIncome]).sort()).toEqual([
-      ["Cinema", 50, false],
-      ["Day job", 2500, true],
-      ["Food shop", 400, false],
+    expect(budget).toHaveLength(3);
+    expect(budget).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "Day job", amountGbp: 2500, isIncome: true }),
+        expect.objectContaining({ name: "Food shop", amountGbp: 400, isEssential: true }),
+        expect.objectContaining({ name: "Cinema", amountGbp: 50, isEssential: false }),
+      ]),
+    );
+    const records = rowsOf(await call("list_tax_records", { taxYear: TAX_YEAR }), "rows");
+    expect(records).toEqual([
+      expect.objectContaining({ category: "rental_income", amountGbp: 950, date: WORK_DAY }),
     ]);
   });
 
@@ -175,7 +184,7 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
     "rows",
   );
   // By hand: 10h x £40 = £400, 5h x £40 = £200, 2h x £50 = £100.
-  expect(workLog.map((row) => row.amountGbp).sort()).toEqual([100, 200, 400]);
+  expect(new Set(workLog.map((row) => row.amountGbp))).toEqual(new Set([400, 200, 100]));
   const idOf = (amount: number) => {
     const row = workLog.find((one) => one.amountGbp === amount);
     return row ? textOf(row, "id") : "";
@@ -234,12 +243,23 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
   await test.step("the app reads back what was saved", async () => {
     const invoices = rowsOf(await call("list_invoices"), "rows");
     // By hand: £400 + £200 = £600, VAT at 20% is £120, so £720. 1.5h x £60 = £90, and £100, so £190.
-    expect(
-      invoices.map((row) => [row.invoiceNumber, row.status, row.lineCount, row.totalGbp]).sort(),
-    ).toEqual([
-      ["HARBOUR-0001", "draft", 2, 720],
-      ["OLD-17", "draft", 2, 190],
-    ]);
+    expect(invoices).toHaveLength(2);
+    expect(invoices).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          invoiceNumber: "HARBOUR-0001",
+          status: "draft",
+          lineCount: 2,
+          totalGbp: 720,
+        }),
+        expect.objectContaining({
+          invoiceNumber: "OLD-17",
+          status: "draft",
+          lineCount: 2,
+          totalGbp: 190,
+        }),
+      ]),
+    );
     expect(await call("get_financial_snapshot")).toMatchObject({
       netWorthGbp: NET_WORTH,
       accountCount: ACCOUNTS.length,

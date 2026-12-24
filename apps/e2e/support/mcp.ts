@@ -1,16 +1,20 @@
 import { backendCall } from "./backend";
 import { BACKEND_URL } from "./env";
 
+type Json = string | number | boolean | null | undefined | Array<Json> | ToolResult;
+
 /** A tool's result as this suite reads it: the `result` of the tool's own envelope. */
-type ToolResult = Record<string, unknown>;
+export interface ToolResult {
+  [field: string]: Json;
+}
 
 const isRecord = (value: unknown): value is ToolResult =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** The JSON-RPC answer, sent as JSON or as one SSE event. */
-function readAnswer(text: string): unknown {
+/** The JSON of a JSON-RPC answer, sent as JSON or as one SSE event. */
+function answerJson(text: string): string {
   const event = text.split("\n").find((line) => line.startsWith("data:"));
-  return JSON.parse(event ? event.slice("data:".length) : text);
+  return event ? event.slice("data:".length) : text;
 }
 
 /** One named list of a tool's result. */
@@ -73,7 +77,7 @@ export async function connectAiApp(): Promise<CallTool> {
       }),
     });
     const body = await response.text();
-    const answer = response.ok ? readAnswer(body) : null;
+    const answer: unknown = response.ok ? JSON.parse(answerJson(body)) : null;
     const result = isRecord(answer) && isRecord(answer.result) ? answer.result : null;
     const envelope = result && isRecord(result.structuredContent) ? result.structuredContent : null;
     if (!result || result.isError === true || !envelope || !isRecord(envelope.result)) {
