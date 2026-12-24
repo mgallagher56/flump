@@ -444,7 +444,7 @@ Component: `AccountDetailContainer`. Status: Usable.
 
 Component: `SnapshotHistoryPage`. Status: Usable.
 
-The card at the top leads with net worth in the latest month on the chart, this month's saved balances included. The change sits smaller beside it with the months it compares ("Change from October to November"), and with one recorded month a line says when it will show (owner, 24 December 2026).
+The card at the top leads with net worth in the latest month on the chart, this month's saved balances included. The change sits smaller beside it, against the last month recorded before this one ("£811 since November"), in the same words as Home, and with no earlier month a line says so (owner, 24 December 2026).
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`. An account closed since keeps its months up to the one it closed in.
 The current month counts as recorded once its check-in is completed or every open account has a figure for it (`holdPendingMonth`); until then its balances show as an open dot, marked as not recorded, and the changes compare the month before. With every figure in but no check-in, the page says "December balances saved. Check-in not done".
 **Download spreadsheet** and **Add earlier months** share a row under the chart, and **Where your money is held** follows without a button.

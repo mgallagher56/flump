@@ -3894,6 +3894,16 @@ figures:
           path: apps/mobile/src/features/home/useHomeData.ts,
           note: "the mobile Home hero (E12 S5), from the same selector over the same series",
         }
+      - {
+          surface: history,
+          path: apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx,
+          note: "beside net worth, from selectNetWorthHistoryChange, which wraps the same selector",
+        }
+      - {
+          surface: mobile-history,
+          path: apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx,
+          note: "as web's history, from selectNetWorthHistoryChange",
+        }
     links: []
     verdict: holds
 

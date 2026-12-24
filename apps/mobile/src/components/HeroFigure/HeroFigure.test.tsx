@@ -716,13 +716,15 @@ describe("HeroFigure", () => {
     expect(textOf("-£300").color).toBe(light.colors["text.primary"]);
   });
 
-  it("a change beside the figure, read between the figure and its months, and hidden with it", async () => {
+  it("a change beside the figure, read after the figure, and hidden with it", async () => {
     const { rerender } = await render(heroWithChange(false));
     expect(
-      screen.getByLabelText("Net worth, £123,514, down £3,000, Change from October to November."),
+      screen.getByLabelText("Net worth, £123,514, down £3,000 since October"),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId("hero-change-beside")).toHaveTextContent("£3,000");
-    expect(textOf("£3,000").fontSize).toBeLessThan(Number(textOf("£123,514").fontSize));
+    expect(screen.getByTestId("hero-change-beside")).toHaveTextContent("£3,000 since October");
+    expect(textOf("£3,000 since October").fontSize).toBeLessThan(
+      Number(textOf("£123,514").fontSize),
+    );
     await rerender(heroWithChange(true));
     expect(screen.queryByTestId("hero-change-beside")).toBeNull();
     expect(screen.getByLabelText("Net worth, Hidden")).toBeOnTheScreen();
@@ -736,9 +738,7 @@ describe("HeroFigure", () => {
     );
     expect(screen.getByText("No earlier month")).toBeOnTheScreen();
     expect(screen.queryByText("Not set")).toBeNull();
-    expect(
-      screen.getByText("The change shows once you have two months recorded."),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("No earlier month to compare with yet.")).toBeOnTheScreen();
   });
 });
 
@@ -864,6 +864,26 @@ describe("HeroFigure workings (W5, G15)", () => {
     );
     const disc = trigger && hostElements(trigger).find((node) => node.type === "RNSVGCircle");
     expect(disc?.props).toMatchObject({ fillOpacity: 0.28, strokeOpacity: 0.25 });
+  });
+
+  it("keeps the working of a change beside the figure where there is no caption", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure
+          {...heroFigureStates.changeBeside}
+          caption=""
+          captionWorking={safeToSpend}
+          testID="hero"
+        />
+      </ThemeProvider>,
+    );
+    const row = within(screen.getByTestId("hero-caption-working-row"));
+    expect(
+      row.getByText("How safe to spend is worked out", { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "How safe to spend is worked out" }),
+    ).toBeOnTheScreen();
   });
 
   it("keeps the caption's button in line with the corner one where large text puts it under the words", async () => {

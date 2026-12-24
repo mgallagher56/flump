@@ -29,6 +29,7 @@ const DATA_SECTIONS: ReadonlyArray<AccountExportKey> = [
   "invoices",
   "feedbackReports",
   "payHours",
+  "payHistory",
   "workTimers",
   "businessCosts",
   "businessPayments",

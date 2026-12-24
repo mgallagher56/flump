@@ -64,6 +64,7 @@ export {
   offersAnyNetWorthChoice,
   resolveNetWorthScope,
 } from "./net-worth-basis.js";
+export { type NetWorthHistoryChange, selectNetWorthHistoryChange } from "./net-worth-change.js";
 export {
   monthNetWorthWorking,
   type RecordedMonthComparison,

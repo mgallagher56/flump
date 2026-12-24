@@ -21,15 +21,16 @@ import {
   selectAccountDeltas,
   selectAccountGroups,
   selectChartScale,
+  selectNetWorthHistoryChange,
   selectRecordedMonthComparison,
   selectSeriesChange,
 } from "@flump/finance-engine/accounts";
 import type {
   AccountSeriesPoint,
   ChartTick,
+  NetWorthHistoryChange,
   NetWorthLeftOut,
   NetWorthPoint,
-  RecordedMonthComparison,
 } from "@flump/finance-engine/accounts";
 import {
   countsTowardNetWorth,
@@ -360,8 +361,8 @@ export interface NetWorthHistory {
   series: Array<NetWorthPoint>;
   /** Months with at least one recorded balance. */
   recordedMonths: number;
-  /** The last two recorded months and the change between them; null below two. */
-  comparison: RecordedMonthComparison | null;
+  /** Net worth against the last month recorded before this one, as on Home; null without one. */
+  netWorthChange: NetWorthHistoryChange | null;
   /** The current month, "YYYY-MM". */
   currentMonth: string;
   /** The current month, named ("November"). */
@@ -421,11 +422,10 @@ export function buildNetWorthHistory(input: {
   const recorded = series.filter((p) => !p.allCarried);
   const latestRecorded = recorded.at(-1) ?? null;
   const previousRecorded = recorded.at(-2) ?? null;
-  const {
-    comparison,
-    currentMonth: current,
-    currentMonthRecorded,
-  } = selectRecordedMonthComparison(series, currentMonth);
+  const { currentMonth: current, currentMonthRecorded } = selectRecordedMonthComparison(
+    series,
+    currentMonth,
+  );
   const sourceAt = (accountId: string, month: string): string | null => {
     const [y, m] = month.split("-").map(Number);
     const row = details.find(
@@ -466,7 +466,7 @@ export function buildNetWorthHistory(input: {
     hasAccounts: accounts.some((account) => !isClosedAccount(account)),
     series,
     recordedMonths: recorded.length,
-    comparison,
+    netWorthChange: selectNetWorthHistoryChange(series, currentMonth, leftOut),
     currentMonth,
     currentMonthName: current.name,
     checkedIn,

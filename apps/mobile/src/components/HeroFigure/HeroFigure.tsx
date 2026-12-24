@@ -1,4 +1,5 @@
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
+import { figureWorkingButtonLabel } from "@flump/finance-engine/accounts";
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -73,7 +74,7 @@ export interface HeroFigureProps {
   change?: HeroChange | null;
   /**
    * The figure's change, smaller and beside it, or under it where both do not fit. For a screen about
-   * how the figure moves (Net worth history), where `caption` says between which months.
+   * how the figure moves (Net worth history). Its words name the month it is since.
    */
   changeBeside?: HeroChange | null;
   /** With an unknown value: one sentence naming what to add ("Add an account to see..."). */
@@ -109,7 +110,8 @@ export interface HeroFigureProps {
   /**
    * The working for a figure named in the caption (Budget's safe to spend, W5): its button straight
    * after `captionLabel`, the figure's name, or beside the whole caption without one. Both then sit
-   * under the figure's item and are still read as part of it.
+   * under the figure's item and are still read as part of it. With `changeBeside` it is that
+   * change's working, under the caption and named for the change.
    */
   captionWorking?: FigureWorkingModel | null;
   /** The name of the caption's figure ("Safe to spend"), on its own line over the caption. */
@@ -311,7 +313,9 @@ export function HeroFigure({
     .filter(Boolean)
     .join(", ");
   const shownCaptionWorking =
-    known && shownCaption && !shownChange && captionWorking ? captionWorking : null;
+    known && (shownCaption || shownBeside) && !shownChange && captionWorking
+      ? captionWorking
+      : null;
   const figure =
     text !== undefined ? (
       // One line, shrinking where it cannot fit, as `Money` draws a figure.
@@ -397,7 +401,7 @@ export function HeroFigure({
               {shownChange.text}
             </Text>
           </View>
-        ) : shownCaption && !shownCaptionWorking ? (
+        ) : shownCaption && (!shownCaptionWorking || shownBeside) ? (
           <>
             {shownCaptionLabel ? (
               <Text textStyle="label.md" color={known ? "onHero" : "onCardSecondary"}>
@@ -434,7 +438,9 @@ export function HeroFigure({
             color="onHero"
             {...HIDDEN_FROM_READER}
           >
-            {shownCaptionLabel ?? shownCaption}
+            {shownBeside
+              ? figureWorkingButtonLabel(shownCaptionWorking.figureLabel)
+              : (shownCaptionLabel ?? shownCaption)}
           </Text>
         </FigureWorking>
       ) : null}

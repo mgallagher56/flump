@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { selectNetWorthChange } from "./net-worth-change.js";
+import { selectSavedNetWorthSeries } from "./check-in.js";
+import { formatFigureWorking } from "./figure-working.js";
+import { selectNetWorthChange, selectNetWorthHistoryChange } from "./net-worth-change.js";
 
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
 const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarried: true });
@@ -74,5 +76,66 @@ describe("selectNetWorthChange", () => {
         change: 300,
       });
     }
+  });
+});
+
+const words = (...args: Parameters<typeof selectNetWorthHistoryChange>) => {
+  const result = selectNetWorthHistoryChange(...args);
+  return result && [result.priorMonth, result.change, formatFigureWorking(result.working).text];
+};
+
+describe("selectNetWorthHistoryChange", () => {
+  it("before this month's check-in, takes the last recorded month from today's saved balances", () => {
+    // 40,000 - 39,100 = 900, not September to October's 100.
+    const series = [rec("2026-10", 39_000), rec("2026-11", 39_100), carried("2026-12", 40_000)];
+    expect(words(series, "2026-12")).toEqual([
+      "2026-11",
+      900,
+      "£40,000 today, from your saved balances − £39,100 in November 2026 = +£900.",
+    ]);
+  });
+
+  it("with this month recorded, names both months", () => {
+    // 39,100.40 rounds to 39,100 and 39,000.60 to 39,001: 99.
+    expect(words([rec("2026-10", 39_000.6), rec("2026-11", 39_100.4)], "2026-11")).toEqual([
+      "2026-10",
+      99,
+      "£39,100 in November 2026 − £39,001 in October 2026 = +£99.",
+    ]);
+  });
+
+  it("reaches over a gap, into an earlier year, and says months were skipped", () => {
+    const series = [rec("2025-11", 1000), carried("2025-12", 1000), carried("2026-01", 700)];
+    const [month, change, text] = words(series, "2026-01") ?? [];
+    expect([month, change]).toEqual(["2025-11", -300]);
+    expect(text).toContain("£1,000 in November 2025");
+    expect(text).toContain("Months without a recorded check-in in between are skipped.");
+  });
+
+  it("says in its working what net worth leaves out", () => {
+    const series = [rec("2026-10", 100), rec("2026-11", 200)];
+    expect(words(series, "2026-11", ["studentLoan"])?.[2]).toMatch(/student loan/);
+  });
+
+  it("counts a closed account's balance leaving", () => {
+    // 500 + 300 in October; the 300 account closed in November: 500 - 800 = -300.
+    const series = selectSavedNetWorthSeries(
+      [
+        { id: "a", type: "Current", balance: 500 },
+        { id: "b", type: "Savings", balance: 0, closedOn: "2026-11-10" },
+      ],
+      [
+        { accountId: "a", year: 2026, month: 10, value: 500 },
+        { accountId: "b", year: 2026, month: 10, value: 300 },
+      ],
+      "2026-11",
+      { countProperty: true, countStudentLoan: false, countPension: true },
+    );
+    expect(selectNetWorthHistoryChange(series, "2026-11")?.change).toBe(-300);
+  });
+
+  it("is null with no earlier recorded month, or nothing at all", () => {
+    expect(selectNetWorthHistoryChange([rec("2026-11", 400)], "2026-11")).toBeNull();
+    expect(selectNetWorthHistoryChange([], "2026-11")).toBeNull();
   });
 });

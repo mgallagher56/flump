@@ -5,7 +5,7 @@ title: Net worth history
 auth: required
 purpose: |-
   Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's.
-  The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held in view and, behind one drawer, what is owed each month and recorded net worth against an estimate from saved rates (E30 v2 on the phone).
+  Net worth with its change since the last month recorded before this one, as on Home, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held in view and, behind one drawer, what is owed each month and recorded net worth against an estimate from saved rates (E30 v2 on the phone).
   Add earlier months opens a sheet, as web's: a month before this one (it opens on the latest with nothing recorded) and each account's balance then, a debt as what was owed, saved with PUT /v1/snapshots/:month and If-Match for the figures typed over, or If-None-Match when none was read.
   It stays open after a save and moves to the next month.
   Offline, or when Flump cannot be reached, the month is kept sealed on the phone, shown at once and sent when it reconnects, as the check-in's answers are.
@@ -25,6 +25,7 @@ sections:
       - check-in-done
       - account-closed
     figures_shown:
+      - net-worth-change
       - net-worth-over-time
 
   - id: history-chart

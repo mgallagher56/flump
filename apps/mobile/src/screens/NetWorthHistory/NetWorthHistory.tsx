@@ -2,12 +2,10 @@ import {
   ACCOUNTS,
   basisSentence,
   changeByAccountCaption,
-  changeMonths,
   fewMonthsPrompt,
   formatMonth,
   formatSignedChange,
   HISTORY,
-  historyChange,
   historyChartSummary,
   historySourceLabel,
   nextCheckInLine,
@@ -19,6 +17,7 @@ import {
   spokenChange,
 } from "@flump/copy/accounts";
 import { OVER_TIME } from "@flump/copy/historyOverTime";
+import { changeLine } from "@flump/copy/home";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
 import { monthNetWorthWorking } from "@flump/finance-engine/accounts";
 import { useContext, useMemo, useRef, useState } from "react";
@@ -81,7 +80,7 @@ export interface NetWorthHistoryProps {
 
 /**
  * Net worth history (E12 S6, plan 9.9), as web's `SnapshotHistoryPage`: net worth with its
- * change between the last two recorded months beside it, the chart from three recorded months with its summary, every month,
+ * change since the last month recorded beside it, the chart from three recorded months with its summary, every month,
  * and each account's change behind one control. "Add earlier months" records a past month in a sheet.
  */
 export function NetWorthHistory({
@@ -310,7 +309,7 @@ function Loaded({
   };
   const styles = useMemo(() => createStyles(theme), [theme]);
   const basisText = basisSentence(history.leftOut);
-  const { comparison, latestRecorded, previousRecorded } = history;
+  const { netWorthChange, latestRecorded, previousRecorded } = history;
   const changesMonths =
     latestRecorded && previousRecorded && history.accountChanges.length > 0
       ? { latest: latestRecorded.month, previous: previousRecorded.month }
@@ -345,18 +344,13 @@ function Loaded({
       <HeroFigure
         label={HISTORY.heroLabel}
         value={lastPoint?.netWorth ?? null}
-        changeBeside={comparison ? historyChange(comparison.netWorthChange) : null}
-        caption={sentences(
-          comparison
-            ? `${changeMonths(comparison, history.currentMonth)}.`
-            : HISTORY.noChangePrompt,
-          basisText,
-        )}
+        changeBeside={netWorthChange ? changeLine(netWorthChange, history.currentMonth) : null}
+        caption={sentences(netWorthChange ? "" : HISTORY.noChangePrompt, basisText)}
         working={lastPoint ? monthNetWorthWorking(lastPoint, history.leftOut) : null}
-        captionWorking={comparison?.working}
+        captionWorking={netWorthChange?.working}
         testID="history-hero"
       />
-      {comparison && !history.checkedIn && offersCheckIn ? (
+      {netWorthChange && !history.checkedIn && offersCheckIn ? (
         <Button
           label={notRecordedPrompt(history.currentMonthName, history.currentMonthRecorded)}
           variant="link"
