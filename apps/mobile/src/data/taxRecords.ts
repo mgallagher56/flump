@@ -220,23 +220,25 @@ async function updateTaxRecord(
   api: ApiClient | null,
   id: string,
   values: TaxRecordValues,
-  updatedAt: string | null | undefined,
+  saved: AppTaxRecord | undefined,
   clearReceipt: boolean,
 ): Promise<AppTaxRecord> {
   // Leaving receiptData out keeps the stored receipt (E20-N15); null removes it, as web's
   // `receiptClear`.
+  const { accountId, ...fields } = taxRecordBody(values);
   const body = UpdateTaxRecordRequest.parse({
-    ...taxRecordBody(values),
+    ...fields,
+    ...(accountId !== (saved?.accountId ?? null) && { accountId }),
     ...(clearReceipt && { receiptData: null }),
   });
-  const ifMatch = ifMatchFor(updatedAt);
-  const saved = await need(api).request(`/tax-records/${encodeURIComponent(id)}`, {
+  const ifMatch = ifMatchFor(saved?.updatedAt);
+  const answer = await need(api).request(`/tax-records/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body,
     schema: AppTaxRecordRow,
     ...(ifMatch && { ifMatch }),
   });
-  return asRecord(saved);
+  return asRecord(answer);
 }
 
 /** `DELETE /tax-records/:id`. An empty answer is a delete too. */
@@ -340,7 +342,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           api,
           id,
           values,
-          current?.updatedAt,
+          current,
           options?.clearReceipt ?? false,
         );
         await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));

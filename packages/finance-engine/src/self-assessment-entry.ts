@@ -32,6 +32,7 @@ export {
   type RateDatesOnly,
   rateDatesOnlyMortgages,
   type RateDatesTarget,
+  rateDatesTargetFor,
   type TaxAccount,
 } from "./linked-tax-accounts.js";
 export {

@@ -609,7 +609,7 @@ describe("SelfAssessment", () => {
       expect(screen.getByText("Saved")).toBeOnTheScreen();
     });
 
-    it("edits a linked record: a PATCH with If-Match, the link sent with it", async () => {
+    it("edits a linked record: a PATCH with If-Match, an unchanged link left alone", async () => {
       const linked = taxRecord({
         id: IDS.rentB,
         name: "Flat B rent",
@@ -649,8 +649,8 @@ describe("SelfAssessment", () => {
       expect(sent[0]?.body).toMatchObject({
         amount: 1100,
         name: "Flat B rent",
-        accountId: IDS.flatB,
       });
+      expect(sent[0]?.body).not.toHaveProperty("accountId");
       expect(keysOf(sent[0]?.body).some((k) => k.startsWith("receipt"))).toBe(false);
     });
 
@@ -747,6 +747,59 @@ describe("SelfAssessment", () => {
       await settle();
       expect(screen.getByTestId("copy-tax-year-error")).toHaveTextContent(
         /^We could not copy those records\./,
+      );
+    });
+
+    it("keeps the copy sheet, and what was typed in it, while the connection is down", async () => {
+      const { setOffline } = await selfAssessment(
+        fakeApi(routesFor({ records: [taxRecord({ id: IDS.trading, date: "2025-04-06" })] })),
+      );
+      await user().press(await screen.findByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Copy from last year" }));
+      const name = `copy-tax-year-name-${IDS.trading}`;
+      await user().type(await screen.findByTestId(name), " two");
+      const typed: unknown = screen.getByTestId(name).props.value;
+      expect(typed).toMatch(/ two$/);
+      await setOffline(true);
+      await settle();
+      expect(screen.getByTestId("copy-tax-year-offline")).toHaveTextContent(SAVE_NEEDS_CONNECTION);
+      await setOffline(false);
+      await settle();
+      expect(screen.getByTestId(name).props.value).toBe(typed);
+      await user().press(screen.getByTestId("copy-tax-year-cancel"));
+      await setOffline(true);
+      expect(await screen.findByText(OFFLINE_HEADING)).toBeOnTheScreen();
+    });
+
+    it("says which year's records could not be deleted, after another year is picked", async () => {
+      const { promise: refused, resolve: refuse } = Promise.withResolvers<void>();
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+      const { setOffline } = await selfAssessment(
+        fakeApi(
+          routesFor({
+            records: [taxRecord({ id: IDS.rent, date: "2025-05-01" }), ...TRADING],
+            overrides: {
+              [`DELETE /tax-records/${IDS.trading}`]: async () => {
+                await refused;
+                return fail("unavailable", 503);
+              },
+            },
+          }),
+        ),
+      );
+      await user().press(await screen.findByTestId("self-assessment-records-toggle"));
+      await user().press(screen.getByRole("button", { name: "Delete all records for 2026/27" }));
+      const buttons = alert.mock.calls.at(-1)?.[2] ?? [];
+      await act(async () => {
+        buttons.find((b) => b.text === "Delete records")?.onPress?.();
+      });
+      await user().press(screen.getByTestId("self-assessment-year-2025/26"));
+      await setOffline(true);
+      expect(screen.queryByText(OFFLINE_HEADING)).toBeNull();
+      await act(async () => refuse());
+      await settle();
+      expect(screen.getByTestId("self-assessment-delete-year-error")).toHaveTextContent(
+        "2026/27: We could not delete those records. Try again.",
       );
     });
 
@@ -856,6 +909,51 @@ describe("SelfAssessment", () => {
         });
         expect(screen.queryByTestId("rate-dates-sheet")).toBeNull();
         expect(screen.getByText("Rate dates saved")).toBeOnTheScreen();
+      });
+
+      it("shows the rates saved elsewhere after a clash, and saves against those", async () => {
+        const elsewhere = {
+          ...mortgage,
+          updatedAt: "2026-11-01T09:00:00.000Z",
+          ratePeriods: [{ startDate: "2026-04-01", endDate: "2027-03-31", ratePct: 4 }],
+        };
+        let saved: typeof mortgage = mortgage;
+        const api = fakeApi(
+          routes({
+            "GET /accounts": () => [saved],
+            [`PATCH /accounts/${MORTGAGE}`]: () => {
+              if (saved === mortgage) {
+                saved = elsewhere;
+                return fail("client", 412);
+              }
+              return elsewhere;
+            },
+          }),
+        );
+        const { setOffline } = await selfAssessment(api);
+        await user().press(
+          await screen.findByTestId(`self-assessment-figures-${MORTGAGE}-rate-dates`),
+        );
+        await user().type(await screen.findByTestId("rate-dates-rate-1"), "3");
+        await setOffline(true);
+        await settle();
+        expect(screen.getByTestId("rate-dates-offline")).toBeOnTheScreen();
+        await setOffline(false);
+        await settle();
+        expect(screen.getByTestId("rate-dates-rate-1")).toHaveDisplayValue("3");
+        await user().press(screen.getByTestId("rate-dates-remove-1"));
+        await user().press(screen.getByTestId("rate-dates-save"));
+        await settle();
+        expect(screen.getByTestId("rate-dates-error")).toBeOnTheScreen();
+        expect(screen.getByTestId("rate-dates-rate-1")).toHaveDisplayValue("4");
+        await user().press(screen.getByTestId("rate-dates-save"));
+        await settle();
+        const sent = api.calls.filter((c) => c.method === "PATCH");
+        expect(sent.map((c) => c.ifMatch)).toEqual([
+          '"2026-10-01T09:00:00.000Z"',
+          '"2026-11-01T09:00:00.000Z"',
+        ]);
+        expect(sent[1]?.body).toEqual({ ratePeriods: elsewhere.ratePeriods });
       });
 
       it("says the months could not be read, and the bill still shows", async () => {

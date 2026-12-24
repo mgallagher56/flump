@@ -90,11 +90,12 @@ export function SelfAssessmentSource({
   const [chosenParam, setChosenParam] = useState(yearParam);
   // Held above the offline gate so an open sheet keeps what was typed when the connection drops.
   const [sheet, setSheet] = useState<RecordSheetState>(null);
+  const [rateDatesOpen, setRateDatesOpen] = useState(false);
   const data = useSelfAssessmentSourceData(source, chosenParam, { online: !offline, now });
   const skeleton = useDelayedLoading(data.status === "loading");
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
-  if (offline && sheet === null) {
+  if (offline && sheet === null && !rateDatesOpen) {
     return (
       <Offline
         onRetry={shell?.retry ?? (() => undefined)}
@@ -150,6 +151,7 @@ export function SelfAssessmentSource({
           offline={offline}
           sheet={sheet}
           onSheetChange={setSheet}
+          onRateDatesOpen={setRateDatesOpen}
           onChooseYear={(year) => setChosenParam(taxYearToParam(year))}
           onOpenSource={onOpenSource}
           onOpenPay={onOpenPay}
@@ -170,6 +172,7 @@ function Ready({
   offline,
   sheet,
   onSheetChange: setSheet,
+  onRateDatesOpen,
   onChooseYear,
   onOpenSource,
   onOpenPay,
@@ -182,6 +185,7 @@ function Ready({
   offline: boolean;
   sheet: RecordSheetState;
   onSheetChange: (sheet: RecordSheetState) => void;
+  onRateDatesOpen: (open: boolean) => void;
   onChooseYear: (year: string) => void;
   onOpenSource: SelfAssessmentSourceProps["onOpenSource"];
   onOpenPay: () => void;
@@ -357,6 +361,7 @@ function Ready({
         source={source}
         offline={offline}
         onDone={showToast}
+        onRateDatesOpen={onRateDatesOpen}
         testID="self-assessment-source-figures"
       />
       <View style={styles.section} testID="self-assessment-source-records">

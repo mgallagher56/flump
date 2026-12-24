@@ -126,6 +126,15 @@ export interface RateDatesOnly extends RateDatesTarget {
   reason: "recorded" | "noEstimate";
 }
 
+/** What the rate dates dialog starts from for a mortgage as it is saved now. */
+export const rateDatesTargetFor = (account: TaxAccount & { id: string }): RateDatesTarget => ({
+  accountId: account.id,
+  accountName: mortgageName(account),
+  accountRatePct: ownRate(account),
+  ratePeriods: account.ratePeriods ?? [],
+  accountVersion: account.updatedAt ?? null,
+});
+
 /** The account's own rate as a number, or null when none is saved. */
 const ownRate = (account: TaxAccount): number | null => {
   const raw = account.interestRate;
@@ -253,11 +262,7 @@ export function rateDatesOnlyMortgages({
   return withIds
     .filter((a) => isBtlMortgage(a, rentalIds) && !offered.has(a.id) && !isClosedAccount(a))
     .map((account) => ({
-      accountId: account.id,
-      accountName: mortgageName(account),
-      accountRatePct: ownRate(account),
-      ratePeriods: account.ratePeriods ?? [],
-      accountVersion: account.updatedAt ?? null,
+      ...rateDatesTargetFor(account),
       reason: hasLinkedRecord(records, account.id, "mortgage_interest", taxYear)
         ? ("recorded" as const)
         : ("noEstimate" as const),

@@ -24,6 +24,7 @@ import { DateField } from "../DateField/DateField";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { PercentInput } from "../PercentInput/PercentInput";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./RateDatesForm.styles";
 
@@ -42,6 +43,7 @@ interface Row {
   key: number;
   saved: RatePeriodDraft;
   typed: RatePeriodDraft;
+  rateUnreadable?: boolean;
 }
 
 const BLANK: RatePeriodDraft = { ratePct: null, startDate: "", endDate: "" };
@@ -72,20 +74,32 @@ export function RateDatesForm({
       typed: saved,
     })),
   );
+  const markEdited = useMarkSheetEdited();
   const [problem, setProblem] = useState<string | null>(null);
   const change = (next: (all: Array<Row>) => Array<Row>) => {
+    markEdited();
     setProblem(null);
     setRows(next);
   };
-  const type = (key: number, typed: Partial<RatePeriodDraft>) =>
+  const type = (
+    key: number,
+    typed: Partial<RatePeriodDraft>,
+    also: Pick<Row, "rateUnreadable"> = {},
+  ) =>
     change((all) =>
-      all.map((row) => (row.key === key ? { ...row, typed: { ...row.typed, ...typed } } : row)),
+      all.map((row) =>
+        row.key === key ? { ...row, ...also, typed: { ...row.typed, ...typed } } : row,
+      ),
     );
   const save = () => {
     if (saving || offline) {
       return;
     }
-    const result = ratePeriodsFromDrafts(rows.map((row) => row.typed));
+    const result = ratePeriodsFromDrafts(
+      rows.map(({ typed, rateUnreadable }) =>
+        rateUnreadable ? { ...typed, ratePct: Number.NaN } : typed,
+      ),
+    );
     if ("problem" in result) {
       setProblem(RATE_PERIOD_ERRORS[result.problem]);
       return;
@@ -114,8 +128,13 @@ export function RateDatesForm({
                   accessibilityLabel={rateName(n)}
                   value={typed.ratePct}
                   onValueChange={(ratePct, text) =>
-                    type(key, { ratePct: ratePct ?? (text.trim() === "" ? null : Number.NaN) })
+                    type(
+                      key,
+                      { ratePct },
+                      { rateUnreadable: ratePct === null && text.trim() !== "" },
+                    )
                   }
+                  editable={!saving}
                   testID={`${testID}-rate-${n}`}
                 />
               </FormField>
@@ -124,6 +143,7 @@ export function RateDatesForm({
                   label={rateFrom(n)}
                   value={saved.startDate}
                   onValueChange={(next) => type(key, { startDate: typedDate(next) })}
+                  editable={!saving}
                   testID={`${testID}-from-${n}`}
                 />
               </FormField>
@@ -132,6 +152,7 @@ export function RateDatesForm({
                   label={rateUntil(n)}
                   value={saved.endDate}
                   onValueChange={(next) => type(key, { endDate: typedDate(next) })}
+                  editable={!saving}
                   testID={`${testID}-until-${n}`}
                 />
               </FormField>

@@ -186,7 +186,8 @@ export function TaxRecordForm({
       type,
       category,
       // A link to an account that does not fit the new source is cleared.
-      accountId: linkFits(source, d.accountId, accounts) ? d.accountId : null,
+      accountId:
+        source === d.source || linkFits(source, d.accountId, accounts) ? d.accountId : null,
     }));
   };
 
@@ -252,6 +253,9 @@ export function TaxRecordForm({
       ? draft.accountId
       : NOT_LINKED;
 
+  const linkedAccountUnread =
+    draft.accountId !== null && !accounts.some((a) => a.id === draft.accountId);
+
   const nameError = draft.name.trim() === "" ? RECORD_FORM.nameMissing : null;
   const typed = amountProblem(draft.amount, amountText);
   // Web's rule: an amount above £0. A minus or text it cannot read says so in the account forms'
@@ -297,7 +301,11 @@ export function TaxRecordForm({
         frequency: draft.frequency,
         endDate: draft.frequency === "one-off" ? "" : (endIso ?? ""),
         notes: draft.notes.trim(),
-        accountId: linkedId === NOT_LINKED ? null : linkedId,
+        accountId: linkedAccountUnread
+          ? draft.accountId
+          : linkedId === NOT_LINKED
+            ? null
+            : linkedId,
       },
       receipt.change,
     );

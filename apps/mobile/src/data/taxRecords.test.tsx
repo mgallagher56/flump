@@ -107,6 +107,35 @@ const copyOf = (name: string) => ({
   receiptMimeType: null,
 });
 
+describe("update", () => {
+  const LINKED = "00000000-0000-4000-8000-0000000000b1";
+  const values = { ...copyOf("Rent"), endDate: "", notes: "" };
+
+  it.each([
+    ["a new link", LINKED, { accountId: LINKED }],
+    ["no link when it is the saved one", null, {}],
+  ])("sends %s", async (_name, accountId, link) => {
+    const { api, writes } = await setUp({ [`PATCH /tax-records/${ID}`]: () => RECORD });
+    await act(async () => {
+      await writes.update(ID, { ...values, accountId });
+    });
+    expect(api.calls.map((c) => c.body)).toEqual([
+      {
+        name: "Rent",
+        source: "rental",
+        type: "income",
+        category: "rental_income",
+        amount: 100,
+        date: "2026-04-06",
+        frequency: "monthly",
+        endDate: null,
+        notes: null,
+        ...link,
+      },
+    ]);
+  });
+});
+
 describe("copyYear", () => {
   it("sends the copies and the ends together", async () => {
     const { api, writes } = await setUp({ "POST /tax-records/bulk": () => [RECORD] });

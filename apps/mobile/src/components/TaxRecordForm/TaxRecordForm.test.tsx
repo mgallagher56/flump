@@ -251,6 +251,14 @@ describe("TaxRecordForm", () => {
       expect(await savedLink(onSave)).toBe("flat-a-mortgage");
     });
 
+    it("keeps the saved link when its account has not been read", async () => {
+      const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
+      const { initial } = taxRecordFormStates.editLinked;
+      await draw({ ...taxRecordFormStates.editLinked, accounts: [], onSave });
+      expect(initial.accountId).not.toBeNull();
+      expect(await savedLink(onSave)).toBe(initial.accountId);
+    });
+
     it("clears the link when Not linked is picked", async () => {
       const onSave = jest.fn<undefined, [TaxRecordValues, ReceiptChange]>();
       await draw({ ...taxRecordFormStates.editLinked, onSave });

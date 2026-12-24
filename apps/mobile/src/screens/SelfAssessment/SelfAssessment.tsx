@@ -158,11 +158,15 @@ export function SelfAssessment({
   const [chosenYear, setChosenYear] = useState<string | null>(null);
   // Held above the offline gate so an open sheet keeps what was typed when the connection drops.
   const [sheet, setSheet] = useState<RecordSheetState>(null);
+  const [copying, setCopying] = useState(false);
+  const [rateDatesOpen, setRateDatesOpen] = useState(false);
+  const [yearDelete, setYearDelete] = useState<YearDelete | null>(null);
   const data = useSelfAssessmentData(chosenYear, { online: !offline, now });
   const skeleton = useDelayedLoading(data.status === "loading");
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
-  if (offline && sheet === null) {
+  const inUse = sheet !== null || copying || rateDatesOpen || yearDelete !== null;
+  if (offline && !inUse) {
     return (
       <Offline
         onRetry={shell?.retry ?? (() => undefined)}
@@ -193,6 +197,11 @@ export function SelfAssessment({
         offline={offline}
         sheet={sheet}
         onSheetChange={setSheet}
+        copying={copying}
+        onCopyingChange={setCopying}
+        onRateDatesOpen={setRateDatesOpen}
+        yearDelete={yearDelete}
+        onYearDeleteChange={setYearDelete}
         onChooseYear={setChosenYear}
         onOpenSource={onOpenSource}
         onOpenPay={onOpenPay}
@@ -201,6 +210,23 @@ export function SelfAssessment({
       />
     </Screen>
   );
+}
+
+interface YearDelete {
+  taxYear: string;
+  error: string | null;
+}
+
+interface PageControls {
+  copying: boolean;
+  onCopyingChange: (copying: boolean) => void;
+  onRateDatesOpen: (open: boolean) => void;
+  yearDelete: YearDelete | null;
+  onYearDeleteChange: (next: YearDelete | null) => void;
+  onChooseYear: (year: string) => void;
+  onOpenSource: SelfAssessmentProps["onOpenSource"];
+  onOpenPay: () => void;
+  onOpenAccounts: () => void;
 }
 
 function Body({
@@ -217,12 +243,8 @@ function Body({
   offline: boolean;
   sheet: RecordSheetState;
   onSheetChange: (sheet: RecordSheetState) => void;
-  onChooseYear: (year: string) => void;
-  onOpenSource: SelfAssessmentProps["onOpenSource"];
-  onOpenPay: () => void;
-  onOpenAccounts: () => void;
   onMessage: () => void;
-}) {
+} & PageControls) {
   if (data.status === "error") {
     // Never the empty state or £0 for a failed read; out of step never blames the connection.
     return (
@@ -340,6 +362,11 @@ function Ready({
   offline,
   sheet,
   onSheetChange: setSheet,
+  copying,
+  onCopyingChange: setCopying,
+  onRateDatesOpen,
+  yearDelete,
+  onYearDeleteChange,
   onChooseYear,
   onOpenSource,
   onOpenPay,
@@ -350,12 +377,8 @@ function Ready({
   offline: boolean;
   sheet: RecordSheetState;
   onSheetChange: (sheet: RecordSheetState) => void;
-  onChooseYear: (year: string) => void;
-  onOpenSource: SelfAssessmentProps["onOpenSource"];
-  onOpenPay: () => void;
-  onOpenAccounts: () => void;
   onMessage: () => void;
-}) {
+} & PageControls) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const largeText = useLargeText();
@@ -374,7 +397,6 @@ function Ready({
   const openAdd = (source: TaxSource, type: "income" | "expense") =>
     setSheet({ mode: "add", source, type, requestKey: Crypto.randomUUID() });
   const intro = useSectionIntroProfile();
-  const [copying, setCopying] = useState(false);
   const showToast = (message: string, tone?: ToastTone) => {
     toasts.current += 1;
     setToast({ message, tone, count: toasts.current });
@@ -494,6 +516,16 @@ function Ready({
           testID="self-assessment-toast"
         />
       ) : null}
+      {yearDelete?.error ? (
+        <InlineAlert
+          message={
+            yearDelete.taxYear === taxYear
+              ? yearDelete.error
+              : `${yearDelete.taxYear}: ${yearDelete.error}`
+          }
+          testID="self-assessment-delete-year-error"
+        />
+      ) : null}
       {receiptNotice ? (
         <InlineAlert
           haptic={false}
@@ -509,7 +541,12 @@ function Ready({
         options={page.years.map((year) => ({ value: year, label: year }))}
         value={taxYear}
         variant="segmented"
-        onChange={onChooseYear}
+        onChange={(year) => {
+          if (yearDelete?.error) {
+            onYearDeleteChange(null);
+          }
+          onChooseYear(year);
+        }}
         testID="self-assessment-year"
       />
       {/* One quiet notice per surface: a refused year shows only its refusal line. */}
@@ -552,6 +589,7 @@ function Ready({
         taxYear={taxYear}
         offline={offline}
         onDone={showToast}
+        onRateDatesOpen={onRateDatesOpen}
         testID="self-assessment-figures"
       />
       {page.hasRecordsInYear || page.otherDateRecords.length > 0 ? (
@@ -616,7 +654,16 @@ function Ready({
               .map((r) => r.id)}
             taxYear={taxYear}
             offline={offline}
-            onDone={showToast}
+            running={yearDelete !== null && yearDelete.error === null ? yearDelete.taxYear : null}
+            onStart={() => onYearDeleteChange({ taxYear, error: null })}
+            onDone={(message) => {
+              onYearDeleteChange(null);
+              showToast(message);
+            }}
+            onFailed={(error) => {
+              onYearDeleteChange({ taxYear, error });
+              onMessage();
+            }}
           />
         </CollapsibleDrawer>
       ) : null}
@@ -698,35 +745,37 @@ function Ready({
 
 /**
  * Deletes the records dated in the year, asking first. Records that started earlier and repeat into
- * it are kept. Shown only with some to delete, or while saying that some could not be.
+ * it are kept. Shown only with some to delete.
  */
 function DeleteYear({
   ids,
   taxYear,
   offline,
+  running,
+  onStart,
   onDone,
+  onFailed,
 }: {
   ids: ReadonlyArray<string>;
   taxYear: string;
   offline: boolean;
+  running: string | null;
+  onStart: () => void;
   onDone: (message: string) => void;
+  onFailed: (message: string) => void;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const writes = useTaxRecordWrites();
   const [asking, setAsking] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const remove = async () => {
     setAsking(false);
-    setDeleting(true);
-    setError(null);
+    onStart();
     const { result, done } = await writes.removeAll(ids);
-    setDeleting(false);
     if (result === "saved") {
       onDone(recordsDeleted(taxYear));
     } else {
-      setError(done > 0 ? deletedPart(done, ids.length) : DELETE_TAX_YEAR.failed);
+      onFailed(done > 0 ? deletedPart(done, ids.length) : DELETE_TAX_YEAR.failed);
     }
   };
   if (ids.length === 0) {
@@ -734,13 +783,12 @@ function DeleteYear({
   }
   return (
     <View style={styles.section}>
-      {error ? <InlineAlert message={error} testID="self-assessment-delete-year-error" /> : null}
       <Button
         label={deleteAllRecordsFor(taxYear)}
         variant="dangerSubtle"
         size="sm"
-        pending={deleting}
-        disabled={offline}
+        pending={running === taxYear}
+        disabled={offline || (running !== null && running !== taxYear)}
         style={styles.menuButton}
         testID="self-assessment-delete-year"
         onPress={() => setAsking(true)}

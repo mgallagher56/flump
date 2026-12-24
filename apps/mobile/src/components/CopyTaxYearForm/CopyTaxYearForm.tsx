@@ -40,6 +40,7 @@ import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { formatPounds } from "../Money/Money";
 import { SelectField } from "../SelectField/SelectField";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
@@ -119,7 +120,9 @@ export function CopyTaxYearForm({
     setEdits({});
     setTried(false);
   };
+  const markEdited = useMarkSheetEdited();
   const setRows = (changed: ReadonlyArray<readonly [string, Row]>) => {
+    markEdited();
     setTried(false);
     setEdits((all) => ({ ...all, ...Object.fromEntries(changed) }));
   };
@@ -175,6 +178,7 @@ export function CopyTaxYearForm({
                 setSourceYear(year);
                 startAgain();
               }}
+              editable={!saving}
               testID={`${testID}-from`}
             />
           </FormField>
@@ -189,6 +193,7 @@ export function CopyTaxYearForm({
                 setTargetYear(year);
                 startAgain();
               }}
+              editable={!saving}
               testID={`${testID}-to`}
             />
           </FormField>
@@ -203,6 +208,7 @@ export function CopyTaxYearForm({
             setSource(next);
             startAgain();
           }}
+          editable={!saving}
           testID={`${testID}-source`}
         />
       </FormField>
@@ -214,12 +220,14 @@ export function CopyTaxYearForm({
           setRegularOnly(next);
           startAgain();
         }}
+        disabled={saving}
         testID={`${testID}-regular`}
       />
       <TickBox
         label={COPY_TAX_YEAR.endEarlier}
         checked={endEarlier}
         onChange={setEndEarlier}
+        disabled={saving}
         testID={`${testID}-end-earlier`}
       />
       <Text accessibilityRole="header" textStyle="heading.sm">
@@ -298,6 +306,7 @@ export function CopyTaxYearForm({
                             onChangeText={(name) => change({ name })}
                             accessibilityLabel={newNameFor(record.name)}
                             autoComplete="off"
+                            editable={!saving}
                             testID={`${testID}-name-${record.id}`}
                           />
                         </FormField>
@@ -311,6 +320,7 @@ export function CopyTaxYearForm({
                             value={row.amount}
                             onValueChange={(amount) => change({ amount })}
                             accessibilityLabel={newAmountFor(record.name)}
+                            editable={!saving}
                             testID={`${testID}-amount-${record.id}`}
                           />
                         </FormField>

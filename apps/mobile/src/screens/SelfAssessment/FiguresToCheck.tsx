@@ -7,6 +7,7 @@ import { RECORD_FORM } from "@flump/copy/selfAssessment";
 import {
   calculatedInterestOffers,
   rateDatesOnlyMortgages,
+  rateDatesTargetFor,
 } from "@flump/finance-engine/self-assessment";
 import type {
   CalculatedInterestOffer,
@@ -38,6 +39,7 @@ export interface FiguresToCheckProps {
   source?: TaxSource;
   offline: boolean;
   onDone: (message: string) => void;
+  onRateDatesOpen: (open: boolean) => void;
   testID: string;
 }
 
@@ -55,6 +57,7 @@ export function FiguresToCheck({
   source,
   offline,
   onDone,
+  onRateDatesOpen,
   testID,
 }: FiguresToCheckProps) {
   const wanted =
@@ -87,7 +90,7 @@ export function FiguresToCheck({
 
   const recordWrites = useTaxRecordWrites();
   const [adding, setAdding] = useState<string | null>(null);
-  const [addError, setAddError] = useState<string | null>(null);
+  const [addError, setAddError] = useState<{ taxYear: string; message: string } | null>(null);
   const lastAdd = useRef<{ body: string; key: string } | null>(null);
   const add = async (offer: CalculatedInterestOffer) => {
     if (adding !== null || offline) {
@@ -105,18 +108,27 @@ export function FiguresToCheck({
       lastAdd.current = null;
       onDone(RECORD_FORM.saved);
     } else {
-      setAddError(RECORD_FORM.addFailed);
+      setAddError({ taxYear, message: RECORD_FORM.addFailed });
     }
   };
 
   const accountWrites = useAccountWrites();
   const animationType = useSheetAnimation();
-  const [target, setTarget] = useState<RateDatesTarget | null>(null);
+  const [opened, setOpened] = useState<RateDatesTarget | null>(null);
+  const [changedElsewhere, setChangedElsewhere] = useState(false);
+  const latest = changedElsewhere && accounts.find((a) => a.id === opened?.accountId);
+  const target = latest ? rateDatesTargetFor(latest) : opened;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const edit = (next: RateDatesTarget) => {
     setSaveError(null);
-    setTarget(next);
+    setChangedElsewhere(false);
+    setOpened(next);
+    onRateDatesOpen(true);
+  };
+  const close = () => {
+    setOpened(null);
+    onRateDatesOpen(false);
   };
   const saveRates = async (ratePeriods: Array<MortgageRatePeriod>) => {
     if (!target || saving) {
@@ -124,15 +136,20 @@ export function FiguresToCheck({
     }
     setSaving(true);
     setSaveError(null);
-    const version =
-      accounts.find((a) => a.id === target.accountId)?.updatedAt ?? target.accountVersion;
-    const { status } = await accountWrites.update(target.accountId, { ratePeriods }, version);
+    setOpened(target);
+    setChangedElsewhere(false);
+    const { status } = await accountWrites.update(
+      target.accountId,
+      { ratePeriods },
+      target.accountVersion,
+    );
     setSaving(false);
     if (status === "saved" || status === "kept") {
-      setTarget(null);
+      close();
       onDone(status === "kept" ? OFFLINE_EDITS.kept : RATE_DATES.saved);
       return;
     }
+    setChangedElsewhere(status === "conflict");
     setSaveError(status === "conflict" ? RECORD_FORM.conflict : RATE_DATES.failed);
   };
 
@@ -160,7 +177,9 @@ export function FiguresToCheck({
   }
   return (
     <>
-      {addError ? <InlineAlert message={addError} testID={`${testID}-add-error`} /> : null}
+      {addError?.taxYear === taxYear ? (
+        <InlineAlert message={addError.message} testID={`${testID}-add-error`} />
+      ) : null}
       <CalculatedFigures
         offers={figures.offers}
         rateDatesOnly={figures.rateDatesOnly}
@@ -174,18 +193,19 @@ export function FiguresToCheck({
         visible={target !== null}
         animationType={animationType}
         presentationStyle="pageSheet"
-        onRequestClose={saving ? undefined : () => setTarget(null)}
+        onRequestClose={saving ? undefined : close}
       >
         {target ? (
           <Screen testID="rate-dates-sheet" keyboardAware sheet>
             <RateDatesForm
+              key={`${target.accountId} ${target.accountVersion ?? ""}`}
               target={target}
               taxYear={taxYear}
               saving={saving}
               error={saveError}
               offline={offline}
               onSave={(periods) => void saveRates(periods)}
-              onCancel={() => setTarget(null)}
+              onCancel={close}
             />
           </Screen>
         ) : null}

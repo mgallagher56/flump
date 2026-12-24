@@ -70,6 +70,17 @@ describe("RateDatesForm", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("leaves a rate it cannot read as typed, and does not save it", async () => {
+    const onSave = jest.fn();
+    await draw({ ...rateDatesFormStates.saved, onSave });
+    await userEvent.setup().clear(screen.getByTestId("rate-dates-rate-1"));
+    await type("rate-1", "4.625");
+    expect(screen.getByTestId("rate-dates-rate-1")).toHaveDisplayValue("4.625");
+    await press("save");
+    expect(screen.getByTestId("rate-dates-error")).toBeOnTheScreen();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("clears every rate when the last one is removed", async () => {
     const onSave = jest.fn();
     await draw({ ...rateDatesFormStates.saved, onSave });
