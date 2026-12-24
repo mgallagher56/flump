@@ -131,6 +131,16 @@ describe("InvoicePrintSheet", () => {
     expect(within(sheet).queryByText("Status")).toBeNull();
   });
 
+  it("a void invoice says neither due nor paid over its amount and total", () => {
+    const sheet = renderSheet({ ...oneRateInvoice, status: "void" });
+    expect(fact(sheet, "Status")).toBe("Void");
+    expect(
+      within(sheet).getByText("Amount", { selector: "dt" }).nextElementSibling?.textContent,
+    ).toBe("£180.00");
+    expect(within(sheet).getByText("Total").nextElementSibling?.textContent).toBe("£180.00");
+    expect(sheet.textContent).not.toMatch(/(Amount|Total) due/);
+  });
+
   it("says draft on a draft, and leaves out the business lines it does not have", () => {
     const sheet = renderSheet(
       { ...oneRateInvoice, status: "draft", notes: null },

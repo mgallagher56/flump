@@ -77,6 +77,7 @@ export const invoicePreviewStates = {
     },
   },
   paid: { ...issued, invoice: { ...issued.invoice, status: "paid", paidDate: "2026-11-20" } },
+  void: { ...issued, invoice: { ...issued.invoice, status: "void" } },
   pdfBusy: { ...issued, pdf: "busy" },
   pdfFailed: { ...issued, pdf: "failed" },
 } satisfies Record<string, InvoicePreviewProps>;
