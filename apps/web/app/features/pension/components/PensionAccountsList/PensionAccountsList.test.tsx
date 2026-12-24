@@ -58,7 +58,7 @@ describe("PensionAccountsList", () => {
     expect(rows[0]?.textContent).toContain("Workplace pot");
     expect(rows[0]?.textContent).toContain("£250 a month");
     expect(rows[0]?.textContent).toContain("£3,000");
-    expect(rows[1]?.textContent).toContain("Past pot, nothing going in");
+    expect(rows[1]?.textContent).toContain("Past pot with nothing going in");
     expect(rows[1]?.textContent).toContain("£27,000");
     // Rates and shares live on the pot's page, not the row.
     expect(container.textContent).not.toMatch(/%/);

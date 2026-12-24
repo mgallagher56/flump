@@ -31,7 +31,7 @@ export const SignedOutFooter: FC<SignedOutFooterProps> = ({ className, storeBadg
   const company = companyLine(new Date().getFullYear());
   return (
     <SiteFooter
-      blurb="UK debt, mortgage, student loan and tax calculators, and money guides."
+      blurb="Money guides and UK calculators for debt, mortgages, student loans and tax."
       bottom={
         storeBadges ? (
           <div className={footerBottom()}>

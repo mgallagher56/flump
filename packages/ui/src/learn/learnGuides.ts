@@ -344,7 +344,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
         points: [
           "Credit card: borrow up to a limit and pay at least the minimum each month. If the full balance is paid by the due date, most cards charge no interest on purchases.",
           "Personal loan: a set amount, repaid in equal monthly payments over a set term, usually at a fixed rate.",
-          "Overdraft: borrowing from your current account up to an arranged limit, charged interest by the day.",
+          "Overdraft: borrowing from your current account up to an arranged limit. Interest is charged by the day.",
           "Car finance: hire purchase and personal contract purchase (PCP) spread the cost of a car. With PCP, a larger final payment is due to keep the car at the end.",
           "Buy now, pay later: a purchase split into instalments, often with no interest if every instalment is paid on time.",
           "Payday and short-term loans: in the UK, interest and fees are capped at 0.8% of the amount borrowed a day. The total cost cannot be more than the amount borrowed.",
@@ -393,7 +393,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
   "understanding-mortgages": {
     title: "Understanding mortgages",
     description:
-      "Repayment and interest-only mortgages, fixed and variable rates, what happens when a deal ends, and the costs around a mortgage.",
+      "Repayment and interest-only mortgages, the difference between fixed and variable rates, what happens when a deal ends and the costs around a mortgage.",
     domain: "mortgage",
     icon: "house",
     checked: "December 2026",
@@ -449,7 +449,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
         body: ["Besides the deposit, buying with a mortgage can bring:"],
         points: [
           "Lender fees, such as an arrangement or product fee.",
-          "A valuation, and a survey if you choose one.",
+          "A valuation and, if you choose one, a survey.",
           "Solicitor or conveyancer fees.",
           "Tax on buying a home: Stamp Duty Land Tax in England and Northern Ireland, Land and Buildings Transaction Tax in Scotland and Land Transaction Tax in Wales.",
           "Buildings insurance, which most lenders make a condition of the mortgage.",
@@ -598,7 +598,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
   "help-with-living-costs": {
     title: "Help with living costs",
     description:
-      "The main kinds of benefits, discounts and tax allowances in the UK, and where to check what applies to you.",
+      "The main kinds of benefits, discounts and tax allowances in the UK and where to check what applies to you.",
     domain: "pay",
     icon: "hand-coins",
     checked: "December 2026",
@@ -755,7 +755,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
   "renting-a-home": {
     title: "Renting a home",
     description:
-      "Deposits, rent increases, running costs and how private tenancies work in England, with notes on the other nations.",
+      "How private tenancies work in England, including deposits, rent increases and running costs. There are notes on the other nations.",
     // A home, as the mortgage guide, in Budget's colour: renting sits beside owning, not under it.
     domain: "budget",
     icon: "house",

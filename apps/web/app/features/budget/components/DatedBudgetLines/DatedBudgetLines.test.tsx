@@ -46,10 +46,10 @@ describe("DatedBudgetLines", () => {
       />,
     );
     const january = screen.getByRole("list", { name: "January 2027" });
-    expect(january.textContent).toContain("NurseryStarts, £850 a month");
+    expect(january.textContent).toContain("NurseryStarts at £850 a month");
     expect(january.textContent).toContain("Short that month£120");
     const september = screen.getByRole("list", { name: "September 2027" });
-    expect(september.textContent).toContain("No longer counted, £850 a month");
+    expect(september.textContent).toContain("£850 a month is no longer counted");
     expect(september.textContent).toContain("Left over that month£730");
     // Without an income row, or with a linked line not set, what is left over is unknown.
     expect(screen.getByRole("list", { name: "October 2027" }).textContent).not.toContain(

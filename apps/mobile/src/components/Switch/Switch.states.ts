@@ -5,7 +5,7 @@ const noop = () => {};
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const switchStates = {
   on: {
-    label: "Count property you own, less the mortgage on it",
+    label: "Count property you own minus its mortgage",
     value: true,
     onValueChange: noop,
   },

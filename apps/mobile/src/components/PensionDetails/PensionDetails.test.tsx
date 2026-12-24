@@ -88,7 +88,9 @@ describe("PensionDetails", () => {
   it("salary sacrifice with the employer's National Insurance, in web's words", async () => {
     await draw(pensionDetailsStates.sacrificeNi);
     expect(
-      screen.getByLabelText("Method, Salary sacrifice, employer adds its National Insurance"),
+      screen.getByLabelText(
+        "Method, Salary sacrifice with your employer's National Insurance added",
+      ),
     ).toBeOnTheScreen();
   });
 

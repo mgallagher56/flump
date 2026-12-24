@@ -23,7 +23,7 @@ export const WithHistory: Story = {
   args: { balances: twoYears, monthlyContribution: 200, assumedAnnualReturn: 5 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Overall, a year on average")).toBeDefined();
+    await expect(canvas.getByText("Overall average a year")).toBeDefined();
     await expect(canvas.getByText("Investment returns can go down as well as up.")).toBeDefined();
     await expect(
       canvas.getByText("The estimated annual return you set for this account is 5%."),

@@ -46,7 +46,7 @@ describe("<BtlOverview />", () => {
     );
     expect(screen.getByText("1 property")).toBeDefined();
     expect(container.textContent).toContain(
-      "Add rent in Self Assessment, linked to a property, to see that property's yield.",
+      "To see a property's yield, add its rent in Self Assessment and link the two.",
     );
     expect(container.textContent).not.toMatch(/Section 24/);
   });
@@ -62,8 +62,7 @@ describe("<BtlOverview />", () => {
         onManage={vi.fn()}
       />,
     );
-    const prompt =
-      "Add rent in Self Assessment, linked to a property, to see that property's yield.";
+    const prompt = "To see a property's yield, add its rent in Self Assessment and link the two.";
     expect(container.textContent?.split(prompt).length).toBe(2);
     const list = screen.getByRole("list", { name: "Rental properties" });
     expect(list.textContent).not.toContain(prompt);

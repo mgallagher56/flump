@@ -46,7 +46,7 @@ describe("ChildBenefitCalculator", () => {
   it("says None, with nothing left to work out, at £60,000", () => {
     show({ initialValues: { higherIncome: 60_000 } });
     expect(outcomes().getByText(CHILD_BENEFIT.none)).toBeDefined();
-    expect(outcomes().queryByText("Left after the charge, a year")).toBeNull();
+    expect(outcomes().queryByText("Left after the charge each year")).toBeNull();
   });
 
   it("shows no charge once the income is cleared, and asks for one", () => {

@@ -20,7 +20,7 @@ const setup = (props: Partial<NetWorthChoicesProps> = {}) => {
 
 const propertySwitch = () =>
   screen.getByRole("switch", {
-    name: "Count property you own, less the mortgage on it",
+    name: "Count property you own minus its mortgage",
   });
 const studentLoanSwitch = () =>
   screen.getByRole("switch", { name: "Count your student loan as a debt" });

@@ -68,7 +68,9 @@ const debtFreeWorking: FigureWorkingModel = {
   sentence: "Estimated payoff in September 2031 at minimum payments of £305 a month.",
   lines: [{ label: "Minimum payments a month", amount: "£305" }],
   result: { label: "Estimated debt-free by", amount: "September 2031" },
-  layoutNotes: ["Worked out month by month from your balances and APRs, with no new borrowing."],
+  layoutNotes: [
+    "This is worked out each month from your balances and APRs. It assumes no new borrowing.",
+  ],
 };
 
 const meta: Meta<typeof FigureWorking> = {

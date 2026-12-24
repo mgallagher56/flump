@@ -4,7 +4,7 @@
  */
 export const NET_WORTH_CHOICES = {
   title: "What counts in your net worth",
-  countProperty: "Count property you own, less the mortgage on it",
+  countProperty: "Count property you own minus its mortgage",
   countStudentLoan: "Count your student loan as a debt",
   countPension: "Count your pensions in what you own",
   helper:

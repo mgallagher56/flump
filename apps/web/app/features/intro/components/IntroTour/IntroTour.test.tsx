@@ -65,7 +65,7 @@ describe("<IntroTour />", () => {
       seen.push(heading());
     }
     expect(seen).toEqual([
-      "Your month, added up",
+      "What your month adds up to",
       "Choose what to pay off first",
       "Check retirement against your own target",
     ]);
@@ -94,7 +94,7 @@ describe("<IntroTour />", () => {
     expect(screen.queryByTestId("setup-straight-in")).toBeNull();
     pick("debt");
     fireEvent.click(screen.getByRole("button", { name: SETUP_QUESTION.figuresFirst }));
-    expect(heading()).toBe("Your month, added up");
+    expect(heading()).toBe("What your month adds up to");
     expect(onFinish).not.toHaveBeenCalled();
   });
 

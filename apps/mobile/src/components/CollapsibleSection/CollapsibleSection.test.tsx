@@ -54,7 +54,7 @@ describe("CollapsibleSection", () => {
     expect(screen.getByTestId("collapsible-section-summary", HIDDEN).props.children).toBe(
       "4 months recorded",
     );
-    expect(screen.queryByText("This account's balance each month, as recorded.")).toBeNull();
+    expect(screen.queryByText("This account's recorded balance each month.")).toBeNull();
     expect(screen.queryByText("The chart and each month's balance.")).toBeNull();
     expect(
       viewStyle(screen.getByTestId("collapsible-section-content", HIDDEN).props.style),
@@ -73,7 +73,7 @@ describe("CollapsibleSection", () => {
     const open = toggle("Balance history");
     expect(open.props.accessibilityState).toMatchObject({ expanded: true });
     expect(open.props.accessibilityHint).toBeUndefined();
-    expect(screen.getByText("This account's balance each month, as recorded.")).toBeOnTheScreen();
+    expect(screen.getByText("This account's recorded balance each month.")).toBeOnTheScreen();
     expect(screen.queryByTestId("collapsible-section-summary", HIDDEN)).toBeNull();
     expect(screen.getByText("The chart and each month's balance.")).toBeOnTheScreen();
     expect(onOpenChange).toHaveBeenLastCalledWith(true);

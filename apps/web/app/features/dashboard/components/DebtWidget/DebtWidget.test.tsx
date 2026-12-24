@@ -33,7 +33,7 @@ describe("DebtWidget", () => {
     expect(screen.queryByText("£8,200")).toBeNull();
     expect(
       screen.getByText(
-        "An estimate, paying each minimum and moving a cleared debt's payment to the next.",
+        "This estimate assumes you pay each minimum and move a cleared debt's payment to the next.",
       ),
     ).toBeTruthy();
     expect(screen.getAllByRole("link")).toHaveLength(1);
@@ -44,7 +44,7 @@ describe("DebtWidget", () => {
     renderWidget({ ...summary, promoRevertAssumed: [{ debtId: "c", aprPct: 24.9 }] });
     expect(
       screen.getByText(
-        "An estimate, paying each minimum and moving a cleared debt's payment to the next, with an assumed APR once a 0% deal ends.",
+        "This estimate assumes you pay each minimum and move a cleared debt's payment to the next, with an assumed APR once a 0% deal ends.",
       ),
     ).toBeTruthy();
   });

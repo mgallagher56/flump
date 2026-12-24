@@ -388,7 +388,7 @@ describe("<TermsAcceptanceScreen />", () => {
     // each is a paragraph, not a heading.
     const title = within(welcome).getByText("Welcome to Flump");
     const lead = within(welcome).getByText(
-      "Your money, in one clear picture. First the agreement, then four short steps.",
+      "See all your money in one place. First the agreement, then four short steps.",
     );
     for (const text of [title, lead]) {
       expect(text.closest('[aria-hidden="true"]')).toBeNull();

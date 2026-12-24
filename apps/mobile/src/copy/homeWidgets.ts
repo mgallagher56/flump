@@ -9,7 +9,7 @@ export const QUICK_ADD_WIDGET_COPY = {
   /** The widget's name in the picker. */
   title: "Quick add",
   /** What the picker says about it. */
-  description: "Your quick actions, one tap from your home screen.",
+  description: "Open your quick actions from your home screen.",
   /** Signed out, or with no quick actions picked. */
   open: "Open Flump",
   openHint: "Your quick actions show here when you are signed in.",

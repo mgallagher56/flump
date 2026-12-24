@@ -10,20 +10,20 @@ const rows = (...names: Array<keyof typeof accountRowStates>) =>
 export const accountGroupStates = {
   withTotal: {
     title: "What you own",
-    description: "Money and property you own, from your saved balances.",
+    description: "Your saved balances for the money and property you own.",
     children: rows("nameSaysType", "asset"),
     total: { label: "Total you own", value: 11_000 },
   },
   withTile: {
     title: "What you own",
-    description: "Money and property you own, from your saved balances.",
+    description: "Your saved balances for the money and property you own.",
     tile: { name: "wallet", tone: "accent" },
     children: rows("nameSaysType", "asset"),
     total: { label: "Total you own", value: 11_000 },
   },
   oneRow: {
     title: "What you owe",
-    description: "Your debts, from your saved balances.",
+    description: "Your saved balances for what you owe.",
     children: rows("jointDebt"),
   },
   withFootnote: {

@@ -98,11 +98,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/accounts",
     menuDescription: "Every account and your net worth",
     h1: "Accounts and net worth",
-    lead: "Every account in one clear view, with your net worth.",
+    lead: "See all your accounts together and what they add up to.",
     facts: [
       {
         title: "One list",
-        text: "Savings, pensions, cards and loans in one list, with your net worth.",
+        text: "See your savings, pensions, cards and loans in one list with your net worth.",
       },
       {
         title: "Monthly check-in",
@@ -122,7 +122,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     meta: {
       title: "Accounts and net worth | Flump",
       description:
-        "Every account in one list, your net worth, and a short monthly check-in that shows how it changes. You type the figures in; no bank login is needed.",
+        "List every account to see your net worth. A short monthly check-in shows how it changes. You type the figures in; no bank login is needed.",
     },
   },
   {
@@ -132,11 +132,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/budget",
     menuDescription: "What is left over each month",
     h1: "Budget and breathing room",
-    lead: "Your monthly income and spending, what is left over, and how long your savings would last.",
+    lead: "Add your income and regular spending to see what is left over each month and how long your savings would cover the essentials.",
     facts: [
       {
         title: "In and out",
-        text: "Your income and regular spending, with rent or mortgage counted the same way.",
+        text: "Add your income and regular spending. Rent and mortgage payments count the same way.",
       },
       {
         title: "Breathing room",
@@ -164,9 +164,9 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     appLabelKey: "taxAndPay",
     name: "Income",
     path: "/features/pay",
-    menuDescription: "Take-home pay, and Self Assessment if you need it",
+    menuDescription: "Take-home pay and Self Assessment",
     h1: "Income and take-home pay",
-    lead: "Your take-home pay, an estimate of how a change would affect it, and other income tools like Self Assessment.",
+    lead: "See your take-home pay, estimate how a change would affect it and use other income tools like Self Assessment.",
     facts: [
       {
         title: "After tax",
@@ -197,7 +197,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/savings-and-pension",
     menuDescription: "Savings, pension pots and retirement plan",
     h1: "Savings and retirement",
-    lead: "Your savings, pension and retirement plan, beside the rest of your figures.",
+    lead: "Keep your savings, pension and retirement plan beside the rest of your figures.",
     facts: [
       {
         title: "Savings",
@@ -209,7 +209,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       },
       {
         title: "Retirement",
-        text: "Your retirement plan at lower, middle and higher growth, with the assumptions shown.",
+        text: "See your retirement plan at lower, middle and higher growth with the assumptions behind it.",
       },
     ],
     depth: [
@@ -221,7 +221,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     meta: {
       title: "Savings and retirement | Flump",
       description:
-        "Savings accounts with their rates and an estimate of growth, and your pension pots. See a retirement estimate against a target you set.",
+        "See your savings accounts with their rates and an estimate of growth beside your pension pots. Compare a retirement estimate with a target you set.",
     },
   },
   {
@@ -231,11 +231,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/debt-and-borrowing",
     menuDescription: "What you owe and when it could be paid off",
     h1: "Debt and borrowing",
-    lead: "What you owe, repayment strategies and an estimated timeline to pay it off.",
+    lead: "Add what you owe to compare payment strategies and see an estimate of when it could be paid off.",
     facts: [
       {
         title: "Paid-off dates",
-        text: "Cards, loans and overdrafts with an estimate of when each could be paid off, and when a 0% deal ends.",
+        text: "See an estimate of when each card, loan and overdraft could be paid off. You can also see when a 0% deal ends.",
       },
       {
         title: "Payment strategies",
@@ -294,14 +294,14 @@ export const FEATURES_INDEX = {
   title: "Flump features",
   /** The Features menu and the footer (the approved features prototype, 27 Nov 2026). */
   menuLabel: "All features",
-  menuDescription: "The full list, one line each",
+  menuDescription: "The full list of features",
   heading: "Everything Flump does",
   lead: "You add your figures once. Flump shows your net worth, what is left over each month, your income, your savings and what you owe.",
   hint: "Select a line to read a little more.",
   meta: {
     title: "Flump features | Flump",
     description:
-      "Every Flump feature in one list, grouped by area: accounts, budget, income, savings and retirement, debt and borrowing, and Connect AI.",
+      "Every Flump feature is listed by area: accounts, budget, income, savings and retirement, debt and borrowing, and Connect AI.",
   },
 } as const;
 
@@ -313,7 +313,7 @@ export const FEATURES_INDEX = {
 export const RETIREMENT_SECTION = {
   title: "Retirement plan",
   body: [
-    "Set a target and see an estimate of your yearly income in retirement, before tax and in today's prices. You can change the assumptions. It is an estimate, not a prediction.",
+    "Set a target and see an estimate of your yearly income in retirement before tax and in today's prices. You can change the assumptions. It is an estimate, not a prediction.",
   ],
 } as const;
 

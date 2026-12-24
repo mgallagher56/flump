@@ -70,7 +70,7 @@ describe("InvoicePrintSheet", () => {
     expect(within(sheet).getByText("Total due").nextElementSibling?.textContent).toBe("£180.00");
     expect(within(sheet).queryByText(/^VAT \(/)).toBeNull();
     expect(within(sheet).getByText("Payment details").nextElementSibling?.textContent).toBe(
-      "Bank transfer, quoting INV-0001.",
+      "Pay by bank transfer and quote INV-0001.",
     );
   });
 

@@ -64,7 +64,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     ]);
     const spreadsheet = htmlElement(screen.getByTestId("ai-use-spreadsheet"));
     expect(spreadsheet.textContent).toContain(
-      "Keep the figures from the spreadsheet you already use, without typing them in. Your AI assistant reads it and proposes everything, then you check and save it in Flump.",
+      "Bring in the figures from the spreadsheet you already use. There is no need to type them in. Your AI assistant reads it and proposes everything, then you check and save it in Flump.",
     );
     const records = htmlElement(screen.getByTestId("ai-use-records"));
     expect(records.textContent).toContain(
@@ -174,7 +174,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     ).toEqual([
       [
         "Connect your AI app",
-        "1Choose your AI app in Flump to see its own steps, and add Flump to it.",
+        "1Choose your AI app in Flump and follow its steps to add Flump to it.",
         "2Sign in with your Flump account when the app asks.",
         "3Approve it in Flump. It reads nothing until you do.",
       ],

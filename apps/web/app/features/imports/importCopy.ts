@@ -276,7 +276,7 @@ const FIELD_LABEL = new Map([
   ["paidTwiceAMonth", "Paid twice a month"],
   ["payBasis", "Your pay is set by"],
   ["usualHoursAWeek", "Usual hours a week"],
-  ["payDayAmount", "Pay each pay day, before tax"],
+  ["payDayAmount", "Pay each pay day before tax"],
   ["monthlyTakeHome", "Monthly take-home pay"],
   ["secondIncomeMonthly", "Other income each month"],
   ["hasRentalIncome", "Has rental income"],
@@ -633,7 +633,7 @@ export const BUSINESS_DIALOG_LEAD =
 
 export const BUSINESS_DIALOG_CHECK = "Check each value before you save:";
 
-export const BUSINESS_TABLE_CAPTION = "Business details, now and after";
+export const BUSINESS_TABLE_CAPTION = "Business details now and after the change";
 
 export const BUSINESS_CONFIRM_LABEL = "Change and save";
 

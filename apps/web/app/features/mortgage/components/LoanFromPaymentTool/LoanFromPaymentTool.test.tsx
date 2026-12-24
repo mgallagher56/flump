@@ -46,7 +46,7 @@ describe("LoanFromPaymentTool", () => {
       />,
     );
     const text = screen.getByTestId("loan-from-payment-result").textContent ?? "";
-    expect(text).toContain("Repayment mortgage over 19.58 years");
+    expect(text).toContain("repayment mortgage over 19.58 years");
     expect(text).not.toContain("19.583");
     expect(
       (screen.getByRole("textbox", { name: "Term in years input" }) as HTMLInputElement).value,

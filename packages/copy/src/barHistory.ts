@@ -66,7 +66,7 @@ export const PAID_EACH_MONTH = {
   amount: "Paid",
   dataName: "paid each month",
   invoicesNote:
-    "Paid invoices, with any VAT. One with no paid date counts in the month it was issued.",
+    "Paid invoices including any VAT. One with no paid date counts in the month it was issued.",
   businessNote: "The business's part of each payment.",
   soFar: "so far",
 } as const;

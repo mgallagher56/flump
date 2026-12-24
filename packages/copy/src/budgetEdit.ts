@@ -91,9 +91,9 @@ export function accountLineSource(
   return notSet
     ? { before: `Linked to ${account}, which has no ${amount} saved.` }
     : {
-        before: `The ${amount} on ${account}, your share if it is joint, from the `,
+        before: `The ${amount} on ${account} comes from the `,
         page,
-        after: " page. Change it there.",
+        after: " page and is your share if the account is joint. Change it there.",
       };
 }
 
@@ -131,7 +131,7 @@ export const PARTLY_SAVED =
 export function mortgageLineSource(notSet: boolean): LinkedLineSource {
   return notSet
     ? { before: "Linked to your mortgage payment, which is not saved yet." }
-    : { before: "Your own cost, from your ", page: "mortgage details", after: "." };
+    : { before: "Your own cost comes from your ", page: "mortgage details", after: "." };
 }
 
 /** What a rent or household line's typed figure saves, by what its housing details hold. */
@@ -143,10 +143,10 @@ export function housingLineSource(state: HousingLineState, shared = false): stri
     case "notSet":
       return `Linked to your housing details, which have no payment saved. A figure you type here saves there${shared ? " as the whole rent" : ""}.`;
     case "household":
-      return "Your household contribution, from your housing details. A change here updates them across Flump.";
+      return "Your household contribution comes from your housing details. A change here updates them across Flump.";
     case "shared":
       return "Your share of the whole rent in your housing details. To change the rent, finish editing and use Edit your rent under Housing.";
     case "rent":
-      return "The whole rent, from your housing details. A change here updates them across Flump.";
+      return "The whole rent comes from your housing details. A change here updates them across Flump.";
   }
 }

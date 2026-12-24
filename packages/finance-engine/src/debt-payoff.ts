@@ -1034,7 +1034,7 @@ export function buildDebtFreeDateWorking(input: {
     ],
     result: { label: "Estimated debt-free by", amount: debtFreeDate },
     layoutNotes: [
-      "Worked out month by month from your balances and APRs, with no new borrowing. A cleared debt's payment moves to the next.",
+      "This is worked out each month from your balances and APRs and assumes no new borrowing. A cleared debt's payment moves to the next.",
       ...notes,
     ],
     notes: notes.length > 0 ? notes : undefined,

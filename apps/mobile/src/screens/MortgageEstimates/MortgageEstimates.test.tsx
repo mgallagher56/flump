@@ -139,7 +139,7 @@ describe("MortgageEstimates", () => {
       ).toBeOnTheScreen();
       expect(
         screen.getByText(
-          "Estimates of a loan size and monthly payment, from your figures and the assumptions you set.",
+          "Estimate a loan size and monthly payment from your figures and the assumptions you set.",
         ),
       ).toBeOnTheScreen();
     });
@@ -392,7 +392,7 @@ describe("MortgageEstimates", () => {
       await u.press(screen.getByTestId("mortgage-estimates-stamp-duty-toggle"));
       expect(
         screen.getByText(
-          "Worked out on the property price in your estimate above, and taken off your deposit with other buying costs.",
+          "Stamp duty is worked out on the property price in your estimate above and comes off your deposit with other buying costs.",
         ),
       ).toBeOnTheScreen();
       expect(screen.queryByLabelText("Property price")).toBeNull();

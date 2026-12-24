@@ -219,11 +219,11 @@ export const HomeJourney: FC = () => {
           <h2 className={s.title} id="journey-title">
             From ballpark figures to one clear picture
           </h2>
-          <p className={s.lead}>Five areas, one at a time, in the order money moves.</p>
+          <p className={s.lead}>Go through the five areas in the order money moves.</p>
           {/* The path as a list a reader can see and count (owner feedback, 16 Dec 2026): a row from
               64rem, stacked below. Kept to one short line each so the journey's scene still
               starts where it did (JOURNEY_REACH, the page's reserve for the journey). */}
-          <ol aria-label="The five areas, in order" className={s.path} data-journey-path="">
+          <ol aria-label="The five areas in order" className={s.path} data-journey-path="">
             {JOURNEY_PATH.map((step) => (
               <li className={s.pathStep} key={step}>
                 <span className={s.pathText}>{step}</span>

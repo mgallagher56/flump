@@ -294,7 +294,9 @@ describe("RetirementWhatIf", () => {
       .setup()
       .press(screen.getByRole("button", { name: "About Counted towards retirement" }));
     expect(
-      screen.getByText("The accounts that count towards retirement, from your monthly check-ins."),
+      screen.getByText(
+        "The total of the accounts that count towards retirement at each monthly check-in.",
+      ),
     ).toBeOnTheScreen();
   });
 

@@ -174,7 +174,7 @@ describe("NetWorthHistory", () => {
     await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("history-hero");
     expect(screen.getByTestId("history-description")).toHaveTextContent(
-      "Your net worth, recorded once a month.",
+      "Your net worth is recorded once a month.",
     );
     const order = ["history-description", "history-check-in", "history-hero", "history-chart"];
     expect(idsInOrder().filter((id) => order.includes(id))).toEqual(order);

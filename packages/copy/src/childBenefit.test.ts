@@ -64,7 +64,7 @@ describe("the Child Benefit section's words", () => {
       },
       {
         id: "left",
-        label: "Left after the charge, a year",
+        label: "Left after the charge each year",
         figure: "£1,191",
         amount: 1191.35,
         total: true,

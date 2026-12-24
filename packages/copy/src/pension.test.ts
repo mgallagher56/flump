@@ -44,7 +44,7 @@ describe("the Pension page's words", () => {
       "No monthly payment set",
     );
     expect(potMonthly({ isCurrent: false, monthlyContribution: 250 }, true)).toBe(
-      "Past pot, nothing going in",
+      "Past pot with nothing going in",
     );
   });
 
@@ -57,6 +57,6 @@ describe("the Pension page's words", () => {
   it("puts the relief, tax year and input error into words", () => {
     expect(reliefSentence(39)).toBe("Covered by tax and National Insurance relief: £39 a month.");
     expect(asAtTaxYear("2026/27")).toBe("As at tax year 2026/27");
-    expect(contributionInputError(60)).toBe("Enter a percentage from 0 to 60, in steps of 0.5.");
+    expect(contributionInputError(60)).toBe("Enter a percentage from 0 to 60 in steps of 0.5.");
   });
 });

@@ -361,7 +361,7 @@ describe("the Pay set piece's switch", () => {
     render(<JourneySample setPiece stop="pay" />);
     fireEvent.click(radio("Both"));
     const slip = within(htmlElement(selfEmployed()));
-    expect(slip.getByText("Self-employed, one year, with the £35,000 salary")).toBeDefined();
+    expect(slip.getByText("One year of self-employment with the £35,000 salary")).toBeDefined();
     // The payslip's 5% net-pay pension (1,750) takes the pay Income Tax is on to 33,250, which
     // uses the 12,570 allowance and 20,680 of the 37,700 basic band, leaving 17,020.
     // Income Tax on the 26,000 profit: 17,020 x 20% + 8,980 x 40% = 3,404 + 3,592 = 6,996.

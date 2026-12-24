@@ -58,7 +58,7 @@ describe("ChildBenefit", () => {
     expect(row("charge")).toHaveAccessibleName(
       "Child Benefit charge a year, £1,191, 50% of Child Benefit, about £99 a month",
     );
-    expect(row("left")).toHaveAccessibleName("Left after the charge, a year, £1,191");
+    expect(row("left")).toHaveAccessibleName("Left after the charge each year, £1,191");
     expect(screen.getByTestId("child-benefit-income")).toHaveDisplayValue("70,000");
     expect(screen.getByTestId("child-benefit-income-note")).toHaveTextContent(
       /^This starts from your saved salary/,

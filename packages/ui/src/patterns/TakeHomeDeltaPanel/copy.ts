@@ -21,7 +21,7 @@ export const DELTA_TABLE_ROWS: ReadonlyArray<{ key: DeltaComponentKey; label: st
 ];
 
 export const ASSUMPTION_COPY = {
-  annualMethod: "Worked out on a full year's pay, not pay period by pay period.",
+  annualMethod: "Worked out on a full year's pay rather than each pay period.",
   regionAssumed: "Uses England, Wales and Northern Ireland rates because no region is set.",
   childBenefitExcluded: "Take-home does not include the Child Benefit you receive.",
   hicbcIndividualBasis:

@@ -306,7 +306,7 @@ describe("PageHeader Pattern", () => {
     render(
       <PageHeader
         actions={<button type="button">Add</button>}
-        description="Everything you own and owe, in one place."
+        description="See everything you own and owe in one place."
         title="Your accounts"
       />,
     );
@@ -314,7 +314,7 @@ describe("PageHeader Pattern", () => {
       "[@media_screen_and_(max-height:_479.98px)_and_(orientation:_landscape)_and_(pointer:_coarse)]";
     // The description leaves sight but stays in the accessibility tree (visually hidden, not
     // display none), so a screen reader still hears it.
-    const description = screen.getByText("Everything you own and owe, in one place.");
+    const description = screen.getByText("See everything you own and owe in one place.");
     expect(description.className).not.toContain(`${q}:d_none`);
     expect(description.className).toContain(`${q}:pos_absolute`);
     expect(description.className).toContain(`${q}:w_1px`);

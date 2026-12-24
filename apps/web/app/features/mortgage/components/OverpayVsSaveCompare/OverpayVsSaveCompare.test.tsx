@@ -162,7 +162,7 @@ describe("<OverpayVsSaveCompare /> unknown inputs and caveats", () => {
         .join(" ");
     expect(described("Savings interest rate")).toContain("Change it to match your account.");
     openYears();
-    expect(described("Years to compare")).toContain("up to the years left on your mortgage");
+    expect(described("Years to compare")).toContain("up to the end of your mortgage");
     // The tax choice names its after-tax rate.
     const select = document.querySelector("select");
     expect(select.getAttribute("aria-describedby")).toContain("overpay-compare-net-rate");
@@ -251,7 +251,7 @@ describe("<OverpayVsSaveCompare /> when the overpaid mortgage ends", () => {
     );
     expect(
       screen.getByText(
-        "Compared over 8 years 8 months, up to when the overpaid mortgage would end.",
+        "Compared over 8 years 8 months because the overpaid mortgage would end then.",
       ),
     ).toBeDefined();
   });

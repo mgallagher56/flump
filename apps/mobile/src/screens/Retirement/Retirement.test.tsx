@@ -271,7 +271,7 @@ describe("Retirement", () => {
       // By hand: retiring at 65 (the saved plan), after income tax, a typed £30,000 target.
       expect(web.hero.label).toBe("Estimated yearly income from age 65");
       expect(web.hero.subline).toBe("Your target: £30,000 a year.");
-      expect(screen.getByText("Estimates in today's prices, after income tax.")).toBeOnTheScreen();
+      expect(screen.getByText("Estimates after income tax in today's prices.")).toBeOnTheScreen();
       for (const i of [0, 1, 2, 3] as const) {
         expect(screen.getByLabelText(cardName(web, i))).toBeOnTheScreen();
       }
@@ -545,7 +545,7 @@ describe("Retirement", () => {
       expect(await screen.findByLabelText(heroName(web))).toBeOnTheScreen();
       // Born 1982: 45 in June 2027; the plan still retires at 65.
       expect(web.hero.label).toBe("Estimated yearly income before tax from age 65");
-      expect(screen.getByText("Estimates in today's prices, before tax.")).toBeOnTheScreen();
+      expect(screen.getByText("Estimates before tax in today's prices.")).toBeOnTheScreen();
       expect(screen.getByTestId("retirement-refusal")).toHaveTextContent(web.refusalLine ?? "-");
       expect(web.refusalLine).toMatch(/The figures here are before income tax\.$/);
       expect(screen.getByLabelText(cardName(web, 1))).toBeOnTheScreen();
@@ -553,7 +553,7 @@ describe("Retirement", () => {
       expect(screen.queryByText(/Estimated income tax: £0/)).toBeNull();
       await press("retirement-what-if-assumptions-toggle");
       expect(
-        screen.getByText(/^Growth band:.*Figures are in today's prices, before tax\.$/),
+        screen.getByText(/^Growth band:.*Figures are in today's prices before tax\.$/),
       ).toBeOnTheScreen();
       expect(screen.queryByText("Income tax")).toBeNull();
     });
@@ -644,7 +644,7 @@ describe("Retirement", () => {
       await openZone();
       await typeIn("retirement-what-if-contribution", "10.3");
       expect(
-        screen.getByText("Enter a percentage from 0 to 40, in steps of 0.5."),
+        screen.getByText("Enter a percentage from 0 to 40 in steps of 0.5."),
       ).toBeOnTheScreen();
       await typeIn("retirement-what-if-contribution", "10.5");
       expect(screen.queryByText(/in steps of 0.5/)).toBeNull();

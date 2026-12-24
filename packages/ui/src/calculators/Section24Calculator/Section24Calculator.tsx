@@ -39,7 +39,7 @@ export const SECTION24_COPY = {
   title: "Tax on rental income under Section 24",
   intro:
     "Estimate the tax on rental income when mortgage interest gets a 20% tax credit and is not deducted from profit.",
-  rentalIncome: "Rental income a year, before costs",
+  rentalIncome: "Rental income a year before costs",
   mortgageInterest: "Mortgage interest a year",
   otherIncome: "Other taxable income a year",
   otherIncomeHelper: "Salary or profits.",
@@ -50,7 +50,7 @@ export const SECTION24_COPY = {
   kpiCash: "Estimated cash left a year",
   kpiCashSubtext: "After costs, interest and tax.",
   kpiRate: "Tax share of taxable profit",
-  kpiRateSubtext: "Rent less costs, before interest.",
+  kpiRateSubtext: "Rent minus costs. Interest is not taken off.",
   broughtForwardDrawer: "Unused interest from earlier years",
   broughtForward: "Mortgage interest not yet used from earlier years",
   broughtForwardHelper: "Shown on your last tax return, if you have any.",

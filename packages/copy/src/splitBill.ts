@@ -8,7 +8,7 @@ import { formatCurrency } from "@flump/format";
 /** The tool's name and the line under it, in both apps' lists and on its page. */
 export const SPLIT_BILL_ENTRY = {
   title: "Split a bill",
-  description: "Work out what each person pays, with or without a tip.",
+  description: "Work out what each person pays with or without a tip.",
 } as const;
 
 export const SPLIT_BILL = {

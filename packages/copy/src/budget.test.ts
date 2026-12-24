@@ -225,10 +225,10 @@ describe("the dates of a budget line", () => {
   it("says what happens to a line in a month, without a figure when none is set", () => {
     const line = { id: "a", name: "Rent", isIncome: false, notSet: false };
     expect(budgetChangeText({ ...line, kind: "starts", monthlyBefore: 0, monthlyAfter: 850 })).toBe(
-      "Starts, £850 a month",
+      "Starts at £850 a month",
     );
     expect(budgetChangeText({ ...line, kind: "ends", monthlyBefore: 850, monthlyAfter: 0 })).toBe(
-      "No longer counted, £850 a month",
+      "£850 a month is no longer counted",
     );
     expect(
       budgetChangeText({ ...line, kind: "changes", monthlyBefore: 900, monthlyAfter: 950 }),

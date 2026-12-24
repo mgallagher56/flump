@@ -352,7 +352,7 @@ export const FieldErrors: Story = {
     await expect(canvas.getByText("Enter a work description.")).toBeInTheDocument();
     await expect(
       canvas.getByText(
-        "Enter hours worked as a number from 0 to 10,000, with up to two decimal places.",
+        "Enter hours worked as a number from 0 to 10,000 with up to two decimal places.",
       ),
     ).toBeInTheDocument();
     await expect(hours).toHaveAttribute("aria-invalid", "true");

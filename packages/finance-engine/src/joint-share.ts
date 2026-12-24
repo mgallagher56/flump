@@ -321,5 +321,5 @@ export function describeJointWholeHistory(
     return null;
   }
   const share = SHARE_PERCENT_FORMAT.format(resolveAccountSharePercent(input));
-  return `The whole ${wholeOf} each month, as recorded. Your share is ${share}% of it.`;
+  return `This is the whole ${wholeOf} for each month. Your share is ${share}% of it.`;
 }

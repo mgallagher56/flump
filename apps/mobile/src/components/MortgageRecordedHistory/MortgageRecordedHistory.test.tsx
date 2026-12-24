@@ -26,7 +26,7 @@ describe("MortgageRecordedHistory", () => {
     // The description takes the line under the title once open, as on every section.
     await userEvent.setup().press(screen.getByTestId("h-toggle"));
     expect(screen.getByTestId("h-description")).toHaveTextContent(
-      "Your mortgage balance as recorded each month, beside the schedule, your equity and your savings.",
+      "See your recorded mortgage balance each month beside the schedule, your equity and your savings.",
     );
   });
 

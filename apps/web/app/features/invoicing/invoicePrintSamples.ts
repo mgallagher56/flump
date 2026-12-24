@@ -48,7 +48,7 @@ export const oneRateInvoice: InvoicingPageInvoice = {
   vatRatePct: null,
   vatAmount: 0,
   total: 180,
-  notes: "Bank transfer, quoting INV-0001.",
+  notes: "Pay by bank transfer and quote INV-0001.",
   taxRecordId: null,
   entries: [
     entry("e1", "2026-12-02", "Checkout fix", 1.5, 36, "Fixed the script loading on checkout."),

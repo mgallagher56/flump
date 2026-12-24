@@ -25,7 +25,7 @@ const percent = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 export const ALLOWANCE_COMPARISON = {
   recorded: "Expenses you have recorded",
   /** Before the whole allowance, when the income caps it. */
-  limitedTo: "Up to your income, from an allowance of",
+  limitedTo: "Limited to your income because it is below the allowance of",
   sourceLink: "Tax-free allowances on property and trading income on GOV.UK",
 } as const;
 

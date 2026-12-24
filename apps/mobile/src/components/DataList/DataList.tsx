@@ -11,7 +11,7 @@ interface DataListRow {
   id: string;
   /** "October 2026", or an account's name. */
   label: string;
-  /** "£186,550", "+£150". Tabular. Left out where the note says it all ("Starts, £850 a month"). */
+  /** "£186,550", "+£150". Tabular. Left out where the note says it all ("Starts at £850 a month"). */
   figure?: string;
   /** What a screen reader hears for the figure when it differs ("up £150"). */
   spoken?: string;

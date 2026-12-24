@@ -20,8 +20,8 @@ describe("labels", () => {
     expect(yearLabel(2025, 12)).toBe("2025");
     expect(yearLabel(2024, 1)).toBe("2024 (1 month)");
     expect(yearLabel(2024, 5)).toBe("2024 (5 months)");
-    expect(overallLabel(24, true)).toBe("Overall, a year on average");
-    expect(overallLabel(3, false)).toBe("Overall, over 3 months");
+    expect(overallLabel(24, true)).toBe("Overall average a year");
+    expect(overallLabel(3, false)).toBe("Over all 3 months");
   });
 });
 
@@ -78,7 +78,7 @@ describe("RecordedReturn", () => {
     const figures = within(region)
       .getAllByRole("definition")
       .map((d) => d.textContent);
-    expect(terms).toEqual(["2024 (1 month)", "2025 (2 months)", "Overall, over 3 months"]);
+    expect(terms).toEqual(["2024 (1 month)", "2025 (2 months)", "Over all 3 months"]);
     expect(figures).toEqual(["1.0%", "-12.9%", "-12.1%"]);
     expect(
       within(region).getByText("Assumes £100 paid in each month, your monthly contribution."),
@@ -120,7 +120,7 @@ describe("RecordedReturn", () => {
     const terms = within(region)
       .getAllByRole("term")
       .map((t) => t.textContent);
-    expect(terms).toEqual(["2026 (2 months)", "Overall, over 2 months"]);
+    expect(terms).toEqual(["2026 (2 months)", "Over all 2 months"]);
     const line = screen.getByText("The estimated annual return you set for this account is 5%.");
     expect(region.contains(line)).toBe(false);
   });

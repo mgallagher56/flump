@@ -42,7 +42,7 @@ export const SAMPLE_HOUSEHOLDS: Record<SampleHouseholdKey, SampleHousehold> = {
   renter: {
     key: "renter",
     label: "Renting",
-    description: "Renting in England on £35,000 a year, with savings, a pension and a card.",
+    description: "Renting in England on £35,000 a year with savings, a pension and a card.",
     fixture: sampleRenter,
     pensionEmployerPercent: 4,
   },
@@ -50,7 +50,7 @@ export const SAMPLE_HOUSEHOLDS: Record<SampleHouseholdKey, SampleHousehold> = {
     key: "homeowner",
     label: "Paying a mortgage",
     description:
-      "Paying a mortgage in England on £35,000 a year, with savings, a pension, a card and a loan.",
+      "Paying a mortgage in England on £35,000 a year with savings, a pension, a card and a loan.",
     fixture: sampleHomeowner,
     pensionEmployerPercent: 4,
   },

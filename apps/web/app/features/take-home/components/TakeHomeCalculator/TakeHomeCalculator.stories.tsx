@@ -42,7 +42,7 @@ export const Default: Story = {
     }
     await userEvent.click(toggle);
     await expect(
-      canvas.getAllByLabelText("Increase or decrease in pay a year, before tax")[0],
+      canvas.getAllByLabelText("Increase or decrease in pay a year before tax")[0],
     ).toBeDefined();
     await expect(canvas.queryAllByRole("button", { name: /savings forecast/ })).toHaveLength(0);
   },

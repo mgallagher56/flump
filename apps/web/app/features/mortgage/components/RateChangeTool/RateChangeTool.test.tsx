@@ -74,7 +74,7 @@ describe("RateChangeTool", () => {
       />,
     );
 
-    const slider = screen.getByRole("slider", { name: "Rate change, in percentage points" });
+    const slider = screen.getByRole("slider", { name: "Rate change in percentage points" });
     fireEvent.change(slider, { target: { value: "2" } });
     expect(screen.getByTestId("rate-change-comparisons").textContent).toContain(
       "Payment at 6%, 2 points higher",

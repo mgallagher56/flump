@@ -25,7 +25,7 @@ const TITLES = [
   "Debt and borrowing",
   "Savings and retirement",
   "Accounts and net worth",
-  "Where you stand, in one picture",
+  "Where you stand in one picture",
 ];
 
 /** Parses server HTML the way a browser with JavaScript off would show it. */
@@ -130,7 +130,7 @@ describe("HomeJourney", () => {
     const host = serverDom();
     const path = host.querySelector("[data-journey-path]");
     expect(path?.tagName).toBe("OL");
-    expect(path?.getAttribute("aria-label")).toBe("The five areas, in order");
+    expect(path?.getAttribute("aria-label")).toBe("The five areas in order");
     expect(Array.from(path?.querySelectorAll("li") ?? [], (li) => li.textContent)).toEqual([
       "Income",
       "Outgoings",
@@ -142,7 +142,7 @@ describe("HomeJourney", () => {
     expect(path?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(5);
     const intro = host.querySelector("[data-journey-intro]");
     expect(Array.from(intro?.querySelectorAll("p") ?? [], (p) => p.textContent)).toEqual([
-      "Five areas, one at a time, in the order money moves.",
+      "Go through the five areas in the order money moves.",
       "Then where you stand.",
     ]);
     expect(path?.nextElementSibling?.textContent).toBe("Then where you stand.");

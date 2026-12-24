@@ -315,7 +315,7 @@ describe("Budget", () => {
       // The title is the header's page title (AppHeader), not repeated in the page.
       expect(screen.queryByRole("header", { name: "Your budget" })).toBeNull();
       expect(
-        screen.getByText("Monthly income and spending, and how long your savings last."),
+        screen.getByText("See your monthly income and spending and how long your savings last."),
       ).toBeOnTheScreen();
       // No line under the figure (owner, 20 Dec 2026): safe to spend is on neither.
       expect(screen.getByLabelText(HERO).props.accessibilityLabel).toBe("Left over, £125");

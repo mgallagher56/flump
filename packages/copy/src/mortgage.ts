@@ -126,7 +126,7 @@ export const FIGURES = {
     "You have more than one rental property on Accounts, so we cannot tell which this mortgage is on.",
   heroEmptyPrompt: "Add your remaining balance to see it here.",
   addBalance: "Add your balance",
-  jointBalance: "Whole loan, held jointly",
+  jointBalance: "Whole joint loan",
   /** Beside a payment on a joint mortgage: Mortgage estimates shows the person's own share. */
   jointPayment: "Whole loan",
   savedFigures: "Your saved mortgage figures",
@@ -170,13 +170,13 @@ export const BTL_PROPERTIES_ON_WEBSITE = "Your buy to let properties on the webs
 /** The buy to let overview: the properties the person lets, each with its gross yield (S22 PR D). */
 export const BTL_OVERVIEW = {
   title: "Your buy to let properties",
-  description: "The properties you let, as saved on Accounts.",
+  description: "The properties you let are saved on Accounts.",
   manage: "Edit on Accounts",
   /** With no rental property saved: adds it on the buy to let mortgage's own form. */
   add: "Add the property you let",
   none: "No rental property saved yet",
   listLabel: "Rental properties",
-  prompt: "Add rent in Self Assessment, linked to a property, to see that property's yield.",
+  prompt: "To see a property's yield, add its rent in Self Assessment and link the two.",
 } as const;
 
 /** "1 property", "2 properties". */
@@ -215,7 +215,7 @@ export const EDIT_MORTGAGE = {
   savedOnAccount: "Saved on your mortgage account",
   months: "Months",
   fixedRateEnds: "Fixed rate end date (optional)",
-  paymentNote: "The amount you pay your lender each month, without any overpayment",
+  paymentNote: "The amount you pay your lender each month before any overpayment",
   homeWorth: "What your home is worth",
   homeWorthNote: "Your own estimate. Saved as your home on Accounts.",
   propertyWorth: "What the property is worth",
@@ -338,7 +338,7 @@ export function zoneAnnouncement(withOverpayment: number, overpayment: number): 
 export const zoneSummaryModified = (announcement: string) => `Your illustration: ${announcement}.`;
 
 /** The closed what-if's line: the page shows each of these figures above it (UX S11, H5). */
-export const ZONE_SUMMARY_SAVED = "Starting from your saved mortgage figures, shown above.";
+export const ZONE_SUMMARY_SAVED = "Starting from your saved mortgage figures above.";
 
 export const zoneSummarySaved = (loan: number, rate: number, termYears: number) =>
   `Starting from your mortgage of ${pounds(loan)} at ${rateNumber(rate)}% with ${formatYearsLeft(termYears)} left.`;
@@ -373,8 +373,8 @@ export const OVERPAY = {
   chartTitle: "Mortgage balance by year",
   year: "Year",
   balanceOwed: "Balance owed",
-  noOverpayment: "Balance owed, no overpayment",
-  withOverpayment: "Balance owed, with overpayment",
+  noOverpayment: "Balance owed without overpayment",
+  withOverpayment: "Balance owed with overpayment",
 } as const;
 
 /** The empty prompt: names only the figures still missing. */
@@ -418,7 +418,7 @@ export const OVERPAID_MONEY = "Money overpaid on a mortgage usually cannot be ta
 
 /** Why a comparison stops short of the years asked for. */
 export const endsWithMortgageLine = (months: number) =>
-  `Compared over ${formatDuration(months)}, up to when the overpaid mortgage would end.`;
+  `Compared over ${formatDuration(months)} because the overpaid mortgage would end then.`;
 
 /** The one assumption, stated with the result it qualifies. */
 export const rateAssumption = (rate: number) =>
@@ -453,7 +453,7 @@ export function overpaySummary(input: {
 /** The balance table's caption. */
 export const overpayTableCaption = (hasOverpayment: boolean) =>
   hasOverpayment
-    ? "Mortgage balance by year, no overpayment and with overpayment"
+    ? "Mortgage balance by year with and without overpayment"
     : "Mortgage balance by year";
 
 /** "June 2028" for a stored ISO date, read in UTC. */
@@ -471,7 +471,7 @@ function longMonthYear(iso: string): string | null {
 
 /** The rate change tool: a slider on web, a typed change on the phone. */
 export const RATE_CHANGE = {
-  delta: "Rate change, in percentage points",
+  delta: "Rate change in percentage points",
   deltaHint: "Shows payments if rates rise or fall by this amount.",
   emptyPrompt:
     "Add a loan amount, interest rate and term to see how rate changes affect the payment.",

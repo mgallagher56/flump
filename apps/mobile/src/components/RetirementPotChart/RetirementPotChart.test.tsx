@@ -38,7 +38,7 @@ describe("RetirementPotChart", () => {
   it("Show data: today's row exact, later years rounded, growth never below £0", async () => {
     await draw({ points: POINTS, growthCase: "lower" });
     await showData();
-    expect(screen.getByText("Estimated pots by age, in today's prices")).toBeOnTheScreen();
+    expect(screen.getByText("Estimated pots by age in today's prices")).toBeOnTheScreen();
     // Today: a saved figure, exact: £1,000 pot, £1,000 paid in, £0 growth.
     expect(screen.getByLabelText("Estimated pot, £1,000")).toBeOnTheScreen();
     expect(screen.getByLabelText("Paid in, £1,000")).toBeOnTheScreen();

@@ -14,7 +14,7 @@ import { detailItem, detailLink, detailList, detailText } from "./HomeMoreDetail
 const HOME_DEPTH: ReadonlyArray<{ area: MoneyAreaKey; text: string }> = [
   {
     area: "pay",
-    text: "Self Assessment: income and costs for each tax year, with an estimate of your tax bill",
+    text: "Self Assessment: record income and costs for each tax year and estimate your tax bill",
   },
   {
     area: "savings-and-pension",
@@ -22,11 +22,11 @@ const HOME_DEPTH: ReadonlyArray<{ area: MoneyAreaKey; text: string }> = [
   },
   {
     area: "debt-and-borrowing",
-    text: "Overpay or save, compared, and an estimate of your payment when a fixed rate ends",
+    text: "Compare overpaying with saving and estimate your payment when a fixed rate ends",
   },
   {
     area: "accounts",
-    text: "Your share of a joint account, and a choice of what counts towards net worth",
+    text: "Enter your share of a joint account and choose what counts towards net worth",
   },
 ];
 

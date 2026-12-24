@@ -94,7 +94,7 @@ describe("UI Calculators", () => {
       expect(screen.getByText(/Tax on rental income under Section 24/i)).toBeDefined();
       expect(screen.getAllByText(/Estimated tax on rental income/i).length).toBeGreaterThan(0);
 
-      const slider = screen.getByLabelText("Rental income a year, before costs");
+      const slider = screen.getByLabelText("Rental income a year before costs");
       fireEvent.change(slider, { target: { value: "25000" } });
       expect(screen.getAllByDisplayValue("25000").length).toBeGreaterThan(0);
 

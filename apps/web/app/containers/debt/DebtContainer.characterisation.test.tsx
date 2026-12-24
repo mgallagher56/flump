@@ -549,7 +549,7 @@ describe("the pay-extra what-if (characterisation)", () => {
   it("at £0: the prompt and the minimum-payment interest for the next 12 months", () => {
     expect(whatIf(RENTER, 0)).toEqual({
       outcome:
-        "At minimum paymentsMove the slider to see what changesInterest over the next 12 months, at minimum payments£415",
+        "At minimum paymentsMove the slider to see what changesInterest over the next 12 months at minimum payments£415",
       headline: "",
       order: "Payoff orderBoth orders give the same result for your debts.",
       years: ["Dec 2026£1,800", "Dec 2027£1,495", "Dec 2028£1,105", "Dec 2029£605", "Dec 2030£0"],
@@ -563,7 +563,7 @@ describe("the pay-extra what-if (characterisation)", () => {
     // months = 2 years 11 months sooner.
     expect(whatIf(RENTER, 100)).toEqual({
       outcome:
-        "With the extra paymentDebt-free 2 years 11 months soonerInterest compared with minimum payments only: £775 less.Interest over the next 12 months, with the extra payment£268",
+        "With the extra paymentDebt-free 2 years 11 months soonerInterest compared with minimum payments only: £775 less.Interest over the next 12 months with the extra payment£268",
       headline: "Illustration: debt-free by January 2028, total interest £271",
       order: "Payoff orderBoth orders give the same result for your debts.",
       years: [
@@ -580,7 +580,7 @@ describe("the pay-extra what-if (characterisation)", () => {
   it("homeowner, £100 extra, highest rate first", () => {
     expect(whatIf(HOMEOWNER, 100)).toEqual({
       outcome:
-        "With the extra paymentDebt-free 10 months soonerInterest compared with minimum payments only: £658 less.Interest over the next 12 months, with the extra payment£692",
+        "With the extra paymentDebt-free 10 months soonerInterest compared with minimum payments only: £658 less.Interest over the next 12 months with the extra payment£692",
       headline: "Illustration: debt-free by March 2029, total interest £965",
       order: "Payoff orderBoth orders give the same result for your debts.",
       years: [
@@ -598,7 +598,7 @@ describe("the pay-extra what-if (characterisation)", () => {
   it("homeowner, £10 extra: one month sooner", () => {
     const view = whatIf(HOMEOWNER, 10);
     expect(view.outcome).toBe(
-      "With the extra paymentDebt-free 1 month soonerInterest compared with minimum payments only: £152 less.Interest over the next 12 months, with the extra payment£809",
+      "With the extra paymentDebt-free 1 month soonerInterest compared with minimum payments only: £152 less.Interest over the next 12 months with the extra payment£809",
     );
     expect(view.headline).toBe("Illustration: debt-free by December 2029, total interest £1,471");
   });
@@ -606,7 +606,7 @@ describe("the pay-extra what-if (characterisation)", () => {
   it("everything, £300 extra: 7 months sooner; the student loan stays out", () => {
     expect(whatIf(EVERYTHING, 300)).toEqual({
       outcome:
-        "With the extra paymentDebt-free 7 months soonerInterest compared with minimum payments only: £404 less.Interest over the next 12 months, with the extra payment£884",
+        "With the extra paymentDebt-free 7 months soonerInterest compared with minimum payments only: £404 less.Interest over the next 12 months with the extra payment£884",
       headline: "Illustration: debt-free by May 2028, total interest £957",
       order: "Payoff orderBoth orders give the same result for your debts.",
       years: ["Dec 2026£16,950£16,950", "Dec 2027£4,694£8,475", "Dec 2028£0£0"],
@@ -628,11 +628,11 @@ describe("the pay-extra what-if (characterisation)", () => {
     cleanup();
     const snowball = whatIf(debts, 100, true);
     expect(avalanche.outcome).toBe(
-      "With the extra paymentDebt-free 2 years 10 months soonerInterest compared with minimum payments only: £1,211 less.Interest over the next 12 months, with the extra payment£546",
+      "With the extra paymentDebt-free 2 years 10 months soonerInterest compared with minimum payments only: £1,211 less.Interest over the next 12 months with the extra payment£546",
     );
     expect(avalanche.order).toBe("Payoff orderPays the debt with the highest APR first.");
     expect(snowball.outcome).toBe(
-      "With the extra paymentDebt-free 2 years 10 months soonerInterest compared with minimum payments only: £1,197 less.Interest over the next 12 months, with the extra payment£554",
+      "With the extra paymentDebt-free 2 years 10 months soonerInterest compared with minimum payments only: £1,197 less.Interest over the next 12 months with the extra payment£554",
     );
     expect(snowball.order).toBe("Payoff orderPays the debt with the smallest balance first.");
   });
@@ -671,7 +671,7 @@ describe("the pay-extra what-if (characterisation)", () => {
         100,
       ).outcome,
     ).toBe(
-      "With the extra paymentDebt-free 7 years 4 months soonerInterest compared with minimum payments only: £2,697 less.Interest over the next 12 months, with the extra payment£149",
+      "With the extra paymentDebt-free 7 years 4 months soonerInterest compared with minimum payments only: £2,697 less.Interest over the next 12 months with the extra payment£149",
     );
   });
 
@@ -681,7 +681,7 @@ describe("the pay-extra what-if (characterisation)", () => {
       100,
     );
     expect(view.outcome).toBe(
-      "With the extra paymentNot paid off in this estimateInterest over the next 12 months, with the extra payment£3,090",
+      "With the extra paymentNot paid off in this estimateInterest over the next 12 months with the extra payment£3,090",
     );
     expect(view.headline).toBe("");
     // A row every 12 months to the 360-month chart limit: 31 rows, the last December 2056.
@@ -696,7 +696,7 @@ describe("the pay-extra what-if (characterisation)", () => {
       300,
     );
     expect(view.outcome).toBe(
-      "With the extra paymentPaid off in 3 years 4 monthsInterest compared with minimum payments only: £43,549,460 less.Interest over the next 12 months, with the extra payment£2,731",
+      "With the extra paymentPaid off in 3 years 4 monthsInterest compared with minimum payments only: £43,549,460 less.Interest over the next 12 months with the extra payment£2,731",
     );
     expect(view.headline).toBe("Illustration: debt-free by April 2030, total interest £5,890");
   });
@@ -708,7 +708,7 @@ describe("the pay-extra what-if (characterisation)", () => {
         100,
       ).outcome,
     ).toBe(
-      "With the extra paymentDebt-free 6 months soonerInterest compared with minimum payments only: no change.Interest over the next 12 months, with the extra payment£0",
+      "With the extra paymentDebt-free 6 months soonerInterest compared with minimum payments only: no change.Interest over the next 12 months with the extra payment£0",
     );
   });
 });

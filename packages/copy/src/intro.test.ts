@@ -54,7 +54,7 @@ describe("intro copy by country", () => {
   });
 
   it("an area with nothing UK in it reads the same everywhere", () => {
-    expect(tourAreaCopy("budget", false).heading).toBe("Your month, added up");
-    expect(tourAreaCopy("budget", true).heading).toBe("Your month, added up");
+    expect(tourAreaCopy("budget", false).heading).toBe("What your month adds up to");
+    expect(tourAreaCopy("budget", true).heading).toBe("What your month adds up to");
   });
 });

@@ -39,7 +39,7 @@ describe("the Income page's words", () => {
 
   it("states the estimate's year", () => {
     expect(taxEstimateNote("2026/27")).toBe(
-      "Estimate for 2026/27, based on the figures you entered",
+      "Estimate for 2026/27 based on the figures you entered",
     );
   });
 

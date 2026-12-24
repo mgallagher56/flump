@@ -156,7 +156,7 @@ describe("JourneyStop", () => {
     render(tree(1));
     expect(
       screen.getByText(
-        "Your monthly income and spending, what is left over, and how long your savings would last.",
+        "Add your income and regular spending to see what is left over each month and how long your savings would cover the essentials.",
       ),
     ).toBeTruthy();
     expect(

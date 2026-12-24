@@ -18,7 +18,7 @@ const countFormat = new Intl.NumberFormat("en-GB");
 
 export const SPLIT_COSTS_PAGE = {
   title: "Group expenses",
-  description: "Share the costs of a trip, a home or anything else, and see who owes what.",
+  description: "See who owes what when you share the costs of a trip, a home or anything else.",
   newGroup: "New group",
   openGroups: "Your groups",
   settledGroups: "Settled groups",
@@ -164,7 +164,7 @@ export const SPLIT_COST_FORM = {
   amountTooBig: "Enter an amount below 10,000,000,000.",
   whatMissing: "Enter what it was for.",
   dateMissing: "Enter a date.",
-  rateMissing: "Enter a rate above zero, with up to 6 decimal places.",
+  rateMissing: "Enter a rate above zero with up to 6 decimal places.",
 } as const;
 
 /** The contract's ceiling for an amount. */
@@ -407,7 +407,7 @@ export const SPLIT_GUEST = {
 } as const;
 export const lookingAsLine = (name: string) => `You are looking at this as ${name}.`;
 export const guestJoinLine = (name: string) =>
-  `Join as ${name} with a free Flump account, and add or change costs yourself.`;
+  `Join as ${name} with a free Flump account to add or change costs yourself.`;
 
 export const SPLIT_JOIN = {
   pageTitle: "Join a group",

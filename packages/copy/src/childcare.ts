@@ -64,7 +64,7 @@ export const CHILDCARE = {
     "Each child has their own limits, so work out one child at a time.",
     "The estimate spreads the cost evenly. A limit can be reached sooner if some months cost more.",
     "Providers may charge extra for meals, nappies and trips. These are not included.",
-    "Some providers spread funded hours over more weeks, with fewer hours each week.",
+    "Some providers spread funded hours over more weeks and give fewer hours each week.",
   ],
   conditionsTitle: "Who the support is for",
   conditionsIntro: "These are the main conditions. The official pages have the full rules.",
@@ -93,7 +93,7 @@ export function childcareFundedHint(nation: ChildcareNation, rules: ChildcareSup
     case "scotland":
       return `Up to ${most} for children aged 3 to 5 who have not started school.`;
     case "wales":
-      return `Up to ${most} for working parents of children aged 3 and 4, counting nursery education.`;
+      return `Up to ${most} for working parents of children aged 3 and 4. This includes nursery education.`;
     default:
       return `About ${most} for a full-time pre-school place, or ${hours(smaller.northernIreland)} for part-time.`;
   }

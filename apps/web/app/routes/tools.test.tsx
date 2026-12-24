@@ -141,7 +141,7 @@ describe("Tools Routes", () => {
     expect(tags).toContainEqual({
       name: "description",
       content:
-        "Free during the beta, for UK debt, mortgages, student loans and tax. No account needed.",
+        "Free during the beta for UK debt, mortgages, student loans and tax. No account needed.",
     });
   });
 

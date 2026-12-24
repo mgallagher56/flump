@@ -882,7 +882,7 @@ describe("<MortgageContainer />", () => {
       loaderData = { accounts: btlAccounts(), accountDetails: [], userProfile: OLD_BTL_PROFILE };
       const { container } = customRender(<MortgageContainer />);
       expect(container.querySelector("#btl-overview")?.textContent).toContain(
-        "Add rent in Self Assessment, linked to a property, to see that property's yield.",
+        "To see a property's yield, add its rent in Self Assessment and link the two.",
       );
     });
 
@@ -1584,7 +1584,7 @@ describe("<MortgageContainer />", () => {
       const strip = ltvStrip(container);
       expect(strip).toContain("50%");
       expect(strip).toContain("£200,000");
-      expect(strip).toContain("Whole loan, held jointly");
+      expect(strip).toContain("Whole joint loan");
       openZone();
       fireEvent.click(getByRole("button", { name: "Starting figures" }));
       // An overpayment pays the whole loan, so it is never applied to a share of it.
@@ -2860,9 +2860,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
     test("the closed summary repeats none of the figures the page shows above it", () => {
       loaderData = loaded({ interestRate: 4.125 });
       const { container } = customRender(<MortgageContainer />);
-      expect(summaryLine(container)).toBe(
-        "Starting from your saved mortgage figures, shown above.",
-      );
+      expect(summaryLine(container)).toBe("Starting from your saved mortgage figures above.");
     });
 
     test("an overpayment from either tool is summed up with the payment", () => {

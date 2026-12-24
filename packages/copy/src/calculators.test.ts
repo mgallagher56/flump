@@ -121,7 +121,7 @@ describe("Calculators: debts, cards, overdrafts and mortgages", () => {
       "Overpaying pays the mortgage off 5 years 4 months sooner, if the rate stays the same.",
     );
     expect(mortgageIsaAnnouncement(21_000, 24_500)).toBe(
-      "Illustration: overpaying, estimated interest saved £21,000. ISA, estimated growth £24,500.",
+      "Illustration: overpaying would save an estimated £21,000 in interest. The ISA would grow by an estimated £24,500.",
     );
   });
 });

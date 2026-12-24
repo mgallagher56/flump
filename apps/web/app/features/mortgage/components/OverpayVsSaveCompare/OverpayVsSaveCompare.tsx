@@ -242,7 +242,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
               label="About the years to compare"
               term="Years to compare"
             >
-              Whole years, up to the years left on your mortgage
+              Whole years up to the end of your mortgage
             </InfoTip>
           }
           max={horizonMax}

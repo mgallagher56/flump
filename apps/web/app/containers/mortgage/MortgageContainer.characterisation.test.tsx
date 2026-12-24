@@ -191,7 +191,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSaved. Last updated November 2026TypeResidentialMortgage accountResidential mortgageRepayment typeRepaymentYears left18 years 2 months",
       equity: "Your equity£124,000",
-      zone: "Starting from your saved mortgage figures, shown above.",
+      zone: "Starting from your saved mortgage figures above.",
     });
   });
 
@@ -225,7 +225,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       prompt: null,
       hero: "Monthly payment£1,924Whole loan. Fixed until Apr 2027",
       strip: [
-        "Remaining balance£312,000Whole loan, held jointly",
+        "Remaining balance£312,000Whole joint loan",
         "Interest rate4.2%",
         "Loan to valueNot setYou have more than one property on Accounts, so we cannot tell which is your home.Choose your home",
       ],
@@ -234,7 +234,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSaved. Last updated November 2026TypeResidentialMortgage accountResidential mortgageRepayment typeRepaymentYears left20 years",
       equity: null,
-      zone: "Starting from your saved mortgage figures, shown above.",
+      zone: "Starting from your saved mortgage figures above.",
     });
   });
 
@@ -324,7 +324,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSaved. Last updated 20 November 2026TypeResidentialMortgage accountMortgageRepayment typeRepaymentYears left20 years",
       equity: null,
-      zone: "Starting from your saved mortgage figures, shown above.",
+      zone: "Starting from your saved mortgage figures above.",
     });
   });
 
@@ -352,7 +352,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSavedTypeResidentialMortgage accountMortgageRepayment typeInterest-onlyYears left15 years",
       equity: "Your equity£250,000",
-      zone: "Starting from your saved mortgage figures, shown above.",
+      zone: "Starting from your saved mortgage figures above.",
     });
   });
 
@@ -466,7 +466,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSavedTypeBuy to letMortgage accountFlat 2 mortgageRepayment typeInterest-only",
       equity: "Your equity£100,000",
-      zone: "Starting from your saved mortgage figures, shown above.",
+      zone: "Starting from your saved mortgage figures above.",
     });
   });
 });

@@ -45,7 +45,7 @@ describe("the words of editing a budget", () => {
 
   it("says where an account line's figure comes from, or why it has none", () => {
     expect(said(accountLineSource("savings", "Stocks ISA", false, "Savings"))).toBe(
-      "The monthly saving on Stocks ISA, your share if it is joint, from the Savings page. Change it there.",
+      "The monthly saving on Stocks ISA comes from the Savings page and is your share if the account is joint. Change it there.",
     );
     expect(said(accountLineSource("debt", "Car loan", true, "Debt"))).toBe(
       "Linked to Car loan, which has no monthly payment saved.",
@@ -71,7 +71,7 @@ describe("the words of editing a budget", () => {
   });
 
   it("says where a mortgage payment comes from", () => {
-    expect(said(mortgageLineSource(false))).toBe("Your own cost, from your mortgage details.");
+    expect(said(mortgageLineSource(false))).toBe("Your own cost comes from your mortgage details.");
     expect(said(mortgageLineSource(true))).toBe(
       "Linked to your mortgage payment, which is not saved yet.",
     );
@@ -79,11 +79,11 @@ describe("the words of editing a budget", () => {
 
   it("says what a typed rent saves, the whole of it where it is shared", () => {
     expect(housingLineSource("rent")).toBe(
-      "The whole rent, from your housing details. A change here updates them across Flump.",
+      "The whole rent comes from your housing details. A change here updates them across Flump.",
     );
     expect(housingLineSource("notSet", true)).toMatch(/saves there as the whole rent\.$/);
     expect(housingLineSource("notSet")).toMatch(/saves there\.$/);
-    expect(housingLineSource("household")).toMatch(/^Your household contribution, /);
+    expect(housingLineSource("household")).toMatch(/^Your household contribution comes from /);
     expect(housingLineSource("shared")).toMatch(/^Your share of the whole rent /);
   });
 });

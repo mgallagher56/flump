@@ -5,7 +5,8 @@ const noop = () => undefined;
 const base = { month: "2026-12", onSave: noop, onCancel: noop, checkAmount: () => null };
 const rent = {
   title: "Rent",
-  source: "The whole rent, from your housing details. A change here updates them across Flump.",
+  source:
+    "The whole rent comes from your housing details. A change here updates them across Flump.",
   field: { label: "Rent each month", initial: 950 },
   ownership: { ownership: "joint" as const, sharePercent: 50 },
   dates: NO_BUDGET_DATES,
@@ -13,7 +14,7 @@ const rent = {
 const saving = {
   title: "Monthly saving",
   source:
-    "The monthly saving on Stocks ISA, your share if it is joint, from the Stocks ISA page. Change it there.",
+    "The monthly saving on Stocks ISA comes from the Stocks ISA page and is your share if the account is joint. Change it there.",
   figure: 150,
   link: { label: "Open Stocks ISA", onPress: noop },
   dates: NO_BUDGET_DATES,

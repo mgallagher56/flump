@@ -81,7 +81,7 @@ export const PERIOD = {
 /** The "Counted towards retirement" section. */
 export const COUNTED = {
   title: "Counted towards retirement",
-  info: "The accounts that count towards retirement, from your monthly check-ins.",
+  info: "The total of the accounts that count towards retirement at each monthly check-in.",
 } as const;
 
 /** The drawer "Assumptions, pots and year by year". */
@@ -137,7 +137,7 @@ export const PLAN_DETAILS = {
   target: "Your yearly target: spending after tax (today's prices)",
   typedTarget: "Typed figure",
   get typedTargetAriaLabel() {
-    return `Yearly target, spending after tax, in ${currencyWords()}`;
+    return `Yearly spending target after tax in ${currencyWords()}`;
   },
   budgetTarget: "From budget lines",
   noBudgetLines: "No spending lines other than housing saved yet.",
@@ -163,7 +163,7 @@ export const PLAN_DETAILS = {
     "Pensions that pay a set amount each year under the scheme's rules. They are also called defined benefit pensions. A pension account with a balance is not one of these.",
   finalSalaryAmount: "Yearly amount before tax",
   finalSalaryAmountHelper:
-    "Use the yearly pension on your latest statement, in today's money. If you are still building it up, statements often give one amount for leaving now and one for staying to the scheme's pension age. This estimate uses the amount you type and adds nothing for the years between.",
+    "Use the yearly pension on your latest statement. Enter it in today's money. If you are still building it up, statements often give one amount for leaving now and one for staying to the scheme's pension age. This estimate uses the amount you type and adds nothing for the years between.",
   finalSalaryFromAge: "Paid from age",
   finalSalaryFromAgeHelper:
     "The age the scheme pays that amount from. If it is already being paid, type your age now, or 75 if you are older. The scheme sets the amount for any other age. Flump does not work it out.",

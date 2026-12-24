@@ -530,7 +530,7 @@ describe("Invoicing screen (S23 PR B2)", () => {
 
     await user().press(screen.getByRole("radio", { name: "Invoices (4)" }));
     expect(
-      screen.getByText("Manage draft invoices, issue finalised bills, and record client payments."),
+      screen.getByText("Edit and issue your invoices here. Record a payment when a client pays."),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("invoicing-invoices-website")).toBeNull();
 

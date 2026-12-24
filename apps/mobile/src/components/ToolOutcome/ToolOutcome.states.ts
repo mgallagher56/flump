@@ -67,7 +67,7 @@ export const toolOutcomeStates = {
       {
         label: "Tax share of taxable profit",
         value: { kind: "percent", percent: 20 },
-        caption: "Rent less costs, before interest.",
+        caption: "Rent minus costs. Interest is not taken off.",
       },
     ],
   },

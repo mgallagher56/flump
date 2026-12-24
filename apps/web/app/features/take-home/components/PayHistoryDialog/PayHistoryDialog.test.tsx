@@ -66,6 +66,6 @@ describe("<PayHistoryDialog />", () => {
   it("asks only for take-home pay outside the UK", () => {
     setup(false);
     expect(screen.queryByTestId("pay-history-kind")).toBeNull();
-    expect(screen.getByLabelText(/Take-home pay, a month/)).toBeDefined();
+    expect(screen.getByLabelText(/Monthly take-home pay/)).toBeDefined();
   });
 });

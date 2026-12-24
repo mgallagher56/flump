@@ -58,7 +58,7 @@ export const STUDENT_LOAN_COPY = {
   salary: "Yearly salary before tax",
   balance: "Student loan balance",
   kpiMonth: "Estimated repayment a month",
-  kpiMonthSubtext: "A share of pay above the plan's threshold, taken from your salary.",
+  kpiMonthSubtext: "A share of pay above the plan's threshold is taken from your salary.",
   kpiOutcome: "Estimated outcome",
   outcomeRepaid: "Paid off before write-off",
   outcomeWrittenOff: (years: number) => `Written off after ${years} years`,

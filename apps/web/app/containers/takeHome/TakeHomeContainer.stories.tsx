@@ -51,7 +51,7 @@ export const Overview: Story = {
       canvas.getAllByRole("button", { name: "Show estimate: change your pay" })[0],
     );
     await expect(
-      (await canvas.findAllByLabelText("Increase or decrease in pay a year, before tax input"))[0],
+      (await canvas.findAllByLabelText("Increase or decrease in pay a year before tax input"))[0],
     ).toBeDefined();
     await expect(canvas.queryAllByRole("tab")).toEqual([]);
   },

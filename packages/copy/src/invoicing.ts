@@ -15,7 +15,8 @@ const countFormat = new Intl.NumberFormat("en-GB");
 
 export const INVOICING_PAGE = {
   title: "Work log and invoicing",
-  description: "Log self-employed hours, build numbered invoices, and track payments.",
+  description:
+    "Log self-employed hours and turn them into numbered invoices. You can track payments too.",
   sectionsLabel: "Invoicing sections",
   /** Phone. Spoken loading state. */
   loading: "Loading Work log and invoicing",
@@ -33,7 +34,7 @@ export const WORK_LOG_ROW = {
 export const INVOICING_SECTIONS = {
   workLog: "Work log",
   invoicesTitle: "Invoices",
-  invoicesSubtitle: "Manage draft invoices, issue finalised bills, and record client payments.",
+  invoicesSubtitle: "Edit and issue your invoices here. Record a payment when a client pays.",
   settings: "Invoicing settings",
   /** Phone. The same section where the three names share one row. */
   settingsShort: "Settings",

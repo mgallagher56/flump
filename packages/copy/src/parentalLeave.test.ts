@@ -78,7 +78,7 @@ describe("the parental leave words", () => {
 
   it("says how many weeks there are and how many are paid", () => {
     expect(weeksHint(39, 52)).toBe("Up to 52. Up to 39 are paid.");
-    expect(weeksHint(2, 2)).toBe("Up to 2 weeks, all paid.");
+    expect(weeksHint(2, 2)).toBe("Up to 2 weeks. All are paid.");
     expect(weeksError(52)).toBe("Enter a whole number up to 52.");
   });
 

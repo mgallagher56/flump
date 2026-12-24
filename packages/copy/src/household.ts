@@ -181,7 +181,7 @@ export const HOUSEHOLD_RETIREMENT = {
   /** Web. */
   manageSharing: "Manage what you share",
   estimatesTitle: "Shared estimates",
-  estimatesDescription: "Estimated yearly income after tax in today's prices, shown per person.",
+  estimatesDescription: "Each person's estimated yearly income after tax in today's prices.",
   alreadyRetired: "Already retired",
   /** After a yearly amount. */
   aYear: "a year",
@@ -210,14 +210,14 @@ export const HOUSEHOLD_RETIREMENT = {
     "You retire in different years. The combined figure starts from the later retirement age.",
   combinedTitle: "Combined estimate",
   combinedDescription:
-    "Estimate of yearly income after tax in today's prices, once everyone shown has retired.",
+    "Estimate of yearly income after tax in today's prices when everyone shown has retired.",
   comparedWithTarget: "Compared with target",
   combinedUnavailable: "A combined figure could not be worked out from these estimates.",
   targetTitle: "Household target",
   targetDescription:
-    "A shared yearly spending target after tax, in today's prices. Either member can set or clear it.",
+    "A shared yearly spending target after tax in today's prices. Either member can set or clear it.",
   get targetLabel() {
-    return `Yearly target after tax, in ${currencyWords()}`;
+    return `Yearly target after tax in ${currencyWords()}`;
   },
   get targetInvalid() {
     return `Enter a yearly target of ${pounds(0)} or more.`;

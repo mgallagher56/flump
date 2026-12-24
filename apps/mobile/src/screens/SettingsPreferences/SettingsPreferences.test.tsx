@@ -77,7 +77,7 @@ beforeAll(async () => {
 }, 30_000);
 
 const propertySwitch = () =>
-  screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" });
+  screen.getByRole("switch", { name: "Count property you own minus its mortgage" });
 
 const reminderSwitch = () => screen.getByRole("switch", { name: CHECK_IN_REMINDER.label });
 /** The check-in day's one row, which opens the days in a sheet. */
@@ -149,7 +149,7 @@ describe("SettingsPreferences", () => {
     await preferencesPage(fakeApi(routes(household(OWNER))));
     await settle();
     expect(
-      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+      screen.getByRole("switch", { name: "Count property you own minus its mortgage" }),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("switch", { name: "Count your student loan as a debt" })).toBeNull();
 
@@ -166,7 +166,7 @@ describe("SettingsPreferences", () => {
     await preferencesPage(fakeApi(routes(h, { "GET /accounts": () => fail("unavailable", 503) })));
     await act(async () => jest.advanceTimersByTimeAsync(60_000));
     expect(
-      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+      screen.getByRole("switch", { name: "Count property you own minus its mortgage" }),
     ).toBeOnTheScreen();
     expect(
       screen.getByRole("switch", { name: "Count your student loan as a debt" }),
@@ -210,9 +210,7 @@ describe("SettingsPreferences", () => {
 
     await userEvent
       .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(
-        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
-      );
+      .press(screen.getByRole("switch", { name: "Count property you own minus its mortgage" }));
     await settle();
 
     expect(patches(api)).toEqual([
@@ -227,7 +225,7 @@ describe("SettingsPreferences", () => {
     expect(gets(api)).toHaveLength(readsBefore);
     expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
     expect(
-      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }).props
+      screen.getByRole("switch", { name: "Count property you own minus its mortgage" }).props
         .accessibilityState.checked,
     ).toBe(false);
   });
@@ -300,7 +298,7 @@ describe("SettingsPreferences", () => {
     await preferencesPage(api);
     await settle();
 
-    const propertyName = "Count property you own, less the mortgage on it";
+    const propertyName = "Count property you own minus its mortgage";
     const loanName = "Count your student loan as a debt";
     const loanSwitch = () => screen.getByRole("switch", { name: loanName });
     await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(propertySwitch());
@@ -399,12 +397,10 @@ describe("SettingsPreferences", () => {
     await settle();
     await userEvent
       .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(
-        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
-      );
+      .press(screen.getByRole("switch", { name: "Count property you own minus its mortgage" }));
     await settle();
     expect(
-      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }).props
+      screen.getByRole("switch", { name: "Count property you own minus its mortgage" }).props
         .accessibilityState.checked,
     ).toBe(true);
     expect(screen.getByTestId("settings-net-worth-error")).toHaveTextContent(
@@ -456,16 +452,14 @@ describe("SettingsPreferences", () => {
     await settle();
     await userEvent
       .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(
-        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
-      );
+      .press(screen.getByRole("switch", { name: "Count property you own minus its mortgage" }));
     await settle();
     expect(reads).toBe(2);
     expect(screen.getByTestId("settings-net-worth-error")).toHaveTextContent(
       "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
     );
     expect(
-      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }).props
+      screen.getByRole("switch", { name: "Count property you own minus its mortgage" }).props
         .accessibilityState.checked,
     ).toBe(false);
   });
@@ -629,9 +623,7 @@ describe("SettingsPreferences", () => {
 
     await userEvent
       .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(
-        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
-      );
+      .press(screen.getByRole("switch", { name: "Count property you own minus its mortgage" }));
     await settle();
 
     const scrollViewAfter = asElement(screen.getByTestId("settings-preferences").children[0]);

@@ -100,7 +100,7 @@ describe("RateChangeTool", () => {
     );
     expect(screen.getByLabelText("Loan amount")).toHaveDisplayValue("200,000");
     expect(screen.getByLabelText("Interest rate")).toHaveDisplayValue("4.5");
-    expect(screen.getByLabelText("Rate change, in percentage points")).toHaveDisplayValue("1");
+    expect(screen.getByLabelText("Rate change in percentage points")).toHaveDisplayValue("1");
     expect(screen.queryByTestId("rate-change-basis")).toBeNull();
   });
 
@@ -140,7 +140,7 @@ describe("RateChangeTool", () => {
       </ThemeProvider>,
     );
     const u = userEvent.setup();
-    const delta = screen.getByLabelText("Rate change, in percentage points");
+    const delta = screen.getByLabelText("Rate change in percentage points");
     await u.clear(delta);
     // A cleared change keeps the one held, as web's slider can never be blank.
     expect(seen.some(([key, value]) => key === "delta" && value === null)).toBe(false);

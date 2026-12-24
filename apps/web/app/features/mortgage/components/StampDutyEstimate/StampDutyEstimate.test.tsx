@@ -52,7 +52,7 @@ describe("StampDutyEstimate with a price from the loan estimate (E39 S1c)", () =
     render(<Stateful fromEstimate={empty} />);
     expect(screen.queryByLabelText(/Property price/)).toBeNull();
     expect(screen.getByTestId("stamp-duty-basis").textContent).toBe(
-      "Worked out on the property price in your estimate above, and taken off your deposit with other buying costs.",
+      "Stamp duty is worked out on the property price in your estimate above and comes off your deposit with other buying costs.",
     );
     expect(emptyText()).toBe("Choose where the property is to see an estimate.");
   });

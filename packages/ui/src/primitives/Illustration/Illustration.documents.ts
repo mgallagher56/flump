@@ -672,7 +672,7 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
   /** A: stacked cards, nothing linked yet, a space for the next one. */
   "empty-accounts": {
     height: 286,
-    subject: "Stacked cards, nothing linked yet",
+    subject: "Stacked cards with nothing linked yet",
     pieces: [
       piece(
         150,
@@ -858,7 +858,7 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
   /** A: the monthly check-in slip, ticked. */
   "check-in-done": {
     height: 222,
-    subject: "The monthly check-in slip, ticked",
+    subject: "The ticked monthly check-in slip",
     pieces: [
       underSheet(78, 22, 196, 164, 4),
       piece(20, 14, 260, 190, -2, "paper", [

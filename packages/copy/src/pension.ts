@@ -70,7 +70,7 @@ export const DETAILS = {
   title: "Your pots",
   description: "What is paid straight into each pot, then what goes in from your salary.",
   pots: "Your pots",
-  pastPot: "Past pot, nothing going in",
+  pastPot: "Past pot with nothing going in",
   nothingBesidesSalary: "Nothing besides what goes in from your salary",
   noMonthlyPayment: "No monthly payment set",
   showAllPots: "Show all pots",
@@ -84,7 +84,7 @@ export const DETAILS = {
   ratesNotSetNote: "Add your rates from your payslip to see what goes in each month.",
   edit: "Edit",
   editFacts: "Edit salary and contributions",
-  methodSacrificeNi: "Salary sacrifice, employer adds its National Insurance",
+  methodSacrificeNi: "Salary sacrifice with your employer's National Insurance added",
   methodSacrifice: "Salary sacrifice",
   methodNone: "No salary sacrifice",
 } as const;
@@ -152,7 +152,7 @@ export const ZONE = {
 
 /** Phone: a typed percentage the input cannot take, in half steps up to the ceiling. */
 export const contributionInputError = (max: number) =>
-  `Enter a percentage from 0 to ${max}, in steps of 0.5.`;
+  `Enter a percentage from 0 to ${max} in steps of 0.5.`;
 
 /** The effect on take-home pay. Some words repeat the shared UI package's take-home panel. */
 export const TAKE_HOME = {

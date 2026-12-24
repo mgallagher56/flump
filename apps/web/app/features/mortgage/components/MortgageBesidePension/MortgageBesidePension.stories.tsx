@@ -56,7 +56,7 @@ export const ThroughWork: Story = {
     await fireEvent.click(more);
     const [tax] = canvas.getAllByLabelText("Tax when you take it out");
     await fireEvent.change(tax, { target: { value: "40" } });
-    await expect(canvas.getAllByText("Tax when taken out, at 40%")[0]).toBeInTheDocument();
+    await expect(canvas.getAllByText("Tax at 40% when taken out")[0]).toBeInTheDocument();
     await fireEvent.change(tax, { target: { value: "20" } });
     await fireEvent.click(more);
   },

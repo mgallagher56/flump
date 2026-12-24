@@ -28,7 +28,7 @@ import {
 } from "./WhatIShareSection.styles";
 
 const PENSION_SEPARATE_NOTE =
-  "Pensions are always individual. Shared pensions appear side by side in the household view, never merged.";
+  "Pensions are always individual. Shared pensions appear side by side in the household view and are never merged.";
 
 export interface WhatIShareSectionProps {
   /** The person's own choice for sharing their C6 retirement estimate. Off by default. */

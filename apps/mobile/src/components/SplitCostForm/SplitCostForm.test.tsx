@@ -321,7 +321,7 @@ describe("SplitCostForm", () => {
     await user.type(screen.getByTestId(f("what")), "Taxi");
     await user.press(screen.getByTestId(f("submit")));
     expect(
-      screen.getByText("Enter a rate above zero, with up to 6 decimal places."),
+      screen.getByText("Enter a rate above zero with up to 6 decimal places."),
     ).toBeOnTheScreen();
     await user.press(screen.getByTestId(f("rate-choice-charged")));
     await user.type(screen.getByTestId(f("charged")), "16.20");

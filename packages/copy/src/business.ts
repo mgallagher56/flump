@@ -27,7 +27,7 @@ export const BUSINESS_PAGE = {
   addCost: "Add a cost",
   yearTitle: "Regular costs a year",
   yearExplain:
-    "Each active monthly cost times 12, plus each active yearly cost. Planned and ended costs are left out, and so is anything paid once or as you go.",
+    "Each active monthly cost is multiplied by 12 and added to the active yearly costs. Planned and ended costs are left out, and so is anything paid once or as you go.",
   record: "This is your own record, not the company's accounts.",
   activeTitle: "Costs",
   plannedTitle: "Planned costs",
@@ -43,7 +43,7 @@ export const BUSINESS_PAGE = {
   repay: "Mark as paid back",
   paymentsTitle: "Payments",
   noPaymentsTitle: "No payments yet",
-  noPaymentsDescription: "Add what has been paid, with its receipt if you have one.",
+  noPaymentsDescription: "Add what has been paid and its receipt if you have one.",
   owed: "owed back to you",
 } as const;
 

@@ -133,7 +133,7 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
         <div className={groupsGrid()}>
           {owned.length > 0 ? (
             <PageSection
-              description="Shared money and property, read only."
+              description="Shared money and property. Read only."
               icon={Wallet}
               id="household-accounts-owned"
               title="What is owned"
@@ -149,7 +149,7 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
 
           {owed.length > 0 ? (
             <PageSection
-              description="Shared borrowing, read only."
+              description="Shared borrowing. Read only."
               icon={CreditCard}
               id="household-accounts-owed"
               title="What is owed"

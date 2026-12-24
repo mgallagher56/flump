@@ -153,9 +153,7 @@ describe("the Mortgage page's words", () => {
     expect(overpayNote(18_500, 4.5)).toBe(
       "Less interest in total (estimate): ~£18,500. Assumes the rate stays at 4.5% for the whole term.",
     );
-    expect(overpayTableCaption(true)).toBe(
-      "Mortgage balance by year, no overpayment and with overpayment",
-    );
+    expect(overpayTableCaption(true)).toBe("Mortgage balance by year with and without overpayment");
     expect(overpayTableCaption(false)).toBe("Mortgage balance by year");
   });
 
@@ -220,7 +218,7 @@ describe("the Mortgage page's words", () => {
 
   it("when the overpaid mortgage ends a comparison", () => {
     expect(endsWithMortgageLine(34)).toBe(
-      "Compared over 2 years 10 months, up to when the overpaid mortgage would end.",
+      "Compared over 2 years 10 months because the overpaid mortgage would end then.",
     );
   });
 

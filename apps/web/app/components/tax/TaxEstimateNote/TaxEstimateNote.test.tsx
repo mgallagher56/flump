@@ -8,7 +8,7 @@ describe("TaxEstimateNote", () => {
   it("states it is an estimate for the tax year, based on the user's figures", () => {
     render(<TaxEstimateNote taxYear="2026/27" />);
     expect(
-      screen.getByText(/^Estimate for 2026\/27, based on the figures you entered$/),
+      screen.getByText(/^Estimate for 2026\/27 based on the figures you entered$/),
     ).toBeDefined();
   });
 

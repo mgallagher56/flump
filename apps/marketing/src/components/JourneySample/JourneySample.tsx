@@ -616,8 +616,8 @@ const SelfEmployedSample: FC<SelfEmployedSampleProps> = ({ withSalary = false })
       <p className={s.seHead}>
         <span>
           {withSalary
-            ? `Self-employed, one year, with the ${formatGbp(figures.payeSalary)} salary`
-            : "Self-employed, one year"}
+            ? `One year of self-employment with the ${formatGbp(figures.payeSalary)} salary`
+            : "One year of self-employment"}
         </span>
         <ExampleTag variant="paper" />
       </p>

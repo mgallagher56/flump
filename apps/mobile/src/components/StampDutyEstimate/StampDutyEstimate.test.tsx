@@ -117,7 +117,7 @@ describe("StampDutyEstimate", () => {
     await draw(stampDutyEstimateStates.fromEstimate);
     expect(
       screen.getByText(
-        "Worked out on the property price in your estimate above, and taken off your deposit with other buying costs.",
+        "Stamp duty is worked out on the property price in your estimate above and comes off your deposit with other buying costs.",
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByLabelText("Property price")).toBeNull();

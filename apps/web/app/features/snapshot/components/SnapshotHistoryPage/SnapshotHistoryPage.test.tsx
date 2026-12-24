@@ -167,7 +167,7 @@ describe("SnapshotHistoryPage", () => {
   it("with no history, prompts for the first check-in", async () => {
     const { container } = renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Net worth history" })).toBeDefined();
-    expect(screen.getByText("Your net worth, recorded once a month.")).toBeDefined();
+    expect(screen.getByText("Your net worth is recorded once a month.")).toBeDefined();
     expect(screen.getByRole("heading", { name: "No monthly balances yet" })).toBeDefined();
     expect(screen.queryByTestId("hero-figure")).toBeNull();
     expectPageRules(container, { maxFigures: 0, projectionNotices: 0 });

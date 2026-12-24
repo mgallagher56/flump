@@ -12,7 +12,7 @@ export const MOBILE_APP = {
   path: "/mobile-app",
   /** The Features menu, the footer and the home band's link. */
   navLabel: "Mobile app",
-  menuDescription: "Android and iOS, coming soon",
+  menuDescription: "Coming soon to Android and iOS",
   h1: "Flump on your phone",
   /**
    * The line under the h1 (owner, 20 Dec 2026, "Less fog, wherever you go"), with the brand line
@@ -20,7 +20,7 @@ export const MOBILE_APP = {
    */
   lead: "Less fog, wherever you go.",
   /** The home band's sentence: the same line, naming the phones the app is for. */
-  homeLine: "Less fog, wherever you go, with the Flump app for Android and iOS.",
+  homeLine: "Less fog, wherever you go. The Flump app is coming soon to Android and iOS.",
   facts: [
     {
       id: "same-figures",
@@ -28,7 +28,7 @@ export const MOBILE_APP = {
     },
     {
       id: "hide-amounts",
-      text: "Hide amounts covers every figure on Home and the Accounts list, for when someone can see your screen.",
+      text: "When someone can see your screen, Hide amounts covers every figure on Home and the Accounts list.",
     },
     {
       id: "app-lock",
@@ -46,6 +46,6 @@ export const MOBILE_APP = {
   meta: {
     title: "Flump mobile app for Android and iOS | Flump",
     description:
-      "The Flump app for Android and iOS, coming soon: the same figures as the website, changes kept offline, Hide amounts and App lock.",
+      "The Flump app is coming soon to Android and iOS. It has the same figures as the website, Hide amounts and App lock. Changes you make offline are kept.",
   },
 } as const;

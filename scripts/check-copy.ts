@@ -33,12 +33,18 @@ export const COPY_SCAN_DIRS = [
   ...MOBILE_SCAN_DIRS,
 ];
 const LOCALE_FILES = ["apps/web/public/locales/en/common.json"];
+const EMAIL_LAYOUT = "apps/backend/src/mail/email-layout.ts";
+const isEmailTemplate = (path: string) => path === EMAIL_LAYOUT || path.endsWith("-email.ts");
 // Rule text, lexicons and generated code name the banned words on purpose.
 const SKIP =
   /\.styles\.ts$|\/(policy|compliance|evals|testing|testUtils|test|ratchets|foundations|__tests__|__fixtures__)\/|advice-allowlist\.ts$/;
 
 function sourceFiles(): Array<string> {
-  return [...collectFiles(repoRoot, COPY_SCAN_DIRS).filter((f) => !SKIP.test(f)), ...LOCALE_FILES];
+  return [
+    ...collectFiles(repoRoot, COPY_SCAN_DIRS).filter((f) => !SKIP.test(f)),
+    ...collectFiles(repoRoot, ["apps/backend/src"]).filter((path) => isEmailTemplate(path)),
+    ...LOCALE_FILES,
+  ];
 }
 
 function main() {

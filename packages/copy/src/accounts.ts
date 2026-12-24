@@ -20,7 +20,7 @@ export { formatSignedChange, spokenChange } from "./home.js";
 export const ACCOUNTS = {
   /** The page title and the line under it. */
   pageTitle: "Your accounts",
-  pageDescription: "Everything you own and owe, in one place.",
+  pageDescription: "See everything you own and owe in one place.",
   /** The list's hero label: the same figure as Home's, under the person's choices. */
   heroLabel: "Net worth",
   seeHowItHasChanged: "See how it has changed",
@@ -29,10 +29,10 @@ export const ACCOUNTS = {
   openingForm: "Opening. This can take a moment on a slow connection.",
   formNotOpened: "We could not open this. Check your connection and try again.",
   ownTitle: "What you own",
-  ownDescription: "Money and property you own, from your saved balances.",
+  ownDescription: "Your saved balances for the money and property you own.",
   ownTotal: "Total you own",
   oweTitle: "What you owe",
-  oweDescription: "Your debts, from your saved balances.",
+  oweDescription: "Your saved balances for what you owe.",
   oweTotal: "Total you owe",
   notCountedTitle: "Not counted in net worth",
   notCountedDescription: "Accounts your net worth choices leave out.",
@@ -133,7 +133,7 @@ export const ACCOUNT = {
   childMoneyShared: "a child's money, not counted",
   historyTitle: "Balance history",
   /** For an account held alone. */
-  historyDescription: "This account's balance each month, as recorded.",
+  historyDescription: "This account's recorded balance each month.",
   noHistoryTitle: "No balance history yet",
   noHistoryDescription: "Record this account's balance each month and its history shows here.",
   chartNotEnough: "The chart appears once this account has more monthly balances.",
@@ -298,12 +298,12 @@ export const HISTORY = {
   title: "Net worth history",
   /** The check-in button once this month's check-in is done. */
   seeCheckIn: "See this month's check-in",
-  description: "Your net worth, recorded once a month.",
+  description: "Your net worth is recorded once a month.",
   heroLabel: "Net worth",
   noEarlierMonth: "No earlier month",
   noChangePrompt: "No earlier month to compare with yet.",
   chartTitle: "Net worth over time",
-  chartDescription: "Your net worth each month, from your recorded balances.",
+  chartDescription: "Your net worth each month is worked out from your recorded balances.",
   earlierCarried: "Filled dots mark recorded months.",
   endCarried: "The open dot is this month's saved balances, not yet recorded.",
   /** The same dot where the last month drawn is an earlier one (a past year on Your year). */

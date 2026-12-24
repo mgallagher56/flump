@@ -113,7 +113,7 @@ export const DATA_PAGE = {
   title: "Data",
   legalHeading: "Legal pages",
   offline:
-    "You are offline. Downloading your data, deleting your data and deleting your account need a connection.",
+    "You are offline. You need a connection to download your data, delete your data or delete your account.",
 } as const;
 
 /** Phone. The export words: the share sheet stands in for web's browser download. */
@@ -123,7 +123,7 @@ export const EXPORT = {
     "The file holds all your figures. Once you share it, Flump can no longer protect it.",
   /** The two files, as rows. */
   spreadsheet: { label: "Spreadsheet", detail: "Without your receipt files" },
-  everything: { label: "All your data", detail: "One JSON file, with your receipt files" },
+  everything: { label: "All your data", detail: "One JSON file and your receipt files" },
   get shared() {
     return `Flump has removed its copy of the file from ${thisDevice()}.`;
   },

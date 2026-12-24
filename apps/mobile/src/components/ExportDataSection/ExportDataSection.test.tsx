@@ -7,7 +7,7 @@ import type { ExportDataSectionProps } from "./ExportDataSection";
 import { exportDataSectionStates } from "./ExportDataSection.states";
 
 /** The two rows' spoken names: the file, then what it is. */
-const EVERYTHING = "All your data, One JSON file, with your receipt files";
+const EVERYTHING = "All your data, One JSON file and your receipt files";
 const SPREADSHEET = "Spreadsheet, Without your receipt files";
 
 async function show(props: Partial<ExportDataSectionProps> = {}) {

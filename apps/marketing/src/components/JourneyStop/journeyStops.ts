@@ -98,7 +98,7 @@ export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
   {
     key: "picture",
     short: SHORT.picture,
-    title: "Where you stand, in one picture",
+    title: "Where you stand in one picture",
     // The app shows left over each month on Budget, not Home, so this never says "your Home page".
     // Breathing room is explained by its tile's info tip, not a line here (owner feedback, 16 Dec
     // 2026).

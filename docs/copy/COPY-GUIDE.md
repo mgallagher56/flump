@@ -246,7 +246,7 @@ This is where finance copy most often misleads. Rules:
 
 ### 5.2 Page introductions
 
-One sentence under the h1 at most, and only if the heading alone does not say what the page is for. It describes the page, not the person: "What you owe, and when it would be paid off at your current payments."
+One sentence under the h1 at most, and only if the heading alone does not say what the page is for. It describes the page, not the person: "See what you owe and when you would pay it off at your current payments."
 
 #### "How this page works" help
 
@@ -271,7 +271,18 @@ Each page's help (`PAGE_HELP_COPY` in `packages/copy/src/intro.ts`, shared by we
 ### 5.4 Punctuation
 
 - No exclamation marks.
-- No em dashes. Do not use a dash for an aside: write two sentences or use a comma.
+- No em dashes. Do not use a dash for an aside: write two sentences.
+- **No clipped pairs** (owner, 24 December 2026). Never join two or three short phrases with commas where a sentence should be. It reads as machine-written. Guard rule `clipped-pair`.
+
+  | Don't                                                           | Do                                                       |
+  | --------------------------------------------------------------- | -------------------------------------------------------- |
+  | "Choose the costs you share, and see them together"             | "Choose the costs you share to see them together"        |
+  | "Every account in one clear view, added up into your net worth" | "See all your accounts together and what they add up to" |
+  | "Self Assessment, with an estimate of the bill"                 | "Self Assessment estimates your tax bill"                |
+  | "Pay each month, before tax"                                    | "Pay each month before tax"                              |
+
+  Write one plain sentence with a verb, write two sentences, or drop the comma. Do not swap the comma for a colon, a dash or brackets. A real list ("a card, loan or overdraft"), an opening clause ("If you rent, ...") and two full sentences joined by "so", "but" or "and" are fine.
+
 - "and", not "&", except in a registered name.
 - No full stop on a heading, button, label or single-sentence tooltip. Full stops on body sentences, error messages and anything with two sentences. The marketing home page h1 is the one exception (5.1).
 - Straight quotes in code; in prose, quote a label exactly as it appears on screen, in double quotes.
@@ -367,9 +378,9 @@ MCP text is read by a model first and a person second. The same rules apply (R7)
 The owner's review of Home, Budget, Income, Savings and Self Assessment found the same faults again and again. Check new copy against them.
 
 - **Say a thing once.** A sub-line that repeats the label or the page ("Across your accounts", "Your saved salary, a month", "From your budget") goes. A card on a monthly page does not add "each month" to its label.
-- **No instructions for using a control.** If a control needs a sentence on how to use it ("Select edit on an account to see its details", "For less pay, use a minus", "Open one to see its entries"), fix the control or its label instead. Put a decrease in the label: "Increase or decrease in pay a year, before tax".
+- **No instructions for using a control.** If a control needs a sentence on how to use it ("Select edit on an account to see its details", "For less pay, use a minus", "Open one to see its entries"), fix the control or its label instead. Put a decrease in the label: "Increase or decrease in pay a year before tax".
 - **One figure per card.** A second figure that competes with the headline on the same card (safe to spend beside left over) confuses both. Pick one.
-- **Short headings and intros.** "Regular spending by category", not a sentence about categories and one-off purchases. "Spending reduction", "Changes". A page intro lists what the page holds: "Your balances, history, what you save each month and how it could grow."
+- **Short headings and intros.** "Regular spending by category", not a sentence about categories and one-off purchases. "Spending reduction", "Changes". A page intro is one plain sentence: "See your balances and how your savings could grow."
 - **No cross-promotion lines.** No "In the app, ..." or "Try this in the savings forecast" lines on a page that already does the job.
 - **Caveats one tap away, required notices in place.** A long explanation goes behind an info button. A required notice keeps its visible lead (5.7): the "Unverified estimate" badge opens the tax sentence word for word, and "Guidance, not advice." stays on the page.
 - **No badges that state the obvious.** The estimate zone's frame says it is an illustration: no "Illustration, not saved" badge. An estimate's tag on Income reads "Estimated" (owner, 20 December 2026).
@@ -548,7 +559,7 @@ Flump may estimate Child Benefit, childcare help and statutory leave pay, and ne
 
 ## 8. The guard
 
-`bun scripts/check-copy.ts` runs in `bun run check:laws` and in CI. It reads every user-facing string in `apps/web/app`, `apps/marketing/src`, `packages/ui/src`, `packages/mcp/src`, `packages/finance-engine/src`, `packages/copy/src` and the locale file, and applies the mechanical rules: exclamation marks, Title Case, block capitals, em dashes, ampersands, the never-use list (6.2), plain words (3.2), hype (2.2), minimisers and judgement words (2.3), no-shaming and gamification words (2.5), vague errors (5.6), "click here" links (5.3), Latin abbreviations and en-US spelling (3.4), and Making Tax Digital claims (7.4). It reads `apps/mobile` too.
+`bun scripts/check-copy.ts` runs in `bun run check:laws` and in CI. It reads every user-facing string in `apps/web/app`, `apps/marketing/src`, `packages/ui/src`, `packages/mcp/src`, `packages/finance-engine/src`, `packages/copy/src`, the customer emails and the locale file, and applies the mechanical rules: exclamation marks, Title Case, block capitals, em dashes, ampersands, the never-use list (6.2), plain words (3.2), hype (2.2), minimisers and judgement words (2.3), no-shaming and gamification words (2.5), vague errors (5.6), "click here" links (5.3), Latin abbreviations and en-US spelling (3.4), and Making Tax Digital claims (7.4). It reads `apps/mobile` too.
 
 - It is a ratchet. Existing hits sit in `scripts/copy-baseline.json`. A file may never gain hits.
 - The Making Tax Digital claims rules (`mtd-claim`, `mtd-submit`, `mtd-compatible-product`) are strict, not a ratchet: any hit fails, and `--write-baseline` never records one. They also catch negations ("not approved by HMRC"): write "Flump does not send anything to HMRC" instead. "Submit", "resubmit" or "submission" followed within 12 words by "to HMRC" or "with HMRC" fails, whoever submits: for the user's own return, write "send your tax return to HMRC".
@@ -556,6 +567,7 @@ Flump may estimate Child Benefit, childcare help and statutory leave pay, and ne
 - `bun scripts/check-copy.ts --list apps/web/app/features/debt` prints every hit under a path, with the guide section and what to write instead.
 - `bun scripts/check-copy.ts --inventory <dir>` writes every user-facing string, one file per polish PR, with hits marked. The audit is built from it.
 - A false positive is fixed by adding the phrase to `ALLOWED_PHRASES` in `scripts/lib/copy-rules.ts` with a reason, never by loosening a pattern.
+- The `clipped-pair` rule (5.4) reads each sentence on its own and works from word lists in `scripts/lib/clipped-pairs.ts`. If it flags a full sentence because it does not know the verb, add the verb to `FINITE`. It skips the legal terms, the privacy notice, the cookies page, the fixed "Where to get help with money" page, text a model reads (all of `packages/mcp`), the tax test vectors and the phone's sample states (`.states.ts`). `ALLOWED_PHRASES` does not reach this rule: a sentence that must stay goes in `ALLOWED_SENTENCES` in the same file, with its reason. The word lists, the allowed sentences and the skipped files are part of the guard, so loosening any of them needs sign-off (AGENTS.md section 15). The rule misses many clipped lines: anything under four words or over twenty, where a figure filled in by code does not count as a word (so "Overall, over 7 months" passes), a line with two or more figures, a line that opens with a small letter, a line opening with a word such as "No" or "With" or with "You", "It", "We" or "They", a second phrase opening with a word the rule does not list ("Pay before tax, a year", "Shared borrowing, read only"), a second phrase opening with one of the "-ed" and "-ing" words the rule leaves alone, such as "shared", "including" or "saving" ("Your costs, shared with your household"), a second phrase with a verb in it ("What you take home, and how your pay has changed"), an instruction with "then" in the middle, brackets used in place of the comma, and a sentence split by a link or bold text. Read for those by eye.
 
 The guard does not replace the advice guard (`apps/web/app/copy-guard.test.ts` with `advice-lexicon.ts` and `advice-allowlist.ts`), the claims tests (`claims.test.ts` in both apps) or the MCP policy tests. Those keep R1 to R8 and E7. The copy guard covers the words a reviewer should not have to catch by eye; tone, structure and truth still need a person.
 
@@ -578,7 +590,7 @@ Read the screen aloud once, then check:
 4. **Estimate.** Is every computed future or tax figure called an estimate, with its assumption beside it? Is every what-if marked "Illustration"?
 5. **No judgement.** Would this read as neutral to someone renting, in debt, or with little saved? No red, no "only", no comparison with others.
 6. **Numbers.** Pounds whole, period in words, percentage says "of what", dates as "5 April 2027" or "Apr 2027".
-7. **Case and marks.** Sentence case. No exclamation marks, em dashes, ampersands or block capitals.
+7. **Case and marks.** Sentence case. No exclamation marks, em dashes, ampersands, block capitals or clipped pairs (5.4).
 8. **Buttons.** Verb and object, true for this page state. Result buttons say "Model", never "Apply".
 9. **Errors and empty states.** Each says what happened or what will appear, and one next step. No "Something went wrong".
 10. **Notices and claims.** One notice, from the constant, unedited. No claim without evidence in the E7 register. Fixed wording (7.3) untouched.

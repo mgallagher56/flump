@@ -178,7 +178,7 @@ export const IMPORTS_SECTION = {
 export const CONTEXT_PACK = {
   title: "Export a summary for an AI assistant",
   description:
-    "Copy a summary of your figures to paste into any AI assistant, without connecting one.",
+    "Copy a summary of your figures and paste it into any AI assistant. You do not need to connect one.",
   /** Offered only while names and details are on; it can only hide more. */
   anonymizeLabel: "Hide names and details in the summary",
   copySummary: "Copy summary",

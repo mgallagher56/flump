@@ -54,7 +54,7 @@ export const FREE_STATEMENT = "Flump is free to use.";
 /** What the free plan includes: the five areas, as the app names them, and how figures get in (E42 S6). */
 export const FREE_PLAN_FEATURES = [
   "All five areas of the Flump app: accounts, budget, income, savings and retirement, and debt and borrowing",
-  "Your own figures, typed in. No bank login is needed",
+  "You type in your own figures. No bank login is needed",
 ] as const;
 
 /** Free on every plan, for good (owner, 22 December 2026). Named only once everyone can use it. */

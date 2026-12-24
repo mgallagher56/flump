@@ -24,7 +24,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 /** The page header. */
 export const DEBT = {
   title: "Cards and loans",
-  description: "What you owe, and an estimate of when it would be paid off at minimum payments.",
+  description: "See what you owe and an estimate of when it would be paid off at minimum payments.",
   addDebt: "Add a debt",
   /** Read out while the figures load. Mobile only. */
   loading: "Loading your debts",
@@ -58,9 +58,9 @@ export const SUMMARY = {
   estimateExplain:
     "Worked out from your saved balances, APRs and minimum payments. It assumes no new borrowing and that rates stay the same, apart from a 0% deal ending.",
   paying: "Paying each month",
-  payingExplain: "The minimum payments saved on your debts, added up.",
+  payingExplain: "The total of the minimum payments saved on your debts.",
   payingExplainEstimated:
-    "The minimum payments saved on your debts, added up. Where none is saved, an estimate is used.",
+    "The total of the minimum payments saved on your debts. Where none is saved, an estimate is used.",
   addRate: "Add a rate",
 } as const;
 
@@ -240,8 +240,8 @@ export const PAY_EXTRA = {
   paidOffIn: "Paid off in",
   debtFree: "Debt-free",
   sameDate: "The same debt-free date",
-  interestWithExtra: "Interest over the next 12 months, with the extra payment",
-  interestAtMinimum: "Interest over the next 12 months, at minimum payments",
+  interestWithExtra: "Interest over the next 12 months with the extra payment",
+  interestAtMinimum: "Interest over the next 12 months at minimum payments",
   summaryNotPaid: "Illustration: at these payments your debts are not paid off.",
   chartTitle: "How your debt comes down",
   tableCaption: "Debt remaining every 12 months and at the end",

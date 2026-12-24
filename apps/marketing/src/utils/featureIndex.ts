@@ -95,9 +95,9 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "choose-sections",
         name: "Choose your sections",
-        line: "Choose which sections you see, and their order",
+        line: "Choose and order the sections you see",
         detail: [
-          "Pick which sections appear on your Home page, and in what order.",
+          "Pick the sections for your Home page and put them in the order you want.",
           "Turn areas you do not use off in Settings, and back on at any time.",
         ],
         app: { page: "dashboard", section: "visibility-sheet" },
@@ -122,7 +122,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "net-worth",
         name: "Net worth",
-        line: "See everything you own, less what you owe",
+        line: "See what you own minus what you owe",
         detail: [
           "Flump adds up what you own and takes away what you owe.",
           "The result is your net worth, shown at the top of your Home page.",
@@ -144,7 +144,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "net-worth-history",
         name: "Net worth history",
-        line: "Track how your net worth changes, month by month",
+        line: "Track how your net worth changes each month",
         detail: [
           "A chart of your net worth across the months you have checked in.",
           "See which accounts changed and by how much. You can add earlier months too.",
@@ -157,7 +157,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Account goals",
         line: "Set a target for any account",
         detail: [
-          "Set a goal on an account, such as a savings target, and see how far along it is.",
+          "Set a savings target or another goal on an account and see how far along it is.",
           "Update a balance in a moment from the account's own page.",
         ],
         app: { page: "account-detail", section: "goal-section" },
@@ -167,7 +167,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Joint accounts",
         line: "Count only your share of a joint account",
         detail: [
-          "Switch on Partner mode in Settings, under What you use, then mark an account as joint and enter your share.",
+          "Switch on Partner mode under What you use in Settings. Then mark an account as joint and enter your share.",
           "Your net worth then counts your share, and the account page shows the whole value too.",
         ],
         app: { page: "accounts", section: "add-account-dialog" },
@@ -178,7 +178,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "What counts in your net worth",
         line: "Choose whether your home, pension and student loan count",
         detail: [
-          "Choose whether property you own, less its mortgage, your pensions and your student loan count towards your net worth.",
+          "Count your pensions, your student loan and property you own minus its mortgage, or leave any of them out.",
           "Pensions are left out until you turn them on.",
           "Change it in Settings, and every page follows.",
         ],
@@ -411,7 +411,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Time to a target",
         line: "Find out when your savings could reach a target",
         detail: [
-          "Enter a target, such as a deposit, and see an estimate of when your savings could reach it.",
+          "Enter a target such as a deposit to see an estimate of when your savings could reach it.",
           "Change the monthly amount to see how the date moves.",
         ],
         app: { page: "savings", section: "scenario-zone" },
@@ -455,7 +455,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Retirement plan",
         line: "Plan with an estimate of your income in retirement",
         detail: [
-          "Set a target of your own and see an estimate of your yearly income in retirement, in today's prices.",
+          "Set your own target and see an estimate of your yearly retirement income in today's prices.",
           "The assumptions are listed, and you can change them.",
         ],
         app: { page: "retirement" },
@@ -473,7 +473,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "List every debt with its rate",
         detail: [
           "List your credit cards, loans and overdrafts with their balances and rates.",
-          "See an estimate of your debt-free date, and when any 0% deal ends.",
+          "See an estimate of your debt-free date and when any 0% deal ends.",
         ],
         app: { page: "debt", section: "debts-list" },
         more: areaLink("debt-and-borrowing", "what-you-see"),
@@ -558,7 +558,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "buy-to-let",
         name: "Buy to let",
-        line: "Keep a rental mortgage beside your own, with its yield",
+        line: "Keep a rental mortgage beside your own and see its yield",
         detail: [
           "Keep a buy-to-let mortgage beside your own home's.",
           "See its yield, using the rent from your Self Assessment records.",
@@ -570,7 +570,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Mortgage estimates",
         line: "Work out estimated loan sizes from your figures",
         detail: [
-          "See what is left each month before housing, from your saved pay and budget.",
+          "Your saved pay and budget show what is left each month before housing.",
           "Then see estimated loan sizes from a monthly payment or an income multiple, and an estimate of Stamp Duty.",
         ],
         app: { page: "mortgage-estimates" },
@@ -662,7 +662,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
  */
 export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "import-review": "Part of 'Imports to review': the page that opens one import.",
-  "terms-acceptance": "Agreeing to the terms, not a feature.",
+  "terms-acceptance": "This is agreeing to the terms and is not a feature.",
   welcome: "The intro tour shown once before setup: it walks through the areas listed here.",
   "household-join": "Households are behind an off switch (owner, 26 November 2026: not listed).",
   profile: "Your details and the facts the figures use; each line names the page that uses them.",

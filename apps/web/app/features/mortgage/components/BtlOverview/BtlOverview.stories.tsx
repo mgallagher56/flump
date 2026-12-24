@@ -23,7 +23,7 @@ export const Populated: Story = {
     await expect(within(canvasElement).getByText("Gross yield 6.0%")).toBeTruthy();
     await expect(
       within(canvasElement).getAllByText(
-        "Add rent in Self Assessment, linked to a property, to see that property's yield.",
+        "To see a property's yield, add its rent in Self Assessment and link the two.",
       ),
     ).toHaveLength(1);
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Edit on Accounts" }));

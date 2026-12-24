@@ -241,7 +241,7 @@ describe("UK pension rules", () => {
       "The tax-free lump sum allowance is £268,275.",
       "The full new State Pension is £12,547.60 a year.",
       "The auto-enrolment minimum is 8% of the pay that counts for your pension. At least 3% of that comes from your employer.",
-      "Not paid by salary sacrifice, from your details.",
+      "Your details say this is not paid by salary sacrifice.",
     ]);
   });
 
@@ -253,7 +253,7 @@ describe("UK pension rules", () => {
       "The standard annual allowance is £60,000 a year.",
       "The full new State Pension is £10,600.20 a year.",
       "The auto-enrolment minimum is 8% of the pay that counts for your pension. At least 3% of that comes from your employer.",
-      "Not paid by salary sacrifice, from your details.",
+      "Your details say this is not paid by salary sacrifice.",
     ]);
   });
 
@@ -261,11 +261,15 @@ describe("UK pension rules", () => {
     expect(last({ methodSet: false, isSalarySacrifice: true })).toBe(
       "Contribution method: not set in your details.",
     );
-    expect(last({ isSalarySacrifice: true })).toBe("Paid by salary sacrifice, from your details.");
-    expect(last({ isSalarySacrifice: true, passEmployerNi: true })).toBe(
-      "Paid by salary sacrifice, and your employer adds its National Insurance, from your details.",
+    expect(last({ isSalarySacrifice: true })).toBe(
+      "Your details say this is paid by salary sacrifice.",
     );
-    expect(last({ passEmployerNi: true })).toBe("Not paid by salary sacrifice, from your details.");
+    expect(last({ isSalarySacrifice: true, passEmployerNi: true })).toBe(
+      "Your details say this is paid by salary sacrifice and your employer adds its National Insurance.",
+    );
+    expect(last({ passEmployerNi: true })).toBe(
+      "Your details say this is not paid by salary sacrifice.",
+    );
   });
 });
 

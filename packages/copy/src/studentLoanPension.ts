@@ -29,7 +29,7 @@ export const STUDENT_LOAN_PENSION = {
   region: "Where you pay tax",
   /** The one figure both sides share, above the comparison. */
   lessTakeHome: "Less take-home pay a year",
-  lessTakeHomeNote: "The same for both, over one tax year.",
+  lessTakeHomeNote: "This is the same for both over one tax year.",
   controlsLabel: "Your figures",
   contentLabel: "The two side by side",
   loan: "Extra loan payments",
@@ -88,7 +88,7 @@ export function studentLoanPensionRows({
       ? []
       : [row("postgradRepaidFromPay", "Postgraduate loan repaid from pay")]),
     row("intoPension", "Paid into a pension"),
-    row("loanLeft", "Loan left after the year, before interest"),
+    row("loanLeft", "Loan left after the year without interest added"),
   ];
 }
 
@@ -139,7 +139,7 @@ export const studentLoanPensionWorking = (state: Estimate): Array<string> => [
       ]
     : []),
   "Salary sacrifice means giving up pay, and an employer paying that amount into a pension. Income Tax, National Insurance and student loan repayments are then worked out on the lower pay.",
-  "The pension figure is the pay given up that lowers take-home pay by the amount you enter. It is worked out on a full year's pay, not pay period by pay period.",
+  "The pension figure is the pay given up that lowers take-home pay by the amount you enter. It is worked out on a full year's pay rather than each pay period.",
   "Not every employer offers salary sacrifice. It can change benefits that depend on earnings, such as Maternity Allowance.",
   "What an employer saves in National Insurance is not counted. Employer contributions count towards the annual allowance for pensions.",
   `This plan is written off ${state.writeOffYears} years after the April when repayments were first due${OLDER_LOANS_END_AT_65.has(state.plan) ? ", or at age 65 for some older loans" : ""}.`,

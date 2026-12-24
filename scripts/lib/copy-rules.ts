@@ -1,3 +1,4 @@
+import { clippedPairs } from "./clipped-pairs";
 import { extractCopyStrings, extractJsonStrings } from "./copy-strings";
 import type { CopyString } from "./copy-strings";
 
@@ -24,6 +25,8 @@ export interface CopyRule {
   strict?: boolean;
   /** Judged on the original text, before ALLOWED_PHRASES blank out product names. */
   raw?: boolean;
+  /** Files the rule leaves alone, such as wording only the owner may change. */
+  skip?: RegExp;
 }
 
 export interface CopyHit {
@@ -41,6 +44,8 @@ const SUBMIT_TO_HMRC = new RegExp(
   String.raw`\b(?:(?:re)?submit(?:s|ted|ting)?|(?:re)?submissions?)(?:,? (?:[\w'’,()/:;–-]+ ){0,12}| )(?:to|with) (?:the )?${HMRC}`,
   "i",
 );
+const CLIPPED_PAIR_SKIP =
+  /\/legal(?:Terms|Privacy)\.ts$|\/CookiesPage\/|\/moneyHelp\.ts$|^packages\/mcp\/|\/test-vectors\/|\.states\.ts$/;
 const word = (source: string, flags = "i") => new RegExp(`\\b(?:${source})\\b`, flags);
 const banned = (id: string, guide: string, source: string, use: string, flags = "i"): CopyRule => {
   const re = word(source, flags);
@@ -171,6 +176,15 @@ export const COPY_RULES: Array<CopyRule> = [
     guide: "5.4",
     use: "and",
     test: (t) => /[A-Za-z] & [A-Za-z]/.test(t),
+  },
+
+  {
+    id: "clipped-pair",
+    guide: "5.4",
+    use: "one plain sentence with a verb, or two sentences; not two short phrases joined by a comma",
+    test: (t) => clippedPairs(t).length > 0,
+    raw: true,
+    skip: CLIPPED_PAIR_SKIP,
   },
 
   // 6. Glossary: words we never use (PLAN P7.1 and the feature-name table).
@@ -327,11 +341,12 @@ export const COPY_RULES: Array<CopyRule> = [
   ),
 ];
 
-function hitsFor(strings: Array<CopyString>): Array<CopyHit> {
+function hitsFor(strings: Array<CopyString>, fileName: string): Array<CopyHit> {
   const hits: Array<CopyHit> = [];
+  const rules = COPY_RULES.filter((rule) => !rule.skip?.test(fileName));
   for (const s of strings) {
     const text = withoutAllowed(s.text);
-    for (const rule of COPY_RULES) {
+    for (const rule of rules) {
       if (rule.test(rule.raw ? s.text : text)) {
         const hit: CopyHit = {
           rule: rule.id,
@@ -354,5 +369,6 @@ function hitsFor(strings: Array<CopyString>): Array<CopyHit> {
 export function findCopyHits(source: string, fileName: string): Array<CopyHit> {
   return hitsFor(
     fileName.endsWith(".json") ? extractJsonStrings(source) : extractCopyStrings(source, fileName),
+    fileName,
   );
 }

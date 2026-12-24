@@ -196,8 +196,7 @@ const withTwoPossibleHomes = (rows: ReadonlyArray<Account>): Array<Account> =>
 
 const FLAT_ID = "00000000-0000-4000-8000-0000000000a1";
 const SECOND_FLAT_ID = "00000000-0000-4000-8000-0000000000b1";
-const BTL_PROMPT =
-  "Add rent in Self Assessment, linked to a property, to see that property's yield.";
+const BTL_PROMPT = "To see a property's yield, add its rent in Self Assessment and link the two.";
 
 /** The owner with a buy to let mortgage, the flat it is on and a second, unnamed flat. */
 const landlord = () =>
@@ -804,7 +803,7 @@ describe("Mortgage", () => {
       await screen.findByLabelText(OWNER_HERO);
       // Closed with web's summary, which repeats no figure the page shows above it.
       expect(
-        screen.getByText("Starting from your saved mortgage figures, shown above."),
+        screen.getByText("Starting from your saved mortgage figures above."),
       ).toBeOnTheScreen();
       const sent = api.calls.length;
       const u = user();

@@ -44,7 +44,7 @@ describe("<ReviewChecklist />", () => {
         .getByRole("link", { name: /example\.com\/pr\/12/ })
         .getAttribute("href"),
     ).toBe("https://example.com/pr/12");
-    expect(steps[6].textContent).toContain("Two testers for a week, no blocking bugs");
+    expect(steps[6].textContent).toContain("Two testers for a week and no blocking bugs");
     expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 
