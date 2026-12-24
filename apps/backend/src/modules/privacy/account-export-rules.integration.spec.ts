@@ -14,6 +14,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
@@ -23,7 +24,6 @@ import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receip
 import { writeName } from "../../security/name-cipher";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { at, must } from "../../testing/must";
 import { AccountExportService } from "./account-export.service";
 

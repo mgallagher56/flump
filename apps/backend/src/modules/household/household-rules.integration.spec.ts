@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { hashInviteToken } from "../../common/invite-token";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
@@ -22,7 +23,6 @@ import { UserProfile } from "../../entities/user-profile.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import type { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";

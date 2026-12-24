@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -26,7 +27,6 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyTables } from "../../testing/emptyTables";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";

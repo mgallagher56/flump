@@ -1,7 +1,7 @@
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { resolveDbTestMode } from "./dbTestMode";
-import { discoverMigrations } from "./discoverMigrations";
+import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { discoverMigrations } from "../../src/testing/discoverMigrations";
 import { migratedDatabaseName, resetToMigrated } from "./migratedDatabase";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;

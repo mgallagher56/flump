@@ -7,13 +7,13 @@ import {
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { PayHistoryEntry } from "../../entities/pay-history-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { AddPayHistory1798590000000 } from "../../migrations/AddPayHistory1798590000000";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { undoPayChangeIn } from "./pay-history-writes";
 import { PayHistoryService } from "./pay-history.service";

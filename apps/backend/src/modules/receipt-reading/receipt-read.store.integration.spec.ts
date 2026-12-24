@@ -1,10 +1,10 @@
 import "reflect-metadata";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { ReceiptReadStore } from "./receipt-read.store";
 import type { ReceiptReadLimits } from "./receipt-read.store";

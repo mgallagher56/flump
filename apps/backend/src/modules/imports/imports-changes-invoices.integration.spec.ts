@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { STAGED_REF_PREFIX } from "../../changes/change-handler";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import type { ImportBatch, JsonObject } from "../../entities/import-batch.entity";
@@ -19,7 +20,6 @@ import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { InvoicingService } from "../invoicing/invoicing.service";
 import { ImportsService } from "./imports.service";

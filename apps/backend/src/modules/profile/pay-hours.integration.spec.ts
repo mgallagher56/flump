@@ -3,12 +3,12 @@ import type { CreatePayHoursRequest, PayHoursListResponse } from "@flump/api-con
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { PayHoursService } from "./pay-hours.service";
 

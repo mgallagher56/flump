@@ -12,12 +12,12 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { DisabledMailer, InMemoryMailer, MailError } from "../../mail/mailer";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import {
   LEGAL_NOTICE_LIMITS,

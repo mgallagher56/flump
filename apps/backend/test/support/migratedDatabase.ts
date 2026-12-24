@@ -1,11 +1,11 @@
 import { DataSource } from "typeorm";
-import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
-import { assertSafeTestDatabase } from "./assertSafeTestDatabase";
-import { discoverMigrations } from "./discoverMigrations";
-import { must } from "./must";
+import { typeOrmOptionsFromEnv } from "../../src/config/typeorm.options";
+import { assertSafeTestDatabase } from "../../src/testing/assertSafeTestDatabase";
+import { discoverMigrations } from "../../src/testing/discoverMigrations";
+import { must } from "../../src/testing/must";
 
 /**
- * One database with every migration applied, built once per run (test/support/migrated-database.
+ * One database with every migration applied, built once per run (migrated-database.
  * global-setup.mts) and copied by each spec that wants a fresh one. Running the migrations again
  * for every test cost tests x migrations, so the suite slowed with each migration added.
  */
@@ -82,7 +82,7 @@ export async function dropMigratedDatabase(baseUrl: string): Promise<void> {
  */
 export async function resetToMigrated(ds: DataSource): Promise<void> {
   const workerUrl = must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL");
-  // Set by test/support/perWorkerDatabase.ts, which gives each worker a database of its own.
+  // Set by perWorkerDatabase.ts, which gives each worker a database of its own.
   const baseUrl = must(
     process.env.TEST_DATABASE_URL_BEFORE_WORKER,
     "TEST_DATABASE_URL_BEFORE_WORKER",

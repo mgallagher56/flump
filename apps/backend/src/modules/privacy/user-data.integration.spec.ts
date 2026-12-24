@@ -15,6 +15,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { queueRevenueCatDeletion, RevenueCatCleanup } from "../../billing/revenuecat-cleanup";
 import type { RevenueCatDeletion } from "../../billing/revenuecat.client";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
@@ -69,7 +70,6 @@ import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { at, must } from "../../testing/must";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountIntakeService } from "../finance/account-intake.service";

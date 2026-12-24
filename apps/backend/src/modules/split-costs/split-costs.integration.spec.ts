@@ -9,6 +9,7 @@ import type { AddSplitCostRequest, SplitGroupResponse } from "@flump/api-contrac
 import { groupBalances, settleUp } from "@flump/finance-engine/split-costs";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { UserProfile } from "../../entities/user-profile.entity";
 import {
@@ -18,7 +19,6 @@ import {
 import { AddSplitLinks1798475300000 } from "../../migrations/AddSplitLinks1798475300000";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { forgetSplitCosts } from "../privacy/split-costs-leave";
 import { splitCostsNotes } from "../privacy/split-costs-notes";

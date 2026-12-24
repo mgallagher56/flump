@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -26,7 +27,6 @@ import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { financeServiceWithIntake } from "../../testing/finance-service";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";

@@ -3,6 +3,7 @@ import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { AUDIT_ACTIONS } from "../entities/audit-event.entity";
 import type { ImportPayload } from "../entities/import-batch.entity";
@@ -14,7 +15,6 @@ import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import type { MigrationClass } from "../testing/discoverMigrations";
-import { resetToMigrated } from "../testing/migratedDatabase";
 import { at, must } from "../testing/must";
 import {
   AccountDetailsOwnerKey1795510000000,

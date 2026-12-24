@@ -3,6 +3,7 @@ import { keyringFromSecret } from "@flump/banking/server";
 import { DataSource } from "typeorm";
 import type { QueryRunner } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../data-source.options";
 import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
@@ -14,7 +15,6 @@ import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import type { MigrationClass } from "../testing/discoverMigrations";
-import { resetToMigrated } from "../testing/migratedDatabase";
 import { must } from "../testing/must";
 import { WidenAccountGoalLabel1795770000000 } from "./WidenAccountGoalLabel1795770000000";
 

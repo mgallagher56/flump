@@ -3,6 +3,7 @@ import { etagFor } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
@@ -13,7 +14,6 @@ import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { ImportsService } from "./imports.service";
 

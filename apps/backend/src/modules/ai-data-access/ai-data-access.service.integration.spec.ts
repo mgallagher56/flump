@@ -6,13 +6,13 @@ import {
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { AiDataAccess } from "../../entities/ai-data-access.entity";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { caught } from "../../testing/caught";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { AiDataAccessService } from "./ai-data-access.service";
 

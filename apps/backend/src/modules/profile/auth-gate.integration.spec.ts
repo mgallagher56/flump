@@ -5,6 +5,7 @@ import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-hos
 import { DataSource } from "typeorm";
 import type { Logger as TypeOrmLogger } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import type { AuthGateQuestions } from "../../auth/auth-gate";
 import { AuthGuard } from "../../auth/auth.guard";
 import { DEV_BYPASS_TOKEN, DevBypassVerifier } from "../../auth/dev-bypass.verifier";
@@ -17,7 +18,6 @@ import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/
 import { caught } from "../../testing/caught";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";

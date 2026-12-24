@@ -4,6 +4,7 @@ import { AuthenticationError, AuthorizationError, ConnectionNotApprovedError } f
 import { ConflictException, Logger, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { Consent } from "../../entities/consent.entity";
@@ -16,7 +17,6 @@ import { caught } from "../../testing/caught";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { aiDataAccessRequiredException } from "../ai-data-access/ai-data-access.service";
 import {

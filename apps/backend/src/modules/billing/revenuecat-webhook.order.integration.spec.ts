@@ -11,12 +11,12 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { PlanService } from "../../billing/plan.service";
 import type { RevenueCatEvent } from "../../billing/revenuecat";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { RevenueCatWebhookService } from "./revenuecat-webhook.service";
 

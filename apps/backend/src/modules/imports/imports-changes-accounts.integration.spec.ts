@@ -3,6 +3,7 @@ import { etagFor, MAX_GOALS_PER_ACCOUNT, MAX_GOALS_PER_USER } from "@flump/api-c
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { changeRefusalOf } from "../../changes/change-handler";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { writeName } from "../../security/name-cipher";
@@ -12,7 +13,6 @@ import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { accountHandler } from "../finance/account-change.handler";
 import { balanceHandler } from "../snapshots/balance-change.handler";

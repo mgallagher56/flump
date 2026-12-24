@@ -25,9 +25,9 @@ import {
 import { RateLimitStore } from "../../src/security/rate-limit.store";
 import { assertSafeTestDatabase } from "../../src/testing/assertSafeTestDatabase";
 import { emptyEntityTables } from "../../src/testing/emptyTables";
-import { resetToMigrated } from "../../src/testing/migratedDatabase";
 import { must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
+import { resetToMigrated } from "../support/migratedDatabase";
 
 /**
  * Two-user IDOR harness (E20-N22).

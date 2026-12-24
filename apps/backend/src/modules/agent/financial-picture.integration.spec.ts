@@ -3,6 +3,7 @@ import type { ConfigService } from "@nestjs/config";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -19,7 +20,6 @@ import {
 } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import type { BankProviderRegistry } from "../banking/providers/provider.registry";

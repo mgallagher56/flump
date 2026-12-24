@@ -16,10 +16,10 @@ import { DEV_BYPASS_TOKEN, DEV_USER } from "../../src/auth/dev-bypass.verifier";
 import { storedBalance } from "../../src/modules/snapshots/stored-balance";
 import { assertSafeTestDatabase } from "../../src/testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
-import { resetToMigrated } from "../../src/testing/migratedDatabase";
 import { at, must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
 import { parseResponseViolation } from "../authz/support";
+import { resetToMigrated } from "../support/migratedDatabase";
 import { parseBody } from "../support/parse-body";
 import {
   ACCOUNT_CREATE_PAYLOADS,

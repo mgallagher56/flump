@@ -13,6 +13,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { Consent } from "../../entities/consent.entity";
@@ -24,7 +25,6 @@ import { caught } from "../../testing/caught";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { whileLocked } from "../../testing/whileLocked";
 import { fencedRequest } from "../privacy/user-data-lock";

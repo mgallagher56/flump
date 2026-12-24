@@ -7,6 +7,7 @@ import {
 import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { ENTITIES } from "../config/typeorm.options";
 import { Account } from "../entities/account.entity";
 import { TaxRecord } from "../entities/tax-record.entity";
@@ -14,7 +15,6 @@ import { TaxService } from "../modules/tax/tax.service";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { emptyEntityTables } from "../testing/emptyTables";
-import { resetToMigrated } from "../testing/migratedDatabase";
 import { must } from "../testing/must";
 import { CountingReceiptCleanup, receiptStoreDeps } from "../testing/receiptStoreDeps";
 import { legacyReceiptBytes, moveLegacyReceipts } from "./move-legacy-receipts";

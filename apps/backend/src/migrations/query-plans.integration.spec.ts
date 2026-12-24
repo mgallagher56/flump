@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
@@ -13,7 +14,6 @@ import {
   userIdFor,
 } from "../testing/hotQueries";
 import type { SeedScale } from "../testing/hotQueries";
-import { resetToMigrated } from "../testing/migratedDatabase";
 
 // Plan BE-02 acceptance: EXPLAIN shows index scans for the audit's query shapes (H7). Takes a
 // migrated throwaway database, seeds enough users that one user's rows are a small slice of each table, and

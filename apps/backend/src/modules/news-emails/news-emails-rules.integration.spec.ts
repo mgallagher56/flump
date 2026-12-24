@@ -13,6 +13,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { DisabledMailer, InMemoryMailer, MailError } from "../../mail/mailer";
@@ -22,7 +23,6 @@ import { MemorySharedRateLimitStore } from "../../security/rate-limit.store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { FakeResendContacts } from "../../testing/fakeResendContacts";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 import { must } from "../../testing/must";
 import { openConfirmLink, sealConfirmLink } from "./confirm-link";
 import { NewsEmailsService } from "./news-emails.service";

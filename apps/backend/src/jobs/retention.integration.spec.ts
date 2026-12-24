@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { resetToMigrated } from "../../test/support/migratedDatabase";
 import { AUDIT_DELETE_SETTING, allowAuditDelete } from "../audit/audit-delete-guard";
 import { recordAuditEvent } from "../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../audit/consents";
@@ -18,7 +19,6 @@ import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { emptyTables } from "../testing/emptyTables";
-import { resetToMigrated } from "../testing/migratedDatabase";
 import { must } from "../testing/must";
 import {
   discardConnection,

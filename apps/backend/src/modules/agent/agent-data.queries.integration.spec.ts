@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { ENTITIES } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -11,7 +12,6 @@ import { agentDataWith } from "../../testing/agent-data";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
-import { resetToMigrated } from "../../testing/migratedDatabase";
 
 const OWNER = `user_${randomUUID()}`;
 const OTHER = `user_${randomUUID()}`;
