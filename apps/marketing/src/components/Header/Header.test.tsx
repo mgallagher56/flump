@@ -382,6 +382,11 @@ describe("Header", () => {
     const drawer = screen.getByRole("dialog");
     expect(within(drawer).getByRole("link", { name: /Connect AI/ })).toBeDefined();
     expect(within(drawer).getByRole("link", { name: /Sign in/ })).toBeDefined();
+    // Sign in is the first link in the menu, so the keyboard and screen reader order match the
+    // visual order (owner, 24 Dec 2026).
+    const menuNav = within(drawer).getByRole("navigation", { name: /mobile navigation/i });
+    const menuLinks = within(menuNav);
+    expect(menuLinks.getAllByRole("link")[0]?.textContent).toBe("Sign in");
     // The theme switch lives in the top bar at every width, so the drawer leaves it out.
     expect(within(drawer).queryByRole("group", { name: "Colour theme" })).toBeNull();
     // So does "Reduce motion": it fits in the bar down to 320px (measured), so it is never in the

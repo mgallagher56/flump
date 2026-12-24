@@ -35,6 +35,7 @@ import {
   drawerLinkHint,
   drawerLinkLabel,
   drawerLinkRow,
+  drawerSignIn,
   drawerSoon,
   fullLabel,
   headerAuth,
@@ -250,6 +251,19 @@ export const Header: FC = () => {
       <NavDrawer
         footer={
           <div className={drawerCtas()}>
+            {/* The app's stores at the bottom of the phone menu (owner feedback, 20 Dec 2026). */}
+            <StoreBadges data-testid="drawer-store-badges" size="compact" />
+          </div>
+        }
+        id={DRAWER_ID}
+        isOpen={mobileMenuOpen}
+        logo={<HomeLogo renderLink={renderHomeLogoLink} />}
+        onClose={closeMenu}
+      >
+        <nav aria-label="Mobile navigation" className={navDrawerBody()}>
+          {/* Sign in first, so it is the first thing in the menu to see and to reach by keyboard
+              and screen reader (owner, 24 Dec 2026). */}
+          <div className={drawerSignIn()}>
             {hasSession ? (
               <Button asChild className={drawerCta()} size="md" variant="primary">
                 <a href={`${appUrl}/`} onClick={closeMenu}>
@@ -264,16 +278,7 @@ export const Header: FC = () => {
                 </a>
               </Button>
             )}
-            {/* The app's stores at the bottom of the phone menu (owner feedback, 20 Dec 2026). */}
-            <StoreBadges data-testid="drawer-store-badges" size="compact" />
           </div>
-        }
-        id={DRAWER_ID}
-        isOpen={mobileMenuOpen}
-        logo={<HomeLogo renderLink={renderHomeLogoLink} />}
-        onClose={closeMenu}
-      >
-        <nav aria-label="Mobile navigation" className={navDrawerBody()}>
           <p className={drawerGroupHeading()} id="drawer-features-heading">
             {FEATURES_INDEX.navLabel}
           </p>

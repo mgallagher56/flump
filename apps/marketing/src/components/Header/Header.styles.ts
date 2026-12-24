@@ -68,10 +68,13 @@ export const drawerLinkHint = cva({
   base: { textStyle: "label.sm", fontWeight: "normal", color: "text.muted", whiteSpace: "nowrap" },
 });
 
-/** Full-width CTAs at the bottom of the drawer. */
+/** The store badges at the bottom of the drawer. */
 export const drawerCtas = cva({
   base: { display: "flex", flexDirection: "column", gap: "2.5" },
 });
+
+/** Sign in at the top of the phone menu, with room before the Features group. */
+export const drawerSignIn = cva({ base: { display: "flex", flexDirection: "column", pb: "2" } });
 
 export const drawerCta = cva({ base: { width: "100%", textDecoration: "none" } });
 
