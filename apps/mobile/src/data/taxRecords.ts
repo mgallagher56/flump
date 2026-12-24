@@ -382,7 +382,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
               !held.idsBefore.has(row.id) &&
               (figureOf(row) === figure || !adds.has(figureOf(row))) &&
               (row.accountId === values.accountId ||
-                (row.name === values.name && !unanswered.copy?.asked.has(valuesOf(row)))),
+                (row.name === values.name && !unanswered.copied.has(valuesOf(row)))),
           );
           if (landed) {
             adds.delete(figure);
@@ -487,7 +487,6 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const copy: UnansweredCopy = before ?? {
         idsBefore: idsOf(queryClient.getQueryData<Rows>(key) ?? []),
         from: choice.from,
-        asked: new Set<string>(),
         endsSent: [],
         keys: new Map<string, string>(),
       };
@@ -500,7 +499,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           return sentAny;
         }
         for (const record of body.records) {
-          copy.asked.add(valuesOf(record));
+          unanswered.copied.add(valuesOf(record));
         }
         copy.endsSent = [...copy.endsSent, ...body.capPreviousRecordIds];
         for (const part of bulkTaxRecordRequests(body, MAX_BULK_TAX_RECORDS)) {

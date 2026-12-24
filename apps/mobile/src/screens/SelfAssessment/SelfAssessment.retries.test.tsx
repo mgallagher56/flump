@@ -397,6 +397,25 @@ describe("a copy and a figure lost while the connection was down", () => {
     expect(server.rows.filter((r) => r.accountId === FLAT_A)).toHaveLength(1);
   });
 
+  it("does not take a finished copy for the figure, when the list was unread after it", async () => {
+    const { api, server } = flump([LAST_ESTIMATE]);
+    const { readEverything } = await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.listDown = true;
+    server.refusing = true;
+    await press(addOf(FLAT_A));
+    server.refusing = false;
+    await openCopy();
+    await press("copy-tax-year-copy");
+    await listGivesUp();
+    expect(screen.queryByTestId("copy-tax-year-sheet")).toBeNull();
+    server.listDown = false;
+    await readEverything();
+    await press(addOf(FLAT_A));
+    expect(server.rows.filter((r) => r.accountId === FLAT_A)).toHaveLength(1);
+    expect(estimatesOf5900(server.rows)).toEqual(["Flat A interest (estimate)"]);
+  });
+
   it("does not take the figure that landed for a copy that did not", async () => {
     const { api, server } = flump([LAST_YEAR]);
     await open(api);

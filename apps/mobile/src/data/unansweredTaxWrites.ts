@@ -14,7 +14,6 @@ export interface CopyYearChoice {
 export interface UnansweredCopy {
   idsBefore: Set<string>;
   from: ReadonlyArray<string>;
-  asked: Set<string>;
   endsSent: CopyTaxYearRequest["capPreviousRecordIds"];
   keys: Map<string, string>;
 }
@@ -28,12 +27,13 @@ interface UnansweredAdd {
 interface Unanswered {
   adds: Map<string, UnansweredAdd>;
   copy: UnansweredCopy | null;
+  copied: Set<string>;
 }
 
 const byClient = new WeakMap<QueryClient, Unanswered>();
 
 export const unansweredOf = (client: QueryClient): Unanswered => {
-  const held = byClient.get(client) ?? { adds: new Map(), copy: null };
+  const held = byClient.get(client) ?? { adds: new Map(), copy: null, copied: new Set() };
   byClient.set(client, held);
   return held;
 };
