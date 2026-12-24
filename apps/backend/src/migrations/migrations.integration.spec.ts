@@ -6961,7 +6961,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const NAME = "AddHouseholdAccountMatches1798616000000";
 
     it("a match goes with either account, the share, or the household", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       expect(await applied()).toContain(NAME);
       for (const end of ["mine", "theirs", "share", "household"] as const) {
         const { household, mine, theirs } = await matchedAccounts();
@@ -6983,7 +6983,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("a member's account delete waits for the household row, so two members' deletes never deadlock", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       const { household, mine } = await matchedAccounts();
       const outsider = await jointAccount("user_am_outsider");
       const holder = ds.createQueryRunner();
@@ -7010,7 +7010,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("accounts already shared each get their own reference", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await undoThrough(NAME);
       const household = await newHousehold();
       for (const user of ["user_am_1", "user_am_2"]) {
@@ -7030,7 +7030,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     it("down is refused while an account is matched; with none it drops both, and up is idempotent", async () => {
-      await ds.runMigrations();
+      await resetToMigrated(ds);
       await matchedAccounts();
       await expect(undoThrough(NAME)).rejects.toThrow(
         "household accounts are matched; reverting would lose the matches",
