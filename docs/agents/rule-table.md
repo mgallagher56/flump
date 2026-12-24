@@ -23,6 +23,7 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | No GSAP or three.js outside `apps/marketing` (10; UX-GUIDELINES AT4) | `check:laws`: `check-motion-imports` (imports and `package.json` declarations; no allow-list) |
 | Marketing page weights within baseline plus budget, per page (UX-GUIDELINES MK12) | `scripts/check-marketing-weight.ts` in the required Build job (`scripts/marketing-weight-baseline.json`); a baseline or budget raise: None |
 | Web app page weights within baseline plus budget, per route (UX-GUIDELINES AT9) | `scripts/check-web-weight.ts` in the required Build job (`scripts/web-weight-baseline.json`); a baseline or budget raise: None |
+| Every token and component a web page uses has its styles in the web app's stylesheet | `scripts/check-web-styles.ts` in the required Build job (lists: `apps/web/panda.kept-tokens.ts`, `apps/web/panda.scope.ts`) |
 | UX guidelines; parity file for shared flows (10) | Partly: `check-input-types`, the advisory Accessibility gate; the parity file: None |
 | Copy rules in app strings (11) | `check:laws`: `check-copy` |
 | No em dashes in Markdown, agent rules or PR descriptions (11) | `check:laws`: `check-doc-dashes`; `check-pr-body` |

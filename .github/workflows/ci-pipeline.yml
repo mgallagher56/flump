@@ -361,6 +361,11 @@ jobs:
       - name: ⚖️ App page weight
         run: bun scripts/check-web-weight.ts apps/web/build/client
 
+      # The app's Panda config leaves unused tokens and components out of the stylesheet. This finds
+      # one a page does use, which would otherwise show as a missing colour or an unstyled part.
+      - name: 🎨 App styles complete
+        run: bun scripts/check-web-styles.ts apps/web/build
+
       - name: 📜 Generate workspace CycloneDX SBOM
         run: bun scripts/generate-sbom.ts --app workspace --root . --out sboms/sbom-workspace.cdx.json
 
