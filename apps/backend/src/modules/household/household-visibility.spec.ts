@@ -181,9 +181,11 @@ const managerWith = (
   return { manager, query };
 };
 
+const NONE_KEPT = { retirement_estimate: null, retirement_estimate_at: null };
+
 describe("householdRetirementSources (E34 C6)", () => {
   it("null for a viewer in no household, without reading who shares", async () => {
-    const { manager, query } = managerWith([], [{ user_id: OTHER, country: "GB" }]);
+    const { manager, query } = managerWith([], [{ user_id: OTHER, country: "GB", ...NONE_KEPT }]);
     expect(await householdRetirementSources(manager, VIEWER)).toBeNull();
     expect(query).toHaveBeenCalledTimes(1);
   });
@@ -193,16 +195,16 @@ describe("householdRetirementSources (E34 C6)", () => {
       [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: "40000.50" }],
       [
         // No profile saved yet reads as the UK.
-        { user_id: VIEWER, country: null },
-        { user_id: OTHER, country: "GB" },
+        { user_id: VIEWER, country: null, ...NONE_KEPT },
+        { user_id: OTHER, country: "GB", ...NONE_KEPT },
       ],
     );
     expect(await householdRetirementSources(manager, VIEWER)).toEqual({
       householdId: HOUSEHOLD,
       targetYearlyGbp: 40_000.5,
       members: [
-        { userId: VIEWER, addedBy: "you" },
-        { userId: OTHER, addedBy: "other" },
+        { userId: VIEWER, addedBy: "you", kept: null, workedOutAt: null },
+        { userId: OTHER, addedBy: "other", kept: null, workedOutAt: null },
       ],
     });
     // The household is the viewer's own; the sharers are read from that household only.
@@ -216,12 +218,12 @@ describe("householdRetirementSources (E34 C6)", () => {
     const household = [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: null }];
     for (const [mine, theirs, members] of [
       ["IE", "IE", []],
-      ["GB", "IE", [{ userId: VIEWER, addedBy: "you" }]],
-      ["IE", "GB", [{ userId: OTHER, addedBy: "other" }]],
+      ["GB", "IE", [{ userId: VIEWER, addedBy: "you", kept: null, workedOutAt: null }]],
+      ["IE", "GB", [{ userId: OTHER, addedBy: "other", kept: null, workedOutAt: null }]],
     ] as const) {
       const { manager } = managerWith(household, [
-        { user_id: VIEWER, country: mine },
-        { user_id: OTHER, country: theirs },
+        { user_id: VIEWER, country: mine, ...NONE_KEPT },
+        { user_id: OTHER, country: theirs, ...NONE_KEPT },
       ]);
       expect(await householdRetirementSources(manager, VIEWER), `${mine} ${theirs}`).toEqual({
         householdId: HOUSEHOLD,

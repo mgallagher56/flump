@@ -32,7 +32,6 @@ export {
   formatEstimateOrNil,
   formatMonthKey,
   formatRuleDate,
-  formatSignedEstimate,
   incomeTaxNotes,
   isRetirementSelfEmployed,
   type PotChartRow,

@@ -3,6 +3,7 @@ import { RETIREMENT_PLAN_SAVED } from "@flump/finance-engine/retirement";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Linking, StyleSheet, TextInput } from "react-native";
+import { ShowInPage } from "../../navigation/showInPage";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementPlanForm } from "./RetirementPlanForm";
@@ -315,6 +316,25 @@ describe("RetirementPlanForm", () => {
     expect(screen.getByText(PLAN_DETAILS.noBudgetLines)).toBeOnTheScreen();
     await userEvent.setup().press(formId("accounts-toggle"));
     expect(screen.getByText(PLAN_DETAILS.noAccounts)).toBeOnTheScreen();
+  });
+
+  it("brings the answer to a save, and the button under it, into view each time one arrives", async () => {
+    const { ui } = renderForm();
+    const show = jest.fn();
+    const page = (props: Partial<RetirementPlanFormProps>) => (
+      <ShowInPage.Provider value={show}>{ui(props)}</ShowInPage.Provider>
+    );
+    const view = await render(page({}));
+    expect(show).not.toHaveBeenCalled();
+    await view.rerender(page({ saveSuccess: RETIREMENT_PLAN_SAVED }));
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(within(formId("answer")).getByTestId("retirement-plan-form-status")).toBeOnTheScreen();
+    expect(within(formId("answer")).getByTestId("retirement-plan-form-save")).toBeOnTheScreen();
+    await view.rerender(page({ saving: true }));
+    await view.rerender(page({ saveError: PLAN_DETAILS.saveFailed }));
+    expect(show).toHaveBeenCalledTimes(2);
+    await fireEvent.changeText(formId("retirement-age"), "66");
+    expect(show).toHaveBeenCalledTimes(2);
   });
 
   it("shows saveSuccess and clears it once a field changes; shows saveError and saving state", async () => {

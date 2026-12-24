@@ -576,6 +576,7 @@ const HouseholdMemberRow = z.object({
   shares_retirement_estimate: z.boolean(),
   shares_income_comparison: z.boolean(),
   shares_housing_line: z.boolean(),
+  retirement_estimate: z.unknown(),
   slot: z.number(),
   retirement_target_yearly_gbp: z.string().nullable(),
   income_comparison_higher_slot: z.number().nullable(),
@@ -696,7 +697,7 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
     HouseholdMemberRow,
     await manager.query(
       `SELECT m."joined_at", m."shares_retirement_estimate", m."shares_income_comparison",
-              m."shares_housing_line", m."slot", h."retirement_target_yearly_gbp",
+              m."shares_housing_line", m."retirement_estimate", m."slot", h."retirement_target_yearly_gbp",
               h."income_comparison_higher_slot", h."income_comparison_worked_out_at"
        FROM "household_members" m
        JOIN "households" h ON h."id" = m."household_id"
@@ -717,6 +718,12 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
         ? "Household budget: you share the housing line Budget adds from your saved rent or mortgage."
         : "Household budget: you do not share the housing line Budget adds from your saved rent or mortgage.",
     );
+    // The figures alone, never when they were worked out (G4), as with the answer below.
+    if (m.retirement_estimate) {
+      notes.push(
+        `Household retirement figures: the figures of yours kept for the household view are ${JSON.stringify(m.retirement_estimate)}.`,
+      );
+    }
     // Whether an answer is stored, never when: the date would show the other member's activity (G4).
     if (m.income_comparison_worked_out_at !== null) {
       const higher = m.income_comparison_higher_slot;

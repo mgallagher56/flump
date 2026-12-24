@@ -514,18 +514,40 @@ const estimate = (
 /** No saved plan: no estimate. */
 const noEstimate = (): RetirementPageRows => ({ ...estimate(0), retirementPlan: null });
 
-/** The sources statements: the viewer's household with its target, then who shares. */
-const sources =
-  (target: string | null, sharers: Array<string>): Handler =>
-  (sql) => {
+type KeptRows = Map<unknown, { estimate: unknown; at: Date | null }>;
+const KeptWrite = z.tuple([z.string(), z.string().nullable(), z.date().nullable()]);
+
+/** The viewer's household with its target, who shares, and the estimates kept on their rows. */
+const sources = (
+  target: string | null,
+  sharers: Array<string>,
+  { kept = new Map(), resetting = [] }: { kept?: KeptRows; resetting?: Array<unknown> } = {},
+): Handler => {
+  const rowOf = (user: unknown) => ({
+    retirement_estimate: kept.get(user)?.estimate ?? null,
+    retirement_estimate_at: kept.get(user)?.at ?? null,
+  });
+  return (sql, params) => {
+    if (sql.includes("pg_try_advisory_xact_lock_shared")) {
+      return [{ locked: !resetting.some((user) => String(params[0]).includes(String(user))) }];
+    }
+    if (sql.includes("FOR NO KEY UPDATE")) {
+      return sharers.includes(String(params[0])) ? [rowOf(params[0])] : [];
+    }
+    if (sql.includes(`SET "retirement_estimate"`)) {
+      const [user, estimate, at] = KeptWrite.parse(params);
+      kept.set(user, { estimate: estimate === null ? null : JSON.parse(estimate), at });
+      return [];
+    }
     if (sql.includes("FOR KEY SHARE OF h")) {
       return [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: target }];
     }
     if (sql.includes(`"shares_retirement_estimate" = true`)) {
-      return sharers.map((user_id) => ({ user_id, country: null }));
+      return sharers.map((user_id) => ({ user_id, country: null, ...rowOf(user_id) }));
     }
     return [];
   };
+};
 
 describe("HouseholdService retirement for two (E34 C6)", () => {
   const saved = process.env.HOUSEHOLD_ENABLED;
@@ -650,6 +672,8 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
       expect(sqls[0]).toContain("FOR KEY SHARE OF h");
       expect(sqls[1]).toContain(`m."household_id" = $1 AND m."shares_retirement_estimate" = true`);
       expect(sqls[1]).toContain("FOR SHARE");
+      // Then the sharer's own row is held, and the estimate kept on it, before the answer is read.
+      expect(sqls.findIndex((q) => q.includes("FOR NO KEY UPDATE"))).toBeGreaterThan(1);
       expect(query.mock.calls[1]?.[1]).toEqual([HOUSEHOLD, VIEWER]);
       // Only the sharer's rows are read, with the transaction's own manager.
       expect(vi.mocked(loadRetirementRows).mock.calls).toEqual([[dataSource.manager, OTHER]]);
@@ -779,6 +803,84 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
         beforeBothRetired: null,
         combined: null,
         target: { yearlyGbp: 30_000, differenceGbp: null },
+      });
+    });
+
+    describe("worked out at most once every 30 days (owner, 24 December 2026; DPIA 12F)", () => {
+      const DAY = 24 * 60 * 60 * 1000;
+      const on = (days: number, ms = 0) => new Date(NOW.getTime() + days * DAY + ms);
+
+      it("holds the year the other's figures are for, however often the viewer moves their own age", async () => {
+        // The other, born 1970, is 56 and retires at 67 in 11 years with £8,000.00 a year.
+        let viewer = estimate(10_000, 1980);
+        vi.mocked(loadRetirementRows).mockImplementation(async (_m, user) =>
+          user === VIEWER ? viewer : estimate(8000, 1970),
+        );
+        const { service } = serviceWith(sources(null, [VIEWER, OTHER]));
+        const first = await service.retirement(VIEWER, NOW);
+        expect(first.beforeBothRetired?.retiredFirst).toBe("other");
+        // Born 1960, the viewer would retire first: only seen once 30 days have passed.
+        viewer = estimate(10_000, 1960);
+        expect(await service.retirement(VIEWER, on(1))).toEqual(first);
+        expect(await service.retirement(OTHER, on(30, -1))).toMatchObject({
+          beforeBothRetired: { yearlyIncomeAfterTaxGbp: all(8000) },
+        });
+        expect((await service.retirement(VIEWER, on(30))).beforeBothRetired?.retiredFirst).toBe(
+          "you",
+        );
+      });
+
+      it("keeps nothing for a member with no estimate, and works it out once there is one", async () => {
+        const kept: KeptRows = new Map();
+        vi.mocked(loadRetirementRows).mockResolvedValue(noEstimate());
+        const { service } = serviceWith(sources(null, [OTHER], { kept }));
+        expect((await service.retirement(VIEWER, NOW)).members).toEqual([]);
+        expect(kept.get(OTHER)).toEqual({ estimate: null, at: null });
+        vi.mocked(loadRetirementRows).mockResolvedValue(estimate(8000));
+        expect((await service.retirement(VIEWER, on(0, 1))).members).toHaveLength(1);
+      });
+
+      it("after a financial data reset, leaves the member out until the 30 days end", async () => {
+        vi.mocked(loadRetirementRows).mockResolvedValue(estimate(8000));
+        const kept: KeptRows = new Map([[OTHER, { estimate: null, at: NOW }]]);
+        const { service } = serviceWith(sources(null, [OTHER], { kept }));
+        expect((await service.retirement(VIEWER, on(29))).members).toEqual([]);
+        expect(loadRetirementRows).not.toHaveBeenCalled();
+        expect((await service.retirement(VIEWER, on(30))).members).toHaveLength(1);
+      });
+
+      it("replaces an estimate kept in a shape it cannot read, without breaking the view", async () => {
+        vi.mocked(loadRetirementRows).mockResolvedValue(estimate(8000));
+        const kept: KeptRows = new Map([[OTHER, { estimate: { currentAge: 46 }, at: NOW }]]);
+        const { service } = serviceWith(sources(null, [OTHER], { kept }));
+        expect((await service.retirement(VIEWER, on(1))).members).toHaveLength(1);
+        expect(kept.get(OTHER)?.at).toEqual(on(1));
+      });
+
+      it("reads nothing of a member whose data is being erased or reset", async () => {
+        const { service } = serviceWith(sources(null, [OTHER], { resetting: [OTHER] }));
+        expect((await service.retirement(VIEWER, NOW)).members).toEqual([]);
+        expect(loadRetirementRows).not.toHaveBeenCalled();
+      });
+
+      it("a kept estimate is a year on once the year turns", async () => {
+        // Born 1960, kept in December 2026 at 66 with retirement at 67, so ahead; in January 2027
+        // they are 67 and retired, with no age sent.
+        const kept: KeptRows = new Map();
+        const december = new Date("2026-12-20T12:00:00Z");
+        const january = new Date("2027-01-05T12:00:00Z");
+        vi.mocked(loadRetirementRows).mockResolvedValue(estimate(8000, 1960));
+        const { service } = serviceWith(sources(null, [OTHER], { kept }));
+        expect((await service.retirement(VIEWER, december)).members[0]).toMatchObject({
+          retirementAge: 67,
+          alreadyRetired: false,
+        });
+        expect((await service.retirement(VIEWER, january)).members[0]).toMatchObject({
+          retirementAge: null,
+          alreadyRetired: true,
+          yearlyIncomeAfterTaxGbp: all(8000),
+        });
+        expect(kept.get(OTHER)?.at).toEqual(december);
       });
     });
 

@@ -410,7 +410,7 @@ function Ready({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-  // "It is sent when you reconnect" is true only while the plan waits, whatever else does.
+  // "It is sent once Flump can be reached" is true only while the plan waits, whatever else does.
   const planWaits = useRowWaitsToSend(RETIREMENT_PLAN_ROW);
   const savedLine = saveSuccess === OFFLINE_EDITS.kept && !planWaits ? null : saveSuccess;
   const [conflictCount, setConflictCount] = useState(0);
@@ -535,6 +535,8 @@ function Ready({
         setSaveSuccess(OFFLINE_EDITS.kept);
       } else if (result === "saved") {
         setSaveSuccess(RETIREMENT_PLAN_SAVED);
+      } else if (result === "unchanged") {
+        setSaveSuccess(PLAN_DETAILS.nothingToSave);
       } else if (result === "conflict") {
         setSaveError(PLAN_DETAILS.conflict);
         // Re-seed the form from the freshly fetched plan after a 412.

@@ -107,7 +107,7 @@ describe("the page with spending that changes with age", () => {
     expect(page.hero.value).toBe("~£27,300");
     expect(page.hero.subline).toBe("Your target: £26,000 a year.");
     expect(page.spendingLines).toEqual([
-      "At age 75: estimate ~£21,000 a year. Your target from age 75: £20,000 a year. Difference at age 75: ~£1,000 a year.",
+      "At age 75: estimate ~£21,000 a year. Your target from age 75: £20,000 a year. Difference at age 75: ~£1,000 a year above your target.",
       NOTE,
     ]);
     expect(page.strip?.[2]).toMatchObject({
@@ -118,7 +118,7 @@ describe("the page with spending that changes with age", () => {
 
   it("divides by twelve before rounding when the page shows months", () => {
     expect(pageOf(argsOf(), "month").spendingLines[0]).toBe(
-      "At age 75: estimate ~£1,750 a month. Your target from age 75: £1,667 a month. Difference at age 75: ~£83 a month.",
+      "At age 75: estimate ~£1,750 a month. Your target from age 75: £1,667 a month. Difference at age 75: ~£83 a month above your target.",
     );
   });
 

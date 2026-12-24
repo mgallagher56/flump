@@ -282,6 +282,14 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
           </p>
         </PageSection>
       )}
+      {/* With no one shown too: a member who reset their data is left out until the 30 days end. */}
+      <p
+        className={sectionNote()}
+        data-testid="household-retirement-kept-figures-note"
+        id="household-retirement-kept-figures-note"
+      >
+        {HOUSEHOLD_RETIREMENT.keptFiguresNote}
+      </p>
 
       {before && beforeWords ? (
         <PageSection

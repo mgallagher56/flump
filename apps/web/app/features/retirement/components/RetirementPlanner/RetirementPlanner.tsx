@@ -94,6 +94,7 @@ import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScenarioState } from "~/hooks/useScenarioState";
+import { useStayInView } from "~/hooks/useStayInView";
 import { wholePoundsText } from "~/utils/roundEstimate";
 import { SelfEmployedPensions } from "../SelfEmployedPensions/SelfEmployedPensions";
 import { UnusedPensionSavings } from "../UnusedPensionSavings/UnusedPensionSavings";
@@ -692,6 +693,8 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     }
   }
 
+  const saveButtonRef = useStayInView<HTMLButtonElement>(isSaving);
+
   const clearRowError = () => {
     if (rowError) {
       setRowError(null);
@@ -1107,7 +1110,13 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               )}
 
               {onSavePlan && (
-                <Button type="button" variant="primary" disabled={isSaving} onClick={handleSave}>
+                <Button
+                  ref={saveButtonRef}
+                  type="button"
+                  variant="primary"
+                  disabled={isSaving}
+                  onClick={handleSave}
+                >
                   {isSaving ? PLAN_DETAILS.saving : PLAN_DETAILS.save}
                 </Button>
               )}

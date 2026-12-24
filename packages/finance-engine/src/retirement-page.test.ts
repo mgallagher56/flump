@@ -7,7 +7,6 @@ import {
   formatEstimateOrNil,
   formatMonthKey,
   formatRuleDate,
-  formatSignedEstimate,
   incomeTaxNotes,
   isRetirementSelfEmployed,
   parseRetirementAmount,
@@ -163,13 +162,6 @@ describe("formatting", () => {
     // 0.6 rounds to £1, so it is an estimate.
     expect(formatEstimateOrNil(0.6, pounds)).toBe("~£1");
     expect(formatEstimateOrNil(13_852, pounds)).toBe("~£13,900");
-  });
-
-  it("a signed change carries + or a minus sign, and none when it rounds to nothing", () => {
-    // 1,234 to three significant figures is 1,230.
-    expect(formatSignedEstimate(1234, pounds)).toBe("+~£1,230");
-    expect(formatSignedEstimate(-800.4, pounds)).toBe("−~£800");
-    expect(formatSignedEstimate(0.3, pounds)).toBe("~£0");
   });
 
   it("rates show as percentages to at most two places", () => {
@@ -711,7 +703,7 @@ describe("the what-if", () => {
     expect(s.row).toEqual({ label: "From State Pension age (67)", value: "~£15,600 a year" });
     // 5,000 - 20,000 = -15,000; no tax in the first year (£3,750 taxed, under the allowance).
     expect(s.note).toBe(
-      "Your target: £20,000 a year. Difference: −~£15,000 a year. Estimated income tax: £0 a year.",
+      "Your target: £20,000 a year. Difference: ~£15,000 a year below your target. Estimated income tax: £0 a year.",
     );
     expect(scenarioOf({ ...ARGS, plan: { ...PLAN, target: null } }).note).toBe(
       "Add your own yearly target in your plan details to compare. Estimated income tax: £0 a year.",
@@ -726,7 +718,7 @@ describe("the what-if", () => {
     // To 100: £100,000 over 40 years is £2,500, so 2,500 - 5,000 = -2,500.
     const s = scenarioOf(ARGS, { planToAge: 100 });
     expect(s.note).toBe(
-      "Your target: £20,000 a year. Difference: −~£17,500 a year. Estimated income tax: £0 a year. Change from your saved plan: −~£2,500 a year.",
+      "Your target: £20,000 a year. Difference: ~£17,500 a year below your target. Estimated income tax: £0 a year. Change from your saved plan: ~£2,500 a year less.",
     );
     // Not modified: never a change line, even for other figures.
     expect(scenarioOf(ARGS, { planToAge: 100 }, { isModified: false }).note).not.toContain(
@@ -739,7 +731,7 @@ describe("the what-if", () => {
     // 25% of £100,000 is £25,000; £75,000 over 20 years is £3,750 a year, untaxed under £12,570.
     expect(s.note).toContain(" Tax-free lump sum at age 60: ~£25,000.");
     expect(s.resultFigure).toBe("~£3,750");
-    expect(s.note).toContain("Change from your saved plan: −~£1,250 a year.");
+    expect(s.note).toContain("Change from your saved plan: ~£1,250 a year less.");
   });
 
   it("names the annual allowance only when more than it is paid in", () => {
@@ -1268,11 +1260,13 @@ describe("the edges each rule turns on", () => {
       accounts: [{ id: "pen", name: "Workplace pension", type: "Pension", balance: 1_000_000 }],
     };
     expect(scenarioOf(big, {}, { isModified: false }).note).toBe(
-      "Your target: £20,000 a year. Difference: ~£25,000 a year. Estimated income tax: ~£4,990 a year.",
+      "Your target: £20,000 a year. Difference: ~£25,000 a year above your target. Estimated income tax: ~£4,990 a year.",
     );
     // Refused: £5,000 before tax against £20,000 is -£15,000, and no income tax sentence.
     const refused = scenarioOf(REFUSED, {}, { isModified: false });
-    expect(refused.note).toBe("Your target: £20,000 a year. Difference: −~£15,000 a year.");
+    expect(refused.note).toBe(
+      "Your target: £20,000 a year. Difference: ~£15,000 a year below your target.",
+    );
     // From 67 before tax: 5,000 + 11,000 = £16,000.
     expect(refused.row).toEqual({
       label: "From State Pension age (67)",

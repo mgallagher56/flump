@@ -198,6 +198,8 @@ export const PLAN_DETAILS = {
     "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
   /** Phone: when saving fails (or the strict contract refuses a body, ruling 7). */
   saveFailed: "We could not save your retirement plan. Nothing has changed. Try again.",
+  /** Phone: Save plan pressed with nothing typed while nothing can be sent. */
+  nothingToSave: "Nothing has changed, so there is nothing to save.",
   /** Phone: a ticked box, in words, shown offline. */
   counted: "Counted",
   /** Phone: an unticked box, in words, shown offline. */

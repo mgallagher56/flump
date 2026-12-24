@@ -4,6 +4,8 @@ import { DEFAULT_CURRENCY } from "@flump/format";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
+import type { KeptRetirementEstimate } from "../../entities/household-member.entity";
+import { keptRetirementFrom } from "./household-kept-retirement";
 
 /** Row shape of the household view query, as `pg` returns it (numeric as string, json parsed). */
 const VisibleAccountRow = z.object({
@@ -175,12 +177,20 @@ const RetirementHouseholdRow = z.object({
   household_id: z.string(),
   retirement_target_yearly_gbp: z.string().nullable(),
 });
-const RetirementSharerRow = z.object({ user_id: z.string(), country: z.string().nullable() });
+const RetirementSharerRow = z.object({
+  user_id: z.string(),
+  country: z.string().nullable(),
+  retirement_estimate: z.unknown(),
+  retirement_estimate_at: z.date().nullable(),
+});
 
 /** One household member whose retirement estimate the viewer may see. */
 export interface RetirementSourceMember {
   userId: string;
   addedBy: "you" | "other";
+  /** Their estimate as last worked out for this view, and when; null when there is none. */
+  kept: KeptRetirementEstimate | null;
+  workedOutAt: Date | null;
 }
 
 /**
@@ -223,7 +233,7 @@ export async function householdRetirementSources(
     "household.retirement.sharers",
     RetirementSharerRow,
     await manager.query(
-      `SELECT m."user_id", p."country"
+      `SELECT m."user_id", p."country", m."retirement_estimate", m."retirement_estimate_at"
        FROM "household_members" m
        LEFT JOIN "user_profiles" p ON p."user_id" = m."user_id"
        WHERE m."household_id" = $1 AND m."shares_retirement_estimate" = true
@@ -237,7 +247,13 @@ export async function householdRetirementSources(
     targetYearlyGbp: toNumberOrNull(household.retirement_target_yearly_gbp),
     members: sharers.flatMap((r) =>
       usesUkRules(r.country)
-        ? [{ userId: r.user_id, addedBy: r.user_id === viewerId ? "you" : "other" }]
+        ? [
+            {
+              userId: r.user_id,
+              addedBy: r.user_id === viewerId ? "you" : "other",
+              ...keptRetirementFrom(r.retirement_estimate, r.retirement_estimate_at),
+            },
+          ]
         : [],
     ),
   };

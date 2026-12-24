@@ -51,6 +51,9 @@ describe("HouseholdRetirement (E34 C7)", () => {
     expect(screen.getByTestId("household-retirement-pension-access-note")).toHaveTextContent(
       HOUSEHOLD_RETIREMENT.pensionAccessNote,
     );
+    expect(screen.getByTestId("household-retirement-kept-figures-note")).toHaveTextContent(
+      "Each person's figures here are worked out at most once every 30 days, so a recent change may not show yet.",
+    );
   });
 
   it("names the other person 'The other person' with no first name", async () => {
@@ -168,6 +171,7 @@ describe("HouseholdRetirement (E34 C7)", () => {
   it("nobody shares: the empty state and the person's own switch, off, with no figures", async () => {
     await show(householdRetirementStates.nobodyShares);
     expect(screen.getByText(HOUSEHOLD_RETIREMENT.emptyTitle)).toBeOnTheScreen();
+    expect(screen.getByText(HOUSEHOLD_RETIREMENT.keptFiguresNote)).toBeOnTheScreen();
     expect(screen.queryByTestId("household-retirement-estimates")).toBeNull();
     expect(screen.queryByTestId("household-retirement-combined")).toBeNull();
     const toggle = screen.getByRole("switch", { name: HOUSEHOLD_SHARING.label });

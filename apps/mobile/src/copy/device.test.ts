@@ -38,8 +38,8 @@ function expected(noun: DeviceNoun) {
     someKept: `Some changes need a connection. Others are kept on this ${noun} until you reconnect.`,
     formNote: `You are offline. Saving keeps this change on your ${noun} and sends it when you reconnect.`,
     checkInNote: `You are offline. Your answers are saved on this ${noun} and sent when you reconnect.`,
-    checkInWaiting: `Your answers are saved on this ${noun}. They are sent when you reconnect.`,
-    kept: `Saved on this ${noun}. It is sent when you reconnect.`,
+    checkInWaiting: `Your answers are saved on this ${noun}. They are sent once Flump can be reached.`,
+    kept: `Saved on this ${noun}. It is sent once Flump can be reached.`,
     onThisPhone: `On this ${noun}`,
     keepMine: `Keep the version on this ${noun}`,
     toCheck: `2 changes made on this ${noun} need you to choose what happens to them.`,
@@ -66,7 +66,7 @@ describe("the words that name the device", () => {
   it("on a phone, and before anything sets the noun, they are the phone's words as before", () => {
     expect(read()).toEqual(expected("phone"));
     // One in full, so the phone's words are pinned without the template above.
-    expect(OFFLINE_EDITS.kept).toBe("Saved on this phone. It is sent when you reconnect.");
+    expect(OFFLINE_EDITS.kept).toBe("Saved on this phone. It is sent once Flump can be reached.");
   });
 
   it("on an iPad, they name the iPad", () => {

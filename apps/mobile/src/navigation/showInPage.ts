@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useRef } from "react";
 import type { ViewInstance } from "react-native";
 
 /**
@@ -9,3 +9,20 @@ import type { ViewInstance } from "react-native";
 export const ShowInPage = createContext<(view: ViewInstance) => void>(() => {});
 
 export const useShowInPage = () => useContext(ShowInPage);
+
+/**
+ * The ref of a view to bring into view each time `answer` changes to a new message. A save can add
+ * lines above the form it was pressed in, and the page keeps its scroll offset, so everything below
+ * them moves down and the answer can land under the screen's edge.
+ */
+export function useShowAnswerInPage(answer: string | null) {
+  const view = useRef<ViewInstance>(null);
+  const showInPage = useShowInPage();
+  const show = useEffectEvent((shown: ViewInstance) => showInPage(shown));
+  useEffect(() => {
+    if (answer !== null && view.current) {
+      show(view.current);
+    }
+  }, [answer]);
+  return view;
+}

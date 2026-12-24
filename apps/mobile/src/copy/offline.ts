@@ -52,13 +52,13 @@ export const OFFLINE_EDITS = {
   },
   /** On the finished check-in while its answers are still on this phone. */
   get checkInWaiting() {
-    return `Your answers are saved on ${thisDevice()}. They are sent when you reconnect.`;
+    return `Your answers are saved on ${thisDevice()}. They are sent once Flump can be reached.`;
   },
   /** Beside a row with a change not sent yet. */
   notSent: "Not sent yet",
-  /** The toast after an offline save. */
+  /** After a save kept here: offline, or online while Flump does not answer, so true in both. */
   get kept() {
-    return `Saved on ${thisDevice()}. It is sent when you reconnect.`;
+    return `Saved on ${thisDevice()}. It is sent once Flump can be reached.`;
   },
   /** Above the changes that need the person, online or offline. */
   checkTitle: "Changes to check",

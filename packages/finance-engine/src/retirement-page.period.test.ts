@@ -94,7 +94,7 @@ describe("the retirement page by the month", () => {
     expect(view.row?.value).toBe("~£2,540 a month");
     // As shown, so the figures add up: 382 - 1,667 = -1,285 and 1,680 - 1,667 = 13.
     expect(view.note).toBe(
-      "Your target: £1,667 a month (£20,000 a year). Difference: −~£1,285 a month. Difference from age 57: ~£13 a month. Pensions are counted from age 57. Estimated income tax: £0 a month at age 50 and £0 a month at age 57.",
+      "Your target: £1,667 a month (£20,000 a year). Difference: ~£1,285 a month below your target. Difference from age 57: ~£13 a month above your target. Pensions are counted from age 57. Estimated income tax: £0 a month at age 50 and £0 a month at age 57.",
     );
     expect(view.drawer?.wholeYearNote).toBe(
       "The figures by growth case and by age are for a whole year.",
@@ -108,7 +108,7 @@ describe("the retirement page by the month", () => {
   it("compares the monthly figures shown, half pounds and all", () => {
     // 20,010 / 12 = 1,667.50, shown as £1,668 in both sums: 382 - 1,668 and 1,680 - 1,668.
     expect(monthlyNoteFor(20_010)).toContain(
-      "Your target: £1,668 a month (£20,010 a year). Difference: \u2212~£1,286 a month. Difference from age 57: ~£12 a month.",
+      "Your target: £1,668 a month (£20,010 a year). Difference: ~£1,286 a month below your target. Difference from age 57: ~£12 a month above your target.",
     );
     expect(monthlyNoteFor(4584)).toContain(" Difference: too small to show once rounded.");
   });
@@ -120,7 +120,7 @@ describe("the retirement page by the month", () => {
     // from 52, so both changes are 105.26 a year, 8.77 a month. No tax is due on either.
     const flat = scenarioOf(args(NO_GROWTH), "month", { retirementAge: 52 });
     expect(flat.note).toMatch(
-      / Change from your saved plan: \+~£9 a month\. Change from your saved plan from age 57: \+~£9 a month\.$/,
+      / Change from your saved plan: ~£9 a month more\. Change from your saved plan from age 57: ~£9 a month more\.$/,
     );
   });
 
@@ -151,7 +151,7 @@ describe("the retirement page by the month", () => {
     expect(pageOf(tiny).hero.value).toBe("~£3");
     // Short of a £5 target by £2.50 a year; retiring at 60 gives 100 / 30 = 3.33, up 83p a year.
     expect(scenarioOf(tiny, "month", { retirementAge: 60 }).note).toBe(
-      "Your target: under £1 a month (£5 a year). Difference: −under £1 a month. Estimated income tax: £0 a month. Change from your saved plan: +under £1 a month.",
+      "Your target: under £1 a month (£5 a year). Difference: under £1 a month below your target. Estimated income tax: £0 a month. Change from your saved plan: under £1 a month more.",
     );
     expect(pageOf({ ...tiny, accounts: [] }, "month").hero.value).toBe("£0");
   });

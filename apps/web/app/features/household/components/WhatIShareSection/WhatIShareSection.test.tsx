@@ -86,7 +86,7 @@ describe("<WhatIShareSection />", () => {
     renderSection();
     const hint = screen.getByText(/work out how old you are/);
     expect(hint.textContent).toBe(
-      "Shows your retirement age while it is ahead, your State Pension and your estimated yearly income after tax, as on your own Retirement page. The income can be shown for two different years. One is the first year of your retirement, or this year if you have already retired. The other is the first year both of you have retired. The second year moves when the other person changes their own retirement age, so they may see other years too. From these, they may be able to work out how old you are. They may also work out roughly what income of yours starts, or how your planned spending changes, between those years. Your accounts and budget are never shown.",
+      "Shows your retirement age while it is ahead, your State Pension and your estimated yearly income after tax, as on your own Retirement page. The income can be shown for two different years. One is the first year of your retirement, or this year if you have already retired. The other is the first year both of you have retired. The second year can move, at most once every 30 days, when the other person changes their own retirement age. Over many months, they may see other years too. From these, they may be able to work out how old you are. They may also work out roughly what income of yours starts, or how your planned spending changes, between those years. Each person's figures are worked out at most once every 30 days. So they can be up to 30 days behind your own Retirement page. Your accounts and budget are never shown.",
     );
     expect(screen.queryByText(/never your age/i)).toBeNull();
   });

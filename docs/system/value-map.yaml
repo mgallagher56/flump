@@ -5315,7 +5315,7 @@ figures:
           note: "GET /household/retirement (E34 C6, behind the household switch)",
         }
     verdict: not-checked
-    note: "E34 C6: each sharing member's own estimate is retirement-income worked out on their own saved rows (computeRetirementPlan, apps/backend/src/modules/household/household-retirement-rows.ts); the household figure adds their after-tax incomes per case, keeps State Pension per person, starts at the later retirement, and is compared with the household target. Whose estimate may be read is decided by householdRetirementSources (apps/backend/src/modules/household/household-visibility.ts); the sharing choice holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections."
+    note: "E34 C6: each sharing member's own estimate is retirement-income worked out on their own saved rows (computeRetirementPlan, apps/backend/src/modules/household/household-retirement-rows.ts); the household figure adds their after-tax incomes per case, keeps State Pension per person, starts at the later retirement, and is compared with the household target. Each member's estimate is kept on their row (household_members.retirement_estimate and retirement_estimate_at) and worked out again at most once every 30 days (owner, 24 December 2026; DPIA 12F), so it can be behind their own Retirement page; a kept one is a year older once the year turns. Whose estimate may be read is decided by householdRetirementSources (apps/backend/src/modules/household/household-visibility.ts); the sharing choice holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections."
 
   - id: tax-pot
     name: Monthly amount that would bring the tax pot account up to the estimated bills

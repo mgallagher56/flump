@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { createHash, randomBytes } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import {
   AccountExportDocument,
   CreateHouseholdInvitationResponse,
@@ -26,6 +27,7 @@ import { Account } from "../../src/entities/account.entity";
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { HouseholdSharedAccount } from "../../src/entities/household-shared-account.entity";
 import { UserProfile } from "../../src/entities/user-profile.entity";
+import { workOutKeptRetirement } from "../../src/modules/household/household-kept-retirement";
 import { HouseholdService } from "../../src/modules/household/household.service";
 import {
   CLIENT_IP_HEADER,
@@ -326,6 +328,11 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
   };
   const shareRetirement = (token: string, shares: unknown) =>
     h.call("post", "/household/retirement-sharing", token, { shares });
+  /** Moves every kept estimate's time 30 days back, so each is due again. */
+  const ageKeptEstimates = () =>
+    h.dataSource.query(
+      `UPDATE household_members SET retirement_estimate_at = retirement_estimate_at - interval '30 days'`,
+    );
   const setTarget = (token: string, yearlyGbp: unknown) =>
     h.call("post", "/household/retirement-target", token, { yearlyGbp });
   const retirement = (token: string) => h.call("get", "/household/retirement", token);
@@ -1707,6 +1714,9 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         `UPDATE retirement_plans SET retirement_age = 40 WHERE user_id = $1`,
         [USER_B],
       );
+      // Within 30 days nothing moves (DPIA 12F).
+      expect((await retirement(h.tokens.a)).body).toEqual(both.body);
+      await ageKeptEstimates();
       const bRetired = await retirement(h.tokens.a);
       expect(bRetired.body.members[1]).toEqual({
         addedBy: "other",
@@ -1727,6 +1737,72 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect(outside.status).toBe(404);
       expect(outside.body.code).toBe("household_not_found");
       ran("GET /household/retirement");
+    });
+
+    it("an estimate is worked out at most once every 30 days, and switching off and on keeps it (DPIA 12F)", async () => {
+      await seedRetirement(USER_A, 1980, 10_000);
+      await seedRetirement(USER_B, 1985, 8000);
+      await joinAandB();
+      await shareRetirement(h.tokens.a, true);
+      await shareRetirement(h.tokens.b, true);
+      const kept = () =>
+        h.dataSource.query(
+          `SELECT user_id, retirement_estimate, retirement_estimate_at FROM household_members ORDER BY user_id`,
+        );
+      const first = (await retirement(h.tokens.a)).body;
+      expect(first.beforeBothRetired).toMatchObject({ retiredFirst: "you" });
+      const firstKept = await kept();
+      // A moves their own retirement age to step through B's years: nothing they see moves,
+      // even after A or B stops sharing and starts again.
+      await h.dataSource.query(
+        `UPDATE retirement_plans SET retirement_age = 75 WHERE user_id = $1`,
+        [USER_A],
+      );
+      for (const token of [h.tokens.a, h.tokens.b]) {
+        await shareRetirement(token, false);
+        expect((await retirement(h.tokens.a)).body.members).toHaveLength(1);
+        await shareRetirement(token, true);
+      }
+      expect((await retirement(h.tokens.a)).body).toEqual(first);
+      expect(await kept()).toEqual(firstKept);
+      // The time is never sent.
+      expect(JSON.stringify(first)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+      // Two reads at once after 30 days: both answer, from the same new estimates.
+      await ageKeptEstimates();
+      const [one, two] = await Promise.all([retirement(h.tokens.a), retirement(h.tokens.a)]);
+      expect(one.body.beforeBothRetired).toMatchObject({ retiredFirst: "other" });
+      expect(two.body).toEqual(one.body);
+    });
+
+    it("works an estimate out once for two reads at once, and not once sharing has stopped (DPIA 12F)", async () => {
+      await seedRetirement(USER_B, 1985, 8000);
+      await joinAandB();
+      await shareRetirement(h.tokens.b, true);
+      const keptAt = async () => {
+        const rows: Array<{ at: Date | null }> = await h.dataSource.query(
+          `SELECT retirement_estimate_at AS at FROM household_members WHERE user_id = $1`,
+          [USER_B],
+        );
+        return rows[0]?.at;
+      };
+      const work = (at: Date) =>
+        h.dataSource.transaction((m) => workOutKeptRetirement(m, USER_B, [], at));
+      const [first, second] = [new Date(), new Date(Date.now() + 1000)];
+      // The second starts while the first still holds the row, so it waits, then finds it done.
+      let waiting: Promise<void> | undefined;
+      await h.dataSource.transaction(async (m) => {
+        await workOutKeptRetirement(m, USER_B, [], first);
+        waiting = work(second);
+        await wait(200);
+      });
+      await waiting;
+      expect(await keptAt()).toEqual(first);
+      // B stops sharing after a read has seen them share: their rows are not worked out.
+      await shareRetirement(h.tokens.b, false);
+      await ageKeptEstimates();
+      const aged = await keptAt();
+      await work(new Date());
+      expect(await keptAt()).toEqual(aged);
     });
 
     it("retirement sharing is the caller's own choice only: B cannot change A's (G2, G6)", async () => {

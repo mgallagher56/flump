@@ -807,7 +807,7 @@ describe("CheckIn kept on this phone (11 December 2026)", () => {
     });
     // Said once, as the other forms say it after a save offline.
     expect(screen.getByTestId("check-in-saved-here")).toHaveTextContent(
-      "Saved on this phone. It is sent when you reconnect.",
+      "Saved on this phone. It is sent once Flump can be reached.",
     );
     await user.press(screen.getByTestId("check-in-back"));
     expect(screen.getByTestId("check-in-not-sent")).toHaveTextContent(OFFLINE_EDITS.notSent);
@@ -863,7 +863,7 @@ describe("CheckIn kept on this phone (11 December 2026)", () => {
     await userEvent.setup().press(screen.getByRole("button", { name: "Finish check-in" }));
     expect(await screen.findByText("November is checked in.")).toBeOnTheScreen();
     expect(screen.getByTestId("check-in-done-waiting")).toHaveTextContent(
-      "Your answers are saved on this phone. They are sent when you reconnect.",
+      "Your answers are saved on this phone. They are sent once Flump can be reached.",
     );
     expect(puts(api)).toEqual([]);
     expect(phone.saved()).toEqual([
