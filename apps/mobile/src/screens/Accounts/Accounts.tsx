@@ -1,10 +1,17 @@
 import { ACCOUNT_FORM, QUICK_BALANCE } from "@flump/copy/accountForms";
-import { ACCOUNTS, STUDENT_LOAN_FACTS, studentLoanFootnote, typeLine } from "@flump/copy/accounts";
+import {
+  ACCOUNTS,
+  isaAllowanceRowId,
+  STUDENT_LOAN_FACTS,
+  studentLoanFootnote,
+  typeLine,
+} from "@flump/copy/accounts";
 import { isOwedAccountType } from "@flump/finance-engine/accounts";
 import { useContext, useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
+import { linkInset } from "../../components/AccountRow/AccountRow.styles";
 import { Button } from "../../components/Button/Button";
 import { ClosedAccounts } from "../../components/ClosedAccounts/ClosedAccounts";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
@@ -37,6 +44,7 @@ import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useAmountsHidden, useHideAmountsHere } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Accounts.styles";
@@ -62,6 +70,7 @@ export interface AccountsProps {
   onOpenCheckIn: () => void;
   /** Opens the app's net worth choices (Settings, Profile, E12 S9). */
   onChangeWhatCounts: () => void;
+  onOpenSavings: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -87,6 +96,7 @@ export function Accounts({
   onOpenHistory,
   onOpenCheckIn,
   onChangeWhatCounts,
+  onOpenSavings,
   now = () => new Date(),
 }: AccountsProps) {
   const { state, refresh } = useAccountsList(now);
@@ -122,6 +132,7 @@ export function Accounts({
           onOpenHistory={onOpenHistory}
           onOpenCheckIn={onOpenCheckIn}
           onChangeWhatCounts={onChangeWhatCounts}
+          onOpenSavings={onOpenSavings}
         />
       </Screen>
     </HideAmountsContext.Provider>
@@ -138,6 +149,7 @@ function Body({
   onOpenHistory,
   onOpenCheckIn,
   onChangeWhatCounts,
+  onOpenSavings,
 }: {
   state: Exclude<AccountsListState, { status: "notSetUp" }>;
 } & Pick<
@@ -150,6 +162,7 @@ function Body({
   | "onOpenHistory"
   | "onOpenCheckIn"
   | "onChangeWhatCounts"
+  | "onOpenSavings"
 >) {
   const ukRules = useUkRules();
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
@@ -182,6 +195,7 @@ function Body({
   const layout = usePageLayout();
   const { wide } = layout;
   const { fontScale } = useWindowDimensions();
+  const textScale = useTextScale();
   if (state.status === "error") {
     // Never "No accounts yet", an empty list or £0; out of step never blames the connection.
     return (
@@ -259,9 +273,8 @@ function Body({
   // keyed by account id, so only an account that changes group remounts on the switch.
   const own = hidden ? list.byKind.own : list.own;
   const owe = hidden ? list.byKind.owe : list.owe;
-  const row = (r: Row) => (
+  const accountRow = (r: Row) => (
     <AccountRow
-      key={r.id}
       name={r.name}
       typeLine={typeLine(r)}
       tile={accountTypeTile(r.type)}
@@ -296,6 +309,26 @@ function Body({
       }
     />
   );
+  const groupRows = (rows: ReadonlyArray<Row>) => {
+    const isa = ukRules ? isaAllowanceRowId(rows) : undefined;
+    return rows.map((r) => (
+      <View key={r.id}>
+        {accountRow(r)}
+        {r.id === isa ? (
+          <View style={[styles.rowLink, { paddingLeft: linkInset(theme.spacing, textScale) }]}>
+            <Button
+              label={ACCOUNTS.seeIsaAllowance}
+              accessibilityRole="link"
+              variant="link"
+              size="sm"
+              testID="accounts-isa-allowance"
+              onPress={onOpenSavings}
+            />
+          </View>
+        ) : null}
+      </View>
+    ));
+  };
   return (
     <>
       {/* Web's page header on a phone: its line. Its action is in the quick actions plus menu. */}
@@ -363,7 +396,7 @@ function Body({
             }
             testID="accounts-own"
           >
-            {own.map(row)}
+            {groupRows(own)}
           </AccountGroup>
         ) : null}
         {owe.length > 0 ? (
@@ -383,7 +416,7 @@ function Body({
             footnote={list.countedStudentLoan ? studentLoanFootnote(true, ukRules) : null}
             testID="accounts-owe"
           >
-            {owe.map(row)}
+            {groupRows(owe)}
           </AccountGroup>
         ) : null}
         {list.children.length > 0 ? (
@@ -398,7 +431,7 @@ function Body({
             }
             testID="accounts-children"
           >
-            {list.children.map(row)}
+            {groupRows(list.children)}
           </AccountGroup>
         ) : null}
         {list.notCounted.length > 0 ? (
@@ -409,7 +442,7 @@ function Body({
             footnote={list.leftOutStudentLoan && ukRules ? STUDENT_LOAN_FACTS : null}
             testID="accounts-not-counted"
           >
-            {list.notCounted.map(row)}
+            {groupRows(list.notCounted)}
           </AccountGroup>
         ) : null}
       </PageGrid>

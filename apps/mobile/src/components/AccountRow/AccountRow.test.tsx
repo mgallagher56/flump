@@ -1,4 +1,4 @@
-import { dark, light } from "@flump/tokens/native";
+import { dark, light, spacing } from "@flump/tokens/native";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { asElement, stringProp } from "../../testing/hostTree";
@@ -8,7 +8,7 @@ import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountRow } from "./AccountRow";
 import { accountRowStates } from "./AccountRow.states";
-import { createStyles } from "./AccountRow.styles";
+import { createStyles, linkInset } from "./AccountRow.styles";
 
 const ui = (props: Parameters<typeof AccountRow>[0]) => (
   <ThemeProvider scheme="light">
@@ -30,6 +30,20 @@ function PressedProbe({ seen }: { seen: Array<unknown> }) {
 }
 
 describe("AccountRow", () => {
+  it.each([
+    // 16 to the card's edge + a 40 tile + 12 between them.
+    [1, 68],
+    // The tile grows with the text: 16 + 40 x 1.2 + 12.
+    [1.2, 76],
+    // From 150% the row keeps its tile at 40.
+    [1.5, 68],
+  ])(
+    "at text scale %s a link under the row starts %s points in, under the row's words",
+    (scale, inset) => {
+      expect(linkInset(spacing, scale)).toBe(inset);
+    },
+  );
+
   it("presses with the translucent row layer, as web's hover, not the opaque subtle step", async () => {
     const seen: Array<unknown> = [];
     for (const scheme of ["light", "dark"] as const) {

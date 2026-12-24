@@ -127,6 +127,7 @@ const accountsUi = (
     onOpenHistory={jest.fn()}
     onOpenCheckIn={jest.fn()}
     onChangeWhatCounts={jest.fn()}
+    onOpenSavings={jest.fn()}
     marketingOrigin="https://m.test.invalid"
     now={NOW}
   />

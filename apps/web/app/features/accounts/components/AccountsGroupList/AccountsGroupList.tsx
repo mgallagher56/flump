@@ -1,5 +1,6 @@
 import {
   ACCOUNTS,
+  isaAllowanceRowId,
   STUDENT_LOAN_FACTS,
   studentLoanFootnote,
   TYPE_LABEL,
@@ -81,9 +82,6 @@ const { STUDENT_LOAN } = AccountTypeEnum;
 
 export { TYPE_LABEL };
 
-/** An ISA is named as one by the user; its allowance lives on the savings page. */
-const isIsa = (row: AccountRow) => /\bisas?\b/i.test(row.name);
-
 const toRow = (
   row: AccountRow & { belowZeroToCheck?: true },
   showsAllowance: boolean,
@@ -97,7 +95,7 @@ const toRow = (
     : undefined,
   extra: showsAllowance ? (
     <Link className={accountExtraLink()} to="/app/savings">
-      See your ISA allowance
+      {ACCOUNTS.seeIsaAllowance}
     </Link>
   ) : undefined,
   value: row.balance ?? null,
@@ -118,7 +116,7 @@ interface GroupProps {
 const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, total, footnote }) => {
   const ukRules = useUkRules();
   // Said once, on the first ISA: every ISA leads to the same allowance (owner, 22 December 2026).
-  const firstIsa = ukRules ? rows.find((row) => isIsa(row) && !row.childMoney)?.id : undefined;
+  const firstIsa = ukRules ? isaAllowanceRowId(rows) : undefined;
   return (
     <PageSection
       description={description}

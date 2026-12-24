@@ -124,6 +124,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenHistory={noop}
         onOpenCheckIn={noop}
         onChangeWhatCounts={noop}
+        onOpenSavings={noop}
         now={NOW}
       />
     ),

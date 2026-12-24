@@ -1,5 +1,13 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+import { LARGE_TEXT_SCALE } from "../../theme/useTextScale";
+
+const LINK_ROW_TILE = 40;
+
+export const linkInset = (spacing: Theme["spacing"], textScale: number): number =>
+  spacing["4"] +
+  Math.round(LINK_ROW_TILE * (textScale >= LARGE_TEXT_SCALE ? 1 : Math.max(textScale, 1))) +
+  spacing["3"];
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({

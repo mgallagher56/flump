@@ -1,4 +1,4 @@
-import { light, spacing } from "@flump/tokens/native";
+import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { inkedPaths } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
@@ -8,7 +8,6 @@ import { IconTile } from "../IconTile/IconTile";
 import { DebtList } from "./DebtList";
 import type { DebtListProps } from "./DebtList";
 import { debtListStates } from "./DebtList.states";
-import { linkInset } from "./DebtList.styles";
 
 const draw = (props: DebtListProps) =>
   render(
@@ -113,17 +112,6 @@ describe("DebtList", () => {
     );
     expect(screen.getByText("Paid off by June 2027")).toBeOnTheScreen();
     expect(screen.getByTestId("debt-list-row-car")).toBe(row);
-  });
-
-  it.each([
-    // 16 to the card's edge + a 40 tile + 12 between them.
-    [1, 68],
-    // The tile grows with the text: 16 + 40 x 1.2 + 12.
-    [1.2, 76],
-    // From 150% the row keeps its tile at 40.
-    [1.5, 68],
-  ])("at text scale %s the link starts %s points in, under the row's words", (scale, inset) => {
-    expect(linkInset(spacing, scale)).toBe(inset);
   });
 
   it("eight rows show; the rest sit behind Show all 10 debts", async () => {

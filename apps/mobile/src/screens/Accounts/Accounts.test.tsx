@@ -25,6 +25,7 @@ async function accounts(api: ReturnType<typeof fakeApi>, notice: string | null =
     onOpenHistory: jest.fn(),
     onOpenCheckIn: jest.fn(),
     onChangeWhatCounts: jest.fn(),
+    onOpenSavings: jest.fn(),
   };
   const probe = pageActionsProbe();
   const { ui } = withApi(
@@ -101,6 +102,7 @@ describe("Accounts", () => {
       "Current account, £3,400",
       "Easy access savings, Savings, £7,600",
       "Cash ISA, Savings, £10,000",
+      "See your ISA allowance",
       "Workplace pension, Pension, £96,000",
       "Home, Property, £310,000",
     ]);
@@ -116,6 +118,29 @@ describe("Accounts", () => {
       "Total you owe, £195,600",
     );
     expect(screen.queryByTestId("accounts-not-counted")).toBeNull();
+  });
+
+  it("the first ISA links to the allowance on Savings, once, under its row", async () => {
+    const h = household([
+      { name: "Easy access savings", type: "Saving", balance: 8200 },
+      { name: "Child's ISA", type: "Saving", balance: 50, childMoney: true },
+      { name: "Cash ISA", type: "Saving", balance: 100 },
+      { name: "Second ISA", type: "Saving", balance: 200 },
+    ]);
+    const { onOpenSavings, onOpenAccount } = await accounts(fakeApi(routes(h)));
+    await screen.findByTestId("accounts-hero");
+    expect(rowsIn("accounts-own")).toEqual([
+      "Easy access savings, Savings, £8,200",
+      "Cash ISA, Savings, £100",
+      "See your ISA allowance",
+      "Second ISA, Savings, £200",
+    ]);
+    expect(screen.getAllByText("See your ISA allowance")).toHaveLength(1);
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("link", { name: "See your ISA allowance" }));
+    expect(onOpenSavings).toHaveBeenCalledTimes(1);
+    expect(onOpenAccount).not.toHaveBeenCalled();
   });
 
   it("draws Home's trend bars in the hero (the component's own tests cover a tap)", async () => {
@@ -280,6 +305,7 @@ describe("Accounts", () => {
           onOpenHistory={jest.fn()}
           onOpenCheckIn={jest.fn()}
           onChangeWhatCounts={jest.fn()}
+          onOpenSavings={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           notice={null}
           now={NOW}
@@ -555,6 +581,7 @@ describe("Accounts: a balance below zero to check (ruled 27 November 2026)", () 
           onOpenHistory={jest.fn()}
           onOpenCheckIn={jest.fn()}
           onChangeWhatCounts={jest.fn()}
+          onOpenSavings={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
         />
@@ -614,6 +641,7 @@ async function renderSwitchable() {
         onOpenHistory={jest.fn()}
         onOpenCheckIn={jest.fn()}
         onChangeWhatCounts={jest.fn()}
+        onOpenSavings={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}
       />
@@ -702,6 +730,7 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
             onOpenHistory={jest.fn()}
             onOpenCheckIn={jest.fn()}
             onChangeWhatCounts={jest.fn()}
+            onOpenSavings={jest.fn()}
             marketingOrigin="https://m.test.invalid"
             now={NOW}
           />
