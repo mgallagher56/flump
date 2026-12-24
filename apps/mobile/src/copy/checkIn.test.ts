@@ -3,10 +3,14 @@ import {
   calculatedExplain,
   cardSummary,
   changeText,
+  monthInBrief,
   netWorthChangeText,
   progressText,
   rowLine,
 } from "./checkIn";
+
+const facts = (month: string, previousMonth: string) =>
+  monthInBrief(month, { change: 7000, debtsChange: -200, previousMonth, changed: [] })?.facts;
 
 describe("check-in words", () => {
   it("names the position as web's card does", () => {
@@ -56,6 +60,19 @@ describe("check-in words", () => {
     expect(netWorthChangeText(-300, "2026-10")).toBe("Down £300 on October 2026.");
     expect(netWorthChangeText(0.3, "2026-10")).toBe("The same as October 2026.");
     expect(netWorthChangeText(null, "2026-10")).toBeNull();
+  });
+
+  it("the month in brief says since when for a change from further back than the month before", () => {
+    expect(facts("2026-12", "2025-12")).toEqual([
+      "Net worth changed by +£7,000 since December 2025.",
+      "Debts changed by −£200 since December 2025.",
+      "No accounts added.",
+    ]);
+    expect(facts("2027-01", "2026-12")).toEqual([
+      "Net worth changed by +£7,000.",
+      "Debts changed by −£200.",
+      "No accounts added.",
+    ]);
   });
 
   it("a change reads old to new in whole pounds", () => {

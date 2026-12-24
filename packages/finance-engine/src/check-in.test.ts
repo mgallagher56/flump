@@ -574,6 +574,27 @@ describe("done steps", () => {
   });
 });
 
+describe("the month a step's balance was recorded in", () => {
+  const savings: CheckInAccountInput = { id: "V", name: "Savings", type: "Saving", balance: 2500 };
+  const lastYear = { ...row("V", 12, 2100), year: 2025 };
+  const month = (history: Array<AccountDetailInput>, account = savings) =>
+    defined(buildCheckInSteps([account], history, MONTH)[0]).lastMonth;
+
+  it("is the check-in month once the balance was saved in it, by the add form or by hand", () => {
+    expect(month([lastYear, row("V", 11, 2500, "backfill")])).toBe("2026-11");
+    expect(month([lastYear, row("V", 11, 2500)])).toBe("2026-11");
+    expect(month([row("V", 11, 2500, "backfill")])).toBe("2026-11");
+  });
+
+  it("is the latest earlier month otherwise, whatever a later month holds", () => {
+    expect(month([lastYear])).toBe("2025-12");
+    expect(month([lastYear, row("V", 12, 2600)])).toBe("2025-12");
+    expect(month([])).toBeNull();
+    // No saved balance: the figure shown is the earlier month's.
+    expect(month([lastYear, row("V", 11, 2500)], { ...savings, balance: null })).toBe("2025-12");
+  });
+});
+
 describe("summary", () => {
   const steps = buildCheckInSteps(accounts, details, MONTH);
   // The workings below count the pension, so they run with the pension choice on.
@@ -742,6 +763,83 @@ describe("summary", () => {
     expect(summary.change).toBeNull();
     expect(summary.debtsChange).toBeNull();
     expect(summary.accountsAdded).toBe(0);
+  });
+
+  it("compares with the latest month that has a figure, however long ago, and names it", () => {
+    // Last recorded in December 2025, then nothing until a check-in in November 2026.
+    const pair: Array<CheckInAccountInput> = [
+      { id: "C", name: "Current account", type: "Current", balance: 3000 },
+      { id: "K", name: "Credit card", type: "Credit Card", balance: -500 },
+    ];
+    const lastYear = (id: string, month: number, value: number) => ({
+      ...row(id, month, value),
+      year: 2025,
+    });
+    const history = [lastYear("C", 10, 2000), lastYear("K", 12, -500), row("C", 11, 3000)];
+    const s = buildCheckInSteps(pair, history, MONTH);
+    const answers = { c: answer("c", 9000, "manual"), k: answer("k", 300, "manual") };
+    const summary = buildCheckInSummary(s, answers, pair, history, MONTH, DEFAULT_NET_WORTH_BASIS);
+    // December 2025: £2,000 still standing from October, less £500 owed = £1,500.
+    // November 2026: £9,000 less £300 owed = £8,700. Up £7,200, and £200 less owed.
+    expect(summary).toMatchObject({
+      previousMonth: "2025-12",
+      netWorth: 8700,
+      change: 7200,
+      debtsChange: -200,
+    });
+  });
+
+  it("counts an account closed since the month compared with, and never one closed before it", () => {
+    const three: Array<CheckInAccountInput> = [
+      { id: "C", name: "Current account", type: "Current", balance: 1000 },
+      { id: "V", name: "Savings", type: "Saving", balance: 0, closedOn: "2026-09-10" },
+      { id: "O", name: "Old savings", type: "Saving", balance: 0, closedOn: "2026-03-10" },
+    ];
+    const history = [row("O", 2, 400), row("C", 8, 1000), row("V", 8, 600)];
+    const summary = buildCheckInSummary(
+      buildCheckInSteps(three, history, MONTH),
+      { c: answer("c", 1700, "manual") },
+      three,
+      history,
+      MONTH,
+      DEFAULT_NET_WORTH_BASIS,
+    );
+    // The closing in September is the latest month recorded: Savings stands at £0 in it, and Old
+    // savings had already gone. £1,000 then, £1,700 now.
+    expect(summary).toMatchObject({ previousMonth: "2026-09", netWorth: 1700, change: 700 });
+  });
+
+  it("leaves out a closed account that was never recorded, with a balance kept from before", () => {
+    const pair: Array<CheckInAccountInput> = [
+      { id: "C", name: "Current account", type: "Current", balance: 1000 },
+      { id: "V", name: "Savings", type: "Saving", balance: 600, closedOn: "2026-09-10" },
+    ];
+    const history = [row("C", 6, 1000)];
+    const summary = buildCheckInSummary(
+      buildCheckInSteps(pair, history, MONTH),
+      { c: answer("c", 1700, "manual") },
+      pair,
+      history,
+      MONTH,
+      DEFAULT_NET_WORTH_BASIS,
+    );
+    // £1,000 in June, £1,700 now: the £600 was in neither figure.
+    expect(summary).toMatchObject({ previousMonth: "2026-06", netWorth: 1700, change: 700 });
+  });
+
+  it("has no change to show when only an account outside net worth was recorded before", () => {
+    const pair: Array<CheckInAccountInput> = [
+      { id: "C", name: "Current account", type: "Current", balance: 1000 },
+      { id: "P", name: "Pension", type: "Pension", balance: 9000 },
+    ];
+    const history = [row("P", 8, 9000)];
+    const s = buildCheckInSteps(pair, history, MONTH);
+    const answers = { c: answer("c", 1200, "manual") };
+    const change = (basis: typeof withPension) =>
+      buildCheckInSummary(s, answers, pair, history, MONTH, basis).change;
+    expect(change({ ...withPension, countPension: false })).toBeNull();
+    // Counted, August stands: £9,000 and the saved £1,000 then, £9,000 and £1,200 now.
+    expect(change(withPension)).toBe(200);
   });
 
   it("computes debtsChange and accountsAdded for Month in brief", () => {

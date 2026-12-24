@@ -21,6 +21,7 @@ export interface McpConnectionsApi {
 
 interface McpConnectionsOptions {
   enabled?: boolean;
+  readOnOpen?: boolean;
   messages: { needsData: string; approveFailed: string; disconnectFailed: string };
 }
 
@@ -46,6 +47,7 @@ const isCode = (error: unknown, status: number, code?: string) =>
  */
 export function useMcpConnections({
   enabled = true,
+  readOnOpen = true,
   messages,
 }: McpConnectionsOptions): McpConnectionsApi {
   const [apps, setApps] = useState<Array<McpConnectedApp> | null>(null);
@@ -88,14 +90,16 @@ export function useMcpConnections({
     }
     const controller = new AbortController();
     unmount.current = controller;
-    load(controller.signal);
+    if (readOnOpen) {
+      load(controller.signal);
+    }
     const onFocus = () => load(controller.signal);
     window.addEventListener("focus", onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);
       controller.abort();
     };
-  }, [load, enabled]);
+  }, [load, enabled, readOnOpen]);
 
   const approve = useCallback<McpConnectionsApi["approve"]>(
     async (id) => {

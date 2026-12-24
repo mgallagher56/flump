@@ -1,5 +1,8 @@
+import { selectInvoicingPage } from "@flump/finance-engine/invoicing";
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { stringProp } from "../../testing/hostTree";
 import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -108,6 +111,36 @@ describe("InvoiceCard", () => {
     );
     expect(screen.getByLabelText("Preview invoice INV-0005")).toBeOnTheScreen();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
+  });
+
+  it("a void invoice has no line for payment notes, given or not; an issued one has", async () => {
+    const { card } = invoiceCardStates.void;
+    const withNotes = selectInvoicingPage(
+      { invoicePrefix: "INV-", nextInvoiceSequence: 7, defaultPaymentTermsDays: 30 },
+      [],
+      (["void", "issued"] as const).map((status) => ({
+        ...card.invoice,
+        id: status,
+        status,
+        notes: "Please pay by BACS",
+      })),
+      "2026-11-21",
+    ).invoices;
+    const shown: Array<string | undefined> = [];
+    for (const each of [...withNotes, { ...card, invoice: { ...card.invoice, id: "none" } }]) {
+      await renderCard({ ...invoiceCardStates.void, card: each });
+      const line = screen.queryByTestId(`invoice-card-${each.invoice.id}-notes`);
+      shown.push(line ? stringProp(line, "children") : undefined);
+      await screen.unmount();
+    }
+    expect(shown).toEqual([undefined, "Notes: Please pay by BACS", undefined]);
+  });
+
+  it("the status sits level with the restore icon, not at the top of its row", async () => {
+    await renderCard(invoiceCardStates.void);
+    const [box] = screen.getAllByTestId(/-status-box$/);
+    expect(StyleSheet.flatten(box?.props.style)).not.toHaveProperty("alignSelf");
+    expect(StyleSheet.flatten(box?.parent?.props.style)).toMatchObject({ alignItems: "center" });
   });
 
   it("a void invoice shows the hours kept when it was voided", async () => {

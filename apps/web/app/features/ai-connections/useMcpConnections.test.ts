@@ -69,6 +69,20 @@ describe("useMcpConnections", () => {
     expect(failed.result.current.loadFailed).toBe(false);
   });
 
+  it("does not read again on open where the page came with the list, only on a return", async () => {
+    apiFetch.mockResolvedValue([row()]);
+    const { result } = renderHook(() =>
+      useMcpConnections({ messages: CONNECTED_APPS, readOnOpen: false }),
+    );
+    expect(apiFetch).not.toHaveBeenCalled();
+    expect(result.current.apps).toBeNull();
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(result.current.apps).toHaveLength(1));
+    expect(listCalls()).toBe(1);
+  });
+
   it("reads nothing while it is not enabled", () => {
     renderHook(() => useMcpConnections({ messages: CONNECTED_APPS, enabled: false }));
     expect(apiFetch).not.toHaveBeenCalled();

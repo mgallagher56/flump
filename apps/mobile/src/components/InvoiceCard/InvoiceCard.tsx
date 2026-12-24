@@ -118,8 +118,8 @@ function metaPartText(part: InvoiceMetaPart): string {
  * One invoice (E12 S23 PR C), as web's invoice card: "INV-0001: Client", the meta line (dates
  * through `formatDate`), the status, hours and items, subtotal, VAT and total as stored, the notes,
  * then the actions the engine's `invoiceCardActions` gives the status. A void invoice shows the
- * hours it kept, or says its entries were not kept. No red and no warning on an unpaid
- * invoice. "Preview invoice" opens it as it will be sent (`InvoicePreview`); it needs no
+ * hours it kept, or says its entries were not kept, and has no payment notes. No red and no warning
+ * on an unpaid invoice. "Preview invoice" opens it as it will be sent (`InvoicePreview`); it needs no
  * connection, so it shows offline too.
  */
 export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoice>({
@@ -316,11 +316,13 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
             {invoiceTitle(number, invoice.clientName)}
           </Text>
           <View style={styles.statusGroup}>
-            <StatusBadge
-              label={INVOICE_STATUS_LABELS[invoice.status]}
-              tone={invoice.status === "paid" || invoice.status === "issued" ? "info" : "neutral"}
-              testID={`${id}-status`}
-            />
+            <View style={styles.status} testID={`${id}-status-box`}>
+              <StatusBadge
+                label={INVOICE_STATUS_LABELS[invoice.status]}
+                tone={invoice.status === "paid" || invoice.status === "issued" ? "info" : "neutral"}
+                testID={`${id}-status`}
+              />
+            </View>
             {visible.includes("restore-draft") ? (
               <Pressable
                 accessibilityRole="button"
@@ -392,9 +394,11 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
           )}
         </View>
 
-        <Text textStyle="body.sm" color="secondary" testID={`${id}-notes`}>
-          {notes.hasNotes ? invoiceNotesText(notes.text) : INVOICE_CARD.noNotes}
-        </Text>
+        {notes ? (
+          <Text textStyle="body.sm" color="secondary" testID={`${id}-notes`}>
+            {notes.hasNotes ? invoiceNotesText(notes.text) : INVOICE_CARD.noNotes}
+          </Text>
+        ) : null}
 
         {visible.length > 0 ? (
           <View style={styles.actions}>{visible.map(renderAction)}</View>

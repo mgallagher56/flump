@@ -2011,7 +2011,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 ) : null}
                 <div className={actionRow()}>
                   <span className={fieldHelper()}>
-                    {notes.hasNotes ? invoiceNotesText(notes.text) : INVOICE_CARD.noNotes}
+                    {notes?.hasNotes ? invoiceNotesText(notes.text) : notes && INVOICE_CARD.noNotes}
                   </span>
                   <div className={buttonGroup()}>
                     {actions.canEditDraft ? (

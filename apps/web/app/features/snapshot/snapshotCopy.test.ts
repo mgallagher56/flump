@@ -15,6 +15,9 @@ import {
   spokenChange,
 } from "./snapshotCopy";
 
+const facts = (month: string, previousMonth: string) =>
+  formatMonthInBrief(month, { change: 7000, debtsChange: -200, previousMonth, changed: [] })?.facts;
+
 describe("snapshot copy", () => {
   it("formats changes with a sign and a true minus", () => {
     expect(formatSignedChange(1200)).toBe("+£1,200");
@@ -84,12 +87,31 @@ describe("check-in copy", () => {
 
 describe("formatMonthInBrief", () => {
   it("heads the facts with the month name and no full stop (copy guide: headings)", () => {
-    const brief = formatMonthInBrief("2026-11", { change: 150, changed: [] });
+    const brief = formatMonthInBrief("2026-11", {
+      change: 150,
+      previousMonth: "2026-10",
+      changed: [],
+    });
     expect(brief?.heading).toBe("November in brief");
     expect(brief?.facts).toEqual(["Net worth changed by +£150.", "No accounts added."]);
   });
 
   it("returns null when there is nothing to say", () => {
-    expect(formatMonthInBrief("2026-11", { change: null, changed: [] })).toBeNull();
+    expect(
+      formatMonthInBrief("2026-11", { change: null, previousMonth: "2026-10", changed: [] }),
+    ).toBeNull();
+  });
+
+  it("says since when for a change from further back than the month before", () => {
+    expect(facts("2026-12", "2025-12")).toEqual([
+      "Net worth changed by +£7,000 since December 2025.",
+      "Debts changed by −£200 since December 2025.",
+      "No accounts added.",
+    ]);
+    expect(facts("2027-01", "2026-12")).toEqual([
+      "Net worth changed by +£7,000.",
+      "Debts changed by −£200.",
+      "No accounts added.",
+    ]);
   });
 });

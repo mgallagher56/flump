@@ -55,6 +55,19 @@ describe("OnboardingHeading", () => {
     expect(Math.max(...orbs.map(({ size, y }) => y + size / 2))).toBeLessThanOrEqual(180);
   });
 
+  it.each([
+    [160 + 80, "flex-end"],
+    [160 + 79, undefined],
+    [80, undefined],
+  ])("with %i points for words 80 high, the words sit at %s", async (height, place) => {
+    await show();
+    await fireEvent(screen.getByTestId("onboarding-heading-words"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 80 } },
+    });
+    await laidOut(height);
+    expect(held().justifyContent).toBe(place);
+  });
+
   it("holds its height while the keyboard is open", async () => {
     jest
       .spyOn(Dimensions, "get")

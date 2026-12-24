@@ -1,5 +1,6 @@
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { NavigationContext } from "expo-router/react-navigation";
 import type { ReactElement } from "react";
 import { AppState } from "react-native";
 import type { AppStateStatus } from "react-native";
@@ -45,6 +46,36 @@ function setUp(routes: Parameters<typeof fakeApi>[0] = {}) {
   return { api, wrapper };
 }
 
+/** The hook on a page whose navigator says when it is covered (`blur`) and returned to (`focus`). */
+async function onPage(Wrapper: ReturnType<typeof setUp>["wrapper"]) {
+  const heard = new Map<string, () => void>();
+  let focused = true;
+  const navigation = Object.assign(Object.create(null), {
+    isFocused: () => focused,
+    addListener: (name: string, listener: () => void) => {
+      heard.set(name, listener);
+      return () => heard.delete(name);
+    },
+  });
+  const hook = await renderHook(
+    ({ online }: { online: boolean }) => useMcpConnections({ online }),
+    {
+      initialProps: { online: true },
+      wrapper: ({ children }: { children: ReactElement }) => (
+        <NavigationContext.Provider value={navigation}>
+          <Wrapper>{children}</Wrapper>
+        </NavigationContext.Provider>
+      ),
+    },
+  );
+  const tell = (name: "focus" | "blur") =>
+    act(async () => {
+      focused = name === "focus";
+      heard.get(name)?.();
+    });
+  return { ...hook, tell };
+}
+
 const reads = (api: ReturnType<typeof setUp>["api"]) =>
   api.calls.filter((c) => c.method === "GET" && c.path === "/mcp-connections").length;
 
@@ -69,6 +100,83 @@ describe("useMcpConnections", () => {
       }
     });
     await waitFor(() => expect(reads(api)).toBe(2));
+  });
+
+  it.each([
+    ["fails", () => fail("unavailable")],
+    ["answers late with the old list", () => fakePage([row({ id: B, status: "pending" })], null)],
+  ])("a return to the page during a first read that %s keeps the newer list", async (_how, old) => {
+    const first = Promise.withResolvers<void>();
+    let asked = 0;
+    const { api, wrapper: Wrapper } = setUp({
+      "GET /mcp-connections": async () => {
+        asked += 1;
+        if (asked === 1) {
+          await first.promise;
+          return old();
+        }
+        return fakePage([row({ id: B, status: "approved" })], null);
+      },
+    });
+    const { result, tell } = await onPage(Wrapper);
+    await tell("focus");
+    expect(reads(api)).toBe(1);
+    await tell("blur");
+    await tell("focus");
+    await waitFor(() => expect(result.current.apps?.[0]?.status).toBe("approved"));
+    await act(async () => first.resolve());
+    expect(reads(api)).toBe(2);
+    expect(result.current.apps?.[0]?.status).toBe("approved");
+    expect(result.current.loadFailed).toBe(false);
+  });
+
+  it.each([
+    ["fails", () => fail("unavailable")],
+    ["answers with the old list", () => fakePage([row({ id: B, status: "pending" })], null)],
+  ])(
+    "is not a failed list when a first read that %s lands with the newer one",
+    async (_how, old) => {
+      const first = Promise.withResolvers<void>();
+      const second = Promise.withResolvers<void>();
+      let asked = 0;
+      const { api, wrapper } = setUp({
+        "GET /mcp-connections": async () => {
+          asked += 1;
+          if (asked === 1) {
+            await first.promise;
+            return old();
+          }
+          await second.promise;
+          return fakePage([row({ id: B })], null);
+        },
+      });
+      const { result, tell } = await onPage(wrapper);
+      await tell("blur");
+      await tell("focus");
+      expect(reads(api)).toBe(2);
+      await act(async () => {
+        second.resolve();
+        first.resolve();
+      });
+      expect(result.current.apps?.[0]?.status).toBe("approved");
+      expect(result.current.loadFailed).toBe(false);
+    },
+  );
+
+  it("reads on the return to a page that was covered while the connection came back", async () => {
+    let status: McpConnection["status"] = "pending";
+    const { api, wrapper } = setUp({
+      "GET /mcp-connections": () => fakePage([row({ id: B, status })], null),
+    });
+    const { result, tell, rerender } = await onPage(wrapper);
+    await tell("focus");
+    await tell("blur");
+    await rerender({ online: false });
+    await rerender({ online: true });
+    await waitFor(() => expect(reads(api)).toBe(2));
+    status = "approved";
+    await tell("focus");
+    await waitFor(() => expect(result.current.apps?.[0]?.status).toBe("approved"));
   });
 
   it("reads nothing while offline", async () => {

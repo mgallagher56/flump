@@ -4,7 +4,7 @@ import {
   spokenChange as spoken,
 } from "@flump/copy/home";
 import { moneyFormat } from "@flump/format";
-import { formatMonth } from "./snapshotModel";
+import { addMonths, formatMonth } from "./snapshotModel";
 import type { MonthKey } from "./snapshotModel";
 
 /**
@@ -195,17 +195,22 @@ export function formatMonthInBrief(
   month: MonthKey,
   summary: {
     change: number | null;
+    previousMonth: MonthKey;
     debtsChange?: number | null;
     accountsAdded?: number;
     changed: ReadonlyArray<unknown>;
   },
 ): MonthInBrief | null {
   const facts: Array<string> = [];
+  const since =
+    addMonths(month, -1) === summary.previousMonth
+      ? ""
+      : ` since ${formatMonth(summary.previousMonth)}`;
   if (summary.change !== null) {
-    facts.push(`Net worth changed by ${formatSignedChange(summary.change)}.`);
+    facts.push(`Net worth changed by ${formatSignedChange(summary.change)}${since}.`);
   }
   if (summary.debtsChange !== null && summary.debtsChange !== undefined) {
-    facts.push(`Debts changed by ${formatSignedChange(summary.debtsChange)}.`);
+    facts.push(`Debts changed by ${formatSignedChange(summary.debtsChange)}${since}.`);
   }
   const added = summary.accountsAdded ?? 0;
   if (added === 1) {

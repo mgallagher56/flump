@@ -548,13 +548,22 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         { kind: "paid", date: "2026-11-20" },
       ]);
 
-      expect(resolveInvoiceNotes("Bank transfer")).toEqual({
+      expect(resolveInvoiceNotes({ status: "issued", notes: "Bank transfer" })).toEqual({
         hasNotes: true,
         text: "Bank transfer",
       });
-      expect(resolveInvoiceNotes(null)).toEqual({ hasNotes: false, text: null });
-      expect(resolveInvoiceNotes("")).toEqual({ hasNotes: false, text: null });
-      expect(resolveInvoiceNotes(undefined)).toEqual({ hasNotes: false, text: null });
+      expect(resolveInvoiceNotes({ status: "issued", notes: null })).toEqual({
+        hasNotes: false,
+        text: null,
+      });
+      expect(resolveInvoiceNotes({ status: "issued", notes: "" })).toEqual({
+        hasNotes: false,
+        text: null,
+      });
+      expect(resolveInvoiceNotes({ status: "issued", notes: undefined })).toEqual({
+        hasNotes: false,
+        text: null,
+      });
     });
 
     it("builds KPI items matching exact precision rules", () => {
@@ -1886,6 +1895,25 @@ describe("a void invoice's lines", () => {
       lines: [{ description: "Design review", hoursWorked: 2, amount: 160 }],
       totalHoursFormatted: "2.00",
     });
+  });
+
+  it("show no line for payment notes on the card, kept or not, which every other status has", () => {
+    const [given, blank] = ["BACS", null].map((notes) =>
+      selectInvoicingPage(
+        baseSettings,
+        [],
+        (["draft", "issued", "paid", "void"] as const).map((status) => ({
+          ...kept,
+          status,
+          notes,
+        })),
+        "2026-11-21",
+      ).invoices.map((card) => card.notes),
+    );
+    const bacs = { hasNotes: true, text: "BACS" };
+    const none = { hasNotes: false, text: null };
+    expect(given).toEqual([bacs, bacs, bacs, null]);
+    expect(blank).toEqual([none, none, none, null]);
   });
 
   it("print without the payment details, which every other status keeps", () => {

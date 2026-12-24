@@ -35,6 +35,7 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { HOME_VALUE_MISSING_TEXT } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
+import type { McpConnectedApp } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
 import { WaitingAppRow } from "~/features/ai-connections/components/WaitingAppRow/WaitingAppRow";
 import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
@@ -120,6 +121,7 @@ export interface HomeDashboardProps {
    * Household view for the Me / Household switch (E34 C4). Null or omitted hides the switch.
    */
   householdView?: HouseholdPageViewData | null;
+  appsWaiting?: Array<McpConnectedApp> | null;
 }
 
 /** True for an engine-built working: a sum or a formula (G15). */
@@ -186,6 +188,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   netWorthChoices = null,
   persistVisibility = true,
   householdView = null,
+  appsWaiting = [],
 }) => {
   const household = useHouseholdView(loadHouseholdView);
   const {
@@ -232,9 +235,13 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const features = useRolloutFeatures();
   const connected = useMcpConnections({
     enabled: persistVisibility && isFeatureOn(features, "connectAi"),
+    readOnOpen: appsWaiting === null,
     messages: CONNECTED_APPS,
   });
-  const waitingApps = (connected.apps ?? []).filter((app) => app.status === "pending");
+  const waitingApps =
+    connected.apps && !connected.loadFailed
+      ? connected.apps.filter((app) => app.status === "pending")
+      : (appsWaiting ?? []);
   const ukRules = usesUkRules(profile?.country);
   // Enabled pages according to UserProfile, in the fixed canonical order, less any whose area is
   // not open yet (rollout flags): the choice itself is kept for when it opens.

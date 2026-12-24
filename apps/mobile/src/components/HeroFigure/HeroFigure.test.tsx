@@ -621,6 +621,29 @@ describe("HeroFigure", () => {
       expect(boxOf("h-body")).toMatchObject({ flexDirection: "row" });
     });
 
+    it("beside the figure the aside starts under the corner's button, loading too; under it, no gap", async () => {
+      // The label's line (20) and a gap (8), and at 140% text 20 x 1.4 + 8 = 36.
+      const line = textStyles["label.md"].lineHeight;
+      for (const scale of [1, 1.4]) {
+        const paddingTop = line * scale + 8;
+        const wide = (props: HeroFigureProps) => (
+          <ThemeProvider scheme="light" textScale={scale}>
+            <PageLayoutContext.Provider value={pageLayoutFor("wide", 1024, 40)}>
+              <HeroFigure {...props} testID="h" />
+            </PageLayoutContext.Provider>
+          </ThemeProvider>
+        );
+        await render(wide(heroWithWorkingAt(1024)));
+        expect(boxOf("h-aside").paddingTop).toBeCloseTo(paddingTop);
+        await screen.unmount();
+        await render(wide(heroFigureWideStates.loadingBeside));
+        expect(boxOf("h-skeleton-aside").paddingTop).toBeCloseTo(paddingTop);
+        await screen.unmount();
+      }
+      await render(onPage(839, heroWithWorkingAt(839)));
+      expect(boxOf("h-aside")).not.toHaveProperty("paddingTop");
+    });
+
     it("a tap on the filling bars beside the figure leaves the aside's height as it was", async () => {
       // The hero's body sits its boxes on the bottom edge, so an aside that grew would move the
       // figure. Jest lays nothing out: the aside draws the same boxes, styles and line limits

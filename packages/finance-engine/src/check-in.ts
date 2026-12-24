@@ -552,7 +552,10 @@ export interface CheckInStep {
    * before the month, else null.
    */
   lastValue: number | null;
-  /** The latest month recorded before the check-in month, or null with no history. */
+  /**
+   * The month `lastValue` was recorded in: the check-in month when the balance was saved in it,
+   * else the latest month recorded before it, or null with no history.
+   */
   lastMonth: CheckInMonth | null;
   /** Set for a loan or mortgage with everything needed to calculate (rate, payment, base). */
   calculated: CalculatedFigure | null;
@@ -667,6 +670,7 @@ export function buildCheckInSteps(
       // month: with no saved balance it falls back to the latest recorded figure.
       const saved = toNumber(account.balance);
       const lastValue = saved !== null ? shown(saved) : before ? shown(before.value) : null;
+      const savedInMonth = saved !== null && rows.some((r) => r.month === month);
       // The calculated figure starts from the latest recorded figure, as the backend recomputes it.
       const calculated = calculateCheckInBalance({
         type: account.type,
@@ -683,7 +687,7 @@ export function buildCheckInSteps(
         childMoney: account.childMoney === true,
         isLiability,
         lastValue,
-        lastMonth: before?.month ?? null,
+        lastMonth: savedInMonth ? month : (before?.month ?? null),
         calculated,
         statementPrompt: calculated ? statementPromptFor(account, rows, month) : null,
         recorded: atMonth ? { value: shown(atMonth.value), source: atMonth.source } : null,
@@ -887,12 +891,16 @@ export interface CheckInSummary {
   /** Net worth for the check-in month under the user's basis, from the saved values. */
   netWorth: number | null;
   /**
-   * Change on the month before, against the same figures `changed` compares with, or null when
-   * no account has a figure recorded before the check-in month.
+   * Change on `previousMonth`, or null when no account that counts toward net worth has a figure
+   * recorded before the check-in month.
    */
   change: number | null;
+  /**
+   * The month `change` compares with: the latest one before the check-in month with a recorded
+   * figure, as Home's. That can be long ago. The month before the check-in's when there is none.
+   */
   previousMonth: CheckInMonth;
-  /** Change in total debts (liabilities) since the previous month, or null with no earlier baseline. */
+  /** Change in total debts (liabilities) since `previousMonth`, or null with no earlier baseline. */
   debtsChange?: number | null;
   /** Accounts whose first recorded figure is in this check-in (no earlier history row). */
   accountsAdded?: number;
@@ -902,9 +910,9 @@ export interface CheckInSummary {
 const SUMMARY_TOLERANCE = 1;
 
 /**
- * The end-of-check-in summary: what the user changed, and net worth against last month under the
- * user's basis. The list compares each answer from this check-in with the saved balance it
- * replaces (what the user saw as "Current balance"); the net worth line compares with one baseline
+ * The end-of-check-in summary: what the user changed, and net worth against the latest earlier
+ * month with a recorded figure, under the user's basis. The list compares each answer from this
+ * check-in with the saved balance it replaces (what the user saw as "Current balance"); the net worth line compares with one baseline
  * per account (the latest figure recorded before the month, else the saved balance). The answers are merged
  * into the saved history the way the backend stores them (debts negative), so the figure matches
  * the history page once it reloads.
@@ -917,7 +925,17 @@ export function buildCheckInSummary(
   month: CheckInMonth,
   basis: NetWorthBasis,
 ): CheckInSummary {
-  const previousMonth = addCheckInMonths(month, -1);
+  const monthBefore = addCheckInMonths(month, -1);
+  const comparedWith =
+    selectRecordedNetWorthSeries(
+      accounts,
+      (details ?? []).filter((d) => (rowMonth(d) ?? month) < month),
+      monthBefore,
+      basis,
+    )
+      .filter((p) => !p.allCarried)
+      .at(-1)?.month ?? null;
+  const previousMonth = comparedWith ?? monthBefore;
   const [year, monthNum] = splitMonthKey(month);
   const [prevYear, prevMonthNum] = splitMonthKey(previousMonth);
 
@@ -937,7 +955,7 @@ export function buildCheckInSummary(
       anyEarlier = true;
       hadEarlierHistory.add(id);
     }
-    const value = before ? before.value : toNumber(a.balance);
+    const value = before ? before.value : isClosedAccount(a) ? null : toNumber(a.balance);
     if (value !== null) {
       baseline.set(id, value);
     }
@@ -966,7 +984,7 @@ export function buildCheckInSummary(
   const owed = new Map(steps.map((s) => [s.accountId, s.isLiability]));
   const idOf = (d: AccountDetailInput) => String(d.accountId ?? d.account_id ?? "").toLowerCase();
   // The month as saved (recorded rows not replaced by an answer, then the answers), after one
-  // baseline row per account in the month before.
+  // baseline row per account in the month compared with, where a balance not updated since stands.
   const merged: Array<AccountDetailInput> = [
     ...[...baseline].map(([accountId, value]) => ({
       accountId,
@@ -986,7 +1004,7 @@ export function buildCheckInSummary(
   ];
   const series = selectSavedNetWorthSeries(accounts, merged, month, basis);
   const now = series.find((p) => p.month === month) ?? null;
-  const before = anyEarlier ? (series.find((p) => p.month === previousMonth) ?? null) : null;
+  const before = comparedWith ? (series.find((p) => p.month === comparedWith) ?? null) : null;
   const accountsAdded =
     anyEarlier && now ? now.accounts.filter((a) => !hadEarlierHistory.has(a.accountId)).length : 0;
   return {

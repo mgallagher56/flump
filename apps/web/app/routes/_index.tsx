@@ -23,6 +23,7 @@ import type {
 import type { ReactElement } from "react";
 import { redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
+import { loadWaitingApps } from "~/features/ai-connections/waitingApps.server";
 import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard/HomeDashboard";
 import { homeCardLineViews } from "~/features/dashboard/homeCardLines";
 import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
@@ -228,9 +229,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
     }),
   );
 
-  const householdView = accessToken
-    ? await loadHouseholdPageView(accessToken, args.request.signal)
-    : null;
+  const [householdView, appsWaiting] = accessToken
+    ? await Promise.all([
+        loadHouseholdPageView(accessToken, args.request.signal),
+        loadWaitingApps(accessToken, args.request.signal),
+      ])
+    : [null, []];
 
   const hasAccounts = Array.isArray(accounts) && accounts.length > 0;
   const hasBudget =
@@ -245,6 +249,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // The way back to set-up goes once anything is added: from then on the checklist asks for the rest.
     setupUnfinished: isSetupUnfinished(userProfile) && !hasAccounts && !hasBudget,
     householdView,
+    appsWaiting,
     netWorthPrior,
     netWorthTrend,
     // E30: the dashboard's monthly check-in card. Month keys only, no figures.
@@ -389,6 +394,7 @@ const Index = (): ReactElement => {
     netWorthTrend,
   } = data as any;
   const householdView = "householdView" in data ? data.householdView : null;
+  const appsWaiting = "appsWaiting" in data ? data.appsWaiting : undefined;
   const cardLines = "cardLines" in data ? data.cardLines : null;
   const setupUnfinished = "setupUnfinished" in data && data.setupUnfinished;
   const netWorthChoices = "netWorthChoices" in data ? data.netWorthChoices : null;
@@ -421,6 +427,7 @@ const Index = (): ReactElement => {
         budgetData={safeBudgetData}
         checkIn={checkIn}
         householdView={householdView ?? null}
+        appsWaiting={appsWaiting}
         setupUnfinished={setupUnfinished}
         netWorthPrior={netWorthPrior ?? null}
         netWorthTrend={netWorthTrend ?? null}

@@ -7,6 +7,7 @@
  * the person: "Updated", "No change" and "Calculated" say how a figure was given. Changes read the
  * same whichever way a figure moved (advice policy R1). No streaks, targets or missed months.
  */
+import { addCheckInMonths } from "@flump/finance-engine/check-in";
 import type {
   CalculatedFigure,
   CheckInMonth,
@@ -243,17 +244,22 @@ export function monthInBrief(
   month: CheckInMonth,
   summary: {
     change: number | null;
+    previousMonth: CheckInMonth;
     debtsChange?: number | null;
     accountsAdded?: number;
     changed: ReadonlyArray<unknown>;
   },
 ): { heading: string; facts: Array<string> } | null {
   const facts: Array<string> = [];
+  const since =
+    addCheckInMonths(month, -1) === summary.previousMonth
+      ? ""
+      : ` since ${monthLabel(summary.previousMonth)}`;
   if (summary.change !== null) {
-    facts.push(`Net worth changed by ${signedChange(summary.change)}.`);
+    facts.push(`Net worth changed by ${signedChange(summary.change)}${since}.`);
   }
   if (summary.debtsChange !== null && summary.debtsChange !== undefined) {
-    facts.push(`Debts changed by ${signedChange(summary.debtsChange)}.`);
+    facts.push(`Debts changed by ${signedChange(summary.debtsChange)}${since}.`);
   }
   const added = summary.accountsAdded ?? 0;
   if (added === 1) {

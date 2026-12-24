@@ -17,7 +17,8 @@ export interface OnboardingHeadingProps {
 
 /**
  * The top of a set-up step: its name and line, with its orbs in the height the form below leaves.
- * On a tall phone they are large and stand over the words; on a short one small and beside them.
+ * On a tall phone they are large and stand over the words; on a short one small and beside them,
+ * the words at the top, so an answer that makes the form taller does not move them.
  * The height is held while the keyboard is open, so nothing jumps as someone starts to type.
  */
 export function OnboardingHeading({
@@ -32,11 +33,16 @@ export function OnboardingHeading({
   const typing = useKeyboardShown();
   const { ref, room, onLayout } = useRoom(typing);
   const words = useRoom();
-  const beside = showsOrbs && !(room && words.room && isTall(room.height, words.room.height));
+  const tall = Boolean(room && words.room && isTall(room.height, words.room.height));
+  const beside = showsOrbs && !tall;
   return (
     <View
       ref={ref}
-      style={[styles.base, typing && room ? { minHeight: room.height } : null]}
+      style={[
+        styles.base,
+        tall ? styles.baseTall : null,
+        typing && room ? { minHeight: room.height } : null,
+      ]}
       onLayout={onLayout}
       testID={testID}
     >

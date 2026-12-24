@@ -18,13 +18,19 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 /** The connected apps Home reads, none unless a test sets one. */
 const mockConnectedApps = vi.hoisted(() => ({
-  current: [] as Array<{ clientName: string; status: string }>,
+  current: [] as Array<{ clientName: string; status: string }> | null,
+  loadFailed: false,
+  readOnOpen: undefined as boolean | undefined,
 }));
 
 vi.mock("~/features/ai-connections/useMcpConnections", () => ({
-  useMcpConnections: ({ enabled }: { enabled: boolean }) => ({
-    apps: enabled ? mockConnectedApps.current : null,
-  }),
+  useMcpConnections: (options: { enabled: boolean; readOnOpen?: boolean }) => {
+    mockConnectedApps.readOnOpen = options.readOnOpen;
+    return {
+      apps: options.enabled ? mockConnectedApps.current : null,
+      loadFailed: mockConnectedApps.loadFailed,
+    };
+  },
 }));
 
 const mockUpdateProfile = vi.hoisted(() => vi.fn());
@@ -402,6 +408,46 @@ describe("HomeDashboard", () => {
     expect(screen.queryByRole("link", { name: "Log work" })).toBeNull();
     expect(screen.queryByTestId("home-work-log-row")).toBeNull();
     mockEnabledPages.current = null;
+  });
+
+  it("has the waiting AI app's notice from the page's own read until the browser's list answers", () => {
+    const appsWaiting = [
+      {
+        id: "a",
+        clientId: "c",
+        clientName: "Claude",
+        status: "pending" as const,
+        createdAt: "2026-12-24T10:00:00.000Z",
+        lastUsedAt: null,
+      },
+    ];
+    const page = () => (
+      <MemoryRouter>
+        <HomeDashboard {...noDebt} appsWaiting={appsWaiting} />
+      </MemoryRouter>
+    );
+    mockConnectedApps.current = null;
+    const { rerender } = render(page());
+    expect(screen.queryByText(/^Claude is waiting/)).not.toBeNull();
+    expect(mockConnectedApps.readOnOpen).toBe(false);
+    mockConnectedApps.current = [];
+    mockConnectedApps.loadFailed = true;
+    rerender(page());
+    expect(screen.queryByText(/^Claude is waiting/)).not.toBeNull();
+    mockConnectedApps.loadFailed = false;
+    rerender(page());
+    expect(screen.queryByText(/^Claude is waiting/)).toBeNull();
+  });
+
+  it("has the browser read the apps when the page could not", () => {
+    mockConnectedApps.current = [{ clientName: "Claude", status: "pending" }];
+    render(
+      <MemoryRouter>
+        <HomeDashboard {...noDebt} appsWaiting={null} />
+      </MemoryRouter>,
+    );
+    expect(mockConnectedApps.readOnOpen).toBe(true);
+    expect(screen.queryByText(/^Claude is waiting/)).not.toBeNull();
   });
 
   it("has the notice for a waiting AI app only while Connect AI is open", () => {

@@ -14,6 +14,7 @@ export const createStyles = (theme: Theme) =>
     title: { flexShrink: 1 },
     /** The status badge with the restore to draft icon beside it. */
     statusGroup: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
+    status: { flexShrink: 1 },
     /** The icon alone, in a touch target as tall as a large control. */
     restore: {
       alignItems: "center",

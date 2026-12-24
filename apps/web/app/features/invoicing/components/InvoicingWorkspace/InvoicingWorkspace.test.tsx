@@ -1752,6 +1752,19 @@ describe("InvoicingWorkspace: payments, own numbers and void lines", () => {
     expect(screen.queryByTestId(`sync-warning-${paid.id}`)).toBeNull();
   });
 
+  it("shows no payment notes on a void invoice, and no line saying there are none", () => {
+    const voided: InvoiceDto = { ...invoicesFixture[0], status: "void", entries: [] };
+    const card = () => screen.getByTestId(`invoice-card-${voided.id}`).textContent;
+    const first = show({ invoices: [{ ...voided, notes: "Please pay by BACS" }] });
+    expect(card()).not.toContain("Please pay by BACS");
+    first.unmount();
+    const second = show({ invoices: [{ ...voided, notes: null }] });
+    expect(card()).not.toContain("No payment notes added.");
+    second.unmount();
+    show({ invoices: [{ ...voided, status: "issued", notes: "Please pay by BACS" }] });
+    expect(card()).toContain("Notes: Please pay by BACS");
+  });
+
   it("shows the hours a void invoice kept, or says they were not kept", () => {
     const voided: InvoiceDto = { ...invoicesFixture[0], status: "void", entries: [] };
     const line = {

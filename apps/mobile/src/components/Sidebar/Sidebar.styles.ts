@@ -40,16 +40,21 @@ export const ROW_STAMP_SIZE = 24 as const;
  */
 const PINNED_FOOTER_MAX_RATIO = 0.4;
 
+const LIST_MIN_HEIGHT = 400;
+
 /**
  * Whether the account rows stay pinned below the scroll list. Starts pinned until both column and
  * pinned block have measured positive heights; falls back into the scroll list when the pinned
- * block takes more than 40% of the column height.
+ * block takes more than 40% of the column height or leaves too little for the list.
  */
 export function shouldPinFooter(columnHeight: number, footerHeight: number): boolean {
   if (columnHeight <= 0 || footerHeight <= 0) {
     return true;
   }
-  return footerHeight <= columnHeight * PINNED_FOOTER_MAX_RATIO;
+  return (
+    footerHeight <= columnHeight * PINNED_FOOTER_MAX_RATIO &&
+    columnHeight - footerHeight >= LIST_MIN_HEIGHT
+  );
 }
 
 /**

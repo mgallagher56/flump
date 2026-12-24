@@ -16,6 +16,7 @@ import { onTheWire } from "../../data/importsTestData";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { household, MONTH, NOW, routes } from "../../features/check-in/checkInTestData";
 import type { BudgetSeed } from "../../features/check-in/checkInTestData";
+import { NOTICE_WAIT_MS } from "../../features/home/useHomeNotices";
 import { taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { FocusedScreen } from "../../navigation/screenFocus";
 import { ShellContext } from "../../navigation/shell";
@@ -100,6 +101,20 @@ async function home(
 const HIDDEN = { includeHiddenElements: true } as const;
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
+const PENDING_APP = {
+  id: "00000000-0000-4000-8000-000000000821",
+  clientId: "https://claude.example/client.json",
+  clientName: "Claude",
+  status: "pending",
+  allowProposals: false,
+  lastUsedAt: null,
+  totalToolCalls: 0,
+  createdAt: "2026-11-21T09:00:00.000Z",
+  approvedAt: null,
+  revokedAt: null,
+  updatedAt: "2026-11-21T09:00:00.000Z",
+};
+
 const withWaitingApp = (
   features: ReadonlyArray<string>,
   others: Parameters<typeof routes>[1] = {},
@@ -107,28 +122,30 @@ const withWaitingApp = (
   fakeApi(
     routes(household(RISING), {
       "GET /features": () => ({ features }),
-      "GET /mcp-connections": () =>
-        fakePage(
-          [
-            {
-              id: "00000000-0000-4000-8000-000000000821",
-              clientId: "https://claude.example/client.json",
-              clientName: "Claude",
-              status: "pending",
-              allowProposals: false,
-              lastUsedAt: null,
-              totalToolCalls: 0,
-              createdAt: "2026-11-21T09:00:00.000Z",
-              approvedAt: null,
-              revokedAt: null,
-              updatedAt: "2026-11-21T09:00:00.000Z",
-            },
-          ],
-          null,
-        ),
+      "GET /mcp-connections": () => fakePage([PENDING_APP], null),
       ...others,
     }),
   );
+
+/** Every read answers `ms` later. */
+function slowed(api: ReturnType<typeof fakeApi>, ms: number) {
+  const { request, requestPage } = api.client;
+  const wait = () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    setTimeout(resolve, ms);
+    return promise;
+  };
+  Object.assign(api.client, {
+    request: async (...args: Parameters<typeof request>) => {
+      await wait();
+      return request(...args);
+    },
+    requestPage: async (...args: Parameters<typeof requestPage>) => {
+      await wait();
+      return requestPage(...args);
+    },
+  });
+}
 
 const textColour = (words: string) => textStyle(screen.getByText(words).props.style).color;
 
@@ -403,13 +420,107 @@ describe("Home", () => {
       expect(reads()).toBe(before + 1);
     });
 
-    it("reads no connected apps while Connect AI is not open to the person", async () => {
-      const api = withWaitingApp(["accountsList"]);
-      await home(api);
+    it("draws nothing until the notice is known, then all of it at once", async () => {
+      const answer = Promise.withResolvers<unknown>();
+      const slow = { "GET /mcp-connections": () => answer.promise };
+      await home(withWaitingApp(["connectAi", "checkIn"], slow));
+      await act(async () => jest.advanceTimersByTimeAsync(1000));
+      expect(screen.queryByTestId("home-hero")).toBeNull();
+      expect(screen.queryByTestId("check-in-row")).toBeNull();
+      expect(screen.getByTestId("home-hero-loading")).toBeOnTheScreen();
+      await act(async () => {
+        answer.resolve(fakePage([PENDING_APP], null));
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
+      expect(screen.getByTestId("waiting-app")).toBeOnTheScreen();
+    });
+
+    it("opens without a notice that is too slow, which waits for a pull", async () => {
+      const answer = Promise.withResolvers<unknown>();
+      const slow = { "GET /mcp-connections": () => answer.promise };
+      await home(withWaitingApp(["connectAi", "checkIn"], slow));
+      await act(async () => jest.advanceTimersByTimeAsync(NOTICE_WAIT_MS + 1000));
+      expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
+      expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
+      await act(async () => {
+        answer.resolve(fakePage([PENDING_APP], null));
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.queryByTestId("waiting-app")).toBeNull();
+      expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
+      await act(async () => {
+        void refreshControl()?.onRefresh();
+      });
+      await settle();
+      expect(screen.getByTestId("waiting-app")).toBeOnTheScreen();
+    });
+
+    it.each([
+      ["GET /features", { features: ["connectAi", "checkIn"] }, "waiting-app"],
+      ["GET /imports", [onTheWire(STAGED_BATCH)], "imports-waiting"],
+    ])(
+      "a %s that fails once is waited for, so its notice is not late",
+      async (route, body, notice) => {
+        let failed = false;
+        const once = () => {
+          if (failed) {
+            return body;
+          }
+          failed = true;
+          return fail("server", 503);
+        };
+        const areas = notice === "waiting-app" ? ["connectAi", "checkIn"] : ["imports", "checkIn"];
+        await home(withWaitingApp(areas, { [route]: once }));
+        await act(async () => jest.advanceTimersByTimeAsync(900));
+        expect(screen.queryByTestId("home-hero")).toBeNull();
+        expect(screen.queryByTestId("check-in-row")).toBeNull();
+        await act(async () => jest.advanceTimersByTimeAsync(600));
+        expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
+        expect(screen.getByTestId(notice)).toBeOnTheScreen();
+      },
+    );
+
+    it("says nothing of a waiting app or import in an area not open to the person", async () => {
+      const waiting = { "GET /imports": () => [STAGED_BATCH].map(onTheWire) };
+      await home(withWaitingApp(["accountsList"], waiting));
       await screen.findByTestId("home-hero");
       await settle();
       expect(screen.queryByTestId("waiting-app")).toBeNull();
-      expect(api.calls.some((c) => c.path === "/mcp-connections")).toBe(false);
+      expect(screen.queryByTestId("imports-waiting")).toBeNull();
+    });
+
+    it("waits for no notice once the flags cannot be read, and shows none", async () => {
+      const never = Promise.withResolvers<unknown>();
+      const refused = { "GET /features": () => fail("client", 403) };
+      await home(
+        withWaitingApp([], {
+          ...refused,
+          "GET /mcp-connections": () => never.promise,
+          "GET /imports": () => never.promise,
+        }),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(100));
+      expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
+      await screen.unmount();
+      await home(
+        withWaitingApp([], { ...refused, "GET /imports": () => [STAGED_BATCH].map(onTheWire) }),
+      );
+      await screen.findByTestId("home-hero");
+      await settle();
+      expect(screen.queryByTestId("waiting-app")).toBeNull();
+      expect(screen.queryByTestId("imports-waiting")).toBeNull();
+    });
+
+    it("opens as soon as its figures when every read takes as long, with no wait for the notices", async () => {
+      const api = withWaitingApp(["connectAi", "imports", "checkIn"], { "GET /imports": () => [] });
+      slowed(api, 150);
+      await home(api);
+      await act(async () => jest.advanceTimersByTimeAsync(149));
+      expect(screen.queryByTestId("home-hero")).toBeNull();
+      await act(async () => jest.advanceTimersByTimeAsync(2));
+      expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
+      expect(screen.getByTestId("waiting-app")).toBeOnTheScreen();
     });
   });
 

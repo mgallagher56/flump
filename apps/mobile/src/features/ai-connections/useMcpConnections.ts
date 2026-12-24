@@ -42,12 +42,21 @@ export function useMcpConnections(options: { online: boolean }): UseMcpConnectio
   }, [apps]);
   const online = options.online;
 
-  /** The list, or null when reading failed. */
+  const sent = useRef(0);
+  const landed = useRef(0);
+  /** The list, null when reading failed, or undefined when a read sent later has already answered. */
   const read = useCallback(async () => {
+    sent.current += 1;
+    const turn = sent.current;
     try {
-      return await listMcpConnections(api);
+      const list = await listMcpConnections(api);
+      if (turn < landed.current) {
+        return undefined;
+      }
+      landed.current = turn;
+      return list;
     } catch {
-      return null;
+      return turn < landed.current ? undefined : null;
     }
   }, [api]);
 
@@ -88,13 +97,26 @@ export function useMcpConnections(options: { online: boolean }): UseMcpConnectio
         void refresh();
       }
     });
-    const offFocus =
+    let left = navigation?.isFocused?.() === false;
+    const onPage =
       navigation && typeof navigation.addListener === "function"
-        ? navigation.addListener("focus", () => void refresh())
-        : undefined;
+        ? [
+            navigation.addListener("blur", () => {
+              left = true;
+            }),
+            navigation.addListener("focus", () => {
+              if (left) {
+                left = false;
+                void refresh();
+              }
+            }),
+          ]
+        : [];
     return () => {
       onActive.remove();
-      offFocus?.();
+      for (const off of onPage) {
+        off();
+      }
     };
   }, [navigation, online, refresh]);
 

@@ -68,7 +68,7 @@ export const createStyles = (theme: Theme, os: string) => {
       alignItems: "center",
       gap: theme.spacing["2"],
     },
-    controlStacked: { alignSelf: "flex-start" },
+    controlStacked: { alignSelf: "flex-start", flexDirection: "row-reverse" },
     busySlot: {
       width: BUSY_SLOT_SIZE,
       height: BUSY_SLOT_SIZE,

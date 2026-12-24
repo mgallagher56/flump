@@ -20,7 +20,13 @@ import { Money, spokenPounds } from "../Money/Money";
 import { fitScale } from "../Money/Money.styles";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
-import { asideBeside, CHANGE_ICON, createStyles, skeletonHeights } from "./HeroFigure.styles";
+import {
+  asideBeside,
+  asideClearance,
+  CHANGE_ICON,
+  createStyles,
+  skeletonHeights,
+} from "./HeroFigure.styles";
 
 /** One change under the figure, already in words (web's `KpiDelta`). */
 export interface HeroChange {
@@ -242,7 +248,12 @@ export function HeroFigure({
             testID={`${testID ?? "hero"}-skeleton-body`}
           >
             <View style={beside ? styles.content : styles.contentUnder}>{blocks}</View>
-            <View style={beside ? styles.aside : styles.asideUnder}>{slot}</View>
+            <View
+              style={beside ? [styles.aside, asideClearance(theme, textScale)] : styles.asideUnder}
+              testID={`${testID ?? "hero"}-skeleton-aside`}
+            >
+              {slot}
+            </View>
           </View>
         ) : (
           <>
@@ -476,7 +487,7 @@ export function HeroFigure({
         </View>
         {aside ? (
           <View
-            style={side ? styles.aside : styles.asideUnder}
+            style={side ? [styles.aside, asideClearance(theme, textScale)] : styles.asideUnder}
             testID={testID ? `${testID}-aside` : undefined}
           >
             {aside}

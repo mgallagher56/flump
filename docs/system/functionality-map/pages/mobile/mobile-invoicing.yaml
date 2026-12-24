@@ -10,7 +10,7 @@ purpose: |-
   A draft can carry its own number, for a past invoice; the next number in the sequence stays the same.
   A paid invoice can have its paid date changed or be marked as not paid, and its Self Assessment income moves or goes in the same save.
   The Add to Self Assessment switch starts off, with the reason, when that tax year already has self-employed income no invoice added.
-  A void invoice shows the hours it billed, or says they were not kept.
+  A void invoice shows the hours it billed, or says they were not kept, and no payment notes.
   Preview invoice shows an invoice as it will be sent, with Show extra detail and Share as PDF.
   Paid invoices are charted by month, up to the last twelve, once two months hold one.
   Home's Log work lands here with its add sheet open when Work log is a tab.
