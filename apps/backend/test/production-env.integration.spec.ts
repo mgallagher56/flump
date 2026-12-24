@@ -159,6 +159,7 @@ describe.skipIf(dbMode === "skip")("production-shaped environment (real Postgres
   });
 
   it("a destructive write that is not account deletion succeeds", async () => {
+    const before = await budgetRows();
     const second = await call("post", "/budget-entries", {
       category: "food",
       name: "Groceries",
@@ -168,7 +169,7 @@ describe.skipIf(dbMode === "skip")("production-shaped environment (real Postgres
     const res = await call("delete", `/budget-entries/${second.body.id}`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true });
-    expect(await budgetRows()).toBe(1);
+    expect(await budgetRows()).toBe(before);
   });
 
   it("refuses an account that has not agreed to the terms, and lets it through once it has", async () => {

@@ -51,11 +51,12 @@ Other commands:
 
 Owner decision, 24 December 2026: "Yes, count both kinds", to the question "Count the database tests in the backend's regular fault check from now on?". It replaces decision 11 ("Keep unit only").
 
-`bun run mutation apps/backend` runs the unit specs on every fault, then the database specs on the places where a fault was missed, and joins the two reports. A fault counts as caught when either pass catches it. Docker must be running.
+`bun run mutation apps/backend` runs the unit specs on every fault, then the database specs on the places where a fault was missed, and joins the two reports. A fault counts as caught when either pass catches it. A fault that ends the second pass in an error stays missed. Docker must be running.
 
 - The second pass uses [`vitest.stryker-db.config.ts`](../../apps/backend/vitest.stryker-db.config.ts), the `db` project without the migrations specs, against a Postgres container of its own. The container keeps its data in memory and is removed at the end, after Ctrl+C too.
 - `reports/mutation/mutation.json` holds the joined result, and `mutation:score` reads it. `mutation-unit.json` and `mutation-db.json` hold each pass. `mutation.html` shows the unit pass only.
-- The command lists faults that ended in an error, which the score leaves out, and faults caught only by a deadlock or a time limit, which may not be real catches. Look at both lists before you raise the floor.
+- The command lists faults that ended in an error, and faults caught only by a failed lock or a test's time limit, which may not be real catches. Look at both lists before you raise the floor.
+- Stryker runs only the tests that reach a fault, so a database test must not need rows that an earlier test left: it would fail whatever the fault does, and count as a catch.
 - Code that runs once when a file loads is not tried in the second pass, so its faults keep the unit result.
 
 ## Recording a result

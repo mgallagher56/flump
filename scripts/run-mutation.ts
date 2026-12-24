@@ -33,9 +33,9 @@ if (!target || (target !== "all" && !packages.includes(target))) {
 }
 
 /** Runs a command with the terminal attached; true when it exits 0. */
-function run(cmd: Array<string>, cwd: string, env: NodeJS.ProcessEnv = process.env): boolean {
+function run(cmd: Array<string>, cwd: string): boolean {
   const stdio: ["inherit", "inherit", "inherit"] = ["inherit", "inherit", "inherit"];
-  return Bun.spawnSync(cmd, { cwd, env, stdio }).exitCode === 0;
+  return Bun.spawnSync(cmd, { cwd, stdio }).exitCode === 0;
 }
 
 const docker = (...args: Array<string>) => Bun.spawnSync(["docker", ...args], { stderr: "pipe" });
@@ -55,14 +55,23 @@ const STRYKER = join(root, "node_modules/@stryker-mutator/core/bin/stryker.js");
 const DATABASE = "flump_mutation_test";
 
 /** Runs `work` with the URL of a Postgres of its own, kept in memory and always removed. */
-async function withPostgres(work: (url: string) => boolean): Promise<boolean> {
+async function withPostgres(
+  work: (url: string, signal: AbortSignal) => Promise<boolean>,
+): Promise<boolean> {
   const name = `flump-mutation-${process.pid}`;
   const password = randomUUID();
-  let interrupted = false;
-  const onInterrupt = () => {
-    interrupted = true;
+  let exitCode: number | null = null;
+  const stop = new AbortController();
+  // Ctrl+C reaches Stryker by itself, and a stop sent to this process alone is passed on. Either
+  // way Stryker puts the source files back before it ends.
+  const onSignal = (_signal: NodeJS.Signals, number: number) => {
+    exitCode = 128 + number;
+    stop.abort();
   };
-  process.on("SIGINT", onInterrupt);
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+  for (const signal of signals) {
+    process.on(signal, onSignal);
+  }
   try {
     const labels = ["--label", "flump.purpose=test-db", "--label", `flump.worktree=${root}`];
     const memory = ["--tmpfs", "/var/lib/postgresql:size=8g"];
@@ -91,21 +100,27 @@ async function withPostgres(work: (url: string) => boolean): Promise<boolean> {
     const ready = () =>
       docker("exec", name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", DATABASE)
         .exitCode === 0;
-    for (let tries = 0; !ready(); tries += 1) {
+    for (let tries = 0; !stop.signal.aborted && !ready(); tries += 1) {
       if (tries === 120) {
         console.error("Postgres was not ready within a minute.");
         return false;
       }
       await Bun.sleep(500);
     }
-    return work(`postgresql://postgres:${password}@127.0.0.1:${port}/${DATABASE}`);
+    if (stop.signal.aborted) {
+      return false;
+    }
+    const url = `postgresql://postgres:${password}@127.0.0.1:${port}/${DATABASE}`;
+    return await work(url, stop.signal);
   } finally {
     docker("rm", "-fv", name);
     // The signal's handler runs once this thread is free again.
     await Bun.sleep(0);
-    process.off("SIGINT", onInterrupt);
-    if (interrupted) {
-      process.exit(130);
+    for (const signal of signals) {
+      process.off(signal, onSignal);
+    }
+    if (exitCode !== null) {
+      process.exit(exitCode);
     }
   }
 }
@@ -142,19 +157,24 @@ async function runDbPass(pkg: string): Promise<boolean> {
     }),
   );
   console.log(`\n${mutate.length} places the unit specs miss: now the database specs.`);
-  const ran = await withPostgres((url) =>
-    run(["node", STRYKER, "run", configPath, "--concurrency", "5"], cwd, {
-      ...process.env,
-      TEST_DATABASE_URL: url,
-    }),
-  );
+  const ran = await withPostgres(async (url, signal) => {
+    const child = Bun.spawn(["node", STRYKER, "run", configPath, "--concurrency", "5"], {
+      cwd,
+      env: { ...process.env, TEST_DATABASE_URL: url },
+      stdio: ["inherit", "inherit", "inherit"],
+      signal,
+    });
+    return (await child.exited) === 0;
+  });
   if (!ran) {
     return false;
   }
   const { report, errors, doubtful } = joinReports(unit, readReport(dbReport));
   writeFileSync(reportPath, JSON.stringify(report));
   if (errors.length > 0) {
-    console.log(`\nEnded in an error, so left out of the score. Check them:\n${errors.join("\n")}`);
+    console.log(
+      `\nEnded in an error, so still counted as missed. Check them:\n${errors.join("\n")}`,
+    );
   }
   if (doubtful.length > 0) {
     console.log(

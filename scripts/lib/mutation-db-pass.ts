@@ -43,11 +43,11 @@ export function missedRanges(report: MutationReport): Array<string> {
 const keyOf = ({ location: { start, end }, mutatorName, replacement }: Mutant) =>
   JSON.stringify([start.line, start.column, end.line, end.column, mutatorName, replacement]);
 
-const DOUBTFUL = /deadlock detected|lock timeout|Test timed out/i;
+const DOUBTFUL = /deadlock detected|lock timeout|(?:Test|Hook) timed out/i;
 
 export type JoinedReport = {
   report: MutationReport;
-  /** Faults that ended the database run in an error. Stryker leaves them out of the score. */
+  /** Faults that ended the database run in an error, which proves nothing: they stay missed. */
   errors: Array<string>;
   /** Faults counted as caught on a deadlock or a time limit, which may be no real catch. */
   doubtful: Array<string>;
@@ -69,7 +69,9 @@ export function joinReports(unit: MutationReport, db: MutationReport): JoinedRep
       const where = `${file}:${mutant.location.start.line} ${mutant.mutatorName}`;
       if (again.status === "RuntimeError" || again.status === "CompileError") {
         errors.push(where);
-      } else if (again.status === "Killed" && DOUBTFUL.test(again.statusReason ?? "")) {
+        return mutant;
+      }
+      if (again.status === "Killed" && DOUBTFUL.test(again.statusReason ?? "")) {
         doubtful.push(where);
       }
       return { ...mutant, status: again.status, statusReason: again.statusReason };

@@ -2,7 +2,7 @@ import "reflect-metadata";
 import type { CreatePayHoursRequest, PayHoursListResponse } from "@flump/api-contract";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
@@ -26,6 +26,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("hours log (real Post
   let ds: DataSource;
   let service: PayHoursService;
   let add: (body: CreatePayHoursRequest) => Promise<PayHoursListResponse>;
+  const logTwoWeeks = async () => {
+    await add({ periodStart: "2026-12-07", periodEnd: "2026-12-13", hours: 30 });
+    return add({ periodStart: "2026-12-14", periodEnd: "2026-12-20", hours: 40.5 });
+  };
 
   beforeAll(async () => {
     assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
@@ -39,6 +43,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("hours log (real Post
     await resetToMigrated(ds);
     service = new PayHoursService(ds);
     add = (body) => service.create(PERSON, body, NOW);
+  });
+
+  beforeEach(async () => {
+    await ds.getRepository(PayHoursEntry).delete({ userId: PERSON });
+    await ds.getRepository(UserProfile).delete({ userId: PERSON });
     // £15 an hour, 20 usual hours: £15 x 20 x 52 = £15,600, with a typed take-home.
     await ds.getRepository(UserProfile).save(
       ds.getRepository(UserProfile).create({
@@ -59,12 +68,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("hours log (real Post
   });
 
   it("logs two weeks, then saves the average, the salary and clears the take-home", async () => {
-    await add({ periodStart: "2026-12-07", periodEnd: "2026-12-13", hours: 30 });
-    const result = await add({
-      periodStart: "2026-12-14",
-      periodEnd: "2026-12-20",
-      hours: 40.5,
-    });
+    const result = await logTwoWeeks();
     // 70.5 hours over 14 days x 7 = 35.25 hours a week; £15 x 35.25 x 52 = £27,495.
     expect(result.loggedHoursAWeek).toBe(35.25);
     expect(result.entries.map((e) => [e.periodStart, e.periodEnd, e.hours])).toEqual([
@@ -78,6 +82,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("hours log (real Post
   });
 
   it("refuses a stretch that overlaps one already logged, by a single day", async () => {
+    await logTwoWeeks();
     await expect(
       add({ periodStart: "2026-12-20", periodEnd: "2026-12-26", hours: 1 }),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -88,6 +93,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("hours log (real Post
   });
 
   it("two adds of the same week at once: one is saved, the other refused", async () => {
+    await logTwoWeeks();
     const results = await Promise.allSettled([
       add({ periodStart: "2026-12-21", periodEnd: "2026-12-27", hours: 10 }),
       add({ periodStart: "2026-12-21", periodEnd: "2026-12-27", hours: 12 }),
@@ -129,6 +135,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("hours log (real Post
   });
 
   it("removing every stretch goes back to the usual hours", async () => {
+    await logTwoWeeks();
     const { entries } = await service.list(PERSON);
     let last = { entries, loggedHoursAWeek: 1 as number | null };
     for (const entry of entries) {
