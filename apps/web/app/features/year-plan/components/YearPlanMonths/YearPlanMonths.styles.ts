@@ -68,9 +68,9 @@ export const monthsLayout = sva({
     head: {
       gridRow: { lg: "1" },
       display: { base: "grid", lg: "block" },
-      gridTemplateColumns: "minmax(0, 1fr) 4.5rem minmax(7rem, auto)",
+      gridTemplateColumns: "minmax(5.5rem, 1fr) minmax(0, 4rem) minmax(7rem, auto)",
       alignItems: "center",
-      gap: "3",
+      columnGap: "3",
       width: "100%",
       minHeight: "44px",
       px: { base: "4", lg: "1.5" },
@@ -98,13 +98,20 @@ export const monthsLayout = sva({
     },
     year: { display: "block", textStyle: "caption", color: "text.muted" },
     rowName: {
-      display: { base: "flex", lg: "none" },
-      flexDirection: "column",
+      display: { base: "block", lg: "none" },
+      gridColumn: "1",
       minWidth: 0,
       textStyle: "body.md",
     },
-    note: { textStyle: "body.sm", color: "text.muted", overflowWrap: "anywhere" },
+    note: {
+      display: { base: "block", lg: "none" },
+      gridColumn: "1 / -1",
+      textStyle: "body.sm",
+      color: "text.muted",
+      overflowWrap: "anywhere",
+    },
     rowResult: {
+      gridColumn: "3",
       display: { base: "block", lg: "none" },
       textAlign: "end",
       textStyle: "body.sm",
@@ -139,7 +146,7 @@ export const monthsLayout = sva({
 export const monthBar = sva({
   slots: ["track", "leftOver", "short", "middle"],
   base: {
-    track: { display: { base: "block", lg: "none" }, width: "100%", height: "3" },
+    track: { display: { base: "block", lg: "none" }, gridColumn: "2", width: "100%", height: "3" },
     leftOver: { fill: "chart.primary", _highContrast: { fill: "CanvasText" } },
     short: { fill: "chart.other", _highContrast: { fill: "GrayText" } },
     middle: { stroke: "chart.baseline", strokeWidth: "1", vectorEffect: "non-scaling-stroke" },

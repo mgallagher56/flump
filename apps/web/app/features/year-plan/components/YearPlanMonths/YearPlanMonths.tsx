@@ -99,12 +99,10 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
                       <span className={slots.spoken}>{budgetMonthLabel(month.month)}</span>
                     </span>
                     <span className={slots.rowName}>
-                      <span>{budgetMonthLabel(month.month)}</span>
-                      {month.timing === "ahead" && !lands ? null : (
-                        <span className={slots.note}>
-                          {month.timing === "past" ? YEAR_PLAN.past : lands || YEAR_PLAN.thisMonth}
-                        </span>
-                      )}
+                      <span>
+                        {budgetMonthLabel(month.month).slice(0, -5)}
+                        <span className={slots.spoken}> {month.month.slice(0, 4)}</span>
+                      </span>
                     </span>
                     {leftOver === null ? null : (
                       <LeftOverBar largest={largest} leftOver={leftOver} />
@@ -112,6 +110,11 @@ export const YearPlanMonths: FC<YearPlanMonthsProps> = ({ plan }) => {
                     <span className={slots.rowResult} data-short={month.short ? "" : undefined}>
                       {monthResult(month, digits)}
                     </span>
+                    {month.timing === "ahead" && !lands ? null : (
+                      <span className={slots.note}>
+                        {month.timing === "past" ? YEAR_PLAN.past : lands || YEAR_PLAN.thisMonth}
+                      </span>
+                    )}
                   </button>
                   <dl className={slots.figures}>
                     {ROWS.map(({ key, label }) => (

@@ -21,6 +21,7 @@ export const moneyInOut = sva({
       gap: "4",
       minWidth: 0,
       "& th": { whiteSpace: "normal" },
+      "& th, & td": { px: { smDown: "1.5" } },
     },
     bar: {
       display: "block",
