@@ -36,29 +36,43 @@ export interface SavedSnapshotRow {
 
 const rowKey = (month: MonthKey, accountId: string) => `${month}|${accountId.toLowerCase()}`;
 
+/** The condition a save carries, as `callBackend` options. */
+interface SnapshotCondition {
+  ifMatch?: string;
+  ifNoneMatch?: "*";
+}
+
 /**
- * The `If-Match` list for one save (BE-16): the version of every row for `month` this tab has
- * read (loader data) or written (the ETag of its own earlier saves) for the accounts in
- * `payload`. Undefined when it knows none: the rows are new, so there is nothing to overwrite.
+ * The condition for one save (BE-16). `If-Match` lists the version of every row for `month` this
+ * tab has read (loader data) or written (the ETag of its own earlier saves) for the accounts in
+ * `payload`. With no such row read, `If-None-Match: *`: a figure saved somewhere else meanwhile is
+ * refused, never overwritten unseen. Neither when `saved` is missing (it was not read) or holds a
+ * row whose version is unknown.
  */
-export function snapshotIfMatch(
+export function snapshotCondition(
   month: MonthKey,
   payload: SnapshotPayload,
-  saved: ReadonlyArray<SavedSnapshotRow>,
+  saved: ReadonlyArray<SavedSnapshotRow> | undefined,
   written: ReadonlyMap<string, string>,
-): string | undefined {
+): SnapshotCondition {
   const keys = new Set(payload.values.map((v) => rowKey(month, v.accountId)));
   // One version per row, so the list never outgrows the batch: the one this tab wrote since the
   // loader last ran, else the one the loader read.
   const versions = new Map<string, string>();
-  for (const row of saved) {
+  let unversioned = saved === undefined;
+  for (const row of saved ?? []) {
     if (!row.accountId) {
       continue;
     }
     const key = rowKey(`${row.year}-${String(row.month).padStart(2, "0")}`, row.accountId);
-    const etag = keys.has(key) ? versionEtag(row.updatedAt) : undefined;
+    if (!keys.has(key)) {
+      continue;
+    }
+    const etag = versionEtag(row.updatedAt);
     if (etag) {
       versions.set(key, etag);
+    } else {
+      unversioned = true;
     }
   }
   for (const key of keys) {
@@ -68,7 +82,10 @@ export function snapshotIfMatch(
     }
   }
   const etags = new Set(versions.values());
-  return etags.size > 0 ? [...etags].join(", ") : undefined;
+  if (etags.size > 0) {
+    return { ifMatch: [...etags].join(", ") };
+  }
+  return unversioned ? {} : { ifNoneMatch: "*" };
 }
 
 /** A 400 validation error about `source` (an older backend's unrecognised key). */
@@ -101,11 +118,11 @@ const withoutCheckIn = (payload: SnapshotPayload): SnapshotPayload => {
  * an error toast. A `quiet` save neither reloads nor raises one: the caller reports the outcome.
  *
  * `saved` is the route's saved rows. Each save sends their versions for the accounts it writes
- * (`If-Match`), so a figure changed somewhere else since this page loaded is not overwritten: the
+ * (`If-Match`), or that it read none (`If-None-Match`), so a figure changed somewhere else since this page loaded is not overwritten: the
  * API answers 412, and this says so (also on a quiet save) and reloads the saved data. The caller
  * keeps what was typed, so it can be checked against the latest figure and saved again.
  */
-export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): SaveSnapshot {
+export function useSaveSnapshot(saved?: ReadonlyArray<SavedSnapshotRow>): SaveSnapshot {
   const toast = useOptionalToast()?.toast;
   const revalidator = useRevalidator();
   const savedRef = useRef(saved);
@@ -118,11 +135,18 @@ export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): Sa
   savedRef.current = saved;
   return useMemo<SaveSnapshot>(() => {
     const put = async (month: MonthKey, body: SnapshotPayload) => {
+      const { ifMatch, ifNoneMatch } = snapshotCondition(
+        month,
+        body,
+        savedRef.current,
+        written.current,
+      );
       const { etag } = await apiFetchVersioned(`/snapshots/${month}`, {
         schema: UpsertSnapshotResponse,
         method: "PUT",
         body,
-        ifMatch: snapshotIfMatch(month, body, savedRef.current, written.current),
+        ifMatch,
+        ifNoneMatch,
       });
       // The answer's ETag is the version of every row this request wrote.
       if (etag && parseEtag(etag)) {

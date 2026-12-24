@@ -80,7 +80,8 @@ const MONTH_ERRORS = {
  * a foreign or unknown id fails the whole request with the same 404 as an unknown account, and
  * nothing is written.
  *
- * The latest write wins unless `options.expected` is given (the `If-Match` list, BE-16): then a
+ * The latest write wins unless `options.expected` is given (the `If-Match` list, BE-16, empty when
+ * the client has read no row): then a
  * row this request would replace must have one of those versions, or already hold the same
  * figure, else the whole request is a 412 and nothing is written. `now` is the time of the
  * write and the version (`updated_at`) of every row it stores.
@@ -103,7 +104,7 @@ export type MonthWriteAccount = Pick<
 >;
 
 interface MonthWriteOptions {
-  /** The `If-Match` list (BE-16). */
+  /** The `If-Match` list (BE-16); empty for `If-None-Match: *`, when the client has read no row. */
   expected?: ReadonlyArray<Date>;
   /**
    * The caller locked these accounts (FOR UPDATE, the user's own) in this transaction and read
@@ -246,13 +247,21 @@ export async function writeMonthIn(
     if (!options.locked) {
       await checkBankMonths(manager, userId, monthKey(target), owned, now);
     }
+    // The versions come first: a figure changed elsewhere also changes what is worked out from it,
+    // and the client must hear 412, not that its worked-out figure is wrong.
+    if (options.expected) {
+      await checkVersions(
+        manager,
+        userId,
+        rows.map((r) => ({ ...r, value: storedBalance(types.get(r.accountId) ?? "", r.value) })),
+        target,
+        options.expected,
+      );
+    }
     await checkCalculatedValues(manager, userId, rows, owned, monthKey(target));
     // Liabilities are stored negative, as connected sync does, whatever sign was typed.
     for (const r of rows) {
       r.value = storedBalance(types.get(r.accountId) ?? "", r.value);
-    }
-    if (options.expected) {
-      await checkVersions(manager, userId, rows, target, options.expected);
     }
   }
   await writeSnapshotRows(

@@ -40,7 +40,8 @@ export class SnapshotsController {
   /**
    * Batch upsert of account values for one month (E30). The user id comes from the token only.
    * `If-Match` (a list of the row versions the client has read) makes it conditional: 412 when a
-   * row it would replace changed since. The answer's ETag is the version of the rows written.
+   * row it would replace changed since. `If-None-Match: *` says it has read none: 412 when one of
+   * the accounts already has a figure, unless it is the same one. The answer's ETag is the version of the rows written.
    */
   @Put("snapshots/:month")
   @HttpCode(200)
@@ -49,11 +50,12 @@ export class SnapshotsController {
     @Param("month") month: SnapshotMonthParams["month"],
     @Body() body: UpsertSnapshotRequest,
     @Headers("if-match") ifMatch?: string,
+    @Headers("if-none-match") ifNoneMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ) {
     const writtenAt = new Date();
     const result = await this.snapshots.upsertMonth(req.user.id, month, body, writtenAt, {
-      expected: expectedVersions(ifMatch),
+      expected: expectedVersions(ifMatch, ifNoneMatch),
     });
     setEtag(res, writtenAt);
     return result;

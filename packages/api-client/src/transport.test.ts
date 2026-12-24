@@ -206,7 +206,7 @@ describe("write conventions", () => {
     expect((await callBackend(cfg, "/budget-entries/x", opts)).etag).toBeNull();
   });
 
-  it("never sends Idempotency-Key on other methods, and sends If-Match when given", async () => {
+  it("never sends Idempotency-Key on other methods, and sends If-Match and If-None-Match when given", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(200, recorded.budgetEntry));
     await callBackend(cfg, "/budget-entries/x", {
@@ -214,8 +214,10 @@ describe("write conventions", () => {
       body: { amount: 1 },
       schema: BudgetEntryResponse,
       ifMatch: '"2026-04-06T09:15:00.000Z"',
+      ifNoneMatch: "*",
     });
     const [, init] = firstCall(fetchMock.mock.calls);
+    expect(init.headers["If-None-Match"]).toBe("*");
     expect(init.headers["Idempotency-Key"]).toBeUndefined();
     expect(init.headers["If-Match"]).toBe('"2026-04-06T09:15:00.000Z"');
     expect(init.headers["Content-Type"]).toBe("application/json");

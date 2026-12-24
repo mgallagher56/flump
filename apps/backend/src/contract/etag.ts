@@ -34,14 +34,16 @@ export function expectedVersion(ifMatch: string | Array<string> | undefined): Da
 /**
  * The versions an `If-Match` list asks for (`PUT /snapshots/:month`, one ETag per row the client
  * has read): undefined when there is no header. A value that is not a list of this API's ETags
- * can never match, so it is a 412 straight away.
+ * can never match, so it is a 412 straight away. `If-None-Match: *` says the client has read no row
+ * at all, so no version is expected; beside an `If-Match` list it adds nothing.
  */
 export function expectedVersions(
   ifMatch: string | Array<string> | undefined,
+  ifNoneMatch?: string,
 ): Array<Date> | undefined {
   const value = Array.isArray(ifMatch) ? ifMatch.join(",") : ifMatch;
   if (value === undefined || value.trim() === "") {
-    return undefined;
+    return ifNoneMatch?.trim() === "*" ? [] : undefined;
   }
   const dates = parseEtagList(value);
   if (!dates) {

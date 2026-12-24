@@ -10,6 +10,13 @@ describe("expectedVersions (BE-16: the If-Match list of PUT /snapshots/:month)",
     expect(expectedVersions("  ")).toBeUndefined();
   });
 
+  it("expects no row at all for If-None-Match: *, unless a list says what was read", () => {
+    const a = '"2026-11-14T09:30:00.123Z"';
+    expect(expectedVersions(undefined, "*")).toEqual([]);
+    expect(iso(expectedVersions(a, "*"))).toEqual(["2026-11-14T09:30:00.123Z"]);
+    expect(expectedVersions(undefined, a)).toBeUndefined();
+  });
+
   it("reads one ETag or a comma-separated list, also when the header arrives split", () => {
     const a = '"2026-11-14T09:30:00.123Z"';
     const b = '"2026-11-15T10:00:00.000Z"';

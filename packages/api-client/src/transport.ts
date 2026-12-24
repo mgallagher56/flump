@@ -4,6 +4,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   IDEMPOTENT_REPLAYED_HEADER,
   IF_MATCH_HEADER,
+  IF_NONE_MATCH_HEADER,
   NEXT_CURSOR_HEADER,
 } from "@flump/api-contract";
 import { BackendError, kindFromStatus } from "./backend-error.js";
@@ -78,6 +79,8 @@ interface BaseCallOptions {
   onReplayed?: () => void;
   /** Sent as `If-Match` (the `ETag` last seen) on conditional updates. */
   ifMatch?: string;
+  /** Sent as `If-None-Match`: `*` when nothing has been read for what is being written. */
+  ifNoneMatch?: "*";
   /**
    * Raw bytes sent as the request body in place of JSON (a receipt upload), with their
    * `Content-Type` and any headers the route reads beside them. Not with `body`.
@@ -295,6 +298,9 @@ export async function callBackend<T>(
     }
     if (opts.ifMatch) {
       headers[IF_MATCH_HEADER] = opts.ifMatch;
+    }
+    if (opts.ifNoneMatch) {
+      headers[IF_NONE_MATCH_HEADER] = opts.ifNoneMatch;
     }
     const sentRequestId = headerIn(headers, REQUEST_ID_HEADER);
 

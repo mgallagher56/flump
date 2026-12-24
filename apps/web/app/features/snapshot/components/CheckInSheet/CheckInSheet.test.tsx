@@ -665,6 +665,24 @@ describe("CheckInSheet", () => {
       await waitFor(() => expect(screen.getByText(note)).toBeDefined());
     });
 
+    it("shows the recorded figure beside a different one typed over it", async () => {
+      setup({ mode: "backfill" });
+      fireEvent.change(screen.getByRole("combobox", { name: "Month" }), {
+        target: { value: "10" },
+      });
+      const mortgage = field(/Mortgage: amount owed/);
+      const status = () =>
+        document.getElementById(mortgage.getAttribute("aria-describedby") ?? "")?.textContent;
+      await waitFor(() => expect(status()).toBe("Recorded for October 2026"));
+      const recorded = Number(mortgage.value.replaceAll(",", ""));
+      expect(recorded).toBeGreaterThan(0);
+      await userEvent.clear(mortgage);
+      await userEvent.type(mortgage, "123");
+      expect(status()).toBe(
+        `Recorded for October 2026: ${recorded.toLocaleString("en-GB", { style: "currency", currency: "GBP" })}`,
+      );
+    });
+
     it("counts only accounts it can fill in: a connected account's monthly rows move nothing", () => {
       // The joint account is connected: the bank sync records it every month, so August to
       // October all hold a row for it. The manual accounts only have October.

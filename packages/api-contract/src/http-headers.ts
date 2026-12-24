@@ -11,6 +11,11 @@ export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 export const IDEMPOTENT_REPLAYED_HEADER = "Idempotent-Replayed";
 /** Optional on update routes (see `isConditionalRoute`): the ETag the client last saw. */
 export const IF_MATCH_HEADER = "If-Match";
+/**
+ * `*` on `PUT /snapshots/:month`: the client has read no figure for the accounts it saves, so one
+ * already there is refused rather than overwritten.
+ */
+export const IF_NONE_MATCH_HEADER = "If-None-Match";
 /** The resource version, `"<updatedAt ISO string>"`, on GET-one and update responses. */
 export const ETAG_HEADER = "ETag";
 

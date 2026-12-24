@@ -6,6 +6,7 @@ import {
   IDEMPOTENCY_KEY_TTL_HOURS,
   IDEMPOTENT_REPLAYED_HEADER,
   IF_MATCH_HEADER,
+  IF_NONE_MATCH_HEADER,
 } from "./http-headers.js";
 import { allRoutes, isIdempotentRoute, successStatusOf } from "./manifest.js";
 import type { RouteDefinition } from "./manifest.js";
@@ -64,6 +65,16 @@ const parametersFor = (route: RouteDefinition): Array<JsonObject> => {
       description:
         "The ETag last read for this resource. When it no longer matches, nothing is written and the answer is 412 precondition_failed.",
       schema: { type: "string" },
+    });
+  }
+  if (route.id === "snapshots.upsert") {
+    out.push({
+      name: IF_NONE_MATCH_HEADER,
+      in: "header",
+      required: false,
+      description:
+        "`*` when no figure has been read for the accounts being saved. When one of them already has a figure for the month, nothing is written and the answer is 412 precondition_failed, unless it is the same figure given the same way. Ignored beside If-Match.",
+      schema: { type: "string", enum: ["*"] },
     });
   }
   return out;

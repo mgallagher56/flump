@@ -541,6 +541,11 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
                             row.lastRecordedMonth,
                           )
                         : statusText(row.status, month, row.lastRecordedMonth, currentMonth)}
+                      {row.status === "recorded" &&
+                      row.prefill !== null &&
+                      values[row.accountId] !== row.prefill
+                        ? `: ${formatCurrencyDecimal(row.prefill)}`
+                        : ""}
                       {row.outsideNetWorth ? ". Not counted in net worth" : ""}
                     </p>
                   )}
