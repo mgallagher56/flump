@@ -256,6 +256,10 @@ describe("looking around with an example", () => {
     await act(async () => router.navigate("/retirement"));
     expect(await screen.findByText("Estimated yearly income from age 68")).toBeOnTheScreen();
     expect(screen.queryByTestId("retirement-plan-form")).toBeNull();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await fireEvent.press(screen.getByTestId("retirement-what-if-zone-toggle"));
+    await fireEvent.press(screen.getByTestId("retirement-update-details"));
+    expect(alert).toHaveBeenCalledTimes(1);
   });
 
   it("stops a save made in the page before it is sent, with no error left behind", async () => {
@@ -275,8 +279,9 @@ describe("looking around with an example", () => {
     await lookAround("mortgage");
     await act(async () => router.navigate("/mortgage"));
     await settled();
+    // The page draws this only when it has a payment to work a schedule out from.
     expect(
-      screen.getByText("Against the repayment schedule", { includeHiddenElements: true }),
+      screen.getByTestId("mortgage-history-schedule-difference", { includeHiddenElements: true }),
     ).toBeOnTheScreen();
   });
 

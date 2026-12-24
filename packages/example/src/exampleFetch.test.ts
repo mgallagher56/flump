@@ -3,6 +3,7 @@ import {
   AccountListResponse,
   FEATURE_KEYS,
   FeatureListResponse,
+  RetirementPlanResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
@@ -60,6 +61,13 @@ describe("createExampleFetch", () => {
     expect((await fetch(`${BASE}/invoices`)).status).toBe(404);
     expect((await fetch(`${BASE}/toString`)).status).toBe(404);
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("forecasts the full new State Pension, and counts no years nobody so young could have", async () => {
+    // GOV.UK's full new State Pension for 2026/27 is 241.30 a week: 241.30 x 52 = 12,547.60.
+    expect(await read(RetirementPlanResponse, "/retirement-plan")).toMatchObject({
+      plan: { statePensionAnnualForecastGbp: 12_547.6, statePensionQualifyingYears: null },
+    });
   });
 
   it("records the six months before this one, ending at today's balances", async () => {
