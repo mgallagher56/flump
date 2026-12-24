@@ -2,8 +2,8 @@
 import { BottomTabBarHeightCallbackContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightCallbackContext";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { TAB_BAR_LABEL, tabPosition } from "../../copy/navigation";
+import { SafeArea } from "../../device/safeArea";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
@@ -218,8 +218,9 @@ export function TabBar({ items, activeKey, activeAtRoot = true, onSelect }: TabB
           </View>
         </View>
       ) : null}
-      <SafeAreaView
+      <SafeArea
         edges={["right", "bottom", "left"]}
+        heightIsRead
         style={styles.bar}
         testID="tab-bar-frame"
         // The navigator's tab bar height (bottom safe area included) is this bar's own, so a page
@@ -274,7 +275,7 @@ export function TabBar({ items, activeKey, activeAtRoot = true, onSelect }: TabB
             ))}
           </View>
         </View>
-      </SafeAreaView>
+      </SafeArea>
     </View>
   );
 }

@@ -7,7 +7,7 @@ import {
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
 import { selectPayPage } from "@flump/finance-engine/pay";
-import { userEvent, within } from "@testing-library/react-native";
+import { fireEvent, userEvent, within } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { act, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
 import { DeviceEventEmitter, Dimensions, Linking } from "react-native";
@@ -2023,8 +2023,18 @@ describe("the signed-in routes", () => {
   });
 });
 
+async function measureTabBar(height: number) {
+  for (const bar of screen.queryAllByTestId("tab-bar-dock", { includeHiddenElements: true })) {
+    if (bar.parent) {
+      const layout = { x: 0, y: 0, width: 390, height };
+      await fireEvent(bar.parent, "layout", { nativeEvent: { layout } });
+    }
+  }
+}
+
 /** Opens the plus drawn last: a stacked page's own, over the tabs kept mounted beneath. */
 async function openMenu() {
+  await measureTabBar(80);
   const buttons = screen.getAllByRole("button", { name: "Quick actions" });
   const button = buttons.at(-1);
   if (!button) {
@@ -2056,6 +2066,14 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
     ]);
     await userEvent.setup().press(screen.getByTestId("quick-actions-page-add-account"));
     expect(router.getPathname()).toBe("/accounts/new");
+  });
+
+  it("is not drawn until the tab bar it sits on has been measured, then is in its place", async () => {
+    await openApp("/");
+    await screen.findByTestId("home");
+    expect(screen.queryByTestId("quick-actions-button")).toBeNull();
+    await measureTabBar(80);
+    expect(screen.getByTestId("quick-actions-button")).toHaveStyle({ bottom: 92 });
   });
 
   it("on Home: no page action; Add an expense opens Budget's add sheet on everyday expenses", async () => {
@@ -2136,6 +2154,8 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
   it("restored offline: no plus, as every action writes", async () => {
     await openApp("/", { status: "restoredOffline" });
     expect(screen.getByRole("header", { name: "We could not reach Flump" })).toBeOnTheScreen();
+    expect(screen.getByTestId("tab-bar-dock")).toBeOnTheScreen();
+    await measureTabBar(80);
     expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
   });
 });
