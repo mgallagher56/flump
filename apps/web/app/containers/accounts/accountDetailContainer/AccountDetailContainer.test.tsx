@@ -2,7 +2,8 @@ import type { RawAccount } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, vi } from "vite-plus/test";
+import { beforeAll, beforeEach, vi } from "vite-plus/test";
+import { fetchAddEditAccountsDialog } from "~/components/dialogs/addEditAccountsDialog/addEditAccountsDialogFile";
 import { accountLinkState } from "~/features/accounts/accountWayBack";
 import customRender from "~/testUtils/customRender";
 import AccountDetailContainer, {
@@ -220,6 +221,10 @@ vi.mock("~/hooks/useFormatCurrency", () => ({
 
 beforeEach(() => {
   window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
+});
+
+beforeAll(async () => {
+  await fetchAddEditAccountsDialog();
 });
 
 describe("<AccountDetailContainer />", () => {

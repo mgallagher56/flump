@@ -228,7 +228,7 @@ interface AddEditAccountsDialogBtnProp {
   initialSharePercent?: number | null;
   /** Add mode: the mortgage to link the new property to once it is saved (JO-6). */
   linkMortgage?: LinkMortgageTarget;
-  /** Increment to programmatically open the add dialog (e.g. clicking "Add an estimate" while on /app/accounts). */
+  /** Increment to programmatically open the dialog (e.g. clicking "Add an estimate" while on /app/accounts). */
   openRequestKey?: number;
   /** Show sole/joint ownership and share controls for sole/new accounts (profile preference). */
   partnerMode?: boolean;
@@ -454,25 +454,26 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     [dismissSave, dismissDelete, resetCheck],
   );
 
-  // The latest prefill, read when a new open request arrives. The effect is keyed on the request
-  // alone, so a parent re-render with new props never reopens or resets the dialog.
-  const reopenWith = useRef({ isEditAccount, addPrefill, resetForOpen, homeStart });
-  reopenWith.current = { isEditAccount, addPrefill, resetForOpen, homeStart };
-  useEffect(() => {
-    const latest = reopenWith.current;
-    if (openRequestKey > 0 && !latest.isEditAccount) {
-      latest.resetForOpen(newAccountForm(latest.addPrefill, POT_STATUS), latest.homeStart());
-    }
-  }, [openRequestKey]);
-
-  const handleOpenModal = (e: { stopPropagation: () => void }) => {
-    e.stopPropagation();
+  const openForm = () =>
     resetForOpen(
       isEditAccount
         ? accountFormFromSaved(selectedAccount, POT_STATUS)
         : newAccountForm(addPrefill, POT_STATUS),
       homeStart(),
     );
+  // The latest account or prefill, read when a new open request arrives. The effect is keyed on the
+  // request alone, so a parent re-render with new props never reopens or resets the dialog.
+  const openLatest = useRef(openForm);
+  openLatest.current = openForm;
+  useEffect(() => {
+    if (openRequestKey > 0) {
+      openLatest.current();
+    }
+  }, [openRequestKey]);
+
+  const handleOpenModal = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    openForm();
   };
 
   const update = useCallback(<K extends keyof FormState>(key: K, value: FormState[K]) => {

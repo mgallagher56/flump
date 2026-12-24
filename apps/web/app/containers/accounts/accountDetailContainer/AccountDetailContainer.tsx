@@ -24,13 +24,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useLocation } from "react-router";
 import AccountDetails from "~/components/accounts/AccountDetails/AccountDetails";
-import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { isLiabilityType } from "~/containers/accounts/utils";
 import { accountListPageOf, accountWayBack } from "~/features/accounts/accountWayBack";
 import { AccountFacts } from "~/features/accounts/components/AccountFacts/AccountFacts";
 import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSection/AccountGoalSection";
 import { CloseAccount } from "~/features/accounts/components/CloseAccount/CloseAccount";
+import { EditAccount } from "~/features/accounts/components/EditAccount/EditAccount";
 import { QuickBalanceUpdate } from "~/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate";
 import { PayoffGoal } from "~/features/debt/components/PayoffGoal/PayoffGoal";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -338,8 +338,7 @@ const AccountDetailContainer: FC = () => {
             }}
             status={balanceOutcome.status}
           />
-          <AddEditAccountsDialogBtn
-            btnSize="sm"
+          <EditAccount
             listPage={listPage}
             account={{
               id: String(account.id ?? ""),
@@ -368,7 +367,6 @@ const AccountDetailContainer: FC = () => {
             accountId={String(account.id ?? "")}
             offersBuyToLet={offersBuyToLet(profile?.enabledPages, profile?.country)}
             partnerMode={Boolean(profile?.partnerMode)}
-            isEditAccount
           />
         </div>
       )}
