@@ -96,7 +96,7 @@ export const IMPORT_TYPE_ALIASES = new Map<string, string>([["Overdraft", "Curre
 export const IMPORT_ALIAS_MATCH_TYPES = new Map<string, ReadonlySet<string>>([
   ["Overdraft", new Set(["Current"])],
 ]);
-export const REF = /^[A-Za-z0-9_.-]{1,64}$/;
+export const REF = /^(?!__proto__$)[A-Za-z0-9_.-]{1,64}$/;
 export const IDEMPOTENCY_KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
 
 type ImportValidationCode =
@@ -137,6 +137,9 @@ export interface CommitImportInput {
   version?: number;
   accountMap?: Record<string, string | null>;
   overwriteManual?: Array<string>;
+  leaveOutAccounts?: Array<string>;
+  leaveOutRows?: Array<string>;
+  accountNames?: Record<string, string>;
   /** Change sets: the ticked refs. */
   rows?: Array<string>;
   /**
@@ -165,7 +168,10 @@ export interface ImportBatchView {
   batchId: string;
   status: ImportBatch["status"];
   mode: ImportMode;
-  counts: Omit<ImportCounts, "rows" | "changes"> & { changes: ChangeCountsView };
+  counts: Omit<ImportCounts, "rows" | "accounts" | "changes"> & {
+    accounts: number | null;
+    changes: ChangeCountsView;
+  };
   rows: number;
   stillArriving: boolean;
   validationErrors: Array<ImportValidationError>;
@@ -183,6 +189,7 @@ export interface ImportBatchView {
 /** GET /imports, the session-only list: the batch and what it is about (never sent to MCP). */
 export interface ListedImportView extends ImportBatchView {
   holds: ImportHolds | null;
+  changeKinds: Array<{ kind: ChangeKind; count: number }>;
 }
 
 export interface PreviewImportInput {

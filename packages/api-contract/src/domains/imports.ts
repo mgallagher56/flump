@@ -74,7 +74,9 @@ export const MAX_IMPORT_ACCOUNTS = 200;
  */
 export const ImportRef = z
   .string()
-  .regex(/^[A-Za-z0-9_.-]{1,64}$/, "must be 1-64 of A-Z a-z 0-9 _ . -");
+  .regex(/^[A-Za-z0-9_.-]{1,64}$/, "must be 1-64 of A-Z a-z 0-9 _ . -")
+  // The one ref a plain object cannot hold as a key, as `accountMap` must.
+  .refine((ref) => ref !== "__proto__", "is not allowed");
 
 /** `ref:YYYY-MM`, one staged monthly value. */
 export const ImportRowKey = z
@@ -146,6 +148,12 @@ export const CommitImportRequest = z.strictObject({
   version: ImportVersion.optional(),
   accountMap: z.record(ImportRef, Uuid.nullable()).optional(),
   overwriteManual: z.array(ImportRowKey).max(MAX_IMPORT_ROWS).optional(),
+  /** Staged accounts the person unticked: none of their balances is saved and no account is made. */
+  leaveOutAccounts: z.array(ImportRef).max(MAX_IMPORT_ACCOUNTS).optional(),
+  /** Staged balances the person unticked. */
+  leaveOutRows: z.array(ImportRowKey).max(MAX_IMPORT_ROWS).optional(),
+  /** The name to give a new account in place of the staged one. Refused for a matched account. */
+  accountNames: z.record(ImportRef, EncryptedStoreName).optional(),
   /**
    * Change sets only: the refs of the staged changes the user ticked. Unticked changes are skipped.
    * Required (non-empty) for a change set, refused on an accounts and balances import.
@@ -366,6 +374,8 @@ export const ImportBatchResponse = z.strictObject({
    */
   counts: z.strictObject({
     staged: Count,
+    /** Accounts the commit made: null until then, and from an older backend. */
+    accounts: Count.nullable().default(null),
     new: Count.nullable(),
     overwrite: Count.nullable(),
     unchanged: Count.nullable(),
@@ -441,13 +451,20 @@ export const ImportHolds = z.strictObject({
 });
 export type ImportHolds = z.infer<typeof ImportHolds>;
 
+/** How many changes of each kind an open change set holds, in staged order. */
+const ImportChangeKinds = z.array(z.strictObject({ kind: ChangeKind, count: Count }));
+
 /**
  * GET /imports: the caller's batches, newest first, at most 50. Session auth only: the MCP server
  * reads a batch without `holds`.
  */
 export const ImportBatchListResponse = z.array(
-  // Defaults to null: an older backend does not send it.
-  ImportBatchResponse.extend({ holds: ImportHolds.nullable().default(null) }),
+  // Defaults: an older backend sends neither.
+  ImportBatchResponse.extend({
+    holds: ImportHolds.nullable().default(null),
+    /** Empty once the set is no longer open, and on an accounts and balances import. */
+    changeKinds: ImportChangeKinds.default([]),
+  }),
 );
 export type ImportBatchListResponse = z.infer<typeof ImportBatchListResponse>;
 

@@ -209,6 +209,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     expect(res.status).toBe(201);
     expect(res.body.counts).toEqual({
       staged: 1,
+      accounts: null,
       new: null,
       overwrite: null,
       unchanged: null,

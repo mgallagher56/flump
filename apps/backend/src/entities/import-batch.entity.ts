@@ -104,6 +104,8 @@ export interface UndoEntry {
 export interface ImportCounts {
   rows: number;
   staged: number;
+  /** Accounts a commit made. Absent until then, and on a batch saved before it was counted. */
+  accounts?: number;
   new: number | null;
   overwrite: number | null;
   unchanged: number | null;

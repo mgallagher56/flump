@@ -65,15 +65,18 @@ import {
   moreUntil,
   NOT_FOUND,
   parseAccountMap,
-  parseOverwrite,
+  parseChoices,
+  parseKeys,
   overdrawnValue,
   parseStageInput,
   parseTickedRefs,
   readChangeErrors,
   readExisting,
+  refAccountOf,
   resolveAccountMap,
   rowKey,
   suggestAccount,
+  changeKindsOf,
   holdsOf,
   savedMonths,
   toView,
@@ -539,7 +542,11 @@ export class ImportsService {
       : [];
     const names = new Map(accounts.map((a) => [a.id, a.name]));
     return {
-      items: items.map((b) => ({ ...toView(b, now), holds: holdsOf(b, names) })),
+      items: items.map((b) => ({
+        ...toView(b, now),
+        holds: holdsOf(b, names),
+        changeKinds: changeKindsOf(b),
+      })),
       nextCursor,
     };
   }
@@ -604,19 +611,7 @@ export class ImportsService {
     for (const staged of batch.payload.accounts) {
       const mapped = accountMap.get(staged.ref) ?? null;
       const owned = mapped ? ownedById.get(mapped) : undefined;
-      accountByRef.set(
-        staged.ref,
-        owned
-          ? {
-              id: owned.id,
-              type: owned.type,
-              connected: !!owned.connectionId,
-              firstBankMonth: bankMonths.get(owned.id) ?? null,
-              closedOn: owned.closedOn,
-            }
-          : // An unmapped ref becomes a new account: nothing to compare with, never connected.
-            { id: `new:${staged.ref}`, type: staged.type, connected: false },
-      );
+      accountByRef.set(staged.ref, refAccountOf(staged, owned, bankMonths));
       accounts.push({
         ref: staged.ref,
         name: staged.name,
@@ -673,7 +668,7 @@ export class ImportsService {
     now: Date = new Date(),
   ): Promise<ImportBatchView> {
     const accountMap = parseAccountMap(input?.accountMap);
-    const ticked = parseOverwrite(input?.overwriteManual);
+    const ticked = parseKeys(input?.overwriteManual, "overwriteManual");
 
     const result = await this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
@@ -702,6 +697,7 @@ export class ImportsService {
         throw new BadRequestException("confirmBusinessDetails is for change sets");
       }
 
+      const chosen = parseChoices(batch, input, accountMap);
       const { mappedIds, ownedById, bankMonths } = await resolveAccountMap(
         m,
         userId,
@@ -711,7 +707,7 @@ export class ImportsService {
       );
 
       const latestByRef = new Map<string, StagedBalance>();
-      for (const b of batch.payload.balances) {
+      for (const b of chosen.balances) {
         const prev = latestByRef.get(b.accountRef);
         if (!prev || b.month > prev.month) {
           latestByRef.set(b.accountRef, b);
@@ -720,17 +716,10 @@ export class ImportsService {
 
       const accountByRef = new Map<string, RefAccount>();
       const toCreate: Array<{ ref: string; account: Account }> = [];
-      for (const staged of batch.payload.accounts) {
+      for (const staged of chosen.accounts) {
         const mapped = accountMap.get(staged.ref);
         if (mapped) {
-          const a = ownedById.get(mapped) as Account;
-          accountByRef.set(staged.ref, {
-            id: a.id,
-            type: a.type,
-            connected: !!a.connectionId,
-            firstBankMonth: bankMonths.get(a.id) ?? null,
-            closedOn: a.closedOn,
-          });
+          accountByRef.set(staged.ref, refAccountOf(staged, ownedById.get(mapped), bankMonths));
           continue;
         }
         const latest = latestByRef.get(staged.ref);
@@ -795,7 +784,7 @@ export class ImportsService {
       const planned: Array<{ write: SnapshotRowWrite; key: string; prior: RevertRow["prior"] }> =
         [];
       const force: Array<{ accountId: string; year: number; month: number }> = [];
-      for (const row of classifyRows(batch.payload.balances, accountByRef, existing, now)) {
+      for (const row of classifyRows(chosen.balances, accountByRef, existing, now)) {
         if (row.status === "error") {
           errors++;
           continue;
@@ -815,6 +804,18 @@ export class ImportsService {
         }
         planned.push({ key: row.key, prior: row.prior, write: w });
       }
+
+      // Rows left out are counted as the review counted them: one that could not have been saved
+      // is an error, not a skip.
+      const asReviewed = new Map(
+        batch.payload.accounts.map((a) => [
+          a.ref,
+          refAccountOf(a, ownedById.get(accountMap.get(a.ref) ?? ""), bankMonths),
+        ]),
+      );
+      const leftOut = classifyRows(chosen.leftOutBalances, asReviewed, existing, now);
+      const leftOutErrors = leftOut.filter((row) => row.status === "error").length;
+      errors += leftOutErrors;
 
       const written = await writeSnapshotRows(
         m,
@@ -868,10 +869,11 @@ export class ImportsService {
       batch.counts = {
         rows: batch.counts.rows,
         staged: batch.counts.staged,
+        accounts: createdAccountIds.length,
         new: created,
         overwrite: overwritten,
         unchanged,
-        skipped: skippedManual.length,
+        skipped: skippedManual.length + leftOut.length - leftOutErrors,
         errors,
       };
       batch.revertData = { rows: revertRows, createdAccountIds, balances, skippedManual };
@@ -1099,6 +1101,9 @@ export class ImportsService {
   ): Promise<ImportBatch> {
     if (input?.accountMap !== undefined || input?.overwriteManual !== undefined) {
       throw new BadRequestException("accountMap and overwriteManual are for imports");
+    }
+    if (input.leaveOutAccounts ?? input.leaveOutRows ?? input.accountNames) {
+      throw new BadRequestException("leaving out or naming accounts is for imports");
     }
     const refs = parseTickedRefs(input?.rows);
     const changes = batch.payload.changes ?? [];

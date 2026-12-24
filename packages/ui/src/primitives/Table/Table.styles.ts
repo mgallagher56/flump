@@ -75,6 +75,8 @@ const stackedBelowMd = {
     textAlign: "start",
     display: { base: "block", md: "none" },
   },
+  // A label with nothing beside it says nothing.
+  "& tbody td[data-label]:empty": { display: { base: "none", md: "table-cell" } },
   // The first, unlabelled cell of a stacked row acts as the row title.
   "& tbody td:not([data-label]), & tbody th": {
     display: { base: "block", md: "table-cell" },

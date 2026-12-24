@@ -18249,12 +18249,58 @@
                         },
                         "type": "array"
                       },
+                      "changeKinds": {
+                        "default": [],
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "count": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "kind": {
+                              "enum": [
+                                "work_log",
+                                "tax_record",
+                                "budget_entry",
+                                "invoice",
+                                "invoicing_settings",
+                                "account",
+                                "balance",
+                                "savings_goal",
+                                "retirement_plan",
+                                "profile_finance",
+                                "pay_hours_entry",
+                                "debt_payoff_goal"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "count"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
                       "committedAt": {
                         "type": ["string", "null"]
                       },
                       "counts": {
                         "additionalProperties": false,
                         "properties": {
+                          "accounts": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
                           "changes": {
                             "additionalProperties": false,
                             "default": {
@@ -18382,6 +18428,7 @@
                         },
                         "required": [
                           "staged",
+                          "accounts",
                           "new",
                           "overwrite",
                           "unchanged",
@@ -18538,7 +18585,8 @@
                       "committedAt",
                       "revertedAt",
                       "discardedAt",
-                      "holds"
+                      "holds",
+                      "changeKinds"
                     ],
                     "type": "object"
                   },
@@ -18814,6 +18862,19 @@
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "accounts": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "changes": {
                           "additionalProperties": false,
                           "default": {
@@ -18941,6 +19002,7 @@
                       },
                       "required": [
                         "staged",
+                        "accounts",
                         "new",
                         "overwrite",
                         "unchanged",
@@ -19259,6 +19321,19 @@
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "accounts": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "changes": {
                           "additionalProperties": false,
                           "default": {
@@ -19386,6 +19461,7 @@
                       },
                       "required": [
                         "staged",
+                        "accounts",
                         "new",
                         "overwrite",
                         "unchanged",
@@ -19633,6 +19709,18 @@
                     },
                     "type": "object"
                   },
+                  "accountNames": {
+                    "additionalProperties": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "propertyNames": {
+                      "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
                   "confirmBusinessDetails": {
                     "const": true,
                     "type": "boolean"
@@ -19640,6 +19728,22 @@
                   "confirmDeletes": {
                     "const": true,
                     "type": "boolean"
+                  },
+                  "leaveOutAccounts": {
+                    "items": {
+                      "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  },
+                  "leaveOutRows": {
+                    "items": {
+                      "pattern": "^[A-Za-z0-9_.-]{1,64}:\\d{4}-(0[1-9]|1[0-2])$",
+                      "type": "string"
+                    },
+                    "maxItems": 5000,
+                    "type": "array"
                   },
                   "overwriteManual": {
                     "items": {
@@ -19735,6 +19839,19 @@
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "accounts": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "changes": {
                           "additionalProperties": false,
                           "default": {
@@ -19862,6 +19979,7 @@
                       },
                       "required": [
                         "staged",
+                        "accounts",
                         "new",
                         "overwrite",
                         "unchanged",
@@ -20192,6 +20310,19 @@
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "accounts": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "changes": {
                           "additionalProperties": false,
                           "default": {
@@ -20319,6 +20450,7 @@
                       },
                       "required": [
                         "staged",
+                        "accounts",
                         "new",
                         "overwrite",
                         "unchanged",
@@ -21179,6 +21311,19 @@
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "accounts": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "changes": {
                           "additionalProperties": false,
                           "default": {
@@ -21306,6 +21451,7 @@
                       },
                       "required": [
                         "staged",
+                        "accounts",
                         "new",
                         "overwrite",
                         "unchanged",

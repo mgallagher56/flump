@@ -32,6 +32,24 @@ const stageOne = (svc: ImportsService, value: number, idempotencyKey: string) =>
     NOW,
   );
 
+const stageAccounts = async (svc: ImportsService) =>
+  svc.stage(
+    OWNER_ID,
+    {
+      idempotencyKey: "leave-out-accounts",
+      accounts: [
+        { ref: "isa", name: "Stocks ISA", type: "Investment" },
+        { ref: "pot", name: "Rainy day", type: "Saving" },
+      ],
+      balances: [
+        { accountRef: "isa", month: "2026-10", value: 1000 },
+        { accountRef: "pot", month: "2026-09", value: 40 },
+        { accountRef: "pot", month: "2026-10", value: 60 },
+      ],
+    },
+    NOW,
+  );
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "import commit and revert batch their writes (real Postgres)",
   { timeout: 60_000 },
@@ -62,6 +80,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await ds.destroy();
       }
     });
+
+    const savedAccounts = async () => {
+      const rows: Array<{ id: string; name: string; balance: number }> = await ds.query(
+        `SELECT id, name, balance::float AS balance FROM accounts WHERE user_id = $1 ORDER BY name`,
+        [OWNER_ID],
+      );
+      return rows;
+    };
 
     const insertAccount = async (name: string, type: string, balance: number): Promise<string> => {
       const [row] = await ds.query(
@@ -333,6 +359,78 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // with no record, before slice 4). The saver keeps the 2,222 the user recorded.
       expect(await balanceOf(current)).toBe(400);
       expect(await balanceOf(saving)).toBe(2222);
+    });
+
+    describe("what the person leaves out or renames", () => {
+      it("makes no account for one left out, and saves the other under its new name", async () => {
+        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const staged = await stageAccounts(svc);
+        const done = await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          {
+            version: 1,
+            leaveOutAccounts: ["isa"],
+            leaveOutRows: ["pot:2026-10"],
+            accountNames: { pot: "Emergency fund" },
+          },
+          NOW,
+        );
+        const saved = await savedAccounts();
+        // Only September is saved, so the account opens on 40, not the 60 left out.
+        expect(saved).toEqual([{ id: expect.any(String), name: "Emergency fund", balance: 40 }]);
+        expect((await history(saved[0]?.id ?? "")).map((r) => [r.month, r.value])).toEqual([
+          [9, 40],
+        ]);
+        expect(done.counts).toMatchObject({ accounts: 1, new: 1, skipped: 2, errors: 0 });
+      });
+
+      it.each([
+        ["a ref the import does not hold", { leaveOutAccounts: ["other"] }],
+        ["a balance the import does not hold", { leaveOutRows: ["pot:2020-01"] }],
+        ["a name for a ref the import does not hold", { accountNames: { other: "Mine" } }],
+      ])("refuses %s and saves nothing", async (_, choice) => {
+        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const staged = await stageAccounts(svc);
+        await expect(
+          svc.commit(OWNER_ID, staged.batchId, { version: 1, ...choice }, NOW),
+        ).rejects.toThrow("not in the import");
+        expect(await savedAccounts()).toEqual([]);
+      });
+
+      it("counts a left out balance that could not be saved as an error, as the review does", async () => {
+        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const staged = await stageAccounts(svc);
+        const closed = await insertAccount("Old saver", "Saving", 0);
+        await ds.query(`UPDATE "accounts" SET "closed_on" = '2026-10-05' WHERE "id" = $1`, [
+          closed,
+        ]);
+        const accountMap = { pot: closed };
+        const { totals } = await svc.preview(OWNER_ID, staged.batchId, { accountMap }, NOW);
+        const done = await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, accountMap, leaveOutAccounts: ["pot"] },
+          NOW,
+        );
+        expect(totals).toMatchObject({ new: 2, errors: 1 });
+        expect(done.counts).toMatchObject({ accounts: 1, new: 1, skipped: 1, errors: 1 });
+      });
+
+      it("refuses a new name for an account matched to one already in Flump", async () => {
+        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        const staged = await stageAccounts(svc);
+        const mine = await insertAccount("My saver", "Saving", 5);
+        await expect(
+          svc.commit(
+            OWNER_ID,
+            staged.batchId,
+            { version: 1, accountMap: { pot: mine }, accountNames: { pot: "Renamed" } },
+            NOW,
+          ),
+        ).rejects.toThrow("for new accounts only");
+        expect((await savedAccounts()).map((a) => a.name)).toEqual(["My saver"]);
+      });
     });
   },
 );

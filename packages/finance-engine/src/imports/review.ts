@@ -25,6 +25,8 @@ export interface ImportBatch {
   mode?: ImportMode;
   counts: {
     staged: number;
+    /** Accounts the commit made. Absent from an older backend. */
+    accounts?: number | null;
     new?: number | null;
     overwrite?: number | null;
     unchanged?: number | null;
@@ -46,6 +48,8 @@ export interface ImportBatch {
   revert?: { restored: number; removed: number; kept: number } | null;
   /** The list only: the accounts and months it is about, while they are known. */
   holds?: { accounts: Array<string>; accountCount: number; from: string; to: string } | null;
+  /** The list only: an open change set's kinds, in staged order. Absent from an older backend. */
+  changeKinds?: Array<{ kind: string; count: number }>;
   createdAt: string;
   expiresAt: string;
   committedAt?: string | null;
@@ -638,6 +642,22 @@ export function ticksAfterArrival(
   const shown = new Set(before.map((c) => c.ref));
   const started = [...initialChangeSelection(after)].filter((ref) => !shown.has(ref));
   return keepReadyTicks(after, new Set([...ticked, ...started]));
+}
+
+/** The person's ticks once a set is read again, with the changes to mark and what to tell them. */
+export function changesAfterArrival(
+  before: ReadonlyArray<ChangeRow>,
+  after: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+) {
+  const sent = new Set(tickedRefs(before, ticked));
+  const kept = ticksAfterArrival(before, after, ticked);
+  return {
+    ticked: kept,
+    changed: changedSince(before, after),
+    /** A ticked draft lost its tick because a change it needs is not ticked. */
+    hasUntickedDraft: untickedForRequired(after, sent, kept).length > 0,
+  };
 }
 
 /**

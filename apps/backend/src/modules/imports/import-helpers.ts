@@ -3,7 +3,7 @@ import {
   MAX_LISTED_IMPORT_ACCOUNTS,
   MORTGAGE_REPAYMENT_TYPES,
 } from "@flump/api-contract";
-import type { ImportHolds, ImportMode } from "@flump/api-contract";
+import type { ChangeKind, ImportHolds, ImportMode } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -30,6 +30,7 @@ import { storedBalance } from "../snapshots/stored-balance";
 import {
   ACCOUNT_TYPES,
   ChangeError,
+  CommitImportInput,
   IMPORT_ALIAS_MATCH_TYPES,
   IMPORT_TYPE_ALIASES,
   IDEMPOTENCY_KEY,
@@ -76,6 +77,22 @@ export type RefAccount = {
   /** The day the account was closed; null or absent while it is open. */
   closedOn?: string | null;
 };
+
+/** A staged account as its rows are classified: the one it is matched to, or a new one. */
+export const refAccountOf = (
+  staged: Pick<StagedAccount, "ref" | "type">,
+  owned: Account | undefined,
+  bankMonths: ReadonlyMap<string, string>,
+): RefAccount =>
+  owned
+    ? {
+        id: owned.id,
+        type: owned.type,
+        connected: !!owned.connectionId,
+        firstBankMonth: bankMonths.get(owned.id) ?? null,
+        closedOn: owned.closedOn,
+      }
+    : { id: `new:${staged.ref}`, type: staged.type, connected: false };
 
 /**
  * Refuses a ref staged under an alias matched to an existing account its balances do not fit: an
@@ -353,6 +370,7 @@ export function toView(
     mode: modeOf(batch),
     counts: {
       staged: c.staged,
+      accounts: c.accounts ?? null,
       new: c.new,
       overwrite: c.overwrite,
       unchanged: c.unchanged,
@@ -587,14 +605,60 @@ export function parseAccountMap(raw: unknown): Map<string, string | null> {
   return map;
 }
 
-export function parseOverwrite(raw: unknown): Set<string> {
+/** The kinds an open change set holds, in staged order, with how many changes of each. */
+export function changeKindsOf(batch: Pick<ImportBatch, "status" | "payload">) {
+  const counts = new Map<ChangeKind, number>();
+  for (const change of batch.status === "staged" ? (batch.payload.changes ?? []) : []) {
+    counts.set(change.kind, (counts.get(change.kind) ?? 0) + 1);
+  }
+  return [...counts].map(([kind, count]) => ({ kind, count }));
+}
+
+/** What the person chose not to save, and the names they gave new accounts. */
+export function parseChoices(
+  batch: ImportBatch,
+  input: Pick<CommitImportInput, "leaveOutAccounts" | "leaveOutRows" | "accountNames">,
+  accountMap: ReadonlyMap<string, string | null>,
+) {
+  const refs = new Set(batch.payload.accounts.map((a) => a.ref));
+  const leftOut = parseKeys(input.leaveOutAccounts, "leaveOutAccounts");
+  const names = new Map(Object.entries(input.accountNames ?? {}));
+  for (const ref of [...leftOut, ...names.keys()]) {
+    if (!refs.has(ref)) {
+      throw new BadRequestException("leaveOutAccounts or accountNames has a ref not in the import");
+    }
+  }
+  for (const ref of names.keys()) {
+    if (accountMap.get(ref)) {
+      throw new BadRequestException("accountNames is for new accounts only");
+    }
+  }
+  const leftOutRows = parseKeys(input.leaveOutRows, "leaveOutRows");
+  const staged = new Set(batch.payload.balances.map((b) => rowKey(b.accountRef, b.month)));
+  if ([...leftOutRows].some((key) => !staged.has(key))) {
+    throw new BadRequestException("leaveOutRows has a row not in the import");
+  }
+  const accounts = batch.payload.accounts
+    .filter((a) => !leftOut.has(a.ref))
+    .map((a) => ({ ...a, name: names.get(a.ref) ?? a.name }));
+  const isLeftOut = (b: StagedBalance) =>
+    leftOut.has(b.accountRef) || leftOutRows.has(rowKey(b.accountRef, b.month));
+  return {
+    accounts,
+    balances: batch.payload.balances.filter((b) => !isLeftOut(b)),
+    leftOutBalances: batch.payload.balances.filter(isLeftOut),
+  };
+}
+
+/** A list of refs or row keys from a commit body, as a set. */
+export function parseKeys(raw: unknown, name: string): Set<string> {
   if (raw === undefined || raw === null) {
     return new Set();
   }
   const keys: Array<unknown> = Array.isArray(raw) ? raw : [];
   const rowKeys = keys.filter((k): k is string => typeof k === "string");
   if (!Array.isArray(raw) || rowKeys.length !== keys.length) {
-    throw new BadRequestException("overwriteManual must be an array of row keys");
+    throw new BadRequestException(`${name} must be an array of keys`);
   }
   return new Set(rowKeys);
 }
